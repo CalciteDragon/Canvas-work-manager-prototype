@@ -138,6 +138,8 @@ export class ProjectCanvas {
   private destroyed = false;
   private readonly releasedTarget = signal<SectionId | null>(null);
   private lastTargetKey: string | null = null;
+  /** The last arrival run for this page and `task`; a section that goes and comes back does not replay it. */
+  private ranArrivalKey: string | null = null;
   /** Focus that started inside a removed section, waiting for the (deferred) recovery notice. */
   private pendingRemovalFocus: {
     projectId: ProjectId;
@@ -258,6 +260,7 @@ export class ProjectCanvas {
       // Keyed by the task too, so a second link to another task in the same section re-runs arrival.
       const key = target === null ? null : task === null ? `${pageId}:${target}` : `${pageId}:${target}:${task}`;
       if (key === this.lastTargetKey) return;
+      if (task === null || (this.ranArrivalKey !== null && !this.ranArrivalKey.startsWith(`${pageId}:`))) this.ranArrivalKey = null;
       this.lastTargetKey = key;
       untracked(() => {
         this.releasedTarget.set(null);
@@ -269,6 +272,8 @@ export class ProjectCanvas {
         if (task !== null && key !== null && type !== undefined && definitionFor(type)?.arrival) {
           // The section only expands (transiently, as today). It neither scrolls nor focuses until its
           // list answers; on `found` the row's centring is the only scroll (R2.2, Ordering).
+          if (key === this.ranArrivalKey) return;
+          this.ranArrivalKey = key;
           this.arrivalKey = key;
           this.arrivalAfterUnavailable = false;
           this.watchArrival();

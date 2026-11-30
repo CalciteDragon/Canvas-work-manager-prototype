@@ -151,14 +151,9 @@ test('comb fixes runtime contexts', async ({ browser }) => {
 
 test('comb fixes core tasks', async ({ browser }) => {
   test.skip(only === 'contexts');
-  // `tasks.ts` reads `UX_BEFORE` to pick Slice 81's pre-tree navigation; this baseline (`f162eba`)
-  // already has the tree, so the tasks load and run with it unset and use the current controls.
-  const label = process.env['UX_BEFORE'];
-  delete process.env['UX_BEFORE'];
-  try {
-    const { runCoreTasks } = await import('./tasks');
-    await runCoreTasks(browser, resolve(out, 'tasks'));
-  } finally { if (label) process.env['UX_BEFORE'] = label; }
+  // The rig sets `UX_BEFORE_TREE`, so `tasks.ts` uses the tree's controls on the `f162eba` baseline too.
+  const { runCoreTasks } = await import('./tasks');
+  await runCoreTasks(browser, resolve(out, 'tasks'));
   const tasks: { id: string; status: string; clicks: number; steps: { action: string; status: string }[] }[] = JSON.parse(await readFile(resolve(out, 'tasks/tasks.json'), 'utf8'));
   await writeFile(resolve(out, 'comb-fixes-verification.json'), JSON.stringify({ commit, before, tasks }, null, 2));
   const knownDeadEnd = (t: (typeof tasks)[number]) => t.id === 'T10' && t.steps.filter(s => s.status === 'blocked').map(s => s.action).join() === 'Find Connect agent control';

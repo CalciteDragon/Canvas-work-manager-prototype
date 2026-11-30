@@ -1111,6 +1111,17 @@ describe('TaskListSection — arrival (Slice 82.1, R2.3)', () => {
     expect(store.selectedTaskId()).toBeNull();
   });
 
+  it('asks whether it may move before reporting found, while the canvas still knows the section', async () => {
+    const order: string[] = [];
+    const { fixture } = await render();
+    fixture.componentRef.setInput('reportArrival', (_key: string, outcome: string) => { order.push(outcome); });
+    fixture.componentRef.setInput('arrivalMayMove', () => { order.push('mayMove'); return true; });
+    fixture.componentRef.setInput('arrival', { key: 'k1', taskId: 'task-2' });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(order).toEqual(['mayMove', 'found']);
+  });
+
   it('focus the person moved elsewhere is kept, and the row is still marked', async () => {
     const { fixture } = await arriveIn({ mayMove: () => false });
     expect(row(fixture, 'task-2').hasAttribute('data-task-arrived')).toBe(true);

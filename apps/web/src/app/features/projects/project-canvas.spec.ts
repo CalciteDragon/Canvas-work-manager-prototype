@@ -1494,6 +1494,18 @@ describe('ProjectCanvas — arriving at a task (Slice 82.1)', () => {
     expect(document.activeElement).toBe(document.body);
   });
 
+  it('a target that goes and comes back under the same link does not replay the arrival', async () => {
+    const { fixture, fragment } = await arrive('task-1');
+    const frame = () => frameFor(fixture, 'section-tasks');
+    (document.activeElement as HTMLElement).blur();
+    fragment.next(null);
+    await settle(fixture);
+    fragment.next('section-section-tasks');
+    await settle(fixture);
+    expect(frame().querySelector('[data-task-arrived]')).toBeNull();
+    expect(document.activeElement).toBe(document.body);
+  });
+
   it('after found, a collapse then expand does not mark, focus or scroll again', async () => {
     const { fixture } = await arrive('task-1');
     const toggle = () => (frameFor(fixture, 'section-tasks').querySelector('[data-section-collapse]') as HTMLElement).click();

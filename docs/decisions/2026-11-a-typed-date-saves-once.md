@@ -36,7 +36,7 @@ drawer closes or changes task. A partial or out-of-range entry is not sent; the 
 date, such as 2026-09-04." as an alert it is described by, until the next keystroke, Escape or a valid
 commit. Escape on a dirty or refused field restores the saved date and keeps the drawer open. Project
 details refuses the same entries at Save, under the date field, and saves nothing else either. Agents and
-API callers can still set any valid ISO date.
+API callers can still set any valid ISO date. Spec §34 and §26 carry dated notes.
 
 **Confidence**
 

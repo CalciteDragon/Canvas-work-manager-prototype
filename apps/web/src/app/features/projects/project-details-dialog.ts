@@ -87,7 +87,9 @@ export class ProjectDetailsDialog {
   }
 
   setField(field: 'name' | 'description' | 'targetDate', event: Event): void {
-    if (!this.pending()) this[field].set((event.target as HTMLInputElement).value);
+    if (this.pending()) return;
+    this[field].set((event.target as HTMLInputElement).value);
+    if (field === 'targetDate' && this.error()?.describes === 'date') this.error.set(null);
   }
 
   /**
@@ -108,7 +110,11 @@ export class ProjectDetailsDialog {
     if (!this.name().trim()) { this.error.set({ failure: { sentence: 'A project name is required.', reason: null }, describes: 'name' }); return; }
     // The date is read from the field at Save (Slice 82.1, R1.3): a half-typed year or an empty part is
     // refused here rather than sent as year 0202 or as a silent clear. Nothing else is saved either.
-    const date = committableDate(this.dateInput().nativeElement);
+    // A stored date this rule would refuse (a year below 1000, set before 82.1 or by an agent) is not the
+    // person's entry: left untouched, it never blocks saving the name or description.
+    const field = this.dateInput().nativeElement;
+    const untouched = !field.validity?.badInput && field.value === this.base.targetDate;
+    const date = untouched ? this.base.targetDate : committableDate(field);
     if (date === null) {
       this.error.set({ failure: { sentence: PARTIAL_DATE_SENTENCE, reason: null }, describes: 'date' });
       this.dateInput().nativeElement.focus();

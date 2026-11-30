@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page, type Route } from '@playwright/test';
-import type { Project, ProjectSection, SectionAddResult } from '@cwm/contracts';
+import type { ProjectSection, SectionAddResult } from '@cwm/contracts';
 import { api, seed, setClock } from './seed';
 
 /**
@@ -63,11 +63,9 @@ for (const mode of ['mouse', 'keyboard', 'touch'] as const) {
       await activate(todayLink(page, 'Notify stakeholders'), mode);
       await expect(page).toHaveURL(new RegExp(`/projects/${CLIENT}/pages/home\\?task=task-chaos-notify#section-${CLIENT_TASKS}$`));
       await landed(page, 'task-chaos-notify');
-      if (mode === 'keyboard') {
-        // Zero Tabs to reach the task (C82-W3-010): Enter opens its drawer.
-        await page.keyboard.press('Enter');
-        await expect(page.locator('[data-task-drawer]')).toBeVisible();
-      }
+      // Zero Tabs to reach the task (C82-W3-010): Enter opens its drawer.
+      await page.keyboard.press('Enter');
+      await expect(page.locator('[data-task-drawer]')).toBeVisible();
     });
   });
 }
@@ -142,11 +140,21 @@ test('A2s: a same-page Timeline link only changes the query and fragment', async
   await seed('nested-projects');
   await setClock(SEED_NOW);
   await page.goto('/projects/project-renovation/pages/home');
-  await page.evaluate(() => { (window as unknown as { marker: number }).marker = 1; });
-  await page.locator('[data-timeline-id="task-renovation-budget"] a').press('Enter');
+  // Tag the shell element and record every focus move: the shell must survive, and focus goes from
+  // the link straight to the row, never through the heading.
+  await page.evaluate(() => {
+    (document.querySelector('app-shell') as unknown as { marker: number }).marker = 1;
+    const moves: string[] = [];
+    (window as unknown as { moves: string[] }).moves = moves;
+    document.addEventListener('focusin', event => { const e = event.target as Element; moves.push(e.matches('[data-section-title]') ? 'heading' : e.matches('[data-task-title]') ? 'row' : e.closest('[data-timeline-id]') ? 'link' : e.tagName); });
+  });
+  const link = page.locator('[data-timeline-id="task-renovation-budget"] a');
+  await link.focus();
+  await link.press('Enter');
   await landed(page, 'task-renovation-budget');
-  // The shell was not re-created: a same-route navigation.
-  expect(await page.evaluate(() => (window as unknown as { marker?: number }).marker)).toBe(1);
+  expect(new URL(page.url()).pathname).toBe('/projects/project-renovation/pages/home');
+  expect(await page.evaluate(() => (document.querySelector('app-shell') as unknown as { marker?: number }).marker)).toBe(1);
+  expect(await page.evaluate(() => (window as unknown as { moves: string[] }).moves)).toEqual(['link', 'row']);
 });
 
 test('A3: a collapsed list expands for the visit, and no collapse write is sent', async ({ page }) => {
@@ -235,10 +243,13 @@ test('A6q: after a failed read, a quiet refresh that finds the task gone shows t
   await todayLink(page, 'Notify stakeholders').click();
   const heading = frame(page, CLIENT_TASKS).locator('[data-section-title]');
   await expect(heading).toBeFocused();
+  const scrolled = () => page.evaluate(() => [...document.querySelectorAll('*')].map(e => e.scrollTop).reduce((a, b) => a + b, 0));
+  const before = await scrolled();
   failing = false;
   await api.post('/api/tasks/task-chaos-notify/archive', {});
   await expect(note(page)).toBeVisible();
   await expect(heading).toBeFocused();
+  expect(await scrolled()).toBe(before);
 });
 
 test('A6b: focus moved before the read answered stays where the person put it', async ({ page }) => {
@@ -277,7 +288,6 @@ test('A7 and A8: a read-only arrival focuses the title span; Tab or a click else
   await page.goto('/app');
   await page.goto(href);
   await expect(span).toBeFocused();
-  await page.locator('[data-task-row]').filter({ hasNot: page.locator(`[data-task-id="${id}"]`) }).first().click();
   await page.locator('[data-task-row]:not([data-task-arrived])').first().click();
   await expect(page.locator('[data-task-arrived]')).toHaveCount(0);
   await expect(span).not.toHaveAttribute('tabindex', /.*/);
@@ -307,5 +317,4 @@ test('A9: another persona’s stale link shows the unavailable page, no sentence
   await expect(note(page)).toHaveCount(0);
   await expect(page.locator('[data-task-arrived]')).toHaveCount(0);
   expect(errors).toEqual([]);
-  void ({} as Project);
 });

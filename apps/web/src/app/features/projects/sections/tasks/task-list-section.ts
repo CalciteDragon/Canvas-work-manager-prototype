@@ -367,12 +367,14 @@ export class TaskListSection {
       this.arrivalReport?.(key, 'missing');
       return;
     }
+    // Asked before `found` ends the canvas's arrival: after it, the canvas no longer knows the section,
+    // so focus the person put inside this section would wrongly forbid the move.
+    const move = !retry && (this.arrivalMayMove()?.() ?? false);
     this.arrivedTaskId.set(arrival.taskId);
     this.arrivalReport?.(key, 'found');
-    if (retry) return;
-    const mayMove = this.arrivalMayMove();
+    if (!move) return;
     afterNextRender(() => {
-      if (this.destroyed || this.arrivedTaskId() !== arrival.taskId || !(mayMove?.() ?? false)) return;
+      if (this.destroyed || this.arrivedTaskId() !== arrival.taskId) return;
       const row = this.arrivedRow(arrival.taskId);
       const title = row?.querySelector<HTMLElement>('[data-task-title]');
       if (!row || !title) return;

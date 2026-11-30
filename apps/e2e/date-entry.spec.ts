@@ -17,6 +17,9 @@ const PERSONA_STORAGE_KEY = 'cwm.prototype.persona';
 
 const row = (page: Page, title: string) => page.locator('[data-task-row]', { hasText: title });
 const field = (page: Page) => page.locator('[data-task-due-date]');
+/** Activity lines naming the task: a typed date adds exactly one (§57). */
+const activityFor = async (title: string) =>
+  (await api.get<{ summary: string }[]>('/api/activity?limit=200')).filter(event => event.summary.includes(`"${title}"`));
 const history = (projectId: string, persona: Persona = 'user-demo') =>
   api.get<OperationHistorySummary>(`/api/projects/${projectId}/history`, persona);
 
@@ -56,6 +59,7 @@ test.beforeEach(async () => {
 test('D1: a typed date is one write and one Undo step', async ({ page }) => {
   await page.goto(`/projects/${CLIENT}`);
   const before = (await history(CLIENT)).revision;
+  const activityBefore = (await activityFor('Review rejected rows')).length;
   const writes = taskWrites(page);
   await openTask(page, 'Review rejected rows');
   await monthPart(page);
@@ -66,6 +70,9 @@ test('D1: a typed date is one write and one Undo step', async ({ page }) => {
   await expect(page.locator('[data-field-status="dueAt"]')).toHaveText('Saved');
   expect(writes).toHaveLength(1);
   expect((await history(CLIENT)).revision).toBe(before + 1);
+  const activity = await activityFor('Review rejected rows');
+  expect(activity).toHaveLength(activityBefore + 1);
+  expect(activity[0]!.summary).toMatch(/^Updated "Review rejected rows"/);
   await undoFromHeader(page, /^Undo: /);
   await expect(row(page, 'Review rejected rows')).toContainText('Due 2026-08-20');
   await redoFromHeader(page, /^Redo: /);
