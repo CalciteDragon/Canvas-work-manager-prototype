@@ -26,7 +26,9 @@ export const navLocators = (before: boolean) => ({
   pageSettings: before ? 'Project page settings for Home renovation' : 'Pages of Home renovation…',
   addWorkstream: 'Add workstream',
 });
-const nav81 = navLocators(Boolean(process.env['UX_BEFORE']));
+/** `UX_BEFORE_TREE` marks a baseline that already has Slice 81's tree (Slice 82.1's `f162eba`). */
+const preTree = () => Boolean(process.env['UX_BEFORE']) && !process.env['UX_BEFORE_TREE'];
+const nav81 = navLocators(preTree());
 export const TASKS = [
   { id:'T01', title:'Create a root project', seed:'empty', route:'/app', spec:'§23, §26' },
   { id:'T02', title:'Create a workstream under Kitchen', seed:'nested-projects', route:'/projects/project-kitchen', spec:'§26' },
@@ -73,7 +75,7 @@ async function execute(page: Page, id: string, c: TaskCounter) {
   };
   // Slice 81: before, the project column (expanded at narrow widths) held page settings and Add
   // workstream as buttons; after, they are menu items under the tree's pencil, which opens first.
-  const before81 = Boolean(process.env['UX_BEFORE']);
+  const before81 = preTree();
   const nav=async()=>{
     if (!before81) { await click(page.locator('app-sidebar').getByRole('button',{name:'Edit project',exact:true}),'Edit project','Navigation tree'); return; }
     if(await button('Show project navigation').isVisible())await click(button('Show project navigation'),'Expand project navigation','Project navigation');

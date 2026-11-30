@@ -16,7 +16,9 @@ import { axeNodeIdentity, collectControls, collectPlaneBoxes } from './layout.mj
 const commit = process.env['UX_BEFORE'] || execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
 /** Only Slice 73's baseline predates the native details and confirmation lifts; it opened the inline More panel instead. */
 const legacyBefore = Boolean(process.env['UX_BEFORE']) && !process.env['UX_OBJECTS'];
-const nav81 = navLocators(Boolean(process.env['UX_BEFORE']));
+/** A baseline before Slice 81's tree; Slice 82.1's `f162eba` has the tree, so its rig sets `UX_BEFORE_TREE`. */
+const preTree = Boolean(process.env['UX_BEFORE']) && !process.env['UX_BEFORE_TREE'];
+const nav81 = navLocators(preTree);
 const inlineMoreBaseline = process.env['UX_BEFORE'] === 'e56c7d7ca9f442b3d3dd6fd954e25ccee6d3ad78';
 const out = resolve('ux-output', commit);
 const escape = (s: string) => s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
@@ -24,7 +26,7 @@ async function state(page: Page, cell: CaptureCell) {
   const button = (name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' });
   // Slice 81: before, the project column held these as buttons (expanded at narrow widths); after,
   // they are menu items under the tree's pencil — in the drawer below 48rem.
-  const before81 = Boolean(process.env['UX_BEFORE']);
+  const before81 = preTree;
   const navItem = (name: string) => before81 ? button(name) : page.getByRole('menuitem', { name, exact: true });
   if (['page-settings','work-create'].includes(cell.state)) {
     if (before81) {
