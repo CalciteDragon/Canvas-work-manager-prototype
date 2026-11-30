@@ -18,6 +18,7 @@ import type { Failure } from '../../../shared/feedback/failure';
 import { PinnedFailureDirective } from '../../../shared/feedback/pinned-failure.directive';
 import { toolbarKeydown, toolbarFocusin } from '../canvas-chrome/toolbar-keys';
 import { moveDirectionFor } from '../canvas-chrome/move-keys';
+import type { OwnerLink } from '../../../shared/projects/task-link';
 
 /** §27's read-only reference frame. It owns placement chrome and never the source's content. */
 @Component({
@@ -75,7 +76,7 @@ export class ShortcutFrame {
       : ['/projects', shortcut.sourceProjectId, 'pages', shortcut.sourcePageKind];
   });
   readonly pageLabel = computed(() => pageLabel(this.shortcut().sourcePageKind));
-  readonly sourceLink = computed(() => ({ route: this.sourceRoute(), fragment: `section-${this.shortcut().source.id}` }));
+  readonly sourceLink = computed((): OwnerLink => ({ route: this.sourceRoute(), fragment: `section-${this.shortcut().source.id}` }));
 
   private readonly noopConfig = async (_config: SectionConfig): Promise<Failure | null> => READ_ONLY_CONFIG;
   private readonly noopProjectData = (): void => {};

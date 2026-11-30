@@ -968,7 +968,7 @@ it('keeps order fixed during drag and explains cross-list movement (slice 77, §
 it('links a shortcut task to its source and distinguishes the empty source (slice 77)', async () => {
  const {fixture}=await render(undefined,true);
  fixture.componentRef.setInput('sourceLink',{route:['/projects','project-a'],fragment:'section-section-tasks'}); await fixture.whenStable();
- expect(query(fixture,'a[data-task-title]')?.getAttribute('href')).toBe('/projects/project-a#section-section-tasks');
+ expect(query(fixture,'a[data-task-title]')?.getAttribute('href')).toBe('/projects/project-a?task=task-1#section-section-tasks');
  TestBed.resetTestingModule();
  const empty=await render(new FakeWorkManagerGateway(),true);
  empty.fixture.componentRef.setInput('sourceLink',{route:['/projects','project-a'],fragment:'section-section-tasks'}); empty.fixture.detectChanges();

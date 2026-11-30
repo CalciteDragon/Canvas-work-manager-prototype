@@ -7,6 +7,7 @@ import {
   ProjectArchiveResultSchema,
   ProjectSchema,
   ProjectSectionSchema,
+  TaskSchema,
   type ProjectArchiveResult,
   type ProjectId,
   type ProjectPageId,
@@ -81,7 +82,8 @@ const archive: ProjectArchiveResult = ProjectArchiveResultSchema.parse({
 });
 
 const render = async (answer: ProjectArchiveResult = archive, receiptUndo?: ReceiptUndo) => {
-  const gateway = new FakeWorkManagerGateway({ projects: [root], sections: [section], archive: answer });
+  const tasks = answer.items.flatMap(item => item.kind === 'task' ? [item.task] : []);
+  const gateway = new FakeWorkManagerGateway({ projects: [root], sections: [section], tasks, archive: answer });
   const live = new FakeLiveUpdates();
   const dataChanged = vi.fn();
   const hierarchyChanged = vi.fn();
@@ -249,6 +251,24 @@ describe('ArchivePage (§31)', () => {
     fixture.componentRef.setInput('readOnly', false);
     fixture.detectChanges();
     expect((fixture.nativeElement as HTMLElement).querySelector('[data-archive-root-guidance]')).toBeNull();
+  });
+
+  it('names the task in "Go to it" after a task restore, and only then (Slice 82.1, R2.1)', async () => {
+    const task = TaskSchema.parse({
+      id: 'task-archived', projectId: PROJECT, sectionId: section.id, title: 'Old permit copy', status: 'todo',
+      priority: 'medium', archivedAt: AT, createdAt: AT, updatedAt: AT,
+    });
+    const withTask = ProjectArchiveResultSchema.parse({ ...archive, items: [ProjectArchiveItemSchema.parse({
+      kind: 'task', task, origin: archive.items[0]!.origin, cause: { kind: 'own' },
+      restoration: { kind: 'ready', operation: 'restore_task', permission: 'tasks.write' },
+    })] });
+    const { fixture, gateway } = await render(withTask, { ...inertReceiptUndo(), offer: () => 'ready' });
+    const host = fixture.nativeElement as HTMLElement;
+    gateway.archive.get = vi.fn().mockResolvedValue({ ...archive, items: [] });
+    host.querySelector<HTMLButtonElement>('[data-archived-restore]')!.click();
+    await fixture.whenStable(); fixture.detectChanges();
+    expect(host.querySelector('[data-restore-go]')?.getAttribute('href'))
+      .toBe('/projects/project-archive-page/pages/home?task=task-archived#section-section-archive-page');
   });
 
   it('renders archive rows and their owning-page origin', async () => {

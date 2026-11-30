@@ -333,13 +333,13 @@ describe('TaskRow', () => {
 
 it('links a read-only projection to its owner without selecting (§34, slice 77)', async () => {
  const {fixture,component,element}=await render(task(),{readOnly:true});
- fixture.componentRef.setInput('link',{route:['/projects','project-a'],fragment:'section-section-tasks'});
+ fixture.componentRef.setInput('link',{route:['/projects','project-a'],fragment:'section-section-tasks',queryParams:{task:'task-a'}});
  await fixture.whenStable();
  vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
  const selected=vi.fn(); component.selectedRequested.subscribe(selected);
  const title=element.querySelector<HTMLAnchorElement>('a[data-task-title]')!;
  expect(title).not.toBeNull();
- expect(title.getAttribute('href')).toBe('/projects/project-a#section-section-tasks');
+ expect(title.getAttribute('href')).toBe('/projects/project-a?task=task-a#section-section-tasks');
  title.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));
  title.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
  element.querySelector<HTMLElement>('[data-task-row]')!.click();

@@ -1,5 +1,6 @@
 import type { ProjectSection, SectionConfig } from '@cwm/contracts';
 import type { Failure } from '../../../shared/feedback/failure';
+import type { OwnerLink } from '../../../shared/projects/task-link';
 
 /**
  * What every section content component receives. It is an interface rather than a base
@@ -31,8 +32,11 @@ export interface SectionContentInputs extends Record<string, unknown> {
   projectHierarchyRevision: number;
   /** A shortcut is a read-only projection of this same content component (§27). */
   readOnly: boolean;
-  /** Canonical source navigation for shortcut rows; null in owners and picker previews. */
-  sourceLink: { route: string[]; fragment: string } | null;
+  /**
+   * Canonical source navigation for shortcut rows; null in owners and picker previews. Section-level:
+   * a Task List adds each row's `?task=` itself (Slice 82.1, R2.1).
+   */
+  sourceLink: OwnerLink | null;
   /**
    * Set only for a type its definition marks `summary: true` (Slice 79): the frame shows the
    * text after its name, and `null` shows nothing. A stable class-property callback, as above.

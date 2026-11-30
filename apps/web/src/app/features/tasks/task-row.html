@@ -37,7 +37,7 @@
 
   <div class="task-row__body">
     @if (link(); as owner) {
-      <a data-task-title class="link task-row__title object-row__title" [routerLink]="owner.route" [fragment]="owner.fragment">{{ task().title }}</a>
+      <a data-task-title class="link task-row__title object-row__title" [routerLink]="owner.route" [fragment]="owner.fragment" [queryParams]="owner.queryParams">{{ task().title }}</a>
     } @else if (readOnly()) {
       <span data-task-title class="task-row__title object-row__title">{{ task().title }}</span>
     } @else {

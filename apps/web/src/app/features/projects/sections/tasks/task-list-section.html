@@ -62,7 +62,7 @@
               [pending]="false"
               [archiving]="false"
               [readOnly]="true"
-              [link]="sourceLink()"
+              [link]="rowLinks().get(task.id) ?? null"
             />
           }
         }

@@ -13,7 +13,7 @@ const frameOf = (page: Page, id: string) => page.locator(`[id="section-${id}"]`)
 const taskOf = (page: Page, id: string) => page.locator(`[data-task-row][data-task-id="${id}"]`);
 
 async function ownerReached(page: Page, projectId: string, sectionId: string, taskId: string): Promise<void> {
-  await expect(page).toHaveURL(new RegExp(`/projects/${projectId}(?:/pages/home)?#section-${sectionId}$`));
+  await expect(page).toHaveURL(new RegExp(`/projects/${projectId}(?:/pages/home)?\\?task=${taskId}#section-${sectionId}$`));
   const frame = frameOf(page, sectionId);
   await expect(frame.locator('[data-section-title]')).toBeFocused();
   await expect(frame.locator('[data-section-content]')).toBeVisible();
@@ -39,7 +39,7 @@ for (const mode of ['mouse', 'keyboard', 'touch'] as const) {
       await api.patch(`/api/sections/${section.id}`, { collapsed: true });
       await page.goto('/app');
       const link = page.locator('[data-widget-task]', { hasText: task.title }).getByRole('link', { name: task.title, exact: true });
-      await expect(link).toHaveAttribute('href', `/projects/${root.id}/pages/home#section-${section.id}`);
+      await expect(link).toHaveAttribute('href', `/projects/${root.id}/pages/home?task=${task.id}#section-${section.id}`);
       if (mode === 'keyboard') { await link.focus(); await page.keyboard.press('Enter'); }
       else if (mode === 'touch') await link.tap();
       else await link.click();

@@ -56,8 +56,8 @@ describe('DailyDigestWidget — the overdue line leads to the tasks (§24)', () 
     expect(element.querySelector('.widget-prose')!.compareDocumentPosition(rows[0]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const links = rows.map((row) => row.querySelector('a')!);
     expect(links.map((link) => link.textContent?.trim())).toEqual(['Late task 1', 'Late task 2']);
-    expect(links[0]!.getAttribute('href')).toBe('/projects/project-1#section-section-1');
-    expect(links[1]!.getAttribute('href')).toBe('/projects/project-1/pages/home#section-section-2');
+    expect(links[0]!.getAttribute('href')).toBe('/projects/project-1?task=task-1#section-section-1');
+    expect(links[1]!.getAttribute('href')).toBe('/projects/project-1/pages/home?task=task-2#section-section-2');
     expect(rows[0]!.closest('ul')?.getAttribute('aria-label')).toBe('Overdue tasks');
     expect(rows[0]!.closest('.digest-overdue')).not.toBeNull();
     expect(rows[0]!.classList).toContain('object-row');

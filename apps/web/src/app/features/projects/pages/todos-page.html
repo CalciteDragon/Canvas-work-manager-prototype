@@ -68,7 +68,7 @@
 
 
 
-          <a data-todo-link class="link todos__title object-row__title" [routerLink]="linkOf(item)" [fragment]="fragmentOf(item)">
+          <a data-todo-link class="link todos__title object-row__title" [routerLink]="linkOf(item)" [fragment]="fragmentOf(item)" [queryParams]="queryOf(item)">
             {{ titleOf(item) }}
           </a>
 

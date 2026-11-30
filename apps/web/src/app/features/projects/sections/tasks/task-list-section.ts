@@ -31,6 +31,7 @@ import { FailureMessage } from '../../../../shared/feedback/failure-message';
 import { PinnedFailureDirective } from '../../../../shared/feedback/pinned-failure.directive';
 import { ReceiptToast } from '../../../../core/history/receipt-toast';
 import { taskArchivedFeedback } from '../../history/history-feedback';
+import type { OwnerLink } from '../../../../shared/projects/task-link';
 
 /** A CDK drop-list id per section, so two lists on one canvas can be connected by name. */
 export const taskListDropId = (id: SectionId): string => `task-list-${id}`;
@@ -64,6 +65,14 @@ export class TaskListSection {
   readonly readOnly = input(false);
   readonly dragging = signal(false);
   readonly sourceLink = input<SectionContentInputs['sourceLink']>(null);
+  /** Each shortcut row's link, naming its task (Slice 82.1, R2.1); built once per change, not per check. */
+  readonly rowLinks = computed(() => {
+    const source = this.sourceLink();
+    const links = new Map<TaskId, OwnerLink>();
+    if (source === null) return links;
+    for (const task of this.store.tasks()) links.set(task.id, { ...source, queryParams: { task: task.id } });
+    return links;
+  });
   readonly onOpenArchive = input<(returnTo: HTMLElement) => void>(() => {});
   /** The frame's header count; given because the registry marks Task List `summary: true` (Slice 79). */
   readonly reportSummary = input<((text: string | null) => void) | null>(null);

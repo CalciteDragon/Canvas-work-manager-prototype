@@ -22,6 +22,7 @@ import { PinnedFailureDirective } from '../../../shared/feedback/pinned-failure.
 import { ReceiptToast } from '../../../core/history/receipt-toast';
 import { taskArchivedFeedback, workstreamCompletedFeedback } from '../history/history-feedback';
 import { TodosPageStore, isTodoFinished, todoIdOf, todoTitleOf } from './todos-page-store';
+import { taskOwnerLink } from '../../../shared/projects/task-link';
 
 /** §33's and §26's statuses, in the words the page says them. */
 const TASK_STATUS_LABELS: Record<string, string> = {
@@ -171,9 +172,12 @@ export class TodosPage {
    */
   linkOf(item: ProjectTodoItem): unknown[] {
     if (item.kind === 'subproject') return ['/projects', item.project.id];
-    return item.origin.pageKind === 'home'
-      ? ['/projects', item.origin.projectId, 'pages', 'home']
-      : ['/projects', item.origin.projectId];
+    return taskOwnerLink(item.origin, item.task.id).route;
+  }
+
+  /** A task row names its task, so arrival can mark and focus it (Slice 82.1, R2.1). */
+  queryOf(item: ProjectTodoItem): { task: string } | undefined {
+    return item.kind === 'task' ? taskOwnerLink(item.origin, item.task.id).queryParams : undefined;
   }
 
   /** History belongs to the row's owner, not to this root-wide projection. */

@@ -45,6 +45,8 @@ export class ArchivePage implements ProjectPageRenderer {
   readonly toast = new ReceiptToast();
   readonly restoredRoute = signal<readonly unknown[] | null>(null);
   readonly restoredFragment = signal<string | undefined>(undefined);
+  /** "Go to it" after a task restore names the task (Slice 82.1, R2.1); a section or reflection does not. */
+  readonly restoredQuery = signal<{ task: string } | undefined>(undefined);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly changeDetector = inject(ChangeDetectorRef);
 
@@ -71,6 +73,7 @@ export class ArchivePage implements ProjectPageRenderer {
             : ['/projects', item.origin.projectId, 'pages', item.origin.pageKind];
       this.restoredRoute.set(route);
       this.restoredFragment.set(item.kind === 'subproject' ? undefined : `section-${item.kind === 'section' ? item.section.id : item.kind === 'task' ? item.task.sectionId : item.reflection.sectionId}`);
+      this.restoredQuery.set(item.kind === 'task' ? { task: item.task.id } : undefined);
       const feedback = item.kind === 'subproject' ? restoredProjectFeedback(item.project.name, request.status, this.store.restoredCascadeCount())
         : restoredItemFeedback(this.titleOf(item), item.origin.breadcrumb.map(step => step.name).join(' › '),
           ({ home: null, work: 'Work', todos: 'Todos', archive: 'Archive', reflections: 'Reflections' })[item.origin.pageKind], item.origin.pageEnabled);

@@ -211,7 +211,7 @@ test('a scrambled tree reads the same through the page, HTTP and MCP — and its
 
     // ─── links land on the canvas that owns the row, and open a collapsed container ────────
     await page.locator('[data-todo-link]', { hasText: 'Earliest' }).click();
-    await expect(page).toHaveURL(new RegExp(`/projects/${root.id}/pages/home#section-${containerA.id}$`));
+    await expect(page).toHaveURL(new RegExp(`/projects/${root.id}/pages/home\\?task=[^#]+#section-${containerA.id}$`));
     const arrived = page.locator(`[data-section-item][data-section-id="${containerA.id}"]`);
     await expect(arrived.locator('[data-section-content]')).toBeVisible();
     await expect(arrived.locator('[data-section-collapse]')).toHaveAttribute('aria-expanded', 'true');
@@ -239,7 +239,7 @@ test('a scrambled tree reads the same through the page, HTTP and MCP — and its
     await expect(page.locator('[data-todo-row]')).toHaveCount(6);
 
     await page.locator('[data-todo-link]', { hasText: 'Nested at end of day' }).click();
-    await expect(page).toHaveURL(new RegExp(`/projects/${kitchen.id}#section-${kitchenSection.id}$`));
+    await expect(page).toHaveURL(new RegExp(`/projects/${kitchen.id}\\?task=[^#]+#section-${kitchenSection.id}$`));
     await expect(page.locator('[data-project-name]')).toHaveText('Kitchen');
 
     await page.goBack();
