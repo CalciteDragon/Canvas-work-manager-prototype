@@ -8,6 +8,15 @@ a current read, so a race is verified against the canonical write refusal too.
 
 ## Runtime flow
 
+Slice 82.1 uses `ux/slice82-1.config.ts` on Slices 80 and 81's ports (web 4257, host 4357; never with another
+rig), `.prototype/ux-slice82-1.json` (copied from `prototype/seeds/empty.json` before the run) and the `f162eba`
+baseline in `apps/e2e/ux-output/slice82-1-baseline-web/browser` under `UX_BEFORE=f162eba`; its host runs through
+`tsx` directly. `ux/comb-fixes-verification.ts` captures the four runtime contexts (`task-arrival`,
+`task-arrival-missing`, `task-arrival-read-only`, `due-date-partial`; light at 1440 and dark at 375, viewport
+screenshots, since where the row lands against the fold is the evidence) into `comb-fixes-contexts.json`, and runs
+the core tasks. `UX_FIX` selects `contexts` or `tasks`, `UX_FIX_MATCH` reruns a subset. The core tasks run with
+`UX_BEFORE` unset even for the baseline, because `ux/tasks.ts` reads it as Slice 81's pre-tree navigation.
+
 Slice 82 (the protocol §8 comb) uses `ux/slice82.config.ts` on its own ports (web 4258, host 4358) and
 `.prototype/ux-slice82.json` (copied from `prototype/seeds/empty.json` before the run), one build and no
 `UX_BEFORE`; its host runs through `tsx` directly so stopping the run releases 4358. `testMatch` is `capture.ts`
