@@ -73,7 +73,9 @@ const CONTEXTS: Context[] = [
       const box = (await field.boundingBox())!;
       await field.click({ position: { x: 12, y: box.height / 2 } });
       await page.keyboard.type('09040202');
+      // Chromium's date field holds two Tab stops (its parts, then the calendar button): leave both.
       await page.keyboard.press('Tab');
+      if (await field.evaluate(element => element === document.activeElement)) await page.keyboard.press('Tab');
       await page.waitForLoadState('networkidle');
       await page.waitForTimeout(400);
     } },
