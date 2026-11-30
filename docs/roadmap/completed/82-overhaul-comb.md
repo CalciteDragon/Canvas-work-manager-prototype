@@ -291,7 +291,7 @@ items go to 82.1 and other S3s stay recorded. The stop rule is fewer than 15 ope
 arrive at the exact task with a keyboard target; touch insertion is labelled and section tools are
 readable before action. T08 keeps four clicks as an explicit three-click baseline exception.
 82.1 checks the workstream `/pages/archive` fallback alongside the Archive links and classifies it
-only after verification. Next: plan [82.1](../planned/82.1-comb-fixes.md), date Undo and task arrival
+only after verification. Next: plan [82.1](../active/82.1-comb-fixes.md), date Undo and task arrival
 first, then redesign slices 8 and 9. 81.1 stays queued. C82 remains the last initial bundle measurement,
 932.25 kB. The closing session changes docs only.
 
@@ -971,7 +971,7 @@ T10 and the open severity counts still prevent umbrella closure.
 
 The user passed Gate 3 on 2026-11-26. Redesign slice 8 gets the agent S1s and three S2s;
 redesign slice 9 gets 24 S2s; 81.1 gets 25 S2s and stays queued with the expanded dashboard and
-Archive groups; 14 scaffolding S2s stay open by decision. The [82.1 candidate](../planned/82.1-comb-fixes.md)
+Archive groups; 14 scaffolding S2s stay open by decision. The [82.1 candidate](../active/82.1-comb-fixes.md)
 gets 51 S2s and all 21 outstanding comb-list items, with five of those counted in both totals.
 Other S3s stay recorded. Plan 82.1 next, starting with date Undo and exact task arrival, then
 redesign slices 8 and 9. The amended direction requires an exact, keyboard-reachable task arrival
