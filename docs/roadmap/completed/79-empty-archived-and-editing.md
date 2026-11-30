@@ -304,7 +304,7 @@ Next-chat handoff.
   drawer rule.
 - **Step 7 (refusal first):** `ProjectArchiveConfirm` over live workstreams is the blocked form:
   "“X” can’t be archived yet" / "These workstreams aren’t archived. Archive them first:", each child
-  an `a[data-project-archive-child]` to `/projects/<id>` then " · <Status>" (completed still
+  an `a[data-project-archive-child]` to `/projects/<id>` then " · &lt;Status&gt;" (completed still
   blocks), a click closing the dialog, Close (`data-project-archive-cancel`, focused) the only
   button; with none, the commit form unchanged. **Placement changed for the bundle (Revisions):**
   the list is `liveChildrenOf(tree)` (`live-children.ts`: a root's are the top level of

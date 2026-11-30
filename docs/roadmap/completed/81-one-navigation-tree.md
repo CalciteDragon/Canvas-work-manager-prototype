@@ -133,7 +133,7 @@ plus two on the acceptance amendment. `CURRENT_SLICE = 81` is `14ea6ec`. Done in
   left unbound in `AppShell` until then (the plan's "no-ops").
 - *Tooltips:* CSS from `data-tooltip` in `_controls.scss` (hover under `(hover: hover)`, `:focus-visible`);
   the sidebar's one delegated Escape listener sets `data-tooltip-hidden` and stops that Escape; `focusout` clears it.
-- *Disclosures (Q4 (a)):* `ProjectTreeItem` has a `tree-row` (link, then "Show/Hide <name>’s workstreams" with
+- *Disclosures (Q4 (a)):* `ProjectTreeItem` has a `tree-row` (link, then "Show/Hide &lt;name&gt;’s workstreams" with
   `aria-expanded`, `data-nav-disclosure`); children render only when open. The sidebar's `expanded` set: a loaded
   place adds its ancestors; same-root choices persist; another root starts afresh. Depth cap: `tree-children--flat`
   from depth 4. Long names wrap. Archived rows `tree-link--archived` (muted token; axe-clean in both themes).
@@ -179,8 +179,8 @@ and the branch stays at step 5's 1,150.00 kB. Not yet done on it: the e2e locato
   "Couldn’t open page settings." / "Couldn’t open Add workstream.", Reload page), a trim from two blocks; `closeWorkCreate`
   returns focus to the request's `returnFocus` (`LiftFocus`, fallback the `h1`); a root change or load also closes page
   settings. `AppShell.toPlace` (desktop: pencil as source and return; drawer: closes the drawer, focuses Menu, then the
-  handler with no source and Menu as return); `TopBar.menuElement()`. More gains "Pages of <root>…" and "Add workstream"
-  (`data-project-pages`, `data-project-add-workstream`, `aria-describedby` "in <root>" or the archived reason, blocked =
+  handler with no source and Menu as return); `TopBar.menuElement()`. More gains "Pages of &lt;root&gt;…" and "Add workstream"
+  (`data-project-pages`, `data-project-add-workstream`, `aria-describedby` "in &lt;root&gt;" or the archived reason, blocked =
   focusable no-op) after Open archive; the header passes them on with the More button. The column loses its gear, popover,
   plus and their inputs, outputs, styles, stories and spec cases (moved to the popover spec).
 - *Measurements (temporary budget edits, reverted):* HEAD 1,150.00 kB; step 6 first cut 1,153.99; after the trims above
@@ -381,7 +381,7 @@ the user's words, they liked B best on seeing it (the sheet and calva's question
 further decisions: (2) no underlined blue links in the navigation: breadcrumb links are soft-grey rounded
 pills like Add task, tree actions are themed icon buttons, focus rings and contrast stay; (3) the tree's
 actions are icons: `‹ All projects` becomes an icon-only back-chevron button (name "All projects", tooltip),
-and "Pages of <root>…" and "Add workstream" fold into one icon-only pencil button (name "Edit project",
+and "Pages of &lt;root&gt;…" and "Add workstream" fold into one icon-only pencil button (name "Edit project",
 tooltip) opening a small themed menu with those two items; the chevron and the pencil share one row at the
 top of the tree; both actions also stay in More; (4) the phone drawer loses its Close button, the chevron
 taking the top-left and the pencil Close's old top-right place; (5) Q4–Q11, Q14 and Q16 as recommended,
@@ -1794,7 +1794,7 @@ blocking step 6)
 
 - **Step 11 (2026-11-15, S81S11).** No step content changed. *Defaults taken (AGENTS.md §4):* the header's
   `h1` holds the page name, as the step-2 specimen the user picked drew it (not a second `h1` in the page);
-  a workstream's title is "<workstream> · <root>" (not every ancestor); while a project loads the previous
+  a workstream's title is "&lt;workstream&gt; · &lt;root&gt;" (not every ancestor); while a project loads the previous
   title stays; `DocumentTitle` lives in `core/shell/` beside `NavigationContext` (the file list said
   `core/navigation/`, which does not exist); the page-settings popover keeps its fixed "Home" row (it lists
   page kinds; slice 9's vocabulary). Commit `34546ef`.

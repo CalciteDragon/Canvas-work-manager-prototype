@@ -37,7 +37,7 @@ mounted before the failure arrives says it once, and Home's own failure is the p
   only translation from an error to words. A read's sentence comes from the error's code:
   `not_found` → "{Subject} isn’t available.", `unreachable` → "Couldn’t reach your workspace, so
   {subject} didn’t load.", anything else → "Couldn’t load {subject}." A write keeps slice 75's
-  "Couldn’t <verb> “X”. Try again." No sentence carries a record id, enum, path or status.
+  "Couldn’t &lt;verb&gt; “X”. Try again." No sentence carries a record id, enum, path or status.
 - **The reason is under Details**, a closed native `<details>` beside the sentence, never named by
   a control's `aria-describedby`.
 - **Try again repeats only the read that failed.** The label rule: a read that failed, or a stale

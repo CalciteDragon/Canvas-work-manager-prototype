@@ -194,8 +194,7 @@ each stage. Slice 79 is next, on the user's go-ahead.
       `pin-tasklist-above`).
     - **Table pinned:** a test evaluates the rig's `ROWS` and deep-equals the fixture copy.
     - **Run it:** `node docs/roadmap/70-ui-ux/tooling/build-sheet.mjs
-      apps/e2e/ux-output/0c1917081b73a2892a30e0c6c548bff8b4e2fdc6 apps/e2e/ux-output/<after>
-      <sheet dir> apps/e2e/ux-output/<after> --profile 78`.
+      apps/e2e/ux-output/0c1917081b73a2892a30e0c6c548bff8b4e2fdc6 apps/e2e/ux-output/<after> <sheet dir> apps/e2e/ux-output/<after> --profile 78`.
   - **Rig** (`apps/e2e/ux/states-verification.ts`):
     - **Rows:** a `pending` row declares its `text` (`Measuring…`).
     - **Probe records:**
@@ -772,7 +771,7 @@ digest leaves the rest of Home standing, and a missing project or page leads bac
     | `unreachable` | "Couldn't reach your workspace, so {subject} didn't load." |
     | anything else | "Couldn't load {subject}." |
 
-  - `writeFailure(error, sentence)` keeps slice 75's "Couldn't <verb> “X”. Try again." frame and
+  - `writeFailure(error, sentence)` keeps slice 75's "Couldn't &lt;verb&gt; “X”. Try again." frame and
     takes the reason out of it.
 
   `reason` is the error's `message`, or `String(error)` for anything without one. `failure.ts` reads

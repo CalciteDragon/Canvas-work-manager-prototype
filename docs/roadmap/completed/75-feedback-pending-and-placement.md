@@ -44,7 +44,7 @@ and what the user just made is on screen and focused while the rest of the canva
   and announced, with focus kept in the add field.
 - **Pending within 100 ms.** Quick-add paints a pending row synchronously and refuses a second
   submit while one is pending. One pending vocabulary with completion's: `aria-busy` on the busy
-  object, `aria-disabled` (never `disabled`) on its control so focus stays, and "<Verb>ing…" copy.
+  object, `aria-disabled` (never `disabled`) on its control so focus stays, and "&lt;Verb&gt;ing…" copy.
 - **Saved cue.** The task drawer says its edits save automatically and shows Saving…, Saved or a
   failure beside the field that changed.
 - **Failures on the row.** A failed add, complete, reopen, delete or field edit names its row or
