@@ -34,7 +34,7 @@ became `h2`s so the outline does not skip a level.
   Static routes carry `title` in `app.routes.ts` ("Home", "Calendar", "Search", "Settings",
   "AI & Agents · Settings", "Archived projects · Settings", "Design Lab", "Prototype state",
   "Page not found"), each followed by " · Canvas Work Manager". A project route: a root's first page
-  is "<root>", its other pages "<page> · <root>", a workstream "<workstream> · <root>"; a missing
+  is "&lt;root&gt;", its other pages "&lt;page&gt; · &lt;root&gt;", a workstream "&lt;workstream&gt; · &lt;root&gt;"; a missing
   place says what its page says (`ProjectPlace.missingReason`): not found "Project not available",
   a failed load "Couldn’t load project", an undone creation "Creation undone". While a project loads
   the previous title stays, so a move between projects briefly keeps the previous project's name.

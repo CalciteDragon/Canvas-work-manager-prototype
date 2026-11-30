@@ -57,7 +57,7 @@ schema-version-6 converter was removed in Slice 66.
   a root's other pages, none on its first page); below 48rem Undo, Redo and More on the name row
   and the description and facts behind "Details" (Slice 81, Q10 (a)); the
   native menu, single-commit details draft and archive confirmation, with focus returned to More.
-  More also offers "Pages of <root>…" and Add workstream, which the header hands to
+  More also offers "Pages of &lt;root&gt;…" and Add workstream, which the header hands to
   `NavigationContext` with More as anchor and focus return (Slice 81).
   Over live workstreams the confirmation lists them, nested, and a press names what it shows (Slice 80).
 - `PageSettingsPopover`: a root's optional-page toggles, opened from the tree's pencil menu or

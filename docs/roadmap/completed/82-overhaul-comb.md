@@ -95,8 +95,7 @@ in T10 (counted as keystrokes). `comb.test.mjs` by hand: 79 tests, 68 pass, 11 s
 directory is `apps/prototype-host` (`env.sh` `cd`s there), so a relative path in `run` (e.g. `page.screenshot({ path:
 'apps/e2e/…' })`) writes into the product tree: W1 left one stray screenshot under `apps/prototype-host/apps/e2e/…`
 (an earlier take of its cited `018-t03-handle-zoom.png`); the orchestrator moved it to
-`ux-output/walk/w1/018-t03-handle-zoom.stray-cwd.png` and removed the untracked folder, so `git diff --stat
-<plan-accept>..HEAD -- apps/web packages apps/prototype-host prototype` stays empty. Tell walkers to pass absolute
+`ux-output/walk/w1/018-t03-handle-zoom.stray-cwd.png` and removed the untracked folder, so `git diff --stat <plan-accept>..HEAD -- apps/web packages apps/prototype-host prototype` stays empty. Tell walkers to pass absolute
 paths (or use `shot`). `pnpm test` (first run: seven 5 s web timeouts under load, all seven specs green alone; a full
 re-run green) and `pnpm lint` green. Commit `3beaebf`. *Review* (one cold reviewer over `3beaebf`, process and schema
 only): no substantive findings; 5 minor, checked: C82-W1-008 cites its screenshot by bare file name in prose (the full
@@ -417,8 +416,7 @@ captures: the commit that adds the rig files; nothing is committed between the f
 1. **Rig (step 0a).** `bash apps/e2e/ux/walk/env.sh --print-paths w-probe 4322 5322` prints a data path under
    `apps/e2e/ux-output/walk-env/` (never `/w-probe.json`). The method (Q6 (a)): with the orchestrator's `node
    apps/e2e/ux/walk/static.mjs apps/web/dist/web/browser 4201` (any current build; 0b rebuilds at `C82`) and two
-   probes, `env.sh w-probe 4322 5322` and `env.sh w-probe2 4323 5323`, started detached (`setsid … >log 2>&1
-   </dev/null &`, so the foreground command does not wait on an open pipe), the foreground commands `node apps/e2e/ux/walk/walk.mjs 5322 seed
+   probes, `env.sh w-probe 4322 5322` and `env.sh w-probe2 4323 5323`, started detached (`setsid … >log 2>&1 </dev/null &`, so the foreground command does not wait on an open pipe), the foreground commands `node apps/e2e/ux/walk/walk.mjs 5322 seed
    nested-projects`, `… goto /projects/project-kitchen`, `… shot kitchen`, `… axe kitchen` succeed on both probes and
    leave a PNG and an axe JSON in `apps/e2e/ux-output/walk/w-probe*/`; stopping one probe (`… quit` and a kill of its
    process group) leaves the other answering; after the orchestrator stops everything, nothing listens on 4201,
@@ -465,8 +463,7 @@ captures: the commit that adds the rig files; nothing is committed between the f
    checks links by `existsSync`), names `core-tasks.json` for the task table, and names every decision the user must make with options and a recommendation.
 9. **Closing (step 7).** Every Gate 3 answer is a decision entry or a dated amendment indexed in
    `docs/decisions/README.md`; the routed ids are a `planned/` candidate (created with `roadmap.mjs new`) or listed
-   per slice in the umbrella; the umbrella handoff and `goals.md` say what is next. `git diff --stat
-   <plan-accept>..HEAD -- apps/web packages apps/prototype-host prototype` is empty. `pnpm test`, then `pnpm lint`,
+   per slice in the umbrella; the umbrella handoff and `goals.md` say what is next. `git diff --stat <plan-accept>..HEAD -- apps/web packages apps/prototype-host prototype` is empty. `pnpm test`, then `pnpm lint`,
    are green.
 
 ## Capture scope
@@ -903,7 +900,7 @@ question carries its answer, and the plan above reads the answers as settled.
   verdict carries `severity`; the comb list's `C82-CL-nn` records live in `comb-list.json` and are **not** filed
   verdicts (the orchestrator re-verifies them itself), but the tally counts the open ones in the S1 line, a
   `comb-list` row of the S2 line and the severity split; `briefs/decisions.md` lists one decision per line as
-  `- <title> — `<path>``, and `decisionReopened` must equal a title or path exactly; a ledger `basis` is `outcome`
+  `` - <title> — `<path>` ``, and `decisionReopened` must equal a title or path exactly; a ledger `basis` is `outcome`
   (the cited line is inside the record's `## Outcome`) or `answer` (the cited line says "answer"); ledger status
   `advanced` counts as open for *still open*; every ledger-open Gate 1 id sits in exactly one theme's
   `openGate1Ids`; `core-tasks.json` is `{ tasks: [{ id, clicks, keystrokes, deadEnds, baselineClicks, slice81Clicks }] }`;

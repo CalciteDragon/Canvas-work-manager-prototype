@@ -22,7 +22,7 @@ is already the last step, so the page step simply goes: the project's link opens
 
 **Current decision**
 
-- The tree has no Home row for a root (Slice 81 step 4); the title is "<root> · Canvas Work
+- The tree has no Home row for a root (Slice 81 step 4); the title is "&lt;root&gt; · Canvas Work
   Manager" (see [titles](2026-11-document-titles-and-skip-link.md)).
 - A fallback notice says "… Showing Home renovation instead."; the broken-document case says "This
   project has no first page to show." (`project-page-registry.ts`).

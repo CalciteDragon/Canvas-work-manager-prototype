@@ -39,7 +39,7 @@ People choose the wrong parent repeatedly, miss the gear, or expect creation to 
 **Amended, 2026-10-14 (Slice 70 Gate 1).** Two parts are reopened. Add workstream's Parent now defaults to the open workstream, and to the root only on root pages ([decision](2026-10-creation-defaults-follow-the-open-work.md)). The gear's placement moves with [one navigation tree](2026-10-one-navigation-tree.md).
 
 **Amended, 2026-11-13 (Slice 81, step 6).** The root-name gear and the Work plus are gone with the
-column. Their jobs are the tree's pencil "Edit project" menu ("Pages of <root>…" and Add
+column. Their jobs are the tree's pencil "Edit project" menu ("Pages of &lt;root&gt;…" and Add
 workstream) and the same two items in the header's More, after Open archive. The page-settings
 popover opens with `showPopover({ source })` anchored to the menu's button through inline
 `position-anchor: auto`; from the phone drawer the drawer closes first, Menu takes focus, and the

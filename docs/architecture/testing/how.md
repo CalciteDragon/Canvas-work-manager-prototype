@@ -42,8 +42,7 @@ item 4's named ones again by touch at 375 and by keyboard alone.
 
 Slice 79 uses `ux/slice79.config.ts` on web 4257, host 4357 and `.prototype/ux-slice79.json`,
 with the `44e7e9e` baseline in `apps/e2e/ux-output/slice79-baseline-web/browser`; `UX_MATCH`,
-`UX_STATES_MATCH` and `UX_STATES_SKIP_TASKS` work as for slice 78. `build-sheet.mjs <before>
-<after> <sheet> <after> --profile 79` reads `empty-archived-verification.json` from both builds.
+`UX_STATES_MATCH` and `UX_STATES_SKIP_TASKS` work as for slice 78. `build-sheet.mjs <before> <after> <sheet> <after> --profile 79` reads `empty-archived-verification.json` from both builds.
 The gate holds the plan's tables itself: the context rows (the rig owns only each row's region),
 each context's views, the write-control list with the source tokens that pin it (`UX_WEB_SRC`
 points the pin at another tree, for its tests), the visual pairs, the digest's overdue counts and
@@ -521,7 +520,7 @@ loses the host override, so delayed writes fail. Observe pending states during t
 only. `repro/r1–r10.js` are the orchestrator's reproduction scripts. Run them with
 `walk.mjs <ctl> run -f`.
 
-After a capture, run the report generator with node --import tsx ux/report.ts ux-output/<HEAD> from apps/e2e. It creates the contact sheet, a raw axe summary and the explicit inventory denominator. UX_MATCH selects a subset for recapture and merges its cells into an existing index. Scroll frames expose nested scroll regions on long canvases; their presence is recorded per cell.
+After a capture, run the report generator with node --import tsx ux/report.ts ux-output/&lt;HEAD&gt; from apps/e2e. It creates the contact sheet, a raw axe summary and the explicit inventory denominator. UX_MATCH selects a subset for recapture and merges its cells into an existing index. Scroll frames expose nested scroll regions on long canvases; their presence is recorded per cell.
 
 Slice 71 capture preparation uses its own ownership-guarded `.prototype/ux-data.json` (`prepare-data.ts --capture`), independent of an existing e2e host. The opt-in `UX_DEPTH=1` verification collects forced-color, reduced-transparency and simulated unsupported-filter captures, built CSS fallback equality, keyboard focus rings, live Lab controls and device-theme reload evidence. `docs/roadmap/70-ui-ux/tooling/build-sheet.mjs` compares commit-keyed boxes and reports axe violations and incomplete counts plus composite contrast.
 

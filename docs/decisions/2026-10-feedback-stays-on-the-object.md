@@ -35,7 +35,7 @@ A reveal and the hold do not fight.
 **Current decision**
 
 - **Pending.** One vocabulary: `aria-busy` on the busy object, `aria-disabled` (never
-  `disabled`) on its control so focus stays, and "<Verb>ing…" copy. Quick-add paints
+  `disabled`) on its control so focus stays, and "&lt;Verb&gt;ing…" copy. Quick-add paints
   `PendingTaskRow` ("Adding…") synchronously, clears and keeps focus in the field, and refuses
   a second submit while one is pending, keeping that draft.
 - **Created.** No toast for a task create. The real row replaces the pending row in place, a
@@ -51,7 +51,7 @@ A reveal and the hold do not fight.
   and shows Saving…, then Saved (which fades after 2 s), or "Not saved. Try again." with the
   reason. A failure reverts to the last server-confirmed value.
 - **Failures on the object.** Complete, reopen and Delete failures sit on their task row, and
-  Todos complete and reopen failures on their Todos row, as "Couldn’t <verb> “X”. Try again."
+  Todos complete and reopen failures on their Todos row, as "Couldn’t &lt;verb&gt; “X”. Try again."
   with the reason, linked from the control. Todos Delete failures stay page-level. A refused
   agent permission change is said in that connection's card. A blank name or title is refused
   beside its field with "Enter a name." or "Enter a task title.", with focus kept there.
@@ -77,7 +77,7 @@ stays out of the field's accessible name.
 host's raw reason moves under a collapsed Details beside it. Feedback still never moves the page,
 but an inline write failure whose sentence is wholly outside the workspace's scroll port is pinned
 to the nearer edge, clear of the stuck quick-add and an open toast, as a button "↓ Couldn’t
-<verb> “X”." (↑ above). It applies to task rows (canvas Task List and Todos), section and shortcut
+&lt;verb&gt; “X”." (↑ above). It applies to task rows (canvas Task List and Todos), section and shortcut
 collapse failures and the Task List's drag-receive banner; read failures, page-level failures and
 restore rows are not pinned. Only the user's press scrolls: it brings the sentence and the control
 it describes into view and focuses that control. Close dismisses that occurrence; a new failure
