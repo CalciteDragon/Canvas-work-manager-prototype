@@ -48,6 +48,16 @@
    live refreshes. Dirty compares against its last synced base title. Escape discards a dirty
    draft before blur; otherwise it closes. Blur after Enter does not send a second PATCH;
    explicit Enter retries a failed write.
+   The drawer owns its Due date input's value (Slice 82.1; no `[value]` binding, so a live frame
+   never rewrites typing). A `keydown` other than Tab, Enter, Escape or a bare modifier marks the
+   field as typed in and dirty for that task; a `change` while marked waits, and one with no key (the
+   picker, `fill()`) commits at once. Blur, Enter, `flushDueDate()` (called first by
+   `TaskListSection.closeDrawer`, for closes that never blur) and a task switch read the live
+   element through `committableDate` and emit once, or nothing when it equals the saved date; a
+   partial or out-of-range entry is refused with "Enter a full date, such as 2026-09-04." (blur and
+   Enter only; a flush drops it). Escape on a dirty or refused field restores the saved date and
+   keeps the drawer open. Trap: Chromium fires `change` only when `value` changes, so nothing is
+   decided at `change` time.
    Every write failure is a `Failure` (Slice 78): `rowErrors` ("Couldn’t complete “X”. Try
    again.", reopen and delete alike), `createError` (a refused add, the uncertain-commit
    sentence, or a validation refusal with no reason) and a failed field save

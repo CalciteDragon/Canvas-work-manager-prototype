@@ -9,12 +9,22 @@
       <textarea id="project-description" class="field" data-project-description-input [value]="description()" [readOnly]="pending()" (input)="setField('description', $event)"></textarea>
       <label class="control-label" for="project-target-date">{{ isWorkUnit() ? 'Due date' : 'Target date' }}</label>
       <div class="project-details__date">
-        <input id="project-target-date" class="field" type="date" data-project-target-date-input [value]="targetDate()" [readOnly]="pending()" (input)="setField('targetDate', $event)" />
+        <input #dateInput id="project-target-date" class="field" type="date" data-project-target-date-input [value]="targetDate()" [readOnly]="pending()"
+          [attr.aria-invalid]="failure()?.describes === 'date' ? 'true' : null"
+          [attr.aria-describedby]="failure()?.describes === 'date' ? 'project-details-date-error' : null"
+          (input)="setField('targetDate', $event)" />
         <button type="button" class="button button--ghost" data-project-target-date-clear [attr.aria-disabled]="pending()" (click)="clearDate()">Clear</button>
       </div>
+      @if (failure(); as shown) {
+        @if (shown.describes === 'date') {
+          <app-failure-message data-project-date-error weight="inline" [failure]="shown.failure" live="alert" sentenceId="project-details-date-error" />
+        }
+      }
     </div>
     @if (failure(); as shown) {
+      @if (shown.describes !== 'date') {
       <app-failure-message data-project-details-error weight="inline" [failure]="shown.failure" live="alert" sentenceId="project-details-error" />
+      }
     }
     @if (discarding()) {
       <div data-project-discard-confirm>

@@ -198,7 +198,9 @@ Seeds used below: `empty`, `personal-workspace`, `nested-projects`, `busy-week`,
     message. Escape discards a dirty draft; Close or another Escape closes and returns focus to
     the row title. Enter and Space on the title also select the task.
 26. **Due date and priority.** In the drawer set **Due date** and then **Priority** to *high*.
-    The row shows the date and priority; a past due date reads overdue.
+    The row shows the date and priority; a past due date reads overdue. A date picked from the
+    calendar saves at once; a date typed part by part saves once, when you leave the field or press
+    Enter, and a half-typed year is refused beside the field rather than saved.
 27. **Failure path.** Set the development panel's failure rate to 100%, try a completion, and
     verify the row rolls back with the host message. Restore the rate to 0% before continuing.
 

@@ -232,6 +232,45 @@ describe('TaskListSection (§30, §66)', () => {
     fixture.destroy();
     expect(removeEventListener).toHaveBeenCalledWith('change', changed);
   });
+  describe('a dirty typed date is flushed by a close that does not blur (Slice 82.1, R1.1)', () => {
+    const typeDate = (fixture: Awaited<ReturnType<typeof render>>['fixture'], next: string) => {
+      const field = query(fixture, '[data-task-due-date]') as HTMLInputElement;
+      field.dispatchEvent(new KeyboardEvent('keydown', { key: '1', bubbles: true }));
+      field.value = next;
+      field.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+
+    it('a breakpoint crossing flushes the dirty date once', async () => {
+      let changed!: (event: { matches: boolean }) => void;
+      vi.stubGlobal('matchMedia', vi.fn(() => ({
+        matches: false,
+        addEventListener: (_type: string, listener: typeof changed) => { changed = listener; },
+        removeEventListener: vi.fn(),
+      })));
+      const { fixture, store } = await render();
+      const write = vi.spyOn(store, 'updateDueDate');
+      query(fixture, 'button[data-task-title]')!.click();
+      await fixture.whenStable();
+      typeDate(fixture, '2026-09-04');
+      expect(write).not.toHaveBeenCalled();
+      changed({ matches: true });
+      await fixture.whenStable();
+      expect(write.mock.calls).toEqual([['task-1', '2026-09-04']]);
+      expect(store.selectedTaskId()).toBeNull();
+    });
+
+    it('a lift-stack close (a shortcut-opened lift) flushes the dirty date once', async () => {
+      const { fixture, store } = await render();
+      const write = vi.spyOn(store, 'updateDueDate');
+      query(fixture, 'button[data-task-title]')!.click();
+      await fixture.whenStable();
+      typeDate(fixture, '2026-09-05');
+      TestBed.inject(LiftStack).open(vi.fn());
+      await fixture.whenStable();
+      expect(write.mock.calls).toEqual([['task-1', '2026-09-05']]);
+    });
+  });
+
   it('focuses the drawer heading after a title selection and has no drawer column', async () => {
     const { fixture } = await render();
     query(fixture, 'button[data-task-title]')!.click();

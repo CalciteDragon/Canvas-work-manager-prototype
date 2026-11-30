@@ -1,0 +1,51 @@
+# A typed date saves once
+
+**Question**
+
+The drawer's Due date saved on every `change`, and Chromium fires one per settled part while a date is
+typed: `09042026` over 2026-08-20 sent eight writes through 2026-09-20, 0002-09-04, 0020-09-04 and
+0202-09-04, each its own history step, so header Undo walked back through nonsense years (C82-W1-002,
+C82-W4-014). Project details saved only on Save, but a Save pressed mid-year wrote year 0202, and one
+pressed with a part empty silently cleared the date. When does a typed date save? (Slice 82.1, R1; §34,
+§26, §63.)
+
+**Options tested**
+
+- *The drawer decides when to commit: a `change` that follows a key waits for blur, Enter or a close; one
+  with no key (the native picker, `fill()`) commits at once; the value is read from the field at commit and
+  refused when partial or outside years 1000–9999*: chosen.
+- *Coalesce history steps in the domain*: rejected. It hides the symptom in one place and still stores
+  nonsense years; the domain and contract do not change for a web input problem.
+- *Debounce the `change`*: rejected. A timer still saves a half-typed year if the person pauses.
+
+**What we learned**
+
+Chromium fires `change` only when `value` changes, so a verdict stored at `change` goes stale: clearing a
+date fires one `change` to `''` with `badInput` true and later Backspaces fire nothing, and typing parts
+into an empty field fires nothing. Only "dirty for this task" is stored; `committableDate`
+(`shared/controls/date-entry.ts`) reads the live element at each commit point. The `[value]` binding had
+to go, because a live frame would rewrite what the person is typing. Some closes never blur the field (a
+breakpoint crossing, a coordinator hand-off, a lift opened by a shortcut), so `TaskListSection.closeDrawer`
+flushes first. Chromium's date field holds two Tab stops (its parts, then the calendar button).
+
+**Current decision**
+
+A typed due date is one write and one Undo step. The drawer still says "Changes save automatically.": a
+picker choice saves at once, and a typed date saves when the person leaves the field, presses Enter, or the
+drawer closes or changes task. A partial or out-of-range entry is not sent; the field shows "Enter a full
+date, such as 2026-09-04." as an alert it is described by, until the next keystroke, Escape or a valid
+commit. Escape on a dirty or refused field restores the saved date and keeps the drawer open. Project
+details refuses the same entries at Save, under the date field, and saves nothing else either. Agents and
+API callers can still set any valid ISO date.
+
+**Confidence**
+
+High: `date-entry.spec.ts`, `task-detail-drawer.spec.ts`, `task-list-section.spec.ts` and
+`project-details-dialog.spec.ts` cover the rules, and `apps/e2e/date-entry.spec.ts` (D1–D6) counts the
+writes in Chromium. Leaving the page by a route change without leaving the field still drops the entry (a
+destroyed drawer cannot emit), a known non-goal.
+
+**Revisit when**
+
+Another browser's date field fires `change` differently, the dev panel's simulated-day input matters
+(§71, left alone), or a custom date control replaces the native one.

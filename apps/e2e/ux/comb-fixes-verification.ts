@@ -18,7 +18,6 @@ const before = Boolean(process.env['UX_BEFORE']);
 const out = resolve('ux-output', commit);
 const only = process.env['UX_FIX'];
 
-type Theme = 'dark' | 'light';
 type Context = {
   id: string; seed: string; route: string;
   /** Host-side fixture; a returned path replaces `route`. */

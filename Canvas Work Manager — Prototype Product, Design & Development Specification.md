@@ -1366,6 +1366,10 @@ still stays on the project with Undo. Closing returns focus to More, while Open 
 lands on its heading. These replace the former inline More forms
 ([decision](docs/decisions/2026-10-more-is-a-menu-with-a-details-dialog.md)).
 
+*Amended 2026-11-30, Slice 82.1:* Save reads the date field itself. A half-typed date (a year of 0202, or a part
+left empty) is refused under the field with "Enter a full date, such as 2026-09-04.", focus goes to it and nothing
+is saved; Clear empties the field even after a partial entry ([decision](docs/decisions/2026-11-a-typed-date-saves-once.md)).
+
 ## Two kinds of project
 
 *Terminology correction, Slice 60 (2026-09-30).* People and agents call the nested
@@ -2367,6 +2371,8 @@ Delete failures stay page-level. The drawer says "Changes save automatically." a
 Saved or "Not saved. Try again." beside each field ([why](docs/decisions/2026-10-feedback-stays-on-the-object.md)).
 
 *Amended 2026-10-30, Slice 78:* the sentences keep their place, and the reason a failed add, row write or field save carried beside them moves under a collapsed Details. A section's task-list read failure replaces its empty line with "Couldn’t load this task list." and Try again; a successful write after a failed read re-reads the whole list ([decision](docs/decisions/2026-10-failures-speak-product-words.md), [why](docs/decisions/2026-10-feedback-stays-on-the-object.md)).
+
+*Amended 2026-11-30, Slice 82.1:* a typed Due date saves once. A picker choice still saves at once; a date typed part by part saves when the person leaves the field, presses Enter, or the drawer closes or changes task, so one gesture is one write and one Undo step (§26, §31, §63). A partial entry or a year outside 1000–9999 is not sent: the field says "Enter a full date, such as 2026-09-04." until the next keystroke, and Escape restores the saved date and keeps the drawer open ([decision](docs/decisions/2026-11-a-typed-date-saves-once.md)).
 
 ## The Todos page
 

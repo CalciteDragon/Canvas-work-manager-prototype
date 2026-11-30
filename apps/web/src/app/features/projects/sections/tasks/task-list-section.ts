@@ -311,6 +311,9 @@ export class TaskListSection {
     const active = document.activeElement;
     const lost = (active === null || active === document.body) && this.deletesInFlight === 0;
     const returnFocus = lost || (element?.contains(active) ?? false);
+    // Some closes never blur the date field (a breakpoint crossing, a coordinator hand-off, a lift
+    // opened by a shortcut), so a typed date is committed here first (Slice 82.1, R1.1).
+    drawer?.flushDueDate();
     this.openedTaskId = null;
     this.openedDrawer = null;
     this.drawerFocus = null;

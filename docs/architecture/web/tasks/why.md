@@ -83,6 +83,7 @@ claim cannot clear the new owner.
 - [Lifts use the browser top layer](../../../decisions/2026-10-lifts-use-the-top-layer.md) — side lift, modal phone sheet, shared focus and one-lift ownership.
 - [Task Delete names its existing recovery routes](../../../decisions/2026-09-task-delete-recovery-feedback.md) — a committed archive gets a polite cue outside the rows.
 - [§4's *Agent Modified* task row has no data behind it](../../../decisions/2026-08-agent-modified-has-no-data-behind-it.md)
+- [A typed date saves once](../../../decisions/2026-11-a-typed-date-saves-once.md) — the drawer commits a typed Due date on blur, Enter or a close, and refuses a partial year (Slice 82.1)
 - [A date-only task due date is stored at UTC end-of-day](../../../decisions/2026-08-task-date-only-due-time.md)
 - [Task status transitions, `completedAt`, and how a task is archived](../../../decisions/2026-08-task-status-transitions-and-archive.md)
 - [One-step section removal and task Delete](../../../decisions/2026-09-one-step-section-removal-and-task-delete.md) — task Delete keeps the reversible archive semantics

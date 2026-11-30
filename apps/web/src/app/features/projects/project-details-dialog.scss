@@ -17,6 +17,11 @@
   box-sizing: border-box;
 }
 
+/* A typed date's refusal sits under the date field, in the field column (Slice 82.1, R1.3). */
+.project-details__fields > app-failure-message {
+  grid-column: -2 / -1;
+}
+
 .project-details__date,
 .project-details__actions {
   display: flex;
