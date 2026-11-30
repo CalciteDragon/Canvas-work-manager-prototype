@@ -17,7 +17,7 @@ import {
 } from '@angular/core';
 import { nameOf, type ProjectSection, type SectionConfig, type SectionId } from '@cwm/contracts';
 import { SECTION_FRAME_NAME } from '../section-frame-name';
-import { READ_ONLY_CONFIG, type SectionContentInputs } from '../section-contract';
+import { READ_ONLY_CONFIG, type ArrivalOutcome, type SectionContentInputs, type TaskArrival } from '../section-contract';
 import type { SectionDefinition } from '../registry';
 import { Icon } from '../../../../shared/components/icon/icon';
 import { FailureMessage } from '../../../../shared/feedback/failure-message';
@@ -62,6 +62,12 @@ export class ProjectSectionFrame {
    * and collapse toggles a local view that is never saved (Open question 4 (a)).
    */
   readonly readOnly = input(false);
+  /** A task link's arrival, passed only to an `arrival: true` type (Slice 82.1, R2.2). */
+  readonly arrival = input<TaskArrival | null>(null);
+  readonly reportArrival = input<((key: string, outcome: ArrivalOutcome, fromDestroy?: true) => void) | null>(null);
+  readonly arrivalMayMove = input<(() => boolean) | null>(null);
+  /** "The task this link points at isn’t in this list any more.", under the header (Slice 82.1). */
+  readonly arrivalNote = input<string | null>(null);
   /** The promise result lets the frame retain its draft when a rename is refused. */
   readonly rename = input.required<(id: SectionId, title: string | null) => Promise<boolean>>();
 
@@ -117,6 +123,9 @@ export class ProjectSectionFrame {
     sourceLink: null,
     ...(this.section().type === 'task-list' ? { onOpenArchive: this.onOpenArchive() } : {}),
     ...(this.definition().summary ? { reportSummary: this.reportSummary } : {}),
+    ...(this.definition().arrival
+      ? { arrival: this.arrival(), reportArrival: this.reportArrival() ?? noReport, arrivalMayMove: this.arrivalMayMove() ?? neverMove }
+      : {}),
   }));
 
   constructor() {
@@ -235,3 +244,6 @@ export class ProjectSectionFrame {
     this.moveRequested.emit(direction);
   }
 }
+
+const noReport = (): void => undefined;
+const neverMove = (): boolean => false;

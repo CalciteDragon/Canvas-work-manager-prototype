@@ -2,7 +2,7 @@ import { DeferBlockState, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { CdkDrag } from '@angular/cdk/drag-drop';
 import { By } from '@angular/platform-browser';
-import { ActivatedRoute, provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import {
   ProjectSchema,
   ProjectSectionSchema,
@@ -17,7 +17,7 @@ import {
   type ShortcutSource,
   type Task,
 } from '@cwm/contracts';
-import { BehaviorSubject } from 'rxjs';
+import { BehaviorSubject, map } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PrototypeSettings } from '../../core/config/prototype-settings';
 import { GatewayError } from '../../core/gateway/gateway-error';
@@ -139,6 +139,8 @@ const render = async (
     failOn?: Record<string, GatewayError>;
     /** The route fragment this canvas was opened with, driveable during the test. */
     fragment?: BehaviorSubject<string | null>;
+    /** The `?task=` a link carries beside the fragment (Slice 82.1), driveable during the test. */
+    task?: BehaviorSubject<string | null>;
     /** Holds the section read open, so "the target has not loaded yet" is a real state. */
     sectionsGate?: ReturnType<typeof deferred<void>>;
   } = {},
@@ -172,7 +174,10 @@ const render = async (
       // empty one a router with no navigation reports.
       ...(options.fragment === undefined
         ? []
-        : [{ provide: ActivatedRoute, useValue: { fragment: options.fragment.asObservable() } }]),
+        : [{ provide: ActivatedRoute, useValue: {
+          fragment: options.fragment.asObservable(),
+          queryParamMap: (options.task ?? new BehaviorSubject<string | null>(null)).pipe(map((task) => convertToParamMap(task === null ? {} : { task }))),
+        } }]),
     ],
   });
   const fixture = TestBed.createComponent(ProjectCanvas);
@@ -1408,6 +1413,123 @@ describe('ProjectCanvas — arriving at a container (§27, §34)', () => {
       expect(queryAll(fixture, '[data-section-frame]')).toHaveLength(2);
       expect(query(fixture, '[data-section-target-missing]') === null).toBe(!fragment.startsWith('section-'));
     }
+  });
+});
+
+/**
+ * Slice 82.1, R2.2–R2.3: a task link (`?task=`) hands its task to the section's list, which marks and
+ * focuses the row; the canvas only expands the section, and takes the heading on `missing` or
+ * `unavailable`.
+ */
+describe('ProjectCanvas — arriving at a task (Slice 82.1)', () => {
+  const frameFor = (fixture: Awaited<ReturnType<typeof render>>['fixture'], id: string) =>
+    queryAll(fixture, '[data-section-item]').find((item) => item.dataset['sectionId'] === id)!;
+  const settle = async (fixture: Awaited<ReturnType<typeof render>>['fixture']) => {
+    for (let i = 0; i < 3; i += 1) { await fixture.whenStable(); fixture.detectChanges(); }
+  };
+  const arrive = async (taskId: string, options: Parameters<typeof render>[0] = {}) => {
+    const task$ = new BehaviorSubject<string | null>(taskId);
+    const fragment = new BehaviorSubject<string | null>('section-section-tasks');
+    const result = await render({ fragment, task: task$, ...options });
+    await settle(result.fixture);
+    return { ...result, task$, fragment };
+  };
+
+  it('found: expands without focusing the heading, and the list marks and focuses the row', async () => {
+    const { fixture } = await arrive('task-2', {
+      sections: [section('section-text', 'markdown', 0), section('section-tasks', 'task-list', 1, { collapsed: true })],
+    });
+    const frame = frameFor(fixture, 'section-tasks');
+    const row = frame.querySelector('[data-task-row][data-task-id="task-2"]')!;
+    expect(frame.querySelector('[data-section-content]')).not.toBeNull();
+    expect(row.hasAttribute('data-task-arrived')).toBe(true);
+    expect(document.activeElement).toBe(row.querySelector('[data-task-title]'));
+    expect(frame.querySelector('[data-section-arrival-note]')).toBeNull();
+    // Arrival never selects or opens the drawer (Open question 2 (a)).
+    expect(frame.querySelector('[data-task-drawer]')).toBeNull();
+  });
+
+  it('missing: the heading takes focus and the frame says the task is not in this list', async () => {
+    const { fixture } = await arrive('task-gone');
+    const frame = frameFor(fixture, 'section-tasks');
+    const heading = frame.querySelector<HTMLElement>('[data-section-title]')!;
+    const note = frame.querySelector<HTMLElement>('[data-section-arrival-note]')!;
+    expect(note.textContent?.trim()).toBe('The task this link points at isn’t in this list any more.');
+    expect(note.getAttribute('role')).toBe('status');
+    expect(heading.getAttribute('aria-describedby')).toBe(note.id);
+    expect(document.activeElement).toBe(heading);
+    expect(frame.querySelector('[data-task-arrived]')).toBeNull();
+  });
+
+  it('unavailable: the heading takes focus and no task sentence is added', async () => {
+    const { fixture } = await arrive('task-1', { failOn: { 'tasks.list': new GatewayError('unreachable', 0, 'offline') } });
+    const frame = frameFor(fixture, 'section-tasks');
+    expect(document.activeElement).toBe(frame.querySelector('[data-section-title]'));
+    expect(frame.querySelector('[data-section-arrival-note]')).toBeNull();
+  });
+
+  it('a stale key and a report after destroy are ignored', async () => {
+    const { fixture } = await arrive('task-1');
+    const canvas = fixture.componentInstance;
+    const before = document.activeElement;
+    canvas.reportArrival('page-project-a:section-tasks:task-other', 'missing');
+    await settle(fixture);
+    expect(query(fixture, '[data-section-arrival-note]')).toBeNull();
+    expect(document.activeElement).toBe(before);
+    fixture.destroy();
+    expect(() => canvas.reportArrival('page-project-a:section-tasks:task-1', 'missing')).not.toThrow();
+  });
+
+  it('a second link to another task in the same section re-runs arrival; the same key does not', async () => {
+    const { fixture, task$ } = await arrive('task-1');
+    const frame = () => frameFor(fixture, 'section-tasks');
+    expect(frame().querySelector('[data-task-id="task-1"]')!.hasAttribute('data-task-arrived')).toBe(true);
+    task$.next('task-2');
+    await settle(fixture);
+    expect(frame().querySelector('[data-task-id="task-1"]')!.hasAttribute('data-task-arrived')).toBe(false);
+    expect(frame().querySelector('[data-task-id="task-2"]')!.hasAttribute('data-task-arrived')).toBe(true);
+    (document.activeElement as HTMLElement).blur();
+    task$.next('task-2');
+    await settle(fixture);
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it('after found, a collapse then expand does not mark, focus or scroll again', async () => {
+    const { fixture } = await arrive('task-1');
+    const toggle = () => (frameFor(fixture, 'section-tasks').querySelector('[data-section-collapse]') as HTMLElement).click();
+    toggle(); await settle(fixture);
+    toggle(); await settle(fixture);
+    expect(frameFor(fixture, 'section-tasks').querySelector('[data-task-arrived]')).toBeNull();
+    expect(document.activeElement?.hasAttribute('data-task-title')).toBe(false);
+    expect(document.activeElement?.hasAttribute('data-section-title')).toBe(false);
+  });
+
+  it('a Markdown target with a task behaves as today: heading focus, no sentence', async () => {
+    const task$ = new BehaviorSubject<string | null>('task-1');
+    const { fixture } = await render({ fragment: new BehaviorSubject<string | null>('section-section-text'), task: task$ });
+    await settle(fixture);
+    const frame = frameFor(fixture, 'section-text');
+    expect(document.activeElement).toBe(frame.querySelector('[data-section-title]'));
+    expect(frame.querySelector('[data-section-arrival-note]')).toBeNull();
+  });
+
+  it('a missing section with a task shows only the container sentence', async () => {
+    const { fixture } = await render({ fragment: new BehaviorSubject<string | null>('section-section-gone'), task: new BehaviorSubject<string | null>('task-1') });
+    await settle(fixture);
+    expect(query(fixture, '[data-section-target-missing]')).not.toBeNull();
+    expect(query(fixture, '[data-section-arrival-note]')).toBeNull();
+  });
+
+  it('on missing, focus the person moved elsewhere meanwhile is kept, and the sentence still shows', async () => {
+    const outside = document.body.appendChild(document.createElement('button'));
+    const task$ = new BehaviorSubject<string | null>('task-gone');
+    const result = await render({ fragment: new BehaviorSubject<string | null>('section-section-tasks'), task: task$ });
+    outside.focus();
+    await settle(result.fixture);
+    // The list answered after focus moved to a control the arrival did not start from.
+    expect(document.activeElement).toBe(outside);
+    expect(frameFor(result.fixture, 'section-tasks').querySelector('[data-section-arrival-note]')).not.toBeNull();
+    outside.remove();
   });
 });
 

@@ -165,7 +165,12 @@ on a stale tree, says what to do rather than "Try again", and the tree is re-rea
 **Arriving at a section is a DOM match, never a selector interpolation.** The canvas
 matches `#section-<id>` against the sections it loaded, focuses the frame heading, and
 opens a collapsed target through a transient input that leaves the record alone
-([decision](../../../decisions/2026-09-todos-chronology-and-canonical-navigation.md)).
+([decision](../../../decisions/2026-09-todos-chronology-and-canonical-navigation.md)). A task
+link's `?task=` lands on the row instead: the list that owns the row is the only one that knows
+whether the task is there, so the canvas delegates the landing to it and waits for its read,
+rather than focusing the heading and moving again. A task that left the list is said, not looked
+for, and the drawer stays closed
+([decision](../../../decisions/2026-10-rows-open-their-canonical-owner.md)).
 
 **A root projection names the descendant history owner.** Todos and Archive show work from
 the whole root tree, while the header holds only the displayed project's current actor history.

@@ -43,6 +43,12 @@ export class TaskRow {
   readonly readOnly = input(false);
   /** A projection opens its canonical section, naming the task, instead of selecting a local task (§34, Slice 82.1). */
   readonly link = input<OwnerLink | null>(null);
+  /**
+   * A task link landed here (Slice 82.1, R2.3): `data-task-arrived`, a "Linked" pill first in the meta
+   * that the title's description names, and on a read-only title span `tabindex="-1"` so arrival can
+   * focus it. The list owns when the mark goes.
+   */
+  readonly arrived = input(false);
 
   readonly completionRequested = output<TaskId>();
   readonly reopenRequested = output<TaskId>();

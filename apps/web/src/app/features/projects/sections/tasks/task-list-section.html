@@ -63,6 +63,7 @@
               [archiving]="false"
               [readOnly]="true"
               [link]="rowLinks().get(task.id) ?? null"
+              [arrived]="arrivedTaskId() === task.id"
             />
           }
         }
@@ -95,6 +96,7 @@
               [archiving]="store.archivingIds().has(task.id)"
               [error]="store.rowErrors().get(task.id) ?? null"
               [readOnly]="false"
+              [arrived]="arrivedTaskId() === task.id"
               (completionRequested)="complete($event)"
               (reopenRequested)="reopen($event)"
               (deleteRequested)="archive($event)"

@@ -143,7 +143,11 @@
   including a delayed response and a failed one.
 - **A stale read never paints** — TaskListStore's pending-mutation/load-generation cases;
   TodosPageStore separately uses a write epoch for its projected chronology.
-- **Six variants, pinned by stories and `task-row.spec.ts`.**
+- **Six variants, pinned by stories and `task-row.spec.ts`.** The arrived mark is a story too.
+- **A link's arrival is answered once per key** — `task-list-section.spec.ts`: `found` marks,
+  centres and focuses the title (the read-only span is `tabindex="-1"`) only when `arrivalMayMove`
+  allows; `missing` and `unavailable` report without marking; a click, Tab out of the row or a
+  selection clears the mark. `apps/e2e/task-arrival.spec.ts` (A1–A9) is the browser proof.
 - **Tokens only** in `task-row.scss` and `task-detail-drawer.scss`.
 - **Native top-layer behavior is browser-tested** — `task-lifts.spec.ts` covers viewport
   placement, phone inertness, heading-to-Title focus, forced closes, live removal and breakpoint

@@ -16,6 +16,7 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
+import { map } from 'rxjs';
 import type {
   ProjectId,
   ProjectLayoutMode,
@@ -25,6 +26,7 @@ import type {
   SectionId,
   SectionShortcutId,
   ShortcutSource,
+  TaskId,
 } from '@cwm/contracts';
 import { nameOf, shortcutNameOf } from '@cwm/contracts';
 import { PrototypeSettings } from '../../core/config/prototype-settings';
@@ -47,6 +49,7 @@ import { ShortcutStore } from './shortcuts/shortcut-store';
 import { canvasRefreshFailedFeedback, sectionRemoveFailedFeedback } from './history/history-feedback';
 import { FailureMessage } from '../../shared/feedback/failure-message';
 import type { Failure } from '../../shared/feedback/failure';
+import type { ArrivalOutcome, TaskArrival } from './sections/section-contract';
 
 interface GridInsertionTarget {
   index: number;
@@ -116,7 +119,23 @@ export class ProjectCanvas {
   /** The placement a dialog create just made; closing the dialog reveals it instead of returning focus. */
   private createdPlacementId: string | null = null;
   private releaseScrollHold: () => void = () => undefined;
-  private readonly fragment = toSignal(inject(ActivatedRoute).fragment, { initialValue: null });
+  private readonly route = inject(ActivatedRoute);
+  private readonly fragment = toSignal(this.route.fragment, { initialValue: null });
+  /** The task a link names beside its section fragment (Slice 82.1, R2.1). */
+  private readonly linkedTask = toSignal(this.route.queryParamMap.pipe(map((params) => params.get('task'))), { initialValue: null });
+  /** The arrival handed to its section's frame; `null` once it has ended (R2.2). */
+  private readonly arrivalState = signal<(TaskArrival & { sectionId: SectionId }) | null>(null);
+  /** "The task this link points at isn’t in this list any more.", under one frame's header. */
+  private readonly arrivalNoteState = signal<{ sectionId: SectionId; text: string } | null>(null);
+  /** The current arrival's key, kept after it ends so its URL is not replayed and stale reports are told apart. */
+  private arrivalKey: string | null = null;
+  private arrivalAfterUnavailable = false;
+  /** Where focus was when the arrival began: a delayed move may only take it from here, `body` or the section. */
+  private arrivalActive: Element | null = null;
+  /** The person scrolled since the reveal, which cancels the delayed scroll and focus. */
+  private arrivalScrolled = false;
+  private releaseArrivalWatch: () => void = () => undefined;
+  private destroyed = false;
   private readonly releasedTarget = signal<SectionId | null>(null);
   private lastTargetKey: string | null = null;
   /** Focus that started inside a removed section, waiting for the (deferred) recovery notice. */
@@ -195,6 +214,8 @@ export class ProjectCanvas {
 
   constructor() {
     inject(DestroyRef).onDestroy(() => {
+      this.destroyed = true;
+      this.releaseArrivalWatch();
       this.releaseLift?.();
       this.releaseScrollHold();
     });
@@ -233,12 +254,107 @@ export class ProjectCanvas {
     effect(() => {
       const pageId = this.pageId();
       const target = this.targetSectionId();
-      const key = target === null ? null : `${pageId}:${target}`;
+      const task = this.linkedTask();
+      // Keyed by the task too, so a second link to another task in the same section re-runs arrival.
+      const key = target === null ? null : task === null ? `${pageId}:${target}` : `${pageId}:${target}:${task}`;
       if (key === this.lastTargetKey) return;
       this.lastTargetKey = key;
-      this.releasedTarget.set(null);
-      if (target !== null) afterNextRender(() => this.revealTarget(target), { injector: this.injector });
+      untracked(() => {
+        this.releasedTarget.set(null);
+        this.endArrival();
+        this.arrivalKey = null;
+        this.arrivalNoteState.set(null);
+        if (target === null) return;
+        const type = this.store.sections().find(({ id }) => id === target)?.type;
+        if (task !== null && key !== null && type !== undefined && definitionFor(type)?.arrival) {
+          // The section only expands (transiently, as today). It neither scrolls nor focuses until its
+          // list answers; on `found` the row's centring is the only scroll (R2.2, Ordering).
+          this.arrivalKey = key;
+          this.arrivalAfterUnavailable = false;
+          this.watchArrival();
+          this.arrivalState.set({ key, taskId: task as TaskId, sectionId: target });
+          return;
+        }
+        afterNextRender(() => this.revealTarget(target), { injector: this.injector });
+      });
     });
+  }
+
+  /** The frame's arrival, given only to the target section's frame. */
+  arrivalFor(id: SectionId): TaskArrival | null {
+    const arrival = this.arrivalState();
+    return arrival !== null && arrival.sectionId === id ? arrival : null;
+  }
+
+  arrivalNoteFor(id: SectionId): string | null {
+    const note = this.arrivalNoteState();
+    return note !== null && note.sectionId === id ? note.text : null;
+  }
+
+  /** Stable: the Task List asks before a delayed scroll or focus (R2.2). */
+  readonly arrivalMayMove = (): boolean => {
+    if (this.arrivalScrolled) return false;
+    const active = document.activeElement;
+    if (active === null || active === document.body || active === this.arrivalActive) return true;
+    const sectionId = this.arrivalState()?.sectionId;
+    return sectionId !== undefined && (this.findSectionElement(sectionId)?.contains(active) ?? false);
+  };
+
+  /** Stable: the target list's keyed answer (R2.2). */
+  readonly reportArrival = (key: string, outcome: ArrivalOutcome, fromDestroy?: true): void => {
+    if (this.destroyed || key !== this.arrivalKey) return;
+    const sectionId = this.arrivalState()?.sectionId ?? null;
+    if (outcome === 'released') {
+      this.arrivalNoteState.set(null);
+      return;
+    }
+    if (fromDestroy) {
+      // Unmounted before answering (collapsed mid-read, page changed): nothing moves, the arrival ends.
+      this.endArrival();
+      return;
+    }
+    if (sectionId === null) return;
+    const retry = this.arrivalAfterUnavailable;
+    if (outcome === 'unavailable') {
+      // The list's own alert speaks; the heading takes focus. The arrival waits for a retry.
+      this.arrivalAfterUnavailable = true;
+      if (this.arrivalMayMove()) this.revealTarget(sectionId);
+      return;
+    }
+    if (outcome === 'missing') {
+      this.arrivalNoteState.set({ sectionId, text: 'The task this link points at isn’t in this list any more.' });
+      const move = !retry && this.arrivalMayMove();
+      this.endArrival();
+      if (move) afterNextRender(() => this.revealTarget(sectionId), { injector: this.injector });
+      return;
+    }
+    this.endArrival();
+  };
+
+  /** Ends the arrival: the frame's input turns `null`, and the key stays recorded so it is not replayed. */
+  private endArrival(): void {
+    this.arrivalState.set(null);
+    this.releaseArrivalWatch();
+  }
+
+  /** Records where focus is and cancels the delayed move if the person scrolls (R2.2). */
+  private watchArrival(): void {
+    this.releaseArrivalWatch();
+    this.arrivalActive = document.activeElement;
+    this.arrivalScrolled = false;
+    const scrolled = (): void => { this.arrivalScrolled = true; };
+    const key = (event: KeyboardEvent): void => {
+      if (SCROLL_KEYS.has(event.key) && !(event.target instanceof HTMLElement && event.target.closest('input, textarea, select, [contenteditable="true"]'))) scrolled();
+    };
+    document.addEventListener('wheel', scrolled, { passive: true });
+    document.addEventListener('touchmove', scrolled, { passive: true });
+    document.addEventListener('keydown', key);
+    this.releaseArrivalWatch = () => {
+      document.removeEventListener('wheel', scrolled);
+      document.removeEventListener('touchmove', scrolled);
+      document.removeEventListener('keydown', key);
+      this.releaseArrivalWatch = () => undefined;
+    };
   }
 
   /**
@@ -537,6 +653,9 @@ const placementId = (placement: ProjectCanvasPlacement): string =>
 
 const placementSpan = (placement: ProjectCanvasPlacement): SectionColumnSpan =>
   placement.kind === 'section' ? placement.section.columnSpan : placement.shortcut.columnSpan;
+
+/** Keys that scroll the page; one pressed after an arrival's reveal cancels its delayed move. */
+const SCROLL_KEYS = new Set(['PageUp', 'PageDown', 'Home', 'End', 'ArrowUp', 'ArrowDown', ' ']);
 
 const requestedSectionId = (fragment: string | null): SectionId | null => {
   if (fragment === null || !fragment.startsWith('section-')) return null;

@@ -1088,3 +1088,120 @@ describe('TaskListSection header count and drag hint (Slice 79, L4-023)', () => 
     for (const child of covered) expect(getComputedStyle(child).visibility).toBe('hidden');
   });
 });
+
+describe('TaskListSection — arrival (Slice 82.1, R2.3)', () => {
+  const arriveIn = async (options: { taskId?: string; readOnly?: boolean; gateway?: FakeWorkManagerGateway; mayMove?: () => boolean } = {}) => {
+    const { fixture, store, gateway } = await render(options.gateway, options.readOnly ?? false);
+    const report = vi.fn();
+    fixture.componentRef.setInput('reportArrival', report);
+    fixture.componentRef.setInput('arrivalMayMove', options.mayMove ?? (() => true));
+    fixture.componentRef.setInput('arrival', { key: 'k1', taskId: options.taskId ?? 'task-2' });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    return { fixture, store, gateway, report };
+  };
+  const row = (fixture: Awaited<ReturnType<typeof render>>['fixture'], id: string) =>
+    query(fixture, `[data-task-row][data-task-id="${id}"]`)!;
+
+  it('a list that has not answered never reports; after its first read it marks, focuses the title and reports found', async () => {
+    const { fixture, report, store } = await arriveIn();
+    expect(report.mock.calls).toEqual([['k1', 'found']]);
+    expect(row(fixture, 'task-2').hasAttribute('data-task-arrived')).toBe(true);
+    expect(document.activeElement).toBe(row(fixture, 'task-2').querySelector('[data-task-title]'));
+    expect(store.selectedTaskId()).toBeNull();
+  });
+
+  it('focus the person moved elsewhere is kept, and the row is still marked', async () => {
+    const { fixture } = await arriveIn({ mayMove: () => false });
+    expect(row(fixture, 'task-2').hasAttribute('data-task-arrived')).toBe(true);
+    expect(document.activeElement).not.toBe(row(fixture, 'task-2').querySelector('[data-task-title]'));
+  });
+
+  it('an id not in the settled list reports missing and marks nothing', async () => {
+    const { fixture, report } = await arriveIn({ taskId: 'task-gone' });
+    expect(report.mock.calls).toEqual([['k1', 'missing']]);
+    expect(query(fixture, '[data-task-arrived]')).toBeNull();
+  });
+
+  it('a refused read (403) reports unavailable once; the next good answer marks without moving focus', async () => {
+    const gateway = new FakeWorkManagerGateway({ tasks: [task('task-1'), task('task-2')] });
+    const list = gateway.tasks.list.bind(gateway.tasks);
+    gateway.tasks.list = async () => { throw new GatewayError('permission_denied', 403, 'no'); };
+    const { fixture, store, report } = await arriveIn({ gateway });
+    expect(report.mock.calls).toEqual([['k1', 'unavailable']]);
+    await store.refresh();
+    await fixture.whenStable();
+    expect(report.mock.calls).toEqual([['k1', 'unavailable']]);
+    gateway.tasks.list = list;
+    const heading = document.body.appendChild(document.createElement('button'));
+    heading.focus();
+    await store.retry();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(report.mock.calls).toEqual([['k1', 'unavailable'], ['k1', 'found']]);
+    expect(row(fixture, 'task-2').hasAttribute('data-task-arrived')).toBe(true);
+    expect(document.activeElement).toBe(heading);
+    heading.remove();
+  });
+
+  it('a live re-read after arrival does not re-run it; selecting any row releases the mark', async () => {
+    const { fixture, store, report } = await arriveIn();
+    await store.refresh();
+    await fixture.whenStable();
+    expect(report).toHaveBeenCalledOnce();
+    fixture.componentRef.setInput('arrival', null);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    // An ended (null) arrival keeps the mark.
+    expect(row(fixture, 'task-2').hasAttribute('data-task-arrived')).toBe(true);
+    (row(fixture, 'task-1').querySelector('button[data-task-title]') as HTMLElement).click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(query(fixture, '[data-task-arrived]')).toBeNull();
+  });
+
+  it('the mark goes on the title’s first focusout after arrival focus, and on pointerdown elsewhere', async () => {
+    const first = await arriveIn();
+    const title = row(first.fixture, 'task-2').querySelector<HTMLElement>('[data-task-title]')!;
+    title.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+    first.fixture.detectChanges();
+    expect(query(first.fixture, '[data-task-arrived]')).toBeNull();
+    TestBed.resetTestingModule();
+    const second = await arriveIn({ mayMove: () => false });
+    query(second.fixture, '[data-quick-task-title]')!.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    second.fixture.detectChanges();
+    expect(query(second.fixture, '[data-task-arrived]')).toBeNull();
+  });
+
+  it('a read-only list marks the row and focuses its title span, which stops being focusable once released by a click elsewhere', async () => {
+    const { fixture } = await arriveIn({ readOnly: true });
+    const span = row(fixture, 'task-2').querySelector<HTMLElement>('span[data-task-title]')!;
+    expect(span.getAttribute('tabindex')).toBe('-1');
+    expect(document.activeElement).toBe(span);
+    row(fixture, 'task-1').dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    fixture.detectChanges();
+    expect(span.hasAttribute('tabindex')).toBe(false);
+  });
+
+  it('destroy reports unavailable while unanswered, and released with the old key after an answer', async () => {
+    const { fixture, gateway } = await render();
+    // Point the list at another section whose read never answers, so the arrival is unanswered.
+    gateway.tasks.list = () => new Promise(() => undefined);
+    fixture.componentRef.setInput('section', { ...section(), id: 'section-other' });
+    fixture.detectChanges();
+    const report = vi.fn();
+    fixture.componentRef.setInput('reportArrival', report);
+    fixture.componentRef.setInput('arrivalMayMove', () => true);
+    fixture.componentRef.setInput('arrival', { key: 'k1', taskId: 'task-1' });
+    fixture.detectChanges();
+    expect(report).not.toHaveBeenCalled();
+    fixture.destroy();
+    expect(report.mock.calls).toEqual([['k1', 'unavailable', true]]);
+    TestBed.resetTestingModule();
+    const answered = await arriveIn();
+    answered.fixture.componentRef.setInput('arrival', null);
+    answered.fixture.detectChanges();
+    answered.fixture.destroy();
+    expect(answered.report.mock.calls).toEqual([['k1', 'found'], ['k1', 'released', true]]);
+  });
+});

@@ -155,8 +155,15 @@ async function execute(page: Page, id: string, c: TaskCounter) {
         const fragment=new URL(page.url()).hash;
         const section=page.locator(fragment);
         await expect(section).toBeVisible();
-        await expect(section.locator('h2')).toBeFocused();
         await expect(section.locator('[data-section-content]')).toBeVisible();
+        // Slice 82.1 (intent change): a link naming the task lands on its row, in view with its title
+        // focused. A build before 82.1 (no `?task=`) still lands on the heading.
+        if (new URL(page.url()).searchParams.get('task') === null) await expect(section.locator('h2')).toBeFocused();
+        else {
+          const arrived=section.locator('[data-task-arrived]');
+          await expect(arrived).toBeInViewport();
+          await expect(arrived.locator('[data-task-title]')).toBeFocused();
+        }
       });break;
     }
     case 'T12': {

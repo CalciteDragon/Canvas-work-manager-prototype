@@ -9,7 +9,8 @@ import type { Meta, StoryObj } from '@storybook/angular-vite';
     <article class="object-row" id="object-row-story"
       [class.object-row--static]="variant() === 'static' || variant() === 'read-only'"
       [class.object-row--high-priority]="variant() === 'high-priority'"
-      [class.object-row--overdue]="variant() === 'overdue'"
+      [class.object-row--overdue]="variant() === 'overdue' || variant() === 'arrived'"
+      [attr.data-task-arrived]="variant() === 'arrived' ? '' : null"
       [class.object-row--finished]="variant() === 'finished'">
       <span class="object-row__control">
         @if (variant() !== 'static' && variant() !== 'read-only') {
@@ -21,7 +22,7 @@ import type { Meta, StoryObj } from '@storybook/angular-vite';
       } @else {
         <a class="object-row__title" href="#object-row-story">Draft the launch announcement</a>
       }
-      <span class="object-row__meta">{{ meta() }}</span>
+      <span class="object-row__meta">@if (variant() === 'arrived') {<span class="pill pill--accent">Linked</span> }{{ meta() }}</span>
       @if (variant() !== 'static' && variant() !== 'read-only') {
         <span class="object-row__tools"><button class="button button--ghost button--sm" type="button">Delete</button></span>
       }
@@ -43,3 +44,5 @@ export const HighPriority: Story = { args: { variant: 'high-priority', meta: 'Hi
 export const Overdue: Story = { args: { variant: 'overdue', meta: 'Due 2026-10-20 · Overdue' } };
 export const Finished: Story = { args: { variant: 'finished', meta: 'Done · Completed 2026-10-21' } };
 export const ReadOnly: Story = { args: { variant: 'read-only', meta: 'Blocked · Due 2026-10-24' } };
+/** A task link landed here (Slice 82.1): a "Linked" pill first in the meta, text rather than a tint or an edge. */
+export const Arrived: Story = { args: { variant: 'arrived', meta: 'Due 2026-08-21 · Overdue' } };

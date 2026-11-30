@@ -15,10 +15,12 @@ const taskOf = (page: Page, id: string) => page.locator(`[data-task-row][data-ta
 async function ownerReached(page: Page, projectId: string, sectionId: string, taskId: string): Promise<void> {
   await expect(page).toHaveURL(new RegExp(`/projects/${projectId}(?:/pages/home)?\\?task=${taskId}#section-${sectionId}$`));
   const frame = frameOf(page, sectionId);
-  await expect(frame.locator('[data-section-title]')).toBeFocused();
   await expect(frame.locator('[data-section-content]')).toBeVisible();
-  await expect(taskOf(page, taskId)).toBeVisible();
-  await expect(page.locator('[data-task-details]')).toHaveCount(0);
+  // Slice 82.1: the link names the task, so the row is marked and its title takes focus.
+  await expect(taskOf(page, taskId)).toHaveAttribute('data-task-arrived', '');
+  await expect(taskOf(page, taskId).locator('[data-task-title]')).toBeFocused();
+  await expect(taskOf(page, taskId)).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('[data-task-drawer]')).toHaveCount(0);
 }
 
 test.beforeEach(async ({ context }) => {

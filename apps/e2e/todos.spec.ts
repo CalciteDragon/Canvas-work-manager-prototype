@@ -215,15 +215,15 @@ test('a scrambled tree reads the same through the page, HTTP and MCP — and its
     const arrived = page.locator(`[data-section-item][data-section-id="${containerA.id}"]`);
     await expect(arrived.locator('[data-section-content]')).toBeVisible();
     await expect(arrived.locator('[data-section-collapse]')).toHaveAttribute('aria-expanded', 'true');
-    // The acceptance asks for the owning heading **focused and in view**, so assert both here
-    // rather than trusting the jsdom test, which has no layout to scroll.
+    // Slice 82.1: the link names the task, so its row is marked, focused and in view, rather than
+    // the heading. Asserted here rather than in jsdom, which has no layout to scroll.
     expect(
       await page.evaluate((sectionId) => {
         const wrapper = document.querySelector(`[data-section-item][data-section-id="${sectionId}"]`);
-        const heading = wrapper?.querySelector('[data-section-title]');
-        const box = heading?.getBoundingClientRect();
+        const row = wrapper?.querySelector('[data-task-arrived]');
+        const box = row?.getBoundingClientRect();
         return {
-          focused: document.activeElement === heading,
+          focused: document.activeElement === row?.querySelector('[data-task-title]'),
           inView: box !== undefined && box.top >= 0 && box.bottom <= window.innerHeight,
         };
       }, containerA.id),

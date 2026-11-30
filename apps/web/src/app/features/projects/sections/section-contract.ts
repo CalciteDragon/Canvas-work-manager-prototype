@@ -1,4 +1,4 @@
-import type { ProjectSection, SectionConfig } from '@cwm/contracts';
+import type { ProjectSection, SectionConfig, TaskId } from '@cwm/contracts';
 import type { Failure } from '../../../shared/feedback/failure';
 import type { OwnerLink } from '../../../shared/projects/task-link';
 
@@ -42,7 +42,29 @@ export interface SectionContentInputs extends Record<string, unknown> {
    * text after its name, and `null` shows nothing. A stable class-property callback, as above.
    */
   reportSummary?: (text: string | null) => void;
+  /**
+   * Set only for a type its definition marks `arrival: true` (Slice 82.1, R2.2): the task a link named
+   * (`?task=`), keyed so a stale answer can be told apart. `null` once the arrival has ended.
+   */
+  arrival?: TaskArrival | null;
+  /**
+   * The content's answer for `key`: `found` (marked and, if allowed, focused), `missing` (not in this
+   * list), `unavailable` (the read failed, or the content unmounted before answering, `fromDestroy`) or
+   * `released` (unmounted after answering, `fromDestroy` only). A stable class-property callback.
+   */
+  reportArrival?: (key: string, outcome: ArrivalOutcome, fromDestroy?: true) => void;
+  /** Whether a delayed scroll or focus may still move the page: the person has not moved on meanwhile. */
+  arrivalMayMove?: () => boolean;
 }
+
+/** A task link's arrival at its owner list (Slice 82.1, R2.2). */
+export interface TaskArrival {
+  key: string;
+  taskId: TaskId;
+}
+
+/** What an arrival-capable content says about a `TaskArrival` (Slice 82.1, R2.2). */
+export type ArrivalOutcome = 'found' | 'missing' | 'unavailable' | 'released';
 
 /** A shortcut's content is read-only (§27), so a config write from it is refused before sending. */
 export const READ_ONLY_CONFIG: Failure = { sentence: 'This section is read-only here.', reason: null };

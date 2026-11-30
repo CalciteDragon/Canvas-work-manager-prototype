@@ -16,6 +16,9 @@ baseline in `apps/e2e/ux-output/slice82-1-baseline-web/browser` under `UX_BEFORE
 screenshots, since where the row lands against the fold is the evidence) into `comb-fixes-contexts.json`, and runs
 the core tasks. `UX_FIX` selects `contexts` or `tasks`, `UX_FIX_MATCH` reruns a subset. The core tasks run with
 `UX_BEFORE` unset even for the baseline, because `ux/tasks.ts` reads it as Slice 81's pre-tree navigation.
+Its functional proof is two Playwright specs: `apps/e2e/date-entry.spec.ts` (D1–D6) counts the task writes a typed
+date sends, and `apps/e2e/task-arrival.spec.ts` (A1–A9) follows every task-link site to its row, including stale,
+failed-read and read-only arrivals. Both pin `locale: 'en-US'` and `timezoneId: 'UTC'`.
 
 Slice 82 (the protocol §8 comb) uses `ux/slice82.config.ts` on its own ports (web 4258, host 4358) and
 `.prototype/ux-slice82.json` (copied from `prototype/seeds/empty.json` before the run), one build and no

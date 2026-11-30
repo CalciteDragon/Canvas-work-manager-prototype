@@ -118,7 +118,9 @@ Seeds used below: `empty`, `personal-workspace`, `nested-projects`, `busy-week`,
 12. **Collapse and rename.** Click the collapse control to hide a section's body while leaving
     its heading visible. Click the title to rename it; Enter or blur saves, and Escape restores
     the previous name. Following a Todos owner link can open a collapsed target for that visit,
-    but it does not persist the expansion.
+    but it does not persist the expansion. A task's link lands on the task itself: its row is
+    marked **Linked** and its title focused, with details still closed. If the task has since
+    moved or been archived, the list says so instead.
 13. **Switch Flow/Grid mode.** Use the development panel's **project layout** control, or
     `/prototype/state`. The choice is per project: Home renovation and Kitchen can be inspected
     independently in Flow and Grid. In Grid, a half-width section sits beside its neighbour.

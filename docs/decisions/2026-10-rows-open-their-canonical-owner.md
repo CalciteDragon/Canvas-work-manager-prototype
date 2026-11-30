@@ -49,3 +49,14 @@ covers the quick-add row while a drag lasts, so the rows hold still under the po
 is unchanged ([decision](2026-11-task-list-shows-its-count.md)).
 
 **Amended, 2026-11-26 — Gate 3 accepted.** Task-title links must reveal and identify the exact task at its canonical owner and provide a keyboard arrival target. Slice 82.1 verifies arrival with intact and missing destinations. See [Gate 3](../roadmap/70-ui-ux/comb-82/gate3.md#gate-3-answers).
+
+**Amended, 2026-11-30 — Slice 82.1.** A task-title link now names its task: every site builds it with
+`taskOwnerLink` (`apps/web/src/app/shared/projects/task-link.ts`), which adds `?task=<id>` to the owner route
+and section fragment. The canvas hands the arrival to that section's Task List, which waits for its own
+read: when the task is there, the row is marked "Linked", centred and its title focused; the drawer stays
+closed (Open question 2 (a)). When the task has left the list, the section says "The task this link points
+at isn’t in this list any more." and focus goes to the heading, with no search for it (Open question 3 (a)).
+A failed read focuses the heading as before and marks the row on a later successful read. If the person
+scrolls or moves focus elsewhere while the read is pending, the mark still appears but nothing moves. The
+mark clears on the next click, Tab out of the row, or selection. Covered by `apps/e2e/task-arrival.spec.ts`
+(A1–A9). See [Slice 82.1](../roadmap/active/82.1-comb-fixes.md).
