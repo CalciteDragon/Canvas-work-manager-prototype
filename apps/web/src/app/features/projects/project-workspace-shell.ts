@@ -439,7 +439,12 @@ export class ProjectWorkspaceShell {
         if (feedback !== null) this.toast.show(feedback, feedback.report, () => this.host.nativeElement.querySelector<HTMLElement>('h1[data-page-heading], #project-creation-recovery-heading'));
       });
     });
-    inject(DestroyRef).onDestroy(() => { this.destroyed = true; this.releaseWorkLift?.(); });
+    document.addEventListener('pointerdown', this.dropHistoryFocus, { capture: true });
+    inject(DestroyRef).onDestroy(() => {
+      this.destroyed = true;
+      this.releaseWorkLift?.();
+      document.removeEventListener('pointerdown', this.dropHistoryFocus, { capture: true });
+    });
     effect(() => {
       const loading = this.store.loading();
       const rootId = this.store.root()?.id ?? null;
@@ -721,8 +726,13 @@ export class ProjectWorkspaceShell {
     // The swap can follow the transition by a project read, so the intent outlives the promise
     // for a while; it ends when it is used, when focus goes elsewhere, or when it expires.
     this.historyFocus = fromControl ? { direction, until: Date.now() + HISTORY_FOCUS_MS } : null;
-    void run().finally(() => afterNextRender(() => this.restoreHistoryFocus(), { injector: this.injector }));
+    void run().finally(() => { if (!this.destroyed) afterNextRender(() => this.restoreHistoryFocus(), { injector: this.injector }); });
   }
+
+  /** A press anywhere but a history control is the person moving on: the intent ends there. */
+  private readonly dropHistoryFocus = (event: PointerEvent): void => {
+    if (this.historyFocus !== null && !(event.target instanceof Element && event.target.closest('[data-history-undo], [data-history-redo]'))) this.historyFocus = null;
+  };
 
   private restoreHistoryFocus(): void {
     const intent = this.historyFocus;

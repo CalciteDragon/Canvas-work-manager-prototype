@@ -254,7 +254,11 @@ export class TaskDetailDrawer {
     if (!element || this.dueDirtyFor() !== this.task().id) return;
     const verdict = committableDate(element);
     if (verdict === null) {
-      if (showRefusal) this.dueDateError.set(PARTIAL_DATE_SENTENCE);
+      if (showRefusal) {
+        this.dueDateError.set(PARTIAL_DATE_SENTENCE);
+        // The refusal replaces "Leave the field or press Enter", which is no longer true.
+        this.dueNotice.set('');
+      }
       return;
     }
     this.dueDirtyFor.set(null);

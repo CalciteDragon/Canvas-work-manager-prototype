@@ -157,6 +157,68 @@ test('profile 82.1 fails a moved matrix cell, missing evidence, a failed context
   }
 });
 
+// Profile 82.2: the six contexts paired and checked, Must change cells reported, every other cell held.
+const comb2Entry = (context, theme, width, after) => {
+  const base = { context, theme, width, screenshot: `comb-fixes-2-${context}-${theme}-${width}.png`, consoleErrors: [], axe: { violations: [] }, overflow: { document: width, viewport: width },
+    focus: { name: '', tag: 'BODY' }, skipLink: { background: 'rgba(0, 0, 0, 0.07)', opacity: 1 }, pressed: [], undo: [{ name: 'Nothing to undo', busy: null }], failures: [], confirm: null, rows: [] };
+  if (!after) return base;
+  return { ...base, ...({
+    'skip-link-focused': { focus: { name: 'Skip to content', tag: 'A' }, skipLink: { background: 'color(srgb 0.1 0.1 0.1)', opacity: 1 } },
+    'progress-focused': { focus: { name: 'Weighted', tag: 'BUTTON' }, pressed: [{ name: 'Count', focused: false, paint: { boxShadow: 'rgba(18, 22, 32, 0.72) 0px 0px 0px 2px inset' } }] },
+    'row-failure': { failures: [{ sentence: 'Couldn’t complete “Run launch QA”.', buttons: ['Try again', 'Details'] }] },
+    'task-list-partial': { failures: [{ sentence: 'Your new tasks are saved. The rest of this list didn’t load.', buttons: ['Try again'] }], rows: ['Quote deadline'] },
+    'history-pending': { undo: [{ name: 'Undoing…', busy: 'true' }] },
+    'archive-confirm-changed': { confirm: { status: ['This list changed while it was open. It now has 2 workstreams.'], buttons: [
+      { name: 'Cancel', box: { left: 400, right: 476, top: 500, bottom: 540 } }, { name: 'Archive all', box: { left: 488, right: 589, top: 500, bottom: 540 } }] } },
+  })[context] };
+};
+const COMB2 = ['skip-link-focused', 'progress-focused', 'row-failure', 'task-list-partial', 'history-pending', 'archive-confirm-changed'];
+const comb2Contexts = after => COMB2.flatMap(context => [['light', 1440], ['dark', 375]].map(([theme, width]) => comb2Entry(context, theme, width, after)));
+async function comb2Sheet(t, { contexts = comb2Contexts(true), tasks = combTasks(), moved = false, cellId = 'busy-week-project-dark-1440', width = 1440 } = {}) {
+  const f = await fixture(t);
+  f.cell.id = cellId;
+  f.cell.viewport = { width, height: 900 };
+  for (const phase of [0, 1]) await f.json(phase, 'index.json', { commit: phase ? 'after' : 'before', cells: [f.cell] });
+  for (const phase of [0, 1]) await f.json(phase, 'layout.json', { ...f.layout, viewport: width, document: width, immutable: [], planes: [{ ...f.layout.planes[0], width, y: 0 }], controls: [{ text: 'Cancel', scope: 'product', x: phase && moved ? 40 : 0, y: 0, width: 80, height: 44 }] });
+  await f.json(0, 'comb-fixes-2-contexts.json', { commit: 'before', before: true, entries: comb2Contexts(false) });
+  await f.json(0, 'comb-fixes-2-verification.json', { commit: 'before', before: true, tasks: combTasks() });
+  for (const e of [...comb2Contexts(false), ...contexts]) for (const phase of [0, 1]) await writeFile(join(f.dirs[phase], e.screenshot), 'context image');
+  await f.json(1, 'comb-fixes-2-contexts.json', { commit: 'after', before: false, entries: contexts });
+  await f.json(1, 'comb-fixes-2-verification.json', { commit: 'after', before: false, tasks });
+  const result = spawnSync(process.execPath, [builder, ...f.dirs, '--profile', '82.2'], { encoding: 'utf8' });
+  return { result, dirs: f.dirs, report: await readFile(join(f.dirs[2], 'report.json'), 'utf8').catch(() => result.stderr) };
+}
+
+test('profile 82.2 accepts the six context pairs, a held cell and a moved Must change cell, and shows them', async t => {
+  const held = await comb2Sheet(t);
+  assert.equal(held.result.status, 0, held.report);
+  const html = await readFile(join(held.dirs[2], 'index.html'), 'utf8');
+  assert.match(html, /<title>Slice 82\.2 · Comb fixes: canvas, focus and forms · Gate 2<\/title>/);
+  for (const context of COMB2) assert.ok(html.includes(`after-comb-fixes-2-${context}-light-1440.png`), context);
+  const dialog = await comb2Sheet(t, { moved: true, cellId: 'kitchen-archive-confirm-light-1440' });
+  assert.equal(dialog.result.status, 0, dialog.report);
+  assert.match(await readFile(join(dialog.dirs[2], 'index.html'), 'utf8'), /Must change matrix cells[\s\S]*kitchen-archive-confirm-light-1440/);
+  const grid = await comb2Sheet(t, { moved: true, cellId: 'kitchen-grid-dark-375', width: 375 });
+  assert.equal(grid.result.status, 0, grid.report);
+});
+
+test('profile 82.2 fails a moved held cell, the grid at 1440, a failed context check and a costlier task', async t => {
+  const swap = (context, edit) => comb2Contexts(true).map(e => e.context === context ? { ...e, ...edit } : e);
+  for (const [options, reason] of [
+    [{ moved: true }, /"changes"/],
+    [{ moved: true, cellId: 'kitchen-grid-light-1440' }, /"changes"/],
+    [{ contexts: swap('skip-link-focused', { skipLink: { background: 'rgba(0, 0, 0, 0.07)', opacity: 1 } }) }, /skip-link-focused\|light\|1440[\s\S]*?context check failed/],
+    [{ contexts: swap('row-failure', { failures: [{ sentence: 'Couldn’t complete “Run launch QA”. Try again.', buttons: [] }] }) }, /row-failure\|light\|1440[\s\S]*?context check failed/],
+    [{ contexts: swap('archive-confirm-changed', { confirm: { status: [], buttons: [] } }) }, /archive-confirm-changed\|light\|1440[\s\S]*?context check failed/],
+    [{ contexts: swap('history-pending', { undo: [{ name: 'Undoing…', busy: null }] }) }, /history-pending\|light\|1440[\s\S]*?context check failed/],
+    [{ tasks: combTasks({ T08: { clicks: 5 } }) }, /T08 is above its baseline/],
+  ]) {
+    const { result, report } = await comb2Sheet(t, options);
+    assert.notEqual(result.status, 0, String(reason));
+    assert.match(report, reason);
+  }
+});
+
 async function feedbackSheet(t,{ changed = false, open = false, overflow = false, badGeometry = false, missingFocus = false } = {}) {
   const f = await fixture(t);
   f.cell.state = open ? 'remove-feedback' : 'populated';
