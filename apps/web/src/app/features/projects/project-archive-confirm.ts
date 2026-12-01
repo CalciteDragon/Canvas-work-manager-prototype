@@ -29,6 +29,13 @@ export class ProjectArchiveConfirm {
   protected readonly workstreamNodes = computed(() => this.workstreams() ?? (this.store ? liveDescendantsOf(this.store) : []));
   private readonly workstreamIds = computed(() => liveDescendantIds(this.workstreamNodes()));
   protected readonly count = computed(() => this.workstreamIds().length);
+  /** The ids it opened with (Slice 82.2 R6.4): a live frame that changes the set is said aloud. */
+  private openedWith: string | null = null;
+  protected readonly changed = computed(() => {
+    const key = [...this.workstreamIds()].sort().join(' ');
+    this.openedWith ??= key;
+    return key !== this.openedWith;
+  });
   /** A live status in the restore choice's casing ("On hold"), kept here so it stays in this chunk. */
   protected readonly statusLabel = ({ status }: Project): string =>
     status.charAt(0).toUpperCase() + status.slice(1).replace('_', ' ');

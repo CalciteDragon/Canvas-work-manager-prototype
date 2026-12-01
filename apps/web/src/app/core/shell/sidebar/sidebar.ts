@@ -197,7 +197,9 @@ export class Sidebar {
       previousLevel = level;
       if (!flipped) return;
       const active = document.activeElement;
-      const inTree = active !== null && this.host.contains(active);
+      // The creation form is not the tree: a created root's flip leaves focus to the shell, which
+      // lands it on the new project's heading.
+      const inTree = active !== null && this.host.contains(active) && active.closest('form') === null;
       // The document holds focus on a first load too; only a tree link that just lost it counts.
       const droppedFromTree = (active === null || active === document.body) && this.treeDroppedFocus;
       if (!inTree && !droppedFromTree) return;
@@ -232,7 +234,9 @@ export class Sidebar {
     });
     const host = this.host;
     // Whether focus last left the tree for nowhere (its link was destroyed or blurred).
-    const onFocusOut = (event: FocusEvent): void => { this.treeDroppedFocus = event.relatedTarget === null; };
+    const onFocusOut = (event: FocusEvent): void => {
+      this.treeDroppedFocus = event.relatedTarget === null && !(event.target instanceof Element && event.target.closest('form') !== null);
+    };
     const onFocusIn = (): void => { this.treeDroppedFocus = false; };
     host.addEventListener('focusout', onFocusOut);
     document.addEventListener('focusin', onFocusIn, { capture: true });

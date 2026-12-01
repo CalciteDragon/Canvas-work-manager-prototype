@@ -28,4 +28,14 @@ export class DashboardPage {
   constructor() {
     void this.store.load();
   }
+
+  /**
+   * Home's Try again (Slice 82.2 R5.3, C82-L4-002): when Home answers, the sidebar's tree gets a
+   * quiet re-read too, so one recovery reaches both regions. A sidebar failure still clears only
+   * when its own read succeeds.
+   */
+  protected async retry(): Promise<void> {
+    await this.store.load();
+    if (this.store.error() === null) await this.shell?.refreshProjects().catch(() => undefined);
+  }
 }

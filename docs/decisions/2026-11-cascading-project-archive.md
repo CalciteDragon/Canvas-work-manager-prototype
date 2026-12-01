@@ -69,3 +69,9 @@ a person's confirmation; that is what Slice 22 would test.
 
 An agent wants one workstream back often enough that R5's three steps hurt; Slice 22 builds agent
 confirmation; or real use shows people expecting the chosen status to apply to the whole group.
+
+**Amended, 2026-12-01 (Slice 82.2, R6.2 and R6.4).** The confirmation records the workstream ids it
+opened with. When a live frame changes that set, a `role="status"` line above the buttons says "This
+list changed while it was open. It now has N workstreams."; the list, the count and the ids a press
+sends still change together. Its buttons take the shared dialog footer, Cancel then Archive all, with
+a gap ([dialog actions end with the commit](2026-11-dialog-actions-end-with-the-commit.md)).

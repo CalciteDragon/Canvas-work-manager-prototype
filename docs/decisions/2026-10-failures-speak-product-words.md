@@ -118,3 +118,8 @@ beside a sentence elsewhere (inline, region and banner failures) is unchanged.
 (`Couldn’t complete “X”.`): its Try again button says it. A Task List whose read failed but which
 shows rows created since says what it shows: "Your new tasks are saved. The rest of this list didn’t
 load.", with the same reason, Details and Try again.
+
+**Amended, 2026-12-01 (Slice 82.2, R5.3 and R5.4).** Recovery reaches the regions that failed with it.
+Home's successful Try again also asks the shell for a quiet sidebar re-read (`SHELL_COMMANDS.refreshProjects`),
+and a canvas whose read recovers re-reads an unavailable header history; each region's failure still
+clears only when its own read succeeds.

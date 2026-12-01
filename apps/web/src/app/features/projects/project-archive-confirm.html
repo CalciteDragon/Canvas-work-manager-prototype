@@ -10,8 +10,17 @@
     <h2 id="project-archive-title">Archive “{{ project().name }}”?</h2>
     <p>It leaves the sidebar; you can undo it from the header.</p>
   }
-  <button type="button" class="button button--danger" data-project-archive-confirm-yes [attr.aria-disabled]="pending()" (click)="confirm()">{{ pending() ? 'Archiving…' : (count() ? 'Archive all' : 'Archive it') }}</button>
-  <button type="button" class="button" data-project-archive-cancel [attr.aria-disabled]="pending()" (click)="close()">Cancel</button>
+  <!-- Mounted always, so the change is announced (Slice 82.2 R6.4). -->
+  <p class="project-archive-confirm__changed" data-project-archive-changed role="status">
+    @if (changed()) {
+      This list changed while it was open. It now has {{ count() }} {{ count() === 1 ? 'workstream' : 'workstreams' }}.
+    }
+  </p>
+  <!-- Cancel, then the committing action at the end (Slice 82.2 R6.2, Open question 4). -->
+  <div class="lift__actions">
+    <button type="button" class="button" data-project-archive-cancel [attr.aria-disabled]="pending()" (click)="close()">Cancel</button>
+    <button type="button" class="button button--danger" data-project-archive-confirm-yes [attr.aria-disabled]="pending()" (click)="confirm()">{{ pending() ? 'Archiving…' : (count() ? 'Archive all' : 'Archive it') }}</button>
+  </div>
 </dialog>
 
 <!-- Nested lists, so depth reaches assistive technology and not only the eye. Static text: a danger

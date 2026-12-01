@@ -46,3 +46,7 @@ landing on the heading repeats what the recovery already announced.
 **Amended, 2026-12-01 (Slice 82.2, R5.1).** The heading rule is for reads. A task row's Try again
 repeats a write, passes `recoveryFocus="self"` and decides its own focus: the row's checkbox after a
 complete or reopen, the list's heading after a delete, and the new Try again when the repeat fails.
+
+**Amended, 2026-12-01 (Slice 82.2, R6.1).** The Reflections subject picker's Try again now lands on
+"Write a reflection", the nearest marked heading before it, since the picker sits inside the composer
+and its own heading is gone.

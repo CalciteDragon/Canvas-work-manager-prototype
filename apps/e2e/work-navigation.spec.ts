@@ -28,7 +28,7 @@ for (const theme of ['dark', 'light'] as const) {
       const edit = pencil(page);
       const pages = page.locator('[data-edit-project-pages]');
       const panel = page.locator('[data-project-page-manager]');
-      await expect(edit).toHaveAccessibleName('Edit project');
+      await expect(edit).toHaveAccessibleName('Pages and workstreams');
       await expect(panel).toBeHidden();
       await edit.press('Enter');
       await expect(pages).toBeFocused();

@@ -574,3 +574,169 @@ test('J16 (cancelled task): finished and completable in its Task List and in Tod
   await box.click();
   await expect.poll(async () => (await api.get<{ status: string }>('/api/tasks/task-renovation-cancelled')).status).toBe('done');
 });
+
+/** Routes every `method` request whose path matches to a 500 while `when()` holds. */
+const failWhile = (page: Page, pattern: RegExp, method: string, when: () => boolean) =>
+  page.route((url) => pattern.test(url.pathname), (route) => route.request().method() === method && when()
+    ? route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: { code: 'internal_error', message: 'injected read failure' } }) })
+    : route.fallback());
+
+test('J13 (recovery reaches other regions): Home’s Try again restores the sidebar too', async ({ page }) => {
+  await seed('nested-projects');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  let failing = true;
+  await failWhile(page, /^\/api\/dashboard$/, 'GET', () => failing);
+  await failWhile(page, /^\/api\/projects$/, 'GET', () => failing);
+  await page.goto('/app');
+  const home = page.locator('[data-dashboard-error]');
+  const sidebar = page.locator('app-sidebar [data-projects-error]');
+  await expect(home.locator('[data-failure-sentence]')).toBeVisible();
+  await expect(sidebar.locator('[data-failure-sentence]')).toBeVisible();
+
+  failing = false;
+  await home.getByRole('button', { name: 'Try again', exact: true }).click();
+  await expect(page.locator('[data-dashboard-tile]').first()).toBeVisible();
+  await expect(page.locator('app-sidebar [data-project]').first()).toBeVisible();
+  await expect(sidebar).toHaveCount(0);
+});
+
+test('J13 (recovery reaches other regions): the header history re-reads when the canvas recovers', async ({ page }) => {
+  await seed('nested-projects');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  let failing = true;
+  await failWhile(page, /^\/api\/projects\/project-kitchen\/history$/, 'GET', () => failing);
+  await failWhile(page, /^\/api\/projects\/project-kitchen\/sections$/, 'GET', () => failing);
+  await page.goto(KITCHEN);
+  const undo = page.locator('[data-history-undo]');
+  const retryHistory = page.locator('[data-history-retry]');
+  await expect(page.locator('[data-canvas-error]')).toBeVisible();
+  await expect(undo).toHaveAttribute('aria-label', 'History unavailable');
+  await expect(retryHistory).toHaveAccessibleName('Retry history');
+
+  failing = false;
+  await page.locator('[data-canvas-error]').getByRole('button', { name: 'Try again', exact: true }).click();
+  await expect(page.locator('[data-section-canvas]')).toBeVisible();
+  // No write and no press of Retry history: the header re-reads by itself.
+  await expect(undo).not.toHaveAttribute('aria-label', 'History unavailable');
+  await expect(retryHistory).toHaveCount(0);
+});
+
+test('J14 (reflections, 375): the subject is part of the composer, and a reflection about it saves', async ({ page }) => {
+  await seed('nested-projects');
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/projects/project-renovation/pages/reflections');
+  const form = page.locator('[data-reflection-create]');
+  const subject = form.getByRole('combobox', { name: 'Subject', exact: true });
+  await expect(subject).toBeVisible();
+  const submit = form.getByRole('button', { name: 'Add reflection', exact: true });
+  const [subjectBox, submitBox] = [(await subject.boundingBox())!, (await submit.boundingBox())!];
+  expect(subjectBox.y + subjectBox.height).toBeLessThanOrEqual(submitBox.y);
+  await expect(page.getByRole('heading', { name: 'About completed work' })).toHaveCount(0);
+
+  await subject.selectOption({ index: 1 });
+  await form.locator('[data-reflection-body]').fill('Worth the wait.');
+  await submit.click();
+  const entry = page.locator('[data-reflections-entry]', { hasText: 'Worth the wait.' });
+  await expect(entry.locator('[data-reflections-subject]')).toBeVisible();
+});
+
+/** Cancel sits before the commit, at least `--space-3` apart, in the shared footer. */
+const expectFooter = async (dialog: Locator, cancel: Locator, commit: Locator) => {
+  const [c, k] = [(await cancel.boundingBox())!, (await commit.boundingBox())!];
+  // `--space-3` in pixels, measured where the dialog resolves its tokens.
+  const gap = await dialog.evaluate((element) => {
+    const probe = element.appendChild(document.createElement('div'));
+    probe.style.inlineSize = 'var(--space-3)';
+    const width = probe.getBoundingClientRect().width;
+    probe.remove();
+    return width;
+  });
+  expect(gap).toBeGreaterThan(0);
+  if (Math.abs(c.y - k.y) < 1) {
+    expect(c.x + c.width).toBeLessThanOrEqual(k.x - gap + 0.5);
+  } else {
+    // Wrapped at 375: Cancel still comes first in reading order, and the rows do not touch.
+    expect(c.y + c.height).toBeLessThanOrEqual(k.y - gap + 0.5);
+  }
+  expect(await cancel.evaluate((element, other) => !!(element.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING), await commit.elementHandle())).toBe(true);
+};
+
+for (const [label, options] of [['1440', { viewport: { width: 1440, height: 900 } }], ['375 touch', { viewport: { width: 375, height: 812 }, ...TOUCH }]] as const) {
+  test.describe(`J15 (dialog footers, ${label})`, () => {
+    test.use(options);
+
+    test('Project details, Add workstream, Add a section and the archive confirmation: Cancel, then the commit', async ({ page }) => {
+      await seed('nested-projects');
+      await page.goto(KITCHEN);
+      await expect(page.locator('[data-section-canvas]')).toBeVisible();
+
+      await page.locator('[data-project-more]').click();
+      await page.locator('[data-project-edit-details]').click();
+      const details = page.locator('[data-project-details-dialog]');
+      await expect(details).toBeVisible();
+      await expectFooter(details, details.locator('[data-project-details-cancel]'), details.locator('[data-project-details-save]'));
+      await details.locator('[data-project-details-cancel]').click();
+      await expect(details).toBeHidden();
+
+      await page.locator('[data-project-more]').click();
+      await page.locator('[data-project-add-workstream]').click();
+      const work = page.getByRole('dialog');
+      await expect(work).toBeVisible();
+      await expectFooter(work, work.locator('[data-create-work-cancel]'), work.locator('[data-create-work-submit]'));
+      await work.locator('[data-create-work-cancel]').click();
+      await expect(work).toHaveCount(0);
+
+      const add = page.locator('app-insertion-point button').first();
+      await add.focus();
+      await page.keyboard.press('Enter');
+      const section = page.locator('[data-section-create-dialog]');
+      await expect(section).toBeVisible();
+      await expectFooter(section, section.locator('[data-create-section-cancel]'), section.locator('[data-create-section-submit]'));
+      await section.locator('[data-create-section-cancel]').click();
+      await expect(section).toHaveCount(0);
+
+      await page.locator('[data-project-more]').click();
+      await page.getByRole('menuitem', { name: /^Archive (project|workstream)…$/ }).click();
+      const confirm = page.locator('[data-project-archive-confirm]');
+      await expect(confirm).toBeVisible();
+      await expect(confirm.locator('[data-project-archive-cancel]')).toBeFocused();
+      await expectFooter(confirm, confirm.locator('[data-project-archive-cancel]'), confirm.locator('[data-project-archive-confirm-yes]'));
+    });
+  });
+}
+
+test('J17 (confirmation under a live frame): a changed list says so, and Archive all sends the ids shown', async ({ page }) => {
+  await seed('nested-projects');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(KITCHEN);
+  await expect(page.locator('[data-section-canvas]')).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  await page.locator('[data-project-more]').click();
+  await page.getByRole('menuitem', { name: /^Archive (project|workstream)…$/ }).click();
+  const confirm = page.locator('[data-project-archive-confirm]');
+  await expect(confirm.locator('h2')).toHaveText('Archive “Kitchen” and its 1 workstream?');
+  await expect(confirm.locator('[data-project-archive-changed]')).toHaveText('');
+
+  const { workspace } = await api.get<{ workspace: { id: string } }>('/api/me');
+  const added = await createProject({ workspaceId: workspace.id, kind: 'subproject', parentProjectId: 'project-kitchen', name: 'Lighting' } as Parameters<typeof createProject>[0]);
+  await expect(confirm.locator('h2')).toHaveText('Archive “Kitchen” and its 2 workstreams?');
+  await expect(confirm.locator('[data-project-archive-changed]')).toHaveText('This list changed while it was open. It now has 2 workstreams.');
+  await expect(confirm.locator('[data-project-archive-changed]')).toHaveAttribute('role', 'status');
+
+  await confirm.locator('[data-project-archive-confirm-yes]').click();
+  await expect(confirm).toHaveCount(0);
+  // The new workstream was on screen, so it went down with the group.
+  await expect.poll(async () => (await api.get<{ status: string }>(`/api/projects/${added.id}`)).status).toBe('archived');
+});
+
+test('J18 (the pencil’s name): "Pages and workstreams", named and tooltipped', async ({ page }) => {
+  await seed('nested-projects');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(RENOVATION);
+  const pencil = page.locator('app-sidebar [data-edit-project]');
+  await expect(pencil).toHaveAccessibleName('Pages and workstreams');
+  await pencil.hover();
+  await expect.poll(() => pencil.evaluate((element) => getComputedStyle(element, '::after').content)).toBe('"Pages and workstreams"');
+  await pencil.click();
+  await expect(page.getByRole('menu', { name: 'Pages and workstreams' })).toBeVisible();
+});

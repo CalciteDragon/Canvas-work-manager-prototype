@@ -109,6 +109,37 @@ describe('ProjectArchiveConfirm (§26, Slice 80)', () => {
     expect(archive).toHaveBeenCalledWith(['project-k', 'project-c', 'project-g', 'project-n']);
   });
 
+  // Slice 82.2 R6.4 (C82-CL-16): a changed list says so.
+  it('says when a frame changes the list, with the new count, and stays quiet when the ids hold', async () => {
+    const { fixture, element } = await render(GROUP());
+    const status = () => element.querySelector('[data-project-archive-changed]');
+    expect(status()?.getAttribute('role')).toBe('status');
+    expect(status()?.textContent?.trim()).toBe('');
+
+    fixture.componentRef.setInput('workstreams', GROUP());
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(status()?.textContent?.trim()).toBe('');
+
+    fixture.componentRef.setInput('workstreams', [...GROUP(), node('project-n', 'New', 'planning')]);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(status()?.textContent?.trim()).toBe('This list changed while it was open. It now has 4 workstreams.');
+
+    fixture.componentRef.setInput('workstreams', [node('project-g', 'Garden', 'completed')]);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(status()?.textContent?.trim()).toBe('This list changed while it was open. It now has 1 workstream.');
+  });
+
+  // Slice 82.2 R6.2 (C82-L2-001, C82-CL-11): Cancel, then the committing action, in the shared footer.
+  it('puts Cancel before the commit in the shared dialog footer, after the status line', async () => {
+    const { element } = await render(GROUP());
+    const footer = element.querySelector('.lift__actions');
+    expect([...footer!.querySelectorAll('button')].map((button) => button.textContent?.trim())).toEqual(['Cancel', 'Archive all']);
+    expect(element.querySelector('[data-project-archive-changed]')!.compareDocumentPosition(footer!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it('starts focus on Cancel, and moves it there when a frame empties the list while it is in the region', async () => {
     const { fixture, element } = await render(GROUP());
     expect(document.activeElement).toBe(cancelButton(element));

@@ -166,6 +166,7 @@ Archive-label revision; both entries record acceptance.
 
 | Decision | What it decides | Status |
 |---|---|---|
+| [Dialog actions end with the commit](2026-11-dialog-actions-end-with-the-commit.md) | One shared `.lift__actions` footer: Cancel, then the committing action last; Back keeps the start edge; inline forms excluded | current (Slice 82.2, Open question 4 (a)) |
 | [Rows open their canonical owner](2026-10-rows-open-their-canonical-owner.md) | Shared row anatomy; title navigation outside the owner, selection inside; Preview stays contained | amended 2026-11-30 (Slice 82.1: `?task=` arrival marks and focuses the row; the drawer stays closed) |
 | [Archived pages are read-only, with a banner that restores in place](2026-11-archived-pages-are-read-only.md) | Outermost archived owner; absent canvas and section write controls; local, unsaved collapse (Q4 (a)); static Task List rows with no drawer (Q5 (a)); what stays in the header | current (Slice 79); amended (Slice 80: two banner sentences, status buttons absent on a marked project) |
 | [A typed date saves once](2026-11-a-typed-date-saves-once.md) | The drawer's Due date commits on blur, Enter or a close, never per typed part; the picker saves at once; partial or out-of-range years are refused with a sentence; Project details refuses them at Save; no contract change | current (Slice 82.1) |

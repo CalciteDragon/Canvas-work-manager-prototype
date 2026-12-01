@@ -43,7 +43,7 @@ export const RootLevel: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole('button', { name: 'All projects' })).toBeVisible();
-    await expect(canvas.getByRole('button', { name: 'Edit project' })).toHaveAttribute('aria-haspopup', 'menu');
+    await expect(canvas.getByRole('button', { name: 'Pages and workstreams' })).toHaveAttribute('aria-haspopup', 'menu');
     await expect(canvas.getByRole('link', { name: 'Cabinets' })).toHaveAttribute('aria-current', 'page');
   },
 };

@@ -32,9 +32,7 @@
   padding: var(--space-5);
 }
 
-.section-create-dialog__header,
-.section-create-dialog__form footer,
-.section-create-dialog__footer {
+.section-create-dialog__header {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -49,11 +47,6 @@
 .section-create-dialog__form {
   display: grid;
   gap: var(--space-4);
-}
-
-.section-create-dialog__form footer {
-  justify-content: flex-end;
-  flex-wrap: wrap;
 }
 
 // A long source list scrolls inside the dialog so Back and Cancel stay in view.

@@ -219,6 +219,28 @@ describe('DashboardPage (§24, §25)', () => {
     expect(element.querySelectorAll('[data-dashboard-tile]')).toHaveLength(1);
   });
 
+  // Slice 82.2 R5.3 (C82-L4-002): Home's recovery reaches the sidebar with a quiet re-read.
+  it('asks the shell to refresh projects when Try again succeeds, and not when it fails', async () => {
+    const refreshProjects = vi.fn(async () => undefined);
+    const commands = { workspaceEmpty: signal(false), requestCreate: vi.fn(), refreshProjects } as unknown as ShellCommands;
+    const { fixture, element, gateway } = await renderPage([widget('w-today', 'today')], {
+      failWith: new GatewayError('internal_error', 500, 'boom'),
+      commands,
+    });
+    expect(refreshProjects).not.toHaveBeenCalled();
+
+    element.querySelector<HTMLElement>('[data-dashboard-error] [data-recovery="try-again"]')!.click();
+    await fixture.whenStable();
+    expect(element.querySelector('[data-dashboard-error]')).not.toBeNull();
+    expect(refreshProjects).not.toHaveBeenCalled();
+
+    gateway.options.failWith = undefined;
+    element.querySelector<HTMLElement>('[data-dashboard-error] [data-recovery="try-again"]')!.click();
+    await fixture.whenStable();
+    expect(element.querySelector('[data-dashboard-error]')).toBeNull();
+    expect(refreshProjects).toHaveBeenCalledTimes(1);
+  });
+
   // Slice 78, Open question 11 (user decision, 2026-11-01): focus does not fall to the top of the page.
   it('moves focus from a pressed Try again to the Home heading when Home recovers', async () => {
     const { fixture, element, gateway } = await renderPage([widget('w-today', 'today')], {

@@ -29,7 +29,7 @@
         <app-failure-message data-create-work-error weight="inline" [failure]="failure" live="alert" sentenceId="work-create-error" />
       }
       <p data-create-work-inside class="work-create-dialog__note">Inside {{ selectedParentName() }}</p>
-      <footer>
+      <footer class="lift__actions">
         <button data-create-work-cancel type="button" class="button" [disabled]="pending()" (click)="close()">Cancel</button>
         <button data-create-work-submit type="submit" class="button button--primary" [disabled]="pending() || selectedParentId() === null">
           {{ pending() ? 'Creating…' : 'Create' }}

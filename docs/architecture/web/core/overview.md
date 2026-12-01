@@ -46,7 +46,7 @@ can confirm a write and undo it without importing another feature's store.
 - `RouteFocus`: a root initializer-backed service that recovers body focus after trusted-input
   navigation, waits for a page/header landing heading, and falls back to main after two seconds.
 - `AppShell`, `ShellStore`, `Sidebar`, `ProjectTreeItem`, `EditProjectMenu`, `TopBar`: §23's layout and the
-  navigation tree, with its action row (the back-chevron and the pencil's "Edit project" menu) and
+  navigation tree, with its action row (the back-chevron and the pencil's "Pages and workstreams" menu) and
   workstream disclosures; `ShellStore.createProject` is where a root is created. The tree's project
   place comes from `NavigationContext`, which the project route publishes (Slice 81,
   [decision](../../../decisions/2026-11-navigation-reads-project-place-from-a-context.md)). Below 48rem the same

@@ -24,7 +24,7 @@
       live="alert"
       recovery="try-again"
       [pending]="store.loading()"
-      (retry)="store.load()"
+      (retry)="retry()"
     />
   } @else if (store.loading()) {
     <p data-dashboard-loading class="dashboard__muted">Loading your dashboard…</p>

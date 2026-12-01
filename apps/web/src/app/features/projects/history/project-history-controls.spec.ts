@@ -82,6 +82,8 @@ describe('ProjectHistoryControls (Slice 41)', () => {
   it('offers Retry only when the history could not be read', async () => {
     expect((await render({ name: 'Loading history…', enabled: false }, { name: 'Loading history…', enabled: false })).retry).toBeNull();
     const { fixture, retry } = await render({ name: 'History unavailable', enabled: false }, { name: 'History unavailable', enabled: false }, true);
+    // Slice 82.2 R5.4: beside the canvas's own Try again, the header's says what it re-reads.
+    expect(retry!.textContent?.trim()).toBe('Retry history');
     let retried = 0;
     fixture.componentInstance.retryRequested.subscribe(() => (retried += 1));
     retry!.click();

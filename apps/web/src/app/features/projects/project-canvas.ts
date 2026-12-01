@@ -32,6 +32,7 @@ import { nameOf, shortcutNameOf } from '@cwm/contracts';
 import { PrototypeSettings } from '../../core/config/prototype-settings';
 import { ReceiptToast } from '../../core/history/receipt-toast';
 import { ProjectPageStore, type ProjectCanvasPlacement } from './project-page-store';
+import { ProjectHistoryStore } from './history/project-history-store';
 import { SectionCreateDialog } from './section-create-dialog';
 import { Toast } from '../../shared/feedback/toast';
 import { Icon } from '../../shared/components/icon/icon';
@@ -105,6 +106,10 @@ export class ProjectCanvas {
   private releaseLift: (() => void) | null = null;
 
   readonly store = inject(ProjectPageStore);
+  /** The shell's header history; absent on canvas hosts without one (Slice 82.2 R5.4). */
+  private readonly history = inject(ProjectHistoryStore, { optional: true });
+  /** Whether the canvas's last read had failed, so recovery is seen once (R5.4). */
+  private canvasFailed = false;
   readonly registry = SECTION_REGISTRY;
   readonly createDialogOpen = signal(false);
   readonly canvasMounted = signal(true);
@@ -227,6 +232,16 @@ export class ProjectCanvas {
   };
 
   constructor() {
+    // Slice 82.2 R5.4 (C82-CL-06): a write already re-reads history; recovery with no write did
+    // not. When the canvas's read goes from a failure to none while history is unavailable,
+    // history re-reads once, quietly. Leaving a failed page clears the error too; `retry()` is a
+    // no-op unless history is unavailable, so that is harmless.
+    effect(() => {
+      const failed = this.store.error() !== null;
+      const recovered = this.canvasFailed && !failed;
+      this.canvasFailed = failed;
+      if (recovered && this.history !== null && untracked(this.history.readState) === 'unavailable') this.history.retry();
+    });
     inject(DestroyRef).onDestroy(() => {
       this.destroyed = true;
       this.releaseArrivalWatch();

@@ -217,4 +217,4 @@ has fixed placement fallback. **Trap:** each popover names its opener with `anch
 `showPopover({ source })`, sets inline `position-anchor: auto` to anchor to that source instead;
 Chromium does not resolve the invoker's implicit anchor, and an unresolved popover lands at the
 viewport's top-left. A popover too wide for either side of its opener falls back to the
-`--lift-gutter` position, below or above it. `lifts.spec.ts` pins both openers. The shell reserves desktop drawer width outside the lift.
+`--lift-gutter` position, below or above it. `lifts.spec.ts` pins both openers. The shell reserves desktop drawer width outside the lift. *Slice 82.2:* `.lift__actions` is every dialog's footer (flex, wrapping, end-aligned, `--space-3` gap): Cancel first, the committing action last, `.lift__actions-start` for a Back that keeps the start edge ([decision](../../decisions/2026-11-dialog-actions-end-with-the-commit.md)).

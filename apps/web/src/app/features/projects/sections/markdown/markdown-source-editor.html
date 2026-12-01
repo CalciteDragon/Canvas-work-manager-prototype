@@ -7,7 +7,10 @@
     </p>
   }
   @if (preview()) {
-    <p data-markdown-preview-caption class="markdown-source-editor__note">Unsaved preview</p>
+    <!-- Only while it is unsaved (Slice 82.2 R6.5). -->
+    @if (draft() !== initialSource()) {
+      <p data-markdown-preview-caption class="markdown-source-editor__note">Unsaved preview</p>
+    }
     <app-markdown-renderer [source]="draft()" />
   } @else {
     <textarea #source data-markdown-source class="field markdown-source-editor__source" rows="10" [value]="draft()" [readOnly]="pending()"

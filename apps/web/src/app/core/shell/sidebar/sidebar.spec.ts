@@ -795,7 +795,7 @@ describe('Sidebar — tree interaction (Slice 81, step 5)', () => {
     const focusable = [...element.querySelectorAll<HTMLElement>('a[href], button')].filter((item) => item.tabIndex >= 0 && item.closest('[popover]') === null);
 
     expect(focusable.map((item) => item.getAttribute('aria-label') ?? wordsOf(item))).toEqual([
-      'All projects', 'Edit project', 'Home renovation', 'Todos', 'Reflections',
+      'All projects', 'Pages and workstreams', 'Home renovation', 'Todos', 'Reflections',
       'Kitchen', 'Hide Kitchen’s workstreams', 'Cabinets', 'Garden',
     ]);
   });

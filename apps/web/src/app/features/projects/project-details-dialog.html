@@ -35,10 +35,11 @@
         </div>
       </div>
     }
-    <div class="project-details__actions">
+    <!-- Cancel, then Save (Slice 82.2 R6.2). -->
+    <div class="lift__actions project-details__footer">
+      <button type="button" class="button" data-project-details-cancel [attr.aria-disabled]="pending()" (click)="requestClose()">Cancel</button>
       <button type="submit" class="button button--primary" data-project-details-save [attr.aria-disabled]="pending()"
         [attr.aria-describedby]="failure()?.describes === 'save' ? 'project-details-error' : null">{{ pending() ? 'Saving…' : 'Save' }}</button>
-      <button type="button" class="button" data-project-details-cancel [attr.aria-disabled]="pending()" (click)="requestClose()">Cancel</button>
     </div>
   </form>
 </dialog>

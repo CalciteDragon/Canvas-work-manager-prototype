@@ -157,6 +157,19 @@ describe('ReflectionsPage (§36)', () => {
     expect(picker.labels?.[0]?.classList).toContain('control-label');
   });
 
+  // Slice 82.2 R6.1 (C82-L1-005): the subject is part of the composer, not a card of its own.
+  it('puts the subject select inside the composer form, before its submit button', async () => {
+    const { fixture } = await render();
+    const form = query(fixture, '[data-reflection-create]') as HTMLFormElement;
+    const picker = query(fixture, '[data-reflections-subject-picker]') as HTMLSelectElement;
+    const submit = form.querySelector('button[type="submit"]') as HTMLButtonElement;
+
+    expect(form.contains(picker)).toBe(true);
+    expect(picker.compareDocumentPosition(submit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(query(fixture, '#reflections-picker-title')).toBeNull();
+    expect(query(fixture, '[data-reflections-picker]')?.closest('[data-reflection-create]')).toBe(form);
+  });
+
   it('selects completed work, writes a linked reflection, clears the draft and notifies project data', async () => {
     const { fixture, gateway, onData } = await render();
     const picker = query(fixture, '[data-reflections-subject-picker]') as HTMLSelectElement;
