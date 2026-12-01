@@ -437,6 +437,38 @@ textarea.field {
 
 }
 
+// Slice 82.2 R1.2: a canvas tool's word. Hidden at a fine pointer, where the icon and its tooltip
+// suffice; on touch it shows under the icon and the tool grows past 44 px to fit it. The word is
+// aria-hidden: the tool's accessible name already begins with it.
+.tool__word {
+  display: none;
+}
+
+@media (hover: none), (any-pointer: coarse) {
+  .tool:has(> .tool__word) {
+    flex-direction: column;
+    gap: 0;
+    inline-size: auto;
+    min-inline-size: var(--size-hit-target);
+    block-size: auto;
+    min-block-size: var(--size-hit-target);
+    padding-inline: var(--space-1);
+  }
+
+  .tool__word {
+    display: block;
+    font-size: var(--font-size-sm);
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+}
+
+// Slice 82.2 R1.3: for a moment after a removal paints, no removal control takes the pointer that
+// removed one, so a second click on the section that slid under it lands nowhere.
+[data-removal-settling] :is([data-section-remove], [data-shortcut-remove], [data-unknown-section-remove]) {
+  pointer-events: none;
+}
+
 // Forced colours: the system draws native boxes and carets that respect the user's palette.
 @media (forced-colors: active) {
   .checkbox,

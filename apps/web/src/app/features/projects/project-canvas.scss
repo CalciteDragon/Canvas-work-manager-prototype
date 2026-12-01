@@ -66,6 +66,14 @@
   --canvas-start-opacity: 1;
 }
 
+// On touch there is no hover to raise the tools, so they rest at full opacity and their words meet
+// 4.5:1 (Slice 82.2 R1.2). A fine pointer keeps the quiet rest opacity.
+@media (hover: none), (any-pointer: coarse) {
+  .section-canvas__item {
+    --canvas-chrome-opacity: 1;
+  }
+}
+
 .section-canvas--flow .section-canvas__item--span-12 {
   width: 100%;
 }

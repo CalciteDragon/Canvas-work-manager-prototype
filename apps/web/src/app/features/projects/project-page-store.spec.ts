@@ -2028,6 +2028,31 @@ describe('ProjectPageStore and live updates (§62)', () => {
     expect(store.shortcuts()).toEqual([]);
   });
 
+  it('marks removalPaintedAt when a section or shortcut removal paints, not when it is refused (Slice 82.2 R1.3)', async () => {
+    const { store } = setup({
+      sections: [section('section-text', 'markdown', 0), section('section-tasks', 'task-list', 1)],
+      shortcuts: [shortcut('shortcut-a', 2)],
+    });
+    await store.load(PROJECT, PAGE);
+    expect(store.removalPaintedAt()).toBe(0);
+
+    expect(await store.removeSection('section-text' as SectionId)).toBe(true);
+    const afterSection = store.removalPaintedAt();
+    expect(afterSection).toBeGreaterThan(0);
+
+    expect(await store.removeShortcut('shortcut-a' as never)).toBe(true);
+    expect(store.removalPaintedAt()).toBeGreaterThan(afterSection);
+  });
+
+  it('leaves removalPaintedAt alone when a removal is refused (Slice 82.2 R1.3)', async () => {
+    const remove = vi.fn<WorkManagerGateway['sections']['remove']>()
+      .mockRejectedValue(new GatewayError('unreachable', 0, 'remove response was lost'));
+    const { store } = setup({ sectionOverrides: { remove } });
+    await store.load(PROJECT, PAGE);
+    expect(await store.removeSection('section-text' as SectionId)).toBe(false);
+    expect(store.removalPaintedAt()).toBe(0);
+  });
+
   it('restores the combined order after a rejected section move past a shortcut', async () => {
     const { store } = setup({
       sections: [section('section-text', 'markdown', 0), section('section-tasks', 'task-list', 2)],

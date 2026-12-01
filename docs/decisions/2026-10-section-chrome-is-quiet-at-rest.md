@@ -66,3 +66,13 @@ Its completed record contains the measurements, verification limits and deferred
 the quiet chrome direction is accepted.
 
 **Amended, 2026-11-26 — Gate 3 accepted.** On touch, section insertion has a visible label, and users have a readable way to identify section tools before they act. Quiet desktop chrome stays. See [Gate 3](../roadmap/70-ui-ux/comb-82/gate3.md#gate-3-answers).
+
+**Amended, 2026-12-01 — Slice 82.2 builds the Gate 3 answer.** Under the app's touch query
+(`(hover: none), (any-pointer: coarse)`), each insertion control shows "Add section" beside its plus,
+and the control before a section takes its own row in the flow; each section and shortcut tool shows
+its word (Rename, Collapse or Expand, Move, Settings, Remove) under its icon, and the tools rest at
+full opacity so the words meet 4.5:1. The words are `aria-hidden`; each tool's name already begins
+with its word. A fine pointer keeps the quiet rest. After a removal paints, the canvas sets
+`data-removal-settling` and every removal control ignores the pointer until it moves 8 px from where
+it was pressed, or 700 ms pass, so a second click lands on nothing
+([Slice 82.2](../roadmap/active/82.2-comb-fixes-continued.md), C82-W1-004).

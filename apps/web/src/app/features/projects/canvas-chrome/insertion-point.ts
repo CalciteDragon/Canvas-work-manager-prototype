@@ -29,6 +29,7 @@ export interface InsertionIntent {
       (click)="select()"
     >
       <app-icon name="plus" />
+      <span class="insertion-point__word" data-insertion-word aria-hidden="true">Add section</span>
     </button>
     }
   `,

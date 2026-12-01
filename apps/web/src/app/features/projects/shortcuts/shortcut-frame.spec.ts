@@ -112,6 +112,16 @@ describe('ShortcutFrame (§27)', () => {
     expect(query(fixture, '[data-section-config]')).toBeNull();
   });
 
+  it('gives each shortcut tool an aria-hidden word that begins its name (Slice 82.2 R1.2)', () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const fixture = render();
+    const buttons = [...query(fixture, '[role="toolbar"]')!.querySelectorAll('button')];
+    const words = buttons.map((button) => button.querySelector('.tool__word')?.textContent?.trim());
+    expect(words).toEqual(['Collapse', 'Move', 'Remove']);
+    expect(buttons.every((button) => button.querySelector('.tool__word')?.getAttribute('aria-hidden') === 'true')).toBe(true);
+    buttons.forEach((button, index) => expect(button.getAttribute('aria-label')).toMatch(new RegExp(`^${words[index]} `)));
+  });
+
   it('shows an unavailable source without mounting its content', () => {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
     const fixture = render(shortcut({ availability: 'source_archived' }));

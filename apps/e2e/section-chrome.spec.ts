@@ -74,7 +74,8 @@ for (const touch of [false, true]) test.describe(touch ? 'Chrome at 375 touch' :
       const tools = frame.getByRole('toolbar').locator('button');
       for (const tool of await tools.all()) {
         const facts = await tool.evaluate(tool => { let opacity = 1; for (let e: Element | null = tool; e; e = e.parentElement) opacity *= Number(getComputedStyle(e).opacity); return { opacity, expected: Number(getComputedStyle(tool).getPropertyValue('--canvas-chrome-rest-opacity')) }; });
-        expect(facts.opacity).toBeCloseTo(facts.expected, 4);
+        // Slice 82.2 R1.2: touch has no hover to raise the tools, so they rest at full opacity there.
+        expect(facts.opacity).toBeCloseTo(touch ? 1 : facts.expected, 4);
       }
       const remove = frame.locator('[data-section-remove]');
       expect(await remove.evaluate(e => getComputedStyle(e).color)).toBe(await frame.locator('[data-section-drag-handle]').evaluate(e => getComputedStyle(e).color));

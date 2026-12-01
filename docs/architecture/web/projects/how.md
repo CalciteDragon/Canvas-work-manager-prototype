@@ -4,6 +4,13 @@ The persistent end action uses a static `InsertionPoint` host after the drop lis
 the labelled ghost button. Its end identity remains available to existing browser journeys;
 only before/gap points paint insertion overlays.
 
+On touch (Slice 82.2) a before point stands in the flow above its section and shows "Add section"; a
+gap point keeps its grid space and shows the same word. Section and shortcut tools carry an
+`aria-hidden` `.tool__word` that `_controls.scss` shows only under the touch query, where the tools
+rest at full opacity. `ProjectPageStore.removalPaintedAt` changes when a section or shortcut removal
+paints; `ProjectCanvas` then sets `data-removal-settling`, which takes the pointer from every removal
+control until the pointer moves 8 px from its last `pointerdown` or 700 ms pass.
+
 `ArchivePageStore` passes the root's ready-only projection to `ArchivedRegion`. The component
 words the supplied origin, cause and recovery counts without determining eligibility. Restore
 uses the canonical project, section, task or reflection write and then re-reads; independent

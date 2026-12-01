@@ -177,6 +177,8 @@ export class ProjectPageStore {
   private readonly recoveryNoticeState = signal<SectionRecoveryNoticeState | null>(null);
   private readonly failedRemovalState = signal<FailedSectionRemoval | null>(null);
   private readonly removalPendingState = signal(false);
+  /** Counts removal paints, so the canvas can hold the pointer still after one (Slice 82.2 R1.3). */
+  private readonly removalPaintedAtState = signal(0);
   private readonly pendingSectionWriteCountState = signal(0);
   private readonly canvasRevisionState = signal(0);
   private readonly projectDataRevisionState = signal(0);
@@ -228,6 +230,8 @@ export class ProjectPageStore {
   readonly recoveryNotice = this.recoveryNoticeState.asReadonly();
   readonly failedRemoval = this.failedRemovalState.asReadonly();
   readonly removalPending = this.removalPendingState.asReadonly();
+  /** Changes each time a section or shortcut removal paints; never on a refusal. */
+  readonly removalPaintedAt = this.removalPaintedAtState.asReadonly();
   readonly recoveryBusy = computed(() => this.removalPendingState() || this.pendingSectionWriteCountState() > 0);
   readonly projectHierarchyRevision = this.projectHierarchyRevisionState.asReadonly();
 
@@ -796,6 +800,7 @@ export class ProjectPageStore {
       this.setCanvas(
         this.placementsState().filter((placement) => !(placement.kind === 'shortcut' && placement.shortcut.id === id)),
       );
+      this.removalPaintedAtState.update((count) => count + 1);
       await this.reconcileSections(projectId, pageId, generation);
     });
   }
@@ -951,6 +956,7 @@ export class ProjectPageStore {
     this.setCanvas(
       this.placementsState().filter((placement) => !(placement.kind === 'section' && placement.section.id === id)),
     );
+    this.removalPaintedAtState.update((count) => count + 1);
   }
 
   /** A committed write whose follow-up read failed offers read-only Retry refresh. */

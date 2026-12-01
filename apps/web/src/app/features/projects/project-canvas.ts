@@ -60,6 +60,10 @@ interface GridInsertionTarget {
   hostSpan: SectionColumnSpan;
 }
 
+/** How far the pointer travels, and how long it stays, before removal controls take it again. */
+const SETTLE_MOVE_PX = 8;
+const SETTLE_MS = 700;
+
 /** §27's single-page canvas: always-available drag, insertion, resize and removal chrome. */
 @Component({
   selector: 'app-project-canvas',
@@ -78,6 +82,7 @@ interface GridInsertionTarget {
     ShortcutFrame,
   ],
   providers: [ProjectPageStore, ShortcutStore],
+  host: { '[attr.data-removal-settling]': 'removalSettling() ? "" : null' },
   templateUrl: './project-canvas.html',
   styleUrl: './project-canvas.scss',
 })
@@ -105,6 +110,13 @@ export class ProjectCanvas {
   readonly canvasMounted = signal(true);
   /** Covers overlays and the sibling add control from CDK drag start until drag end. */
   readonly sorting = signal(false);
+  /**
+   * After a removal paints, the next section slides under the pointer that removed one. Removal
+   * controls ignore the pointer until it moves 8 px or 700 ms pass (Slice 82.2 R1.3).
+   */
+  readonly removalSettling = signal(false);
+  private lastPointerDown: { x: number; y: number } | null = null;
+  private settlingTimer: ReturnType<typeof setTimeout> | null = null;
   readonly toolbarFocusin = toolbarFocusin;
   readonly toolbarKeydown = toolbarKeydown;
   readonly resizePreview = signal<Record<string, SectionColumnSpan>>({});
@@ -221,6 +233,7 @@ export class ProjectCanvas {
       this.releaseLift?.();
       this.releaseScrollHold();
     });
+    this.watchRemovalSettling();
     // The working placement stays still while placements above it grow (Slice 75, W1-030).
     afterNextRender(() => {
       this.releaseScrollHold = attachScrollHold(this.host.nativeElement, '.section-canvas__item');
@@ -567,6 +580,42 @@ export class ProjectCanvas {
     this.pendingRemovalFocus = null;
     (target ?? this.host.nativeElement.querySelector<HTMLElement>('[data-section-title]') ??
       this.host.nativeElement.querySelector<HTMLElement>('[data-section-canvas]'))?.focus();
+  }
+
+  private watchRemovalSettling(): void {
+    const host = this.host.nativeElement as HTMLElement;
+    const down = (event: MouseEvent) => { this.lastPointerDown = { x: event.clientX, y: event.clientY }; };
+    const move = (event: MouseEvent) => {
+      if (!this.removalSettling()) return;
+      const from = this.lastPointerDown;
+      if (from === null || Math.hypot(event.clientX - from.x, event.clientY - from.y) >= SETTLE_MOVE_PX) this.endSettling();
+    };
+    host.addEventListener('pointerdown', down, { capture: true });
+    host.addEventListener('pointermove', move, { capture: true, passive: true });
+    let seen = untracked(this.store.removalPaintedAt);
+    effect(() => {
+      const painted = this.store.removalPaintedAt();
+      if (painted === seen) return;
+      seen = painted;
+      untracked(() => this.beginSettling());
+    });
+    inject(DestroyRef).onDestroy(() => {
+      host.removeEventListener('pointerdown', down, { capture: true });
+      host.removeEventListener('pointermove', move, { capture: true });
+      this.endSettling();
+    });
+  }
+
+  private beginSettling(): void {
+    if (this.settlingTimer !== null) clearTimeout(this.settlingTimer);
+    this.removalSettling.set(true);
+    this.settlingTimer = setTimeout(() => this.endSettling(), SETTLE_MS);
+  }
+
+  private endSettling(): void {
+    if (this.settlingTimer !== null) clearTimeout(this.settlingTimer);
+    this.settlingTimer = null;
+    this.removalSettling.set(false);
   }
 
   retryFailedRemoval(): void {

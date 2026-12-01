@@ -451,6 +451,15 @@ describe('slice 76 named section chrome', () => {
     expect(query(withSettings, '[role="toolbar"]')!.querySelectorAll('button').length).toBe(5);
   });
 
+  it('gives each tool an aria-hidden word that begins its unchanged name (Slice 82.2 R1.2)', () => {
+    const fixture = render({ title: 'Launch' }, { inspectorComponent: TestInspector });
+    const buttons = [...query(fixture, '[role="toolbar"]')!.querySelectorAll('button')];
+    const words = buttons.map((button) => button.querySelector('.tool__word'));
+    expect(words.map((word) => word?.textContent?.trim())).toEqual(['Rename', 'Collapse', 'Move', 'Settings', 'Remove']);
+    expect(words.every((word) => word?.getAttribute('aria-hidden') === 'true')).toBe(true);
+    expect(buttons.map((button) => button.getAttribute('aria-label'))).toEqual(['Rename Launch', 'Collapse Launch', 'Move Launch', 'Settings for Launch', 'Remove section Launch']);
+  });
+
   it('fails closed for title clicks except mouse or pen pointerdown; Rename remains while editing', async () => {
     const fixture = render();
     document.body.append(fixture.nativeElement);

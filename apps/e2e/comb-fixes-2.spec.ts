@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { seed } from './seed';
+import { api, seed, setLayout } from './seed';
 
 /**
  * Slice 82.2: the comb fixes on the canvas, the shell and the Task List. Each journey reseeds first.
@@ -7,6 +7,8 @@ import { seed } from './seed';
  */
 
 const RENOVATION = '/projects/project-renovation';
+const KITCHEN = '/projects/project-kitchen';
+const TOUCH = { hasTouch: true, isMobile: true } as const;
 const frame = (page: Page, sectionId: string) => page.locator(`[data-section-item][data-section-id="${sectionId}"]`);
 const row = (page: Page, taskId: string) => page.locator(`[data-task-row][data-task-id="${taskId}"]`);
 
@@ -85,4 +87,189 @@ test('J7: selected reads apart from focus, and forced colours keep every state',
   const current = page.locator('.tree-link[aria-current]').first();
   expect(await style(current, 'border-left-style')).not.toBe('none');
   expect(parseFloat(await style(current, 'border-left-width'))).toBeGreaterThan(0);
+});
+
+/** The product of opacities from an element up through its ancestors. */
+const paintedOpacity = (locator: Locator) => locator.evaluate((element) => {
+  let opacity = 1;
+  for (let e: Element | null = element; e; e = e.parentElement) opacity *= Number(getComputedStyle(e).opacity);
+  return opacity;
+});
+const hitsItself = (locator: Locator) => locator.evaluate((element) => {
+  const r = element.getBoundingClientRect();
+  return element.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+});
+const overlaps = (a: { x: number; y: number; width: number; height: number }, b: typeof a) =>
+  a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+
+test.describe('J1 at 375 touch', () => {
+  test.use({ viewport: { width: 375, height: 812 }, ...TOUCH });
+
+  test('insertion says "Add section", tools say their word at full opacity, and each tool hits itself', async ({ page }) => {
+    await seed('nested-projects');
+    await page.goto(KITCHEN);
+    const marks = page.locator('app-insertion-point[data-insertion-point="before"] [data-insertion-point-button]');
+    await expect(marks.first()).toBeVisible();
+    for (const mark of await marks.all()) {
+      await mark.scrollIntoViewIfNeeded();
+      await expect(mark).toHaveAccessibleName(/^Add section before /);
+      const word = mark.locator('[data-insertion-word]');
+      await expect(word).toBeVisible();
+      await expect(word).toHaveText('Add section');
+      const box = (await word.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(375);
+      expect(await paintedOpacity(mark)).toBeCloseTo(1, 4);
+    }
+    for (const frame of await page.locator('[data-section-frame]').all()) {
+      const tools = frame.getByRole('toolbar').locator('button');
+      const words: string[] = [];
+      for (const tool of await tools.all()) {
+        await tool.scrollIntoViewIfNeeded();
+        const word = tool.locator('.tool__word');
+        await expect(word).toBeVisible();
+        words.push((await word.textContent())!.trim());
+        expect(await paintedOpacity(tool)).toBeCloseTo(1, 4);
+        expect(await hitsItself(tool)).toBe(true);
+      }
+      expect(words).toEqual(expect.arrayContaining(['Rename', 'Move', 'Remove']));
+      expect(words.some((word) => word === 'Collapse' || word === 'Expand')).toBe(true);
+    }
+  });
+
+  test('an archived page shows no insertion or editing tools; Collapse keeps its word', async ({ page }) => {
+    await seed('nested-projects');
+    // A leaf workstream: a root with active workstreams refuses archiving.
+    await api.patch('/api/projects/project-garden', { status: 'archived' });
+    await page.goto('/projects/project-garden');
+    await expect(page.locator('[data-section-frame]').first()).toBeVisible();
+    await expect(page.locator('[data-insertion-point-button]')).toHaveCount(0);
+    for (const tool of ['[data-section-title-edit]', '[data-section-drag-handle]', '[data-section-config]', '[data-section-remove]']) {
+      await expect(page.locator(tool)).toHaveCount(0);
+    }
+    const collapse = page.locator('[data-section-collapse]').first();
+    await expect(collapse.locator('.tool__word')).toBeVisible();
+    await expect(collapse.locator('.tool__word')).toHaveText(/^(Collapse|Expand)$/);
+  });
+});
+
+test.describe('J1 at 1024 touch, grid', () => {
+  test.use({ viewport: { width: 1024, height: 1366 }, ...TOUCH });
+
+  test('gap controls say "Add section", are named after their host, and overlap nothing', async ({ page }) => {
+    await seed('nested-projects');
+    await setLayout('project-renovation', 'grid');
+    await page.goto(RENOVATION);
+    await expect(page.locator('[data-section-frame]').first()).toBeVisible();
+    const gaps = page.locator('app-insertion-point[data-insertion-point="gap"] [data-insertion-point-button]');
+    expect(await gaps.count()).toBeGreaterThan(0);
+    const frames = await page.locator('[data-section-frame], [data-shortcut-frame]').all();
+    const others = await page.locator('[data-insertion-point-button], .tool, [data-resize-handle]').all();
+    for (const gap of await gaps.all()) {
+      await gap.scrollIntoViewIfNeeded();
+      await expect(gap).toHaveAccessibleName(/^Add section after /);
+      await expect(gap.locator('[data-insertion-word]')).toBeVisible();
+      const box = (await gap.boundingBox())!;
+      for (const frame of frames) {
+        const other = await frame.boundingBox();
+        if (other) expect(overlaps(box, other)).toBe(false);
+      }
+      for (const control of others) {
+        if (await control.evaluate((element, target) => element === target, await gap.elementHandle())) continue;
+        const other = await control.boundingBox();
+        if (other && other.width > 0) expect(overlaps(box, other)).toBe(false);
+      }
+    }
+  });
+});
+
+test('J1 at 1440 mouse: no insertion text and no tool word shows', async ({ page }) => {
+  await seed('nested-projects');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(KITCHEN);
+  await expect(page.locator('[data-section-frame]').first()).toBeVisible();
+  for (const word of await page.locator('[data-insertion-word], .tool__word').all()) await expect(word).toBeHidden();
+});
+
+test.describe('J2: nothing destructive lands under the pointer', () => {
+  const removals = (page: Page) => {
+    const sent: string[] = [];
+    page.on('request', (request) => {
+      if (request.method() === 'DELETE' && /\/api\/(sections|shortcuts)\//.test(request.url())) sent.push(request.url());
+    });
+    return sent;
+  };
+
+  for (const [kind, url, selector] of [
+    ['section', KITCHEN, '[data-section-remove]'],
+    ['shortcut', RENOVATION, '[data-shortcut-remove]'],
+  ] as const) {
+    test(`1440 mouse, ${kind}: an immediate second click removes nothing; a move or 700 ms frees it`, async ({ page }) => {
+      await seed('nested-projects');
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto(url);
+      const first = page.locator(selector).first();
+      await first.scrollIntoViewIfNeeded();
+      const box = (await first.boundingBox())!;
+      const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      const sent = removals(page);
+      await page.mouse.move(at.x, at.y);
+      await page.mouse.click(at.x, at.y);
+      await expect.poll(() => sent.length).toBe(1);
+      await expect(page.locator('app-project-canvas[data-removal-settling]')).toHaveCount(1);
+      const under = page.locator(`[data-removal-settling] ${selector}`);
+      if (await under.count()) {
+        const hit = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest('button')?.matches('[data-section-remove], [data-shortcut-remove]') ?? false, at);
+        expect(hit).toBe(false);
+        expect(await under.first().evaluate((element) => getComputedStyle(element).pointerEvents)).toBe('none');
+      }
+      await page.mouse.click(at.x, at.y);
+      await page.waitForTimeout(150);
+      expect(sent).toHaveLength(1);
+
+      // A real move (20 px and back) frees the control.
+      await page.mouse.move(at.x + 20, at.y);
+      await page.mouse.move(at.x, at.y);
+      await expect(page.locator('app-project-canvas[data-removal-settling]')).toHaveCount(0);
+    });
+  }
+
+  test('1440 mouse: after 700 ms without moving, a click removes', async ({ page }) => {
+    await seed('nested-projects');
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(KITCHEN);
+    const first = page.locator('[data-section-remove]').first();
+    const box = (await first.boundingBox())!;
+    const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    const sent = removals(page);
+    await page.mouse.move(at.x, at.y);
+    await page.mouse.click(at.x, at.y);
+    await expect.poll(() => sent.length).toBe(1);
+    await expect(page.locator('app-project-canvas[data-removal-settling]')).toHaveCount(0, { timeout: 2000 });
+    await page.mouse.click(at.x, at.y);
+    await expect.poll(() => sent.length).toBe(2);
+  });
+});
+
+test.describe('J2 at 375 touch', () => {
+  test.use({ viewport: { width: 375, height: 812 }, ...TOUCH });
+
+  test('a second tap at once does nothing; a tap after 700 ms removes', async ({ page }) => {
+    await seed('nested-projects');
+    await page.goto(KITCHEN);
+    const first = page.locator('[data-section-remove]').first();
+    await first.scrollIntoViewIfNeeded();
+    const box = (await first.boundingBox())!;
+    const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    const sent: string[] = [];
+    page.on('request', (request) => { if (request.method() === 'DELETE' && request.url().includes('/api/sections/')) sent.push(request.url()); });
+    await page.touchscreen.tap(at.x, at.y);
+    await expect.poll(() => sent.length).toBe(1);
+    await page.touchscreen.tap(at.x, at.y);
+    await page.waitForTimeout(150);
+    expect(sent).toHaveLength(1);
+    await expect(page.locator('app-project-canvas[data-removal-settling]')).toHaveCount(0, { timeout: 2000 });
+    await page.touchscreen.tap(at.x, at.y);
+    await expect.poll(() => sent.length).toBe(2);
+  });
 });
