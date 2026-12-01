@@ -99,24 +99,34 @@
   cursor: pointer;
 }
 
-// The drawer's last Tab stop (Slice 81, decision 4): out of sight until it has focus, then a row
-// of its own under the tree. Absolute inside the fixed drawer, so hidden it takes no space.
+// The drawer's last Tab stop (Slice 81, decision 4), a row of its own under the tree. On touch
+// there is no keyboard to reveal it, so it is always shown, full width (Slice 82.2 R2.2). At a fine
+// pointer it stays out of sight until it has focus; absolute inside the fixed drawer, so hidden it
+// takes no space.
 .drawer__dismiss {
   flex: none;
   margin: var(--space-2) var(--space-3);
 }
 
-.drawer__dismiss:not(:focus) {
-  position: absolute;
-  inline-size: var(--border-hairline);
-  block-size: var(--border-hairline);
-  min-block-size: 0;
-  margin: 0;
-  border: 0;
-  padding: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+@media (hover: none), (any-pointer: coarse) {
+  .drawer__dismiss {
+    inline-size: calc(100% - 2 * var(--space-3));
+  }
+}
+
+@media (hover: hover) and (not (any-pointer: coarse)) {
+  .drawer__dismiss:not(:focus) {
+    position: absolute;
+    inline-size: var(--border-hairline);
+    block-size: var(--border-hairline);
+    min-block-size: 0;
+    margin: 0;
+    border: 0;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 
 // Slice 58's phone breakpoint. Mirrors `SHELL_NARROW_QUERY` in `app-shell.ts` and the query in

@@ -2,24 +2,35 @@
   <button
     data-history-undo
     type="button"
-    class="icon-button"
+    class="icon-button history-control"
+    [class.history-control--available]="undo().enabled"
     [attr.aria-label]="undo().name"
     [attr.title]="undo().name"
     [attr.aria-disabled]="undo().enabled ? null : 'true'"
+    [attr.aria-busy]="undo().pending ? 'true' : null"
     (click)="requestUndo()"
   >
     <app-icon name="undo" />
+    <!-- Slice 82.2 R2.4: the word shows only while the name begins with it (WCAG 2.5.3). -->
+    @if (undo().name.startsWith('Undo')) {
+      <span class="history-control__word" aria-hidden="true">Undo</span>
+    }
   </button>
   <button
     data-history-redo
     type="button"
-    class="icon-button"
+    class="icon-button history-control"
+    [class.history-control--available]="redo().enabled"
     [attr.aria-label]="redo().name"
     [attr.title]="redo().name"
     [attr.aria-disabled]="redo().enabled ? null : 'true'"
+    [attr.aria-busy]="redo().pending ? 'true' : null"
     (click)="requestRedo()"
   >
     <app-icon name="redo" />
+    @if (redo().name.startsWith('Redo')) {
+      <span class="history-control__word" aria-hidden="true">Redo</span>
+    }
   </button>
   @if (retryAvailable()) {
     <button data-history-retry type="button" class="button" (click)="retryRequested.emit()">

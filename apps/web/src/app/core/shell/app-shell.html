@@ -20,7 +20,8 @@
       type="button"
       class="backdrop"
       data-shell-drawer-backdrop
-      aria-label="Close navigation"
+      aria-hidden="true"
+      tabindex="-1"
       (click)="dismissDrawer()"
     ></button>
   }
@@ -58,10 +59,10 @@
         (addWorkstreamRequested)="toPlace($event, 'openAddWorkstream')"
       />
       @if (drawerOpen()) {
-        <!-- Slice 81 (decision 4): no visible Close; the tree's action row is the drawer's top row.
-             The last Tab stop dismisses, visually hidden until it has focus (the skip link's
-             pattern), so a keyboard user sees it and a screen reader, kept inside by
-             `aria-modal`, can reach it. -->
+        <!-- Slice 81 (decision 4): the tree's action row is the drawer's top row, and the last Tab
+             stop dismisses. At a fine pointer it is visually hidden until it has focus (the skip
+             link's pattern); on touch it is always shown, full width (Slice 82.2 R2.2). The
+             backdrop is aria-hidden, so assistive tech hears this one Close. -->
         <button type="button" class="button drawer__dismiss" data-shell-drawer-dismiss (click)="dismissDrawer()">Close navigation</button>
       }
     </div>

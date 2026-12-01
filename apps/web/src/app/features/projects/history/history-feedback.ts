@@ -221,6 +221,8 @@ export interface HistoryControlInput {
 export interface HistoryControlView {
   name: string;
   enabled: boolean;
+  /** True only while this control's own transition is in flight ("Undoing…", "Redoing…"; Slice 82.2). */
+  pending?: boolean;
 }
 
 /**
@@ -234,7 +236,7 @@ export const historyControl = (input: HistoryControlInput): HistoryControlView =
   const disabled = (name: string): HistoryControlView => ({ name, enabled: false });
   if (input.readState === 'loading') return disabled('Loading history…');
   if (input.readState === 'unavailable') return disabled('History unavailable');
-  if (input.transitionPending === direction) return disabled(direction === 'undo' ? 'Undoing…' : 'Redoing…');
+  if (input.transitionPending === direction) return { ...disabled(direction === 'undo' ? 'Undoing…' : 'Redoing…'), pending: true };
   if (input.transitionPending !== null || input.writePending) return disabled('Saving a change…');
   if (entry === null) return disabled(`Nothing to ${direction}`);
   if (entry.blockedBy !== null) return disabled(`${verb} unavailable while ${entry.blockedBy.title} is archived`);

@@ -129,6 +129,9 @@ const routedProjectId = (url: string): string | null => {
  * placement gives, is that the header is rendered **once per project** rather than once per
  * page.
  */
+/** How long a transition started from a history control may hand focus back to one (Slice 82.2 R2.5). */
+const HISTORY_FOCUS_MS = 5000;
+
 @Component({
   selector: 'app-project-workspace-shell',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -448,7 +451,7 @@ export class ProjectWorkspaceShell {
     });
     // A direct load resolves asynchronously and a fragment-only navigation can reuse the shell.
     // Inspect the current URL after each render until its matching header exists, then focus once.
-    afterEveryRender(() => { this.focusHistoryFragment(); this.focusArchiveLanding(); this.focusLanding(); }, { injector: this.injector });
+    afterEveryRender(() => { this.focusHistoryFragment(); this.focusArchiveLanding(); this.focusLanding(); this.restoreHistoryFocus(); }, { injector: this.injector });
 
     // Re-loads when the route changes projects, which sidebar navigation does without
     // re-creating this component. Moving between two pages of the same project changes only
@@ -701,6 +704,44 @@ export class ProjectWorkspaceShell {
     }, { injector: this.injector });
   }
 
-  readonly undo = (): void => void this.history.undo();
-  readonly redo = (): void => void this.history.redo();
+  readonly undo = (): void => this.runHistory('undo', () => this.history.undo());
+  readonly redo = (): void => this.runHistory('redo', () => this.history.redo());
+
+  /**
+   * Slice 82.2 R2.5 (C82-CL-20): Undo or Redo of a workstream creation swaps the header for
+   * "Creation undone" or back, destroying the control that had focus. A transition started from
+   * that control keeps focus on the same control in whichever branch rendered, or on the recovery
+   * heading. Focus the person moved elsewhere is left alone.
+   */
+  private historyFocus: { direction: 'undo' | 'redo'; until: number } | null = null;
+
+  private runHistory(direction: 'undo' | 'redo', run: () => Promise<void>): void {
+    const active = document.activeElement;
+    const fromControl = active instanceof HTMLElement && active.matches(`[data-history-${direction}]`) && this.host.nativeElement.contains(active);
+    // The swap can follow the transition by a project read, so the intent outlives the promise
+    // for a while; it ends when it is used, when focus goes elsewhere, or when it expires.
+    this.historyFocus = fromControl ? { direction, until: Date.now() + HISTORY_FOCUS_MS } : null;
+    void run().finally(() => afterNextRender(() => this.restoreHistoryFocus(), { injector: this.injector }));
+  }
+
+  private restoreHistoryFocus(): void {
+    const intent = this.historyFocus;
+    if (intent === null) return;
+    if (Date.now() > intent.until) {
+      this.historyFocus = null;
+      return;
+    }
+    const active = document.activeElement;
+    const host = this.host.nativeElement;
+    if (active !== null && active !== document.body) {
+      // Still on a history control: the swap may not have come yet. Anywhere else: the person moved.
+      if (!(active instanceof HTMLElement && host.contains(active) && active.matches('[data-history-undo], [data-history-redo]'))) this.historyFocus = null;
+      return;
+    }
+    // Mid-swap the old control can still be in the document but unable to take focus; the intent
+    // then waits for a later render.
+    const target = host.querySelector<HTMLElement>(`[data-history-${intent.direction}]`) ?? host.querySelector<HTMLElement>('#project-creation-recovery-heading');
+    target?.focus();
+    if (target !== null && document.activeElement === target) this.historyFocus = null;
+  }
 }

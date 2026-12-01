@@ -198,11 +198,12 @@ for (const theme of THEMES) {
     await expectDrawerClosed(page);
     await expectFocus(page, '[data-shell-menu]');
 
-    // The last Tab stop, "Close navigation": out of sight until focused, then a 44 px button.
+    // The last Tab stop, "Close navigation": on touch always shown, a 44 px button (Slice 82.2 R2.2;
+    // a fine pointer keeps it out of sight until focused, comb-fixes-2.spec.ts J4).
     await menu(page).press('Space');
     await expectDrawerOpen(page);
     const dismiss = drawer(page).locator('[data-shell-drawer-dismiss]');
-    expect((await dismiss.boundingBox())!.height, 'hidden until focused').toBeLessThanOrEqual(1);
+    expect((await dismiss.boundingBox())!.height, 'shown on touch').toBeGreaterThanOrEqual(44);
     await page.keyboard.press('Shift+Tab');
     await expectFocus(page, '[data-shell-drawer-dismiss]');
     await expect(dismiss).toHaveAccessibleName('Close navigation');

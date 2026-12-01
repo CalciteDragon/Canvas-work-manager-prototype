@@ -103,3 +103,8 @@ built by the slice's later steps (nothing here exists yet):
 one tree with a top level and a root's level, the chevron and pencil row (the pencil's menu mirrored
 in More), the phone drawer without a visible Close, the breadcrumb, the page `h1`s and titles. The
 project column is gone. Gate 2's sheet is the evidence; real use follows the gate.
+
+**Amended, 2026-12-01 (Slice 82.2, Open question 1 (a)).** On touch the drawer shows its "Close
+navigation" as a full-width button at its end, reversing decision 4 for touch only (C82-L3-001). The
+backdrop is `aria-hidden` with `tabindex="-1"`, so assistive tech hears one Close; a tap on it still
+closes. At a fine pointer the button stays out of sight until focused, as before.

@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { api, seed, setLayout } from './seed';
+import { api, createProject, seed, setLayout } from './seed';
 
 /**
  * Slice 82.2: the comb fixes on the canvas, the shell and the Task List. Each journey reseeds first.
@@ -272,4 +272,135 @@ test.describe('J2 at 375 touch', () => {
     await page.touchscreen.tap(at.x, at.y);
     await expect.poll(() => sent.length).toBe(2);
   });
+});
+
+const menu = (page: Page) => page.locator('[data-shell-menu]');
+const drawerOpen = (page: Page) => page.locator('#shell-navigation[role="dialog"]');
+
+test.describe('J4 at 375 touch', () => {
+  test.use({ viewport: { width: 375, height: 812 }, ...TOUCH });
+
+  test('the drawer shows one Close navigation; it and the backdrop close it, focus back on Menu', async ({ page }) => {
+    await seed('nested-projects');
+    await page.goto(KITCHEN);
+    await menu(page).tap();
+    await expect(drawerOpen(page)).toHaveCount(1);
+    const close = page.getByRole('button', { name: 'Close navigation' });
+    await expect(close).toHaveCount(1);
+    await expect(close).toBeVisible();
+    await expect(close).not.toBeFocused();
+    const box = (await close.boundingBox())!;
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    await close.tap();
+    await expect(drawerOpen(page)).toHaveCount(0);
+    await expect(menu(page)).toBeFocused();
+    await menu(page).tap();
+    await expect(drawerOpen(page)).toHaveCount(1);
+    await page.touchscreen.tap(370, 400);
+    await expect(drawerOpen(page)).toHaveCount(0);
+  });
+});
+
+test('J4 at 375 fine pointer: Close navigation is hidden until focused', async ({ page }) => {
+  await seed('nested-projects');
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto(KITCHEN);
+  await menu(page).click();
+  await expect(drawerOpen(page)).toHaveCount(1);
+  const close = page.locator('[data-shell-drawer-dismiss]');
+  const hidden = await close.evaluate((element) => getComputedStyle(element).clipPath);
+  expect(hidden).toContain('inset');
+  await close.focus();
+  expect(await close.evaluate((element) => getComputedStyle(element).clipPath)).toBe('none');
+});
+
+test('J5 (1440 keyboard): focus follows the tree into a root, and Back to the root returns without navigating', async ({ page }) => {
+  await seed('nested-projects');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/app');
+  const root = page.locator('[data-project-id="project-renovation"] a');
+  await root.focus();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/projects\/project-renovation$/);
+  const current = page.locator('[data-nav-root]');
+  await expect(current).toBeFocused();
+  await expect(current).toHaveAttribute('aria-current', 'page');
+  // After the page has changed: its heading and the root's pages are drawn.
+  await expect(page.locator('h1[data-page-heading]')).toHaveText('Home renovation');
+  await expect(page.locator('[data-nav-page="todos"]')).toBeVisible();
+  await expect(current).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.locator('[data-nav-page="todos"]')).toBeFocused();
+
+  await page.goto(KITCHEN);
+  await page.locator('[data-nav-up]').focus();
+  await page.keyboard.press('Enter');
+  const back = page.locator('[data-nav-back]');
+  await expect(back).toHaveText('Back to Home renovation');
+  const first = await page.locator('nav[aria-label="Workspace"]').evaluate((nav) => nav.querySelector('a[href], button')?.hasAttribute('data-nav-back'));
+  expect(first).toBe(true);
+  await back.focus();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/projects\/project-kitchen$/);
+  const kitchen = page.locator('[data-nav-root-level] a[aria-current="page"]');
+  await expect(kitchen).toBeFocused();
+  await expect(kitchen).toContainText('Kitchen');
+});
+
+const historyButton = (page: Page, direction: 'undo' | 'redo') => page.locator(`header [data-history-${direction}]`).first();
+
+for (const width of [1440, 375] as const) {
+  test(`J6 (${width}): Undo and Redo look available, busy and unavailable`, async ({ page }) => {
+    await seed('nested-projects');
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(KITCHEN);
+    const undo = historyButton(page, 'undo');
+    await expect(undo).toHaveAttribute('aria-label', 'Nothing to undo');
+    expect(await style(undo, 'border-top-color')).toBe('rgba(0, 0, 0, 0)');
+    expect(Number(await style(undo, 'opacity'))).toBe(0.5);
+    await expect(undo.locator('.history-control__word')).toHaveCount(0);
+
+    await page.locator('[data-quick-task-title]').first().fill('Order hinge samples');
+    await page.locator('[data-quick-task-title]').first().press('Enter');
+    await expect(undo).toHaveAttribute('aria-label', /^Undo: /);
+    await expect.poll(async () => alpha(await style(undo, 'border-top-color'))).toBeGreaterThan(0);
+    expect(Number(await style(undo, 'opacity'))).toBe(1);
+    if (width === 1440) await expect(undo.locator('.history-control__word')).toBeVisible();
+    else await expect(undo.locator('.history-control__word')).toBeHidden();
+
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    await page.route('**/api/history/*/transition', async (route) => { await gate; await route.fallback(); });
+    await undo.click();
+    await expect(undo).toHaveAttribute('aria-busy', 'true');
+    // Emulated encapsulation scopes the keyframes' name.
+    expect(await style(undo, 'animation-name')).toMatch(/history-pending$/);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    expect(await style(undo, 'animation-name')).toBe('none');
+    await expect(undo).toHaveAttribute('aria-busy', 'true');
+    release();
+    await expect(undo).not.toHaveAttribute('aria-busy', 'true');
+  });
+}
+
+test('J6: Undo and Redo of a workstream creation by keyboard keep focus off the document', async ({ page }) => {
+  await seed('nested-projects');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const { workspace } = await api.get<{ workspace: { id: string } }>('/api/me');
+  const created = await createProject({ workspaceId: workspace.id, kind: 'subproject', parentProjectId: 'project-cabinets', name: 'Hinge samples' } as never);
+  await page.goto(`/projects/${created.id}`);
+  const undo = page.locator('[data-history-undo]').first();
+  await expect(undo).toHaveAttribute('aria-label', /^Undo: Created .Hinge samples.$/);
+  await undo.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('[data-project-creation-recovery]')).toContainText('Creation undone');
+  const focusIsHome = () => page.evaluate(() => {
+    const active = document.activeElement;
+    return active !== null && active !== document.body && active.matches('[data-history-undo], [data-history-redo], #project-creation-recovery-heading');
+  });
+  await expect.poll(focusIsHome).toBe(true);
+  await page.locator('[data-history-redo]').first().focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('[data-project-creation-recovery]')).toHaveCount(0);
+  await expect.poll(focusIsHome).toBe(true);
 });

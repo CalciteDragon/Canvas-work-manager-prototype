@@ -47,3 +47,11 @@ current page; the pages draw no heading of their own. The first Tab stop on ever
 to content**, which moves focus to the one `main`. A new workstream's create focuses its heading
 itself, as an explicit hand-off. See [titles and skip link](2026-11-document-titles-and-skip-link.md)
 and [a new workstream opens](2026-11-undoing-a-new-workstream-returns-to-its-parent.md).
+
+**Amended, 2026-12-01 (Slice 82.2, R2.3).** The sidebar keeps its own focus when its tree changes
+level. If a tree link had focus (or just dropped it to the document) when the tree flips from the
+top level to a root's level, focus goes to the root level's current item after the render, as the
+chevron already keeps it the other way. A closed phone drawer is skipped, since the shell hands focus
+to the workspace there; focus elsewhere is never moved. Up a level inside a project, the top level
+begins with "Back to <root>", which returns to the root's level without navigating and focuses its
+current item. `RouteFocus` itself is unchanged.
