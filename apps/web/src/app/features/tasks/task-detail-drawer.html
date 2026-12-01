@@ -85,7 +85,7 @@
     <label class="control-label drawer__field">
       <span class="control-label__row">
         <span>Due date</span>
-        @if (fieldStatus()('dueAt'); as status) {
+        @if (dueDateError() ? null : fieldStatus()('dueAt'); as status) {
           <span data-field-status="dueAt" aria-hidden="true" class="field-status" [class.field-status--saved]="status.state === 'saved'" [class.field-status--failed]="status.state === 'failed'" [id]="status.id">{{ status.text }}</span>
         }
       </span>

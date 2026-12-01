@@ -59,4 +59,4 @@ at isn’t in this list any more." and focus goes to the heading, with no search
 A failed read focuses the heading as before and marks the row on a later successful read. If the person
 scrolls or moves focus elsewhere while the read is pending, the mark still appears but nothing moves. The
 mark clears on the next click, Tab out of the row, or selection. Covered by `apps/e2e/task-arrival.spec.ts`
-(A1–A9). Spec §24, §34 and §38 carry dated notes. See [Slice 82.1](../roadmap/active/82.1-comb-fixes.md).
+(A1–A9). Spec §24, §34 and §38 carry dated notes. See [Slice 82.1](../roadmap/completed/82.1-comb-fixes.md).

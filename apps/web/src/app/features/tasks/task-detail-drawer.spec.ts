@@ -431,6 +431,20 @@ it('says its edits save automatically (Slice 75, L3-008)', async () => {
       expect(emitted).not.toHaveBeenCalled();
     });
 
+    it('a refusal hides the field’s earlier Saved cue until the refusal clears (Slice 82.1 real use)', async () => {
+      const { fixture, control, element } = await setup();
+      fixture.componentRef.setInput('saveStates', { dueAt: { state: 'saved' } });
+      await fixture.whenStable();
+      expect(element.querySelector('[data-field-status="dueAt"]')).not.toBeNull();
+      partial(control);
+      blur(control);
+      await fixture.whenStable();
+      expect(element.querySelector('[data-field-status="dueAt"]')).toBeNull();
+      key(control, '2');
+      await fixture.whenStable();
+      expect(element.querySelector('[data-field-status="dueAt"]')).not.toBeNull();
+    });
+
     it('clearing every part then blur emits an empty date once; typing parts into an empty field then blur refuses', async () => {
       const { fixture, control, emitted, element } = await setup();
       typed(control, '');
