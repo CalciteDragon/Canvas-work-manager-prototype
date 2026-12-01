@@ -77,10 +77,14 @@ Smaller features that do not earn a folder of their own:
 - `shared/components/icon` — `Icon`, the one monochrome SVG set for app-owned marks (chrome glyphs,
   page kinds, section types, widgets, activity actors), listed in `ICON_NAMES`. User-chosen
   project emoji are content and never pass through it.
+- `shared/controls/date-entry.ts` — `committableDate` (Slice 82.1): what a typed `<input type="date">`
+  may commit, read from the live element; the drawer's Due date and Project details share it.
 - `shared/feedback` — `Toast` (one short message; a longer reason opens from its View details,
   slice 79) and `ToastSlot`; slice 78's `Failure` (`failure.ts`, the one
   translation from an error to a product sentence, its raw reason kept apart) and `FailureMessage`,
   which renders it with an optional Try again and the reason under a collapsed Details.
+- `shared/projects/task-link.ts` — `taskOwnerLink` and `OwnerLink` (Slice 82.1): the one link to a task's
+  owner, route, section fragment and `?task=`, used by every task title shown outside its Task List.
 - `shared/projects` — slice 79's `RestoreStatusChoice`, the one "Restore as [status] · Restore"
   control: options from `ProjectRestoreStatusSchema` in one casing, Active preselected and shown,
   presentational (it emits the status; the caller writes). It imports only contracts. Archive's

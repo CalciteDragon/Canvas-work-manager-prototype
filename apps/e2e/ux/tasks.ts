@@ -26,7 +26,9 @@ export const navLocators = (before: boolean) => ({
   pageSettings: before ? 'Project page settings for Home renovation' : 'Pages of Home renovation…',
   addWorkstream: 'Add workstream',
 });
-const nav81 = navLocators(Boolean(process.env['UX_BEFORE']));
+/** `UX_BEFORE_TREE` marks a baseline that already has Slice 81's tree (Slice 82.1's `f162eba`). */
+const preTree = () => Boolean(process.env['UX_BEFORE']) && !process.env['UX_BEFORE_TREE'];
+const nav81 = navLocators(preTree());
 export const TASKS = [
   { id:'T01', title:'Create a root project', seed:'empty', route:'/app', spec:'§23, §26' },
   { id:'T02', title:'Create a workstream under Kitchen', seed:'nested-projects', route:'/projects/project-kitchen', spec:'§26' },
@@ -73,7 +75,7 @@ async function execute(page: Page, id: string, c: TaskCounter) {
   };
   // Slice 81: before, the project column (expanded at narrow widths) held page settings and Add
   // workstream as buttons; after, they are menu items under the tree's pencil, which opens first.
-  const before81 = Boolean(process.env['UX_BEFORE']);
+  const before81 = preTree();
   const nav=async()=>{
     if (!before81) { await click(page.locator('app-sidebar').getByRole('button',{name:'Edit project',exact:true}),'Edit project','Navigation tree'); return; }
     if(await button('Show project navigation').isVisible())await click(button('Show project navigation'),'Expand project navigation','Project navigation');
@@ -155,8 +157,15 @@ async function execute(page: Page, id: string, c: TaskCounter) {
         const fragment=new URL(page.url()).hash;
         const section=page.locator(fragment);
         await expect(section).toBeVisible();
-        await expect(section.locator('h2')).toBeFocused();
         await expect(section.locator('[data-section-content]')).toBeVisible();
+        // Slice 82.1 (intent change): a link naming the task lands on its row, in view with its title
+        // focused. A build before 82.1 (no `?task=`) still lands on the heading.
+        if (new URL(page.url()).searchParams.get('task') === null) await expect(section.locator('h2')).toBeFocused();
+        else {
+          const arrived=section.locator('[data-task-arrived]');
+          await expect(arrived).toBeInViewport();
+          await expect(arrived.locator('[data-task-title]')).toBeFocused();
+        }
       });break;
     }
     case 'T12': {

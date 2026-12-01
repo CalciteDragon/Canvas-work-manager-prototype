@@ -45,3 +45,8 @@ Medium for the cap of five, a default no seed exceeds (overdue-chaos has four).
 
 A cross-project overdue view exists, or the digest gains structured lines (the `topic` option),
 or real use shows the list duplicating Today reads as noise for personas who have both.
+
+**Amended, 2026-11-30 — Slice 82.1.** Each overdue row's link now lands on its task, not only its
+section: `taskOwnerLink` (`apps/web/src/app/shared/projects/task-link.ts`) replaces `task-origin-link.ts` and
+adds `?task=<id>`, and the owner Task List marks and focuses the row
+([decision](2026-10-rows-open-their-canonical-owner.md)). `task-link.spec.ts` now covers the link rule.

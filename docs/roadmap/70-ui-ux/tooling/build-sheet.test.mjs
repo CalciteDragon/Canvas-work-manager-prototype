@@ -106,6 +106,57 @@ test('profile 81 refuses a task above its baseline, a changed baseline and a fai
   }
 });
 
+// Profile 82.1: every matrix cell held, the four contexts paired, and the core tasks at their step 0 counts.
+const COMB_TASKS = { ...NAV81_TASKS, T08: [4, 0] };
+const combTasks = (edit = {}) => nav81Tasks(Object.fromEntries(Object.entries(COMB_TASKS).map(([id, [clicks, keystrokes]]) => [id, { clicks, keystrokes, ...edit[id] }])));
+const combEntry = (context, theme, width, after) => ({ context, theme, width, screenshot: `comb-fixes-${context}-${theme}-${width}.png`, consoleErrors: [], axe: { violations: [] }, overflow: { document: width, viewport: width }, url: '/projects/x?task=t#section-s',
+  ...(!after ? { focus: { name: 'Task List', tag: 'H2' }, arrived: null, status: [], dueDate: context === 'due-date-partial' ? { value: '0202-09-04', invalid: null, describedBy: null } : null, rows: [] }
+    : context === 'task-arrival' ? { focus: { name: 'Notify stakeholders, open details', tag: 'BUTTON' }, arrived: { name: 'Notify stakeholders', box: { inView: true } }, status: [] }
+    : context === 'task-arrival-missing' ? { focus: { name: 'Task List', tag: 'H2' }, arrived: null, status: ['The task this link points at isn’t in this list any more.'] }
+    : context === 'task-arrival-read-only' ? { focus: { name: 'Linked: Choose appliance finishes', tag: 'SPAN' }, arrived: { name: 'Linked: Choose appliance finishes', box: { inView: true } }, status: [] }
+    : { focus: { name: '', tag: 'INPUT' }, arrived: null, status: [], dueDate: { value: '', invalid: 'true', describedBy: 'task-due-date-error-t' }, rows: ['Review rejected rows Due 2026-08-20'] }) });
+const combContexts = after => ['task-arrival', 'task-arrival-missing', 'task-arrival-read-only', 'due-date-partial'].flatMap(context => [['light', 1440], ['dark', 375]].map(([theme, width]) => combEntry(context, theme, width, after)));
+async function combSheet(t, { contexts = combContexts(true), tasks = combTasks(), beforeTasks = combTasks(), moved = false, skip = [] } = {}) {
+  const f = await fixture(t);
+  for (const phase of [0, 1]) await f.json(phase, 'layout.json', { ...f.layout, immutable: [], planes: [{ ...f.layout.planes[0], y: phase && moved ? 6 : 0 }] });
+  await f.json(0, 'comb-fixes-contexts.json', { commit: 'before', before: true, entries: combContexts(false) });
+  await f.json(0, 'comb-fixes-verification.json', { commit: 'before', before: true, tasks: beforeTasks });
+  for (const e of [...combContexts(false), ...contexts]) for (const phase of [0, 1]) await writeFile(join(f.dirs[phase], e.screenshot), 'context image');
+  if (!skip.includes('contexts')) await f.json(1, 'comb-fixes-contexts.json', { commit: 'after', before: false, entries: contexts });
+  if (!skip.includes('tasks')) await f.json(1, 'comb-fixes-verification.json', { commit: 'after', before: false, tasks });
+  const result = spawnSync(process.execPath, [builder, ...f.dirs, '--profile', '82.1'], { encoding: 'utf8' });
+  return { result, dirs: f.dirs, report: await readFile(join(f.dirs[2], 'report.json'), 'utf8').catch(() => result.stderr) };
+}
+
+test('profile 82.1 accepts held matrix cells, the four context pairs and the step 0 task counts', async t => {
+  const { result, report, dirs } = await combSheet(t);
+  assert.equal(result.status, 0, report);
+  const html = await readFile(join(dirs[2], 'index.html'), 'utf8');
+  assert.match(html, /<title>Slice 82\.1 · Comb fixes · Gate 2<\/title>/);
+  for (const context of ['task-arrival', 'task-arrival-missing', 'task-arrival-read-only', 'due-date-partial']) assert.ok(html.includes(`after-comb-fixes-${context}-light-1440.png`), context);
+  assert.doesNotMatch(html, /Missing evidence/);
+});
+
+test('profile 82.1 fails a moved matrix cell, missing evidence, a failed context check and a costlier task', async t => {
+  const swap = (context, edit) => combContexts(true).map(e => e.context === context ? { ...e, ...edit } : e);
+  for (const [options, reason] of [
+    [{ moved: true }, /"changes"/],
+    [{ skip: ['contexts'] }, /comb-fixes-contexts\.json missing/],
+    [{ skip: ['tasks'] }, /comb-fixes-verification\.json missing/],
+    [{ contexts: swap('task-arrival', { arrived: null }) }, /task-arrival\|light\|1440[\s\S]*?context check failed/],
+    [{ contexts: swap('task-arrival-missing', { status: [] }) }, /task-arrival-missing\|light\|1440[\s\S]*?context check failed/],
+    [{ contexts: swap('due-date-partial', { dueDate: { value: '0202-09-04', invalid: null } }) }, /due-date-partial\|light\|1440[\s\S]*?context check failed/],
+    [{ contexts: swap('task-arrival-read-only', { axe: { violations: [{ id: 'aria-hidden-focus', nodes: [['[data-task-arrived]', 'span']] }] } }) }, /axe aria-hidden-focus on this slice’s nodes/],
+    [{ contexts: combContexts(true).filter(e => e.context !== 'due-date-partial') }, /due-date-partial\|light\|1440[\s\S]*?context missing/],
+    [{ tasks: combTasks({ T11: { clicks: 2 } }) }, /T11 is above its baseline/],
+    [{ beforeTasks: combTasks({ T04: { clicks: 2 } }) }, /T04: the before run differs from step 0/],
+  ]) {
+    const { result, report } = await combSheet(t, options);
+    assert.notEqual(result.status, 0, String(reason));
+    assert.match(report, reason);
+  }
+});
+
 async function feedbackSheet(t,{ changed = false, open = false, overflow = false, badGeometry = false, missingFocus = false } = {}) {
   const f = await fixture(t);
   f.cell.state = open ? 'remove-feedback' : 'populated';

@@ -417,8 +417,9 @@ redesign slice 7 (the user's choice, 2026-11-09; alternative B picked 2026-11-10
   (`18efc35`: an archived row's name broke inside a word in the drawer). Comb items 18–22 below.
 **Completed: [Slice 82, the protocol §8 comb](../completed/82-overhaul-comb.md).** The user passed
 [Gate 3](../70-ui-ux/comb-82/gate3.md#gate-3-answers) on 2026-11-26.
-[Slice 82.1 — Comb fixes](82.1-comb-fixes.md) is being planned (started 2026-11-30), starting with date Undo and exact task
-arrival, then redesign slice 8 (agent connections), then redesign slice 9 (vocabulary).
+**Completed: [Slice 82.1 — Comb fixes](../completed/82.1-comb-fixes.md)** (Gate 2 passed 2026-12-01): a typed due date
+saves once, and task links land on their row. Next is [Slice 82.2](../planned/82.2-comb-fixes-continued.md), then
+redesign slice 8 (agent connections), then redesign slice 9 (vocabulary).
 Slice 81.1 stays queued with the expanded dashboard and Archive layouts. The §8 stop rule requires
 fewer than 15 open S2 records, including the 14 open by decision. T08 keeps its accepted four-click
 exception and the tally still shows 4 vs 3.

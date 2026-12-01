@@ -333,17 +333,51 @@ describe('TaskRow', () => {
 
 it('links a read-only projection to its owner without selecting (§34, slice 77)', async () => {
  const {fixture,component,element}=await render(task(),{readOnly:true});
- fixture.componentRef.setInput('link',{route:['/projects','project-a'],fragment:'section-section-tasks'});
+ fixture.componentRef.setInput('link',{route:['/projects','project-a'],fragment:'section-section-tasks',queryParams:{task:'task-a'}});
  await fixture.whenStable();
  vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
  const selected=vi.fn(); component.selectedRequested.subscribe(selected);
  const title=element.querySelector<HTMLAnchorElement>('a[data-task-title]')!;
  expect(title).not.toBeNull();
- expect(title.getAttribute('href')).toBe('/projects/project-a#section-section-tasks');
+ expect(title.getAttribute('href')).toBe('/projects/project-a?task=task-a#section-section-tasks');
  title.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));
  title.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
  element.querySelector<HTMLElement>('[data-task-row]')!.click();
  expect(selected).not.toHaveBeenCalled();
  expect(element.querySelector('[data-task-complete]')).toBeNull();
  expect(element.querySelector('[data-task-delete]')).toBeNull();
+});
+
+describe('TaskRow — arrived by a task link (Slice 82.1, R2.3)', () => {
+  it('adds data-task-arrived and the Linked pill first in the meta, named by the title’s aria-describedby', async () => {
+    const { fixture, element } = await render(task({ dueAt: '2026-08-20T23:59:59.999Z', priority: 'high' }));
+    expect(element.querySelector('[data-task-arrived]')).toBeNull();
+    expect(element.querySelector('[data-task-linked]')).toBeNull();
+    fixture.componentRef.setInput('arrived', true);
+    await fixture.whenStable();
+    const row = element.querySelector<HTMLElement>('[data-task-row]')!;
+    expect(row.hasAttribute('data-task-arrived')).toBe(true);
+    const pill = element.querySelector<HTMLElement>('[data-task-linked]')!;
+    expect(pill.textContent?.trim()).toBe('Linked');
+    expect(pill.classList).toContain('pill--accent');
+    expect(element.querySelector('.object-row__meta')!.firstElementChild).toBe(pill);
+    const title = element.querySelector<HTMLElement>('button[data-task-title]')!;
+    expect(title.getAttribute('aria-describedby')?.split(' ')).toContain(pill.id);
+    // Text, not a tint: the pill stays whatever the row's hover paints.
+    row.dispatchEvent(new MouseEvent('mouseenter'));
+    expect(element.querySelector('[data-task-linked]')).not.toBeNull();
+  });
+
+  it('a read-only arrived title span is focusable by script and holds a hidden "Linked:", which go with the mark', async () => {
+    const { fixture, element } = await render(task(), { readOnly: true });
+    fixture.componentRef.setInput('arrived', true);
+    await fixture.whenStable();
+    const span = element.querySelector<HTMLElement>('span[data-task-title]')!;
+    expect(span.getAttribute('tabindex')).toBe('-1');
+    expect(span.querySelector('.visually-hidden')?.textContent?.trim()).toBe('Linked:');
+    fixture.componentRef.setInput('arrived', false);
+    await fixture.whenStable();
+    expect(span.hasAttribute('tabindex')).toBe(false);
+    expect(span.querySelector('.visually-hidden')).toBeNull();
+  });
 });

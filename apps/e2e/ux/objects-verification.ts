@@ -40,7 +40,7 @@ async function titles(page:Page,row:string) {
   return [];
 }
 
-/** Slice 77's own evidence: frozen earlier verification journeys are deliberately not re-run. */
+/** Slice 77's own evidence: frozen earlier verification journeys are deliberately not re-run. Its heading-focus record predates Slice 82.1's task arrival. */
 test('Objects runtime evidence and core tasks',async({browser})=>{
   await mkdir(out,{recursive:true});
   const entries:Record<string,unknown>[]=process.env['UX_OBJECTS_MATCH']?await readFile(resolve(out,'objects-verification.json'),'utf8').then(text=>JSON.parse(text).entries).catch(()=>[]):[];

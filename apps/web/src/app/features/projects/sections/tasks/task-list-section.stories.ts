@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { applicationConfig, moduleMetadata } from '@storybook/angular-vite';
 import { provideRouter } from '@angular/router';
-import { ProjectSectionSchema, TaskSchema } from '@cwm/contracts';
+import { ProjectSectionSchema, TaskSchema, type Task } from '@cwm/contracts';
 import { expect, fn, within } from 'storybook/test';
 import { FakeWorkManagerGateway } from '../../../../core/gateway/testing/fake-gateway';
 import { WORK_MANAGER_GATEWAY } from '../../../../core/gateway/work-manager-gateway';
@@ -83,5 +83,15 @@ export const Empty: Story = {
   play: async ({ args, canvasElement }) => {
     await within(canvasElement).findByText('No tasks yet. Add the first one above.');
     await expect(args.reportSummary).not.toHaveBeenCalledWith(expect.stringContaining('task'));
+  },
+};
+
+/** A task link landed on "Order the hinges" (Slice 82.1): marked "Linked" and focused; the drawer stays closed. */
+export const Arrived: Story = {
+  decorators: [withTasks(tasks)],
+  args: { arrival: { key: 'story', taskId: 'task-b' as Task['id'] }, reportArrival: fn(), arrivalMayMove: () => true },
+  play: async ({ args, canvasElement }) => {
+    await within(canvasElement).findByText('Linked');
+    await expect(args.reportArrival).toHaveBeenCalledWith('story', 'found');
   },
 };

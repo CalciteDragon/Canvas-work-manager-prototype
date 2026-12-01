@@ -60,7 +60,7 @@
   [suppressed]="toast.slot.suppressed()" [pendingUndo]="toast.pendingUndo()" (dismissed)="toast.close()">
   @if (toast.report() !== null) {
     @if (restoredRoute(); as route) {
-      <a class="button button--primary" data-restore-go [routerLink]="route" [fragment]="restoredFragment()">Go to it</a>
+      <a class="button button--primary" data-restore-go [routerLink]="route" [fragment]="restoredFragment()" [queryParams]="restoredQuery()">Go to it</a>
     }
   }
   @if (toast.offer() !== 'unavailable') {

@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import type { DashboardResult, DashboardWidget } from '@cwm/contracts';
 import type { Failure } from '../../../../shared/feedback/failure';
 import { taskMeta } from '../../../tasks/task-meta';
-import { taskOriginFragment, taskOriginRoute } from '../task-origin-link';
+import { taskOwnerLink } from '../../../../shared/projects/task-link';
 
 /** How many overdue tasks the digest lists before it only counts the rest (Q1 (a)). */
 const OVERDUE_SHOWN = 5;
@@ -35,8 +35,8 @@ export class DailyDigestWidget {
   readonly widget = input.required<DashboardWidget>();
   readonly dashboard = input.required<DashboardResult>();
   readonly taskMeta = taskMeta;
-  readonly originRoute = taskOriginRoute;
-  readonly originFragment = taskOriginFragment;
+  /** The task's owner, naming the task (Slice 82.1, R2.1). */
+  readonly ownerLink = taskOwnerLink;
 
   readonly overdue = computed(() => this.dashboard().today.overdue.slice(0, OVERDUE_SHOWN));
   readonly moreOverdue = computed(() => Math.max(0, this.dashboard().today.overdue.length - OVERDUE_SHOWN));

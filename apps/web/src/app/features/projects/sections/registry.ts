@@ -46,6 +46,12 @@ export interface SectionDefinition {
    * its inputs record and an input the component does not declare raises NG0303.
    */
   summary?: true;
+
+  /**
+   * The type can mark and focus a task a link names (Slice 82.1: Task List). Only a marked type is
+   * given `arrival`, `reportArrival` and `arrivalMayMove`, for the same NG0303 reason as `summary`.
+   */
+  arrival?: true;
 }
 
 /**
@@ -81,6 +87,7 @@ export const SECTION_REGISTRY: readonly SectionDefinition[] = [
     createDefaultConfig: () => ({}),
     component: TaskListSection,
     summary: true,
+    arrival: true,
   },
   { type: 'progress', kind: sectionKindOf('progress'), displayName: 'Progress', icon: 'progress', createDefaultConfig: () => ({}), component: ProgressSection },
   { type: 'reflections', kind: sectionKindOf('reflections'), displayName: 'Reflections', icon: 'reflections', createDefaultConfig: () => ({}), component: ReflectionsSection },

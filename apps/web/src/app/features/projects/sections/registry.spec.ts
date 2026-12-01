@@ -86,6 +86,14 @@ describe('SECTION_REGISTRY (§29)', () => {
       expect(inputs.includes('reportSummary'), definition.type).toBe(definition.summary === true);
     }
   });
+
+  it('marks only Task List as taking an arrival, and every marked type declares its three inputs (Slice 82.1, R2.2)', () => {
+    expect(SECTION_REGISTRY.filter((definition) => definition.arrival).map(({ type }) => type)).toEqual(['task-list']);
+    for (const definition of SECTION_REGISTRY) {
+      const inputs = reflectComponentType(definition.component)!.inputs.map(({ propName }) => propName);
+      for (const name of ['arrival', 'reportArrival', 'arrivalMayMove']) expect(inputs.includes(name), `${definition.type} ${name}`).toBe(definition.arrival === true);
+    }
+  });
 });
 
 it('config types declare a prose key their default holds', () => {

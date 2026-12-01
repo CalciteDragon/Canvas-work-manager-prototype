@@ -204,6 +204,24 @@ describe('TaskListStore', () => {
     expect(store.selectedTaskId()).toBe(selected);
   });
 
+  it('readAnswer is null before the first load, counts every answered load and refresh with ok, and resets on a section change (Slice 82.1, R2.3)', async () => {
+    const { store, gateway } = setup();
+    expect(store.readAnswer()).toBeNull();
+    await store.load(section());
+    expect(store.readAnswer()).toEqual({ count: 1, ok: true });
+    await store.refresh();
+    expect(store.readAnswer()).toEqual({ count: 2, ok: true });
+    gateway.tasks.list = vi.fn(async () => { throw new Error('offline'); });
+    await store.refresh();
+    expect(store.readAnswer()).toEqual({ count: 3, ok: false });
+    await store.load(section());
+    expect(store.readAnswer()).toEqual({ count: 4, ok: false });
+    const pending = store.load(section('project-b'));
+    expect(store.readAnswer()).toBeNull();
+    await pending;
+    expect(store.readAnswer()).toEqual({ count: 1, ok: false });
+  });
+
   it('clears a vanished selection on a quiet refresh', async () => {
     const { store, gateway } = setup();
     await store.load(section());

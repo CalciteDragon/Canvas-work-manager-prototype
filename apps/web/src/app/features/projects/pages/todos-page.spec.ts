@@ -325,9 +325,9 @@ describe('TodosPage (§34)', () => {
 
     // A root's task opens Home at its own container. The fragment is the *element* id — the
     // section id under a fixed prefix — because a raw id is not a safe DOM id on its own.
-    expect(href('task-early')).toBe('/projects/project-renovation/pages/home#section-section-week');
+    expect(href('task-early')).toBe('/projects/project-renovation/pages/home?task=task-early#section-section-week');
     // …a unit of work's task opens that unit's single canvas, which is not a tab (§26).
-    expect(href('task-nested')).toBe('/projects/project-kitchen#section-section-kitchen');
+    expect(href('task-nested')).toBe('/projects/project-kitchen?task=task-nested#section-section-kitchen');
     // …and a unit of work opens itself.
     expect(href('project-kitchen')).toBe('/projects/project-kitchen');
   });
@@ -340,7 +340,7 @@ describe('TodosPage (§34)', () => {
     expect(history('task-nested')?.getAttribute('href')).toBe('/projects/project-kitchen#history-controls');
     expect(history('project-kitchen')?.getAttribute('href')).toBe('/projects/project-kitchen#history-controls');
     expect(rowFor(fixture, 'task-nested').querySelector('[data-todo-link]')?.getAttribute('href'))
-      .toBe('/projects/project-kitchen#section-section-kitchen');
+      .toBe('/projects/project-kitchen?task=task-nested#section-section-kitchen');
     expect(rowFor(fixture, 'task-nested').querySelector('[data-todo-delete]')).not.toBeNull();
     expect(queryAll(fixture, '[data-history-undo]')).toHaveLength(0);
   });

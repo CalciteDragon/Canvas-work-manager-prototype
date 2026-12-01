@@ -1,4 +1,5 @@
 import { RouterLink } from '@angular/router';
+import { taskOwnerLink } from '../../../../shared/projects/task-link';
 import { taskMeta } from '../../../tasks/task-meta';
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { DashboardQuerySchema, type DashboardResult, type DashboardWidget } from '@cwm/contracts';
@@ -21,6 +22,8 @@ export const recentProgressWidgetQuery = (config: unknown) => {
   styleUrl: '../widget-content.scss',
 })
 export class RecentProgressWidget {
+  /** The task's owner, naming the task (Slice 82.1, R2.1). */
+  readonly ownerLink = taskOwnerLink;
   readonly taskMeta = taskMeta;
   readonly widget = input.required<DashboardWidget>();
   readonly dashboard = input.required<DashboardResult>();

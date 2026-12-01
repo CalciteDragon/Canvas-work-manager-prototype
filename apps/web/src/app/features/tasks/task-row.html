@@ -16,6 +16,7 @@
   [class.task-row--selected]="selected()"
   [class.task-row--compact]="compact()"
   [class.task-row--archiving]="archiving()"
+  [attr.data-task-arrived]="arrived() ? '' : null"
   [class.task-row--failed]="shownError() !== null"
   [attr.aria-busy]="pending() || archiving()"
   [appPinnedFailure]="shownError()"
@@ -37,15 +38,16 @@
 
   <div class="task-row__body">
     @if (link(); as owner) {
-      <a data-task-title class="link task-row__title object-row__title" [routerLink]="owner.route" [fragment]="owner.fragment">{{ task().title }}</a>
+      <a data-task-title class="link task-row__title object-row__title" [routerLink]="owner.route" [fragment]="owner.fragment" [queryParams]="owner.queryParams">{{ task().title }}</a>
     } @else if (readOnly()) {
-      <span data-task-title class="task-row__title object-row__title">{{ task().title }}</span>
+      <span data-task-title class="task-row__title object-row__title" [attr.tabindex]="arrived() ? -1 : null">@if (arrived()) {<span class="visually-hidden">Linked: </span>}{{ task().title }}</span>
     } @else {
       <button
         data-task-title
         class="task-row__title object-row__title"
         type="button"
         [attr.aria-label]="task().title + ', open details'"
+        [attr.aria-describedby]="arrived() ? 'task-linked-' + task().id : null"
         [attr.aria-current]="selected() ? true : null"
         (click)="selectTitle($event)"
       >
@@ -54,6 +56,9 @@
     }
 
     <div class="task-row__metadata object-row__meta">
+      @if (arrived()) {
+        <span data-task-linked class="pill pill--accent" [id]="'task-linked-' + task().id">Linked</span>
+      }
       @for (item of meta(); track item.kind) {
         @if (item.datetime) { <time [attr.datetime]="item.datetime">{{ item.text }}</time> }
         @else { <span [class.task-row__overdue-label]="item.kind === 'overdue'">{{ item.text }}</span> }

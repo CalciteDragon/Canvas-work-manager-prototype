@@ -16,7 +16,6 @@ verification follow-ups rather than feature slices.
 | Slice | Title | Summary | Plan |
 |---|---|---|---|
 | 70 | Slice 70 — UI/UX overhaul — evidence and direction | User-requested frosted-glass redesign: evidence and direction through Gate 1 (done), then the redesign slices in layer order until the protocol's stop rule | [70-ui-ux-overhaul.md](active/70-ui-ux-overhaul.md) |
-| 82.1 | Slice 82.1 — Comb fixes | Address the Gate 3 comb routes, starting with date Undo and exact task arrival | [82.1-comb-fixes.md](active/82.1-comb-fixes.md) |
 
 ### Planned
 
@@ -123,4 +122,5 @@ verification follow-ups rather than feature slices.
 | 80 | Slice 80 — Cascading project archive | 2026-11-09 | Archive a project with its named live workstreams in one confirmed step, marked with their statuses; every restore, Undo and Redo moves exactly that group; the web, MCP and history agree; real use on nested-projects found no defect; Gate 2 accepted | [80-cascading-project-archive.md](completed/80-cascading-project-archive.md) |
 | 81 | Slice 81 — One navigation tree | 2026-11-24 | One sidebar tree replaces the project column, with one current item, a back-chevron and a pencil menu (page settings, Add workstream, also in More); the phone has one Menu and a drawer with no Close; breadcrumbs, document titles, a skip link and one h1; 932.25 kB under the unchanged 1,150 kB ceiling; T08 +1 accepted, T10 the known dead end, Open question 20 (a); real use on nested-projects and busy-week in three modes plus MCP fixed one defect; Gate 2 accepted | [81-one-navigation-tree.md](completed/81-one-navigation-tree.md) |
 | 82 | Slice 82 — Protocol §8 comb | 2026-11-26 | Completed the protocol §8 comb and recorded Gate 3 routing, decisions and the Slice 82.1 handoff | [82-overhaul-comb.md](completed/82-overhaul-comb.md) |
+| 82.1 | Slice 82.1 — Comb fixes | 2026-12-01 | A typed due date saves once, and task links land on their row, marked and focused; Gate 2 passed | [82.1-comb-fixes.md](completed/82.1-comb-fixes.md) |
 <!-- roadmap:end -->

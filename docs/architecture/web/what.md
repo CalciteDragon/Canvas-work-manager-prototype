@@ -107,6 +107,8 @@ header's history (Slice 41).
 | Icons | `src/app/shared/components/icon/` | `Icon` and `ICON_NAMES`: the one monochrome SVG set for app-owned marks; the owning control or text carries the accessible name |
 | Tokens and base styles | `src/styles/_tokens.scss`, `_base.scss` | §21's custom properties, both themes, the knob layer |
 | Control primitives | `src/styles/_controls.scss`, `_control-states.scss` | Slice 72's global control classes and their shared state mixins; `.state-message` in its loading, failed, empty and archived variants (slices 78, 79) |
+| Date entry | `src/app/shared/controls/date-entry.ts` | `committableDate` and its refusal sentence (Slice 82.1): a full date with a year 1000–9999, `''` when every part is empty, otherwise a refusal |
+| Task owner link | `src/app/shared/projects/task-link.ts` | `taskOwnerLink`, `OwnerLink` (Slice 82.1): route, `section-` fragment and `?task=` for every task title outside its list |
 | Restore choice | `src/app/shared/projects/` | `RestoreStatusChoice` (slice 79): one option list in one casing, Active preselected and visible, emits the status; Archive's workstream rows and Settings › Archived projects render it |
 | Lift primitives | `src/styles/_lifts.scss`, `src/app/shared/lifts/` | Native lift paint, opener/fallback focus, single transient owner and menu keys |
 | Storybook | `.storybook/` | `@storybook/angular-vite`; stories beside components |

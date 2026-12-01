@@ -100,3 +100,66 @@ describe('ProjectDetailsDialog — failures (Slice 78, §24, §63)', () => {
     expect(wrapper.querySelector('details')?.textContent).toContain('socket closed');
   });
 });
+
+describe('ProjectDetailsDialog — a typed date (Slice 82.1, R1.3)', () => {
+  const dateInput = (fixture: Awaited<ReturnType<typeof render>>['fixture']) =>
+    (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>('[data-project-target-date-input]')!;
+  /** Chromium's partly filled date: no value, `badInput` true. jsdom cannot reach it, so `validity` is stubbed. */
+  const partial = (input: HTMLInputElement, badInput = true) => {
+    input.value = '';
+    Object.defineProperty(input, 'validity', { configurable: true, value: { badInput } });
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+
+  it('Save with a partial year sends nothing, shows the sentence under the date and focuses it; a full year saves once', async () => {
+    const { fixture, save } = await render();
+    const input = dateInput(fixture);
+    partial(input);
+    await fixture.componentInstance.submit(new Event('submit'));
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    const refusal = element.querySelector<HTMLElement>('[data-project-date-error]')!;
+    expect(save).not.toHaveBeenCalled();
+    expect(refusal.textContent).toContain('Enter a full date, such as 2026-09-04.');
+    expect(document.activeElement).toBe(input);
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+    expect(input.getAttribute('aria-describedby')).toBe(refusal.querySelector('[data-failure-sentence]')!.id);
+    Object.defineProperty(input, 'validity', { configurable: true, value: { badInput: false } });
+    input.value = '2026-09-18';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+    // Fixing the date clears the refusal before Save.
+    expect(element.querySelector('[data-project-date-error]')).toBeNull();
+    expect(input.getAttribute('aria-invalid')).toBeNull();
+    await fixture.componentInstance.submit(new Event('submit'));
+    expect(save).toHaveBeenCalledExactlyOnceWith({ targetDate: '2026-09-18' });
+  });
+
+  it('a stored date the rule would refuse, left untouched, does not block saving the name', async () => {
+    const { fixture, save } = await render();
+    fixture.componentRef.setInput('project', { ...fixture.componentInstance.project(), targetDate: '0202-09-04' });
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const input = dateInput(fixture);
+    expect(input.value).toBe('0202-09-04');
+    const name = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>('[data-project-rename-input]')!;
+    name.value = 'Kitchen renamed';
+    name.dispatchEvent(new Event('input', { bubbles: true }));
+    await fixture.componentInstance.submit(new Event('submit'));
+    expect(save).toHaveBeenCalledExactlyOnceWith({ name: 'Kitchen renamed' });
+  });
+
+  it('Clear after a partial entry empties the input, and Save then clears the date once', async () => {
+    const { fixture, save } = await render();
+    fixture.componentRef.setInput('project', { ...fixture.componentInstance.project(), targetDate: '2026-09-04' });
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const input = dateInput(fixture);
+    partial(input);
+    (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('[data-project-target-date-clear]')!.click();
+    expect(input.value).toBe('');
+    Object.defineProperty(input, 'validity', { configurable: true, value: { badInput: false } });
+    await fixture.componentInstance.submit(new Event('submit'));
+    expect(save).toHaveBeenCalledExactlyOnceWith({ targetDate: null });
+  });
+});

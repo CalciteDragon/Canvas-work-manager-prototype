@@ -16,6 +16,7 @@ import { isOverdue } from './task-overdue';
 import { FailureMessage } from '../../shared/feedback/failure-message';
 import type { Failure } from '../../shared/feedback/failure';
 import { PinnedFailureDirective } from '../../shared/feedback/pinned-failure.directive';
+import type { OwnerLink } from '../../shared/projects/task-link';
 
 @Component({
   selector: 'app-task-row',
@@ -40,8 +41,14 @@ export class TaskRow {
   readonly error = input<Failure | null>(null);
   readonly now = input(Date.now());
   readonly readOnly = input(false);
-  /** A projection opens its canonical section instead of selecting a local task (§34). */
-  readonly link = input<{ route: string[]; fragment: string } | null>(null);
+  /** A projection opens its canonical section, naming the task, instead of selecting a local task (§34, Slice 82.1). */
+  readonly link = input<OwnerLink | null>(null);
+  /**
+   * A task link landed here (Slice 82.1, R2.3): `data-task-arrived`, a "Linked" pill first in the meta
+   * that the title's description names, and on a read-only title span `tabindex="-1"` so arrival can
+   * focus it. The list owns when the mark goes.
+   */
+  readonly arrived = input(false);
 
   readonly completionRequested = output<TaskId>();
   readonly reopenRequested = output<TaskId>();

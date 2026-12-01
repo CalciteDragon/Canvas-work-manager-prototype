@@ -55,7 +55,7 @@ are for and offers New project. Whether the workspace is empty is the shell's fa
 **The digest's overdue line leads to the tasks.** A persona who sees only the digest must be
 able to follow "N tasks are overdue." The digest lists up to five of the dashboard result's own
 `today.overdue` under its prose, each linking to its owner section by the same rule as Today's rows
-(`task-origin-link.ts`), then a muted "and N more overdue". It reads no other widget and needs no
+(`taskOwnerLink`, since Slice 82.1 naming the task), then a muted "and N more overdue". It reads no other widget and needs no
 contract change ([decision](../../../decisions/2026-11-digest-overdue-line-leads-to-the-tasks.md)).
 
 ## Consequences

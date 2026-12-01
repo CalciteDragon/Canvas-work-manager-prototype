@@ -167,7 +167,7 @@ test('nested-projects is a coherent multi-page showcase across chronology, short
   );
 
   await page.locator('[data-todo-link]', { hasText: 'Choose appliance finishes' }).click();
-  await expect(page).toHaveURL(new RegExp(`/projects/${SHOWCASE_KITCHEN}#section-section-project-kitchen-tasks$`));
+  await expect(page).toHaveURL(new RegExp(`/projects/${SHOWCASE_KITCHEN}\\?task=[^#]+#section-section-project-kitchen-tasks$`));
   await expect(page.locator('[data-project-name]')).toHaveText('Kitchen');
 
   // A nested source is updated through its canonical row while the Home aggregate stays open.

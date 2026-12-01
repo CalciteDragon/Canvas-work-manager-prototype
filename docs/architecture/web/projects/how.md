@@ -220,7 +220,16 @@ focus, and dismissal falls back to a surviving row control or the heading.
    Archive reactivation, the progress setting — reads `project` from the `{ project, operation }`
    answer and reports the receipt to the header's history.
 7. Following a Todos or Archive link to `#section-<id>` scrolls to the loaded frame,
-   focuses its heading, and transiently expands a collapsed container.
+   focuses its heading, and transiently expands a collapsed container. A task link also carries
+   `?task=<id>` (Slice 82.1): when the target's type is `arrival: true`, `ProjectCanvas` neither
+   scrolls nor focuses but hands the frame a keyed `TaskArrival`, and the Task List answers through
+   `reportArrival` once its own read settles. `found` marks the row (`data-task-arrived`, a "Linked"
+   pill), centres it and focuses its title; `missing` shows the frame's arrival note ("The task this
+   link points at isn’t in this list any more.") and focuses the heading; `unavailable` focuses the
+   heading and leaves the arrival waiting for Try again or a live refresh, which mark the row without
+   moving anything. Before any delayed move the list asks `arrivalMayMove`, which is false once the
+   person has scrolled (wheel, touch, scroll keys) or moved focus outside the section. A key is
+   answered once, so a re-render or live refresh never replays it. The drawer never opens.
 8. A descendant row on root Todos or Archive derives the owner route and name from its
    projection, separate from its content link and Restore. `#history-controls` reaches the
    existing header group. The shell checks the current route fragment and loaded project after
@@ -447,6 +456,9 @@ clears it too. The frame's alert describes Collapse.
   display-name cost without a `SECTION_DISPLAY_NAMES` entry, or when a registered type has no
   `SECTION_CAPABILITIES` declaration, or when `summary: true` and a declared `reportSummary`
   input disagree.
+- **Only an `arrival: true` type is given `arrival`, `reportArrival` and `arrivalMayMove`**
+  (Slice 82.1), for the same NG0303 reason; the canvas passes stable callbacks and a frame that
+  is not the target gets `null`. Task List is the only arrival type.
 - **Only a `summary: true` type is given `reportSummary`** (Slice 79). `NgComponentOutlet` sets
   every key of the content inputs, and an input the component does not declare raises NG0303, so
   both frames add the callback (a stable class property) only for a marked definition. Task List

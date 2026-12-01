@@ -85,19 +85,27 @@
     <label class="control-label drawer__field">
       <span class="control-label__row">
         <span>Due date</span>
-        @if (fieldStatus()('dueAt'); as status) {
+        @if (dueDateError() ? null : fieldStatus()('dueAt'); as status) {
           <span data-field-status="dueAt" aria-hidden="true" class="field-status" [class.field-status--saved]="status.state === 'saved'" [class.field-status--failed]="status.state === 'failed'" [id]="status.id">{{ status.text }}</span>
         }
       </span>
       <input
+        #dueInput
         class="field"
         data-task-due-date
-        [attr.aria-invalid]="fieldStatus()('dueAt')?.state === 'failed' ? 'true' : null"
-        [attr.aria-describedby]="fieldStatus()('dueAt')?.state === 'failed' ? fieldStatus()('dueAt')!.id : null"
+        [attr.aria-invalid]="dueDateError() !== null || fieldStatus()('dueAt')?.state === 'failed' ? 'true' : null"
+        [attr.aria-describedby]="dueDateError() !== null ? 'task-due-date-error-' + task().id : fieldStatus()('dueAt')?.state === 'failed' ? fieldStatus()('dueAt')!.id : null"
         type="date"
-        [value]="dueDate()"
-        (change)="changeDueDate($any($event.target).value)"
+        (keydown)="dueKeydown($event)"
+        (pointerdown)="duePointerdown()"
+        (change)="dueChange()"
+        (blur)="commitDueDate()"
+        (keydown.enter)="commitDueDate()"
+        (keydown.escape)="escapeDueDate($event)"
       />
+      @if (dueDateError(); as error) {
+        <span class="drawer__error" role="alert" data-due-date-error [id]="'task-due-date-error-' + task().id">{{ error }}</span>
+      }
     </label>
     @if (fieldStatus()('dueAt')?.reason; as reason) {
       <details data-field-details="dueAt" class="state-message__details"><summary>Details</summary><p>{{ reason }}</p></details>

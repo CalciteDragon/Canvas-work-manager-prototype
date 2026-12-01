@@ -7,6 +7,7 @@ import { LiftFocus } from '../../shared/lifts/lift-focus';
 import { LiftStack } from '../../shared/lifts/lift-stack';
 import { FailureMessage } from '../../shared/feedback/failure-message';
 import { writeFailure, type Failure } from '../../shared/feedback/failure';
+import { committableDate, PARTIAL_DATE_SENTENCE } from '../../shared/controls/date-entry';
 
 const notSavedSentence = (name: string): string => `Couldn’t save the details of “${name}”. Try again.`;
 
@@ -30,12 +31,15 @@ export class ProjectDetailsDialog {
   readonly targetDate = signal('');
   readonly pending = signal(false);
   readonly discarding = signal(false);
-  /** This dialog's own failure — the blank-name refusal or a save that threw — and the control it describes. */
-  readonly error = signal<{ failure: Failure; describes: 'name' | 'save' } | null>(null);
+  /**
+   * This dialog's own failure — the blank-name refusal, a partly typed date (Slice 82.1, R1.3) or a save
+   * that threw — and the control it describes.
+   */
+  readonly error = signal<{ failure: Failure; describes: 'name' | 'date' | 'save' } | null>(null);
   /** The save answered `false`; the header's `writeError` says why, when it has a reason. */
   readonly failed = signal(false);
   /** The one failure shown, and which control it describes: the name for a refusal, Save otherwise. */
-  protected readonly failure = computed<{ failure: Failure; describes: 'name' | 'save' } | null>(() => {
+  protected readonly failure = computed<{ failure: Failure; describes: 'name' | 'date' | 'save' } | null>(() => {
     const error = this.error();
     if (error !== null) return error;
     if (!this.failed()) return null;
@@ -43,6 +47,7 @@ export class ProjectDetailsDialog {
   });
   readonly isWorkUnit = computed(() => isSubproject(this.project()));
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+  private readonly dateInput = viewChild.required<ElementRef<HTMLInputElement>>('dateInput');
   private readonly injector = inject(Injector);
   private readonly stack = inject(LiftStack);
   private base = { name: '', description: '', targetDate: '' };
@@ -82,11 +87,20 @@ export class ProjectDetailsDialog {
   }
 
   setField(field: 'name' | 'description' | 'targetDate', event: Event): void {
-    if (!this.pending()) this[field].set((event.target as HTMLInputElement).value);
+    if (this.pending()) return;
+    this[field].set((event.target as HTMLInputElement).value);
+    if (field === 'targetDate' && this.error()?.describes === 'date') this.error.set(null);
   }
 
+  /**
+   * After a partial entry `targetDate` is already `''`, so the binding would not touch the field and
+   * Chromium would keep its half-typed parts; Clear empties the element itself (Slice 82.1, R1.3).
+   */
   clearDate(): void {
-    if (!this.pending()) this.targetDate.set('');
+    if (this.pending()) return;
+    this.targetDate.set('');
+    this.dateInput().nativeElement.value = '';
+    if (this.error()?.describes === 'date') this.error.set(null);
   }
 
   async submit(event: Event): Promise<void> {
@@ -94,6 +108,19 @@ export class ProjectDetailsDialog {
     if (this.pending() || this.finished) return;
     this.error.set(null);
     if (!this.name().trim()) { this.error.set({ failure: { sentence: 'A project name is required.', reason: null }, describes: 'name' }); return; }
+    // The date is read from the field at Save (Slice 82.1, R1.3): a half-typed year or an empty part is
+    // refused here rather than sent as year 0202 or as a silent clear. Nothing else is saved either.
+    // A stored date this rule would refuse (a year below 1000, set before 82.1 or by an agent) is not the
+    // person's entry: left untouched, it never blocks saving the name or description.
+    const field = this.dateInput().nativeElement;
+    const untouched = !field.validity?.badInput && field.value === this.base.targetDate;
+    const date = untouched ? this.base.targetDate : committableDate(field);
+    if (date === null) {
+      this.error.set({ failure: { sentence: PARTIAL_DATE_SENTENCE, reason: null }, describes: 'date' });
+      this.dateInput().nativeElement.focus();
+      return;
+    }
+    this.targetDate.set(date);
     const patch = this.patch();
     if (!Object.keys(patch).length) { this.finish(); return; }
     this.pending.set(true);

@@ -17,6 +17,7 @@
         data-recovery-focus
         tabindex="-1"
         [id]="'section-title-' + section().id"
+        [attr.aria-describedby]="arrivalNote() ? 'section-arrival-note-' + section().id : null"
         class="section-frame__title"
         [class.section-frame__title--fit]="shownSummary() !== null && !editingName()"
         (pointerdown)="titlePointerdown($event)"
@@ -115,6 +116,10 @@
     }
     </div>
   </header>
+
+  @if (arrivalNote(); as note) {
+    <p data-section-arrival-note class="section-frame__arrival-note" role="status" [id]="'section-arrival-note-' + section().id">{{ note }}</p>
+  }
 
   @if (collapseError(); as error) {
     <app-failure-message weight="inline" [failure]="error" live="alert" [sentenceId]="'section-collapse-error-' + section().id" />

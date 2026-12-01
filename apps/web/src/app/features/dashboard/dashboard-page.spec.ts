@@ -351,11 +351,16 @@ describe('DashboardPage — Recent Agent Activity (§24, §57)', () => {
 });
 
 
-it('opens dashboard tasks at their canonical owner section and hides decorative emoji (§24)', async () => {
+it('opens dashboard tasks at their canonical owner section, naming the task, and hides decorative emoji (§24, Slice 82.1)', async () => {
  const element=await render([widget('today','today'),widget('upcoming','upcoming'),widget('recent','recent_progress')]);
  const rows=element.querySelectorAll('[data-widget-task]'); expect(rows.length).toBe(4);
+ // Today, Upcoming and Recent Progress each render at least one of these rows.
+ expect(new Set([...rows].map(row=>row.closest('app-today-widget, app-upcoming-widget, app-recent-progress-widget')?.tagName)).size).toBe(3);
+ const ids: Record<string, string> = { 'Run launch QA': 'task-late', 'Verify analytics': 'task-today', 'Replace air filter': 'task-soon', 'Approve homepage copy': 'task-done' };
  for(const row of rows) {
-  expect(row.querySelector('a.object-row__title')?.getAttribute('href')).toBe('/projects/project-1/pages/home#section-section-tasks');
+  const link=row.querySelector('a.object-row__title')!;
+  // Each row names its own task, not merely some task.
+  expect(link.getAttribute('href')).toBe(`/projects/project-1/pages/home?task=${ids[link.textContent!.trim()]}#section-section-tasks`);
   expect(row.querySelector('[data-project-icon]')?.getAttribute('aria-hidden')).toBe('true');
  }
  expect(rows[0]?.classList.contains('object-row--overdue')).toBe(true);

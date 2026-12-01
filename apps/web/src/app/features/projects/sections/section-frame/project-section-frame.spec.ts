@@ -701,3 +701,42 @@ describe('the header summary (Slice 79, L4-023)', () => {
     expect(controls.flexShrink).toBe('0');
   });
 });
+
+describe('task arrival (Slice 82.1, R2.2)', () => {
+  it('gives the arrival inputs only to an arrival type, so a Markdown section gets none (no NG0303)', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const fixture = render();
+      fixture.componentRef.setInput('arrival', { key: 'k', taskId: 'task-1' });
+      fixture.detectChanges();
+      expect(fixture.componentInstance.contentInputs()).not.toHaveProperty('arrival');
+      expect(fixture.componentInstance.contentInputs()).not.toHaveProperty('reportArrival');
+      expect(error.mock.calls.flat().join(' ')).not.toContain('NG0303');
+      fixture.destroy();
+      // Collapsed, so the test content (which declares no arrival inputs) is not mounted.
+      const marked = render({ collapsed: true }, { arrival: true });
+      const report = vi.fn();
+      marked.componentRef.setInput('arrival', { key: 'k', taskId: 'task-1' });
+      marked.componentRef.setInput('reportArrival', report);
+      marked.detectChanges();
+      const inputs = marked.componentInstance.contentInputs();
+      expect(inputs.arrival).toEqual({ key: 'k', taskId: 'task-1' });
+      expect(inputs.reportArrival).toBe(report);
+      expect(inputs.arrivalMayMove!()).toBe(false);
+    } finally {
+      error.mockRestore();
+    }
+  });
+
+  it('renders arrivalNote after the header as a status the h2 is described by', () => {
+    const fixture = render();
+    expect(query(fixture, '[data-section-arrival-note]')).toBeNull();
+    expect(query(fixture, '[data-section-title]')!.hasAttribute('aria-describedby')).toBe(false);
+    fixture.componentRef.setInput('arrivalNote', 'The task this link points at isn’t in this list any more.');
+    fixture.detectChanges();
+    const note = query(fixture, '[data-section-arrival-note]')!;
+    expect(note.getAttribute('role')).toBe('status');
+    expect(query(fixture, 'header')!.nextElementSibling).toBe(note);
+    expect(query(fixture, '[data-section-title]')!.getAttribute('aria-describedby')).toBe(note.id);
+  });
+});

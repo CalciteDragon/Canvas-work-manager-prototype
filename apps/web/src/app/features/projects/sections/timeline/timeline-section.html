@@ -10,7 +10,7 @@
       [attr.data-timeline-id]="item.id" [class.timeline__item--invalid]="item.invalidRange">
       <span class="object-row__control" aria-hidden="true"></span>
       @if (linkOf(item); as link) {
-        <a class="object-row__title" [routerLink]="link.route" [fragment]="link.fragment">{{ item.title }}</a>
+        <a class="object-row__title" [routerLink]="link.route" [fragment]="link.fragment" [queryParams]="link.queryParams">{{ item.title }}</a>
       } @else {
         <span class="object-row__title">{{ item.title }}</span>
       }

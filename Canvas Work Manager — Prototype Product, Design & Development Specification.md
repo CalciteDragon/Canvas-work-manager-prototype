@@ -1175,6 +1175,8 @@ shows ancestor names. Task metadata shares status, high priority, date and Overd
 
 *Slice 79 (§24).* The Daily Digest's overdue line leads to the tasks: under its prose it lists up to five overdue tasks from the same dashboard context, each linking to its owner section as Today's rows do, then a muted "and N more overdue" with no link. A failed digest shows only its failure ([decision](docs/decisions/2026-11-digest-overdue-line-leads-to-the-tasks.md)).
 
+*Amended 2026-11-30, Slice 82.1 (§24).* Today, Upcoming, Recent Progress and the Daily Digest's overdue rows link to the task, not only its section: the link carries `?task=<id>`, and the owner Task List marks the row "Linked", brings it into view and focuses its title, with task details closed. If the task has left that list, the section says "The task this link points at isn’t in this list any more." and focuses its heading; nothing searches for it ([decision](docs/decisions/2026-10-rows-open-their-canonical-owner.md)).
+
 # 25. Dashboard Widget Model
 
 ```ts
@@ -1365,6 +1367,10 @@ the draft and owns one dialog error. Archive opens a separate modal danger confi
 still stays on the project with Undo. Closing returns focus to More, while Open archive
 lands on its heading. These replace the former inline More forms
 ([decision](docs/decisions/2026-10-more-is-a-menu-with-a-details-dialog.md)).
+
+*Amended 2026-11-30, Slice 82.1:* Save reads the date field itself. A half-typed date (a year of 0202, or a part
+left empty) is refused under the field with "Enter a full date, such as 2026-09-04.", focus goes to it and nothing
+is saved; Clear empties the field even after a partial entry ([decision](docs/decisions/2026-11-a-typed-date-saves-once.md)).
 
 ## Two kinds of project
 
@@ -2368,6 +2374,8 @@ Saved or "Not saved. Try again." beside each field ([why](docs/decisions/2026-10
 
 *Amended 2026-10-30, Slice 78:* the sentences keep their place, and the reason a failed add, row write or field save carried beside them moves under a collapsed Details. A section's task-list read failure replaces its empty line with "Couldn’t load this task list." and Try again; a successful write after a failed read re-reads the whole list ([decision](docs/decisions/2026-10-failures-speak-product-words.md), [why](docs/decisions/2026-10-feedback-stays-on-the-object.md)).
 
+*Amended 2026-11-30, Slice 82.1:* a typed Due date saves once. A picker choice still saves at once; a date typed part by part saves when the person leaves the field, presses Enter, or the drawer closes or changes task, so one gesture is one write and one Undo step (§26, §31, §63). A partial entry or a year outside 1000–9999 is not sent: the field says "Enter a full date, such as 2026-09-04." until the next keystroke, and Escape restores the saved date and keeps the drawer open ([decision](docs/decisions/2026-11-a-typed-date-saves-once.md)).
+
 ## The Todos page
 
 A root's optional **Todos** page answers one question: *what is coming up, across everything
@@ -2436,6 +2444,8 @@ loading, after a failed read, at zero or while collapsed; the list's own sentenc
 long name truncates before the header wraps. The drag hint covers the quick-add row while a drag
 lasts, instead of taking a line above the list, so the rows do not move
 ([decision](docs/decisions/2026-11-task-list-shows-its-count.md)).
+
+*Amended 2026-11-30, Slice 82.1 (§34).* A Todos, Timeline, shortcut or dashboard title that opens the owner now lands on the task's own row in the owner Task List: the row is marked "Linked" and its title focused, and the mark clears on the next click, Tab out of the row or selection. The drawer does not open. A failed read focuses the heading, and the row is marked when a retry or live refresh finds it; if the person has scrolled or moved focus meanwhile, nothing moves ([decision](docs/decisions/2026-10-rows-open-their-canonical-owner.md)).
 
 # 35. Milestones
 
@@ -2598,6 +2608,8 @@ Not advanced scheduling.
 *Slice 77 (§38).* Timeline uses shared columns. Task titles link to their owner section and
 workstream titles to their project. Project and milestone rows are static. Selection and expanded
 detail are removed; a reversed-range warning appears inline.
+
+*Amended 2026-11-30, Slice 82.1 (§38).* Timeline's task titles land on the task's row, marked and focused, rather than on the section heading ([decision](docs/decisions/2026-10-rows-open-their-canonical-owner.md)).
 
 # 39. Progress
 

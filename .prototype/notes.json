@@ -1573,6 +1573,30 @@
       "projectId": "project-garden",
       "slice": 82,
       "note": "Slice 82 step 4b reproduction (C82 build, nested-projects): a workstream's own Archive address (/projects/project-garden/pages/archive, likewise project-kitchen) silently shows that workstream's canvas instead, with no notice, while its More › Open archive goes to the root's Archive (/projects/project-renovation/pages/archive). A typed or shared archive link for a workstream lands somewhere else without saying so. The Archive belongs to the root. Not filed as a comb finding, because no auditor reported it. Recorded for step 5 and Gate 3."
+    },
+    {
+      "id": "note-2026-12-01-001",
+      "createdAt": "2026-12-01T04:40:00.000Z",
+      "route": "/projects/project-client-migration/pages/home",
+      "projectId": "project-client-migration",
+      "slice": 82.1,
+      "note": "Slice 82.1 real use (overdue-chaos, 1440 keyboard): after a half-typed year is refused, the Due date label still showed \"Saved\" from the previous save beside \"Enter a full date, such as 2026-09-04.\", two contradictory cues on one field. Fixed in this slice: the field status hides while the refusal shows."
+    },
+    {
+      "id": "note-2026-12-01-002",
+      "createdAt": "2026-12-01T04:41:00.000Z",
+      "route": "/projects/project-client-migration/pages/home",
+      "projectId": "project-client-migration",
+      "slice": 82.1,
+      "note": "Slice 82.1 real use (1440 mouse and 375 touch): typing a due date and pressing Tab once moves focus to Chromium's calendar button inside the same field, so nothing saves and no cue appears until a second Tab or Enter. Correct by the commit rule (the person has not left the field), but a person who Tabs once and closes the laptop has not saved. Candidate for 82.2: show a quiet \"Not saved yet\" or commit when focus reaches the calendar button."
+    },
+    {
+      "id": "note-2026-12-01-003",
+      "createdAt": "2026-12-01T04:42:00.000Z",
+      "route": "/projects/project-renovation/pages/home",
+      "projectId": "project-renovation",
+      "slice": 82.1,
+      "note": "Slice 82.1 real use (nested-projects, 1440 mouse): following a Todos or Today link with the mouse lands focus on the row title, but Chromium shows no focus ring for script focus after a pointer click, so only the \"Linked\" pill marks where you landed. By keyboard the ring shows. Acceptable: the pill is the cue, and the next Tab shows the ring. Noted in case Gate review wants the ring always."
     }
   ]
 }

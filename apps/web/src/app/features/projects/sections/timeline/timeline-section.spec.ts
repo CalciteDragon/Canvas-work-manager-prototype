@@ -77,7 +77,7 @@ describe('TimelineSection (§38)', () => {
   it('links task and workstream titles to their owner, keeps other rows static and shows reversed ranges inline', async () => {
     const { fixture } = await render();
     const taskRow = query(fixture, '[data-timeline-id="task-a"]')!;
-    expect(taskRow.querySelector('a')?.getAttribute('href')).toBe('/projects/project-a/pages/home#section-section-timeline');
+    expect(taskRow.querySelector('a')?.getAttribute('href')).toBe('/projects/project-a/pages/home?task=task-a#section-section-timeline');
     expect(query(fixture, '[data-timeline-id="sub-a"] a')?.getAttribute('href')).toBe('/projects/project-a');
     for (const id of ['project-a', 'milestone-a']) {
       const row = query(fixture, `[data-timeline-id="${id}"]`)!;
@@ -97,7 +97,7 @@ describe('TimelineSection (§38)', () => {
     expect(query(fixture, '[data-timeline-invalid-range]')).not.toBeNull();
     fixture.componentRef.setInput('sourceLink', { route: ['/projects', 'project-a'], fragment: 'section-source' });
     fixture.detectChanges();
-    expect(query(fixture, '[data-timeline-id="task-a"] a')?.getAttribute('href')).toBe('/projects/project-a/pages/home#section-section-timeline');
+    expect(query(fixture, '[data-timeline-id="task-a"] a')?.getAttribute('href')).toBe('/projects/project-a/pages/home?task=task-a#section-section-timeline');
   });
 
   it('re-reads for both project-data and hierarchy revisions', async () => {

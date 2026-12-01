@@ -1,4 +1,4 @@
-import type { SectionContentInputs } from '../section-contract';
+import type { ArrivalOutcome, SectionContentInputs, TaskArrival } from '../section-contract';
 import { CdkDrag, CdkDragDrop, CdkDropList } from '@angular/cdk/drag-drop';
 import {
   ChangeDetectionStrategy,
@@ -31,6 +31,7 @@ import { FailureMessage } from '../../../../shared/feedback/failure-message';
 import { PinnedFailureDirective } from '../../../../shared/feedback/pinned-failure.directive';
 import { ReceiptToast } from '../../../../core/history/receipt-toast';
 import { taskArchivedFeedback } from '../../history/history-feedback';
+import type { OwnerLink } from '../../../../shared/projects/task-link';
 
 /** A CDK drop-list id per section, so two lists on one canvas can be connected by name. */
 export const taskListDropId = (id: SectionId): string => `task-list-${id}`;
@@ -53,6 +54,7 @@ export const taskListDropId = (id: SectionId): string => `task-list-${id}`;
   providers: [TaskListStore],
   templateUrl: './task-list-section.html',
   styleUrl: './task-list-section.scss',
+  host: { '(pointerdown)': 'arrivalPointerdown($event)', '(focusout)': 'arrivalFocusout($event)' },
 })
 export class TaskListSection {
   readonly section = input.required<ProjectSection>();
@@ -64,9 +66,31 @@ export class TaskListSection {
   readonly readOnly = input(false);
   readonly dragging = signal(false);
   readonly sourceLink = input<SectionContentInputs['sourceLink']>(null);
+  /** Each shortcut row's link, naming its task (Slice 82.1, R2.1); built once per change, not per check. */
+  readonly rowLinks = computed(() => {
+    const source = this.sourceLink();
+    const links = new Map<TaskId, OwnerLink>();
+    if (source === null) return links;
+    for (const task of this.store.tasks()) links.set(task.id, { ...source, queryParams: { task: task.id } });
+    return links;
+  });
   readonly onOpenArchive = input<(returnTo: HTMLElement) => void>(() => {});
   /** The frame's header count; given because the registry marks Task List `summary: true` (Slice 79). */
   readonly reportSummary = input<((text: string | null) => void) | null>(null);
+  /** A task link's arrival; given because the registry marks Task List `arrival: true` (Slice 82.1, R2.2). */
+  readonly arrival = input<TaskArrival | null>(null);
+  readonly reportArrival = input<((key: string, outcome: ArrivalOutcome, fromDestroy?: true) => void) | null>(null);
+  readonly arrivalMayMove = input<(() => boolean) | null>(null);
+  /** The row a task link landed on, marked "Linked" until the person acts in the list (R2.3). */
+  readonly arrivedTaskId = signal<TaskId | null>(null);
+  /** The last arrival key given, kept after the input turns `null` so the destroy report can name it. */
+  private arrivalKey: string | null = null;
+  private arrivalAnswered = false;
+  /** `unavailable` is said once per key; the read count it was said at, so a retry is a newer answer. */
+  private arrivalUnavailableAt: number | null = null;
+  /** The arrived title took focus by arrival, so its first `focusout` releases the mark. */
+  private arrivalFocused = false;
+  private arrivalReport: ((key: string, outcome: ArrivalOutcome, fromDestroy?: true) => void) | null = null;
 
   readonly store = inject(TaskListStore);
   readonly toast = new ReceiptToast();
@@ -140,12 +164,23 @@ export class TaskListSection {
       destroy.onDestroy(() => media.removeEventListener('change', change));
     }
     destroy.onDestroy(() => {
+      // If no answer came, the canvas must not wait for ever; after one, it may clear its note.
+      if (this.arrivalKey !== null) this.arrivalReport?.(this.arrivalKey, this.arrivalAnswered ? 'released' : 'unavailable', true);
       this.destroyed = true;
       // A collapsed or removed list's count would go stale in the header, so it goes with it.
       this.reportSummary()?.(null);
       this.openedDrawer?.hide();
       this.releaseStack?.();
       this.releaseCoordinator?.();
+    });
+    effect(() => {
+      const arrival = this.arrival();
+      const answer = this.store.readAnswer();
+      untracked(() => this.arrive(arrival, answer));
+    });
+    // Selecting any row is acting in the list: the arrival mark goes (R2.3).
+    effect(() => {
+      if (this.store.selectedTaskId() !== null) untracked(() => this.releaseArrival());
     });
     effect(() => {
       const task = this.store.selectedTask();
@@ -302,6 +337,83 @@ export class TaskListSection {
     return this.host.nativeElement.querySelector<HTMLInputElement>('[data-quick-task-title]');
   }
 
+  /**
+   * Slice 82.1, R2.3: once per arrival key, after the list's first read has answered, mark the named
+   * row, centre and focus its title (unless the person has moved on), and report `found`; or report
+   * `missing`. A failed read reports `unavailable` once and waits for the next good answer, which marks
+   * without moving anything. A `null` arrival (ended) never releases the mark.
+   */
+  private arrive(arrival: TaskArrival | null, answer: { count: number; ok: boolean } | null): void {
+    if (arrival === null) return;
+    if (arrival.key !== this.arrivalKey) {
+      this.arrivalKey = arrival.key;
+      this.arrivalAnswered = false;
+      this.arrivalUnavailableAt = null;
+      this.releaseArrival();
+    }
+    this.arrivalReport = this.reportArrival();
+    if (this.arrivalAnswered || answer === null) return;
+    const key = arrival.key;
+    if (!answer.ok) {
+      if (this.arrivalUnavailableAt === null) {
+        this.arrivalUnavailableAt = answer.count;
+        this.arrivalReport?.(key, 'unavailable');
+      }
+      return;
+    }
+    const retry = this.arrivalUnavailableAt !== null;
+    this.arrivalAnswered = true;
+    if (!this.store.tasks().some(({ id }) => id === arrival.taskId)) {
+      this.arrivalReport?.(key, 'missing');
+      return;
+    }
+    // Asked before `found` ends the canvas's arrival: after it, the canvas no longer knows the section,
+    // so focus the person put inside this section would wrongly forbid the move.
+    const move = !retry && (this.arrivalMayMove()?.() ?? false);
+    this.arrivedTaskId.set(arrival.taskId);
+    this.arrivalReport?.(key, 'found');
+    if (!move) return;
+    afterNextRender(() => {
+      if (this.destroyed || this.arrivedTaskId() !== arrival.taskId) return;
+      const row = this.arrivedRow(arrival.taskId);
+      const title = row?.querySelector<HTMLElement>('[data-task-title]');
+      if (!row || !title) return;
+      // Centre, so a row low in a long list is fully shown under the phone's sticky header too.
+      row.scrollIntoView?.({ block: 'center' });
+      title.focus({ preventScroll: true });
+      this.arrivalFocused = document.activeElement === title;
+    }, { injector: this.injector });
+  }
+
+  private releaseArrival(): void {
+    this.arrivedTaskId.set(null);
+    this.arrivalFocused = false;
+  }
+
+  /** A pointer elsewhere in the list releases the mark (R2.3). */
+  arrivalPointerdown(event: Event): void {
+    const id = this.arrivedTaskId();
+    if (id === null) return;
+    const title = this.arrivedTitle(id);
+    if (title !== null && event.target instanceof Node && title.contains(event.target)) return;
+    this.releaseArrival();
+  }
+
+  /** The arrived title's first `focusout` after arrival focused it releases the mark (R2.3). */
+  arrivalFocusout(event: FocusEvent): void {
+    const id = this.arrivedTaskId();
+    if (id === null || !this.arrivalFocused) return;
+    if (event.target === this.arrivedTitle(id)) this.releaseArrival();
+  }
+
+  private arrivedRow(id: TaskId): HTMLElement | undefined {
+    return [...this.host.nativeElement.querySelectorAll<HTMLElement>('[data-task-row]')].find((row) => row.getAttribute('data-task-id') === id);
+  }
+
+  private arrivedTitle(id: TaskId): HTMLElement | null {
+    return this.arrivedRow(id)?.querySelector<HTMLElement>('[data-task-title]') ?? null;
+  }
+
   /** Close either native mode, clearing selection and restoring only focus the drawer owned. */
   closeDrawer(): void {
     const sectionId = this.section().id;
@@ -311,6 +423,9 @@ export class TaskListSection {
     const active = document.activeElement;
     const lost = (active === null || active === document.body) && this.deletesInFlight === 0;
     const returnFocus = lost || (element?.contains(active) ?? false);
+    // Some closes never blur the date field (a breakpoint crossing, a coordinator hand-off, a lift
+    // opened by a shortcut), so a typed date is committed here first (Slice 82.1, R1.1).
+    drawer?.flushDueDate();
     this.openedTaskId = null;
     this.openedDrawer = null;
     this.drawerFocus = null;

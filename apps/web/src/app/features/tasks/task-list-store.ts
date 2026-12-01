@@ -66,6 +66,7 @@ export class TaskListStore {
   private readonly sectionIdState = signal<SectionId | null>(null);
   private readonly selectedTaskIdState = signal<TaskId | null>(null);
   private readonly loadingState = signal(false);
+  private readonly readAnswerState = signal<{ count: number; ok: boolean } | null>(null);
   private readonly errorState = signal<Failure | null>(null);
   private readonly receiveErrorState = signal<Failure | null>(null);
   /** What `load` was last asked for, so Try again can ask it again. */
@@ -106,6 +107,12 @@ export class TaskListStore {
   readonly sectionId = this.sectionIdState.asReadonly();
   readonly selectedTaskId = this.selectedTaskIdState.asReadonly();
   readonly loading = this.loadingState.asReadonly();
+  /**
+   * `null` until the current section's first read answers, then counted on every answered load or
+   * quiet re-read of it, `ok` false on a failure (Slice 82.1, R2.3). `loading` starts false with no
+   * tasks, so "not loading" cannot say the list has been read; arrival waits for this instead.
+   */
+  readonly readAnswer = this.readAnswerState.asReadonly();
   /**
    * The *list* is missing: the read failed (Slice 78). Kept apart from every write failure, so a
    * write never replaces it and it never clears one. Row, field and quick-add failures have their
@@ -161,6 +168,7 @@ export class TaskListStore {
       // A re-read of the same section keeps its failure on screen until it answers, and a read
       // never clears a write failure (Slice 78); another section starts clean.
       if (this.sectionIdState() !== section.id) {
+        this.readAnswerState.set(null);
         this.errorState.set(null);
         this.receiveErrorState.set(null);
         this.createErrorState.set(null);
@@ -181,10 +189,12 @@ export class TaskListStore {
         if (selectedTask !== null && !tasks.some(({ id }) => id === selectedTask)) {
           this.selectedTaskIdState.set(null);
         }
+        this.answered(true);
       } catch (error) {
         if (generation !== this.loadGeneration) return;
         this.tasksState.set([]);
         this.errorState.set(readFailed(error));
+        this.answered(false);
       } finally {
         if (generation === this.loadGeneration) this.loadingState.set(false);
       }
@@ -258,10 +268,16 @@ export class TaskListStore {
         // A quiet read must not erase a mutation error, but it can heal the stale load error
         // that said no list existed before the connection came back.
         this.errorState.set(null);
+        this.answered(true);
       } catch {
-        // Quiet, by design — see the doc comment.
+        // Quiet, by design — see the doc comment. It still counts as an answer for arrival.
+        if (generation === this.loadGeneration) this.answered(false);
       }
     });
+  }
+
+  private answered(ok: boolean): void {
+    this.readAnswerState.update((answer) => ({ count: (answer?.count ?? 0) + 1, ok }));
   }
 
   selectTask(id: TaskId | null): void {
