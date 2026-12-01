@@ -324,16 +324,26 @@ export class TaskListSection {
   async retryRow(id: TaskId): Promise<void> {
     const verb = this.store.rowRetryVerbs().get(id);
     if (verb === undefined || this.readOnly()) return;
+    const host = this.host.nativeElement;
+    const rowOf = () => [...host.querySelectorAll<HTMLElement>('[data-task-row]')].find((candidate) => candidate.getAttribute('data-task-id') === id);
+    const heading = () => host.closest('[data-section-frame], [data-shortcut-frame]')?.querySelector<HTMLElement>('[data-recovery-focus]');
+    // A live frame may already have done what the failed write meant to: the failure goes, and
+    // focus goes where the repeat would have left it.
+    if (this.store.dropStaleRowError(id)) {
+      afterNextRender(() => (rowOf()?.querySelector<HTMLElement>('[data-task-complete]') ?? heading())?.focus(), { injector: this.injector });
+      return;
+    }
+    // The Try again unmounts while the repeat runs, so focus moves first to where a success leaves it.
+    (verb === 'delete' ? heading() : rowOf()?.querySelector<HTMLElement>('[data-task-complete]'))?.focus();
     if (verb === 'complete') await this.complete(id);
     else if (verb === 'reopen') await this.reopen(id);
     else await this.archive(id);
     if (this.destroyed) return;
     const failed = this.store.rowErrors().has(id);
     afterNextRender(() => {
-      const host = this.host.nativeElement;
-      const row = [...host.querySelectorAll<HTMLElement>('[data-task-row]')].find((candidate) => candidate.getAttribute('data-task-id') === id);
+      const row = rowOf();
       const target = failed ? row?.querySelector<HTMLElement>('[data-task-error] button')
-        : verb === 'delete' ? host.closest('[data-section-frame], [data-shortcut-frame]')?.querySelector<HTMLElement>('[data-recovery-focus]')
+        : verb === 'delete' ? heading()
         : row?.querySelector<HTMLElement>('[data-task-complete]');
       target?.focus();
     }, { injector: this.injector });

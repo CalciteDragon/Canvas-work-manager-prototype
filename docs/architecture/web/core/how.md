@@ -218,3 +218,5 @@ moving it and cancels waiting when another control already owns focus. Initial l
 input-free redirects do nothing. route-focus.spec.ts pins the policy and async landing;
 native route journeys are in apps/e2e/lifts.spec.ts. The service imports no feature and
 never reads project navigation state; the explicit Archive request remains in projects.
+
+*Slice 82.2.* `Sidebar` follows a level flip with focus only when a tree link held it or just dropped it (`treeDroppedFocus`, cleared by any press); the creation form and an inert drawer are left alone. The top level inside a project starts with "Back to <root>" (`goBack()`). On touch the drawer shows its Close navigation button, and the backdrop is `aria-hidden`.

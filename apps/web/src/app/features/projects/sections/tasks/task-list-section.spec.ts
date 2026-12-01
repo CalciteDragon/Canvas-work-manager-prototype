@@ -1216,3 +1216,100 @@ describe('TaskListSection — arrival (Slice 82.1, R2.3)', () => {
     expect(answered.report.mock.calls).toEqual([['k1', 'found'], ['k1', 'released', true]]);
   });
 });
+
+describe('TaskListSection — Slice 82.2 forms and recovery (R4.2, R4.3, R5.1, R5.2)', () => {
+  const settle = async (fixture: Awaited<ReturnType<typeof render>>['fixture']) => {
+    await fixture.whenStable();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+  };
+  const attached = async (gateway: FakeWorkManagerGateway) => {
+    const rendered = await render(gateway);
+    document.body.append(rendered.fixture.nativeElement);
+    return rendered;
+  };
+  const detach = (fixture: Awaited<ReturnType<typeof render>>['fixture']) => (fixture.nativeElement as HTMLElement).remove();
+
+  it('R4.2: a click on Add task leaves focus in the cleared field', async () => {
+    const { fixture } = await attached(new FakeWorkManagerGateway({ tasks: [task('task-1')] }));
+    const input = query(fixture, '[data-quick-task-title]') as HTMLInputElement;
+    const button = query(fixture, '[data-quick-create] button[type="submit"]') as HTMLButtonElement;
+    input.value = 'Order tiles';
+    button.focus();
+    button.click();
+    await settle(fixture);
+    expect(input.value).toBe('');
+    expect(document.activeElement).toBe(input);
+    detach(fixture);
+  });
+
+  it('R4.3: a connection failure describes the field but does not mark it invalid', async () => {
+    const { fixture } = await render(new FakeWorkManagerGateway({ tasks: [task('task-1')], failOn: { 'tasks.create': new GatewayError('unreachable', 0, 'offline') } }));
+    const input = query(fixture, '[data-quick-task-title]') as HTMLInputElement;
+    input.value = 'Order tiles';
+    query(fixture, '[data-quick-create]')!.dispatchEvent(new Event('submit'));
+    await settle(fixture);
+    expect(input.getAttribute('aria-describedby')).toBe(query(fixture, '[data-quick-create-error] [data-failure-sentence]')!.id);
+    expect(input.hasAttribute('aria-invalid')).toBe(false);
+  });
+
+  it('R5.1: a row’s Try again repeats its write and lands on the checkbox, or on the new Try again when it fails again', async () => {
+    const gateway = new FakeWorkManagerGateway({ tasks: [task('task-1')], failOn: { 'tasks.complete': new GatewayError('unreachable', 0, 'offline') } });
+    const { fixture } = await attached(gateway);
+    (query(fixture, '[data-task-complete]') as HTMLInputElement).click();
+    await settle(fixture);
+    const retry = () => query(fixture, '[data-task-error] button') as HTMLButtonElement | null;
+    expect(query(fixture, '[data-task-error] [data-failure-sentence]')?.textContent?.trim()).toBe('Couldn’t complete “Task task-1”.');
+    expect(retry()?.textContent?.trim()).toBe('Try again');
+
+    retry()!.focus();
+    retry()!.click();
+    await settle(fixture);
+    expect(retry()).not.toBeNull();
+    expect(document.activeElement).toBe(retry());
+
+    gateway.options.failOn = undefined;
+    retry()!.click();
+    await settle(fixture);
+    expect(query(fixture, '[data-task-error]')).toBeNull();
+    expect(gateway.calls.filter(({ method }) => method === 'tasks.complete')).toHaveLength(3);
+    expect(document.activeElement).toBe(query(fixture, '[data-task-complete]'));
+    detach(fixture);
+  });
+
+  it('R5.1: a Try again whose write a live frame already did drops the failure without writing', async () => {
+    const gateway = new FakeWorkManagerGateway({ tasks: [task('task-1')], failOn: { 'tasks.complete': new GatewayError('unreachable', 0, 'offline') } });
+    const { fixture, store } = await attached(gateway);
+    (query(fixture, '[data-task-complete]') as HTMLInputElement).click();
+    await settle(fixture);
+    expect(query(fixture, '[data-task-error]')).not.toBeNull();
+    // A live frame: the task is done elsewhere.
+    gateway.options.failOn = undefined;
+    gateway.options.tasks = [{ ...task('task-1'), status: 'done', completedAt: AT }];
+    await store.refresh();
+    await settle(fixture);
+    expect(store.tasks()[0]?.status).toBe('done');
+    const before = gateway.calls.filter(({ method }) => method === 'tasks.complete').length;
+    (query(fixture, '[data-task-error] button') as HTMLButtonElement).click();
+    await settle(fixture);
+    expect(query(fixture, '[data-task-error]')).toBeNull();
+    expect(gateway.calls.filter(({ method }) => method === 'tasks.complete')).toHaveLength(before);
+    detach(fixture);
+  });
+
+  it('R5.2: a failed read with rows created since says what it shows; with none, the plain sentence', async () => {
+    // The fake answers a create with its first task, which its failing list never shows.
+    const gateway = new FakeWorkManagerGateway({ tasks: [task('task-new')], failOn: { 'tasks.list': new GatewayError('unreachable', 0, 'host down') } });
+    const { fixture } = await render(gateway);
+    const sentence = () => query(fixture, '[data-tasks-error] [data-failure-sentence]')?.textContent?.trim();
+    expect(sentence()).toBe('Couldn’t reach your workspace, so this task list didn’t load.');
+    const input = query(fixture, '[data-quick-task-title]') as HTMLInputElement;
+    input.value = 'Quote deadline';
+    query(fixture, '[data-quick-create]')!.dispatchEvent(new Event('submit'));
+    await settle(fixture);
+    expect(query(fixture, '[data-task-row]')?.textContent).toContain('Task task-new');
+    expect(sentence()).toBe('Your new tasks are saved. The rest of this list didn’t load.');
+    expect(query(fixture, '[data-tasks-error] [data-recovery="try-again"]')).not.toBeNull();
+  });
+});

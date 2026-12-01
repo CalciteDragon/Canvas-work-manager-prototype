@@ -73,6 +73,12 @@ test('D1: a typed date is one write and one Undo step', async ({ page }) => {
   await expect(page.locator('[data-field-status="dueAt"]')).toHaveText('Not saved yet');
   await expect(page.locator('[data-task-save-announcement]')).toHaveText('Due date not saved yet. Leave the field or press Enter to save.');
   expect(writes).toHaveLength(0);
+  // Moving back between the full date's parts and its button sends nothing either.
+  await page.keyboard.press('Shift+Tab');
+  await expect(field(page)).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(field(page)).toBeFocused();
+  expect(writes).toHaveLength(0);
   await page.keyboard.press('Tab');
   await expect(field(page)).not.toBeFocused();
   await expect(row(page, 'Review rejected rows')).toContainText('Due 2026-09-04');

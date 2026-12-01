@@ -57,5 +57,5 @@ export const headedReadFailure = (error: unknown): Failure => ({
 /** A refusal of the person's input, said before any write: invalid, with nothing for Details. */
 export const invalidInput = (sentence: string): Failure => ({ sentence, reason: null, invalid: true });
 
-/** A failed write: the caller's slice-75 sentence ("Couldn’t <verb> “X”. Try again."), its reason apart. */
+/** A failed write: the caller's sentence ("Couldn’t <verb> “X”."; its Try again is a button, Slice 82.2), its reason apart. */
 export const writeFailure = (error: unknown, sentence: string): Failure => ({ sentence, reason: reasonOf(error) });

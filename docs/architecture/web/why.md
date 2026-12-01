@@ -152,3 +152,5 @@ A successful Try again moves focus from its leaving button to the
 separate immediate choices from a single-commit draft.
 
 [One toast with receipt Undo](../../decisions/2026-10-feedback-is-one-toast-with-undo.md) replaces the separate confirmation surfaces and [says one short message, a longer reason opening from View details](../../decisions/2026-11-toasts-say-it-short-with-view-details.md), and [feedback stays on the object](../../decisions/2026-10-feedback-stays-on-the-object.md) keeps pending, saved and failed states on the row, field or card they concern; [Archive routing](../../decisions/2026-10-archive-is-always-visitable.md) no longer depends on a navigation toggle.
+
+Dialogs end with their commit, Cancel first, in one shared `.lift__actions` footer, so the destructive "Archive all" sits away from Cancel ([dialog actions end with the commit](../../decisions/2026-11-dialog-actions-end-with-the-commit.md), Slice 82.2).

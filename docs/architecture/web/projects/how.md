@@ -329,8 +329,8 @@ and shows only the guidance note. `MarkdownConfigSchema` comes from contracts, w
 enforces it on every write, so only a hand edit, or Undo/Redo replaying state recorded before Slice 64,
 can store an unreadable config
 ([decision](../../../decisions/2026-10-section-config-validated-on-write.md)).
-Successful Save and Cancel restore focus to Edit. Preview renders only the local draft, under a
-visible "Unsaved preview" caption as well as `aria-pressed` (Slice 79, W4-031).
+Successful Save and Cancel restore focus to Edit. Preview renders only the local draft, with `aria-pressed`, under a
+visible "Unsaved preview" caption while the draft differs from the saved source (Slice 79, W4-031; Slice 82.2, R6.5).
 
 Since Slice 79 (L3-012) a changed draft outlives its editor for the app session.
 `MarkdownDraftStore` holds `{ draft, base }` by section id, in memory; `cancelRequested` carries

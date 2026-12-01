@@ -1121,7 +1121,7 @@ no re-collapse hand-off. The 768 px sentence above was wrong: the query is `max-
 *Slice 82.2 (2026-12-01).* The focused skip link is solid: the lifted plane's opaque fill and shadow, so nothing behind it shows through (C82-L1-004, C82-L5-001).
 
 
-*Slice 82.2 (2026-12-01), continued.* On a phone the drawer shows its Close navigation button, and its backdrop is hidden from assistive technology. When the tree flips from the top level into a root and a tree link held focus, focus follows to the current item; the root level opens with "Back to <root>". The pencil and its menu are named "Pages and workstreams", which is what they open (C82-L6-014); the tooltip follows and the four-click T08 path is unchanged.
+*Slice 82.2 (2026-12-01), continued.* On touch the drawer shows its Close navigation button, and its backdrop is hidden from assistive technology. When the tree flips from the top level into a root and a tree link held focus, focus follows to the current item; the top level, reached with the chevron from inside a project, starts with "Back to <root>", which returns without navigating. The pencil and its menu are named "Pages and workstreams", which is what they open (C82-L6-014); the tooltip follows and the four-click T08 path is unchanged.
 
 ---
 

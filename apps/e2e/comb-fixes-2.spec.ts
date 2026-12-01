@@ -217,38 +217,50 @@ test.describe('J2: nothing destructive lands under the pointer', () => {
       await page.mouse.click(at.x, at.y);
       await expect.poll(() => sent.length).toBe(1);
       await expect(page.locator('app-project-canvas[data-removal-settling]')).toHaveCount(1);
+      // Every remaining control of the kind ignores the pointer while settling, and none is hit here.
       const under = page.locator(`[data-removal-settling] ${selector}`);
-      if (await under.count()) {
-        const hit = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest('button')?.matches('[data-section-remove], [data-shortcut-remove]') ?? false, at);
-        expect(hit).toBe(false);
-        expect(await under.first().evaluate((element) => getComputedStyle(element).pointerEvents)).toBe('none');
-      }
+      await expect(under.first()).toBeAttached();
+      expect(new Set(await under.evaluateAll((elements) => elements.map((element) => getComputedStyle(element).pointerEvents)))).toEqual(new Set(['none']));
+      const hit = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest('button')?.matches('[data-section-remove], [data-shortcut-remove]') ?? false, at);
+      expect(hit).toBe(false);
       await page.mouse.click(at.x, at.y);
       await page.waitForTimeout(150);
       expect(sent).toHaveLength(1);
 
-      // A real move (20 px and back) frees the control.
+      // A real move (20 px and back) frees the controls, and a click on one then removes.
       await page.mouse.move(at.x + 20, at.y);
       await page.mouse.move(at.x, at.y);
       await expect(page.locator('app-project-canvas[data-removal-settling]')).toHaveCount(0);
+      const next = page.locator(selector).first();
+      await next.scrollIntoViewIfNeeded();
+      const nextBox = (await next.boundingBox())!;
+      await page.mouse.click(nextBox.x + nextBox.width / 2, nextBox.y + nextBox.height / 2);
+      await expect.poll(() => sent.length).toBe(2);
     });
   }
 
-  test('1440 mouse: after 700 ms without moving, a click removes', async ({ page }) => {
-    await seed('nested-projects');
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto(KITCHEN);
-    const first = page.locator('[data-section-remove]').first();
-    const box = (await first.boundingBox())!;
-    const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-    const sent = removals(page);
-    await page.mouse.move(at.x, at.y);
-    await page.mouse.click(at.x, at.y);
-    await expect.poll(() => sent.length).toBe(1);
-    await expect(page.locator('app-project-canvas[data-removal-settling]')).toHaveCount(0, { timeout: 2000 });
-    await page.mouse.click(at.x, at.y);
-    await expect.poll(() => sent.length).toBe(2);
-  });
+  for (const [kind, url, selector] of [
+    ['section', KITCHEN, '[data-section-remove]'],
+    ['shortcut', RENOVATION, '[data-shortcut-remove]'],
+  ] as const) {
+    test(`1440 mouse, ${kind}: after 700 ms without moving, a click removes`, async ({ page }) => {
+      await seed('nested-projects');
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto(url);
+      const first = page.locator(selector).first();
+      await first.scrollIntoViewIfNeeded();
+      const box = (await first.boundingBox())!;
+      const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      const sent = removals(page);
+      await page.mouse.move(at.x, at.y);
+      await page.mouse.click(at.x, at.y);
+      await expect.poll(() => sent.length).toBe(1);
+      await expect(page.locator('app-project-canvas[data-removal-settling]')).toHaveCount(0, { timeout: 2000 });
+      // No move: the next control slid under the pointer, and once settling ends a click removes it.
+      await page.mouse.click(at.x, at.y);
+      await expect.poll(() => sent.length).toBe(2);
+    });
+  }
 });
 
 test.describe('J2 at 375 touch', () => {
@@ -345,6 +357,21 @@ test('J5 (1440 keyboard): focus follows the tree into a root, and Back to the ro
   const kitchen = page.locator('[data-nav-root-level] a[aria-current="page"]');
   await expect(kitchen).toBeFocused();
   await expect(kitchen).toContainText('Kitchen');
+});
+
+test('J5 read-only (1440 keyboard): an archived workstream’s tree offers Back to the root too', async ({ page }) => {
+  await seed('nested-projects');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/projects/project-legacy');
+  await expect(page.locator('h1[data-page-heading]')).toBeVisible();
+  await page.locator('[data-nav-up]').focus();
+  await page.keyboard.press('Enter');
+  const back = page.locator('[data-nav-back]');
+  await expect(back).toHaveText('Back to Home renovation');
+  await back.focus();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/projects\/project-legacy$/);
+  await expect(page.locator('[data-nav-root-level] a[aria-current="page"]')).toBeFocused();
 });
 
 const historyButton = (page: Page, direction: 'undo' | 'redo') => page.locator(`header [data-history-${direction}]`).first();

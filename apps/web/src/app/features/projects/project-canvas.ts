@@ -240,7 +240,10 @@ export class ProjectCanvas {
       const failed = this.store.error() !== null;
       const recovered = this.canvasFailed && !failed;
       this.canvasFailed = failed;
-      if (recovered && this.history !== null && untracked(this.history.readState) === 'unavailable') this.history.retry();
+      if (recovered && this.history !== null) {
+        const history = this.history;
+        untracked(() => { if (history.readState() === 'unavailable') history.retry(); });
+      }
     });
     inject(DestroyRef).onDestroy(() => {
       this.destroyed = true;

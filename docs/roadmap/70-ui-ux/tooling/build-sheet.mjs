@@ -88,8 +88,22 @@ const MUST_822 = new Set(['kitchen-section-create', 'kitchen-work-create', 'kitc
 const mustChange822 = cell => {
   if (profile !== '82.2') return false;
   const base = cell.id.replace(/-(light|dark)-\d+$/, '');
-  return MUST_822.has(base) || (base === 'kitchen-grid' && cell.viewport?.width === 375);
+  const width = cell.viewport?.width ?? Number(cell.id.split('-').at(-1));
+  // At 375 the matrix runs with touch, so every canvas (and the Lab's section specimens) shows its
+  // words (R1); the new-project form sits in the open drawer, which now shows Close (R2.2).
+  const touchCanvas = width === 375 && (/^\/projects\//.test(cell.route ?? '') || cell.route === '/prototype/design' || base === 'new-project');
+  return MUST_822.has(base) || touchCanvas;
 };
+/** Profile 82.2's renames (R1.1, R2.2, R6.6): reported, not failed, wherever they appear. */
+const rename822 = (before, after) => profile === '82.2' && ((before === 'Edit project' && after === 'Pages and workstreams')
+  || (/^Insert (before|after) /.test(before) && after === before.replace(/^Insert/, 'Add section'))
+  || (before === 'Close navigation' && after === ''));
+/**
+ * Profile 82.2's desktop paint that moves a box: the Undo or Redo word at 48rem and up (R2.4), and
+ * the selected edge on a pressed button (R3.1), which shifts it and its row by at most 2 px.
+ */
+const shift822 = (box, other, field) => profile === '82.2' && ['x', 'width'].includes(field)
+  && (/history-control/.test(String(box.class ?? '') + ' ' + String(other.class ?? '')) || Math.abs(box[field] - other[field]) <= 2);
 const anchorOf80 = node => ['78', '79', '80', '81', '82.1', '82.2'].includes(profile) && (/\|APP-SIDEBAR:\d+\|NAV:0\|DIV:1\|UL:\d+\|UL\|\|$/.test(node.stableAnchor ?? '') || /^\|data-projects-region=\|DIV\|UL:\d+\|UL\|\|$/.test(node.stableAnchor ?? '')) ? 'sidebar projects list' : node.stableAnchor;
 const objectPanels = new Set(['cards', 'object-rows', 'primitives', 'task-row', 'widget-frame', 'activity']);
 const chromeCell = cell => cell.route?.startsWith('/projects/') && !/\/(todos|archive|reflections)(?:$|\?)/.test(cell.route);
@@ -255,14 +269,14 @@ for (const a of after.cells) {
   if((profile==='77' && objectCell(a)) || (profile==='78' && objectCell(a) && !stateExempt(a)) || (profile==='79' && objectCell(a) && !eaExempt(a)) || (profile==='80' && objectCell(a) && !cascadeExempt(a)) || (['82.1','82.2'].includes(profile) && objectCell(a))) {
     for(const box of bl.planes??[])if(['app-top-bar','app-sidebar','app-project-page-navigation','app-project-header'].includes(box.selector)) {
       const now=al.planes?.find(e=>e.selector===box.selector && e.index===box.index);
-      if(!now || ['x','y','width','height'].some(field=>!Number.isFinite(box[field]) || !Number.isFinite(now[field]) || Math.abs(box[field]-now[field])>1))failures.push({cell:a.id,reason:'objects fixed shell plane missing or moved more than 1 px',before:box,after:now});
+      if(!now || ['x','y','width','height'].some(field=>!Number.isFinite(box[field]) || !Number.isFinite(now[field]) || Math.abs(box[field]-now[field])>1))(mustChange822(a)&&now?geometryReport:failures).push({cell:a.id,reason:'objects fixed shell plane missing or moved more than 1 px',before:box,after:now});
     }
     if(!Array.isArray(bl.immutable) || !Array.isArray(al.immutable))failures.push({cell:a.id,reason:'objects matrix unchanged-region collector missing'});
     const required=a.state?.startsWith('task-drawer')?'drawer:':a.state==='new-project'?'project-form:':['work-create','section-create','shortcut-picker','page-settings','project-details','archive-confirm','refused'].includes(a.state)?'dialog:':a.state==='remove-feedback'?'toast:':null;
     for(const [phase,layout] of [['before',bl],['after',al]])if(required && !layout.immutable?.some(box=>box.id.startsWith(required)))failures.push({cell:a.id,phase,reason:'objects matrix expected unchanged region missing: '+required});
     for(const box of bl.immutable??[]) {
       const now=al.immutable?.find(e=>e.id===box.id);
-      if(!now || ['x','y','width','height'].some(field=>!Number.isFinite(box[field]) || !Number.isFinite(now[field]) || Math.abs(box[field]-now[field])>1))failures.push({cell:a.id,reason:'objects matrix unchanged region moved more than 1 px',before:box,after:now});
+      if(!now || ['x','y','width','height'].some(field=>!Number.isFinite(box[field]) || !Number.isFinite(now[field]) || Math.abs(box[field]-now[field])>1))(mustChange822(a)&&now?geometryReport:failures).push({cell:a.id,reason:'objects matrix unchanged region moved more than 1 px',before:box,after:now});
     }
   }
   if (profile === '81') await nav81Regions(a, b);
@@ -384,6 +398,7 @@ for (const a of after.cells) {
       if (profile==='76' && a.route==='/prototype/design' && family==='controls' && ['color','background','border'].some(field=>box[field]!==other[field])) changes.push({index,reason:'Lab control paint changed',text:box.text});
       if (family === 'controls' && box.text !== other.text) {
         if (profile === '79' && !eaExempt(a) && countOnly(box.text, other.text) && inFrame(other, al.planes)) exceptions.push({ cell: a.id, family, reason: 'Task List header count', before: box.text, after: other.text });
+        else if (rename822(box.text, other.text)) exceptions.push({ cell: a.id, family, reason: 'Slice 82.2 rename', before: box.text, after: other.text });
         else changes.push({ index, reason: 'control identity', before: box.text, after: other.text });
       }
       for (const field of ['x', 'y', 'width', 'height', 'scrollWidth', 'scrollHeight']) {
@@ -392,6 +407,7 @@ for (const a of after.cells) {
         if (Math.abs(box[field] - other[field]) > 1) {
           const change = { index, field, before: box[field], after: other[field] };
           if (a.route === '/prototype/design' && family === 'scrollRegions' && field === 'scrollHeight' && box.class.includes('workspace')) exceptions.push({ cell:a.id, family, change });
+          else if (family === 'controls' && shift822(box, other, field)) exceptions.push({ cell: a.id, family, reason: 'Slice 82.2 history word or selected edge', text: box.text, change });
           else changes.push(change);
         }
       }
@@ -1267,7 +1283,10 @@ if (['82.1', '82.2'].includes(profile)) {
     if (!entry || entry.error) { if (contexts) failures.push({ cell, reason: 'context missing or errored', error: entry?.error }); continue; }
     if (!check(entry)) { failures.push({ cell, reason: 'context check failed: ' + shows, focus: entry.focus, arrived: entry.arrived, status: entry.status, dueDate: entry.dueDate, failures: entry.failures, confirm: entry.confirm, undo: entry.undo }); continue; }
     if (entry.overflow?.document > entry.overflow?.viewport) { failures.push({ cell, reason: 'scrolls sideways', ...entry.overflow }); continue; }
-    if (entry.consoleErrors?.length) { failures.push({ cell, reason: 'console errors', consoleErrors: entry.consoleErrors }); continue; }
+    // 82.2's row-failure and task-list-partial contexts inject 500s; the browser logs each one.
+    const injected = profile === '82.2' && ['row-failure', 'task-list-partial'].includes(context);
+    const consoleErrors = (entry.consoleErrors ?? []).filter(m => !(injected && /^Failed to load resource: the server responded with a status of 500\b/.test(m)));
+    if (consoleErrors.length) { failures.push({ cell, reason: 'console errors', consoleErrors }); continue; }
     const own = (entry.axe?.violations ?? []).map(v => ({ id: v.id, nodes: v.nodes.filter(n => ownNodes.test(n.join(' '))) })).filter(v => v.nodes.length);
     if (own.length) { for (const v of own) failures.push({ cell, reason: 'axe ' + v.id + ' on this slice’s nodes', nodes: v.nodes }); continue; }
     const carried = new Set((was?.axe?.violations ?? []).flatMap(v => v.nodes.map(n => v.id + ':' + n.join(' '))));
@@ -1835,8 +1854,11 @@ if (['82.1', '82.2'].includes(profile)) {
   await writeFile(join(output, combStem + '-contexts.json'), JSON.stringify({ after: contexts, before: contextsBefore }, null, 2));
   const sheetTitle = profile === '82.2' ? 'Slice 82.2 · Comb fixes: canvas, focus and forms · Gate 2' : 'Slice 82.1 · Comb fixes · Gate 2';
   const sheetHeading = profile === '82.2' ? 'Comb fixes: canvas, focus and forms / Slice 82.2' : 'Comb fixes: date Undo and exact task arrival / Slice 82.1';
+  const grouped822 = new Map();
+  for (const e of exceptions) { const key = (e.reason ?? 'other') + (e.before !== undefined ? ': “' + e.before + '” → “' + e.after + '”' : e.text !== undefined ? ': ' + e.text : ''); grouped822.set(key, (grouped822.get(key) ?? 0) + 1); }
+  const expected822 = '<table><tr><th>Difference</th><th>Occurrences</th></tr>' + [...grouped822].map(([key, count]) => `<tr><td>${esc(key)}</td><td>${count}</td></tr>`).join('') + '</table>';
   const mustPairs = pairs.filter(p => mustChange822(after.cells.find(c => c.id === p.id) ?? { id: p.id }));
-  await writeFile(join(output, 'index.html'), '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>' + esc(sheetTitle) + '</title><style>body{font:16px/1.5 system-ui;margin:24px;background:#11151f;color:#f2f4fa}img{width:100%;max-height:650px;object-fit:contain;object-position:top}.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px}figure{margin:0;min-width:0}table{border-collapse:collapse}td,th{border:1px solid #3a4250;padding:4px 8px;text-align:left;vertical-align:top}pre,code{white-space:pre-wrap;overflow-wrap:anywhere}a{color:#ffad7f}@media(max-width:700px){body{margin:12px}}</style><h1>' + esc(sheetHeading) + '</h1><p>Gate 2 · awaiting visual acceptance. Matrix: before ' + esc(before.commit) + ' → after ' + esc(after.commit) + (contexts ? ' · runtime contexts ' + esc(contexts.commit) : '') + '.</p><p>' + pairs.length + ' paired matrix cells' + (profile === '82.2' ? ', ' + mustPairs.length + ' of them Must change cells (movement reported below), the rest held to no change' : ', every one held to no change') + ' · ' + failures.length + ' gate failures. Zero gate failures does not mean user acceptance.</p><p><a href="report.json">Full gate report</a></p><h2>Visual acceptance</h2>' + panels.join('') + (gaps.length ? '<p>Missing evidence: ' + esc(gaps.join(', ')) + '</p>' : '') + (profile === '82.2' ? '<h2>Must change matrix cells</h2>' + mustPairs.map(card).join('') + '<h2>Reported movement in Must change cells</h2><pre>' + esc(JSON.stringify(geometryReport, null, 2)) + '</pre>' : '') + '<h2>Runtime context checks</h2>' + checks + '<h2>Core tasks</h2>' + tasks + '<h2>Census exceptions (reported, not failed)</h2>' + exceptionList + '<h2>All matrix pairs</h2><details><summary>All ' + pairs.length + ' pairs</summary>' + pairs.map(card).join('') + '</details><h2>Gate failures</h2><pre>' + esc(JSON.stringify(failures, null, 2)) + '</pre></html>');
+  await writeFile(join(output, 'index.html'), '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>' + esc(sheetTitle) + '</title><style>body{font:16px/1.5 system-ui;margin:24px;background:#11151f;color:#f2f4fa}img{width:100%;max-height:650px;object-fit:contain;object-position:top}.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px}figure{margin:0;min-width:0}table{border-collapse:collapse}td,th{border:1px solid #3a4250;padding:4px 8px;text-align:left;vertical-align:top}pre,code{white-space:pre-wrap;overflow-wrap:anywhere}a{color:#ffad7f}@media(max-width:700px){body{margin:12px}}</style><h1>' + esc(sheetHeading) + '</h1><p>Gate 2 · awaiting visual acceptance. Matrix: before ' + esc(before.commit) + ' → after ' + esc(after.commit) + (contexts ? ' · runtime contexts ' + esc(contexts.commit) : '') + '.</p><p>' + pairs.length + ' paired matrix cells' + (profile === '82.2' ? ', ' + mustPairs.length + ' of them Must change cells (movement reported below), the rest held to no change' : ', every one held to no change') + ' · ' + failures.length + ' gate failures. Zero gate failures does not mean user acceptance.</p><p><a href="report.json">Full gate report</a></p><h2>Visual acceptance</h2>' + panels.join('') + (gaps.length ? '<p>Missing evidence: ' + esc(gaps.join(', ')) + '</p>' : '') + (profile === '82.2' ? '<h2>Must change matrix cells</h2>' + mustPairs.map(card).join('') + '<h2>Reported movement in Must change cells</h2><details><summary>' + geometryReport.length + ' entries</summary><pre>' + esc(JSON.stringify(geometryReport, null, 2)) + '</pre></details><h2>Expected differences in held cells (reported, not failed)</h2>' + expected822 + '<details><summary>All ' + exceptions.length + '</summary><pre>' + esc(JSON.stringify(exceptions, null, 2)) + '</pre></details>' : '') + '<h2>Runtime context checks</h2>' + checks + '<h2>Core tasks</h2>' + tasks + '<h2>Census exceptions (reported, not failed)</h2>' + exceptionList + '<h2>All matrix pairs</h2><details><summary>All ' + pairs.length + ' pairs</summary>' + pairs.map(card).join('') + '</details><h2>Gate failures</h2><pre>' + esc(JSON.stringify(failures, null, 2)) + '</pre></html>');
 }
 if (profile === '79') {
   const copied = new Set();

@@ -575,6 +575,19 @@ export class TaskListStore {
     });
   }
 
+  /**
+   * Drops a row's failure whose write no longer applies: a live frame has since done what the
+   * failed write meant to (Slice 82.2 R5.1). Returns whether the failure was stale and dropped.
+   */
+  dropStaleRowError(id: TaskId): boolean {
+    const verb = this.rowRetryVerbsState().get(id);
+    if (verb === undefined) return false;
+    const task = this.tasksState().find((candidate) => candidate.id === id);
+    const stale = task === undefined || (verb === 'complete' && task.status === 'done') || (verb === 'reopen' && task.status !== 'done');
+    if (stale) this.setRowError(id, null);
+    return stale;
+  }
+
   /** Repeats a row's failed write once (Slice 82.2 R5.1); `false` when there is none or it fails again. */
   retryRow(id: TaskId): Promise<boolean> {
     const verb = this.rowRetryVerbsState().get(id);

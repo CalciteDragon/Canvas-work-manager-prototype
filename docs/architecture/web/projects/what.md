@@ -107,7 +107,7 @@ sequenceDiagram
 | `ProjectDetailsDialog`, `ProjectArchiveConfirm` | `project-details-dialog.ts`, `project-archive-confirm.ts` | Native modal lifts: one draft Save and dirty-dismissal handling; separate archive confirmation, which over live workstreams lists them nested with their statuses in a scrolling region and names exactly that list at the press (Slice 80) |
 | `liveDescendantsOf`, `liveDescendantIds`, `WORKSPACE_TREE` | `live-descendants.ts`, `workspace-tree.ts` | The project's live subtree as nested nodes, read by the deferred archive confirmation from the shell's store through a dependency-free token (Slices 79, 80) |
 | `ProjectHistoryStore` | `history/project-history-store.ts` | The displayed project's summary, public generation/write sequence, coalesced owed reads and one transition guard; implements `OperationHistoryReporter` and `ReceiptUndo` without adopting cross-owner summaries |
-| `ProjectHistoryControls` | `history/project-history-controls.ts` | Two `aria-disabled` icon buttons named by their step or reason; Retry when unreadable; results go to the shell's toast |
+| `ProjectHistoryControls` | `history/project-history-controls.ts` | Two `aria-disabled` icon buttons named by their step or reason; an available one draws the secondary edge, its own transition is `aria-busy` with the `history-pending` pulse (`HistoryControlView.pending`), and at 48rem and up the word shows when the name begins with it (Slice 82.2, R2.4); "Retry history" when unreadable (R5.4); results go to the shell's toast. The shell keeps a control's focus across the creation swap, or lands on the recovery heading (R2.5) |
 | `ProjectCreationRecovery` | `project-creation-recovery.stories.ts` | Storybook coverage for available Redo, pending and archived-parent blocked recovery states |
 | `historyControl`, `transitionResultFeedback`, `transitionRefusalFeedback`, `crossOwnerFeedback`, `archivedHereFeedback`, `nextStepCopy` | `history/history-feedback.ts` | Pure confirmation and transition copy, exhaustive over the contract unions |
 | `PROJECT_PAGE_REGISTRY`, `ProjectPageDefinition` | `project-page-registry.ts` | Navigable kinds → renderer, label and `IconName` mark |
@@ -132,3 +132,5 @@ The header, section and shortcut frames consume shared plane tokens; their owner
 hosts persistent Add a section outside its drop list and suspends insertion during sorting.
 `ProjectPageStore` holds pending collapse/span intent and per-placement collapse errors;
 shortcut frames show the same toolbar behavior with a Read-only source cue and unlink Remove.
+
+*Slice 82.2.* Progress's formula buttons sit in a `role="group"` and show their pressed state with the shared selected edge (`--control-selected-edge`, R3.1), apart from focus. `ProjectArchiveConfirm` shows its changed-list status line; dialog footers are `.lift__actions` ([decision](../../../decisions/2026-11-dialog-actions-end-with-the-commit.md)).

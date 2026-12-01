@@ -238,11 +238,15 @@ export class Sidebar {
       this.treeDroppedFocus = event.relatedTarget === null && !(event.target instanceof Element && event.target.closest('form') !== null);
     };
     const onFocusIn = (): void => { this.treeDroppedFocus = false; };
+    // A press anywhere is the person acting: a focus the tree dropped earlier is no longer theirs to follow.
+    const onPointerDown = (): void => { this.treeDroppedFocus = false; };
+    document.addEventListener('pointerdown', onPointerDown, { capture: true });
     host.addEventListener('focusout', onFocusOut);
     document.addEventListener('focusin', onFocusIn, { capture: true });
     inject(DestroyRef).onDestroy(() => {
       host.removeEventListener('focusout', onFocusOut);
       document.removeEventListener('focusin', onFocusIn, { capture: true });
+      document.removeEventListener('pointerdown', onPointerDown, { capture: true });
     });
     const onClick = (event: MouseEvent): void => {
       // A plain primary activation only: a modified or middle click opens elsewhere and stays here.
