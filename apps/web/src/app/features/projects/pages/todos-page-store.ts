@@ -183,7 +183,9 @@ export class TodosPageStore {
     if (projectId === undefined) return false;
     // Serialized, deliberately: a bounded first implementation (§71). A second click on the
     // same row, and a click on another row, are both refused while one write is in flight.
-    if (this.completingState() !== null || this.deletingState() !== null || isTodoFinished(item)) return false;
+    // A cancelled task is finished but can still be completed from its checkbox (Slice 82.2 R6.3).
+    const completable = !isTodoFinished(item) || (item.kind === 'task' && item.task.status === 'cancelled');
+    if (this.completingState() !== null || this.deletingState() !== null || !completable) return false;
 
     const generation = this.generation;
     const id = todoIdOf(item);

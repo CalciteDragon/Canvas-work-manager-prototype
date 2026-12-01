@@ -65,7 +65,16 @@ test('D1: a typed date is one write and one Undo step', async ({ page }) => {
   await monthPart(page);
   await page.keyboard.type('09042026');
   expect(writes).toHaveLength(0);
-  await tabOut(page);
+  // Slice 82.2 (J19): dirty, the field says so; the first Tab (onto the calendar button) saves
+  // nothing and says how to save, once; the next Tab leaves and saves.
+  await expect(page.locator('[data-field-status="dueAt"]')).toHaveText('Not saved yet');
+  await page.keyboard.press('Tab');
+  await expect(field(page)).toBeFocused();
+  await expect(page.locator('[data-field-status="dueAt"]')).toHaveText('Not saved yet');
+  await expect(page.locator('[data-task-save-announcement]')).toHaveText('Due date not saved yet. Leave the field or press Enter to save.');
+  expect(writes).toHaveLength(0);
+  await page.keyboard.press('Tab');
+  await expect(field(page)).not.toBeFocused();
   await expect(row(page, 'Review rejected rows')).toContainText('Due 2026-09-04');
   await expect(page.locator('[data-field-status="dueAt"]')).toHaveText('Saved');
   expect(writes).toHaveLength(1);

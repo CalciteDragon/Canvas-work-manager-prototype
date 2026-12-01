@@ -225,12 +225,14 @@ describe('TodosPage (§34)', () => {
     expect(document.activeElement).toBe(query(fixture, '[data-toast-dismiss]'));
   });
 
-  it('renders reversible task toggles, cancelled tasks without a toggle, and workstream Complete', async () => {
+  it('renders reversible task toggles, a cancelled task’s Complete toggle (Slice 82.2 R6.3), and workstream Complete', async () => {
     const { fixture } = await render({ items: [taskItem('task-done', { status: 'done', completedAt: AT }), taskItem('task-cancelled', { status: 'cancelled' }), subprojectItem('project-kitchen')] });
     const toggle = rowFor(fixture, 'task-done').querySelector<HTMLInputElement>('[data-todo-toggle]')!;
     expect(toggle.checked).toBe(true);
     expect(toggle.getAttribute('aria-label')).toBe('Reopen task Task task-done');
-    expect(rowFor(fixture, 'task-cancelled').querySelector('[data-todo-toggle]')).toBeNull();
+    const cancelled = rowFor(fixture, 'task-cancelled').querySelector<HTMLInputElement>('[data-todo-toggle]')!;
+    expect(cancelled.checked).toBe(false);
+    expect(cancelled.getAttribute('aria-label')).toBe('Complete Task task-cancelled');
     expect(rowFor(fixture, 'project-kitchen').querySelector('[data-todo-complete]')).not.toBeNull();
   });
 

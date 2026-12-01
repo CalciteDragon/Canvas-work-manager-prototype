@@ -404,3 +404,173 @@ test('J6: Undo and Redo of a workstream creation by keyboard keep focus off the 
   await expect(page.locator('[data-project-creation-recovery]')).toHaveCount(0);
   await expect.poll(focusIsHome).toBe(true);
 });
+
+const taskRow = (page: Page, title: string) => page.locator('[data-task-row]', { has: page.locator(`[data-task-title]:text-is("${title}")`) });
+const openDrawer = async (page: Page, title: string) => {
+  await taskRow(page, title).locator('[data-task-title]').click();
+  await expect(page.locator('[data-task-drawer]')).toBeVisible();
+};
+
+test('J8 (1440 keyboard): saving a priority is spoken while pending and after', async ({ page }) => {
+  await seed('nested-projects');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(RENOVATION);
+  await openDrawer(page, 'Call the salvage yard');
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  await page.route('**/api/tasks/*', async (route) => {
+    if (route.request().method() === 'PATCH') await gate;
+    await route.fallback();
+  });
+  const priority = page.locator('[data-task-priority]');
+  await priority.focus();
+  await page.keyboard.press('ArrowDown');
+  const region = page.locator('[data-task-save-announcement]');
+  await expect(region).toHaveText('Saving priority…');
+  release();
+  await expect(region).toHaveText('Priority saved.');
+  await expect(priority).toBeFocused();
+  await expect(priority).toHaveAccessibleName('Priority');
+});
+
+test('J9 (quick-add by mouse, as Alex): the field keeps the cursor after each Add task', async ({ page, context }) => {
+  await seed('nested-projects');
+  await api.post('/api/projects/project-alex-private/sections', { type: 'task-list' }, 'user-alex');
+  await context.addInitScript((key: string) => localStorage.setItem(key, 'user-alex'), 'cwm.prototype.persona');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/projects/project-alex-private');
+  const field = page.locator('[data-quick-task-title]');
+  const add = page.locator('[data-quick-create] button[type="submit"]');
+  await field.fill('Book ferry');
+  await add.click();
+  await expect(taskRow(page, 'Book ferry')).toBeVisible();
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue('');
+  await field.fill('Pack bags');
+  await add.click();
+  await expect(taskRow(page, 'Pack bags')).toBeVisible();
+  await expect(taskRow(page, 'Book ferry')).toBeVisible();
+  await expect(page.getByText('Enter a task title.')).toHaveCount(0);
+});
+
+test('J10: a connection failure is not invalid input; an empty title is', async ({ page }) => {
+  await seed('nested-projects');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(KITCHEN);
+  await page.route('**/api/tasks', (route) => route.request().method() === 'POST' ? route.abort() : route.fallback());
+  const field = page.locator('[data-quick-task-title]');
+  await field.fill('Measure the pantry');
+  await field.press('Enter');
+  const sentence = page.locator('[data-quick-create-error] [data-failure-sentence]');
+  await expect(sentence).toBeVisible();
+  await expect(field).toHaveValue('Measure the pantry');
+  await expect(field).not.toHaveAttribute('aria-invalid', /.*/);
+  const describedBy = await field.getAttribute('aria-describedby');
+  expect(describedBy).toBeTruthy();
+  expect(await sentence.getAttribute('id')).toBe(describedBy);
+
+  await openDrawer(page, (await page.locator('[data-task-row] [data-task-title]').first().textContent())!.trim());
+  await page.route('**/api/tasks/*', (route) => route.request().method() === 'PATCH' ? route.abort() : route.fallback());
+  const priority = page.locator('[data-task-priority]');
+  await priority.selectOption('low');
+  await expect(page.locator('[data-field-status="priority"]')).toHaveClass(/field-status--failed/);
+  await expect(priority).not.toHaveAttribute('aria-invalid', /.*/);
+  await page.keyboard.press('Escape');
+
+  await page.unroute('**/api/tasks');
+  await field.fill('');
+  await field.press('Enter');
+  await expect(page.locator('[data-quick-create-error]')).toContainText('Enter a task title.');
+  await expect(field).toHaveAttribute('aria-invalid', 'true');
+});
+
+test('J11 (row retry, busy-week): Try again repeats the failed write and places focus', async ({ page }) => {
+  await seed('busy-week');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/projects/project-launch');
+  const qa = taskRow(page, 'Run launch QA');
+  let failNext = 1;
+  const calls: string[] = [];
+  await page.route('**/api/tasks/task-launch-qa**', async (route) => {
+    const request = route.request();
+    if (request.method() !== 'GET') calls.push(`${request.method()} ${new URL(request.url()).pathname}`);
+    if (request.method() !== 'GET' && failNext > 0) {
+      failNext -= 1;
+      await route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: 'injected' }) });
+      return;
+    }
+    await route.fallback();
+  });
+  await qa.locator('[data-task-complete]').click();
+  await expect(qa.locator('[data-task-error] [data-failure-sentence]')).toHaveText('Couldn’t complete “Run launch QA”.');
+  const retry = qa.locator('[data-task-error] button', { hasText: 'Try again' });
+  await retry.focus();
+  await page.keyboard.press('Enter');
+  await expect(qa.locator('[data-task-complete]')).toBeChecked();
+  await expect(qa.locator('[data-task-complete]')).toBeFocused();
+  expect(calls.filter((call) => call.endsWith('/complete'))).toHaveLength(2);
+
+  failNext = 1;
+  await qa.locator('[data-task-complete]').click();
+  await expect(qa.locator('[data-task-error] [data-failure-sentence]')).toHaveText('Couldn’t reopen “Run launch QA”.');
+  await qa.locator('[data-task-error] button').focus();
+  await page.keyboard.press('Enter');
+  await expect(qa.locator('[data-task-complete]')).not.toBeChecked();
+  await expect(qa.locator('[data-task-complete]')).toBeFocused();
+
+  // A repeat that fails again leaves focus on the new Try again.
+  failNext = 2;
+  await qa.locator('[data-task-delete]').click();
+  await expect(qa.locator('[data-task-error] [data-failure-sentence]')).toHaveText('Couldn’t delete “Run launch QA”.');
+  await qa.locator('[data-task-error] button').focus();
+  await page.keyboard.press('Enter');
+  const archives = () => calls.filter((call) => call.endsWith('/archive')).length;
+  await expect.poll(archives).toBe(2);
+  await expect(qa.locator('[data-task-error] [data-failure-sentence]')).toHaveText('Couldn’t delete “Run launch QA”.');
+  await expect(qa).not.toHaveAttribute('aria-busy', 'true');
+  await expect(qa.locator('[data-task-error] button')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect.poll(archives).toBe(3);
+  await expect(qa).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => document.activeElement?.matches('[data-recovery-focus]') ?? false)).toBe(true);
+});
+
+test('J12 (partial list): new rows are saved, and the banner says the rest didn’t load', async ({ page }) => {
+  await seed('nested-projects');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  let failing = true;
+  await page.route('**/api/tasks?**', async (route) => {
+    if (failing && route.request().method() === 'GET' && route.request().url().includes('section-project-kitchen-tasks')) {
+      await route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: 'injected read failure' }) });
+      return;
+    }
+    await route.fallback();
+  });
+  await page.goto(KITCHEN);
+  const list = frame(page, 'section-project-kitchen-tasks');
+  await expect(list.locator('[data-tasks-error]')).toBeVisible();
+  await list.locator('[data-quick-task-title]').fill('Quote deadline');
+  await list.locator('[data-quick-task-title]').press('Enter');
+  await expect(taskRow(page, 'Quote deadline')).toBeVisible();
+  await expect(list.locator('[data-tasks-error] [data-failure-sentence]')).toHaveText('Your new tasks are saved. The rest of this list didn’t load.');
+  failing = false;
+  await list.locator('[data-tasks-error] button', { hasText: 'Try again' }).click();
+  await expect(list.locator('[data-tasks-error]')).toHaveCount(0);
+  expect(await list.locator('[data-task-row]').count()).toBeGreaterThan(1);
+});
+
+test('J16 (cancelled task): finished and completable in its Task List and in Todos', async ({ page }) => {
+  await seed('nested-projects');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(RENOVATION);
+  const name = 'Complete Compare a cancelled quote';
+  const inList = taskRow(page, 'Compare a cancelled quote');
+  await expect(inList).toHaveClass(/object-row--finished/);
+  await expect(inList.getByRole('checkbox', { name })).toBeVisible();
+  await page.goto('/projects/project-renovation/pages/todos');
+  const todo = page.locator('[data-todo-id="task-renovation-cancelled"]');
+  await expect(todo).toHaveClass(/todos__row--finished/);
+  const box = todo.getByRole('checkbox', { name });
+  await box.click();
+  await expect.poll(async () => (await api.get<{ status: string }>('/api/tasks/task-renovation-cancelled')).status).toBe('done');
+});

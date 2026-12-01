@@ -12,6 +12,11 @@ export interface Failure {
   readonly sentence: string;
   /** The error's message, for Details only; `null` when there is nothing to show. */
   readonly reason: string | null;
+  /**
+   * The person's own input was refused (an empty title). Only this marks a field `aria-invalid`;
+   * a connection failure or a refusal that is not about the input never does (Slice 82.2, R4.3).
+   */
+  readonly invalid?: true;
 }
 
 const field = (error: unknown, name: 'code' | 'message'): string | null => {
@@ -48,6 +53,9 @@ export const headedReadFailure = (error: unknown): Failure => ({
   sentence: field(error, 'code') === 'unreachable' ? 'Couldn’t reach your workspace.' : 'Something went wrong while it was loading.',
   reason: reasonOf(error),
 });
+
+/** A refusal of the person's input, said before any write: invalid, with nothing for Details. */
+export const invalidInput = (sentence: string): Failure => ({ sentence, reason: null, invalid: true });
 
 /** A failed write: the caller's slice-75 sentence ("Couldn’t <verb> “X”. Try again."), its reason apart. */
 export const writeFailure = (error: unknown, sentence: string): Failure => ({ sentence, reason: reasonOf(error) });

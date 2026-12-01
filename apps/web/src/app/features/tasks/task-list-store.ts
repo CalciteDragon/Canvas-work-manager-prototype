@@ -2,7 +2,7 @@ import { Injectable, PendingTasks, computed, inject, signal } from '@angular/cor
 import type { ProjectId, ProjectSection, SectionId, Task, TaskId, TaskPriority, TaskWriteResult, UpdateTaskInput } from '@cwm/contracts';
 import { WORK_MANAGER_GATEWAY } from '../../core/gateway/work-manager-gateway';
 import { OPERATION_HISTORY_REPORTER, reportedWrite, type OperationWriteReport } from '../../core/history/operation-history-reporter';
-import { readFailure, writeFailure, type Failure } from '../../shared/feedback/failure';
+import { invalidInput, readFailure, writeFailure, type Failure } from '../../shared/feedback/failure';
 import type { PendingTaskCreate, TaskCreateOutcome, TaskDrawerField, TaskFieldSave, TaskFieldSaves } from './task-write-state';
 
 type MutableTaskField = keyof Pick<
@@ -12,8 +12,11 @@ type MutableTaskField = keyof Pick<
 
 const readFailed = (error: unknown): Failure => readFailure(error, 'this task list');
 
-/** Slice 75's failure copy: what did not happen, to which task, and what to do. */
-const failedOn = (verb: string, title: string, error: unknown): Failure => writeFailure(error, `Couldn’t ${verb} “${title}”. Try again.`);
+/** Slice 75's failure copy: what did not happen, to which task. The row's Try again says what to do (Slice 82.2). */
+const failedOn = (verb: string, title: string, error: unknown): Failure => writeFailure(error, `Couldn’t ${verb} “${title}”.`);
+
+/** A row write the row's Try again can repeat (Slice 82.2 R5.1). */
+export type RowRetryVerb = 'complete' | 'reopen' | 'delete';
 /** A refusal said before any write: a sentence with nothing for Details. */
 const refusal = (sentence: string): Failure => ({ sentence, reason: null });
 const TITLE_REQUIRED = 'Enter a task title.';
@@ -76,6 +79,7 @@ export class TaskListStore {
   private readonly pendingCreateState = signal<PendingTaskCreate | null>(null);
   private readonly createErrorState = signal<Failure | null>(null);
   private readonly rowErrorsState = signal<ReadonlyMap<TaskId, Failure>>(new Map());
+  private readonly rowRetryVerbsState = signal<ReadonlyMap<TaskId, RowRetryVerb>>(new Map());
   private readonly fieldSavesState = signal<ReadonlyMap<string, { id: TaskId; field: TaskDrawerField; save: TaskFieldSave }>>(new Map());
   private createKey = 0;
   /**
@@ -130,6 +134,8 @@ export class TaskListStore {
   readonly createError = this.createErrorState.asReadonly();
   /** A failed complete, reopen or Delete, kept on its own row until that row is tried again. */
   readonly rowErrors = this.rowErrorsState.asReadonly();
+  /** The failed write each row's Try again repeats; a row without one offers no button. */
+  readonly rowRetryVerbs = this.rowRetryVerbsState.asReadonly();
   /** The selected task's drawer fields that are saving, saved or failed. */
   readonly selectedFieldSaves = computed<TaskFieldSaves>(() => {
     const id = this.selectedTaskIdState();
@@ -298,7 +304,7 @@ export class TaskListStore {
   create(rawTitle: string): Promise<TaskCreateOutcome> {
     const title = rawTitle.trim();
     if (title === '') {
-      this.createErrorState.set(refusal(TITLE_REQUIRED));
+      this.createErrorState.set(invalidInput(TITLE_REQUIRED));
       return Promise.resolve('refused');
     }
     if (this.pendingCreateState() !== null) return Promise.resolve('refused');
@@ -358,7 +364,7 @@ export class TaskListStore {
   updateTitle(id: TaskId, rawTitle: string): Promise<boolean> {
     const title = rawTitle.trim();
     if (title === '') {
-      this.setFieldSave(id, 'title', { state: 'failed', failure: refusal(TITLE_REQUIRED) });
+      this.setFieldSave(id, 'title', { state: 'failed', failure: invalidInput(TITLE_REQUIRED) });
       return Promise.resolve(false);
     }
     return this.updateFields(id, 'title', { title }, ['title', 'updatedAt']);
@@ -397,7 +403,7 @@ export class TaskListStore {
       } catch (error) {
         if (generation !== this.loadGeneration) return false;
         this.patchCurrent(id, previous, fields, operationRevision);
-        this.setRowError(id, failedOn('complete', previous.title, error));
+        this.setRowError(id, failedOn('complete', previous.title, error), 'complete');
         return false;
       } finally {
         this.completingIdsState.update((ids) => {
@@ -432,7 +438,7 @@ export class TaskListStore {
       } catch (error) {
         if (generation !== this.loadGeneration) return false;
         this.patchCurrent(id, previous, fields, operationRevision);
-        this.setRowError(id, failedOn('reopen', previous.title, error));
+        this.setRowError(id, failedOn('reopen', previous.title, error), 'reopen');
         return false;
       } finally {
         this.completingIdsState.update((ids) => {
@@ -491,7 +497,7 @@ export class TaskListStore {
         this.archiveReports.set(id, { ...taskReport(result), feedback: 'own' });
         return true;
       } catch (error) {
-        this.setRowError(id, failedOn('delete', archived.title, error));
+        this.setRowError(id, failedOn('delete', archived.title, error), 'delete');
         return false;
       } finally {
         this.archivingIdsState.update((ids) => {
@@ -552,7 +558,7 @@ export class TaskListStore {
     })));
   }
 
-  private setRowError(id: TaskId, failure: Failure | null): void {
+  private setRowError(id: TaskId, failure: Failure | null, verb: RowRetryVerb | null = null): void {
     this.rowErrorsState.update((errors) => {
       if (failure === null && !errors.has(id)) return errors;
       const next = new Map(errors);
@@ -560,6 +566,22 @@ export class TaskListStore {
       else next.set(id, failure);
       return next;
     });
+    this.rowRetryVerbsState.update((verbs) => {
+      if (verb === null && !verbs.has(id)) return verbs;
+      const next = new Map(verbs);
+      if (verb === null) next.delete(id);
+      else next.set(id, verb);
+      return next;
+    });
+  }
+
+  /** Repeats a row's failed write once (Slice 82.2 R5.1); `false` when there is none or it fails again. */
+  retryRow(id: TaskId): Promise<boolean> {
+    const verb = this.rowRetryVerbsState().get(id);
+    if (verb === 'complete') return this.complete(id);
+    if (verb === 'reopen') return this.reopen(id);
+    if (verb === 'delete') return this.archive(id);
+    return Promise.resolve(false);
   }
 
   private setFieldSave(id: TaskId, field: TaskDrawerField, save: TaskFieldSave): void {

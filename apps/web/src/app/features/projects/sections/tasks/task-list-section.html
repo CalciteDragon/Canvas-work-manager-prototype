@@ -16,7 +16,7 @@
           #quickTitle
           type="text"
           placeholder="Add a task"
-          [attr.aria-invalid]="store.createError() === null ? null : 'true'"
+          [attr.aria-invalid]="store.createError()?.invalid ? 'true' : null"
           [attr.aria-describedby]="store.createError() === null ? null : createErrorId()"
           (input)="store.clearTitleRefusal()"
         />
@@ -38,7 +38,7 @@
   }
 
   <!-- The section banner (§34): the read's failure with Try again, a drag-receive failure without (Slice 78). -->
-  @if (store.error(); as failure) {
+  @if (bannerFailure(); as failure) {
     <app-failure-message data-tasks-error [failure]="failure" live="alert" recovery="try-again" [pending]="store.loading()" (retry)="store.retry()" />
   }
   @if (store.receiveError(); as failure) {
@@ -95,6 +95,8 @@
               [pending]="store.completingIds().has(task.id)"
               [archiving]="store.archivingIds().has(task.id)"
               [error]="store.rowErrors().get(task.id) ?? null"
+              [retryAvailable]="store.rowRetryVerbs().has(task.id)"
+              (retryRequested)="retryRow($event)"
               [readOnly]="false"
               [arrived]="arrivedTaskId() === task.id"
               (completionRequested)="complete($event)"

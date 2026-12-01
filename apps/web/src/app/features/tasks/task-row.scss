@@ -16,3 +16,5 @@
 .task-row--adding { display: grid; grid-template-columns: 1fr auto; gap: var(--space-3); padding: var(--space-3) var(--space-4); border: var(--border-hairline) dashed var(--color-border); border-radius: var(--radius-md); }
 .task-row--adding .task-row__title, .task-row__adding-label { color: var(--color-text-muted); }
 .task-row__adding-label { font-size: var(--font-size-sm); }
+/* Slice 82.2 R4.5: a linked arrival focuses its title by script, so the ring shows even after a mouse click. */
+[data-task-arrived] [data-task-title]:focus { outline: var(--focus-ring-width) solid var(--focus-ring-color); outline-offset: var(--focus-ring-offset); }

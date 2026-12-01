@@ -49,32 +49,38 @@ export class FailureMessage {
   readonly pending = input(false);
   readonly sentenceId = input<string | null>(null);
   readonly retry = output<void>();
+  /**
+   * Where focus goes after a successful retry removes the button: `heading`, the nearest
+   * `data-recovery-focus` (a read's recovery); `self`, nowhere, because the caller decides (a task
+   * row's repeated write, Slice 82.2 R5.1).
+   */
+  readonly recoveryFocus = input<'heading' | 'self'>('heading');
   protected readonly labels = RECOVERY_LABELS;
 
   private readonly host: HTMLElement = inject(ElementRef).nativeElement;
   /** Set while the recovery button holds focus after a press: the landmark and its headings before the message. */
-  private recoveryFocus: { scope: Element | null; before: HTMLElement[] } | null = null;
+  private landing: { scope: Element | null; before: HTMLElement[] } | null = null;
 
   constructor() {
     inject(DestroyRef).onDestroy(() => {
-      const recoveryFocus = this.recoveryFocus;
-      if (recoveryFocus !== null) queueMicrotask(() => landRecoveryFocus(recoveryFocus));
+      const landing = this.landing;
+      if (landing !== null) queueMicrotask(() => landRecoveryFocus(landing));
     });
   }
 
   protected press(button: HTMLElement): void {
     if (this.pending()) return;
-    if (document.activeElement === button) {
+    if (document.activeElement === button && this.recoveryFocus() === 'heading') {
       const scope = this.host.closest('main, nav, dialog, [role="dialog"]');
       const marked = [...(scope ?? document).querySelectorAll<HTMLElement>(RECOVERY_FOCUS)];
       const before = marked.filter((heading) => heading.compareDocumentPosition(this.host) & Node.DOCUMENT_POSITION_FOLLOWING).reverse();
-      this.recoveryFocus = { scope, before };
+      this.landing = { scope, before };
     }
     this.retry.emit();
   }
 
   protected keepRecoveryFocus(event: FocusEvent): void {
-    if (event.relatedTarget instanceof Node && !this.host.contains(event.relatedTarget)) this.recoveryFocus = null;
+    if (event.relatedTarget instanceof Node && !this.host.contains(event.relatedTarget)) this.landing = null;
   }
 }
 

@@ -40,6 +40,29 @@ const render = async (
 };
 
 describe('TaskRow', () => {
+  it('offers Try again for a repeatable failed write and emits retry with its id (Slice 82.2 R5.1)', async () => {
+    const { fixture, component, element } = await render();
+    fixture.componentRef.setInput('error', { sentence: 'Couldn’t complete “Write the first draft”.', reason: 'offline' });
+    await fixture.whenStable();
+    expect(element.querySelector('[data-task-error] button')).toBeNull();
+    fixture.componentRef.setInput('retryAvailable', true);
+    await fixture.whenStable();
+    const retried = vi.fn();
+    component.retryRequested.subscribe(retried);
+    const button = element.querySelector<HTMLButtonElement>('[data-task-error] button')!;
+    expect(button.textContent?.trim()).toBe('Try again');
+    button.click();
+    expect(retried).toHaveBeenCalledWith(component.task().id);
+  });
+
+  it('strikes a cancelled task through and keeps its Complete checkbox (Slice 82.2 R6.3)', async () => {
+    const { element } = await render(task({ status: 'cancelled' }));
+    expect(element.querySelector('[data-task-row]')!.classList.contains('object-row--finished')).toBe(true);
+    const box = element.querySelector<HTMLInputElement>('[data-task-complete]')!;
+    expect(box.checked).toBe(false);
+    expect(box.getAttribute('aria-label')).toMatch(/^Complete /);
+  });
+
   it('emits completion or reopen and resets the native box to its model', async () => {
     const { fixture, component, element } = await render();
     const completed = vi.fn();

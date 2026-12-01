@@ -1,10 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { GatewayError } from '../../core/gateway/gateway-error';
-import { failureCode, headedReadFailure, readFailure, writeFailure } from './failure';
+import { failureCode, headedReadFailure, invalidInput, readFailure, writeFailure } from './failure';
 
 const REASON = 'Task "task-kitchen-1" was not found (404).';
 
 describe('failure (Slice 78, §24, §63)', () => {
+  it('marks only a refusal of the person’s input invalid (Slice 82.2 R4.3)', () => {
+    expect(invalidInput('Enter a task title.')).toEqual({ sentence: 'Enter a task title.', reason: null, invalid: true });
+    expect(writeFailure(new GatewayError('unreachable', 0, 'offline'), 'Not saved.').invalid).toBeUndefined();
+    expect(readFailure(new GatewayError('unreachable', 0, 'offline'), 'this task list').invalid).toBeUndefined();
+  });
+
   it('gives each read code its product sentence', () => {
     expect(readFailure(new GatewayError('not_found', 404, REASON), 'this task list'))
       .toEqual({ sentence: 'This task list isn’t available.', reason: REASON });

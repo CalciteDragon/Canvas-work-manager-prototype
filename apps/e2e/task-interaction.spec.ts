@@ -149,7 +149,9 @@ test('Todos toggles persist, keep keyboard focus, and record descendant history 
   await todo(page, b.id).locator('[data-todo-toggle]').click();
   await expect(todo(page, b.id).locator('[data-todo-status]')).toHaveText('Done');
   await expect.poll(async () => (await read(b.id)).completedAt).toBeDefined();
-  await expect(todo(page, d.id).locator('[data-todo-toggle]')).toHaveCount(0);
+  // Slice 82.2 R6.3: a cancelled task keeps a Complete checkbox in Todos, as in its Task List.
+  await expect(todo(page, d.id).locator('[data-todo-toggle]')).not.toBeChecked();
+  await expect(todo(page, d.id).locator('[data-todo-toggle]')).toHaveAttribute('aria-label', /^Complete /);
   await page.goto('/projects/project-renovation/pages/todos');
   await todo(page, 'task-kitchen-completed').locator('[data-todo-toggle]').click();
   const title = (await read('task-kitchen-completed')).title;

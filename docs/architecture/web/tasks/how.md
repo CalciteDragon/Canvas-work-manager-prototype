@@ -18,7 +18,9 @@
    keeps focus in the add field. `create()` resolves an outcome (`added`, `refused`, `failed`,
    `unconfirmed` or `stale`). A failure owes one list read, and a same-title task whose id was
    absent at submit counts as committed. `error()` is the list read's `Failure` ("this task
-   list"), shown in the section banner with Try again (`retry()`) instead of the empty sentence;
+   list"), shown in the section banner with Try again (`retry()`) instead of the empty sentence
+   (over rows added since, `TaskListSection.bannerFailure` says "Your new tasks are saved. The
+   rest of this list didn’t load."; Slice 82.2);
    quick-add stays enabled under it. `receiveError()` is a drag-receive's failure ("Couldn’t
    move the task into this list. Try again."), in the same banner with no Try again, and the
    only banner pinned off screen (`TaskListSection` binds `[appPinnedFailure]` on its root; row
@@ -58,9 +60,11 @@
    Enter only; a flush drops it). Escape on a dirty or refused field restores the saved date and
    keeps the drawer open. Trap: Chromium fires `change` only when `value` changes, so nothing is
    decided at `change` time.
-   Every write failure is a `Failure` (Slice 78): `rowErrors` ("Couldn’t complete “X”. Try
-   again.", reopen and delete alike), `createError` (a refused add, the uncertain-commit
-   sentence, or a validation refusal with no reason) and a failed field save
+   Every write failure is a `Failure` (Slice 78): `rowErrors` ("Couldn’t complete “X”.", reopen
+   and delete alike, each with its verb in `rowRetryVerbs`, which the row's Try again repeats
+   through `retryRow`; Slice 82.2), `createError` (a refused add, the uncertain-commit
+   sentence, or a validation refusal with no reason; only `invalidInput()`'s empty title is
+   `invalid`, and only that sets `aria-invalid`) and a failed field save
    (`{ state: 'failed', failure }`, "Not saved. Try again."). Each keeps its slice-75 place and
    `aria-describedby` link to the sentence alone; the reason is a closed Details beside it —
    `FailureMessage` on the row and quick-add, and in the drawer a `[data-field-details]` outside
@@ -183,3 +187,9 @@ tick another, watch it revert with the error and no `completedAt` in `data.json`
 
 
 Slice 77 adds [taskMeta](../../../api/miscellaneous/variables.html#taskMeta), the pure status/priority/date/overdue formatter shared by TaskRow, Todos and dashboard widgets. TaskRow's optional link input renders its title as a RouterLink and refuses selection. Its two-level editable title ancestry, toggle reset and Delete behavior remain intact. The row body uses display: contents to retain the DOM hooks on the global object-row grid.
+
+**Slice 82.2.** The drawer's region also says "Saving <field>…" while the latest save is pending. A
+typed date's status reads "Not saved yet" while `dueDirtyFor` (a signal) is set, and the first Tab of
+that spell sets `dueNotice` once. Quick-add refocuses its field after a submit and after the empty
+title's refusal. A cancelled row is `object-row--finished` and keeps "Complete". An arrived row's
+title shows the focus ring on script focus.
