@@ -14,11 +14,11 @@
       }
     </div>
     @if (!readOnly()) {
-      <div class="progress-section__controls" aria-label="Progress formula">
-        <button type="button" class="button" [class.progress-section__choice--active]="result.formula === 'count'" [attr.aria-pressed]="result.formula === 'count'" (click)="choose('count')">Count</button>
-        <button type="button" class="button" [class.progress-section__choice--active]="result.formula === 'weighted'" [attr.aria-pressed]="result.formula === 'weighted'" (click)="choose('weighted')">Weighted</button>
+      <div class="progress-section__controls" role="group" aria-label="Progress formula">
+        <button type="button" class="button" [attr.aria-pressed]="result.formula === 'count'" (click)="choose('count')">Count</button>
+        <button type="button" class="button" [attr.aria-pressed]="result.formula === 'weighted'" (click)="choose('weighted')">Weighted</button>
         <label class="control-label">Manual <input #manual class="field progress-section__manual" type="number" min="0" max="100" [value]="result.formula === 'manual' ? result.percentage : 0" /></label>
-        <button type="button" class="button" [class.progress-section__choice--active]="result.formula === 'manual'" [attr.aria-pressed]="result.formula === 'manual'" (click)="choose('manual', manual.value)">Use manual</button>
+        <button type="button" class="button" [attr.aria-pressed]="result.formula === 'manual'" (click)="choose('manual', manual.value)">Use manual</button>
       </div>
       @if (store.writeError(); as failure) {
         <app-failure-message data-progress-write-error weight="inline" [failure]="failure" live="alert" />

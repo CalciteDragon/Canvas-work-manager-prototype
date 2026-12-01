@@ -140,7 +140,12 @@ it('emphasises only the active formula without a lone primary (slice 77)', async
  fixture.componentRef.setInput('section',section);fixture.componentRef.setInput('onConfigChange',vi.fn());fixture.componentRef.setInput('onProjectDataChange',vi.fn());fixture.componentRef.setInput('projectDataRevision',0);fixture.componentRef.setInput('projectHierarchyRevision',0);
  await fixture.whenStable();fixture.detectChanges();
  expect(fixture.nativeElement.querySelector('.button--primary')).toBeNull();
- expect(fixture.nativeElement.querySelector('[aria-pressed="true"]')?.classList.contains('progress-section__choice--active')).toBe(true);
+ const pressed = fixture.nativeElement.querySelector('[aria-pressed="true"]') as HTMLElement;
+ expect(pressed.textContent?.trim()).toBe('Count');
+ // Slice 82.2 R3.1: the global [aria-pressed] rule owns the look; the group is a real group.
+ expect(fixture.nativeElement.querySelector('.progress-section__choice--active')).toBeNull();
+ const group = fixture.nativeElement.querySelector('[aria-label="Progress formula"]') as HTMLElement;
+ expect(group.getAttribute('role')).toBe('group');
 });
 
 describe('ProgressSection failures (Slice 78)', () => {

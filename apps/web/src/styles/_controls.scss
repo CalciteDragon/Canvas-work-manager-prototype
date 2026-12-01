@@ -771,6 +771,24 @@ button.link {
   }
 }
 
+// Slice 82.2 R3.2: forced colours drop the selected ring and fill, and the row edges' hue. Pressed,
+// checked and open-row buttons paint the system selection; an overdue or high-priority row draws
+// its inline-start edge double (two lines need more than the 2px focus width); the text cues stay.
+@media (forced-colors: active) {
+  :is(.button, .icon-button, .tool):is([aria-pressed='true'], [aria-checked='true']),
+  .button--row[aria-expanded='true'] {
+    forced-color-adjust: none;
+    background-color: SelectedItem;
+    color: SelectedItemText;
+  }
+
+  .object-row--overdue,
+  .object-row--high-priority {
+    border-inline-start-style: double;
+    border-inline-start-width: var(--space-1);
+  }
+}
+
 // ── Tooltip (Slice 81, decision 3): a `data-tooltip` control's accessible name (`aria-label`), drawn
 // on hover and on keyboard focus; Escape sets `data-tooltip-hidden`. Part of
 // the control's box, so the pointer can move onto it (WCAG 1.4.13). ──

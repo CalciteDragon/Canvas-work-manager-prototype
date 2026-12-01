@@ -1,6 +1,10 @@
 :host { display: block; }
 .task-row__body { display: contents; }
-.task-row--selected { outline: var(--focus-ring-width) solid var(--focus-ring-color); outline-offset: var(--focus-ring-offset); }
+.task-row--selected { box-shadow: var(--control-selected-ring); }
+/* Forced colours drop box-shadow, so the selection becomes a Highlight outline there (Slice 82.2 R3.2). */
+@media (forced-colors: active) {
+  .task-row--selected { outline: var(--border-focus) solid Highlight; outline-offset: calc(-1 * var(--border-focus)); }
+}
 .task-row--compact { padding: var(--space-2) var(--space-3); }
 .task-row--compact .task-row__metadata { display: none; }
 .task-row__title { font-weight: var(--font-weight-semibold); text-align: start; overflow-wrap: anywhere; }

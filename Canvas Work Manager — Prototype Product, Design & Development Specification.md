@@ -1118,6 +1118,8 @@ no re-collapse hand-off. The 768 px sentence above was wrong: the query is `max-
 
 *Slice 81 (step 11).* The first Tab stop on every route is **Skip to content**, visible once focused, which moves focus to the one `main`; no page draws a `main` of its own. The document title names the place most specific first: "Todos · Home renovation · Canvas Work Manager", "Cabinets · Home renovation · Canvas Work Manager", "AI & Agents · Settings · Canvas Work Manager"; a root's first page is "Home renovation · Canvas Work Manager" ([decision](docs/decisions/2026-11-document-titles-and-skip-link.md)). In-content mentions of a root's first page use the project's name ("Showing Home renovation instead"), never "Home" ([decision](docs/decisions/2026-11-a-root-first-page-is-named-by-its-project.md)).
 
+*Slice 82.2 (2026-12-01).* The focused skip link is solid: the lifted plane's opaque fill and shadow, so nothing behind it shows through (C82-L1-004, C82-L5-001).
+
 ---
 
 # 24. Home Dashboard

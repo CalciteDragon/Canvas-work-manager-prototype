@@ -38,7 +38,8 @@ export const Buttons: Story = {
         </div>
         <div style="${row}" role="group" aria-label="Progress formula">
           <button type="button" class="button button--sm" aria-pressed="true">Count</button>
-          <button type="button" class="button button--sm" aria-pressed="false">Weighted</button>
+          <!-- Slice 82.2 R3.1: selected (Count, text-coloured edge) beside focused (Weighted, accent ring). -->
+          <button type="button" class="button button--sm" aria-pressed="false" style="outline: var(--focus-ring-width) solid var(--focus-ring-color); outline-offset: var(--focus-ring-offset)">Weighted</button>
           <button type="button" class="button button--sm" aria-pressed="false">Manual</button>
         </div>
         <div>

@@ -228,7 +228,9 @@
   --control-danger-edge: color-mix(in srgb, var(--color-danger) 60%, transparent);
   --control-danger-ink: var(--color-danger);
   --control-selected-fill: var(--color-accent-surface);
-  --control-selected-ring: inset 0 0 0 var(--border-focus) var(--color-accent);
+  // Selected is drawn in the text colour, not the accent, so it never reads as focus (Slice 82.2).
+  --control-selected-edge: color-mix(in srgb, var(--color-text) 72%, transparent);
+  --control-selected-ring: inset 0 0 0 var(--border-focus) var(--control-selected-edge);
   --control-field-fill: color-mix(in srgb, var(--color-surface-sunken) 55%, transparent);
   --control-field-edge: var(--field-line);
   --control-field-edge-hover: color-mix(in srgb, var(--color-text) 62%, transparent);
