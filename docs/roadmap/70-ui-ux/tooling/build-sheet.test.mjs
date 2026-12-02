@@ -224,6 +224,83 @@ test('profile 82.2 fails a moved held cell, the grid at 1440, a failed context c
   }
 });
 
+// Profile 82.3: the nine contexts paired and checked (Legacy attic's tree at 1440 only), Must change cells reported, every other cell held.
+const COMB3 = ['shortcut-source-off', 'undo-refusal-details', 'settings-restore-toast', 'cascade-restore-toast', 'marked-banner', 'archived-todos', 'late-refusal', 'legacy-attic-tree', 'workstream-archive-url'];
+const comb3Entry = (context, theme, width, after) => {
+  const base = { context, theme, width, screenshot: `comb-fixes-3-${context}-${theme}-${width}.png`, consoleErrors: [], axe: { violations: [] }, overflow: { document: width, viewport: width },
+    focus: null, notice: null, shortcuts: [], toast: null, details: null, banner: null, todos: null, writeError: null, undo: [], tree: [] };
+  if (!after) return base;
+  return { ...base, ...({
+    'shortcut-source-off': { shortcuts: [{ title: 'Reflections', readOnly: null, status: ['The Reflections page is switched off, so its source can’t be opened. Turn it on from Pages of Home renovation.'], openSource: [] }] },
+    'undo-refusal-details': { details: { text: 'Couldn’t undo. Restored “Legacy attic” and 1 workstream. It can’t be undone: something it changed has changed since. Old boxes is live inside it, so it can’t go back to archived. Archive or move Old boxes, then try Undo again. Close',
+      items: ['Old boxes is live inside it, so it can’t go back to archived. Archive or move Old boxes, then try Undo again.'] } },
+    'settings-restore-toast': { toast: { message: 'Restored Garden as Active.', actions: ['Go to it', 'Undo', 'Dismiss'] } },
+    'cascade-restore-toast': { toast: { message: 'Restored Kitchen as Active.', actions: ['Go to it', 'Undo', 'View details', 'Dismiss'] } },
+    'marked-banner': { banner: { sentence: '“Cabinets” was archived with “Home renovation”.', buttons: [{ text: 'Restore Home renovation', name: 'Restore Home renovation' }] } },
+    'archived-todos': { todos: 'Restore to view 12 hidden todos.' },
+    'late-refusal': { writeError: 'Nothing was archived: the workstreams under “Kitchen” changed since the list was shown. Choose Archive again to see the current list.' },
+    'legacy-attic-tree': { tree: [{ name: 'Legacy attic', expanded: null, current: 'page' }, { name: 'Legacy shelving', expanded: null, current: null }] },
+    'workstream-archive-url': { notice: '“Garden” is a workstream with a single canvas, so it has no pages. Archive is Home renovation’s: choose Open archive under More.' },
+  })[context] };
+};
+const comb3Contexts = after => COMB3.flatMap(context => [['light', 1440], ['dark', 375]].filter(([, width]) => context !== 'legacy-attic-tree' || width === 1440).map(([theme, width]) => comb3Entry(context, theme, width, after)));
+async function comb3Sheet(t, { contexts = comb3Contexts(true), tasks = combTasks(), moved = false, cellId = 'busy-week-dashboard-dark-375', width = 375, texts = ['Cancel', 'Cancel'], route = '/app' } = {}) {
+  const f = await fixture(t);
+  f.cell.id = cellId;
+  f.cell.route = route;
+  f.cell.viewport = { width, height: 900 };
+  for (const phase of [0, 1]) await f.json(phase, 'index.json', { commit: phase ? 'after' : 'before', cells: [f.cell] });
+  for (const phase of [0, 1]) await f.json(phase, 'layout.json', { ...f.layout, viewport: width, document: width, immutable: [], planes: [{ ...f.layout.planes[0], width, y: 0 }], controls: [{ text: texts[phase], scope: 'product', x: phase && moved ? 40 : 0, y: 0, width: 80, height: 44 }] });
+  await f.json(0, 'comb-fixes-3-contexts.json', { commit: 'before', before: true, entries: comb3Contexts(false) });
+  await f.json(0, 'comb-fixes-3-verification.json', { commit: 'before', before: true, tasks: combTasks() });
+  for (const e of [...comb3Contexts(false), ...contexts]) for (const phase of [0, 1]) await writeFile(join(f.dirs[phase], e.screenshot), 'context image');
+  await f.json(1, 'comb-fixes-3-contexts.json', { commit: 'after', before: false, entries: contexts });
+  await f.json(1, 'comb-fixes-3-verification.json', { commit: 'after', before: false, tasks });
+  const result = spawnSync(process.execPath, [builder, ...f.dirs, '--profile', '82.3'], { encoding: 'utf8' });
+  return { result, dirs: f.dirs, report: await readFile(join(f.dirs[2], 'report.json'), 'utf8').catch(() => result.stderr) };
+}
+
+test('profile 82.3 accepts the nine context pairs, a held cell, moved Must change cells and the renames, and shows them', async t => {
+  const held = await comb3Sheet(t);
+  assert.equal(held.result.status, 0, held.report);
+  const html = await readFile(join(held.dirs[2], 'index.html'), 'utf8');
+  assert.match(html, /<title>Slice 82\.3 · Comb fixes: links, archive and names · Gate 2<\/title>/);
+  for (const context of COMB3) assert.ok(html.includes(`after-comb-fixes-3-${context}-light-1440.png`), context);
+  assert.ok(!html.includes('after-comb-fixes-3-legacy-attic-tree-dark-375.png'));
+  assert.doesNotMatch(html, /Missing evidence/);
+  for (const [cellId, width, route] of [['kitchen-page-settings-light-1440', 1440, '/projects/project-kitchen'], ['busy-week-dashboard-light-1024', 1024, '/app'], ['kitchen-collapsed-dark-1024', 1024, '/projects/project-kitchen'], ['todos-dark-375', 375, '/projects/project-renovation/pages/todos'], ['settings-archived-projects-light-1440', 1440, '/settings/archived-projects']]) {
+    const moved = await comb3Sheet(t, { moved: true, cellId, width, route });
+    assert.equal(moved.result.status, 0, `${cellId}: ${moved.report}`);
+    assert.match(await readFile(join(moved.dirs[2], 'index.html'), 'utf8'), new RegExp(`Must change matrix cells[\\s\\S]*${cellId}`));
+  }
+  for (const texts of [['Show Archive page', 'Show Archive in navigation'], ['Add shortcut', 'Shortcut'], ['On Hold', 'On hold']]) {
+    const renamed = await comb3Sheet(t, { texts });
+    assert.equal(renamed.result.status, 0, renamed.report);
+    assert.match(renamed.report, /Slice 82\.3 rename/);
+  }
+});
+
+test('profile 82.3 fails a moved held cell, an unlisted rename, a failed context check, a missing context and a costlier task', async t => {
+  const swap = (context, edit) => comb3Contexts(true).map(e => e.context === context ? { ...e, ...edit } : e);
+  for (const [options, reason] of [
+    [{ moved: true }, /"changes"/],
+    [{ moved: true, cellId: 'search-light-1440', width: 1440, route: '/search' }, /"changes"/],
+    [{ moved: true, cellId: 'nested-projects-project-dark-375', width: 375, route: '/projects/project-renovation' }, /"changes"/],
+    [{ texts: ['Show Todos page', 'Show Todos in navigation'] }, /control identity/],
+    [{ contexts: swap('shortcut-source-off', { shortcuts: [{ status: [], openSource: ['/projects/project-renovation/pages/reflections'], readOnly: 'Read-only here. Open the source to change it.' }] }) }, /shortcut-source-off\|light\|1440[\s\S]*?context check failed/],
+    [{ contexts: swap('undo-refusal-details', { details: { text: 'Restored “Legacy attic”. It can’t be undone. Legacy shelving [project-legacy-child]', items: ['Legacy shelving [project-legacy-child]: Restore or move the new dependent, then try Undo again.'] } }) }, /undo-refusal-details\|light\|1440[\s\S]*?context check failed/],
+    [{ contexts: swap('settings-restore-toast', { toast: { message: 'Restored Garden as Active.', actions: ['Open it', 'Dismiss'] } }) }, /settings-restore-toast\|light\|1440[\s\S]*?context check failed/],
+    [{ contexts: swap('legacy-attic-tree', { tree: [{ name: 'Legacy attic Archived' }] }) }, /legacy-attic-tree\|light\|1440[\s\S]*?context check failed/],
+    [{ contexts: comb3Contexts(true).filter(e => e.context !== 'workstream-archive-url') }, /workstream-archive-url\|light\|1440[\s\S]*?context missing/],
+    [{ contexts: swap('marked-banner', { axe: { violations: [{ id: 'button-name', nodes: [['[data-restore-open]']] }] } }) }, /axe button-name on this slice’s nodes/],
+    [{ tasks: combTasks({ T08: { clicks: 5 } }) }, /T08 is above its baseline/],
+  ]) {
+    const { result, report } = await comb3Sheet(t, options);
+    assert.notEqual(result.status, 0, String(reason));
+    assert.match(report, reason);
+  }
+});
+
 async function feedbackSheet(t,{ changed = false, open = false, overflow = false, badGeometry = false, missingFocus = false } = {}) {
   const f = await fixture(t);
   f.cell.state = open ? 'remove-feedback' : 'populated';
