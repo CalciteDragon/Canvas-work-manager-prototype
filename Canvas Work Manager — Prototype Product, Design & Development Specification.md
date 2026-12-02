@@ -1121,7 +1121,7 @@ no re-collapse hand-off. The 768 px sentence above was wrong: the query is `max-
 *Slice 82.2 (2026-12-01).* The focused skip link is solid: the lifted plane's opaque fill and shadow, so nothing behind it shows through (C82-L1-004, C82-L5-001).
 
 
-*Slice 82.2 (2026-12-01), continued.* On touch the drawer shows its Close navigation button, and its backdrop is hidden from assistive technology. When the tree flips from the top level into a root and a tree link held focus, focus follows to the current item; the top level, reached with the chevron from inside a project, starts with "Back to <root>", which returns without navigating. The pencil and its menu are named "Pages and workstreams", which is what they open (C82-L6-014); the tooltip follows and the four-click T08 path is unchanged.
+*Slice 82.2 (2026-12-01), continued.* On touch the drawer shows its Close navigation button, and its backdrop is hidden from assistive technology. When the tree flips from the top level into a root and a tree link held focus, focus follows to the current item; the top level, reached with the chevron from inside a project, starts with "Back to &lt;root&gt;", which returns without navigating. The pencil and its menu are named "Pages and workstreams", which is what they open (C82-L6-014); the tooltip follows and the four-click T08 path is unchanged.
 
 ---
 
@@ -2449,7 +2449,7 @@ chronology, retained finished states, and followed a nested row to its canonical
 the source rows remained singly owned.*
 
 
-*Slice 82.2 (2026-12-01).* The drawer speaks "Saving <field>…" and "Not saved yet" for a typed date before its commit point. A row's failed write keeps its own Try again, which repeats that write. A cancelled task is finished in a Task List as in Todos, and both keep a "Complete <title>" checkbox. A list whose read failed but holds new rows says "Your new tasks are saved. The rest of this list didn’t load."
+*Slice 82.2 (2026-12-01).* The drawer speaks "Saving &lt;field&gt;…" and "Not saved yet" for a typed date before its commit point. A row's failed write keeps its own Try again, which repeats that write. A cancelled task is finished in a Task List as in Todos, and both keep a "Complete &lt;title&gt;" checkbox. A list whose read failed but holds new rows says "Your new tasks are saved. The rest of this list didn’t load."
 
 ---
 

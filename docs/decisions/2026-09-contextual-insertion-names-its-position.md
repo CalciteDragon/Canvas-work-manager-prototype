@@ -57,5 +57,5 @@ their `updatedAt`. Renumbering is not an edit: only a move's own subject is mark
 `updatedAt` keeps meaning "last edited" for every placement a neighbour's write displaces.
 
 **Amended, 2026-12-01 (Slice 82.2).** Names begin with the words the control shows on touch: "Add
-section before <name>" and "Add section after <host>" (a grid gap, formerly "Insert in grid space
+section before &lt;name&gt;" and "Add section after &lt;host&gt;" (a grid gap, formerly "Insert in grid space
 after"), so the visible label begins the accessible name (WCAG 2.5.3) and the position stays in it.

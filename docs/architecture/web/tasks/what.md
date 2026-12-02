@@ -66,4 +66,4 @@ sequenceDiagram
 
 TaskRow renders the global object-row primitive; task-meta.ts formats ordered fragments independently of stores. object-row.stories.ts and the Lab expose primitive variants before page adoption.
 
-*Slice 82.2.* A cancelled task is finished on both surfaces: struck through, with a "Complete <title>" checkbox in its Task List and in Todos. `Failure.invalid` (set only by `invalidInput()`) is what makes a field `aria-invalid`; a connection failure describes the field without marking it. A row's failure carries its own Try again (`rowRetryVerbs`), and a list whose read failed but holds new rows says so.
+*Slice 82.2.* A cancelled task is finished on both surfaces: struck through, with a "Complete &lt;title&gt;" checkbox in its Task List and in Todos. `Failure.invalid` (set only by `invalidInput()`) is what makes a field `aria-invalid`; a connection failure describes the field without marking it. A row's failure carries its own Try again (`rowRetryVerbs`), and a list whose read failed but holds new rows says so.

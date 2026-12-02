@@ -92,4 +92,4 @@ a task title.". See [feedback stays on the object](2026-10-feedback-stays-on-the
 
 **Amended, 2026-12-01 (Slice 82.2, Open question 2 (a)).** A cancelled task is finished on both
 surfaces, struck through in its Task List as in Todos, and both keep a checkbox named "Complete
-<title>" that marks it done; Todos gains the checkbox it withheld.
+&lt;title&gt;" that marks it done; Todos gains the checkbox it withheld.

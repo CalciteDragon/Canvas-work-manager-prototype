@@ -188,7 +188,7 @@ tick another, watch it revert with the error and no `completedAt` in `data.json`
 
 Slice 77 adds [taskMeta](../../../api/miscellaneous/variables.html#taskMeta), the pure status/priority/date/overdue formatter shared by TaskRow, Todos and dashboard widgets. TaskRow's optional link input renders its title as a RouterLink and refuses selection. Its two-level editable title ancestry, toggle reset and Delete behavior remain intact. The row body uses display: contents to retain the DOM hooks on the global object-row grid.
 
-**Slice 82.2.** The drawer's region also says "Saving <field>…" while the latest save is pending. A
+**Slice 82.2.** The drawer's region also says "Saving &lt;field&gt;…" while the latest save is pending. A
 typed date's status reads "Not saved yet" while `dueDirtyFor` (a signal) is set, and the first Tab of
 that spell sets `dueNotice` once. Quick-add refocuses its field after a submit and after the empty
 title's refusal. A cancelled row is `object-row--finished` and keeps "Complete". An arrived row's

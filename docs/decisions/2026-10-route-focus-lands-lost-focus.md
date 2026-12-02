@@ -53,5 +53,5 @@ level. If a tree link had focus (or just dropped it to the document) when the tr
 top level to a root's level, focus goes to the root level's current item after the render, as the
 chevron already keeps it the other way. A closed phone drawer is skipped, since the shell hands focus
 to the workspace there; focus elsewhere is never moved. Up a level inside a project, the top level
-begins with "Back to <root>", which returns to the root's level without navigating and focuses its
+begins with "Back to &lt;root&gt;", which returns to the root's level without navigating and focuses its
 current item. `RouteFocus` itself is unchanged.
