@@ -25,9 +25,17 @@
   backdrop-filter: var(--plane-sheet-filter);
 }
 
-.project-header__path {
+.project-header__path-row {
+  display: flex;
   grid-area: path;
+  align-items: end;
+  gap: var(--space-2);
   margin-block-end: var(--space-2);
+}
+
+.project-header__path {
+  flex: 1;
+  min-inline-size: 0;
 }
 
 .project-header__icon {
@@ -139,5 +147,21 @@
 
   .project-header__details:not([data-open]) {
     display: none;
+  }
+
+  // Slice 82.3 R5.3 (C82-CL-22, Open question 4 (a)): with a path, Details ends the path row (it sits in
+  // the path row's flex box) and the header gives back the toggle's own row. A long path that wraps
+  // keeps it on its last line.
+  .project-header--has-path {
+    grid-template-areas:
+      'path path path'
+      'icon name actions'
+      'details details details'
+      'error error error';
+  }
+
+  .project-header__path-row .project-header__details-toggle {
+    flex: none;
+    margin-block: 0;
   }
 }

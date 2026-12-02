@@ -110,3 +110,9 @@ backdrop is `aria-hidden` with `tabindex="-1"`, so assistive tech hears one Clos
 closes. At a fine pointer the button stays out of sight until focused, as before. The open drawer, not the
 sidebar inside it, paints the lift plane, so the Close sits on the drawer rather than over the page (real use,
 `note-2026-12-02-001`).
+
+**Amended, 2026-12-02 (Slice 82.3, R5.3; C82-CL-22; Open question 4 (a)).** Below 48rem, where the header has
+a path, "Details" ends the path row instead of taking a row of its own, and the template renders it right after
+the breadcrumb so reading and Tab order follow what is seen: path, Details, Undo, Redo, More. The facts it
+controls stay below the name row. A root's first page (no path) keeps Details on its own row. Arrival focus is on
+the `h1`, so Details is one Shift+Tab back from it.

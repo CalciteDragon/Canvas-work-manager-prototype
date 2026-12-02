@@ -112,3 +112,7 @@ or to the recovery heading (C82-CL-20).
 canvas's own Try again. History re-reads by itself when the canvas's read recovers with no write: an
 effect in `ProjectCanvas` (which can inject the shell's `ProjectHistoryStore`, optionally) calls
 `retry()` once when the page store's error clears while history is unavailable (C82-CL-06).
+
+**Amended, 2026-12-02 (Slice 82.3, R5.3).** On a phone, Undo and Redo stay on the name row; with a path, the
+Details toggle now precedes them in the DOM, at the end of the path row
+([one navigation tree](2026-10-one-navigation-tree.md)).

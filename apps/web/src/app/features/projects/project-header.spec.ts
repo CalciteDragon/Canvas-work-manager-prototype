@@ -349,7 +349,7 @@ describe('ProjectHeader path and phone fold (Slice 81, L7-004, Q10 (a))', () => 
     expect(query(fixture, 'nav[aria-label="Breadcrumb"]')).toBeNull();
   });
 
-  it('folds the description and the facts behind a Details disclosure, after the name row’s history and More', async () => {
+  it('folds the description and the facts behind a Details disclosure that ends the path row, before the history and More', async () => {
     const fixture = await render(cabinets, path);
     const toggle = query(fixture, '[data-project-details-toggle]') as HTMLButtonElement;
     const region = query(fixture, '[data-project-details]');
@@ -362,8 +362,12 @@ describe('ProjectHeader path and phone fold (Slice 81, L7-004, Q10 (a))', () => 
     // Slice 82.3 R3.3: the chip says the shared label, "On hold", with no capitalize rule.
     expect(region.querySelector('[data-project-status]')?.textContent?.trim()).toBe('On hold');
     expect(region.querySelector('[data-project-target-date]')).not.toBeNull();
-    // The name row holds the history controls and More; Details comes after them.
-    expect(query(fixture, '.project-header__actions').compareDocumentPosition(toggle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // Slice 82.3 R5.3 (C82-CL-22): with a path, Details ends the path row, and the DOM reads as seen:
+    // path, Details, then the name row's history and More.
+    expect(query(fixture, 'header').classList).toContain('project-header--has-path');
+    expect(query(fixture, 'nav[aria-label="Breadcrumb"]').compareDocumentPosition(toggle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(toggle.compareDocumentPosition(query(fixture, '[data-project-name]')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(toggle.compareDocumentPosition(query(fixture, '.project-header__actions')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(region.hasAttribute('data-open')).toBe(false);
 
     toggle.click();
@@ -375,5 +379,13 @@ describe('ProjectHeader path and phone fold (Slice 81, L7-004, Q10 (a))', () => 
     await settle(fixture);
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
     expect(region.hasAttribute('data-open')).toBe(false);
+  });
+
+  it('keeps Details on its own row after the name row when there is no path', async () => {
+    const fixture = await render(root(), []);
+    const toggle = query(fixture, '[data-project-details-toggle]');
+    expect(query(fixture, 'header').classList).not.toContain('project-header--has-path');
+    expect(fixture.nativeElement.querySelectorAll('[data-project-details-toggle]').length).toBe(1);
+    expect(query(fixture, '.project-header__actions').compareDocumentPosition(toggle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });

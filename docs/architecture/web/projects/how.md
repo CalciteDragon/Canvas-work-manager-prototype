@@ -709,3 +709,11 @@ Task Lists disable CDK sorting within a list. The dragged list announces cross-l
 focus, the footer's Back lands on the type select, and the pair is `aria-disabled` while busy (R6). The archived
 banner sets `RestoreStatusChoice`'s `showSubject` when its owner is not the page's project, so the button reads
 "Restore Home renovation" (R3.5). `restoreOwner` resolves `{ report, cascaded }` or `null` (R3.4).
+
+*Slice 82.3 (step 5).* `ProjectHeader` sets `project-header--has-path` when it has a breadcrumb and renders the
+Details toggle (one `ng-template`) right after the breadcrumb, both in `.project-header__path-row`, a flex row
+whose breadcrumb takes the rest of the width; below 48rem the toggle shows at the row's end, aligned with the path's
+last line, and the header loses the toggle's own row. At 375 a path beside it wraps once more, so the header is
+about 24 px shorter rather than the 40 the plan hoped for. With no path the toggle keeps its
+row after the name row (R5.3). `.object-row--finished` draws the plain inline-start edge, in forced colours too
+(R5.1).

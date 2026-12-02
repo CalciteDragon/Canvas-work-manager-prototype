@@ -1,6 +1,11 @@
-<header class="project-header">
+<header class="project-header" [class.project-header--has-path]="breadcrumb().length > 0">
   @if (breadcrumb().length > 0) {
-    <app-breadcrumb class="project-header__path" [items]="breadcrumb()" />
+    <!-- Slice 82.3 R5.3 (C82-CL-22): with a path, Details ends the path row, and comes right after it
+         in the DOM, so reading and Tab order match what is seen. -->
+    <div class="project-header__path-row">
+      <app-breadcrumb class="project-header__path" [items]="breadcrumb()" />
+      <ng-container [ngTemplateOutlet]="detailsToggle" />
+    </div>
   }
 
   <span data-project-icon class="project-header__icon" aria-hidden="true">{{
@@ -29,19 +34,11 @@
     </button>
   </div>
 
-  <!-- Q10 (a): below 48rem the description and facts fold behind this disclosure; above it the
-       button is not drawn and they always show. -->
-  <button
-    data-project-details-toggle
-    type="button"
-    class="button button--ghost button--sm project-header__details-toggle"
-    aria-controls="project-header-details"
-    [attr.aria-expanded]="factsShown()"
-    (click)="factsShown.set(!factsShown())"
-  >
-    <app-icon name="chevron" class="project-header__details-mark" />
-    Details
-  </button>
+  <!-- Q10 (a): below 48rem the description and facts fold behind Details; above it the button is
+       not drawn and they always show. With no path it keeps its own row after the name row. -->
+  @if (breadcrumb().length === 0) {
+    <ng-container [ngTemplateOutlet]="detailsToggle" />
+  }
 
   <div id="project-header-details" data-project-details class="project-header__details" [attr.data-open]="factsShown() ? '' : null">
     @if (project().description; as description) {
@@ -134,4 +131,18 @@
   @if (!detailsOpen() && writeError(); as writeError) {
     <app-failure-message data-project-write-error class="project-header__error" weight="inline" [failure]="writeError" live="alert" />
   }
+
+  <ng-template #detailsToggle>
+    <button
+      data-project-details-toggle
+      type="button"
+      class="button button--ghost button--sm project-header__details-toggle"
+      aria-controls="project-header-details"
+      [attr.aria-expanded]="factsShown()"
+      (click)="factsShown.set(!factsShown())"
+    >
+      <app-icon name="chevron" class="project-header__details-mark" />
+      Details
+    </button>
+  </ng-template>
 </header>

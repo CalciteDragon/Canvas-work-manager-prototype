@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { isSubproject, type Project, type ProjectId, type UpdateProjectInput } from '@cwm/contracts';
 import { Breadcrumb, type BreadcrumbItem } from '../../shared/components/breadcrumb/breadcrumb';
@@ -40,7 +41,7 @@ export type ProgressFact = 'pending' | 'empty' | 'failed' | number;
 @Component({
   selector: 'app-project-header',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Breadcrumb, ProjectMoreMenu, ProjectDetailsDialog, ProjectArchiveConfirm, Icon, FailureMessage],
+  imports: [Breadcrumb, ProjectMoreMenu, ProjectDetailsDialog, ProjectArchiveConfirm, Icon, FailureMessage, NgTemplateOutlet],
   templateUrl: './project-header.html',
   styleUrl: './project-header.scss',
 })

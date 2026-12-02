@@ -132,6 +132,10 @@ describe('DashboardPage (§24, §25)', () => {
     expect(text).toContain('Approve homepage copy');
     expect(element.querySelector('[data-widget-project]')?.textContent).toContain('Website launch');
     expect(element.querySelector('[data-widget-project] a')?.getAttribute('href')).toBe('/projects/project-1');
+    // Slice 82.3 R5.2 (C82-CL-09): Home's rows have no control, so they have no control column.
+    const rows = [...element.querySelectorAll('.widget-row.object-row')];
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows.every((row) => row.classList.contains('object-row--no-control'))).toBe(true);
   });
 
   it('marks an overdue row so the day reads at a glance', async () => {
