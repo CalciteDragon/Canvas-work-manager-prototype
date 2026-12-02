@@ -12,9 +12,13 @@ for (const theme of ['dark','light'] as const) test.describe(`Section chrome ${t
     const toolbar=frame.getByRole('toolbar',{name:'Markdown tools'});
     await expect(toolbar.locator('[tabindex="0"]')).toHaveCount(1);
     const rename=toolbar.getByRole('button',{name:'Rename Markdown',exact:true});
+    // Order (Gate 2 of Slice 82.2): Collapse, Move, Rename, Settings, Remove.
+    await expect(toolbar.getByRole('button',{name:'Collapse Markdown',exact:true})).toHaveAttribute('tabindex','0');
     await rename.focus();await page.keyboard.press('ArrowLeft');
-    await expect(toolbar.getByRole('button',{name:'Remove section Markdown',exact:true})).toBeFocused();
-    await page.keyboard.press('Home');await expect(rename).toBeFocused();await rename.click();
+    await expect(toolbar.getByRole('button',{name:'Move Markdown',exact:true})).toBeFocused();
+    await page.keyboard.press('End');await expect(toolbar.getByRole('button',{name:'Remove section Markdown',exact:true})).toBeFocused();
+    await page.keyboard.press('Home');await expect(toolbar.getByRole('button',{name:'Collapse Markdown',exact:true})).toBeFocused();
+    await rename.click();
     const input=frame.locator('input');await expect(input).toHaveValue('Markdown');
     expect(await input.evaluate(e=>[(e as HTMLInputElement).selectionStart,(e as HTMLInputElement).selectionEnd])).toEqual([0,8]);
     await input.press('Escape');await expect(rename).toBeFocused();

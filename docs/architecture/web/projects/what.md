@@ -122,7 +122,7 @@ sequenceDiagram
 | `ReflectionsPage`, `ReflectionsPageStore` | `pages/reflections-page*.ts` | §36's page, the completed-work picker, the journal; the explicit Add container and reflection writes report to the header's history; read-only: no composer or Add container, and the hidden-count sentence (Slice 79) |
 | `SECTION_REGISTRY`, `SectionDefinition` | `sections/registry.ts` | §29; each type's `icon` is an `IconName`, never shared with a page kind except Reflections; `summary: true` (Task List only) asks for `reportSummary` (Slice 79); `arrival: true` (Task List only) asks for the arrival members (Slice 82.1) |
 | `SectionContentComponent`, `SectionContentInputs` | `sections/section-contract.ts` | What every content component receives; `reportSummary` only a `summary: true` type does, and `arrival`, `reportArrival` and `arrivalMayMove` (with `TaskArrival` and `ArrivalOutcome`) only an `arrival: true` type does |
-| `ProjectSectionFrame` | `sections/section-frame/` | Plain named heading, the reported summary after it ("12 tasks", Slice 79), roving Rename/Collapse/Move/Settings/Remove toolbar on one line, inline name draft, frame collapse alert; read-only: collapse alone, toggled locally |
+| `ProjectSectionFrame` | `sections/section-frame/` | Plain named heading, the reported summary after it ("12 tasks", Slice 79), roving Collapse/Move/Rename/Settings/Remove toolbar on one line, inline name draft, frame collapse alert; read-only: collapse alone, toggled locally |
 | Six section types | `sections/{markdown,tasks,progress,reflections,timeline,activity}/` | Content components and their stores |
 | `ShortcutFrame`, `ShortcutPicker`, `ShortcutStore` | `shortcuts/` | §27's shortcuts, on Home or a workstream's Work canvas |
 

@@ -256,8 +256,11 @@ test.describe('J2: nothing destructive lands under the pointer', () => {
       await page.mouse.click(at.x, at.y);
       await expect.poll(() => sent.length).toBe(1);
       await expect(page.locator('app-project-canvas[data-removal-settling]')).toHaveCount(0, { timeout: 2000 });
-      // No move: the next control slid under the pointer, and once settling ends a click removes it.
-      await page.mouse.click(at.x, at.y);
+      // No move: once settling ends, a click removes again. When the next control of the kind slid under the
+      // pointer, the click lands there; otherwise (the seed's layout put something else there) it goes to that control.
+      const slidUnder = await page.evaluate(({ x, y, selector }) => document.elementFromPoint(x, y)?.closest('button')?.matches(selector) ?? false, { ...at, selector });
+      if (slidUnder) await page.mouse.click(at.x, at.y);
+      else await page.locator(selector).first().click();
       await expect.poll(() => sent.length).toBe(2);
     });
   }

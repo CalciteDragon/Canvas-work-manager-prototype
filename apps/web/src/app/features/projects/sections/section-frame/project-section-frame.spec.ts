@@ -444,7 +444,7 @@ describe('slice 76 named section chrome', () => {
     expect(heading.querySelector('[aria-hidden="true"]')).not.toBeNull();
     const toolbar = query(fixture, '[role="toolbar"]')!;
     expect(toolbar.getAttribute('aria-label')).toBe('Launch tools');
-    expect([...toolbar.querySelectorAll('button')].map((button) => button.getAttribute('aria-label'))).toEqual(['Rename Launch', 'Collapse Launch', 'Move Launch', 'Remove section Launch']);
+    expect([...toolbar.querySelectorAll('button')].map((button) => button.getAttribute('aria-label'))).toEqual(['Collapse Launch', 'Move Launch', 'Rename Launch', 'Remove section Launch']);
     expect([...toolbar.querySelectorAll('button')].map((button) => button.tabIndex)).toEqual([0, -1, -1, -1]);
     expect(query(fixture, '[data-section-frame]')!.getAttribute('aria-labelledby')).toBe(heading.id);
     const withSettings = render({}, { inspectorComponent: TestInspector });
@@ -455,9 +455,9 @@ describe('slice 76 named section chrome', () => {
     const fixture = render({ title: 'Launch' }, { inspectorComponent: TestInspector });
     const buttons = [...query(fixture, '[role="toolbar"]')!.querySelectorAll('button')];
     const words = buttons.map((button) => button.querySelector('.tool__word'));
-    expect(words.map((word) => word?.textContent?.trim())).toEqual(['Rename', 'Collapse', 'Move', 'Settings', 'Remove']);
+    expect(words.map((word) => word?.textContent?.trim())).toEqual(['Collapse', 'Move', 'Rename', 'Settings', 'Remove']);
     expect(words.every((word) => word?.getAttribute('aria-hidden') === 'true')).toBe(true);
-    expect(buttons.map((button) => button.getAttribute('aria-label'))).toEqual(['Rename Launch', 'Collapse Launch', 'Move Launch', 'Settings for Launch', 'Remove section Launch']);
+    expect(buttons.map((button) => button.getAttribute('aria-label'))).toEqual(['Collapse Launch', 'Move Launch', 'Rename Launch', 'Settings for Launch', 'Remove section Launch']);
   });
 
   it('fails closed for title clicks except mouse or pen pointerdown; Rename remains while editing', async () => {
@@ -505,7 +505,7 @@ describe('slice 76 named section chrome', () => {
       move.focus();
       expect(move.tabIndex).toBe(0);
       move.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
-      expect(moves).not.toHaveBeenCalled(); expect(document.activeElement).toBe(query(fixture, '[data-section-remove]'));
+      expect(moves).not.toHaveBeenCalled(); expect(document.activeElement).toBe(query(fixture, '[data-section-title-edit]'));
       move.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
       move.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
       expect(moves.mock.calls).toEqual([['previous'], ['next']]);
