@@ -37,3 +37,10 @@ Medium: unit specs and J15; Gate 2 judges whether the help line earns its place.
 **Revisit when**
 
 A person still misses shortcuts at Gate 2, or a third thing to add joins the dialog.
+
+**Amended, 2026-12-02 — Slice 82.3 Gate 2 and real use.** The user passed Gate 2 and confirmed that this choice
+closes Gate 1 W4-016; the help line stays. Real use found the help line squeezed to nothing in shortcut mode,
+because the dialog's grid rows predated it and its shrinking row went to the help line. In shortcut mode the dialog
+is now a column in which only the source list shrinks and scrolls, so the header, the help line and the footer keep
+their height; J15 checks the help line at 1440 and 375
+([Slice 82.3](../roadmap/completed/82.3-comb-fixes-links-and-names.md), `note-2026-12-02-004`).

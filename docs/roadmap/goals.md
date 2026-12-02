@@ -163,8 +163,12 @@ recaptured the matrix, repeated the core tasks and routed the verified findings.
 date saves once, and a task link lands on its row, marked and focused. [Slice 82.2 — Comb fixes: canvas, focus and
 forms](completed/82.2-comb-fixes-continued.md) completed on 2026-12-02 (Gate 2 passed, with the user's tool order
 Collapse, Move, Rename, Settings, Remove): touch chrome says what it does, selection differs from focus, and failures
-offer their retry. Next is [Slice 82.3](active/82.3-comb-fixes-links-and-names.md), then redesign slice 8 (agent
-connections), then redesign slice 9 (vocabulary). Slice 81.1 stays queued
+offer their retry. [Slice 82.3 — Comb fixes: links, archive and names](completed/82.3-comb-fixes-links-and-names.md)
+completed on 2026-12-02 (Gate 2 passed): links lead where they say, archive and restore say one thing one way,
+invalid states are repaired on load, and archived work's two homes link each other. Next is redesign slice 8 (agent
+connections; its brief is in the umbrella's
+[proposed slice sequence](active/70-ui-ux-overhaul.md#proposed-slice-sequence-layer-order-re-confirm-at-planning)),
+then redesign slice 9 (vocabulary). Slice 81.1 stays queued
 with the expanded dashboard and Archive layout scope. The umbrella stays active. The agreed stop rule
 is fewer than 15 open S2 records, including the 14 left open by decision. See the umbrella’s
 [handoff](active/70-ui-ux-overhaul.md#next-chat-handoff--phase-3-slice-plan).

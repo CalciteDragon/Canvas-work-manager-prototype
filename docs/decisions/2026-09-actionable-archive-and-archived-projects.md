@@ -114,4 +114,5 @@ the accessible name is unchanged.
 each says where the other is by name. Archive's intro ends "Archived whole projects, and workstreams too,
 are also in" and a link, **Settings › Archived projects**; Settings' intro says "Archived sections and tasks
 are only in their project’s Archive, under More › Open archive." Whether this answers "one understandable
-answer to where archived things go" is the user's to confirm at Gate 2.
+answer to where archived things go" is the user's to confirm at Gate 2. *Confirmed, 2026-12-02:* the user passed Gate 2 and
+confirmed that this closes Gate 1 L7-009.

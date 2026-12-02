@@ -16,7 +16,6 @@ verification follow-ups rather than feature slices.
 | Slice | Title | Summary | Plan |
 |---|---|---|---|
 | 70 | Slice 70 — UI/UX overhaul — evidence and direction | User-requested frosted-glass redesign: evidence and direction through Gate 1 (done), then the redesign slices in layer order until the protocol's stop rule | [70-ui-ux-overhaul.md](active/70-ui-ux-overhaul.md) |
-| 82.3 | Slice 82.3 — Comb fixes: links, archive and names | The Gate 3 comb routes 82.2 leaves: archive and shortcut links, the root canvas's name, archive and restore wording, visual weight and the remaining comb-list items | [82.3-comb-fixes-links-and-names.md](active/82.3-comb-fixes-links-and-names.md) |
 
 ### Planned
 
@@ -124,4 +123,5 @@ verification follow-ups rather than feature slices.
 | 82 | Slice 82 — Protocol §8 comb | 2026-11-26 | Completed the protocol §8 comb and recorded Gate 3 routing, decisions and the Slice 82.1 handoff | [82-overhaul-comb.md](completed/82-overhaul-comb.md) |
 | 82.1 | Slice 82.1 — Comb fixes | 2026-12-01 | A typed due date saves once, and task links land on their row, marked and focused; Gate 2 passed | [82.1-comb-fixes.md](completed/82.1-comb-fixes.md) |
 | 82.2 | Slice 82.2 — Comb fixes: canvas, focus and forms | 2026-12-02 | Comb fixes on the canvas, shell and Task List: touch chrome says what it does (tools Collapse, Move, Rename, Settings, Remove), selection differs from focus, failures offer their retry, dialog footers end with the commit | [82.2-comb-fixes-continued.md](completed/82.2-comb-fixes-continued.md) |
+| 82.3 | Slice 82.3 — Comb fixes: links, archive and names | 2026-12-02 | Comb fixes for links, archive and names: links lead where they say, the root's first page has one name, archive and restore say one thing one way (Restored X as S. with Go to it and Undo), invalid states are repaired on load, Archive and Settings link each other, a visible Section/Shortcut choice; Gate 2 passed | [82.3-comb-fixes-links-and-names.md](completed/82.3-comb-fixes-links-and-names.md) |
 <!-- roadmap:end -->
