@@ -25,6 +25,7 @@ import { WORK_MANAGER_GATEWAY } from '../../core/gateway/work-manager-gateway';
 import { FakeWorkManagerGateway } from '../../core/gateway/testing/fake-gateway';
 import { LiftStack } from '../../shared/lifts/lift-stack';
 import { RECEIPT_UNDO } from '../../core/history/receipt-undo';
+import { ProjectHistoryStore } from './history/project-history-store';
 import { ProjectCanvas } from './project-canvas';
 import { ProjectSectionFrame } from './sections/section-frame/project-section-frame';
 import { ShortcutFrame } from './shortcuts/shortcut-frame';
@@ -432,6 +433,9 @@ describe('ProjectCanvas (§27, §31, §32)', () => {
     });
     const gap = query(fixture, 'app-insertion-point[data-insertion-point="gap"] button');
     expect(gap).not.toBeNull();
+    // Slice 82.2 R1.1: the visible words begin the name; the position stays in it.
+    expect(gap!.getAttribute('aria-label')).toBe('Add section after Markdown');
+    expect(query(fixture, 'app-insertion-point[data-insertion-point="before"] button')?.getAttribute('aria-label')).toMatch(/^Add section before /);
     gap!.click();
     fixture.detectChanges();
     query(fixture, '[data-create-section-submit]')!.click();
@@ -566,6 +570,49 @@ describe('ProjectCanvas (§27, §31, §32)', () => {
 
     expect(query(fixture, '[data-shortcuts-error]')).toBeNull();
     expect(queryAll(fixture, 'app-insertion-point').length).toBeGreaterThan(0);
+  });
+
+  // Slice 82.2 R5.4 (C82-CL-06): history re-reads after the workspace answers, with no write.
+  describe('history recovery', () => {
+    const provideHistory = (readState: 'loading' | 'ready' | 'unavailable') => {
+      const history = { readState: signal(readState), retry: vi.fn() };
+      TestBed.configureTestingModule({ providers: [{ provide: ProjectHistoryStore, useValue: history }] });
+      return history;
+    };
+    const recover = async (fixture: Awaited<ReturnType<typeof render>>['fixture'], gateway: FakeWorkManagerGateway) => {
+      gateway.options.failOn = undefined;
+      (query(fixture, '[data-canvas-error] [data-recovery="try-again"]') as HTMLButtonElement).click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(query(fixture, '[data-canvas-error]')).toBeNull();
+    };
+
+    it('retries history once when the canvas read recovers while history is unavailable', async () => {
+      const history = provideHistory('unavailable');
+      const { fixture, gateway } = await render({ failOn: { 'sections.list': new GatewayError('unreachable', 0, 'host down') } });
+      expect(history.retry).not.toHaveBeenCalled();
+
+      await recover(fixture, gateway);
+
+      expect(history.retry).toHaveBeenCalledTimes(1);
+    });
+
+    it('leaves history alone when it is ready', async () => {
+      const history = provideHistory('ready');
+      const { fixture, gateway } = await render({ failOn: { 'sections.list': new GatewayError('unreachable', 0, 'host down') } });
+
+      await recover(fixture, gateway);
+
+      expect(history.retry).not.toHaveBeenCalled();
+    });
+
+    it('recovers with no history store at all', async () => {
+      const { fixture, gateway } = await render({ failOn: { 'sections.list': new GatewayError('unreachable', 0, 'host down') } });
+
+      await recover(fixture, gateway);
+
+      expect(query(fixture, '[data-section-canvas]')).not.toBeNull();
+    });
   });
 
   it('a failed sections read shows Try again, no empty sentence, and Try again re-reads (Slice 78, L4-002, L4-003)', async () => {
@@ -770,7 +817,7 @@ describe('ProjectCanvas (§27, §31, §32)', () => {
     const item = '[data-shortcut-id="shortcut-a"]';
 
     expect(query(fixture, `${item} app-section-resize-handle[data-edge="end"] [data-resize-handle]`)?.getAttribute('aria-label')).toBe('Resize Task List (Website launch)');
-    expect(query(fixture, `${item} [data-insertion-point="before"] button`)?.getAttribute('aria-label')).toBe('Insert before Task List (Website launch)');
+    expect(query(fixture, `${item} [data-insertion-point="before"] button`)?.getAttribute('aria-label')).toBe('Add section before Task List (Website launch)');
     expect(query(fixture, '[data-section-id="section-text"] app-section-resize-handle[data-edge="end"] [data-resize-handle]')?.getAttribute('aria-label')).toBe('Resize Markdown');
 
     const grip = query(fixture, `${item} [data-shortcut-drag-handle]`)!;
@@ -801,6 +848,48 @@ describe('ProjectCanvas (§27, §31, §32)', () => {
     const archive = query(fixture, '[data-open-archive]') as HTMLButtonElement;
     expect(archive).not.toBeNull();
     expect(document.activeElement).toBe(query(fixture, '[data-toast-undo]'));
+  });
+
+  describe('removal settling (Slice 82.2 R1.3)', () => {
+    const pointer = (target: HTMLElement, type: string, x: number, y: number) =>
+      target.dispatchEvent(new MouseEvent(type, { bubbles: true, clientX: x, clientY: y }));
+    const removeByPointer = async (fixture: Awaited<ReturnType<typeof render>>['fixture']) => {
+      const remove = query(fixture, '[data-section-id="section-text"] [data-section-remove]') as HTMLButtonElement;
+      pointer(remove, 'pointerdown', 100, 100);
+      remove.click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+    };
+
+    it('settles after a painted removal and clears on a move of 8 px or more, not a smaller one', async () => {
+      const { fixture } = await render();
+      const host = fixture.nativeElement as HTMLElement;
+      expect(host.hasAttribute('data-removal-settling')).toBe(false);
+      await removeByPointer(fixture);
+      expect(host.hasAttribute('data-removal-settling')).toBe(true);
+      pointer(host, 'pointermove', 104, 104);
+      fixture.detectChanges();
+      expect(host.hasAttribute('data-removal-settling')).toBe(true);
+      pointer(host, 'pointermove', 108, 100);
+      fixture.detectChanges();
+      expect(host.hasAttribute('data-removal-settling')).toBe(false);
+    });
+
+    it('clears 700 ms after the paint without a move', async () => {
+      const { fixture } = await render();
+      const host = fixture.nativeElement as HTMLElement;
+      await removeByPointer(fixture);
+      expect(host.hasAttribute('data-removal-settling')).toBe(true);
+      await new Promise((resolve) => setTimeout(resolve, 760));
+      fixture.detectChanges();
+      expect(host.hasAttribute('data-removal-settling')).toBe(false);
+    });
+
+    it('does not settle when a removal is refused', async () => {
+      const { fixture } = await render({ failOn: { 'sections.remove': new GatewayError('unreachable', 0, 'lost') } });
+      await removeByPointer(fixture);
+      expect((fixture.nativeElement as HTMLElement).hasAttribute('data-removal-settling')).toBe(false);
+    });
   });
 
   it('does not steal focus when a removal was started outside its section frame', async () => {

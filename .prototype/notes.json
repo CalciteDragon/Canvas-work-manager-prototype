@@ -1597,6 +1597,30 @@
       "projectId": "project-renovation",
       "slice": 82.1,
       "note": "Slice 82.1 real use (nested-projects, 1440 mouse): following a Todos or Today link with the mouse lands focus on the row title, but Chromium shows no focus ring for script focus after a pointer click, so only the \"Linked\" pill marks where you landed. By keyboard the ring shows. Acceptable: the pill is the cue, and the next Tab shows the ring. Noted in case Gate review wants the ring always."
+    },
+    {
+      "id": "note-2026-12-02-001",
+      "createdAt": "2026-12-02T02:45:00.000Z",
+      "route": "/projects/project-kitchen",
+      "projectId": "project-kitchen",
+      "slice": 82.2,
+      "note": "Slice 82.2 real use (nested-projects, 375 touch): the drawer's Close navigation sat below the sidebar's painted plane, so it floated over the page behind with the task rows showing through its fill. The sheet's phone-menu cells show it too. Fixed in this slice: the open drawer paints the plane and the sidebar inside it is transparent, so Close sits on the drawer."
+    },
+    {
+      "id": "note-2026-12-02-002",
+      "createdAt": "2026-12-02T02:46:00.000Z",
+      "route": "/projects/project-kitchen",
+      "projectId": "project-kitchen",
+      "slice": 82.2,
+      "note": "Slice 82.2 real use (nested-projects, 1440 keyboard): the canvas has no Undo shortcut; Ctrl/Cmd+Z after a rename does nothing unless focus is in a text field, so a keyboard user Tabs back to the header's Undo. Not a regression (no shortcut has existed); candidate for a later slice."
+    },
+    {
+      "id": "note-2026-12-02-003",
+      "createdAt": "2026-12-02T02:47:00.000Z",
+      "route": "/projects/project-kitchen",
+      "projectId": "project-kitchen",
+      "slice": 82.2,
+      "note": "Slice 82.2 real use (nested-projects and busy-week, 1440 mouse): the new tool order (Collapse, Move, Rename, Settings, Remove) reads well; Collapse, Rename, one-step Remove with its Undo notice, a double click on Remove (second click lands on nothing), quick add, completion, the drawer and Progress all worked with no console error. Keys typed in the same instant as the Rename click can be lost before the field appears (seen only at script speed, with either tool order)."
     }
   ]
 }

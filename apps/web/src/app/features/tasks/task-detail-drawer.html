@@ -39,7 +39,7 @@
         data-task-drawer-title
         type="text"
         [value]="draft()"
-        [attr.aria-invalid]="titleError() !== null || fieldStatus()('title')?.state === 'failed'"
+        [attr.aria-invalid]="titleError() !== null || fieldStatus()('title')?.invalid ? 'true' : null"
         [attr.aria-describedby]="fieldStatus()('title')?.state === 'failed' ? fieldStatus()('title')!.id : null"
         (input)="updateDraft($any($event.target).value)"
         (blur)="commitTitle(true)"
@@ -66,7 +66,7 @@
       <select
         class="select"
         data-task-priority
-        [attr.aria-invalid]="fieldStatus()('priority')?.state === 'failed' ? 'true' : null"
+        [attr.aria-invalid]="fieldStatus()('priority')?.invalid ? 'true' : null"
         [attr.aria-describedby]="fieldStatus()('priority')?.state === 'failed' ? fieldStatus()('priority')!.id : null"
         [value]="task().priority"
         (change)="changePriority($any($event.target).value)"
@@ -85,7 +85,10 @@
     <label class="control-label drawer__field">
       <span class="control-label__row">
         <span>Due date</span>
-        @if (dueDateError() ? null : fieldStatus()('dueAt'); as status) {
+        @if (!dueDateError() && dueDirtyFor() === task().id) {
+          <!-- Slice 82.2 R4.4: a typed date is not saved until the field is left or Enter is pressed. -->
+          <span data-field-status="dueAt" data-due-not-saved aria-hidden="true" class="field-status">Not saved yet</span>
+        } @else if (dueDateError() ? null : fieldStatus()('dueAt'); as status) {
           <span data-field-status="dueAt" aria-hidden="true" class="field-status" [class.field-status--saved]="status.state === 'saved'" [class.field-status--failed]="status.state === 'failed'" [id]="status.id">{{ status.text }}</span>
         }
       </span>
@@ -93,7 +96,7 @@
         #dueInput
         class="field"
         data-task-due-date
-        [attr.aria-invalid]="dueDateError() !== null || fieldStatus()('dueAt')?.state === 'failed' ? 'true' : null"
+        [attr.aria-invalid]="dueDateError() !== null || fieldStatus()('dueAt')?.invalid ? 'true' : null"
         [attr.aria-describedby]="dueDateError() !== null ? 'task-due-date-error-' + task().id : fieldStatus()('dueAt')?.state === 'failed' ? fieldStatus()('dueAt')!.id : null"
         type="date"
         (keydown)="dueKeydown($event)"
@@ -121,7 +124,7 @@
         }
       </span>
       <input class="field" data-task-estimate type="number" min="0.1" step="0.5" [value]="task().estimate ?? ''"
-        [attr.aria-invalid]="fieldStatus()('estimate')?.state === 'failed' ? 'true' : null"
+        [attr.aria-invalid]="fieldStatus()('estimate')?.invalid ? 'true' : null"
         [attr.aria-describedby]="fieldStatus()('estimate')?.state === 'failed' ? fieldStatus()('estimate')!.id : null"
         (change)="changeEstimate($any($event.target).value)" />
     </label>
@@ -129,7 +132,7 @@
       <details data-field-details="estimate" class="state-message__details"><summary>Details</summary><p>{{ reason }}</p></details>
     }
   </div>
-  <p data-task-save-announcement class="visually-hidden" aria-live="polite" aria-atomic="true">{{ announcement() }}</p>
+  <p data-task-save-announcement class="visually-hidden" aria-live="polite" aria-atomic="true">{{ dueNotice() || announcement() }}</p>
 
   <dl class="drawer__facts">
     <div>

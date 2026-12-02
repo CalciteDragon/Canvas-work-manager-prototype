@@ -131,6 +131,9 @@ test.describe('failures and loading at 1440', () => {
     await page.keyboard.press('Enter');
     await expect(page.locator('[data-dashboard-tile]').first()).toBeVisible();
     await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeFocused();
+    // Slice 82.2 R5.3: Home's recovery also re-reads the sidebar, quietly; its route still fails
+    // here, so the sidebar keeps its own failure until its own read succeeds.
+    await expect(sidebar.locator('[data-failure-sentence]')).toBeVisible();
 
     projectsFailing = false;
     await sidebar.getByRole('button', { name: 'Try again', exact: true }).focus();

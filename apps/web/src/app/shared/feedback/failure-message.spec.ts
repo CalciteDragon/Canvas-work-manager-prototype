@@ -122,7 +122,7 @@ describe('FailureMessage (Slice 78, §21, §24)', () => {
       <section>
         <h2 data-region-heading [attr.data-recovery-focus]="marked() ? '' : null" tabindex="-1">Region</h2>
         @if (failed()) {
-          <app-failure-message data-region-error [failure]="failure" recovery="try-again" (retry)="0" />
+          <app-failure-message data-region-error [failure]="failure" recovery="try-again" [recoveryFocus]="self() ? 'self' : 'heading'" (retry)="0" />
         }
         <button type="button" data-elsewhere>Elsewhere</button>
       </section>
@@ -133,6 +133,7 @@ class RecoveryHost {
   readonly failure = FAILURE;
   readonly failed = signal(true);
   readonly marked = signal(true);
+  readonly self = signal(false);
 }
 
 describe('FailureMessage focus after a successful Try again (Slice 78, Q11)', () => {
@@ -168,6 +169,23 @@ describe('FailureMessage focus after a successful Try again (Slice 78, Q11)', ()
     const { element, cleanup } = await recover((host) => host.marked.set(false));
     expect(document.activeElement).toBe(element.querySelector('[data-page-heading]'));
     cleanup();
+  });
+
+  it('moves no focus with recoveryFocus="self": the caller decides (Slice 82.2 R5.1)', async () => {
+    const fixture = TestBed.createComponent(RecoveryHost);
+    fixture.componentInstance.self.set(true);
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    document.body.append(element);
+    const button = element.querySelector<HTMLButtonElement>('[data-region-error] button[data-recovery]')!;
+    button.focus();
+    button.click();
+    fixture.componentInstance.failed.set(false);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    await Promise.resolve();
+    expect(document.activeElement).toBe(document.body);
+    element.remove();
   });
 
   it('does nothing when Try again did not hold focus', async () => {

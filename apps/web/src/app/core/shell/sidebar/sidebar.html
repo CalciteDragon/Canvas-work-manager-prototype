@@ -54,6 +54,10 @@
       </li>
     </ul>
   } @else {
+    @if (rootLevel(); as level) {
+      <!-- Slice 82.2 R2.3: up a level inside a project, the way back down is the first stop. -->
+      <button type="button" class="button button--ghost button--sm nav-back" data-nav-back (click)="goBack()">Back to {{ level.root.name }}</button>
+    }
     <ul class="group">
       <li><a class="tree-link" data-nav-item routerLink="/app" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{ exact: true }">Home</a></li>
       <li><a class="tree-link" data-nav-item routerLink="/calendar" routerLinkActive="active" ariaCurrentWhenActive="page">Calendar</a></li>

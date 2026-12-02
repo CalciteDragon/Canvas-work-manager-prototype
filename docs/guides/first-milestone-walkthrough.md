@@ -68,7 +68,7 @@ Seeds used below: `empty`, `personal-workspace`, `nested-projects`, `busy-week`,
    no separate Home row), Todos, Archive and Reflections, followed by a
    three-level work tree, **Kitchen → Cabinets** (open Kitchen's disclosure), plus **Garden**. Home contains the six seeded section kinds and
    four seeded shortcut frames, so this is the useful starting point for the rest of the pass.
-6. **Page settings and work creation.** Open the pencil (**Edit project**) at the top of the tree and choose **Pages of Home renovation…** (the header's **⋯** offers the same item). Home is checked and disabled;
+6. **Page settings and work creation.** Open the pencil (**Pages and workstreams**) at the top of the tree and choose **Pages of Home renovation…** (the header's **⋯** offers the same item). Home is checked and disabled;
    Todos, Archive and Reflections are ordinary persisted toggles. Disable Todos, visit its old
    URL, and use **Enable Todos** in the fallback notice on the first page; the tree row and route return only after the
    setting has been saved and fresh page context has arrived. Reload to confirm the setting.

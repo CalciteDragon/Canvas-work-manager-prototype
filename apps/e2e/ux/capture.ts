@@ -35,7 +35,7 @@ async function state(page: Page, cell: CaptureCell) {
     } else {
       const menu = page.locator('[data-shell-menu]');
       if (await menu.isVisible()) await menu.click();
-      await page.locator('app-sidebar').getByRole('button', { name: 'Edit project', exact: true }).click();
+      await page.locator('app-sidebar').getByRole('button', { name: /^(Edit project|Pages and workstreams)$/ }).click();
     }
   }
   switch (cell.state) {

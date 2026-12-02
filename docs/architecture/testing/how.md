@@ -18,6 +18,7 @@ the core tasks. `UX_FIX` selects `contexts` or `tasks`, `UX_FIX_MATCH` reruns a 
 `UX_BEFORE_TREE=1`: `ux/capture.ts` and `ux/tasks.ts` otherwise read any `UX_BEFORE` as Slice 81's pre-tree
 navigation, and the `f162eba` baseline already has the tree. The matrix runs through `capture.ts` (`-g "capture
 matrix"`) under the same config.
+Slice 82.2 uses `ux/slice82-2.config.ts` on the same ports and rules, `.prototype/ux-slice82-2.json` and the `4c40ff2` baseline in `apps/e2e/ux-output/slice82-2-baseline-web/browser` under `UX_BEFORE=4c40ff2`. `ux/comb-fixes-2-verification.ts` captures six runtime contexts (`skip-link-focused`, `progress-focused`, `row-failure`, `task-list-partial`, `history-pending`, `archive-confirm-changed`; light at 1440 and dark at 375) into `comb-fixes-2-contexts.json` and runs the core tasks into `comb-fixes-2-verification.json`, with the same `UX_FIX` and `UX_FIX_MATCH` switches. Its journeys are `apps/e2e/comb-fixes-2.spec.ts` (J1–J18; J3 and J7 measure the skip link's opacity and selected against focus, forced colours included).
 Its functional proof is two Playwright specs: `apps/e2e/date-entry.spec.ts` (D1–D6) counts the task writes a typed
 date sends, and `apps/e2e/task-arrival.spec.ts` (A1–A9) follows every task-link site to its row, including stale,
 failed-read and read-only arrivals. Both pin `locale: 'en-US'` and `timezoneId: 'UTC'`.

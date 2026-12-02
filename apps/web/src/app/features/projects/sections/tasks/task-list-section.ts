@@ -47,6 +47,9 @@ export const taskListDropId = (id: SectionId): string => `task-list-${id}`;
  * them *must* differ, and sharing one store would render the same list twice. Header
  * progress is unaffected — it reads §39's canonical project-wide answer, not this store.
  */
+/** A failed read's banner over rows created since (Slice 82.2 R5.2). */
+const PARTIAL_LIST_SENTENCE = 'Your new tasks are saved. The rest of this list didn’t load.';
+
 @Component({
   selector: 'app-task-list-section',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -258,9 +261,13 @@ export class TaskListSection {
     const pending = this.store.pendingCreate();
     if (pending === null || pending === before) {
       await result;
+      // An empty title's refusal leaves the cursor where the title goes (Slice 82.2 R4.2).
+      if (!this.destroyed && this.store.createError()?.invalid) input.focus({ preventScroll: true });
       return;
     }
     input.value = '';
+    // A click on Add task leaves the cursor in the field, as Enter does (Slice 82.2 R4.2).
+    input.focus({ preventScroll: true });
     this.announcement.set('');
     const sectionId = this.section().id;
     const known = new Set(this.store.tasks().map(({ id }) => id));
@@ -297,6 +304,49 @@ export class TaskListSection {
   changeDueDate(event: { id: TaskId; dueDate: string }): void {
     if (this.readOnly()) return;
     void this.store.updateDueDate(event.id, event.dueDate);
+  }
+
+  /**
+   * The read's banner. With rows added since the read failed, the list is partial, so the banner
+   * says what it does show (Slice 82.2 R5.2); its reason, Details and Try again stay.
+   */
+  readonly bannerFailure = computed(() => {
+    const failure = this.store.error();
+    if (failure === null || this.store.tasks().length === 0) return failure;
+    return { ...failure, sentence: PARTIAL_LIST_SENTENCE };
+  });
+
+  /**
+   * A row's Try again repeats its failed write (Slice 82.2 R5.1). Focus then goes to the row's
+   * checkbox after a complete or reopen, to the list's heading after a delete, or to the new Try
+   * again when the repeat fails as well.
+   */
+  async retryRow(id: TaskId): Promise<void> {
+    const verb = this.store.rowRetryVerbs().get(id);
+    if (verb === undefined || this.readOnly()) return;
+    const host = this.host.nativeElement;
+    const rowOf = () => [...host.querySelectorAll<HTMLElement>('[data-task-row]')].find((candidate) => candidate.getAttribute('data-task-id') === id);
+    const heading = () => host.closest('[data-section-frame], [data-shortcut-frame]')?.querySelector<HTMLElement>('[data-recovery-focus]');
+    // A live frame may already have done what the failed write meant to: the failure goes, and
+    // focus goes where the repeat would have left it.
+    if (this.store.dropStaleRowError(id)) {
+      afterNextRender(() => (rowOf()?.querySelector<HTMLElement>('[data-task-complete]') ?? heading())?.focus(), { injector: this.injector });
+      return;
+    }
+    // The Try again unmounts while the repeat runs, so focus moves first to where a success leaves it.
+    (verb === 'delete' ? heading() : rowOf()?.querySelector<HTMLElement>('[data-task-complete]'))?.focus();
+    if (verb === 'complete') await this.complete(id);
+    else if (verb === 'reopen') await this.reopen(id);
+    else await this.archive(id);
+    if (this.destroyed) return;
+    const failed = this.store.rowErrors().has(id);
+    afterNextRender(() => {
+      const row = rowOf();
+      const target = failed ? row?.querySelector<HTMLElement>('[data-task-error] button')
+        : verb === 'delete' ? heading()
+        : row?.querySelector<HTMLElement>('[data-task-complete]');
+      target?.focus();
+    }, { injector: this.injector });
   }
 
   async complete(id: TaskId): Promise<void> {

@@ -49,3 +49,8 @@ destroyed drawer cannot emit), a known non-goal.
 
 Another browser's date field fires `change` differently, the dev panel's simulated-day input matters
 (§71, left alone), or a custom date control replaces the native one.
+
+**Amended, 2026-12-01 (Slice 82.2, R4.4, note-2026-12-01-002).** The commit points are unchanged:
+Tab between the date's parts still saves nothing. While the field holds an unsaved entry its status
+reads "Not saved yet", and the first Tab or Shift+Tab of that spell says once, politely, "Due date not
+saved yet. Leave the field or press Enter to save." A commit clears both.

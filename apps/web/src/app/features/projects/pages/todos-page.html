@@ -40,8 +40,9 @@
           [pinnedFailureSubject]="titleOf(item)"
           [pinnedFailureSentence]="'todo-error-' + idOf(item)"
         >
-          <!-- Slice 79, §31: an archived root writes nothing, so no checkbox, Complete or Delete. -->
-          @if (!readOnly() && item.kind === 'task' && item.task.status !== 'cancelled') {
+          <!-- Slice 79, §31: an archived root writes nothing, so no checkbox, Complete or Delete.
+               A cancelled task keeps its checkbox, which completes it (Slice 82.2 R6.3). -->
+          @if (!readOnly() && item.kind === 'task') {
             <input
               data-todo-toggle
               type="checkbox"

@@ -84,6 +84,17 @@
   overflow-y: auto;
 }
 
+// One footer for every dialog (Slice 82.2 R6.2, Open question 4): Cancel, then the committing
+// action last and rightmost. `lift__actions-start` (a shortcut picker's Back) keeps the start edge.
+.lift__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}
+.lift__actions-start { margin-inline-end: auto; }
+
 // The viewport placement remains usable without CSS anchors. Only this fallback subtracts
 // the drawer: the anchored track already has its width reserved by the workspace shell.
 .lift--toast {

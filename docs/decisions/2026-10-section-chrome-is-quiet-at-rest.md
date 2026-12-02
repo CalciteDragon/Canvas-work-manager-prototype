@@ -28,8 +28,8 @@ raise tools to full emphasis. Canvas Remove ink is muted until interaction; glob
 tools keep their existing treatment. A labelled “Add a section” follows the drop list, and
 the entire painted insertion plus belongs to its button. Sorting hides and suspends both.
 
-A plain level-2 heading names the region and starts at the content edge. Rename is the first
-tool; only a mouse or pen primary click on the title also opens it. The field is prefilled and
+A plain level-2 heading names the region and starts at the content edge. Rename is a
+tool after Collapse and Move; only a mouse or pen primary click on the title also opens it. The field is prefilled and
 selected. An unchanged save, including an untitled section's exact derived default, writes
 nothing; clearing still removes the override. Enter and Escape return focus to Rename, blur
 preserves the destination, and failure keeps the draft. Default names remain unchanged;
@@ -66,3 +66,17 @@ Its completed record contains the measurements, verification limits and deferred
 the quiet chrome direction is accepted.
 
 **Amended, 2026-11-26 — Gate 3 accepted.** On touch, section insertion has a visible label, and users have a readable way to identify section tools before they act. Quiet desktop chrome stays. See [Gate 3](../roadmap/70-ui-ux/comb-82/gate3.md#gate-3-answers).
+
+**Amended, 2026-12-01 — Slice 82.2 builds the Gate 3 answer.** Under the app's touch query
+(`(hover: none), (any-pointer: coarse)`), each insertion control shows "Add section" beside its plus,
+and the control before a section takes its own row in the flow; each section and shortcut tool shows
+its word (Collapse or Expand, Move, Rename, Settings, Remove) under its icon, and the tools rest at
+full opacity so the words meet 4.5:1. The words are `aria-hidden`; each tool's name already begins
+with its word. A fine pointer keeps the quiet rest. After a removal paints, the canvas sets
+`data-removal-settling` and every removal control ignores the pointer until it moves 8 px from where
+it was pressed, or 700 ms pass, so a second click lands on nothing
+([Slice 82.2](../roadmap/completed/82.2-comb-fixes-continued.md), C82-W1-004).
+
+**Amended, 2026-12-02 — Slice 82.2 Gate 2.** The user asked for the section tools in the order
+Collapse, Move, Rename, Settings, Remove. Collapse is now the toolbar's first stop in every frame,
+editable or read-only, and Remove stays last. Shortcuts keep Collapse, Move, Remove.

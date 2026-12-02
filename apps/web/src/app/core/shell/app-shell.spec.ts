@@ -387,6 +387,23 @@ describe('AppShell — the phone navigation drawer (Slice 58)', () => {
     expect(last.getAttribute('type')).toBe('button');
   });
 
+  // Slice 82.2 R2.2: one Close for assistive tech; the backdrop is a pointer target only.
+  it('hides the backdrop from assistive tech, leaves one Close navigation, and returns focus to Menu', async () => {
+    const { q, stable, openDrawer } = await renderAt(true);
+    await openDrawer();
+    const backdrop = q('[data-shell-drawer-backdrop]')!;
+    expect(backdrop.getAttribute('aria-hidden')).toBe('true');
+    expect(backdrop.getAttribute('tabindex')).toBe('-1');
+    const named = [...document.querySelectorAll<HTMLElement>('button')]
+      .filter((button) => !button.closest('[aria-hidden="true"]'))
+      .filter((button) => (button.getAttribute('aria-label') ?? button.textContent!.trim()) === 'Close navigation');
+    expect(named).toHaveLength(1);
+    named[0]!.click();
+    await stable();
+    expect(q('#shell-navigation')!.getAttribute('role')).toBeNull();
+    expect(document.activeElement).toBe(q('[data-shell-menu]'));
+  });
+
   it('opens with the current item scrolled into view, focus on the drawer', async () => {
     const scrolled: Element[] = [];
     Object.defineProperty(Element.prototype, 'scrollIntoView', { configurable: true, value(this: Element) { scrolled.push(this); } });

@@ -50,11 +50,12 @@ const render = async (inputs: { addBlockedReason?: string | null } = {}) => {
 };
 
 describe('EditProjectMenu — the tree’s pencil (Slice 81, decision 3)', () => {
-  it('is an icon button named Edit project that opens a menu', async () => {
+  it('is an icon button named Pages and workstreams that opens a menu of that name (Slice 82.2 R6.6)', async () => {
     const { pencil, menu } = await render();
 
     expect(pencil().tagName).toBe('BUTTON');
-    expect(pencil().getAttribute('aria-label')).toBe('Edit project');
+    expect(pencil().getAttribute('aria-label')).toBe('Pages and workstreams');
+    expect(menu().getAttribute('aria-label')).toBe('Pages and workstreams');
     expect(pencil().getAttribute('aria-haspopup')).toBe('menu');
     expect(pencil().getAttribute('aria-expanded')).toBe('false');
     expect(pencil().getAttribute('popovertarget')).toBe(menu().id);

@@ -136,14 +136,14 @@ for (const theme of ['dark', 'light'] as const) {
 test('the pencil: 32 px, centred with the chevron on one row, its tooltip and its menu under it (Lab)', async ({ page }) => {
   const tree = await labRootLevel(page);
   const chevron = tree.getByRole('button', { name: 'All projects' });
-  const pencil = tree.getByRole('button', { name: 'Edit project' });
+  const pencil = tree.getByRole('button', { name: 'Pages and workstreams' });
   const [a, b] = [(await chevron.boundingBox())!, (await pencil.boundingBox())!];
   expect([b.width, b.height]).toEqual([32, 32]);
   expect(Math.abs(a.y + a.height / 2 - (b.y + b.height / 2))).toBeLessThanOrEqual(2);
   expect(b.x).toBeGreaterThan(a.x);
 
   await pencil.hover();
-  expect(await tooltipOf(pencil)).toEqual({ display: 'block', content: '"Edit project"' });
+  expect(await tooltipOf(pencil)).toEqual({ display: 'block', content: '"Pages and workstreams"' });
 
   await pencil.click();
   const first = tree.getByRole('menuitem', { name: 'Pages of Website launch…' });
@@ -178,7 +178,7 @@ test('on touch the action row’s buttons are 44 px', async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, hasTouch: true, isMobile: false });
   const page = await context.newPage();
   const tree = await labRootLevel(page);
-  for (const name of ['All projects', 'Edit project']) {
+  for (const name of ['All projects', 'Pages and workstreams']) {
     const box = (await tree.getByRole('button', { name }).boundingBox())!;
     expect([box.width, box.height], name).toEqual([44, 44]);
   }
@@ -229,7 +229,7 @@ test('J7: the phone drawer opens on the root level with Cabinets current, its ac
   await expect(drawer.locator('[data-nav-root]')).toHaveAccessibleName(/Home renovation/);
   await expect(drawer.getByRole('button', { name: 'Close', exact: true })).toHaveCount(0);
   const up = (await drawer.getByRole('button', { name: 'All projects' }).boundingBox())!;
-  const pencil = (await drawer.getByRole('button', { name: 'Edit project' }).boundingBox())!;
+  const pencil = (await drawer.getByRole('button', { name: 'Pages and workstreams' }).boundingBox())!;
   for (const box of [up, pencil]) expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
   expect(Math.abs(up.y + up.height / 2 - (pencil.y + pencil.height / 2))).toBeLessThanOrEqual(2);
   expect(up.x).toBeLessThan(pencil.x);

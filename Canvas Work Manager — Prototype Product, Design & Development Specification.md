@@ -1005,7 +1005,7 @@ enabled pages this build can render, Archive also while current; then its workst
 followed by a "Show/Hide Kitchen’s workstreams" disclosure button, with the indent capped. Exactly one
 item is `aria-current="page"`. A row of icon actions tops the root level: a chevron ("All projects")
 goes up a level without navigating and keeps focus on the root's row there, which is
-`aria-current="location"` until the next navigation; a pencil ("Edit project") opens a menu with
+`aria-current="location"` until the next navigation; a pencil ("Pages and workstreams"; "Edit project" before Slice 82.2) opens a menu with
 "Pages of Home renovation…" and "Add workstream", the two items the header's More also offers after
 Open archive. Page settings and the Add workstream dialog keep their content; Parent defaults to the
 open workstream ([decision](docs/decisions/2026-10-creation-defaults-follow-the-open-work.md)).
@@ -1118,6 +1118,11 @@ no re-collapse hand-off. The 768 px sentence above was wrong: the query is `max-
 
 *Slice 81 (step 11).* The first Tab stop on every route is **Skip to content**, visible once focused, which moves focus to the one `main`; no page draws a `main` of its own. The document title names the place most specific first: "Todos · Home renovation · Canvas Work Manager", "Cabinets · Home renovation · Canvas Work Manager", "AI & Agents · Settings · Canvas Work Manager"; a root's first page is "Home renovation · Canvas Work Manager" ([decision](docs/decisions/2026-11-document-titles-and-skip-link.md)). In-content mentions of a root's first page use the project's name ("Showing Home renovation instead"), never "Home" ([decision](docs/decisions/2026-11-a-root-first-page-is-named-by-its-project.md)).
 
+*Slice 82.2 (2026-12-01).* The focused skip link is solid: the lifted plane's opaque fill and shadow, so nothing behind it shows through (C82-L1-004, C82-L5-001).
+
+
+*Slice 82.2 (2026-12-01), continued.* On touch the drawer shows its Close navigation button, and its backdrop is hidden from assistive technology. When the tree flips from the top level into a root and a tree link held focus, focus follows to the current item; the top level, reached with the chevron from inside a project, starts with "Back to &lt;root&gt;", which returns without navigating. The pencil and its menu are named "Pages and workstreams", which is what they open (C82-L6-014); the tooltip follows and the four-click T08 path is unchanged.
+
 ---
 
 # 24. Home Dashboard
@@ -1161,6 +1166,9 @@ Low-priority optional daily content.
 ### Recent Agent Activity
 
 Changes made by connected AI agents.
+
+
+*Slice 82.2 (2026-12-01).* When Home's Try again succeeds it also asks the shell for a quiet re-read of the sidebar, so one recovery reaches both regions; a sidebar failure still clears only when its own read succeeds (C82-L4-002).
 
 ---
 
@@ -1512,6 +1520,9 @@ root in either direction, like every other family, so history is not a way aroun
 - Section tools stay visible at low emphasis at rest, and adding a section is a persistent affordance.
 - Confirmation and Undo for a removal appear beside the change ([decision](docs/decisions/2026-10-frosted-glass-depth-direction.md)).
 
+
+*Slice 82.2 (2026-12-01).* Available Undo and Redo draw the secondary edge; a control's own transition is `aria-busy` and pulses; at 48rem and up the word shows beside the icon. The header's Retry is "Retry history", and history re-reads by itself when the canvas's read recovers, with no write (C82-CL-06). Every dialog's buttons end with the commit: Cancel, then Save, Create or Archive all, `--space-3` apart ([decision](docs/decisions/2026-11-dialog-actions-end-with-the-commit.md)). The archive confirmation says "This list changed while it was open. It now has N workstreams." when a live frame changes its list (C82-CL-16).
+
 ---
 
 # 27. Section Canvas
@@ -1761,6 +1772,9 @@ that embedded shortcuts are yet an MVP requirement.*
 
 *Slice 66 removes the retired Sub-Projects view from those seeds; Home now has six registered
 section kinds with the same four shortcut placements.*
+
+
+*Slice 82.2 (2026-12-01).* On touch, insertion points say "Add section" and their names begin "Add section before" or "Add section after"; section tools show their words at full opacity. After a removal paints, removal controls ignore the pointer until it moves 8 px or 700 ms pass, so nothing destructive lands under it.
 
 ---
 
@@ -2176,6 +2190,9 @@ ProjectSectionFrame
         └── TaskListSection
 ```
 
+
+*Slice 82.2 (2026-12-01).* Markdown's Preview says "Unsaved preview" only while the draft differs from the saved source (C82-CL-03). A selected Task List row draws the selected edge, apart from focus, and forced colours keep selected, pressed, overdue and high-priority states.
+
 ---
 
 *Landed in Slice 42.* The creating actor's first history action is `project.add`. Undo preflights the
@@ -2431,6 +2448,9 @@ an undated work unit in scrambled order. The browser and MCP journeys observed t
 chronology, retained finished states, and followed a nested row to its canonical work container;
 the source rows remained singly owned.*
 
+
+*Slice 82.2 (2026-12-01).* The drawer speaks "Saving &lt;field&gt;…" and "Not saved yet" for a typed date before its commit point. A row's failed write keeps its own Try again, which repeats that write. A cancelled task is finished in a Task List as in Todos, and both keep a "Complete &lt;title&gt;" checkbox. A list whose read failed but holds new rows says "Your new tasks are saved. The rest of this list didn’t load."
+
 ---
 
 *Slice 77 (§34).* Task List, Todos and dashboard rows share one object-row anatomy, with
@@ -2548,6 +2568,9 @@ may restore a historical task or subproject subject that is now reopened or arch
 refuses a missing or foreign-workspace subject. This preserves history without weakening eligibility
 for a fresh assignment
 ([decision](docs/decisions/2026-09-reflection-subjects-and-the-journal-feed.md)).
+
+
+*Slice 82.2 (2026-12-01).* On the Reflections page the Subject select is part of the "Write a reflection" form, above Add reflection, rather than a card of its own (C82-L1-005).
 
 ---
 
@@ -3823,6 +3846,9 @@ row and the drawer never disagree while a write is pending. A failed quick-add's
 the write as committed only for a same-title task whose id was absent at submit.
 
 *Slice 78.* A store keeps its read failure apart from its write failures: a write failure never replaces the read's, and a failed read never clears a write's. Try again repeats only the failed read and keeps the failure on screen, busy, until it answers. A failed quiet re-read over content still on screen is the polite "may be out of date" notice rather than an alert; a committed write whose follow-up read failed says Retry refresh ([decision](docs/decisions/2026-10-failures-speak-product-words.md)).
+
+
+*Slice 82.2 (2026-12-01).* Only invalid input sets `aria-invalid`: a connection failure is a failure, not a wrong value (`invalidInput()` in `shared/feedback`).
 
 ---
 

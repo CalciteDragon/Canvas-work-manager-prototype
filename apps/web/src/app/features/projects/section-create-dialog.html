@@ -45,7 +45,7 @@
         @if (error(); as failure) {
           <app-failure-message data-create-section-error weight="inline" [failure]="failure" live="alert" sentenceId="section-create-error" />
         }
-        <footer>
+        <footer class="lift__actions">
           <button data-create-section-cancel type="button" class="button" [disabled]="busy()" (click)="close()">Cancel</button>
           <button data-create-section-submit type="submit" class="button button--primary" [disabled]="busy() || types().length === 0">
             {{ pending() ? 'Creating…' : 'Create' }}
@@ -60,8 +60,8 @@
         (pendingChanged)="shortcutPendingChanged($event)"
         (added)="shortcutCreated()"
       />
-      <footer class="section-create-dialog__footer">
-        <button data-create-section-cancel type="button" class="button" [disabled]="busy()" (click)="switchToSection()">Back</button>
+      <footer class="section-create-dialog__footer lift__actions">
+        <button data-create-section-cancel type="button" class="button lift__actions-start" [disabled]="busy()" (click)="switchToSection()">Back</button>
         <button data-create-dialog-close type="button" class="button" [disabled]="busy()" (click)="close()">Cancel</button>
       </footer>
     }

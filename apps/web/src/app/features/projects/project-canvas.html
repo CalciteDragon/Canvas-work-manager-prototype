@@ -106,7 +106,7 @@
               [columnSpan]="12"
               [disabled]="sorting()"
               [attr.inert]="sorting() ? '' : null"
-              [label]="'Insert before ' + placementName(placement)"
+              [label]="'Add section before ' + placementName(placement)"
               (selected)="openCreate($event)"
             />
           }
@@ -167,7 +167,7 @@
                     [attr.aria-disabled]="keyboardMovePending().has(placement.section.id) || !store.orderComplete()"
                     [attr.aria-label]="'Move unrecognised section ' + placement.section.type"
                     (keydown)="unknownMoveKeydown($event, placement.section.id)"
-                  ><app-icon name="grip" /></button>
+                  ><app-icon name="grip" /><span class="tool__word" aria-hidden="true">Move</span></button>
                   <button
                     data-unknown-section-remove
                     type="button"
@@ -177,7 +177,7 @@
                     title="Remove section"
                     [attr.aria-label]="'Remove unrecognised section ' + placement.section.type"
                     (click)="removeSectionFromCanvas(placement.section.id)"
-                  ><app-icon name="remove-section" /></button>
+                  ><app-icon name="remove-section" /><span class="tool__word" aria-hidden="true">Remove</span></button>
                   </div>
                   }
                 </header>
@@ -216,7 +216,7 @@
               [columnSpan]="gap.columnSpan"
               [disabled]="sorting()"
               [attr.inert]="sorting() ? '' : null"
-              [label]="'Insert in grid space after ' + placementName(placement)"
+              [label]="'Add section after ' + placementName(placement)"
               [style.--gap-columns]="'var(--space-4)'"
               [style.--gap-width]="gapWidth(gap)"
               (selected)="openCreate($event)"

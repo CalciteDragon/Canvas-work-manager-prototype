@@ -242,7 +242,8 @@ it('says its edits save automatically (Slice 75, L3-008)', async () => {
     expect(element.querySelector('[data-field-status="priority"]')?.classList.contains('field-status--saved')).toBe(true);
     const due = element.querySelector<HTMLElement>('[data-field-status="dueAt"]')!;
     expect(due.textContent?.trim()).toBe('Not saved. Try again.');
-    expect(element.querySelector('[data-task-due-date]')?.getAttribute('aria-invalid')).toBe('true');
+    // A write failure describes the field and is not invalid input (Slice 82.2 R4.3).
+    expect(element.querySelector('[data-task-due-date]')?.getAttribute('aria-invalid')).toBeNull();
     expect(element.querySelector('[data-task-due-date]')?.getAttribute('aria-describedby')).toBe(due.id);
     // The reason is a closed Details outside the label, so it is neither the field's name nor its description (Slice 78).
     const details = element.querySelector<HTMLDetailsElement>('[data-field-details="dueAt"]')!;
@@ -269,9 +270,10 @@ it('says its edits save automatically (Slice 75, L3-008)', async () => {
     await fixture.whenStable();
     expect(region()).toBe('Priority saved.');
 
+    // Saving is spoken too (Slice 82.2 R4.1).
     fixture.componentRef.setInput('saveStates', { priority: { state: 'saved' }, title: { state: 'saving' } });
     await fixture.whenStable();
-    expect(region()).toBe('');
+    expect(region()).toBe('Saving title…');
     fixture.componentRef.setInput('saveStates', { priority: { state: 'saved' }, title: { state: 'failed', failure: { sentence: 'Not saved. Try again.', reason: 'offline' } } });
     await fixture.whenStable();
     expect(region()).toBe('Title: Not saved. Try again.');
@@ -326,6 +328,29 @@ it('says its edits save automatically (Slice 75, L3-008)', async () => {
       enter(control);
       blur(control);
       expect(emitted.mock.calls).toEqual([[{ id: value.id, dueDate: '2026-09-04' }], [{ id: value.id, dueDate: '2026-09-05' }]]);
+    });
+
+    it('says "Not saved yet" while dirty, and the first Tab of a dirty spell announces once (Slice 82.2 R4.4)', async () => {
+      const { fixture, control, element, emitted } = await setup();
+      const status = () => element.querySelector('[data-field-status="dueAt"]')?.textContent?.trim() ?? null;
+      const region = () => element.querySelector('[data-task-save-announcement]')?.textContent?.trim();
+      expect(status()).toBeNull();
+      typed(control, '2026-09-20');
+      await fixture.whenStable();
+      expect(status()).toBe('Not saved yet');
+      key(control, 'Tab');
+      await fixture.whenStable();
+      expect(emitted).not.toHaveBeenCalled();
+      expect(region()).toBe('Due date not saved yet. Leave the field or press Enter to save.');
+      // Once per spell: a later Tab says nothing new and still saves nothing.
+      key(control, 'Tab');
+      await fixture.whenStable();
+      expect(emitted).not.toHaveBeenCalled();
+      blur(control);
+      await fixture.whenStable();
+      expect(emitted).toHaveBeenCalledTimes(1);
+      expect(status()).not.toBe('Not saved yet');
+      expect(region()).not.toContain('not saved yet');
     });
 
     it('change with no preceding key (the picker) emits at once, and a later blur emits nothing', async () => {
@@ -500,11 +525,11 @@ it('says its edits save automatically (Slice 75, L3-008)', async () => {
       expect(control.value).toBe('2026-09-27');
     });
 
-    it('a save failure keeps its aria-invalid and Details', async () => {
+    it('a save failure keeps its description and Details, and is not aria-invalid (Slice 82.2 R4.3)', async () => {
       const { fixture, control, element } = await setup();
       fixture.componentRef.setInput('saveStates', { dueAt: { state: 'failed', failure: { sentence: 'Not saved. Try again.', reason: 'offline' } } });
       await fixture.whenStable();
-      expect(control.getAttribute('aria-invalid')).toBe('true');
+      expect(control.getAttribute('aria-invalid')).toBeNull();
       expect(control.getAttribute('aria-describedby')).toBe(`task-field-status-${value.id}-dueAt`);
       expect(element.querySelector('[data-field-details="dueAt"]')).not.toBeNull();
     });

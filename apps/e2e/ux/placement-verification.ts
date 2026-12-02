@@ -105,7 +105,7 @@ test('Placement runtime evidence', async ({ browser }) => {
   await record(browser, 'shortcut-create', 'dark', 1440, async (page, entry) => {
     // Shortcuts are placed on a root's Home; Kitchen's own canvas does not offer them.
     await page.goto(`${web}/projects/project-renovation/pages/home`);
-    const insert = page.getByRole('button', { name: /^Insert before / }).first();
+    const insert = page.getByRole('button', { name: /^Add section before / }).first();
     await insert.focus(); await insert.press('Enter');
     const mode = page.getByRole('button', { name: 'Add shortcut', exact: true });
     await mode.focus(); await mode.press('Enter');

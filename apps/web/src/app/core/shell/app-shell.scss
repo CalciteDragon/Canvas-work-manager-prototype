@@ -23,6 +23,16 @@
   z-index: var(--z-navigation);
 }
 
+.skip-link:focus {
+  // Solid, so nothing behind it shows through (Slice 82.2 R2.1); the focus ring is unchanged.
+  --control-fill: var(--plane-lift-solid);
+  --control-fill-hover: var(--plane-lift-solid);
+  --control-fill-pressed: var(--plane-lift-solid);
+  background-color: var(--plane-lift-solid);
+  color: var(--color-text);
+  box-shadow: var(--lift-shadow);
+}
+
 .skip-link:not(:focus) {
   inline-size: var(--border-hairline);
   block-size: var(--border-hairline);
@@ -89,24 +99,34 @@
   cursor: pointer;
 }
 
-// The drawer's last Tab stop (Slice 81, decision 4): out of sight until it has focus, then a row
-// of its own under the tree. Absolute inside the fixed drawer, so hidden it takes no space.
+// The drawer's last Tab stop (Slice 81, decision 4), a row of its own under the tree. On touch
+// there is no keyboard to reveal it, so it is always shown, full width (Slice 82.2 R2.2). At a fine
+// pointer it stays out of sight until it has focus; absolute inside the fixed drawer, so hidden it
+// takes no space.
 .drawer__dismiss {
   flex: none;
   margin: var(--space-2) var(--space-3);
 }
 
-.drawer__dismiss:not(:focus) {
-  position: absolute;
-  inline-size: var(--border-hairline);
-  block-size: var(--border-hairline);
-  min-block-size: 0;
-  margin: 0;
-  border: 0;
-  padding: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+@media (hover: none), (any-pointer: coarse) {
+  .drawer__dismiss {
+    inline-size: calc(100% - 2 * var(--space-3));
+  }
+}
+
+@media (hover: hover) and (not (any-pointer: coarse)) {
+  .drawer__dismiss:not(:focus) {
+    position: absolute;
+    inline-size: var(--border-hairline);
+    block-size: var(--border-hairline);
+    min-block-size: 0;
+    margin: 0;
+    border: 0;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 
 // Slice 58's phone breakpoint. Mirrors `SHELL_NARROW_QUERY` in `app-shell.ts` and the query in
@@ -141,6 +161,18 @@
     // A keyframe, not `@starting-style`: the drawer is never `display: none`, so a class change
     // has no starting style to transition from.
     animation: drawer-enter var(--duration-base) var(--ease-out);
+  }
+
+  // The drawer, not the sidebar inside it, paints the open plane, so the touch Close at its foot
+  // sits on the plane rather than over the page (Slice 82.2 real use, note-2026-12-02-001).
+  .side--open .drawer {
+    background: var(--plane-lift-background);
+    backdrop-filter: var(--plane-lift-filter);
+  }
+
+  .side--open .drawer__nav {
+    --plane-pane-background: transparent;
+    --plane-pane-filter: none;
   }
 
   // The focused dismiss is the drawer's, so 44 px with any pointer, as the action row is.

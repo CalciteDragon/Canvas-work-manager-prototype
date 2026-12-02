@@ -176,7 +176,7 @@ for (const touch of [false, true]) {
       for (const task of [first, second]) {
         const row = section.locator(`[data-task-row][data-task-id="${task.id}"]`);
         await row.locator('[data-task-complete]').click();
-        await expect(row.locator('[data-task-error] [data-failure-sentence]')).toHaveText(`Couldn’t complete “${task.title}”. Try again.`);
+        await expect(row.locator('[data-task-error] [data-failure-sentence]')).toHaveText(`Couldn’t complete “${task.title}”.`);
         await row.locator('[data-task-error] summary').click();
         await expect(row.locator('[data-task-error] details')).toContainText('Injected completion failure');
         await expect(row.locator('[data-task-complete]')).not.toBeChecked();
@@ -258,7 +258,7 @@ for (const touch of [false, true]) {
 
 test('keyboard: a created shortcut is revealed and its heading focused (D14)', async ({ page }) => {
   await page.goto('/projects/project-renovation/pages/home');
-  const insert = page.getByRole('button', { name: /^Insert before / }).first();
+  const insert = page.getByRole('button', { name: /^Add section before / }).first();
   await insert.focus();
   await insert.press('Enter');
   const shortcutMode = page.getByRole('button', { name: 'Add shortcut', exact: true });

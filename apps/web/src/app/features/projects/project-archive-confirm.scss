@@ -14,3 +14,11 @@
     padding-inline-start: var(--space-5);
   }
 }
+
+// Empty until a live frame changes the list (Slice 82.2 R6.4); it takes no room while empty.
+.project-archive-confirm__changed {
+  margin: 0 0 var(--space-3);
+  color: var(--color-text-muted);
+
+  &:empty { margin: 0; }
+}

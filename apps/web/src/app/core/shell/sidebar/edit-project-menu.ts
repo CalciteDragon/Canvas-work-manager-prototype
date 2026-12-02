@@ -5,7 +5,7 @@ import { menuKeys } from '../../../shared/lifts/menu-keys';
 let nextId = 0;
 
 /**
- * The navigation tree's pencil (Slice 81, decision 3): an icon button named "Edit project" and its
+ * The navigation tree's pencil (Slice 81, decision 3): an icon button named "Pages and workstreams" (Slice 82.2 R6.6; "Edit project" before) and its
  * small `popover="auto"` menu, "Pages of <root>…" and "Add workstream". Presentational: an item
  * closes the menu, returns focus to the pencil and emits the pencil, which the handler uses as the
  * lift's anchor and focus return (R2). The same two items are also in the header's More.

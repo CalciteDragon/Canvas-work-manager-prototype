@@ -12,9 +12,13 @@ for (const theme of ['dark','light'] as const) test.describe(`Section chrome ${t
     const toolbar=frame.getByRole('toolbar',{name:'Markdown tools'});
     await expect(toolbar.locator('[tabindex="0"]')).toHaveCount(1);
     const rename=toolbar.getByRole('button',{name:'Rename Markdown',exact:true});
+    // Order (Gate 2 of Slice 82.2): Collapse, Move, Rename, Settings, Remove.
+    await expect(toolbar.getByRole('button',{name:'Collapse Markdown',exact:true})).toHaveAttribute('tabindex','0');
     await rename.focus();await page.keyboard.press('ArrowLeft');
-    await expect(toolbar.getByRole('button',{name:'Remove section Markdown',exact:true})).toBeFocused();
-    await page.keyboard.press('Home');await expect(rename).toBeFocused();await rename.click();
+    await expect(toolbar.getByRole('button',{name:'Move Markdown',exact:true})).toBeFocused();
+    await page.keyboard.press('End');await expect(toolbar.getByRole('button',{name:'Remove section Markdown',exact:true})).toBeFocused();
+    await page.keyboard.press('Home');await expect(toolbar.getByRole('button',{name:'Collapse Markdown',exact:true})).toBeFocused();
+    await rename.click();
     const input=frame.locator('input');await expect(input).toHaveValue('Markdown');
     expect(await input.evaluate(e=>[(e as HTMLInputElement).selectionStart,(e as HTMLInputElement).selectionEnd])).toEqual([0,8]);
     await input.press('Escape');await expect(rename).toBeFocused();
@@ -74,10 +78,15 @@ for (const touch of [false, true]) test.describe(touch ? 'Chrome at 375 touch' :
       const tools = frame.getByRole('toolbar').locator('button');
       for (const tool of await tools.all()) {
         const facts = await tool.evaluate(tool => { let opacity = 1; for (let e: Element | null = tool; e; e = e.parentElement) opacity *= Number(getComputedStyle(e).opacity); return { opacity, expected: Number(getComputedStyle(tool).getPropertyValue('--canvas-chrome-rest-opacity')) }; });
-        expect(facts.opacity).toBeCloseTo(facts.expected, 4);
+        // Slice 82.2 R1.2: touch has no hover to raise the tools, so they rest at full opacity there.
+        expect(facts.opacity).toBeCloseTo(touch ? 1 : facts.expected, 4);
       }
       const remove = frame.locator('[data-section-remove]');
-      expect(await remove.evaluate(e => getComputedStyle(e).color)).toBe(await frame.locator('[data-section-drag-handle]').evaluate(e => getComputedStyle(e).color));
+      // The same ink, to within a channel step: macOS Chromium rounds the mixed colour one step off (Slice 82.2 full run).
+      const channels = (colour: string) => (colour.match(/[\d.]+/g) ?? []).map(Number);
+      const [ink, handle] = [channels(await remove.evaluate(e => getComputedStyle(e).color)), channels(await frame.locator('[data-section-drag-handle]').evaluate(e => getComputedStyle(e).color))];
+      expect(ink).toHaveLength(handle.length);
+      ink.forEach((value, index) => expect(Math.abs(value - handle[index]!)).toBeLessThanOrEqual(1));
       await frame.scrollIntoViewIfNeeded(); await tools.first().focus();
       for (const tool of await tools.all()) { await tool.scrollIntoViewIfNeeded(); expect(await tool.evaluate(e => { const r = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); })).toBe(true); }
       await page.evaluate(() => (document.activeElement as HTMLElement)?.blur()); await page.mouse.move(1, 1);

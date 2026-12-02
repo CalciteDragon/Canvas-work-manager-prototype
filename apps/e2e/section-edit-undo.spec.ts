@@ -365,7 +365,7 @@ test('nested injected failure leaves the history readable again and the step ret
     await openFailurePanel(page, '1');
     await undo.click();
     // The transition may or may not have landed, so the store re-reads rather than guessing —
-    // and that read fails too, which leaves the controls honest: unavailable, with Retry.
+    // and that read fails too, which leaves the controls honest: unavailable, with Retry history.
     await expect(historyFeedback(page)).toContainText('may not have completed');
     await expect(undo).toHaveAttribute('aria-label', 'History unavailable');
     expect(undoRequests).toEqual([]);
@@ -374,6 +374,7 @@ test('nested injected failure leaves the history readable again and the step ret
   }
   expect(await kitchenOrder()).toEqual(moved);
 
+  await expect(page.locator('[data-history-retry]')).toHaveAccessibleName('Retry history');
   await page.locator('[data-history-retry]').click();
   await undoFromHeader(page, /^Undo: Moved the .+ section$/);
   await expect.poll(() => kitchenOrder()).toEqual(originalOrder);

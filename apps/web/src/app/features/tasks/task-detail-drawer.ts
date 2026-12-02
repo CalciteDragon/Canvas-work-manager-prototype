@@ -23,6 +23,9 @@ const FIELD_NAMES: Record<TaskDrawerField, string> = { title: 'Title', priority:
 /** Keys that never mark the date field as being typed in (Slice 82.1, R1.1). */
 const NOT_TYPING = new Set(['Tab', 'Enter', 'Escape', 'Shift', 'Control', 'Alt', 'Meta']);
 
+/** Said once per dirty spell on the first Tab out of a typed date (Slice 82.2 R4.4). */
+const DUE_NOT_SAVED_NOTICE = 'Due date not saved yet. Leave the field or press Enter to save.';
+
 /** What a field's own write says beside its label (Slice 75). */
 const statusText = (save: TaskFieldSave): string =>
   save.state === 'saving' ? 'Saving…' : save.state === 'saved' ? 'Saved' : save.failure.sentence;
@@ -58,21 +61,24 @@ export class TaskDetailDrawer {
   readonly fieldStatus = computed(() => {
     const saves = this.saveStates();
     const blankTitle = this.titleError() !== null;
-    return (field: TaskDrawerField): { text: string; state: TaskFieldSave['state']; id: string; reason: string | null } | null => {
+    return (field: TaskDrawerField): { text: string; state: TaskFieldSave['state']; id: string; reason: string | null; invalid: boolean } | null => {
       const save = saves[field];
       if (save === undefined || (field === 'title' && blankTitle)) return null;
       const reason = save.state === 'failed' ? save.failure.reason : null;
-      return { text: statusText(save), state: save.state, id: `task-field-status-${this.task().id}-${field}`, reason };
+      // Only a refusal of the person's input is invalid; a failed connection is not (Slice 82.2 R4.3).
+      const invalid = save.state === 'failed' && save.failure.invalid === true;
+      return { text: statusText(save), state: save.state, id: `task-field-status-${this.task().id}-${field}`, reason, invalid };
     };
   });
   /** One polite sentence for the field that changed last; failures and saves alike. */
   readonly announcement = computed(() => {
     const saves = this.saveStates();
-    // The store orders saves by recency. While the latest field is saving the region is empty, so
-    // the same field saved twice is said twice.
+    // The store orders saves by recency. While the latest field is saving the region says so
+    // (Slice 82.2 R4.1), so the same field saved twice is said twice.
     const field = (Object.keys(saves) as TaskDrawerField[]).at(-1);
-    if (field === undefined || saves[field]!.state === 'saving') return '';
+    if (field === undefined) return '';
     const save = saves[field]!;
+    if (save.state === 'saving') return `Saving ${FIELD_NAMES[field].toLowerCase()}…`;
     return save.state === 'saved' ? `${FIELD_NAMES[field]} saved.` : `${FIELD_NAMES[field]}: ${statusText(save)}`;
   });
   readonly draft = signal('');
@@ -88,8 +94,13 @@ export class TaskDetailDrawer {
   private readonly dueInput = viewChild<ElementRef<HTMLInputElement>>('dueInput');
   /** A `keydown` marked the field as being typed in, so its `change` waits for a commit point. */
   private dueTyping = false;
-  /** The task whose typed date is not yet committed. Only this is stored; the value is read at commit. */
-  private dueDirtyFor: TaskId | null = null;
+  /**
+   * The task whose typed date is not yet committed. Only this is stored; the value is read at
+   * commit. A signal since Slice 82.2 (R4.4): the field says "Not saved yet" while it is set.
+   */
+  readonly dueDirtyFor = signal<TaskId | null>(null);
+  /** The one spoken reminder per dirty spell that Tab does not save (Slice 82.2 R4.4). */
+  readonly dueNotice = signal('');
   /** The task, and its saved date, that the date input currently holds. */
   private dueTaskId: TaskId | null = null;
   private dueSaved = '';
@@ -132,16 +143,17 @@ export class TaskDetailDrawer {
       untracked(() => {
         if (task.id !== this.dueTaskId) {
           const old = this.dueTaskId;
-          if (old !== null && element && this.dueDirtyFor === old) {
+          if (old !== null && element && this.dueDirtyFor() === old) {
             const verdict = committableDate(element);
             if (verdict !== null && verdict !== this.dueSaved) this.dueDateChanged.emit({ id: old, dueDate: verdict });
           }
           this.dueTaskId = task.id;
-          this.dueDirtyFor = null;
+          this.dueDirtyFor.set(null);
+          this.dueNotice.set('');
           this.dueTyping = false;
           this.dueDateError.set(null);
           if (element) element.value = saved;
-        } else if (element && this.dueDirtyFor !== task.id && this.dueDateError() === null) {
+        } else if (element && this.dueDirtyFor() !== task.id && this.dueDateError() === null) {
           element.value = saved;
         }
         this.dueSaved = saved;
@@ -210,9 +222,14 @@ export class TaskDetailDrawer {
 
   /** A key in the date field marks it as typed in; the refusal goes on the next keystroke. */
   dueKeydown(event: KeyboardEvent): void {
+    // Tab moves between the date's parts (and onto its calendar button) without saving; the first
+    // Tab of a dirty spell says so once (Slice 82.2 R4.4).
+    if (event.key === 'Tab' && this.dueDirtyFor() === this.task().id && this.dueNotice() === '') {
+      this.dueNotice.set(DUE_NOT_SAVED_NOTICE);
+    }
     if (NOT_TYPING.has(event.key)) return;
     this.dueTyping = true;
-    this.dueDirtyFor = this.task().id;
+    this.dueDirtyFor.set(this.task().id);
     this.dueDateError.set(null);
   }
 
@@ -226,7 +243,7 @@ export class TaskDetailDrawer {
    * part, through years like 0202). One that does not — the native picker, or `fill()` — commits now.
    */
   dueChange(): void {
-    this.dueDirtyFor = this.task().id;
+    this.dueDirtyFor.set(this.task().id);
     if (this.dueTyping) return;
     this.commitDueDate(true);
   }
@@ -234,13 +251,18 @@ export class TaskDetailDrawer {
   /** Blur and Enter commit, showing a refusal. */
   commitDueDate(showRefusal = true): void {
     const element = this.dueInput()?.nativeElement;
-    if (!element || this.dueDirtyFor !== this.task().id) return;
+    if (!element || this.dueDirtyFor() !== this.task().id) return;
     const verdict = committableDate(element);
     if (verdict === null) {
-      if (showRefusal) this.dueDateError.set(PARTIAL_DATE_SENTENCE);
+      if (showRefusal) {
+        this.dueDateError.set(PARTIAL_DATE_SENTENCE);
+        // The refusal replaces "Leave the field or press Enter", which is no longer true.
+        this.dueNotice.set('');
+      }
       return;
     }
-    this.dueDirtyFor = null;
+    this.dueDirtyFor.set(null);
+    this.dueNotice.set('');
     this.dueTyping = false;
     this.dueDateError.set(null);
     if (verdict !== this.dueDate()) this.dueDateChanged.emit({ id: this.task().id, dueDate: verdict });
@@ -259,12 +281,13 @@ export class TaskDetailDrawer {
   escapeDueDate(event: Event): void {
     const element = this.dueInput()?.nativeElement;
     if (!element) return;
-    const dirty = this.dueDirtyFor === this.task().id && (element.value !== this.dueDate() || element.validity?.badInput === true);
+    const dirty = this.dueDirtyFor() === this.task().id && (element.value !== this.dueDate() || element.validity?.badInput === true);
     if (!dirty && this.dueDateError() === null) return;
     event.preventDefault();
     event.stopPropagation();
     element.value = this.dueDate();
-    this.dueDirtyFor = null;
+    this.dueDirtyFor.set(null);
+    this.dueNotice.set('');
     this.dueTyping = false;
     this.dueDateError.set(null);
   }

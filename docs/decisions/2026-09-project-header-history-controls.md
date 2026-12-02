@@ -99,3 +99,16 @@ the name row instead of moving to a row of their own, and the description and fa
 48rem nothing changes. The path to the place (a breadcrumb) now sits above the name on a workstream
 and on a root's other pages; the header's inline padding is a section frame's, so its first column
 starts on the content's edge (L1-006). See [one navigation tree](2026-10-one-navigation-tree.md).
+
+**Amended, 2026-12-01 (Slice 82.2, R2.4 and R2.5).** An available control draws the secondary edge,
+so it reads as a button; an unavailable one keeps the shared dimming with no edge (Gate 1 L3-004).
+While its own transition is in flight a control is `aria-busy` and pulses (`history-pending`; held
+still under reduced motion). At 48rem and up a visible "Undo" or "Redo" sits beside the icon while the
+name begins with that word, never otherwise. A transition started from a control that the
+"Creation undone" swap then destroys hands focus to the same control in the branch that rendered,
+or to the recovery heading (C82-CL-20).
+
+**Amended, 2026-12-01 (Slice 82.2, R5.4).** The header's Retry is named "Retry history", apart from a
+canvas's own Try again. History re-reads by itself when the canvas's read recovers with no write: an
+effect in `ProjectCanvas` (which can inject the shell's `ProjectHistoryStore`, optionally) calls
+`retry()` once when the page store's error clears while history is unavailable (C82-CL-06).

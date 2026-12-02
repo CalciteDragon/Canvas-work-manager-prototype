@@ -39,6 +39,8 @@ export class TaskRow {
   readonly archiving = input(false);
   /** A failed write on this row (Slice 75): shown under the title, named by the checkbox. */
   readonly error = input<Failure | null>(null);
+  /** The failed write can be repeated from the row's own Try again (Slice 82.2 R5.1). */
+  readonly retryAvailable = input(false);
   readonly now = input(Date.now());
   readonly readOnly = input(false);
   /** A projection opens its canonical section, naming the task, instead of selecting a local task (§34, Slice 82.1). */
@@ -55,6 +57,8 @@ export class TaskRow {
   readonly selectedRequested = output<TaskId>();
   /** §34's reversible Delete, not layout chrome and not behind Edit Layout Mode (§32). */
   readonly deleteRequested = output<TaskId>();
+  /** The row's Try again: the owner repeats the failed write and decides where focus goes. */
+  readonly retryRequested = output<TaskId>();
 
   private readonly row = viewChild.required<ElementRef<HTMLElement>>('row');
   private gesture: {
@@ -68,6 +72,8 @@ export class TaskRow {
   } | null = null;
 
   readonly completed = computed(() => this.task().status === 'done');
+  /** Done or cancelled: struck through on every surface; a cancelled task keeps "Complete" (Slice 82.2 R6.3). */
+  readonly finished = computed(() => this.task().status === 'done' || this.task().status === 'cancelled');
   readonly errorId = computed(() => `task-error-${this.task().id}`);
   readonly shownError = computed(() => (this.readOnly() ? null : this.error()));
   readonly overdue = computed(() => isOverdue(this.task(), this.now()));

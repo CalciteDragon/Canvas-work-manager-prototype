@@ -677,6 +677,53 @@ describe('ProjectWorkspaceShell — creation recovery (§68)', () => {
     expect(gateway.calls.filter(({ method }) => method === 'history.summary')).toHaveLength(1);
   });
 
+  // Slice 82.2 R2.5 (C82-CL-20).
+  describe('focus across a creation transition', () => {
+    const openRecovery = async () => {
+      const opened = await open(`/projects/${createdProject.id}`, { projects: [], pages: [], historySummaries: [creationRedo] });
+      await settle(opened.harness);
+      const shell = opened.harness.fixture.debugElement.query(By.directive(ProjectWorkspaceShell)).componentInstance as ProjectWorkspaceShell;
+      let finish!: () => void;
+      vi.spyOn(shell.history, 'redo').mockImplementation(() => new Promise<void>((resolve) => { finish = resolve; }));
+      return { ...opened, shell, finish: () => finish() };
+    };
+
+    it('puts focus back on the same control when the transition dropped it to the document', async () => {
+      const { harness, shell, finish } = await openRecovery();
+      query(harness, '[data-history-redo]')!.focus();
+      shell.redo();
+      (document.activeElement as HTMLElement).blur();
+      finish();
+      await settle(harness);
+      expect(document.activeElement).toBe(query(harness, '[data-history-redo]'));
+    });
+
+    it('leaves focus the person moved elsewhere', async () => {
+      const { harness, shell, finish } = await openRecovery();
+      const outside = document.createElement('button');
+      document.body.appendChild(outside);
+      try {
+        query(harness, '[data-history-redo]')!.focus();
+        shell.redo();
+        outside.focus();
+        finish();
+        await settle(harness);
+        expect(document.activeElement).toBe(outside);
+      } finally {
+        outside.remove();
+      }
+    });
+
+    it('moves nothing when the transition was not started from the control', async () => {
+      const { harness, shell, finish } = await openRecovery();
+      (document.activeElement as HTMLElement | null)?.blur();
+      shell.redo();
+      finish();
+      await settle(harness);
+      expect(document.activeElement).toBe(document.body);
+    });
+  });
+
   it('keeps the unavailable page when the missing id has no creation Redo', async () => {
     const { harness } = await open('/projects/project-missing', {
       projects: [],

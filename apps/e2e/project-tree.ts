@@ -27,7 +27,7 @@ export const openDisclosure = async (scope: Scope, id: string): Promise<void> =>
   await expect(disclosure).toHaveAttribute('aria-expanded', 'true');
 };
 
-/** The tree's pencil, "Edit project". */
+/** The tree's pencil, "Pages and workstreams" (Slice 82.2 R6.6). */
 export const pencil = (page: Page): Locator => page.locator('app-sidebar [data-edit-project]');
 
 /** Opens the pencil's menu and chooses one of its items. */

@@ -65,6 +65,37 @@ button::before {
 
 button:is(:hover, :focus-visible)::before { opacity: 1; }
 
+// Slice 82.2 R1.1: "Add section" is spoken by the name and shown only on touch.
+.insertion-point__word {
+  display: none;
+}
+
+@media (hover: none), (any-pointer: coarse) {
+  // A sort still hides it through `--canvas-insertion-opacity`, which no item sets.
+  :host {
+    opacity: var(--canvas-insertion-opacity, 1);
+  }
+
+  // In the flow above its section, at the hit-target height, rather than a strip over the gap.
+  :host([data-insertion-point='before']) {
+    position: relative;
+    inset: auto;
+    margin-block-end: var(--space-2);
+  }
+
+  button {
+    display: flex;
+    gap: var(--space-2);
+    align-items: center;
+    justify-content: center;
+  }
+
+  .insertion-point__word {
+    display: inline;
+    font-weight: var(--font-weight-semibold);
+  }
+}
+
 button:focus-visible {
   outline: var(--focus-ring-width) solid var(--focus-ring-color);
   outline-offset: var(--focus-ring-offset);

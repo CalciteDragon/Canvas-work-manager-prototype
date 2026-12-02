@@ -254,7 +254,7 @@ describe('TaskListStore', () => {
 
     expect(await store.create('   ')).toBe('refused');
     expect(gateway.tasks.create).not.toHaveBeenCalled();
-    expect(store.createError()).toEqual({ sentence: 'Enter a task title.', reason: null });
+    expect(store.createError()).toEqual({ sentence: 'Enter a task title.', reason: null, invalid: true });
     expect(store.error()).toBeNull();
   });
 
@@ -1019,8 +1019,8 @@ describe('TaskListStore failures stay on their row (Slice 75, L4-005)', () => {
 
     await store.complete(a.id);
     await store.complete(b.id);
-    expect(store.rowErrors().get(a.id)).toEqual({ sentence: 'Couldn’t complete “Write the first draft”. Try again.', reason: 'offline' });
-    expect(store.rowErrors().get(b.id)).toEqual({ sentence: 'Couldn’t complete “Verify analytics events”. Try again.', reason: 'offline' });
+    expect(store.rowErrors().get(a.id)).toEqual({ sentence: 'Couldn’t complete “Write the first draft”.', reason: 'offline' });
+    expect(store.rowErrors().get(b.id)).toEqual({ sentence: 'Couldn’t complete “Verify analytics events”.', reason: 'offline' });
     expect(store.error()).toBeNull();
 
     complete.mockImplementationOnce(async (id) => resultOf(task({ id, status: 'done', completedAt: AT })));
@@ -1040,9 +1040,49 @@ describe('TaskListStore failures stay on their row (Slice 75, L4-005)', () => {
     });
     await store.load(section());
     await store.reopen(done.id);
-    expect(store.rowErrors().get(done.id)).toEqual({ sentence: 'Couldn’t reopen “Write the first draft”. Try again.', reason: 'Reopen refused' });
+    expect(store.rowErrors().get(done.id)).toEqual({ sentence: 'Couldn’t reopen “Write the first draft”.', reason: 'Reopen refused' });
     await store.archive(done.id);
-    expect(store.rowErrors().get(done.id)).toEqual({ sentence: 'Couldn’t delete “Write the first draft”. Try again.', reason: 'offline' });
+    expect(store.rowErrors().get(done.id)).toEqual({ sentence: 'Couldn’t delete “Write the first draft”.', reason: 'offline' });
+  });
+
+  // Slice 82.2 R5.1.
+  it('keeps the failed verb for the row, repeats it once on retryRow, and clears both on success', async () => {
+    const a = task();
+    const complete = vi.fn<WorkManagerGateway['tasks']['complete']>()
+      .mockRejectedValueOnce(new GatewayError('unreachable', 0, 'offline'))
+      .mockImplementationOnce(async (id) => resultOf(task({ id, status: 'done', completedAt: AT })));
+    const { store } = setup({ tasks: [a], complete });
+    await store.load(section());
+    await store.complete(a.id);
+    expect(store.rowRetryVerbs().get(a.id)).toBe('complete');
+    expect(await store.retryRow(a.id)).toBe(true);
+    expect(complete).toHaveBeenCalledTimes(2);
+    expect(store.rowErrors().has(a.id)).toBe(false);
+    expect(store.rowRetryVerbs().has(a.id)).toBe(false);
+  });
+
+  it('keeps the verb when the repeat fails again, and names reopen and delete', async () => {
+    const done = task({ status: 'done', completedAt: AT });
+    const update = vi.fn(async () => { throw new GatewayError('unreachable', 0, 'offline'); });
+    const archive = vi.fn(async () => { throw new GatewayError('unreachable', 0, 'offline'); });
+    const { store } = setup({ tasks: [done], update, archive });
+    await store.load(section());
+    await store.reopen(done.id);
+    expect(store.rowRetryVerbs().get(done.id)).toBe('reopen');
+    expect(await store.retryRow(done.id)).toBe(false);
+    expect(update).toHaveBeenCalledTimes(2);
+    expect(store.rowRetryVerbs().get(done.id)).toBe('reopen');
+    await store.archive(done.id);
+    expect(store.rowRetryVerbs().get(done.id)).toBe('delete');
+  });
+
+  it('marks only the empty title invalid; a section that has not loaded is a plain refusal (Slice 82.2 R4.3)', async () => {
+    const { store } = setup();
+    expect((await store.create('Too early'), store.createError())).toMatchObject({ sentence: 'Tasks cannot be created before the section loads.' });
+    expect(store.createError()?.invalid).toBeUndefined();
+    await store.load(section());
+    await store.create('   ');
+    expect(store.createError()?.invalid).toBe(true);
   });
 
   it('keeps a blank drawer title on its field, not the section', async () => {
@@ -1051,7 +1091,7 @@ describe('TaskListStore failures stay on their row (Slice 75, L4-005)', () => {
     expect(await store.updateTitle(task().id, '   ')).toBe(false);
     expect(gateway.tasks.update).not.toHaveBeenCalled();
     expect(store.error()).toBeNull();
-    expect(store.fieldSave(task().id, 'title')).toEqual({ state: 'failed', failure: { sentence: 'Enter a task title.', reason: null } });
+    expect(store.fieldSave(task().id, 'title')).toEqual({ state: 'failed', failure: { sentence: 'Enter a task title.', reason: null, invalid: true } });
   });
 });
 

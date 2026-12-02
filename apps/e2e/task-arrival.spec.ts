@@ -81,6 +81,8 @@ test('A1 as Alex: a root’s Home in another workspace', async ({ page, context 
   await todayLink(page, 'Alex overdue').click();
   await expect(page).toHaveURL(new RegExp(`/projects/project-alex-private/pages/home\\?task=${task.id}#section-${list.id}$`));
   await landed(page, task.id);
+  // Slice 82.2 (J19, note-2026-12-01-003): script focus after a mouse click still shows its ring.
+  expect(await row(page, task.id).locator('[data-task-title]').evaluate((element) => getComputedStyle(element).outlineStyle)).toBe('solid');
 });
 
 test('A1w: a work route from Todos', async ({ page }) => {

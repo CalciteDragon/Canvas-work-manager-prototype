@@ -4,6 +4,13 @@ The persistent end action uses a static `InsertionPoint` host after the drop lis
 the labelled ghost button. Its end identity remains available to existing browser journeys;
 only before/gap points paint insertion overlays.
 
+On touch (Slice 82.2) a before point stands in the flow above its section and shows "Add section"; a
+gap point keeps its grid space and shows the same word. Section and shortcut tools carry an
+`aria-hidden` `.tool__word` that `_controls.scss` shows only under the touch query, where the tools
+rest at full opacity. `ProjectPageStore.removalPaintedAt` changes when a section or shortcut removal
+paints; `ProjectCanvas` then sets `data-removal-settling`, which takes the pointer from every removal
+control until the pointer moves 8 px from its last `pointerdown` or 700 ms pass.
+
 `ArchivePageStore` passes the root's ready-only projection to `ArchivedRegion`. The component
 words the supplied origin, cause and recovery counts without determining eligibility. Restore
 uses the canonical project, section, task or reflection write and then re-reads; independent
@@ -322,8 +329,8 @@ and shows only the guidance note. `MarkdownConfigSchema` comes from contracts, w
 enforces it on every write, so only a hand edit, or Undo/Redo replaying state recorded before Slice 64,
 can store an unreadable config
 ([decision](../../../decisions/2026-10-section-config-validated-on-write.md)).
-Successful Save and Cancel restore focus to Edit. Preview renders only the local draft, under a
-visible "Unsaved preview" caption as well as `aria-pressed` (Slice 79, W4-031).
+Successful Save and Cancel restore focus to Edit. Preview renders only the local draft, with `aria-pressed`, under a
+visible "Unsaved preview" caption while the draft differs from the saved source (Slice 79, W4-031; Slice 82.2, R6.5).
 
 Since Slice 79 (L3-012) a changed draft outlives its editor for the app session.
 `MarkdownDraftStore` holds `{ draft, base }` by section id, in memory; `cancelRequested` carries
@@ -677,3 +684,5 @@ choice of the row now at the restored row's place) or the heading.
 
 
 Task Lists disable CDK sorting within a list. The dragged list announces cross-list movement and clears that hint on drag end; dropTask still calls receive only for a different container. Read-only Task Lists pass sourceLink into TaskRow and distinguish an empty source. Todos uses the same object-row anatomy and taskMeta while retaining its own write store and exact status hooks. ArchivedRegion renders static object rows with separate Restore controls. Progress emphasises the pressed formula, without a lone primary. Settings archived-project cards show ancestor names only or Top-level project.
+
+*Slice 82.2 (step 5).* `ProjectCanvas` injects `ProjectHistoryStore` optionally and, when its store's `error()` goes from a failure to `null` while history's `readState` is `unavailable`, calls `retry()` once (R5.4); the header's button reads "Retry history". `ProjectArchiveConfirm` keys the ids it opened with and shows its `[data-project-archive-changed]` status line when a frame changes them (R6.4). Every dialog footer is `.lift__actions` from `styles/_lifts.scss`, Cancel first and the commit last; the shortcut picker's Back takes `.lift__actions-start` (R6.2). The Reflections page projects its subject picker into `ReflectionComposer`'s `<ng-content>` before the submit button (R6.1). `MarkdownSourceEditor` shows "Unsaved preview" only while `draft() !== initialSource()` (R6.5).

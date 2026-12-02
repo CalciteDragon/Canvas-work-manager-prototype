@@ -1,3 +1,5 @@
+@use '../../../../styles/breakpoints';
+
 :host {
   display: block;
 }
@@ -23,3 +25,42 @@
   outline-offset: var(--focus-ring-offset);
 }
 
+
+// Slice 82.2 R2.4 (Gate 1 L3-004). Available reads as a button: an edge the borderless icon
+// button lacks. Unavailable keeps the shared aria-disabled dimming with no edge.
+.history-control--available {
+  --control-edge: var(--control-secondary-edge);
+}
+
+// In flight: aria-busy, and a slow opacity pulse from the disabled opacity. Reduced motion holds
+// at the disabled opacity, still busy.
+.history-control[aria-busy='true'] {
+  animation: history-pending calc(var(--duration-slow) * 3) var(--ease-out) infinite alternate;
+}
+
+@keyframes history-pending {
+  from { opacity: var(--opacity-disabled); }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .history-control[aria-busy='true'] {
+    animation: none;
+  }
+}
+
+.history-control__word {
+  display: none;
+}
+
+// At 48rem and up the word sits beside its icon; below, the icons stay alone.
+@media (min-width: breakpoints.$shell-narrow) {
+  .history-controls .history-control:has(.history-control__word) {
+    inline-size: auto;
+    padding-inline: var(--space-2);
+  }
+
+  .history-control__word {
+    display: inline;
+  }
+}

@@ -83,3 +83,9 @@ restore rows are not pinned. Only the user's press scrolls: it brings the senten
 it describes into view and focuses that control. Close dismisses that occurrence; a new failure
 re-arms. This closes the "row failure below the fold" open question (the user's choice on
 2026-10-29).
+
+**Amended, 2026-12-01 (Slice 82.2, R4.1, R4.3 and R5.1).** The drawer's polite region says a field
+is saving ("Saving priority…") as well as saved. A field is `aria-invalid` only when the person's own
+input was refused (`invalidInput()` in `shared/feedback/failure.ts`, today the empty title); a failed
+connection or a refusal that is not about the input describes the field and leaves it valid. A failed
+complete, reopen or delete keeps its verb on the row, whose message offers Try again to repeat it.

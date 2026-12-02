@@ -437,6 +437,38 @@ textarea.field {
 
 }
 
+// Slice 82.2 R1.2: a canvas tool's word. Hidden at a fine pointer, where the icon and its tooltip
+// suffice; on touch it shows under the icon and the tool grows past 44 px to fit it. The word is
+// aria-hidden: the tool's accessible name already begins with it.
+.tool__word {
+  display: none;
+}
+
+@media (hover: none), (any-pointer: coarse) {
+  .tool:has(> .tool__word) {
+    flex-direction: column;
+    gap: 0;
+    inline-size: auto;
+    min-inline-size: var(--size-hit-target);
+    block-size: auto;
+    min-block-size: var(--size-hit-target);
+    padding-inline: var(--space-1);
+  }
+
+  .tool__word {
+    display: block;
+    font-size: var(--font-size-sm);
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+}
+
+// Slice 82.2 R1.3: for a moment after a removal paints, no removal control takes the pointer that
+// removed one, so a second click on the section that slid under it lands nowhere.
+[data-removal-settling] :is([data-section-remove], [data-shortcut-remove], [data-unknown-section-remove]) {
+  pointer-events: none;
+}
+
 // Forced colours: the system draws native boxes and carets that respect the user's palette.
 @media (forced-colors: active) {
   .checkbox,
@@ -768,6 +800,24 @@ button.link {
   .nav-action,
   .tree-disclosure {
     border-color: ButtonBorder;
+  }
+}
+
+// Slice 82.2 R3.2: forced colours drop the selected ring and fill, and the row edges' hue. Pressed,
+// checked and open-row buttons paint the system selection; an overdue or high-priority row draws
+// its inline-start edge double (two lines need more than the 2px focus width); the text cues stay.
+@media (forced-colors: active) {
+  :is(.button, .icon-button, .tool):is([aria-pressed='true'], [aria-checked='true']),
+  .button--row[aria-expanded='true'] {
+    forced-color-adjust: none;
+    background-color: SelectedItem;
+    color: SelectedItemText;
+  }
+
+  .object-row--overdue,
+  .object-row--high-priority {
+    border-inline-start-style: double;
+    border-inline-start-width: var(--space-1);
   }
 }
 

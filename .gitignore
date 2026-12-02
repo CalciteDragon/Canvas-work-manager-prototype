@@ -37,3 +37,7 @@ docs/api/
 
 # Slice 70 reproducible, commit-keyed visual audit artifacts.
 apps/e2e/ux-output/
+
+# Local Playwright configs for cloud sessions (never committed)
+apps/e2e/.local-*.config.ts
+apps/e2e/ux/.local-*.config.ts

@@ -16,6 +16,8 @@
         <button data-reflection-subject-remove type="button" class="button button--sm button--ghost" (click)="subjectRemoved.emit()">Remove</button>
       </div>
     }
+    <!-- A host's extra fields, such as the Reflections page's subject (Slice 82.2 R6.1). -->
+    <ng-content />
     <button type="submit" class="button button--primary">Add reflection</button>
   </form>
 }

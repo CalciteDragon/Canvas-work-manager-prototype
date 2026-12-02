@@ -725,6 +725,46 @@ describe('Sidebar — tree interaction (Slice 81, step 5)', () => {
     document.body.removeEventListener('keydown', parentEscape);
   });
 
+  // Slice 82.2 R2.3: the tree's own focus follows a level flip.
+  it('focuses the current item when the level flips to a root with focus inside the sidebar', async () => {
+    const { fixture, element, settle } = await renderAttached('/app', null);
+    element.querySelector<HTMLElement>('[data-project-id="project-renovation"] a')!.focus();
+    fixture.componentRef.setInput('projectPlace', place());
+    await settle();
+    expect(document.activeElement).toBe(element.querySelector('[data-nav-root]'));
+  });
+
+  it('leaves focus alone on a level flip when it is outside the sidebar', async () => {
+    const { fixture, settle } = await renderAttached('/app', null);
+    const outside = document.createElement('button');
+    document.body.appendChild(outside);
+    outside.focus();
+    fixture.componentRef.setInput('projectPlace', place());
+    await settle();
+    expect(document.activeElement).toBe(outside);
+  });
+
+  it('offers Back to the root at the top level inside a project: it restores the level without navigating and focuses the current item', async () => {
+    const { element, settle } = await renderAttached('/projects/project-cabinets', CABINETS_PLACE());
+    const url = TestBed.inject(Router).url;
+    expect(element.querySelector('[data-nav-back]')).toBeNull();
+    element.querySelector<HTMLButtonElement>('[data-nav-up]')!.click();
+    await settle();
+    const back = element.querySelector<HTMLButtonElement>('[data-nav-back]')!;
+    expect(back.textContent?.trim()).toBe('Back to Home renovation');
+    back.click();
+    await settle();
+    expect(TestBed.inject(Router).url).toBe(url);
+    expect(element.querySelector('[data-nav-root-level]')).not.toBeNull();
+    expect(document.activeElement?.getAttribute('aria-current')).toBe('page');
+    expect(document.activeElement?.textContent).toContain('Cabinets');
+  });
+
+  it('has no Back at the workspace, outside a project', async () => {
+    const { element } = await renderAttached('/app', null);
+    expect(element.querySelector('[data-nav-back]')).toBeNull();
+  });
+
   it('keeps focus in the tree when the chevron goes up while the projects read has failed', async () => {
     const { fixture, element, settle } = await renderAttached('/projects/project-renovation', place());
     fixture.componentRef.setInput('failure', { sentence: 'Couldn’t load your projects.', reason: 'offline' });
@@ -755,7 +795,7 @@ describe('Sidebar — tree interaction (Slice 81, step 5)', () => {
     const focusable = [...element.querySelectorAll<HTMLElement>('a[href], button')].filter((item) => item.tabIndex >= 0 && item.closest('[popover]') === null);
 
     expect(focusable.map((item) => item.getAttribute('aria-label') ?? wordsOf(item))).toEqual([
-      'All projects', 'Edit project', 'Home renovation', 'Todos', 'Reflections',
+      'All projects', 'Pages and workstreams', 'Home renovation', 'Todos', 'Reflections',
       'Kitchen', 'Hide Kitchen’s workstreams', 'Cabinets', 'Garden',
     ]);
   });

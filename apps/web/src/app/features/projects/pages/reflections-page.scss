@@ -110,3 +110,9 @@
     flex-direction: column;
   }
 }
+
+// Slice 82.2 R6.1: the subject, projected into the composer's form above Add reflection.
+.reflections-page__picker {
+  display: grid;
+  gap: var(--space-2);
+}

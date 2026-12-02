@@ -91,6 +91,8 @@ export class Sidebar {
    * place change and by every link chosen in the tree, so a navigation always lands on its level.
    */
   private readonly upState = signal(false);
+  /** Focus left the tree for the document, not for another element (Slice 82.2 R2.3). */
+  private treeDroppedFocus = false;
   /** The root level's rows, or `null` where there is none to show (outside a project, a missing one). */
   protected readonly rootLevel = computed(() => rootLevelOf(this.projectPlace(), this.projectTree()));
   protected readonly level = computed<'top' | 'root'>(() => (this.rootLevel() !== null && !this.upState() ? 'root' : 'top'));
@@ -126,6 +128,17 @@ export class Sidebar {
   /** The top level, without navigating (B's back-chevron, Slice 81). */
   showTopLevel(): void {
     this.upState.set(true);
+  }
+
+  /** "Back to <root>": the root's level again, without navigating, focus on its current item (Slice 82.2). */
+  protected goBack(): void {
+    this.upState.set(false);
+    afterNextRender(() => this.focusCurrent(), { injector: this.injector });
+  }
+
+  /** The current item at the root level, or the root's row when nothing there is current. */
+  private focusCurrent(): void {
+    (this.host.querySelector<HTMLElement>('[aria-current="page"]') ?? this.host.querySelector<HTMLElement>('[data-nav-root]'))?.focus();
   }
 
   /** The chevron: the top level, with focus kept in the tree on the current root's row there. */
@@ -174,6 +187,30 @@ export class Sidebar {
       if (this.createError() !== null) untracked(() => this.reopenCreate());
     });
 
+    // Slice 82.2 R2.3: a flip from the top level to a root's level re-renders the tree under the
+    // focused link. If focus was in the tree (or fell to the document with that link), it follows
+    // to the current item, as `goUp` keeps it there the other way. Focus elsewhere is left alone.
+    let previousLevel: 'top' | 'root' | null = null;
+    effect(() => {
+      const level = this.level();
+      const flipped = previousLevel === 'top' && level === 'root';
+      previousLevel = level;
+      if (!flipped) return;
+      const active = document.activeElement;
+      // The creation form is not the tree: a created root's flip leaves focus to the shell, which
+      // lands it on the new project's heading.
+      const inTree = active !== null && this.host.contains(active) && active.closest('form') === null;
+      // The document holds focus on a first load too; only a tree link that just lost it counts.
+      const droppedFromTree = (active === null || active === document.body) && this.treeDroppedFocus;
+      if (!inTree && !droppedFromTree) return;
+      afterNextRender(() => {
+        // A closed phone drawer is inert: the shell hands focus to the workspace there.
+        if (this.host.closest('[inert]') !== null) return;
+        const now = document.activeElement;
+        if (now === null || now === document.body || this.host.contains(now)) this.focusCurrent();
+      }, { injector: this.injector });
+    });
+
     // Every place change resets the level; a link chosen in the tree does too, because choosing the
     // current page navigates nowhere and still has to drill back in. Captured, because a link to the
     // other project route config re-creates the routed shell inside `RouterLink`'s own handler.
@@ -196,6 +233,21 @@ export class Sidebar {
       });
     });
     const host = this.host;
+    // Whether focus last left the tree for nowhere (its link was destroyed or blurred).
+    const onFocusOut = (event: FocusEvent): void => {
+      this.treeDroppedFocus = event.relatedTarget === null && !(event.target instanceof Element && event.target.closest('form') !== null);
+    };
+    const onFocusIn = (): void => { this.treeDroppedFocus = false; };
+    // A press anywhere is the person acting: a focus the tree dropped earlier is no longer theirs to follow.
+    const onPointerDown = (): void => { this.treeDroppedFocus = false; };
+    document.addEventListener('pointerdown', onPointerDown, { capture: true });
+    host.addEventListener('focusout', onFocusOut);
+    document.addEventListener('focusin', onFocusIn, { capture: true });
+    inject(DestroyRef).onDestroy(() => {
+      host.removeEventListener('focusout', onFocusOut);
+      document.removeEventListener('focusin', onFocusIn, { capture: true });
+      document.removeEventListener('pointerdown', onPointerDown, { capture: true });
+    });
     const onClick = (event: MouseEvent): void => {
       // A plain primary activation only: a modified or middle click opens elsewhere and stays here.
       if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;

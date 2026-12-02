@@ -50,17 +50,11 @@
 
     <div class="section-frame__controls" role="toolbar" [attr.aria-label]="name() + ' tools'"
       (keydown)="toolbarKeydown($event)" (focusin)="toolbarFocusin($event)">
-      @if (!readOnly()) {
-        <button data-section-title-edit class="tool" type="button" tabindex="0"
-          [attr.aria-label]="'Rename ' + name()" (pointerdown)="editingName() && $event.preventDefault()" (click)="beginRename()">
-          <app-icon name="rename" />
-        </button>
-      }
     <button
       data-section-collapse
       class="tool section-frame__collapse"
       type="button"
-      [attr.tabindex]="readOnly() ? 0 : -1"
+      tabindex="0"
       [attr.aria-busy]="collapsePending()"
       [attr.aria-describedby]="collapseError() ? 'section-collapse-error-' + section().id : null"
       [attr.aria-expanded]="!effectiveCollapsed()"
@@ -70,6 +64,7 @@
       <span [class.section-frame__chevron--collapsed]="effectiveCollapsed()">
         <app-icon name="chevron" />
       </span>
+      <span class="tool__word" aria-hidden="true">{{ effectiveCollapsed() ? 'Expand' : 'Collapse' }}</span>
     </button>
 
     @if (!readOnly()) {
@@ -83,9 +78,12 @@
       [attr.aria-disabled]="movePending() || !moveAllowed()"
       (keydown)="moveKeydown($event)"
     >
-      <app-icon name="grip" />
+      <app-icon name="grip" /><span class="tool__word" aria-hidden="true">Move</span>
     </button>
-
+    <button data-section-title-edit class="tool" type="button" tabindex="-1"
+      [attr.aria-label]="'Rename ' + name()" (pointerdown)="editingName() && $event.preventDefault()" (click)="beginRename()">
+      <app-icon name="rename" /><span class="tool__word" aria-hidden="true">Rename</span>
+    </button>
 
       @if (definition().inspectorComponent) {
         <button
@@ -98,7 +96,7 @@
           [attr.aria-label]="'Settings for ' + name()"
           (click)="toggleConfig()"
         >
-          <app-icon name="settings" />
+          <app-icon name="settings" /><span class="tool__word" aria-hidden="true">Settings</span>
         </button>
       }
       <button
@@ -111,7 +109,7 @@
         [attr.aria-label]="'Remove section ' + name()"
         (click)="requestRemoval()"
       >
-        <app-icon name="remove-section" />
+        <app-icon name="remove-section" /><span class="tool__word" aria-hidden="true">Remove</span>
       </button>
     }
     </div>

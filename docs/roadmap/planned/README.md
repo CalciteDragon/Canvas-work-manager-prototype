@@ -10,10 +10,10 @@ A candidate starts with `node scripts/roadmap.mjs start docs/roadmap/planned/<fi
 which moves it to `active/` where the full plan is written. Create a new one with
 `node scripts/roadmap.mjs new <id> <slug> --title "…" --summary "…"`.
 
-Seven of the eight candidates are §82's candidate list as the original build order staged it
+The seven candidates are §82's candidate list as the original build order staged it
 (Slices 18–24). Their numbers are reserved; their order on the board is numeric and says
 nothing about priority.
 
 [Slice 82.1 — Comb fixes](../completed/82.1-comb-fixes.md), the Gate 3 follow-up, completed on 2026-12-01.
-[Slice 82.2 — Comb fixes, continued](82.2-comb-fixes-continued.md) holds the routes 82.1 left, and comes next
-after it, before redesign slices 8 and 9.
+[Slice 82.2 — Comb fixes, continued](../completed/82.2-comb-fixes-continued.md), completed on 2026-12-02.
+[Slice 82.3](82.3-comb-fixes-links-and-names.md), the routes 82.2 left, is next. Both come before redesign slices 8 and 9.

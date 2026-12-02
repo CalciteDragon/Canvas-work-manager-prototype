@@ -41,6 +41,7 @@
       <span [class.shortcut-frame__chevron--collapsed]="effectiveCollapsed()">
         <app-icon name="chevron" />
       </span>
+      <span class="tool__word" aria-hidden="true">{{ effectiveCollapsed() ? 'Expand' : 'Collapse' }}</span>
     </button>
 
     @if (!readOnly()) {
@@ -54,7 +55,7 @@
       [attr.aria-disabled]="movePending() || !moveAllowed()"
       (keydown)="moveKeydown($event)"
     >
-      <app-icon name="grip" />
+      <app-icon name="grip" /><span class="tool__word" aria-hidden="true">Move</span>
     </button>
 
 
@@ -67,7 +68,7 @@
         [attr.aria-label]="'Remove shortcut to ' + name()"
         (click)="removeRequested.emit(shortcut().id)"
       >
-        <app-icon name="unlink" />
+        <app-icon name="unlink" /><span class="tool__word" aria-hidden="true">Remove</span>
       </button>
     }
     </div>

@@ -34,7 +34,7 @@ export class PrimitivePanels {
   readonly staleFailure: Failure = { sentence: 'This list may be out of date.', reason: 'the prototype host is not running' };
   /** The digest's own failure, from the `null`-digest fixture: the sentence, Try again, no Details. */
   readonly digestFailure: Failure = dailyDigestFailure(labDashboardWithoutDigest())!;
-  readonly writeFailure: Failure = { sentence: 'Couldn’t complete “Order tiles”. Try again.', reason: 'Task “Order tiles” changed since it was read.' };
+  readonly writeFailure: Failure = { sentence: 'Couldn’t complete “Order tiles”.', reason: 'Task “Order tiles” changed since it was read.' };
   /** §21's single row shape, including rows that have no interactive owner. */
   readonly rows = [
     { title: 'Draft the launch announcement', meta: 'In progress · Due 2026-10-24', variant: 'link' },

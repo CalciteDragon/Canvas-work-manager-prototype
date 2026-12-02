@@ -89,3 +89,7 @@ checkbox that moved back, as "Couldn’t complete “X”. Try again." (or reope
 not as a section banner. The drawer's field edits are optimistic, show Saving… and Saved beside
 the field, and revert to the last server-confirmed value on failure. A blank title says "Enter
 a task title.". See [feedback stays on the object](2026-10-feedback-stays-on-the-object.md).
+
+**Amended, 2026-12-01 (Slice 82.2, Open question 2 (a)).** A cancelled task is finished on both
+surfaces, struck through in its Task List as in Todos, and both keep a checkbox named "Complete
+&lt;title&gt;" that marks it done; Todos gains the checkbox it withheld.

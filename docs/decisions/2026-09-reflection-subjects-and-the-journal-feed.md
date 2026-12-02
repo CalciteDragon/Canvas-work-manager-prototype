@@ -79,3 +79,8 @@ archived separately, is not counted, since a restore does not bring it back. A l
 has no such field. HTTP and `get_project_journal` return the same result, so agents read the count the page shows:
 "Restore to view N hidden reflections." when it is above zero, the ordinary empty sentence when it is
 zero ([archived pages are read-only](2026-11-archived-pages-are-read-only.md)).
+
+**Amended, 2026-12-01 (Slice 82.2, R6.1).** The Reflections page's Subject select, with its loading
+line, empty sentence and failure, is projected into `ReflectionComposer` above Add reflection, so the
+subject is part of the reflection it describes (C82-L1-005). The separate "About completed work" card
+and heading are gone; the wrapper keeps `data-reflections-picker`.

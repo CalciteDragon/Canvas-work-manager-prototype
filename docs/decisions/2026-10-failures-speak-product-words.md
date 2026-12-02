@@ -113,3 +113,13 @@ A toast no longer holds a collapsed Details. Its raw reason opens from the toast
 details**, in a modal view, under
 [a toast says one short message](2026-11-toasts-say-it-short-with-view-details.md). Details
 beside a sentence elsewhere (inline, region and banner failures) is unchanged.
+
+**Amended, 2026-12-01 (Slice 82.2, R5.1 and R5.2).** A row's sentence no longer ends "Try again."
+(`Couldn’t complete “X”.`): its Try again button says it. A Task List whose read failed but which
+shows rows created since says what it shows: "Your new tasks are saved. The rest of this list didn’t
+load.", with the same reason, Details and Try again.
+
+**Amended, 2026-12-01 (Slice 82.2, R5.3 and R5.4).** Recovery reaches the regions that failed with it.
+Home's successful Try again also asks the shell for a quiet sidebar re-read (`SHELL_COMMANDS.refreshProjects`),
+and a canvas whose read recovers re-reads an unavailable header history; each region's failure still
+clears only when its own read succeeds.

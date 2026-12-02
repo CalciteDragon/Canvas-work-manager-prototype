@@ -95,3 +95,5 @@ DashboardWidgetFrame uses --plane-sheet-background/filter, with solid fallbacks 
 
 
 Today, Upcoming, Recent Progress and the digest's overdue list build owner URLs from DashboardTask.origin through `taskOwnerLink`: /projects/:id for work and /projects/:id/pages/:kind otherwise, plus section-:id and `?task=:id` (Slice 82.1), so the owner page can mark and focus the row. They render taskMeta from the tasks feature, passing the server's overdue flag, Today time-of-day and Recent Progress completed-date options. No browser clock derives the accent. Active Projects renders breadcrumb ancestors only; project emoji use aria-hidden.
+
+*Slice 82.2 (R5.3).* Home's Try again goes through `DashboardPage.retry()`: after `store.load()` answers with no error, it awaits the shell's `refreshProjects()` (optional `SHELL_COMMANDS`, a quiet re-read that never rejects), so the sidebar recovers with Home. A failed retry asks nothing of the shell.

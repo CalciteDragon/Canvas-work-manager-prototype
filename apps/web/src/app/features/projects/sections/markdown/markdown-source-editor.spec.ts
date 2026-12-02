@@ -38,6 +38,21 @@ describe('MarkdownSourceEditor', () => {
     fixture.componentRef.setInput('initialSource', '# Another writer'); fixture.detectChanges();
     expect(returned.value).toBe('# Draft');
   });
+  // Slice 82.2 R6.5 (C82-CL-03): "Unsaved preview" only while the draft differs from the saved source.
+  it('Preview of an unchanged or discarded draft has no caption', () => {
+    const { fixture, query } = render();
+    const preview = query<HTMLButtonElement>('[data-markdown-preview]');
+    preview.click(); fixture.detectChanges();
+    expect(query('app-markdown-renderer')).not.toBeNull();
+    expect(query('[data-markdown-preview-caption]')).toBeNull();
+
+    preview.click(); fixture.detectChanges();
+    const textarea = query<HTMLTextAreaElement>('textarea');
+    textarea.value = '# Changed'; textarea.dispatchEvent(new Event('input'));
+    textarea.value = '# Original'; textarea.dispatchEvent(new Event('input'));
+    preview.click(); fixture.detectChanges();
+    expect(query('[data-markdown-preview-caption]')).toBeNull();
+  });
   it('pending blocks input, preview, Save and Cancel without native disabling', () => {
     const { fixture, query } = render();
     const save = vi.fn(); const cancel = vi.fn();
