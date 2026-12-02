@@ -30,7 +30,7 @@ import type { ProgressFact } from './project-header';
 const projectWriteSentence = (input: UpdateProjectInput, name: string, code: string | null, ownerName: string | undefined): string => {
   if (input.status === 'archived' && code === 'rule_violation') {
     return ownerName === undefined
-      ? `The workstreams under “${name}” changed. Choose Archive again to confirm the current list.`
+      ? `Nothing was archived: the workstreams under “${name}” changed since the list was shown. Choose Archive again to see the current list.`
       : `Restore “${ownerName}” first.`;
   }
   const fields = Object.keys(input);

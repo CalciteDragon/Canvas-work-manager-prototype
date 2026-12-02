@@ -292,6 +292,12 @@ describe('ArchivePage (§31)', () => {
     );
   });
 
+  // Slice 82.3 R3.9 (C82-CL-21).
+  it('counts one item as "1 item"', async () => {
+    const { fixture } = await render();
+    expect(fixture.nativeElement.querySelector('[data-archive-count]')?.textContent?.trim()).toBe('1 item');
+  });
+
   it('says nothing is archived for an empty projection', async () => {
     const { fixture } = await render({ ...archive, items: [] });
 

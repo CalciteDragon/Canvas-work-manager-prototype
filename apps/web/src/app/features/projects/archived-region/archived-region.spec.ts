@@ -400,7 +400,7 @@ describe('ArchivedRegion', () => {
 
   it('disables all restore controls when the root project is archived', async () => {
     const fixture = await render([items[0]!], true);
-    expect(all(fixture, '[data-archived-blocked]')[0]?.textContent).toContain('Reactivate');
+    expect(all(fixture, '[data-archived-blocked]')[0]?.textContent?.trim()).toBe('Restore this project to restore archived work.');
     expect((all(fixture, '[data-archived-restore]')[0] as HTMLButtonElement).disabled).toBe(true);
   });
 });

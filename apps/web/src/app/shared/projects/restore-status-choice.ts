@@ -1,13 +1,7 @@
 import { ChangeDetectionStrategy, Component, input, model, output } from '@angular/core';
 import { ProjectRestoreStatusSchema, type ProjectRestoreStatus } from '@cwm/contracts';
+import { PROJECT_STATUS_LABELS } from './project-status-label';
 
-/** The restore statuses' one casing, held once here (Slice 79, L4-012). */
-const RESTORE_STATUS_LABELS: Record<ProjectRestoreStatus, string> = {
-  planning: 'Planning',
-  active: 'Active',
-  on_hold: 'On hold',
-  completed: 'Completed',
-};
 
 /**
  * The one way an archived project is restored (Slice 79, §23, §31, L4-012): a **Restore as**
@@ -43,7 +37,8 @@ export class RestoreStatusChoice {
   readonly restore = output<ProjectRestoreStatus>();
 
   protected readonly statuses = ProjectRestoreStatusSchema.options;
-  protected readonly labels = RESTORE_STATUS_LABELS;
+  /** The shared casing (Slice 79 L4-012; one map since Slice 82.3 R3.3). */
+  protected readonly labels: Readonly<Record<ProjectRestoreStatus, string>> = PROJECT_STATUS_LABELS;
 
   protected choose(select: HTMLSelectElement): void {
     const parsed = ProjectRestoreStatusSchema.safeParse(select.value);

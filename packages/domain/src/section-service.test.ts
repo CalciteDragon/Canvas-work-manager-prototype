@@ -217,7 +217,7 @@ describe('SectionService refuses a config its type does not take', () => {
     await configRefusal(harness.sectionWriteService.update(harness.actor, removed.id, bad), /archived|removed|restore/i);
 
     await harness.projectService.archive(harness.actor, MINE);
-    await configRefusal(harness.sectionWriteService.update(harness.actor, section.id, bad), /reactivate it first/);
+    await configRefusal(harness.sectionWriteService.update(harness.actor, section.id, bad), /restore it first/);
   });
 
   it('update refuses re-sending a stored nonconforming config, but leaves a write without config alone', async () => {
@@ -381,7 +381,7 @@ describe('SectionService and Home shortcut ordering (§27)', () => {
     await harness.projectService.archive(harness.actor, MINE);
 
     await expect(harness.sectionService.add(harness.actor, MINE, { type: 'task-list', position: 0 })).rejects.toThrow(
-      /archived; reactivate it first/,
+      /archived; restore it first/,
     );
 
     expect((await harness.sections.list({ pageId: first.pageId })).map(({ id, position }) => [id, position])).toEqual([
@@ -1188,7 +1188,7 @@ describe('SectionService page ownership', () => {
     await harness.projectService.archive(harness.actor, MINE);
 
     await expect(harness.sectionService.add(harness.actor, MINE, { type: 'task-list' })).rejects.toThrow(
-      /archived; reactivate it first/,
+      /archived; restore it first/,
     );
   });
 

@@ -122,6 +122,7 @@ restore rows do not. The Task List's sticky quick-add carries `data-pin-clearanc
 | `RestoreStatusChoice` | component | The one restore control: "Restore as" over the restore statuses, Active preselected, `aria-disabled` and "Restoring…" while pending (`shared/projects`); Archive's workstream rows and Settings render it | [API](../../api/components/RestoreStatusChoice.html) |
 | `Failure`, `readFailure`, `headedReadFailure`, `writeFailure` | interface / functions | The one error-to-sentence translation | [API](../../api/interfaces/Failure.html) |
 | `committableDate` | function | What a typed date field may commit, read at commit time (`shared/controls/date-entry.ts`, Slice 82.1) | [API](../../api/miscellaneous/functions.html#committableDate) |
+| `projectStatusLabel` | function | A project status's one display casing (`shared/projects/project-status-label.ts`, Slice 82.3) | [API](../../api/miscellaneous/functions.html#projectStatusLabel) |
 | `taskOwnerLink`, `OwnerLink` | const / interface | The one link to a task's owner, naming the task (`shared/projects/task-link.ts`, Slice 82.1) | [API](../../api/miscellaneous/variables.html#taskOwnerLink) |
 | `ToastSlot` | injectable | One visible toast, navigation dismissal and modal suppression | [API](../../api/injectables/ToastSlot.html) |
 | `PinnedFailures` | injectable | Registry of off-screen write failures: most recent per edge, occurrence dismissal, clearance | [API](../../api/injectables/PinnedFailures.html) |

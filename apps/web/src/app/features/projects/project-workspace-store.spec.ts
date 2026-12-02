@@ -1382,7 +1382,7 @@ describe('ProjectWorkspaceStore — a group archive and its restore (Slice 80, R
 
   it('under an archived owner a late refusal says Restore first, because its list cannot change', async () => {
     const projects = [root('project-attic', 'Legacy attic', { status: 'archived' }), child('project-shelving', 'Legacy shelving', 'project-attic')];
-    const { store } = storeWith({ projects, failOn: { 'projects.update': new GatewayError('rule_violation', 409, 'project "project-shelving" still has active workstreams') } });
+    const { store } = storeWith({ projects, failOn: { 'projects.update': new GatewayError('rule_violation', 409, 'project "project-shelving" still has live workstreams') } });
     await store.load('project-shelving' as ProjectId);
 
     expect(await store.archive()).toBe(false);
@@ -1439,7 +1439,7 @@ describe('ProjectWorkspaceStore — a group archive and its restore (Slice 80, R
   it('words a late rule_violation as what to do, with the reason under Details, and re-reads the tree', async () => {
     const { store, gateway } = storeWith({
       projects: renovation(),
-      failOn: { 'projects.update': new GatewayError('rule_violation', 409, 'project "project-cabinets" still has active workstreams') },
+      failOn: { 'projects.update': new GatewayError('rule_violation', 409, 'project "project-cabinets" still has live workstreams') },
     });
     await store.load('project-cabinets' as ProjectId);
     const listsBefore = gateway.calls.filter(({ method }) => method === 'projects.list').length;
@@ -1448,8 +1448,8 @@ describe('ProjectWorkspaceStore — a group archive and its restore (Slice 80, R
     await TestBed.inject(ApplicationRef).whenStable();
 
     expect(store.writeError()).toEqual({
-      sentence: 'The workstreams under “Cabinets” changed. Choose Archive again to confirm the current list.',
-      reason: expect.stringContaining('still has active workstreams'),
+      sentence: 'Nothing was archived: the workstreams under “Cabinets” changed since the list was shown. Choose Archive again to see the current list.',
+      reason: expect.stringContaining('still has live workstreams'),
     });
     expect(gateway.calls.filter(({ method }) => method === 'projects.list').length).toBeGreaterThan(listsBefore);
   });
@@ -1461,7 +1461,7 @@ describe('ProjectWorkspaceStore — a group archive and its restore (Slice 80, R
     // An agent added a workstream since the last read; the domain refuses the archive.
     gateway.projects.update = async () => {
       Object.assign(gateway.options, { projects: [...renovation(), child('project-hinges', 'Hinges', 'project-cabinets')] });
-      throw new GatewayError('rule_violation', 409, 'project "project-cabinets" still has active workstreams');
+      throw new GatewayError('rule_violation', 409, 'project "project-cabinets" still has live workstreams');
     };
 
     expect(await store.archive()).toBe(false);

@@ -91,10 +91,6 @@
   color: var(--color-text-muted);
 }
 
-.project-header__status {
-  text-transform: capitalize;
-}
-
 .project-header__actions {
   grid-area: actions;
   display: flex;

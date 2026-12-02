@@ -138,7 +138,7 @@ describe('ProjectService.archive', () => {
     const harness = buildHarness();
     const child = await create(harness, { name: 'Child', parentProjectId: MINE });
 
-    await expect(harness.projectService.archive(harness.actor, MINE)).rejects.toThrow(`project "${MINE}" still has active workstreams`);
+    await expect(harness.projectService.archive(harness.actor, MINE)).rejects.toThrow(`project "${MINE}" still has live workstreams`);
 
     await harness.projectService.archive(harness.actor, child.id);
     expect((await harness.projectService.archive(harness.actor, MINE)).status).toBe('archived');
@@ -245,7 +245,7 @@ describe('ProjectService group archive (Slice 80, R1–R3, R7)', () => {
     const refusal = harness.projectWriteService.archive(harness.actor, MINE, { archiveWorkstreamIds: list(ids) });
 
     await expect(refusal).rejects.toBeInstanceOf(DomainRuleError);
-    await expect(refusal).rejects.toThrow(`project "${MINE}" still has active workstreams: "Kitchen" [${ids[0]}], "Cabinets" [${ids[1]}], "Garden" [${ids[2]}]`);
+    await expect(refusal).rejects.toThrow(`project "${MINE}" still has live workstreams: "Kitchen" [${ids[0]}], "Cabinets" [${ids[1]}], "Garden" [${ids[2]}]`);
     expect(documentOf(harness)).toEqual(before);
   });
 
@@ -273,7 +273,7 @@ describe('ProjectService group archive (Slice 80, R1–R3, R7)', () => {
     const harness = buildHarness();
     const { ids, kitchen } = await group(harness);
 
-    await expect(harness.projectWriteService.update(harness.actor, MINE, { status: 'archived' })).rejects.toThrow('still has active workstreams');
+    await expect(harness.projectWriteService.update(harness.actor, MINE, { status: 'archived' })).rejects.toThrow('still has live workstreams');
     const write = await harness.projectWriteService.update(harness.actor, MINE, { status: 'archived', archiveWorkstreamIds: ids });
 
     expect(write.cascaded?.map((project) => project.id)).toEqual(ids);
@@ -364,10 +364,10 @@ describe('ProjectService restore of a group (Slice 80, R4, R5, R7)', () => {
     expect((await stored(harness, cabinets.id)).status).toBe('on_hold');
     expect(await stored(harness, garden.id)).toMatchObject({ status: 'completed', completedAt: garden.completedAt });
     expect(await stored(harness, legacy.id)).toEqual(legacyBefore);
-    expect(write.operation).toMatchObject({ operation: 'project.reactivate', label: 'Reactivated "Project project-mine" and 3 workstreams' });
+    expect(write.operation).toMatchObject({ operation: 'project.reactivate', label: 'Restored "Project project-mine" and 3 workstreams' });
     const activity = await harness.activity.list(harness.actor);
     expect(activity).toHaveLength(lines + 1);
-    expect(activity[0]).toMatchObject({ action: 'project.updated', summary: 'Reactivated "Project project-mine" and 3 workstreams' });
+    expect(activity[0]).toMatchObject({ action: 'project.updated', summary: 'Restored "Project project-mine" and 3 workstreams' });
   });
 
   it('a restore with no group keeps its old line and answers no cascaded', async () => {
@@ -398,7 +398,8 @@ describe('ProjectService restore of a group (Slice 80, R4, R5, R7)', () => {
     const { kitchen, cabinets, garden } = await group(harness);
     await harness.projectWriteService.archive(harness.actor, kitchen.id, { archiveWorkstreamIds: [cabinets.id] });
     const before = documentOf(harness);
-    const text = `project "${cabinets.id}" was archived with "${kitchen.id}"; restore "${kitchen.id}" to bring it back`;
+    // 82.3 R3.8 (C82-CL-13): the restore path names both projects, by name and id.
+    const text = `project "${cabinets.name}" [${cabinets.id}] was archived with "${kitchen.name}" [${kitchen.id}]; restore "${kitchen.name}" to bring it back`;
 
     await expect(harness.projectWriteService.update(harness.actor, cabinets.id, { status: 'active' })).rejects.toThrow(text);
     await expect(harness.projectWriteService.update(harness.actor, cabinets.id, { parentProjectId: garden.id })).rejects.toThrow(text);

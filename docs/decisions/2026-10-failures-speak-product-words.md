@@ -123,3 +123,13 @@ load.", with the same reason, Details and Try again.
 Home's successful Try again also asks the shell for a quiet sidebar re-read (`SHELL_COMMANDS.refreshProjects`),
 and a canvas whose read recovers re-reads an unavailable header history; each region's failure still
 clears only when its own read succeeds.
+
+**Amended, 2026-12-02 (Slice 82.3, R3.1, R3.2, R3.7, R3.8).** The late archive refusal says what happened:
+"Nothing was archived: the workstreams under “X” changed since the list was shown. Choose Archive again to see the
+current list." Undo refusal details name no record ids and quote a label once
+([toasts say it short](2026-11-toasts-say-it-short-with-view-details.md)). The domain's refusals say "restore",
+not "reactivate" ("is archived; restore it first", "restore that first"); the archive refusal says "still has live
+workstreams", the rule's word, since a Completed workstream is live; and a marked workstream's restore refusal
+names both projects by name and id (`project "Cabinets" [project-cabinets] was archived with "Home renovation"
+[project-renovation]; restore "Home renovation" to bring it back`). The write freeze's marked message stays ids
+only, because it also refuses `tasks.write` agents that need not hold `projects.read`.

@@ -1130,7 +1130,7 @@ describe('ProjectWorkspaceShell — the header, the canvas and what crosses betw
   it('stays on the archived project with its Undo, and stays put with the reason when the domain refuses', async () => {
     // A stale tree: Cabinets shows no live workstream, so the commit form lets the domain decide.
     const refused = await open('/projects/project-cabinets', {
-      failOn: { 'projects.update': new GatewayError('rule_violation', 409, 'project "project-cabinets" still has active workstreams') },
+      failOn: { 'projects.update': new GatewayError('rule_violation', 409, 'project "project-cabinets" still has live workstreams') },
     });
     query(refused.harness, '[data-project-more]')!.click();
     refused.harness.fixture.detectChanges();
@@ -1140,8 +1140,8 @@ describe('ProjectWorkspaceShell — the header, the canvas and what crosses betw
     await settle(refused.harness);
 
     expect(refused.router.url).toBe('/projects/project-cabinets');
-    expect(query(refused.harness, '[data-project-write-error] [role="alert"]')?.textContent?.trim()).toBe('The workstreams under “Cabinets” changed. Choose Archive again to confirm the current list.');
-    expect(query(refused.harness, '[data-project-write-error] details')?.textContent).toContain('still has active workstreams');
+    expect(query(refused.harness, '[data-project-write-error] [role="alert"]')?.textContent?.trim()).toBe('Nothing was archived: the workstreams under “Cabinets” changed since the list was shown. Choose Archive again to see the current list.');
+    expect(query(refused.harness, '[data-project-write-error] details')?.textContent).toContain('still has live workstreams');
 
     // Slice 41: a successful archive no longer navigates to `/app`, where no header could offer
     // the one step the per-step blocker exists for.
@@ -1163,7 +1163,7 @@ describe('ProjectWorkspaceShell — the header, the canvas and what crosses betw
     await settle(accepted.harness);
 
     expect(accepted.router.url).toBe('/projects/project-garden');
-    expect(query(accepted.harness, '[data-project-status]')?.textContent?.trim()).toBe('archived');
+    expect(query(accepted.harness, '[data-project-status]')?.textContent?.trim()).toBe('Archived');
     expect(query(accepted.harness, 'app-project-workspace-shell > app-toast [data-toast]')?.textContent).toContain('Archived Garden.');
     expect(query(accepted.harness, 'app-project-workspace-shell > app-toast [data-toast-undo]')).not.toBeNull();
     expect(query(accepted.harness, '.project-header [data-toast]')).toBeNull();

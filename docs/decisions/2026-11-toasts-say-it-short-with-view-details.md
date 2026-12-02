@@ -56,3 +56,12 @@ long messages (a status naming a long user title) should be shortened is left to
 
 A toast message itself (not its reason) needs more than a line or two, or Gate 2 finds the extra
 step in the way of a refusal's repair.
+
+**Amended, 2026-12-02 (Slice 82.3, R3.1; C82-CL-02, C82-CL-07, C82-CL-08).** Refusal details quote a label once
+and name no record ids. The label comes first as a sentence of its own, since some labels are quoted and some are
+not: "Restored “Legacy attic”. It can’t be undone: something it changed has changed since." A conflict line names
+its entity by title, an untitled one by its kind ("Untitled section") and a missing one as "A section that no
+longer exists". A take-down (an Undo of a restore, a Redo of an archive) refused by a live workstream added since
+says the repair that works: "Legacy shelving is live inside it, so it can’t go back to archived. Archive or move
+Legacy shelving, then try Undo again." A retired or expired step now keeps a one-sentence message ("Couldn’t
+undo.") with its labelled sentence behind View details.

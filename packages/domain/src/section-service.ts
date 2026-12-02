@@ -274,7 +274,7 @@ export class SectionService {
   ): Promise<ProjectSection> {
     await this.assertProjectVisible(actor, projectId);
     // Ordered before the page resolution below, so an archived project still refuses with
-    // "reactivate it first" rather than with whatever its pages happen to look like.
+    // "restore it first" rather than with whatever its pages happen to look like.
     await this.assertProjectWritable(projectId);
     const page = await this.resolvePage(projectId, input.pageId, input.type);
     const siblings = await this.placementsOnPage(page.id);

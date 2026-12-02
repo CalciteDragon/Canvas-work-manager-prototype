@@ -105,8 +105,8 @@ export const AlertWithDetails: Story = {
 export const RefusalWithViewDetails: Story = {
   args: {
     tone: 'alert', withUndo: false,
-    reason: '“Reactivated “Legacy attic”” can’t be undone: something it changed has changed since.',
-    lines: ['Legacy shelving [project-legacy-child]: Restore or move the new dependent, then try Undo again.'],
+    reason: 'Restored “Legacy attic”. It can’t be undone: something it changed has changed since.',
+    lines: ['Legacy shelving is live inside it, so it can’t go back to archived. Archive or move Legacy shelving, then try Undo again.'],
   },
-  play: ({ canvasElement }) => viewDetails(canvasElement, 'Restore or move the new dependent'),
+  play: ({ canvasElement }) => viewDetails(canvasElement, 'Archive or move Legacy shelving'),
 };

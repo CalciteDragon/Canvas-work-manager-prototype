@@ -19,7 +19,7 @@
       }
     </div>
     @if (store.items().length > 0) {
-      <span data-archive-count class="archive-page__count">{{ store.items().length }} items</span>
+      <span data-archive-count class="archive-page__count">{{ store.items().length }} {{ store.items().length === 1 ? 'item' : 'items' }}</span>
     }
   </div>
 

@@ -19,7 +19,7 @@ describe('TaskService on a project archived with its owner (Slice 80, R5)', () =
     await harness.projectWriteService.archive(harness.actor, kitchen.id, { archiveWorkstreamIds: [cabinets.id] });
 
     await expect(create(harness, { projectId: cabinets.id })).rejects.toThrow(`project "${cabinets.id}" was archived with "${kitchen.id}"; restore "${kitchen.id}" to bring it back`);
-    await expect(create(harness, { projectId: kitchen.id })).rejects.toThrow(`project "${kitchen.id}" is archived; reactivate it first`);
+    await expect(create(harness, { projectId: kitchen.id })).rejects.toThrow(`project "${kitchen.id}" is archived; restore it first`);
   });
 });
 

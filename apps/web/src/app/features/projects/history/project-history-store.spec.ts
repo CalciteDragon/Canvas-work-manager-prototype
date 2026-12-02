@@ -501,6 +501,22 @@ describe('ProjectHistoryStore — transitions', () => {
     }
   });
 
+  // 82.3 R3.1: the attempted entry's operation decides a take-down's repair.
+  it('passes the refused entry’s operation to the wording', async () => {
+    const harness = setup();
+    harness.store.load(ROOT);
+    await harness.answer(summaryOf({ undo: { ...entry('operation-3', 'Restored "Legacy attic"'), operation: 'project.reactivate' } }));
+    const undoing = harness.store.undo();
+    harness.transitions[0]!.reject(refusal({
+      reason: 'history_conflict', historyId: HISTORY, actionId: 'operation-3', summary: summaryOf({ revision: 8 }),
+      conflicts: [{ entityType: 'project', id: 'project-legacy-child', title: 'Legacy shelving', problem: 'new-dependent', nextStep: 'restore-or-move-dependent-and-retry' }],
+    } as OperationHistoryRefusalDetails));
+    await undoing;
+    expect(harness.store.feedback()?.lines).toEqual([
+      'Legacy shelving is live inside it, so it can’t go back to archived. Archive or move Legacy shelving, then try Undo again.',
+    ]);
+  });
+
   it('re-reads after a 404 or a transport failure rather than assuming', async () => {
     for (const error of [new GatewayError('not_found', 404, 'gone'), new GatewayError('unreachable', 0, 'lost')]) {
       const { store, transitions, summary } = await ready();

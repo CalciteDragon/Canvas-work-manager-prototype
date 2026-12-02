@@ -52,7 +52,7 @@
       <div>
         <dt>Status</dt>
         <dd data-project-status class="pill project-header__status">
-          {{ project().status.replace('_', ' ') }}
+          {{ statusLabel(project().status) }}
         </dd>
       </div>
       <div>

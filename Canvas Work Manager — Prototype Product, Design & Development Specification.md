@@ -1072,6 +1072,11 @@ hierarchy. Archive is also listed while it is current, even when hidden. Its pag
 reads **Archive** and controls navigation visibility. Root Archive is always visitable, including without a page
 record; Open archive navigates and records no write (*Slice 74*).
 
+*Slice 82.3 (2026-12-02), correcting lines 1071-1072.* Archive's toggle is named **Show Archive in navigation**,
+with a quiet "Archive stays open from More › Open archive." under it; the other toggles keep "Show &lt;page&gt; page".
+The required row names the root ("Home renovation", "Home renovation is required"), not "Home" (C82-L7-004,
+C82-L2-002, C82-L6-006, C82-L7-003).
+
 Workspace **Settings → Archived projects** is a separate recovery route. It lists archived roots
 and subprojects whose ancestors are live across the actor's workspace, even if a root's optional
 Archive page is disabled. Restore requires a deliberate non-archived status and uses the existing
@@ -1325,6 +1330,12 @@ closes and the header says "The workstreams under “X” changed. Choose Archiv
 current list.", with the reason under Details, and the page re-reads; on a project under an archived
 owner it says "Restore “Owner” first." The toast counts what the response moved:
 "Archived X and N workstreams." ([why](docs/decisions/2026-11-cascading-project-archive.md)).
+
+*Slice 82.3 (2026-12-02), correcting line 1324.* The late refusal says "Nothing was archived: the workstreams
+under “X” changed since the list was shown. Choose Archive again to see the current list." (C82-CL-10). History
+labels say **Restored**, as the toasts do (`Restored "X" and N workstreams`; C82-CL-14), and a project status has
+one casing everywhere, "On hold" included (C82-CL-15). Undo refusal details quote a label once, name no record ids
+and, for a take-down refused by a live workstream, say "Archive or move it" (C82-CL-02, C82-CL-07).
 
 *Slice 74 feedback.* One toast owns the confirmation, actions and transition result. It follows
 the acted region in Tab order and is docked at the content track's bottom, with a matching reserve.
@@ -3109,6 +3120,11 @@ It does not newly require projects.read or tasks.read.
 
 Start intentionally small.
 
+*Slice 82.3 (2026-12-02).* Refusal messages, which callers read verbatim, say "restore it first" for an archived
+project, "still has live workstreams" for an archive that does not name its whole live subtree (a Completed
+workstream is live), and name both projects by name and id when a marked workstream's restore is refused
+(C82-CL-12, C82-CL-13). History labels say `Restored "X"`; the operation type stays `project.reactivate`.
+
 ## Projects
 
 ```text
@@ -4097,6 +4113,11 @@ render it — so `/pages/work` on a root falls back like any other kind that is 
 fallback replaces the URL and carries its reason in navigation state, which is what lets the
 explanation survive the sub-project case, where the redirect crosses route configurations and
 destroys the component.*
+
+*Slice 82.3 (2026-12-02).* Every fallback says why, including one that lands on the page already shown: the
+notice is read once per navigation that carries one, and a focus the redirect drops to the page body lands on the
+heading. A workstream's `/pages/archive` still redirects to its canvas, and its notice adds "Archive is
+&lt;root&gt;’s: choose Open archive under More." (`note-2026-11-26-001`).
 
 *The 25.8 page-manager path now makes the disabled-page re-enable promise executable: a disabled
 optional route other than Archive carries its exact kind to an **Enable …** action, and navigation waits for persisted

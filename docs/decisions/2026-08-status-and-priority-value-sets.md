@@ -44,3 +44,9 @@ lowest for `MilestoneStatus`, whose model may not survive at all (§35, Slice 19
   deserve their own model.
 - Task priorities: after Slice 7, once task rows have been used for a week — whether
   `low` is ever set deliberately, and whether anything is missing above `high`.
+
+**Amended, 2026-12-02 (Slice 82.3, R3.3; C82-CL-15).** A project status has one display casing everywhere:
+Planning, Active, On hold, Completed, Archived, from `projectStatusLabel` in `shared/projects/`. The header's chip
+and More's status items no longer print the raw value under `text-transform: capitalize` ("On Hold"). The values
+themselves are unchanged. A task subject on the Reflections page keeps its task status label; the Timeline's raw
+words are slice 9's.

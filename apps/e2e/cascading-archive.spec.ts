@@ -131,7 +131,7 @@ for (const { mode, use } of MODES) {
       expect(listed.items.map(({ project }) => project.id)).toContain(LEGACY);
 
       // The chain's end: Home's Undo re-archives the group.
-      await undoFromHeader(page, 'Reactivated "Home renovation" and 3 workstreams');
+      await undoFromHeader(page, 'Restored "Home renovation" and 3 workstreams');
       await expect(banner(page)).toBeVisible();
       await expectGroupDown();
     });
@@ -159,7 +159,7 @@ for (const { mode, use } of MODES) {
 
       await expect(banner(page)).toHaveCount(0);
       await expect(heading(page)).toBeFocused();
-      await expect(toast(page).locator('.toast__message')).toHaveText('Reactivated “Kitchen” and 1 workstream.');
+      await expect(toast(page).locator('.toast__message')).toHaveText('Restored “Kitchen” and 1 workstream.');
       expect((await stored(CABINETS)).status).toBe('active');
       await page.goto(route(KITCHEN));
       await expect(heading(page)).toBeVisible();
@@ -182,8 +182,8 @@ for (const { mode, use } of MODES) {
         await expect(confirm(page)).toHaveCount(0);
         await expect(more(page)).toBeFocused();
         const error = page.locator('[data-project-write-error]');
-        await expect(error).toContainText('The workstreams under “Kitchen” changed. Choose Archive again to confirm the current list.');
-        await expect(error.locator('details')).toContainText('still has active workstreams');
+        await expect(error).toContainText('Nothing was archived: the workstreams under “Kitchen” changed since the list was shown. Choose Archive again to see the current list.');
+        await expect(error.locator('details')).toContainText('still has live workstreams');
         await expect(error.getByRole('button', { name: /Try again/ })).toHaveCount(0);
         expect((await stored(KITCHEN)).status).toBe('active');
         expect((await stored(CABINETS)).status).toBe('active');

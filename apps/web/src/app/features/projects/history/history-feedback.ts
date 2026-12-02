@@ -3,6 +3,7 @@ import type {
   OperationHistoryEntry,
   OperationHistoryRefusalDetails,
   ProjectId,
+  ProjectStatus,
   RedoResult,
   UndoConflict,
   UndoConflictNextStep,
@@ -11,12 +12,16 @@ import type {
 import type { ReceiptUndoResult } from '../../../core/history/receipt-undo';
 import type { OperationWriteReport } from '../../../core/history/operation-history-reporter';
 import type { Failure } from '../../../shared/feedback/failure';
+import { PROJECT_STATUS_LABELS } from '../../../shared/projects/project-status-label';
 
 /**
  * **Every sentence the header's Undo/Redo controls say** (Slice 41, §31), as pure functions over
  * the contract unions, so a new refusal reason or next step fails to compile until it is worded.
  * Moved here from the canvas store and the retired notice, and rewritten for both directions.
  */
+
+/** An operation type, as a history entry and a receipt name it. */
+type HistoryOperation = OperationHistoryEntry['operation'];
 
 /** One line of header feedback. `link` is the cross-owner "Open Kitchen" route. */
 export interface HistoryFeedback extends ReceiptUndoResult {
@@ -51,12 +56,11 @@ export const restoredItemFeedback = (title: string, breadcrumb: string, page: st
 /** Project restore names the selected resulting status. */
 export const restoredProjectFeedback = (name: string, status: string, workstreams = 0): HistoryFeedback => ({
   tone: 'status',
-  message: `Restored ${name} as ${RESTORED_STATUS[status] ?? status}.${workstreams === 0 ? '' : ` ${workstreams} workstream${workstreams === 1 ? ' came back as it was' : 's came back as they were'}.`}`,
+  message: `Restored ${name} as ${PROJECT_STATUS_LABELS[status as ProjectStatus] ?? status}.${workstreams === 0 ? '' : ` ${workstreams} workstream${workstreams === 1 ? ' came back as it was' : 's came back as they were'}.`}`,
 });
 
 const VERB: Record<OperationHistoryDirection, string> = { undo: 'Undo', redo: 'Redo' };
 const PAST: Record<OperationHistoryDirection, string> = { undo: 'undone', redo: 'redone' };
-const RESTORED_STATUS: Record<string, string> = { planning: 'Planning', active: 'Active', on_hold: 'On hold', completed: 'Completed' };
 
 /** The repair each conflict's `nextStep` asks for, ending in the direction's retry. */
 export const nextStepCopy = (step: UndoConflictNextStep, direction: OperationHistoryDirection): string => {
@@ -85,20 +89,43 @@ export const nextStepCopy = (step: UndoConflictNextStep, direction: OperationHis
   }
 };
 
-/** A conflict's subject as a person reads it: its current name and id. */
-export const conflictSubject = (conflict: Pick<UndoConflict, 'entityType' | 'id' | 'title'>): string => {
-  const name = conflict.title ?? (conflict.entityType === 'reflection' ? 'Untitled reflection' : conflict.entityType);
-  return `${name} [${conflict.id}]`;
+/**
+ * A conflict's subject as a person reads it: its current name, never a record id (Slice 82.3
+ * R3.1). An untitled entity is named by its kind ("Untitled section"); a missing one, which the
+ * contract leaves without a title, is "A section that no longer exists".
+ */
+export const conflictSubject = (conflict: Pick<UndoConflict, 'entityType' | 'title' | 'problem'>): string => {
+  if (conflict.title !== undefined) return conflict.title;
+  if (conflict.problem === 'missing') return `A ${conflict.entityType} that no longer exists`;
+  return `Untitled ${conflict.entityType}`;
 };
 
-/** One line per entity and repair: the same section can conflict twice on one repair. */
-export const conflictLines = (conflicts: readonly UndoConflict[], direction: OperationHistoryDirection): string[] => {
+/**
+ * A take-down transition puts a project back to archived: an Undo of a reactivation or a Redo of
+ * an archive. Both refuse a live workstream added since with the same `new-dependent` conflict.
+ */
+const isTakeDown = (direction: OperationHistoryDirection, operation: HistoryOperation | undefined): boolean =>
+  (direction === 'undo' && operation === 'project.reactivate') || (direction === 'redo' && operation === 'project.archive');
+
+/**
+ * One line per entity and repair: the same section can conflict twice on one repair. A take-down's
+ * new live workstream says the repair that works (Slice 82.3 R3.1): archive or move it.
+ */
+export const conflictLines = (
+  conflicts: readonly UndoConflict[],
+  direction: OperationHistoryDirection,
+  operation?: HistoryOperation,
+): string[] => {
   const seen = new Set<string>();
   return conflicts.flatMap((conflict) => {
     const key = `${conflict.entityType}:${conflict.id}:${conflict.nextStep}`;
     if (seen.has(key)) return [];
     seen.add(key);
-    return [`${conflictSubject(conflict)}: ${nextStepCopy(conflict.nextStep, direction)}`];
+    const subject = conflictSubject(conflict);
+    if (isTakeDown(direction, operation) && conflict.entityType === 'project' && conflict.problem === 'new-dependent') {
+      return [`${subject} is live inside it, so it can’t go back to archived. Archive or move ${subject}, then try ${VERB[direction]} again.`];
+    }
+    return [`${subject}: ${nextStepCopy(conflict.nextStep, direction)}`];
   });
 };
 
@@ -137,28 +164,30 @@ export const transitionRefusalFeedback = (
   direction: OperationHistoryDirection,
   label: string,
   refusal: OperationHistoryRefusalDetails,
+  /** The attempted entry's operation, which decides a take-down's repair (Slice 82.3 R3.1). */
+  operation?: HistoryOperation,
 ): HistoryFeedback => {
   const verb = VERB[direction];
+  // The label first, as a sentence of its own: some labels are quoted, some not ("Added the Notes
+  // section"), so wrapping them in quotes again nested them (Slice 82.3 R3.1).
+  const labelled = `${curly(label)}.`;
   switch (refusal.reason) {
     case 'history_revision_stale':
     case 'history_not_next':
       return { tone: 'status', message: `Someone changed this project since. Try ${verb} again.` };
+    // A toast says it short (Slice 79 Q9, Slice 82.3 CL-08); the labelled sentence opens from View details.
     case 'history_retired':
-      return {
-        tone: 'alert',
-        message: `“${curly(label)}” can no longer be ${PAST[direction]}, so it was skipped.`,
-      };
+      return { tone: 'alert', message: `Couldn’t ${direction}.`, reason: `${labelled} It can no longer be ${PAST[direction]}, so it was skipped.` };
     case 'history_expired':
-      return { tone: 'status', message: `“${curly(label)}” is too old to ${direction}.` };
+      return { tone: 'status', message: `Couldn’t ${direction}.`, reason: `${labelled} It is too old to ${direction}.` };
     case 'history_blocked':
-      return { tone: 'alert', message: `${verb} is blocked while ${refusal.blockingProjectTitle} is archived. Reactivate it, then try again.` };
+      return { tone: 'alert', message: `${verb} is blocked while ${refusal.blockingProjectTitle} is archived. Restore it, then try again.` };
     case 'history_conflict':
       return {
         tone: 'alert',
-        // A toast says it short (Slice 79 Q9); the reason and each repair open from View details.
         message: `Couldn’t ${direction}.`,
-        reason: `“${curly(label)}” can’t be ${PAST[direction]}: something it changed has changed since.`,
-        lines: conflictLines(refusal.conflicts, direction),
+        reason: `${labelled} It can’t be ${PAST[direction]}: something it changed has changed since.`,
+        lines: conflictLines(refusal.conflicts, direction, operation),
       };
     case 'history_unavailable':
       return {

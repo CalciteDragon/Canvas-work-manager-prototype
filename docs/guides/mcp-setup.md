@@ -242,7 +242,7 @@ page id back. Undoing a `page.update` writes the switch back and touches nothing
 rows and layout survive both directions. A toggle still works while the project is archived as
 a navigation preference. Root Archive is visitable independently of that preference; undoing
 a page step still does not work while archived — the transition answers
-`history_blocked:` until the project is reactivated.
+`history_blocked:` until the project is restored.
 
 `update_project`, `archive_project` and `restore_project` answer `{ project, operation }` too, with `cascaded` when a group moved. The
 receipt says how the status moved, and it belongs to **that project's** own history — a
@@ -394,7 +394,7 @@ Refusals are MCP errors whose text starts with a reason token:
 | `history_revision_stale:` | The history moved since you read it (or your earlier identical call landed) | Read the summary again, then retry if still needed |
 | `history_expired:` | Older than 24 hours | For a removal, `restore_section`, which appends |
 | `history_conflict:` | Someone else changed what the action touched; each displayed problem names titles, ids and its repair in words | Follow the stated repair and retry when the text says to, or make the change by hand |
-| `history_blocked:` | The project or an ancestor is archived | Reactivate the named project, then retry |
+| `history_blocked:` | The project or an ancestor is archived | Restore the named project, then retry |
 | `history_unavailable:` | No page can take the section back | Make a compatible page available and retry; Archive may contain retained content |
 | `history_retired:` | The action can never succeed again; listed blockers describe current state without retry advice | Read the refreshed history for the next action; repair current content separately if needed |
 

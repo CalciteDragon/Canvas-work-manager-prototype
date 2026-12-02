@@ -26,4 +26,11 @@ describe('ProjectMoreMenu on an archived project (Slice 80, R5)', () => {
 
     expect(element.querySelectorAll('[data-project-status-option]')).toHaveLength(4);
   });
+
+  // Slice 82.3 R3.3 (C82-CL-15): one casing per status, from projectStatusLabel.
+  it('names its status items by the shared labels', () => {
+    const element = render(ProjectSchema.parse({ ...CABINETS, status: 'active' }));
+    expect([...element.querySelectorAll('[data-project-status-option]')].map((item) => item.textContent?.trim()))
+      .toEqual(['Planning', 'Active', 'On hold', 'Completed']);
+  });
 });

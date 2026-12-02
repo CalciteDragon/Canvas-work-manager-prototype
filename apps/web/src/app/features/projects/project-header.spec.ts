@@ -359,6 +359,8 @@ describe('ProjectHeader path and phone fold (Slice 81, L7-004, Q10 (a))', () => 
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
     expect(region.querySelector('[data-project-description]')).not.toBeNull();
     expect(region.querySelector('[data-project-status]')).not.toBeNull();
+    // Slice 82.3 R3.3: the chip says the shared label, "On hold", with no capitalize rule.
+    expect(region.querySelector('[data-project-status]')?.textContent?.trim()).toBe('On hold');
     expect(region.querySelector('[data-project-target-date]')).not.toBeNull();
     // The name row holds the history controls and More; Details comes after them.
     expect(query(fixture, '.project-header__actions').compareDocumentPosition(toggle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

@@ -224,7 +224,7 @@ async function restoreLanded(c: Ctx) {
 /** Presses the header's Undo once it names the restore, so an earlier step is never the one undone. */
 async function undoRestore(c: Ctx, name: string) {
   const undo = c.page.locator('[data-history-undo]');
-  await expect(undo).toHaveAttribute('aria-label', new RegExp(`Reactivated "${name}"`), { timeout: 15_000 }).catch(() => undefined);
+  await expect(undo).toHaveAttribute('aria-label', new RegExp(`(Reactivated|Restored) "${name}"`), { timeout: 15_000 }).catch(() => undefined);
   await undo.click();
 }
 /** Records the page state after a step as named evidence, with its own screenshot. */

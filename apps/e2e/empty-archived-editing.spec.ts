@@ -137,7 +137,7 @@ test.describe('archived pages', () => {
     await expect(page.locator('main').locator(WRITE_CONTROLS).filter({ visible: true }).first()).toBeVisible();
 
     // Undo would archive the attic again under its now-live shelving: the transition is refused.
-    const { response, body } = await undoFromHeader(page, 'Reactivated "Legacy attic"');
+    const { response, body } = await undoFromHeader(page, 'Restored "Legacy attic"');
     expect(response.ok()).toBe(false);
     expect((body as unknown as { details: { reason: string } }).details.reason).toBe('history_conflict');
     // The toast says it short; the reason and the repair open from View details (Slice 79 Q9).
@@ -149,8 +149,9 @@ test.describe('archived pages', () => {
     const opener = refusal.getByRole('button', { name: 'View details' });
     const details = await toastDetails(page);
     await expect(details.getByRole('heading', { name: 'Couldn’t undo.' })).toBeVisible();
-    await expect(details).toContainText('“Reactivated “Legacy attic”” can’t be undone: something it changed has changed since.');
-    await expect(details.locator('li')).toContainText('Legacy shelving');
+    await expect(details).toContainText('Restored “Legacy attic”. It can’t be undone: something it changed has changed since.');
+    await expect(details.locator('li')).toHaveText('Legacy shelving is live inside it, so it can’t go back to archived. Archive or move Legacy shelving, then try Undo again.');
+    await expect(details).not.toContainText(/\[project-/);
     await expect(details.getByRole('button', { name: 'Close' })).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(details).toBeHidden();
@@ -207,9 +208,9 @@ test.describe('archived pages', () => {
     await expect(heading(page)).toBeFocused();
     // The archives above were the same person's, so Undo is offered before the restore: wait for
     // the restore's own step, by which time an own restore's toast would have shown.
-    await expect(page.locator('[data-history-undo]')).toHaveAttribute('aria-label', 'Undo: Reactivated "Home renovation"', { timeout: 15_000 });
+    await expect(page.locator('[data-history-undo]')).toHaveAttribute('aria-label', 'Undo: Restored "Home renovation"', { timeout: 15_000 });
     await expect(page.locator('[data-toast]:popover-open')).toHaveCount(0);
-    await undoFromHeader(page, 'Reactivated "Home renovation"');
+    await undoFromHeader(page, 'Restored "Home renovation"');
     await expect(banner(page).locator('[data-archived-sentence]')).toHaveText('“Home renovation” is archived.');
   });
 
@@ -242,7 +243,7 @@ test.describe('archive refusal and restore', () => {
     await openArchiveConfirm(page);
     await page.locator('[data-project-archive-confirm-yes]').click();
     const error = page.locator('[data-project-write-error]');
-    await expect(error).toContainText('The workstreams under “Cabinets” changed. Choose Archive again to confirm the current list.');
+    await expect(error).toContainText('Nothing was archived: the workstreams under “Cabinets” changed since the list was shown. Choose Archive again to see the current list.');
     await expect(error.locator('details')).toContainText('E2E: Cabinets still has live work');
     await expect(heading(page)).toHaveText('Cabinets');
   });

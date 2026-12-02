@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { toastDetails, undoFromHeader } from './history-controls';
 import { api, seed, setPageEnabled } from './seed';
 
 /**
@@ -12,6 +13,9 @@ const RENOVATION = `/projects/${ROOT}`;
 const KITCHEN = '/projects/project-kitchen';
 const archivedRow = (page: Page, text: string) => page.locator('[data-archived-item]', { hasText: text });
 const notice = (page: Page) => page.locator('[data-page-notice]');
+const heading = (page: Page) => page.locator('h1[data-page-heading]');
+const banner = (page: Page) => page.locator('app-archived-banner');
+const cascadeRoot = () => api.patch(`/api/projects/${ROOT}`, { status: 'archived', archiveWorkstreamIds: ['project-kitchen', 'project-cabinets', 'project-garden'] });
 const pencil = (page: Page) => page.locator('app-sidebar').getByRole('button', { name: 'Pages and workstreams', exact: true });
 
 test.beforeEach(async ({ page }) => {
@@ -115,5 +119,69 @@ test('J3: the root’s first page has one name in page settings and shortcut sou
   for (const name of await page.locator('[data-shortcut-add]').evaluateAll((buttons) => buttons.map((button) => button.getAttribute('aria-label') ?? ''))) {
     expect(name).not.toContain('· Home');
   }
+});
+
+test('J4: an Undo refusal quotes once, names no ids and says the real repair', async ({ page }) => {
+  await seed('nested-projects');
+  await page.goto(`${RENOVATION}/pages/archive`);
+  await page.locator('[data-archived-item][data-archived-id="project-legacy"] [data-restore-action]').click();
+  await expect(page.locator('[data-archived-item][data-archived-id="project-legacy"]')).toHaveCount(0);
+  await page.goto('/projects/project-legacy');
+  await expect(heading(page)).toHaveText('Legacy attic');
+  await expect(page.locator('[data-history-undo]')).toHaveAttribute('aria-label', 'Undo: Restored "Legacy attic"');
+
+  const { response } = await undoFromHeader(page, 'Restored "Legacy attic"');
+  expect(response.ok()).toBe(false);
+  const details = await toastDetails(page);
+  await expect(details).toContainText('Restored “Legacy attic”. It can’t be undone: something it changed has changed since.');
+  await expect(details.locator('li')).toHaveText(['Legacy shelving is live inside it, so it can’t go back to archived. Archive or move Legacy shelving, then try Undo again.']);
+  await expect(details).not.toContainText(/\[project-/);
+});
+
+test('J6: one casing per status, and the restore says Restored', async ({ page }) => {
+  await seed('nested-projects');
+  await cascadeRoot();
+  await page.goto(RENOVATION);
+  await expect(banner(page)).toBeVisible();
+  await banner(page).locator('select[data-restore-status]').selectOption('on_hold');
+  await banner(page).locator('[data-restore-action]').click();
+  await expect(banner(page)).toHaveCount(0);
+  // At 1440 the facts are always shown; the Details toggle is a narrow-width control.
+  await expect(page.locator('[data-project-status]')).toHaveText('On hold');
+  await page.getByRole('button', { name: 'More project actions', exact: true }).click();
+  await expect(page.locator('[data-project-status-option]')).toHaveText(['Planning', 'Active', 'On hold', 'Completed']);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('[data-history-undo]')).toHaveAttribute('aria-label', 'Undo: Restored "Home renovation" and 3 workstreams');
+});
+
+test('J7: an archived root’s Todos shows the hidden count alone, and one archived item is "1 item"', async ({ page }) => {
+  await seed('nested-projects');
+  const live = await api.get<{ items: unknown[] }>(`/api/projects/${ROOT}/todos`);
+  await cascadeRoot();
+  await page.goto(`${RENOVATION}/pages/todos`);
+  const todos = page.locator('app-todos-page');
+  await expect(todos).toContainText(`Restore to view ${live.items.length} hidden todos.`);
+  await expect(todos).not.toContainText('Open a row');
+
+  await seed('busy-week');
+  await api.delete('/api/sections/section-project-course-tasks');
+  await page.goto('/projects/project-course/pages/archive');
+  await expect(page.locator('[data-archive-count]')).toHaveText('1 item');
+});
+
+test('J8: a late archive refusal says nothing was archived and why', async ({ page }) => {
+  await seed('nested-projects');
+  await page.route((url) => url.pathname === '/prototype/events', (live) => live.abort());
+  await page.goto(KITCHEN);
+  await expect(heading(page)).toHaveText('Kitchen');
+  await page.waitForLoadState('networkidle');
+  await page.getByRole('button', { name: 'More project actions', exact: true }).click();
+  await page.getByRole('menuitem', { name: /^Archive (project|workstream)…$/ }).click();
+  await expect(page.locator('[data-project-archive-confirm]')).toBeVisible();
+  await api.post('/api/projects', { workspaceId: 'workspace-demo', kind: 'subproject', parentProjectId: 'project-kitchen', name: 'Late drawers' });
+  await page.locator('[data-project-archive-confirm-yes]').click();
+  await expect(page.locator('[data-project-write-error]')).toContainText(
+    'Nothing was archived: the workstreams under “Kitchen” changed since the list was shown. Choose Archive again to see the current list.',
+  );
 });
 
