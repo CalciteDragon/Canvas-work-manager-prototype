@@ -7,14 +7,20 @@ import { Toast } from '../../../shared/feedback/toast';
 import { FailureMessage } from '../../../shared/feedback/failure-message';
 import { RestoreStatusChoice } from '../../../shared/projects/restore-status-choice';
 import { ReceiptToast } from '../../../core/history/receipt-toast';
+import { RECEIPT_UNDO } from '../../../core/history/receipt-undo';
 import { restoredProjectFeedback } from '../../projects/history/history-feedback';
+import { ProjectHistoryStore } from '../../projects/history/project-history-store';
 
-/** Settings recovery works independently of a project route or enabled Archive page. */
+/**
+ * Settings recovery works independently of a project route or enabled Archive page. Slice 82.3
+ * R3.4 (C82-CL-04): its restore toast is Archive's, "Go to it" and Undo; the page provides its own
+ * `ProjectHistoryStore` as `RECEIPT_UNDO`, which reads the restored project's history.
+ */
 @Component({
   selector: 'app-archived-projects-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Breadcrumb, RouterLink, Toast, FailureMessage, RestoreStatusChoice],
-  providers: [ArchivedProjectsStore],
+  providers: [ArchivedProjectsStore, ProjectHistoryStore, { provide: RECEIPT_UNDO, useExisting: ProjectHistoryStore }],
   templateUrl: './archived-projects-page.html',
   styleUrl: './archived-projects-page.scss',
 })
@@ -23,6 +29,7 @@ export class ArchivedProjectsPage {
   protected readonly path: readonly BreadcrumbItem[] = [{ label: 'Settings', link: '/settings' }, { label: 'Archived projects', link: null }];
 
   protected readonly store = inject(ArchivedProjectsStore);
+  private readonly history = inject(ProjectHistoryStore);
   private readonly heading = viewChild<ElementRef<HTMLElement>>('heading');
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly changeDetector = inject(ChangeDetectorRef);
@@ -33,7 +40,7 @@ export class ArchivedProjectsPage {
 
   constructor() {
     void this.store.load();
-    // Settings has no project-scoped history provider to advance the toast's generation.
+    // A persona reload clears the report; the toast it described goes with it.
     effect(() => {
       if (this.store.restoreReport() === null) untracked(() => this.toast.close('write'));
       if (this.toast.state() === null) untracked(() => this.cancelFocusHandoff?.());
@@ -52,8 +59,13 @@ export class ArchivedProjectsPage {
     return (async () => {
       const restored = await this.store.restore(id);
       if (restored && project) {
-        this.restoredProjectId.set(this.store.restoreReport()?.projectId ?? id);
-        this.toast.show(restoredProjectFeedback(project.name, status, this.store.restoredCascadeCount()), undefined, () => {
+        const report = this.store.restoreReport();
+        const restoredId = report?.projectId ?? id;
+        this.restoredProjectId.set(restoredId);
+        // `load` starts a new history generation, which closes a shown toast, so it comes first;
+        // the toast's Undo reads "saving" until the read answers.
+        this.history.load(restoredId);
+        this.toast.show(restoredProjectFeedback(project.name, status, this.store.restoredCascadeCount()), report ?? undefined, () => {
           const rows = this.host.nativeElement.querySelectorAll<HTMLElement>('[data-archived-project]');
           return rows[index]?.querySelector<HTMLElement>('[data-restore-status]:not(:disabled)') ?? this.heading()?.nativeElement ?? null;
         });
@@ -64,6 +76,12 @@ export class ArchivedProjectsPage {
         if (document.activeElement === document.body || document.activeElement === owner) this.focusNext(index);
       }
     })().finally(this.pendingTasks.add());
+  }
+
+  /** The toast's Undo: a committed one puts the project back in the list without waiting for the frame. */
+  protected async undoRestore(): Promise<void> {
+    const result = await this.toast.undo();
+    if (result?.committed) await this.store.load({ quiet: true });
   }
 
   /** Native popovers can be open while their actions still have no layout boxes on reopening. */

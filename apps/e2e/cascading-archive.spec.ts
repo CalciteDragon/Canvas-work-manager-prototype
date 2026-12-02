@@ -159,7 +159,9 @@ for (const { mode, use } of MODES) {
 
       await expect(banner(page)).toHaveCount(0);
       await expect(heading(page)).toBeFocused();
-      await expect(toast(page).locator('.toast__message')).toHaveText('Restored “Kitchen” and 1 workstream.');
+      await expect(toast(page).locator('.toast__message')).toHaveText('Restored Kitchen as Active.');
+      await expect(toast(page).getByRole('link', { name: 'Go to it', exact: true })).toHaveAttribute('href', route(KITCHEN));
+      await expect(toast(page).getByRole('button', { name: /^Undo/ })).toBeVisible();
       expect((await stored(CABINETS)).status).toBe('active');
       await page.goto(route(KITCHEN));
       await expect(heading(page)).toBeVisible();
@@ -243,7 +245,7 @@ test.describe('cascading archive, the rest at 1440', () => {
     const row = page.locator(`[data-archived-item][data-archived-id="${KITCHEN}"]`);
     await expect(row.locator('[data-archived-cascade-count]')).toHaveText('Comes back with 1 workstream');
     await row.locator('[data-restore-action]').click();
-    await expect(toast(page).locator('.toast__message')).toHaveText('Restored Kitchen as Active. 1 workstream came back as it was.');
+    await expect(toast(page).locator('.toast__message')).toHaveText('Restored Kitchen as Active.');
     expect((await stored(CABINETS)).status).toBe('active');
 
     await archiveKitchen();
@@ -251,7 +253,7 @@ test.describe('cascading archive, the rest at 1440', () => {
     const setting = page.locator(`[data-archived-project][data-project-id="${KITCHEN}"]`);
     await expect(setting.locator('[data-archived-cascade-count]')).toHaveText('Comes back with 1 workstream');
     await setting.locator('[data-restore-action]').click();
-    await expect(toast(page).locator('.toast__message')).toHaveText('Restored Kitchen as Active. 1 workstream came back as it was.');
+    await expect(toast(page).locator('.toast__message')).toHaveText('Restored Kitchen as Active.');
     expect((await stored(CABINETS)).status).toBe('active');
   });
 

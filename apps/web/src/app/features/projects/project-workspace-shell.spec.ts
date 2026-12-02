@@ -1482,6 +1482,8 @@ describe('ProjectWorkspaceShell — read-only projects and the archived banner (
     persisting(gateway);
     await settle(harness);
     expect(sentence(harness)).toBe('“Kitchen” is archived.');
+    // 82.3 R3.5: the page's own project needs no name on the button.
+    expect(restoreButton(harness).textContent?.trim()).toBe('Restore');
 
     let land: () => void = () => {};
     const update = gateway.projects.update;
@@ -1502,7 +1504,8 @@ describe('ProjectWorkspaceShell — read-only projects and the archived banner (
     expect(shellOf(harness).toast.state()).toBeNull();
   });
 
-  it('restores an archived ancestor from the banner: focus on the heading and the cross-owner toast', async () => {
+  // Slice 82.3 R3.4 (C82-CL-04) and R3.5 (C82-CL-17): another owner's restore is named on the button and toasts as Settings' and Archive's do.
+  it('restores an archived ancestor from the banner: focus on the heading and the restore toast with Go to it and Undo', async () => {
     const { harness, gateway } = await open('/projects/project-cabinets', {
       projects: [RENOVATION, archived(KITCHEN), CABINETS, GARDEN],
       historySummaries: [{ projectId: 'project-cabinets', historyId: 'history-cabinets', revision: 1, undo: null, redo: null, blockedBy: null } as never],
@@ -1510,6 +1513,8 @@ describe('ProjectWorkspaceShell — read-only projects and the archived banner (
     persisting(gateway);
     await settle(harness);
     expect(sentence(harness)).toBe('“Cabinets” is inside “Kitchen”, which is archived.');
+    expect(restoreButton(harness).textContent?.trim()).toBe('Restore Kitchen');
+    expect(restoreButton(harness).getAttribute('aria-label')).toBe('Restore Kitchen');
 
     restoreButton(harness).click();
     await settle(harness);
@@ -1518,7 +1523,13 @@ describe('ProjectWorkspaceShell — read-only projects and the archived banner (
     expect(banner(harness)).toBeNull();
     expect(query(harness, 'h1[data-project-name]')?.textContent?.trim()).toBe('Cabinets');
     expect(document.activeElement).toBe(query(harness, 'h1[data-project-name]'));
-    expect(query(harness, 'app-project-workspace-shell > app-toast a[data-toast-open]')?.textContent?.trim()).toBe('Open Kitchen');
+    expect(query(harness, 'app-project-workspace-shell > app-toast .toast__message')?.textContent?.trim()).toBe('Restored Kitchen as Active.');
+    const go = query(harness, 'app-project-workspace-shell > app-toast a[data-toast-open]');
+    expect(go?.textContent?.trim()).toBe('Go to it');
+    expect(go?.getAttribute('href')).toBe('/projects/project-kitchen');
+    expect(query(harness, 'app-project-workspace-shell > app-toast [data-toast-undo]')).not.toBeNull();
+    // One toast: the reporter's cross-owner announcement is not shown as well.
+    expect(shellOf(harness).history.feedback()).toBeNull();
   });
 
   it('moves on to the next owner after restoring the outer one, with focus on its restore choice', async () => {

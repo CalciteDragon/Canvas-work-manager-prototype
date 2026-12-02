@@ -32,7 +32,7 @@ import { UnavailablePage } from '../../shared/components/unavailable-page/unavai
 import type { BreadcrumbItem } from '../../shared/components/breadcrumb/breadcrumb';
 import type { Failure } from '../../shared/feedback/failure';
 import { Toast } from '../../shared/feedback/toast';
-import { archivedHereFeedback, createdSubjectOf, createdUnderFeedback } from './history/history-feedback';
+import { archivedHereFeedback, createdSubjectOf, createdUnderFeedback, restoredProjectFeedback } from './history/history-feedback';
 import { ProjectHistoryControls } from './history/project-history-controls';
 import { ProjectHistoryStore } from './history/project-history-store';
 import { ArchivedBanner } from './archived-banner';
@@ -713,16 +713,26 @@ export class ProjectWorkspaceShell {
   /**
    * The banner's Restore (Slice 79, §31): restores the archived owner, then moves focus once the
    * store has resolved, as the banner leaves or moves on. With no owner left, to the project's
-   * heading (the own project adds no toast; an ancestor's cross-owner toast is polite); archived
-   * twice, to the banner's restore choice for the next owner. A refusal, or a restore landing after
-   * the route moved to another project, leaves focus where it is.
+   * heading; archived twice, to the banner's restore choice for the next owner. A refusal, or a
+   * restore landing after the route moved to another project, leaves focus where it is.
+   *
+   * The page's own project adds no toast: the heading and the header's Undo are right there.
+   * Another owner's restore (a marked or contained workstream) shows the toast Archive and
+   * Settings show, "Restored X as S." with Go to it and Undo (Slice 82.3 R3.4); the store reports
+   * that write as `feedback: 'own'`, so the history adds no cross-owner toast as well.
    */
   async restoreFromBanner(status: ProjectRestoreStatus): Promise<void> {
     const owner = this.store.archivedOwner();
     const projectId = this.projectId();
-    if (owner === null || !await this.store.restoreOwner(owner.id, status)) return;
+    if (owner === null) return;
+    const restored = await this.store.restoreOwner(owner.id, status);
+    if (restored === null) return;
     // Landing after the person opened another project moves nothing on that one.
     if (this.projectId() !== projectId) return;
+    if (owner.id !== projectId) {
+      this.toast.show({ ...restoredProjectFeedback(owner.name, status, restored.cascaded), link: { projectId: owner.id, label: 'Go to it' } },
+        restored.report, () => this.host.nativeElement.querySelector<HTMLElement>('h1[data-page-heading]'));
+    }
     afterNextRender(() => {
       const host = this.host.nativeElement;
       const target = this.store.archivedOwner() === null

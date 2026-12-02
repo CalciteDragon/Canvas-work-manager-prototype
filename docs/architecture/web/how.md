@@ -11,7 +11,9 @@ load failure, each one `FailureMessage` (`data-archived-error`) whose read-only 
 busy on `retryPending()`. Restore stays paused under all four until a read succeeds; the quiet
 re-read before a refusal ends in the refusal, and Try again hands a refusal over to its read.
 Project frames and reconnects refresh the workspace list. Committed Restore opens one toast
-naming the project and resulting status, with Open it and no Undo outside a workspace. Focus
+naming the project and resulting status, "Restored X as S.", with Go to it and Undo: the page provides
+`ProjectHistoryStore` as `RECEIPT_UNDO` and loads the restored project's history before it shows the
+toast, since a load starts a new generation (Slice 82.3); the workstream count opens from View details. Focus
 moves to its first action only when the removed Restore control or body still owns focus;
 dismissal falls back to the restore choice (its status) of the row now at the restored row's
 place, or the heading. While a restore runs its row's Restore reads "Restoring…", is

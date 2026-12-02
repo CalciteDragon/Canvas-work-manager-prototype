@@ -54,9 +54,11 @@ export const restoredItemFeedback = (title: string, breadcrumb: string, page: st
   tone: 'status', message: `Restored “${title}” to ${breadcrumb}${page === null ? '' : ` › ${page}`}${pageEnabled ? '.' : ', which is switched off.'}`,
 });
 /** Project restore names the selected resulting status. */
+/** Slice 82.3 R3.4 (C82-CL-08): the headline is the message; what came back with it is the reason, behind View details. */
 export const restoredProjectFeedback = (name: string, status: string, workstreams = 0): HistoryFeedback => ({
   tone: 'status',
-  message: `Restored ${name} as ${PROJECT_STATUS_LABELS[status as ProjectStatus] ?? status}.${workstreams === 0 ? '' : ` ${workstreams} workstream${workstreams === 1 ? ' came back as it was' : 's came back as they were'}.`}`,
+  message: `Restored ${name} as ${PROJECT_STATUS_LABELS[status as ProjectStatus] ?? status}.`,
+  ...(workstreams === 0 ? {} : { reason: `${workstreams} workstream${workstreams === 1 ? ' came back as it was' : 's came back as they were'}.` }),
 });
 
 const VERB: Record<OperationHistoryDirection, string> = { undo: 'Undo', redo: 'Redo' };
@@ -147,10 +149,10 @@ export const transitionResultFeedback = (
   if (direction === 'undo' && result.operation === 'section.remove' && 'placement' in result) {
     const { placement } = result;
     if (!placement.pageEnabled) {
-      return { tone: 'status', message: `${done} It is on a disabled page (${placement.pageId}); enable that page to see it.` };
+      return { tone: 'status', message: `${done} It is on a page that is switched off. Turn that page on to see it.` };
     }
     if (result.outcome === 'partial' || placement.strategy === 'fallback-page') {
-      return { tone: 'status', message: `${done} It landed on another available page (${placement.pageId}).` };
+      return { tone: 'status', message: `${done} It landed on another page.` };
     }
   }
   return { tone: 'status', message: done };
@@ -190,12 +192,10 @@ export const transitionRefusalFeedback = (
         lines: conflictLines(refusal.conflicts, direction, operation),
       };
     case 'history_unavailable':
-      return {
-        tone: 'alert',
-        message: refusal.problem === 'no-compatible-page'
-          ? `No page can currently receive this section. Make a compatible page available and try ${verb} again; check Archive for retained content.`
-          : `A shortcut on the fallback page prevents restoration there. Remove the shortcut and try ${verb} again; check Archive for retained content.`,
-      };
+      // Slice 82.3 R3.4 (C82-CL-08): the first sentence is the toast; the repair opens from View details.
+      return refusal.problem === 'no-compatible-page'
+        ? { tone: 'alert', message: 'No page can currently receive this section.', reason: `Make a compatible page available, then try ${verb} again. Check Archive for retained content.` }
+        : { tone: 'alert', message: 'A shortcut on the fallback page prevents restoration there.', reason: `Remove the shortcut, then try ${verb} again. Check Archive for retained content.` };
     default: {
       const unknown: never = refusal;
       return { tone: 'alert', message: String(unknown) };

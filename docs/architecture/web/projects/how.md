@@ -683,8 +683,9 @@ request survives shell replacement. Generic core route focus remains a fallback.
 
 Archive restore toasts name the returned item's breadcrumb and page, with canonical Go to it and
 receipt Undo. A switched-off origin page gets explanatory copy and no Go to it. Project restore
-links to its own route. Settings recovery has Open it without Undo because it has no workspace
-history store. Restore focus observes the native toast action until it has a nonzero layout box,
+links to its own route. Settings recovery offers Go to it and Undo through a history store it provides
+itself (Slice 82.3). The archived banner's restore of another owner shows the same toast from the shell, with
+`restoreOwner`'s report and count; the page's own project stays toast-free. Restore focus observes the native toast action until it has a nonzero layout box,
 inside the existing pending task. It moves focus only while the removed control or body still
 owns it at that point. Closing the toast, a newer Restore or component destruction cancels and
 settles the observation; dismissal falls back to a surviving Restore (in Settings, the restore
@@ -701,3 +702,10 @@ choice of the row now at the restored row's place) or the heading.
 Task Lists disable CDK sorting within a list. The dragged list announces cross-list movement and clears that hint on drag end; dropTask still calls receive only for a different container. Read-only Task Lists pass sourceLink into TaskRow and distinguish an empty source. Todos uses the same object-row anatomy and taskMeta while retaining its own write store and exact status hooks. ArchivedRegion renders static object rows with separate Restore controls. Progress emphasises the pressed formula, without a lone primary. Settings archived-project cards show ancestor names only or Top-level project.
 
 *Slice 82.2 (step 5).* `ProjectCanvas` injects `ProjectHistoryStore` optionally and, when its store's `error()` goes from a failure to `null` while history's `readState` is `unavailable`, calls `retry()` once (R5.4); the header's button reads "Retry history". `ProjectArchiveConfirm` keys the ids it opened with and shows its `[data-project-archive-changed]` status line when a frame changes them (R6.4). Every dialog footer is `.lift__actions` from `styles/_lifts.scss`, Cancel first and the commit last; the shortcut picker's Back takes `.lift__actions-start` (R6.2). The Reflections page projects its subject picker into `ReflectionComposer`'s `<ng-content>` before the submit button (R6.1). `MarkdownSourceEditor` shows "Unsaved preview" only while `draft() !== initialSource()` (R6.5).
+
+*Slice 82.3 (step 3).* `SectionCreateDialog` shows a `role="group"` named "What to add" with Section and Shortcut
+`aria-pressed` buttons (`data-create-section-mode`, `data-create-shortcut-mode`) and a help line naming the root
+(its `rootName` input, from `ProjectCanvas`'s optional workspace) wherever shortcuts are allowed; a press keeps
+focus, the footer's Back lands on the type select, and the pair is `aria-disabled` while busy (R6). The archived
+banner sets `RestoreStatusChoice`'s `showSubject` when its owner is not the page's project, so the button reads
+"Restore Home renovation" (R3.5). `restoreOwner` resolves `{ report, cascaded }` or `null` (R3.4).

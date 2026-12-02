@@ -264,7 +264,7 @@ export const CONTEXTS: Context[] = [
     setup: c => fail(c.page, /^\/api\/projects\/[^/]+\/shortcut-sources$/, 'GET', 'Audit: shortcut sources read failed'),
     act: async c => {
       await c.page.getByRole('button', { name: 'Add a section', exact: true }).click();
-      await c.page.getByRole('button', { name: 'Add shortcut', exact: true }).click();
+      await c.page.getByRole('button', { name: /^(Add shortcut|Shortcut)$/ }).click();
       await waitForFailure(c.page, 'app-shortcut-picker', 'Audit: shortcut sources read failed');
     } },
   // Todos loads, then a successful complete's follow-up re-read fails: the stale notice.

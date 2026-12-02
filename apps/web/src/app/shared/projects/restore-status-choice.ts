@@ -15,7 +15,8 @@ import { PROJECT_STATUS_LABELS } from './project-status-label';
  * is guessed silently (Open question 2, user decision 2026-11-04, (a)).
  *
  * `subjectLabel` names Restore for a screen reader, `Restore <label>`, as the Archive row always
- * has. While `pending` (the caller's restore runs) both controls are `aria-disabled` and keep
+ * has; `showSubject` prints that name on the button too, for a caller whose button restores
+ * another project than the page's own (the archived banner, Slice 82.3 R3.5). While `pending` (the caller's restore runs) both controls are `aria-disabled` and keep
  * focus, Restore reads "Restoring…" under the same name, and neither a press nor a change takes effect; `disabled` is for a caller that cannot
  * restore at all (blocked or paused).
  */
@@ -28,6 +29,8 @@ import { PROJECT_STATUS_LABELS } from './project-status-label';
 export class RestoreStatusChoice {
   /** The project being restored, as Restore's accessible name gives it: `Restore <label>`. */
   readonly subjectLabel = input.required<string>();
+  /** Show the subject on the button too, "Restore <label>", for a caller restoring another project (Slice 82.3 R3.5). */
+  readonly showSubject = input(false);
   /** The status Restore will use; Active until the person picks another. */
   readonly status = model<ProjectRestoreStatus>('active');
   /** The caller's restore is running: both controls are `aria-disabled`, keep focus and take no press or change. */

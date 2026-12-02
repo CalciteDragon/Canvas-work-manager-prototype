@@ -20,6 +20,7 @@ const render = (options: {
   createShortcut?: (source: ShortcutSource) => Promise<Failure | null>;
   shortcutSources?: ShortcutSource[];
   sourcesLoading?: boolean;
+  rootName?: string;
 } = {}) => {
   const shortcutStoreProvider = options.sourcesLoading
     ? {
@@ -43,6 +44,7 @@ const render = (options: {
   fixture.componentRef.setInput('projectId', PROJECT);
   fixture.componentRef.setInput('pageId', PAGE);
   fixture.componentRef.setInput('shortcutsAllowed', options.shortcutsAllowed ?? false);
+  if (options.rootName !== undefined) fixture.componentRef.setInput('rootName', options.rootName);
   fixture.componentRef.setInput('create', options.create ?? (async () => null));
   fixture.componentRef.setInput('createShortcut', options.createShortcut ?? (async () => null));
   fixture.detectChanges();
@@ -144,17 +146,61 @@ describe('SectionCreateDialog (§27)', () => {
     expect(error.querySelector('details')?.textContent).toContain('host stopped');
   });
 
-  it('offers shortcut mode only when enabled and hosts its source picker', async () => {
-    const root = render({ shortcutsAllowed: true });
-    query(root, '[data-create-shortcut-mode]')!.click();
+  // Slice 82.3 R6 (Gate 1 W4-016): a shortcut is a visible choice, not a corner action.
+  it('offers Section and Shortcut as a pressed pair named What to add, with a help line, only when shortcuts are allowed', async () => {
+    const root = render({ shortcutsAllowed: true, rootName: 'Home renovation' });
+    const group = query(root, '[role="group"][aria-label="What to add"]')!;
+    const section = group.querySelector<HTMLButtonElement>('[data-create-section-mode]')!;
+    const shortcut = group.querySelector<HTMLButtonElement>('[data-create-shortcut-mode]')!;
+    expect(section.textContent?.trim()).toBe('Section');
+    expect(shortcut.textContent?.trim()).toBe('Shortcut');
+    expect(section.getAttribute('aria-pressed')).toBe('true');
+    expect(shortcut.getAttribute('aria-pressed')).toBe('false');
+    expect(query(root, '[data-create-shortcut-help]')?.textContent?.trim())
+      .toBe('A shortcut shows a section from elsewhere in Home renovation here, without copying it.');
+    expect(query(root, 'h2')?.textContent?.trim()).toBe('Add a section');
+
+    shortcut.focus();
+    shortcut.click();
     root.detectChanges();
+    await root.whenStable();
+    expect(query(root, 'h2')?.textContent?.trim()).toBe('Add a shortcut');
+    expect(shortcut.getAttribute('aria-pressed')).toBe('true');
+    expect(section.getAttribute('aria-pressed')).toBe('false');
     expect(query(root, '[data-shortcut-picker]')).not.toBeNull();
     expect(query(root, '[data-create-section-type]')).toBeNull();
+    expect(document.activeElement).toBe(shortcut);
+
+    section.focus();
+    section.click();
+    root.detectChanges();
     await root.whenStable();
+    expect(section.getAttribute('aria-pressed')).toBe('true');
+    expect(query(root, '[data-create-section-type]')).not.toBeNull();
+    expect(document.activeElement).toBe(section);
 
     TestBed.resetTestingModule();
     const optional = render({ shortcutsAllowed: false });
     expect(query(optional, '[data-create-shortcut-mode]')).toBeNull();
+    expect(query(optional, '[role="group"]')).toBeNull();
+    expect(query(optional, '[data-create-shortcut-help]')).toBeNull();
+  });
+
+  it('pressing the mode already shown keeps focus and changes nothing; Back still lands on the type select', async () => {
+    const fixture = render({ shortcutsAllowed: true });
+    const section = query(fixture, '[data-create-section-mode]') as HTMLButtonElement;
+    section.focus();
+    section.click();
+    fixture.detectChanges();
+    expect(document.activeElement).toBe(section);
+    (query(fixture, '[data-create-shortcut-mode]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    (query(fixture, '[data-create-section-cancel]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(fixture.componentInstance.mode()).toBe('section');
+    expect(document.activeElement).toBe(query(fixture, '[data-create-section-type]'));
   });
 
   it('keeps shortcut mode open and blocks back, cancel and Escape while a create is pending', async () => {
@@ -193,15 +239,21 @@ describe('SectionCreateDialog (§27)', () => {
       const tab = new KeyboardEvent('keydown', { key: 'Tab', shiftKey, bubbles: true, cancelable: true });
       dialog.dispatchEvent(tab);
       expect(tab.defaultPrevented).toBe(true);
-      expect(document.activeElement).toBe(dialog);
+      expect(dialog.contains(document.activeElement)).toBe(true);
+      dialog.focus();
     }
-    const back = query(fixture, '[data-create-section-mode]') as HTMLButtonElement;
+    const back = query(fixture, '[data-create-section-cancel]') as HTMLButtonElement;
     const cancel = query(fixture, '[data-create-dialog-close]') as HTMLButtonElement;
+    const sectionMode = query(fixture, '[data-create-section-mode]') as HTMLButtonElement;
     expect(back.disabled).toBe(true);
     expect(cancel.disabled).toBe(true);
+    // 82.3 R6: the pair stays focusable and says it is unavailable.
+    expect(sectionMode.getAttribute('aria-disabled')).toBe('true');
+    expect(query(fixture, '[data-create-shortcut-mode]')?.getAttribute('aria-disabled')).toBe('true');
     query(fixture, '[data-section-create-dialog]')!.dispatchEvent(
       new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
     );
+    sectionMode.click();
     back.click();
     cancel.click();
     expect(fixture.componentInstance.mode()).toBe('shortcut');
@@ -216,21 +268,23 @@ describe('SectionCreateDialog (§27)', () => {
     expect(error.querySelector('details')?.textContent).toContain('Unable to place shortcut');
     expect(back.disabled).toBe(false);
     expect(cancel.disabled).toBe(false);
+    expect(sectionMode.getAttribute('aria-disabled')).toBeNull();
   });
 
   it('keeps keyboard focus inside the dialog while shortcut sources are loading', async () => {
     const fixture = render({ shortcutsAllowed: true, sourcesLoading: true });
+    query(fixture, '[data-create-shortcut-mode]')!.focus();
     query(fixture, '[data-create-shortcut-mode]')!.click();
     await fixture.whenStable();
     fixture.detectChanges();
 
     const dialog = query(fixture, '[data-section-create-dialog]')!;
-    const modeButton = query(fixture, '[data-create-section-mode]') as HTMLButtonElement;
+    const modeButton = query(fixture, '[data-create-shortcut-mode]') as HTMLButtonElement;
     expect(document.activeElement).toBe(modeButton);
     expect(dialog.contains(document.activeElement)).toBe(true);
 
     dialog.focus();
     dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }));
-    expect(document.activeElement).toBe(modeButton);
+    expect(document.activeElement).toBe(query(fixture, '[data-create-section-mode]'));
   });
 });

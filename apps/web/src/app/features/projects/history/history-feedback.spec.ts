@@ -65,12 +65,15 @@ describe('history feedback (Slice 41)', () => {
       expect(said['history_conflict']!.message).toBe(`Couldn’t ${direction}.`);
       expect(said['history_conflict']!.reason).toBe(`Renamed “A” to “B”. It can’t be ${direction === 'undo' ? 'undone' : 'redone'}: something it changed has changed since.`);
       expect(said['history_conflict']!.lines).toEqual([`Notes: Someone else changed it since. Make the change again by hand.`]);
-      expect(said['history_unavailable']!.message).toMatch(new RegExp(`try ${verb} again`));
+      // 82.3 R3.4 (C82-CL-08): the first sentence is the message; the repair and the Archive hint open from View details.
+      expect(said['history_unavailable']!.message).toBe('No page can currently receive this section.');
+      expect(said['history_unavailable']!.reason).toBe(`Make a compatible page available, then try ${verb} again. Check Archive for retained content.`);
       expect(said['history_retired']!.message).toBe(`Couldn’t ${direction}.`);
       expect(said['history_retired']!.reason).toBe(`Renamed “A” to “B”. It can no longer be ${direction === 'undo' ? 'undone' : 'redone'}, so it was skipped.`);
     }
-    expect(transitionRefusalFeedback('undo', 'x', { ...REFUSALS[5], problem: 'shortcut-on-fallback-page' } as OperationHistoryRefusalDetails).message)
-      .toMatch(/^A shortcut on the fallback page/);
+    const shortcut = transitionRefusalFeedback('undo', 'x', { ...REFUSALS[5], problem: 'shortcut-on-fallback-page' } as OperationHistoryRefusalDetails);
+    expect(shortcut.message).toBe('A shortcut on the fallback page prevents restoration there.');
+    expect(shortcut.reason).toBe('Remove the shortcut, then try Undo again. Check Archive for retained content.');
   });
 
   // 82.3 R3.1 (C82-CL-02, C82-CL-07): one level of quotes, names without ids, and the real repair.
@@ -134,9 +137,10 @@ describe('history feedback (Slice 41)', () => {
     expect(transitionResultFeedback('undo', 'Removed the Notes section', removal('restored', 'previous')).message)
       .toBe('Undone: Removed the Notes section.');
     expect(transitionResultFeedback('undo', 'Removed the Notes section', removal('partial', 'fallback-page')).message)
-      .toBe('Undone: Removed the Notes section. It landed on another available page (page-2).');
+      .toBe('Undone: Removed the Notes section. It landed on another page.');
+    // 82.3 R3.4 (C82-CL-08): no raw page id.
     expect(transitionResultFeedback('undo', 'Removed the Notes section', removal('restored', 'previous', false)).message)
-      .toMatch(/disabled page \(page-2\)/);
+      .toBe('Undone: Removed the Notes section. It is on a page that is switched off. Turn that page on to see it.');
     expect(transitionResultFeedback('redo', 'Renamed "A" to "B"', { operation: 'project.update' } as never).message).toBe('Redone: Renamed “A” to “B”.');
   });
 
@@ -161,8 +165,10 @@ describe('history feedback (Slice 41)', () => {
     expect(archivedHereFeedback('Garden').message).toBe('Archived Garden.');
     expect(archivedHereFeedback('Kitchen', 1).message).toBe('Archived Kitchen and 1 workstream.');
     expect(archivedHereFeedback('Home renovation', 3).message).toBe('Archived Home renovation and 3 workstreams.');
-    expect(restoredProjectFeedback('Kitchen', 'active', 1).message).toBe('Restored Kitchen as Active. 1 workstream came back as it was.');
-    expect(restoredProjectFeedback('Home renovation', 'on_hold', 3).message).toBe('Restored Home renovation as On hold. 3 workstreams came back as they were.');
+    // 82.3 R3.4 (C82-CL-08): the headline is the message; the count opens from View details.
+    expect(restoredProjectFeedback('Kitchen', 'active', 1)).toEqual({ tone: 'status', message: 'Restored Kitchen as Active.', reason: '1 workstream came back as it was.' });
+    expect(restoredProjectFeedback('Home renovation', 'on_hold', 3)).toEqual({ tone: 'status', message: 'Restored Home renovation as On hold.', reason: '3 workstreams came back as they were.' });
+    expect(restoredProjectFeedback('Garden', 'active')).toEqual({ tone: 'status', message: 'Restored Garden as Active.' });
   });
 
   it('words every adopter feedback without naming absent controls', () => {

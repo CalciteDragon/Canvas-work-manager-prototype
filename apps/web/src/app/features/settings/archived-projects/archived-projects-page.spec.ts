@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { ProjectSchema, type ArchivedProjectsResult, type ProjectWriteResult } from '@cwm/contracts';
+import { ProjectSchema, type ArchivedProjectsResult, type OperationHistorySummary, type OperationReceipt, type ProjectWriteResult } from '@cwm/contracts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GatewayError } from '../../../core/gateway/gateway-error';
 import { FakeWorkManagerGateway } from '../../../core/gateway/testing/fake-gateway';
@@ -33,6 +33,10 @@ afterEach(() => {
 });
 const project = ProjectSchema.parse({ id: 'archived-page', workspaceId: 'workspace-demo', kind: 'root', name: 'Past launch',
   status: 'archived', projectLayoutMode: 'flow', createdAt: '2026-09-01T00:00:00.000Z', updatedAt: '2026-09-01T00:00:00.000Z' });
+const receipt = { historyId: 'history-past', actionId: 'action-restore', operation: 'project.reactivate', revision: 2,
+  label: 'Restored "Past launch"', createdAt: '2026-09-02T00:00:00.000Z', expiresAt: '2026-09-09T00:00:00.000Z' } as OperationReceipt;
+const summaryHolding = (held: OperationReceipt): OperationHistorySummary => ({ projectId: project.id, historyId: held.historyId, revision: held.revision,
+  undo: { actionId: held.actionId, operation: held.operation, label: held.label, expiresAt: held.expiresAt, blockedBy: null }, redo: null, blockedBy: null });
 const archived: ArchivedProjectsResult = { items: [{ project, breadcrumb: [{ projectId: project.id, name: project.name }] }] };
 
 const render = async (gateway = new FakeWorkManagerGateway({ projects: [project], archivedProjects: archived })) => {
@@ -69,21 +73,64 @@ describe('ArchivedProjectsPage (Slice 44)', () => {
     await fixture.whenStable(); fixture.detectChanges();
     expect(fixture.componentInstance.toast.state()).toBeNull();
   });
-  it('confirms the restored name and status with Open it and no Undo', async () => {
+  // Slice 82.3 R3.4 (C82-CL-04): the same toast as Archive's, "Go to it" and Undo.
+  it('confirms the restored name and status with Go to it and a saving Undo until the history read answers', async () => {
     const { fixture, gateway } = await render();
     const host = fixture.nativeElement as HTMLElement;
     const select = host.querySelector<HTMLSelectElement>('[data-restore-status]')!;
     select.value = 'on_hold'; select.dispatchEvent(new Event('change'));
     fixture.detectChanges();
     gateway.options.archivedProjects = { items: [] };
+    gateway.projects.update = async () => ({ project: { ...project, status: 'on_hold' }, operation: receipt, cascaded: [] });
+    let answer!: (summary: OperationHistorySummary) => void;
+    gateway.history.summary = vi.fn(() => new Promise<OperationHistorySummary>((resolve) => { answer = resolve; }));
     const restore = host.querySelector<HTMLButtonElement>('[data-restore-action]')!;
     restore.focus(); restore.click();
+    await vi.waitFor(() => expect(gateway.history.summary).toHaveBeenCalledWith(project.id));
+    fixture.detectChanges();
+    expect(host.querySelector('[data-toast] .toast__message')?.textContent?.trim()).toBe('Restored Past launch as On hold.');
+    const go = host.querySelector<HTMLAnchorElement>('[data-restore-open]');
+    expect(go?.textContent?.trim()).toBe('Go to it');
+    expect(go?.getAttribute('href')).toBe('/projects/archived-page');
+    expect(host.querySelector('[data-restore-undo]')?.getAttribute('aria-label')).toBe('Undo (saving…)');
+    answer(summaryHolding(receipt));
     await fixture.whenStable(); fixture.detectChanges();
-    expect(host.querySelector('[data-toast]')?.textContent).toContain('Restored Past launch as On hold.');
-    const open = host.querySelector<HTMLAnchorElement>('[data-restore-open]');
-    expect(open?.getAttribute('href')).toBe('/projects/archived-page');
-    expect(host.querySelector('[data-restore-undo]')).toBeNull();
-    expect(document.activeElement).toBe(open);
+    expect(fixture.componentInstance.toast.state()).not.toBeNull();
+    expect(host.querySelector('[data-restore-undo]')?.getAttribute('aria-label')).toBe('Undo');
+    expect(host.querySelector('[data-restore-undo]')?.getAttribute('aria-disabled')).toBeNull();
+    expect(document.activeElement).toBe(go);
+  });
+  it('undoes the restore from the toast and lists the project again', async () => {
+    const gateway = new FakeWorkManagerGateway({ projects: [project], archivedProjects: archived, historySummaries: [summaryHolding(receipt)] });
+    const { fixture } = await render(gateway);
+    const host = fixture.nativeElement as HTMLElement;
+    gateway.options.archivedProjects = { items: [] };
+    gateway.projects.update = async () => ({ project: { ...project, status: 'active' }, operation: receipt, cascaded: [] });
+    host.querySelector<HTMLButtonElement>('[data-restore-action]')!.click();
+    await fixture.whenStable(); fixture.detectChanges();
+    expect(host.querySelector('[data-archived-project]')).toBeNull();
+    gateway.transitionAnswers.push({ direction: 'undo', actionId: receipt.actionId, result: { operation: 'project.reactivate' } as never,
+      summary: { projectId: project.id, historyId: receipt.historyId, revision: 3, undo: null, redo: null, blockedBy: null } });
+    gateway.options.archivedProjects = archived;
+    host.querySelector<HTMLButtonElement>('[data-restore-undo]')!.click();
+    await fixture.whenStable(); fixture.detectChanges();
+    expect(gateway.calls.some(({ method }) => method === 'history.transition')).toBe(true);
+    expect(host.querySelector('[data-toast] .toast__message')?.textContent?.trim()).toBe('Undone: Restored “Past launch”.');
+    expect(host.querySelector('[data-archived-project]')).not.toBeNull();
+  });
+  it('shows the history store\'s own refusal when Undo is refused', async () => {
+    const gateway = new FakeWorkManagerGateway({ projects: [project], archivedProjects: archived, historySummaries: [summaryHolding(receipt)] });
+    const { fixture } = await render(gateway);
+    const host = fixture.nativeElement as HTMLElement;
+    gateway.options.archivedProjects = { items: [] };
+    gateway.projects.update = async () => ({ project: { ...project, status: 'active' }, operation: receipt, cascaded: [] });
+    host.querySelector<HTMLButtonElement>('[data-restore-action]')!.click();
+    await fixture.whenStable(); fixture.detectChanges();
+    gateway.transitionAnswers.push(new GatewayError('not_found', 404, 'no such history action'));
+    host.querySelector<HTMLButtonElement>('[data-restore-undo]')!.click();
+    await fixture.whenStable(); fixture.detectChanges();
+    expect(host.querySelector('[data-toast] .toast__message')?.textContent?.trim()).toBe('That change can no longer be undone.');
+    expect(host.querySelector('[data-archived-project]')).toBeNull();
   });
   it('says what comes back when a count is present, and the toast counts the response, not the row (Slice 80)', async () => {
     const gateway = new FakeWorkManagerGateway({ projects: [project], archivedProjects: { items: [{ ...archived.items[0]!, cascadeCount: 3 }] } });
@@ -97,7 +144,8 @@ describe('ArchivedProjectsPage (Slice 44)', () => {
     host.querySelector<HTMLButtonElement>('[data-restore-action]')!.click();
     await fixture.whenStable(); fixture.detectChanges();
 
-    expect(host.querySelector('[data-toast]')?.textContent).toContain('Restored Past launch as Active. 1 workstream came back as it was.');
+    expect(host.querySelector('[data-toast] .toast__message')?.textContent?.trim()).toBe('Restored Past launch as Active.');
+    expect(fixture.componentInstance.toast.state()?.reason).toBe('1 workstream came back as it was.');
   });
   it('has no such line with no group', async () => {
     const { fixture } = await render();
@@ -271,7 +319,7 @@ describe('ArchivedProjectsPage (Slice 44)', () => {
       await settle(fixture);
     });
 
-    it('focuses Open it when the restored row disappears', async () => {
+    it('focuses Go to it when the restored row disappears', async () => {
       const { fixture, gateway } = await render(gatewayOf([first, second, third]));
       gateway.options.archivedProjects = { items: [first, third] };
       await restoreRow(fixture, second.project.id);
@@ -279,7 +327,7 @@ describe('ArchivedProjectsPage (Slice 44)', () => {
       expect(document.activeElement).toBe((fixture.nativeElement as HTMLElement).querySelector('[data-restore-open]'));
     });
 
-    it('focuses Open it when the restored row was last', async () => {
+    it('focuses Go to it when the restored row was last', async () => {
       const { fixture, gateway } = await render(gatewayOf([first, second]));
       gateway.options.archivedProjects = { items: [first] };
       await restoreRow(fixture, second.project.id);
@@ -287,7 +335,7 @@ describe('ArchivedProjectsPage (Slice 44)', () => {
       expect(document.activeElement).toBe((fixture.nativeElement as HTMLElement).querySelector('[data-restore-open]'));
     });
 
-    it('focuses Open it when the restore reveals a child', async () => {
+    it('focuses Go to it when the restore reveals a child', async () => {
       const { fixture, gateway } = await render(gatewayOf([first]));
       gateway.options.archivedProjects = { items: [child] };
       await restoreRow(fixture, first.project.id);
@@ -296,7 +344,7 @@ describe('ArchivedProjectsPage (Slice 44)', () => {
     });
 
     for (const moveFocus of [false, true]) {
-      it(`waits for a rendered toast action and ${moveFocus ? 'preserves focus moved after settlement' : 'then focuses Open it'}`, async () => {
+      it(`waits for a rendered toast action and ${moveFocus ? 'preserves focus moved after settlement' : 'then focuses Go to it'}`, async () => {
         const { fixture, gateway } = await render(gatewayOf([first]));
         gateway.options.archivedProjects = { items: [child] };
         let notify: ((width: number) => void) | undefined;

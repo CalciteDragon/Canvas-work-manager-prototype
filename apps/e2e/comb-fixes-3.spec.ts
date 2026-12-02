@@ -5,7 +5,7 @@ import { api, seed, setPageEnabled } from './seed';
 /**
  * Slice 82.3: the comb fixes for links, archive and restore wording, names and visual weight. Each
  * journey reseeds first. J-numbers follow the plan (`docs/roadmap/active/82.3-comb-fixes-links-and-names.md`);
- * J9 is in `mcp.spec.ts`.
+ * J9 is in `mcp.spec.ts`; J10 and J11 are Step 4's (not built in this pass).
  */
 
 const ROOT = 'project-renovation';
@@ -138,11 +138,46 @@ test('J4: an Undo refusal quotes once, names no ids and says the real repair', a
   await expect(details).not.toContainText(/\[project-/);
 });
 
+test('J5: every restore toast says Restored X as S., Go to it and Undo', async ({ page }) => {
+  await seed('nested-projects');
+  await api.patch('/api/projects/project-garden', { status: 'archived' });
+  await page.goto('/settings/archived-projects');
+  const garden = page.locator('[data-archived-project][data-project-id="project-garden"]');
+  await expect(garden.locator('select[data-restore-status]')).toHaveValue('active');
+  const restore = garden.locator('[data-restore-action]');
+  await expect(restore).toBeEnabled();
+  await restore.focus();
+  await restore.press('Enter');
+  const toast = page.locator('[data-toast]:popover-open');
+  await expect(toast.locator('.toast__message')).toHaveText('Restored Garden as Active.');
+  const go = toast.getByRole('link', { name: 'Go to it', exact: true });
+  await expect(go).toBeFocused();
+  await expect(go).toHaveAttribute('href', '/projects/project-garden');
+  const undo = toast.locator('[data-restore-undo]');
+  await expect(undo).toHaveAttribute('aria-label', 'Undo');
+  await expect(undo).not.toHaveAttribute('aria-disabled', 'true');
+  await undo.click();
+  await expect(toast.locator('.toast__message')).toContainText('Undone');
+  await expect.poll(async () => (await api.get<{ status: string }>('/api/projects/project-garden')).status).toBe('archived');
+  await expect(garden).toBeVisible();
+
+  await api.patch('/api/projects/project-kitchen', { status: 'archived', archiveWorkstreamIds: ['project-cabinets'] });
+  await page.goto(`${RENOVATION}/pages/archive`);
+  await page.locator('[data-archived-item][data-archived-id="project-kitchen"] [data-restore-action]').click();
+  await expect(toast.locator('.toast__message')).toHaveText('Restored Kitchen as Active.');
+  await expect(await toastDetails(page)).toContainText('1 workstream came back as it was.');
+});
+
 test('J6: one casing per status, and the restore says Restored', async ({ page }) => {
   await seed('nested-projects');
   await cascadeRoot();
+  await page.goto('/projects/project-cabinets');
+  const ownerRestore = banner(page).locator('[data-restore-action]');
+  await expect(ownerRestore).toHaveText('Restore Home renovation');
+  await expect(ownerRestore).toHaveAttribute('aria-label', 'Restore Home renovation');
   await page.goto(RENOVATION);
   await expect(banner(page)).toBeVisible();
+  await expect(banner(page).locator('[data-restore-action]')).toHaveText('Restore');
   await banner(page).locator('select[data-restore-status]').selectOption('on_hold');
   await banner(page).locator('[data-restore-action]').click();
   await expect(banner(page)).toHaveCount(0);
@@ -185,3 +220,34 @@ test('J8: a late archive refusal says nothing was archived and why', async ({ pa
   );
 });
 
+test('J15: Add a section offers Section or Shortcut as a visible choice', async ({ page }) => {
+  await seed('nested-projects');
+  await page.goto(KITCHEN);
+  await page.getByRole('button', { name: 'Add a section', exact: true }).first().click();
+  const choice = page.getByRole('group', { name: 'What to add', exact: true });
+  const section = choice.getByRole('button', { name: 'Section', exact: true });
+  const shortcut = choice.getByRole('button', { name: 'Shortcut', exact: true });
+  await expect(section).toHaveAttribute('aria-pressed', 'true');
+  await expect(shortcut).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByText('A shortcut shows a section from elsewhere in Home renovation here, without copying it.')).toBeVisible();
+  const dialog = page.locator('[data-section-create-dialog]');
+  await expect(dialog.getByRole('button', { name: 'Add shortcut', exact: true })).toHaveCount(0);
+
+  await shortcut.click();
+  await expect(shortcut).toBeFocused();
+  await expect(shortcut).toHaveAttribute('aria-pressed', 'true');
+  await expect(dialog.getByRole('heading', { name: 'Add a shortcut', exact: true })).toBeVisible();
+  await expect(page.locator('[data-shortcut-source-group]').first()).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Add a section', exact: true })).toHaveCount(0);
+
+  await section.click();
+  await expect(section).toBeFocused();
+  await expect(section).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('[data-shortcut-source-group]')).toHaveCount(0);
+
+  await page.keyboard.press('Escape');
+  await cascadeRoot();
+  await page.goto(KITCHEN);
+  await expect(banner(page)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Add a section', exact: true })).toHaveCount(0);
+});

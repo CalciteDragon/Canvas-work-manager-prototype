@@ -113,6 +113,8 @@ export class ProjectCanvas {
   private readonly history = inject(ProjectHistoryStore, { optional: true });
   /** The shell's workspace, for the root's pages; absent on canvas hosts without one (82.3 R1.2). */
   private readonly workspace = inject(ProjectWorkspaceStore, { optional: true });
+  /** The root's name, for Add a section's shortcut help line (82.3 R6); empty without a workspace. */
+  protected readonly rootName = computed(() => this.workspace?.root()?.name ?? '');
   /**
    * The root's optional pages that are switched off (82.3 R1.2). Shortcut sources share the root,
    * so a source on one of these cannot be opened. Empty until the workspace context has loaded:

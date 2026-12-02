@@ -34,6 +34,7 @@
 
 .section-create-dialog__header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
@@ -42,6 +43,17 @@
 .section-create-dialog__header h2 {
   margin: 0;
   font-size: var(--font-size-lg);
+}
+
+.section-create-dialog__choice {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.section-create-dialog__help {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
 }
 
 .section-create-dialog__form {

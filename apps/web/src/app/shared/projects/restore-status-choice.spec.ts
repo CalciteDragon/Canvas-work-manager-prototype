@@ -8,12 +8,13 @@ import { RestoreStatusChoice } from './restore-status-choice';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RestoreStatusChoice],
   template: `
-    <app-restore-status-choice data-choice subjectLabel="Legacy attic" [pending]="pending()" [disabled]="disabled()"
+    <app-restore-status-choice data-choice subjectLabel="Legacy attic" [showSubject]="showSubject()" [pending]="pending()" [disabled]="disabled()"
       (restore)="restored($event)" />
   `,
 })
 class Host {
   readonly pending = signal(false);
+  readonly showSubject = signal(false);
   readonly disabled = signal(false);
   readonly restored = vi.fn<(status: ProjectRestoreStatus) => void>();
 }
@@ -75,6 +76,16 @@ describe('RestoreStatusChoice (Slice 79, §23, §31, L4-012)', () => {
 
     expect(button().textContent?.trim()).toBe('Restore');
     expect(button().getAttribute('aria-label')).toBe('Restore Legacy attic');
+  });
+
+  // Slice 82.3 R3.5 (C82-CL-17): a caller restoring another project shows its name; the accessible name is unchanged.
+  it('shows its subject when asked, under the same name, and says Restoring… while pending', () => {
+    const { fixture, host, button } = setup();
+    host.showSubject.set(true); fixture.detectChanges();
+    expect(button().textContent?.trim()).toBe('Restore Legacy attic');
+    expect(button().getAttribute('aria-label')).toBe('Restore Legacy attic');
+    host.pending.set(true); fixture.detectChanges();
+    expect(button().textContent?.trim()).toBe('Restoring…');
   });
 
   it('is aria-disabled while pending, keeps focus and emits nothing', () => {

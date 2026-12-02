@@ -1,6 +1,7 @@
 <p class="state-message__sentence" data-archived-sentence>{{ sentence() }}</p>
 <app-restore-status-choice
   [subjectLabel]="owner().name"
+  [showSubject]="ownerElsewhere()"
   [(status)]="status"
   [pending]="pending()"
   [disabled]="disabled()"

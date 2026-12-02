@@ -170,8 +170,10 @@ test.describe('archived pages', () => {
     await expect(banner(page)).toHaveCount(0);
     await expect(heading(page)).toBeFocused();
     const toast = page.locator('[data-toast]:popover-open');
+    // Slice 82.3 R3.4: the restore toast Archive and Settings show, with Go to it to the owner.
+    await expect(toast.locator('.toast__message')).toHaveText('Restored Legacy attic as Active.');
     await expect(toast.getByRole('button', { name: /^Undo/ })).toBeVisible();
-    await expect(toast.getByRole('link', { name: 'Open Legacy attic' }).or(toast.getByRole('button', { name: 'Open Legacy attic' }))).toBeVisible();
+    await expect(toast.getByRole('link', { name: 'Go to it', exact: true })).toHaveAttribute('href', '/projects/project-legacy');
   });
 
   test('archived twice: restoring the outer owner moves focus to the next owner’s choice', async ({ page }) => {

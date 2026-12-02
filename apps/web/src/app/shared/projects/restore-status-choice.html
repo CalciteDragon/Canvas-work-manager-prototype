@@ -23,5 +23,5 @@
   [attr.aria-label]="'Restore ' + subjectLabel()"
   (click)="press()"
 >
-  {{ pending() ? 'Restoring…' : 'Restore' }}
+  {{ pending() ? 'Restoring…' : showSubject() ? 'Restore ' + subjectLabel() : 'Restore' }}
 </button>

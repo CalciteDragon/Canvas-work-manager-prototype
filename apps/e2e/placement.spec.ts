@@ -261,7 +261,7 @@ test('keyboard: a created shortcut is revealed and its heading focused (D14)', a
   const insert = page.getByRole('button', { name: /^Add section before / }).first();
   await insert.focus();
   await insert.press('Enter');
-  const shortcutMode = page.getByRole('button', { name: 'Add shortcut', exact: true });
+  const shortcutMode = page.getByRole('group', { name: 'What to add', exact: true }).getByRole('button', { name: 'Shortcut', exact: true });
   await shortcutMode.focus();
   await shortcutMode.press('Enter');
   // The first source not already placed here; placed ones are disabled "Added".

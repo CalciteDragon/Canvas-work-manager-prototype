@@ -125,3 +125,6 @@ its button's hit area. End resize reaches half the gap outward and one padding i
 start retains its original width and straddle, visible only on item hover or focus. This also
 removes start's full rest visibility on coarse-pointer tablets; end keeps the keyboard path.
 The old end-overlay padding is removed. All insertion controls are inert while sorting.
+
+**Amended, 2026-12-02 (Slice 82.3, R6).** Add a section's "Add shortcut" corner button is replaced by a visible
+"What to add" choice ([decision](2026-12-add-a-section-offers-a-shortcut-choice.md)).

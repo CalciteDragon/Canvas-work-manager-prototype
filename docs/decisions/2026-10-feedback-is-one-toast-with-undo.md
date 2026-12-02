@@ -86,3 +86,12 @@ The toast carries only a short message. A longer reason, repair lines or a raw f
 from its **View details** in a modal view
 ([decision](2026-11-toasts-say-it-short-with-view-details.md)); the timer rules here are
 unchanged, and the open view holds the toast.
+
+**Amended, 2026-12-02 (Slice 82.3, R3.4; C82-CL-04).** Settings restore is no longer the exception: the page
+provides its own `ProjectHistoryStore` as `RECEIPT_UNDO`, loads the restored project's history before it shows
+the toast (a load starts a new generation, which would close a toast already shown), and offers **Go to it** and
+**Undo** as Archive does; Undo reads "saving" until the read answers, and a refused Undo shows the store's own
+refusal. An archived banner that restores another project than the page's own (a marked or contained
+workstream) shows the same toast with the write's report, so Undo is offered; the store reports that write as
+`feedback: 'own'`, so no cross-owner toast is added. The page's own project restored from its banner stays
+toast-free. So every restore toast says "Restored X as S.", Go to it and Undo.

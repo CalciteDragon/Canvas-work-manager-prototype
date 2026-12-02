@@ -48,7 +48,7 @@ async function state(page: Page, cell: CaptureCell) {
     case 'work-create': await navItem(nav81.addWorkstream).click(); break;
     case 'section-create': case 'shortcut-picker':
       await button(legacyBefore ? 'Insert at the end' : 'Add a section').click();
-      if (cell.state === 'shortcut-picker') await button('Add shortcut').click();
+      if (cell.state === 'shortcut-picker') await button(/^(Add shortcut|Shortcut)$/).click();
       break;
     case 'markdown-edit': await button(/^Edit Markdown for/).first().click(); break;
     case 'task-drawer': await button(/, open details$/).first().click(); break;
