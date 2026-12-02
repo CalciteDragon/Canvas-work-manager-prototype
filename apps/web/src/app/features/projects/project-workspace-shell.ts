@@ -181,6 +181,8 @@ export class ProjectWorkspaceShell {
   private readonly noticeEnableKindState = signal<OptionalProjectPageKind | null>(null);
   /** The page the current notice was read for; see the resolve effect. */
   private noticedFor: string | null = null;
+  /** The navigation whose fallback notice was last read (82.3 R1.3). */
+  private noticedNavigation: number | null = null;
   private readonly archiveNavigationPendingState = signal(false);
   /** A single reconciliation key prevents a held summary from reloading forever. */
   private creationReconciliationKey: string | null = null;
@@ -286,6 +288,7 @@ export class ProjectWorkspaceShell {
       project,
       ownPages: this.store.ownPages(),
       requestedKind: this.pageKind() ?? null,
+      rootName: this.store.root()?.name,
     });
   });
 
@@ -509,13 +512,28 @@ export class ProjectWorkspaceShell {
       // resolution object. That object is a fresh literal whenever the project record is
       // replaced, and every optimistic write replaces it; re-reading history state on each one
       // would undo a notice the user had already dismissed.
+      // A fallback redirect can also land on the page already shown (82.3 R1.3): it is read
+      // once per navigation that carries a notice, keyed by the router's `navigationId`, so a
+      // rerun within the same navigation leaves a dismissed notice dismissed, and any other
+      // navigation (a `?task=`, a fragment) leaves a shown one as it is.
       const settled = resolution.outcome === 'render' ? resolution.pageId ?? resolution.kind : 'unavailable';
       untracked(() => {
-        if (this.noticedFor === settled) return;
-        this.noticedFor = settled;
         const notice = this.noticeFromNavigation();
+        const navigationId = this.navigationIdFromState();
+        const freshRedirect = notice !== null && navigationId !== null && navigationId !== this.noticedNavigation;
+        if (this.noticedFor === settled && !freshRedirect) return;
+        this.noticedFor = settled;
+        if (notice !== null) this.noticedNavigation = navigationId;
         this.noticeState.set(notice?.pageNotice ?? null);
         this.noticeEnableKindState.set(notice?.pageEnableKind ?? null);
+        // A redirect onto the same page can drop focus to `body`; it lands on the heading, as
+        // after any lost focus.
+        if (freshRedirect) {
+          afterNextRender(() => {
+            if (document.activeElement !== null && document.activeElement !== document.body) return;
+            this.host.nativeElement.querySelector<HTMLElement>('h1[data-page-heading]')?.focus();
+          }, { injector: this.injector });
+        }
       });
     });
   }
@@ -533,6 +551,11 @@ export class ProjectWorkspaceShell {
     group.scrollIntoView?.({ block: 'nearest' });
     group.focus();
     this.focusedHistoryUrl = url;
+  }
+
+  private navigationIdFromState(): number | null {
+    const state = this.location.getState() as { navigationId?: unknown } | null;
+    return typeof state?.navigationId === 'number' ? state.navigationId : null;
   }
 
   private noticeFromNavigation(): PageNoticeState | null {

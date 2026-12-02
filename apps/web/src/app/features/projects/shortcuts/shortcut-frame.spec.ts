@@ -91,6 +91,32 @@ describe('ShortcutFrame (§27)', () => {
     expect(query(fixture, '.shortcut-frame__origin')?.textContent?.trim()).toBe('Website launch');
   });
 
+  it('says a source on a switched-off page cannot be opened, draws no Open source, and still renders its content (82.3 R1.2)', async () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const fixture = TestBed.createComponent(ShortcutFrame);
+    fixture.componentRef.setInput('shortcut', shortcut({ sourcePageKind: 'reflections', breadcrumb: ['Home renovation'] }));
+    fixture.componentRef.setInput('projectDataRevision', 0);
+    fixture.componentRef.setInput('projectHierarchyRevision', 0);
+    fixture.componentRef.setInput('sourcePageOff', 'Reflections');
+    fixture.detectChanges();
+    for (const block of await fixture.getDeferBlocks()) await block.render(DeferBlockState.Complete);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const status = query(fixture, '[data-shortcut-source-off]');
+    expect(status?.getAttribute('role')).toBe('status');
+    expect(status?.textContent?.trim()).toBe('The Reflections page is switched off, so its source can’t be opened. Turn it on from Pages of Home renovation.');
+    expect(query(fixture, '[data-shortcut-read-only]')).toBeNull();
+    expect(query(fixture, '[data-shortcut-open-source]')).toBeNull();
+    expect(query(fixture, '[data-shortcut-content]')).not.toBeNull();
+
+    fixture.componentRef.setInput('sourcePageOff', null);
+    fixture.detectChanges();
+    expect(query(fixture, '[data-shortcut-source-off]')).toBeNull();
+    expect(query(fixture, '[data-shortcut-read-only]')?.textContent?.trim()).toBe('Read-only here. Open the source to change it.');
+    expect(query(fixture, '[data-shortcut-open-source]')).not.toBeNull();
+  });
+
   it('lets the canvas focus its heading without adding it to the tab order (Slice 75, W3-016)', () => {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
     const fixture = render();

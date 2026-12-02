@@ -15,6 +15,7 @@ import { FailureMessage } from '../../../shared/feedback/failure-message';
 import { writeFailure, type Failure } from '../../../shared/feedback/failure';
 import { definitionFor } from '../sections/registry';
 import { READ_ONLY_CONFIG, type SectionContentInputs } from '../sections/section-contract';
+import { shortcutSourceLocation } from './shortcut-source-location';
 
 /** §27's source picker: identity discovery, with read-only content loaded on Preview. */
 @Component({
@@ -57,7 +58,7 @@ export class ShortcutPicker {
       const key = `${source.projectId}/${source.pageId}`;
       let group = groups.get(key);
       if (group === undefined) {
-        group = { location: `${this.breadcrumb(source)} · ${this.pageLabel(source)}`, sources: [] };
+        group = { location: shortcutSourceLocation(source.breadcrumb, source.pageKind), sources: [] };
         groups.set(key, group);
       }
       group.sources.push(source);
@@ -107,16 +108,6 @@ export class ShortcutPicker {
    */
   addLabel(source: ShortcutSource): string {
     const verb = source.alreadyPlaced ? 'Added' : this.pending() ? 'Adding' : 'Add';
-    return `${verb} ${source.name}, ${this.breadcrumb(source)} · ${this.pageLabel(source)}`;
-  }
-
-  breadcrumb(source: ShortcutSource): string {
-    return source.breadcrumb.join(' / ');
-  }
-
-  pageLabel(source: ShortcutSource): string {
-    return source.pageKind === 'work'
-      ? 'Work canvas'
-      : source.pageKind.charAt(0).toUpperCase() + source.pageKind.slice(1);
+    return `${verb} ${source.name}, ${shortcutSourceLocation(source.breadcrumb, source.pageKind)}`;
   }
 }

@@ -39,6 +39,20 @@ describe('project page registry (§26, §68)', () => {
     expect(resolveProjectPage({ project: CHILD, ownPages: [], requestedKind: 'archive' }))
       .toMatchObject({ outcome: 'redirect', to: ['/projects', CHILD.id] });
   });
+
+  // 82.3 R1.4 (note-2026-11-26-001): the notice says where Archive is.
+  it('says a workstream’s Archive is its root’s, by the root’s name', () => {
+    expect(resolveProjectPage({ project: CHILD, ownPages: [], requestedKind: 'archive', rootName: 'Root' })).toMatchObject({
+      outcome: 'redirect', to: ['/projects', CHILD.id],
+      reason: '“Child” is a workstream with a single canvas, so it has no pages. Archive is Root’s: choose Open archive under More.',
+    });
+  });
+
+  it('keeps a workstream’s todos reason unchanged with the root’s name', () => {
+    expect(resolveProjectPage({ project: CHILD, ownPages: [], requestedKind: 'todos', rootName: 'Root' })).toMatchObject({
+      reason: '“Child” is a workstream with a single canvas, so it has no pages.',
+    });
+  });
   // Slice 72 (L2-013, W1-012): page kinds take marks from the shared SVG set.
   it('gives each page kind its own mark from the shared icon set', () => {
     expect(PROJECT_PAGE_REGISTRY.map(({ kind, icon }) => [kind, icon])).toEqual([

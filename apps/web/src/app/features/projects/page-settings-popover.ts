@@ -36,6 +36,8 @@ export class PageSettingsPopover {
   readonly request = input.required<ProjectPlaceRequest>();
   /** Every root page, including disabled records: the controls need both states. */
   readonly pages = input.required<readonly ProjectPage[]>();
+  /** The root's name, which names its required first page (82.3 R2.1); never "Home". */
+  readonly rootName = input.required<string>();
   readonly pageWritePending = input(false);
   readonly pageWriteError = input<Failure | null>(null);
   readonly pageWriteRetryKind = input<OptionalProjectPageKind | null>(null);

@@ -218,6 +218,16 @@ describe('ShortcutPicker (§27)', () => {
     expect(fixture.nativeElement.querySelectorAll('[data-shortcut-add]')).toHaveLength(2);
   });
 
+  // 82.3 R2.2 (C82-L6-007): a root's first page is named by its project, never "· Home".
+  it('names a first page’s group and Add by the path alone', async () => {
+    const first = { ...sources[0]!, sourceSectionId: 'section-first' as SectionId, name: 'Markdown', type: 'markdown', pageKind: 'home' as const, pageId: 'page-home' as ProjectPageId, breadcrumb: ['Home renovation'] };
+    const { fixture } = await renderPreview(new FakeWorkManagerGateway({ shortcutSources: [first] }));
+    const group = fixture.nativeElement.querySelector('[data-shortcut-source-group]') as HTMLElement;
+    expect(group.querySelector('[data-shortcut-location]')?.textContent?.trim()).toBe('Home renovation');
+    expect(group.querySelector('[data-shortcut-add]')?.getAttribute('aria-label')).toBe('Add Markdown, Home renovation');
+    expect(group.textContent).not.toContain('· Home');
+  });
+
   // Slice 72 (W3-017): two sources of one type must not both be "Add" to a screen reader.
   it('names each Add by its source, so two sources of one type stay distinct', async () => {
     const twins = [

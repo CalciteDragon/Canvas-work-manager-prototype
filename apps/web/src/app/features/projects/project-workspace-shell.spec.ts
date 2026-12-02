@@ -895,6 +895,15 @@ describe('ProjectWorkspaceShell — §68’s fallbacks', () => {
 
     expect(router.url).toBe('/projects/project-kitchen');
     expect(query(harness, '[data-page-notice]')?.textContent).toContain('workstream');
+    expect(query(harness, '[data-page-notice]')?.textContent).not.toContain('Archive is');
+  });
+
+  // 82.3 R1.4: the shell passes the root's name, so the notice says where Archive is.
+  it('says a workstream’s Archive URL is its root’s, by the root’s name', async () => {
+    const { harness, router } = await open('/projects/project-kitchen/pages/archive');
+
+    expect(router.url).toBe('/projects/project-kitchen');
+    expect(query(harness, '[data-page-notice]')?.textContent).toContain('Archive is Home renovation’s: choose Open archive under More.');
     expect(query(harness, '[data-project-name]')?.textContent).toContain('Kitchen');
   });
 
@@ -963,6 +972,66 @@ describe('ProjectWorkspaceShell — §68’s fallbacks', () => {
 
     expect(query(harness, '[data-project-name]')?.textContent).toContain('Renovation, renamed');
     expect(query(harness, '[data-page-notice]')).toBeNull();
+  });
+
+  // 82.3 R1.3 (C82-L4-001, note-2026-11-26-001): a redirect back onto the page already shown
+  // still says why, every time, and a lost focus lands on the heading.
+  describe('a redirect onto the page already resolved', () => {
+    const offTodos = () => ({ pages: [...defaults().pages, page('page-renovation-todos', 'project-renovation', 'todos', false)] });
+
+    it('shows its notice, and shows it again after a dismissal', async () => {
+      const { harness, router } = await open('/projects/project-renovation/pages/home', offTodos());
+      expect(query(harness, '[data-page-notice]')).toBeNull();
+
+      await router.navigateByUrl('/projects/project-renovation/pages/todos');
+      await settle(harness);
+      expect(router.url).toBe('/projects/project-renovation/pages/home');
+      expect(query(harness, '[data-page-notice]')?.textContent).toContain('switched off');
+
+      query(harness, '[data-page-notice-dismiss]')!.click();
+      await settle(harness);
+      expect(query(harness, '[data-page-notice]')).toBeNull();
+
+      await router.navigateByUrl('/projects/project-renovation/pages/todos');
+      await settle(harness);
+      expect(query(harness, '[data-page-notice]')?.textContent).toContain('switched off');
+    });
+
+    it('keeps a shown notice through a query-only or fragment-only navigation', async () => {
+      const { harness, router } = await open('/projects/project-renovation/pages/todos', offTodos());
+      expect(query(harness, '[data-page-notice]')).not.toBeNull();
+
+      await router.navigateByUrl('/projects/project-renovation/pages/home?task=task-1');
+      await settle(harness);
+      expect(query(harness, '[data-page-notice]')).not.toBeNull();
+      await router.navigateByUrl('/projects/project-renovation/pages/home#history-controls');
+      await settle(harness);
+      expect(query(harness, '[data-page-notice]')).not.toBeNull();
+    });
+
+    it('keeps a dismissed notice dismissed when a rerun reads the same navigation', async () => {
+      const { harness, component } = await open('/projects/project-renovation/pages/home', offTodos());
+      await TestBed.inject(Router).navigateByUrl('/projects/project-renovation/pages/todos');
+      await settle(harness);
+      query(harness, '[data-page-notice-dismiss]')!.click();
+      await settle(harness);
+
+      // A fresh project record rebuilds the resolution object within the same navigation.
+      const store = (component as ProjectWorkspaceShell).store;
+      await store.load(RENOVATION.id);
+      await settle(harness);
+      expect(query(harness, '[data-page-notice]')).toBeNull();
+    });
+
+    it('moves a focus lost to body onto the page heading', async () => {
+      const { harness, router } = await open('/projects/project-renovation/pages/home', offTodos());
+      (document.activeElement as HTMLElement | null)?.blur();
+      expect(document.activeElement).toBe(document.body);
+
+      await router.navigateByUrl('/projects/project-renovation/pages/todos');
+      await settle(harness);
+      expect(document.activeElement).toBe(query(harness, 'h1[data-page-heading]'));
+    });
   });
 
   it('renders Home for a shell created directly at its URL, which is what a reload is', async () => {

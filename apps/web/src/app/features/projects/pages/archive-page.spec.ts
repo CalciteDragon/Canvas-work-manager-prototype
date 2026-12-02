@@ -277,11 +277,10 @@ describe('ArchivePage (§31)', () => {
     expect(fixture.nativeElement.querySelector('[data-archive-root-guidance]')).toBeNull();
     expect(fixture.nativeElement.querySelectorAll('[data-archived-item]')).toHaveLength(1);
     const pageLink = [...fixture.nativeElement.querySelectorAll('[data-archived-origin] a')].at(-1) as HTMLAnchorElement | undefined;
-    // Q5 (d): the root's first page is named by its project; that link opens the page and section.
+    // Q5 (d): the root's first page is named by its project; that link opens the page. The row is the
+    // archived section itself, which is not on the canvas, so no fragment (Slice 82.3 R1.1).
     expect(pageLink?.textContent?.trim()).toBe('Website launch');
-    expect(pageLink?.getAttribute('href')).toBe(
-      '/projects/project-archive-page/pages/home#section-section-archive-page',
-    );
+    expect(pageLink?.getAttribute('href')).toBe('/projects/project-archive-page/pages/home');
   });
 
   it('renders the domain projection’s content and two-step guidance as supplied', async () => {

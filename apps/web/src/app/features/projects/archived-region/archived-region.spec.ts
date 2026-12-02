@@ -128,6 +128,40 @@ describe('ArchivedRegion', () => {
     for (const link of links) expect(link.classList.contains('link--inline')).toBe(true);
   });
 
+  it('links an archived section’s origin to its page with no fragment, since the section is not on it (R1.1)', async () => {
+    const own = ProjectArchiveItemSchema.parse({ kind: 'section', section,
+      origin: { ...origin, sectionId: section.id, sectionName: section.title }, cause: { kind: 'own' },
+      restoration: { kind: 'ready', operation: 'restore_section', permission: 'projects.write' } });
+    const fixture = await render([own]);
+    const links = [...all(fixture, '[data-archived-origin]')[0]!.querySelectorAll('a')];
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([`/projects/${ROOT_ID}/pages/home`]);
+  });
+
+  it('keeps the fragment for a task whose section is live (R1.1)', async () => {
+    const task = ProjectArchiveItemSchema.parse({ kind: 'task', task: TaskSchema.parse({ id: 'task-live', projectId: ROOT_ID,
+      sectionId: 'section-live', title: 'Archived task', status: 'todo', priority: 'medium', archivedAt: AT,
+      createdAt: AT, updatedAt: AT }), origin: { ...origin, sectionId: 'section-live', sectionName: 'Tasks' }, cause: { kind: 'own' },
+      restoration: { kind: 'ready', operation: 'restore_task', permission: 'tasks.write' } });
+    const fixture = await render([task]);
+    const links = [...all(fixture, '[data-archived-origin]')[0]!.querySelectorAll('a')];
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([`/projects/${ROOT_ID}/pages/home#section-section-live`]);
+  });
+
+  it('says "Reflections" for a Reflections origin and links its page with no fragment (R1.1)', async () => {
+    const reflection = ProjectArchiveItemSchema.parse({ kind: 'reflection', reflection: ReflectionSchema.parse({ id: 'reflection-page',
+      projectId: ROOT_ID, sectionId: 'section-reflections-page', body: 'A thought', archivedAt: AT, createdAt: AT, updatedAt: AT }),
+      origin: { ...origin, pageKind: 'reflections', pageId: 'page-reflections', sectionId: 'section-reflections-page' },
+      cause: { kind: 'own' }, restoration: { kind: 'ready', operation: 'restore_reflection', permission: 'reflections.write' } });
+    const fixture = await render([reflection]);
+    const path = all(fixture, '[data-archived-origin]')[0]!;
+    expect(path.textContent?.replace(/\s+/g, ' ').trim()).toBe('Origin: Website launch › Reflections');
+    const links = [...path.querySelectorAll('a')];
+    expect(links.map((link) => [link.textContent?.trim(), link.getAttribute('href')])).toEqual([
+      ['Website launch', `/projects/${ROOT_ID}`],
+      ['Reflections', `/projects/${ROOT_ID}/pages/reflections`],
+    ]);
+  });
+
   it('links a descendant owner to its history while keeping origin and Restore separate', async () => {
     const fixture = await render();
     const root = all(fixture, '[data-archived-kind="section"]')[0]!;

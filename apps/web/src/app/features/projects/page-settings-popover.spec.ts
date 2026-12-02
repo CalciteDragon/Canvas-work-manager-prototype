@@ -36,7 +36,7 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-const render = async (options: { pages?: ProjectPage[]; source?: 'opener' | null } = {}) => {
+const render = async (options: { pages?: ProjectPage[]; source?: 'opener' | null; rootName?: string } = {}) => {
   const popover = stubPopover();
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({ providers: [provideRouter([])] });
@@ -47,6 +47,7 @@ const render = async (options: { pages?: ProjectPage[]; source?: 'opener' | null
   document.body.appendChild(fixture.nativeElement);
   fixture.componentRef.setInput('request', request);
   fixture.componentRef.setInput('pages', options.pages ?? ALL);
+  fixture.componentRef.setInput('rootName', options.rootName ?? 'Home renovation');
   const closed = vi.fn();
   fixture.componentInstance.closed.subscribe(closed);
   fixture.detectChanges();
@@ -115,7 +116,21 @@ describe('PageSettingsPopover (Slice 81, R2: the column gear’s popover, opened
     const pages = [pageOf('home'), ...(state === 'missing' ? [] : [pageOf('archive', false)])];
     const { query } = await render({ pages });
     expect(query('[data-page-toggle-kind="archive"] span')?.textContent?.trim()).toBe('Archive');
-    expect(query('[data-page-toggle-kind="archive"] input')?.getAttribute('aria-label')).toBe('Show Archive page');
+    expect(query('[data-page-toggle-kind="archive"] input')?.getAttribute('aria-label')).toBe('Show Archive in navigation');
+  });
+
+  // 82.3 R1.5 (C82-L7-004) and R2.1 (C82-L2-002, C82-L6-006, C82-L7-003).
+  it('names the required row by the root, Archive’s toggle as navigation only with its note, and keeps the others', async () => {
+    const { query, queryAll } = await render({ rootName: 'Kitchen root' });
+    const home = query('[data-page-toggle-kind="home"]')!;
+    expect(home.querySelector('span')?.textContent?.trim()).toBe('Kitchen root');
+    expect(home.querySelector('small')?.textContent?.trim()).toBe('Required');
+    expect(home.querySelector('input')?.getAttribute('aria-label')).toBe('Kitchen root is required');
+    expect(queryAll('[data-page-toggle-kind] span').map((span) => span.textContent?.trim())).not.toContain('Home');
+    expect(query('[data-page-toggle-kind="archive"] input')?.getAttribute('aria-label')).toBe('Show Archive in navigation');
+    expect(query('[data-page-archive-note]')?.textContent?.trim()).toBe('Archive stays open from More › Open archive.');
+    expect(query('[data-page-toggle-kind="todos"] input')?.getAttribute('aria-label')).toBe('Show Todos page');
+    expect(query('[data-page-toggle-kind="reflections"] input')?.getAttribute('aria-label')).toBe('Show Reflections page');
   });
 
   it('shows Home as fixed and every optional page with its confirmed state', async () => {

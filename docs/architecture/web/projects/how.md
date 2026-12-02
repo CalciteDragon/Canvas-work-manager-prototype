@@ -56,7 +56,14 @@ Details, and only that source's Add is described by the sentence.
 parentheses, while a title override stays alone. The same name reaches frame controls, resize
 handles, insertion labels and keyboard move announcements. Local sections still use `nameOf`.
 The frame follows current resolved identity; the header displays the server's captured history
-label, so an owner rename does not rewrite older steps.
+label, so an owner rename does not rewrite older steps. The frame's source line and the picker's
+groups and Add names come from one helper, `shortcutSourceLocation`: the path alone on a root's
+first page, "path · Page" otherwise (Slice 82.3 R2.2). `ProjectCanvas` optionally injects
+`ProjectWorkspaceStore` and hands each frame `sourcePageOff`, the source page's label when that optional
+root page is switched off or absent (worked out only once the context has loaded, so a reset's empty
+`pages()` never reads as off); the frame then says "The Reflections page is switched off, so its source
+can’t be opened. Turn it on from Pages of &lt;root&gt;." as a `role="status"` line, draws no Open source, and
+still renders the content (R1.2).
 
 Page settings and Add workstream have no invoker in this feature's view (Slice 81). The shell
 registers `{ openPageSettings, openAddWorkstream }` on core's `NavigationContext` and disposes
@@ -68,7 +75,9 @@ lifts, each under its own `@if`, with one `@error` (`data-lift-error`, "Couldn�
 settings." or "Couldn’t open Add workstream.", Reload page at the current URL). Once rendered,
 `PageSettingsPopover` registers with `LiftStack`, calls `showPopover({ source })` — inline
 `position-anchor: auto` puts it under the source — or, with no source (from the phone drawer),
-`showPopover()` as the `page-settings--sheet`, and focuses the first enabled toggle. Escape or a
+`showPopover()` as the `page-settings--sheet`, and focuses the first enabled toggle. Its required row
+names the root (`rootName`, "Home renovation is required"); Archive's toggle is "Show Archive in navigation",
+with a quiet "Archive stays open from More › Open archive." under it (Slice 82.3 R1.5, R2.1). Escape or a
 navigation returns focus to `returnFocus` (`LiftFocus`, falling back to `main`); a light dismiss
 leaves focus where the person put it; every close emits `closed` once and the shell clears the
 request. Pending toggles use aria-disabled and reset refused native state so the pressed toggle
@@ -125,7 +134,13 @@ focus, and dismissal falls back to a surviving row control or the heading.
    "Measuring…" until its own read answers, then the percentage, "No tasks to measure" when the
    domain counts nothing (live or archived), or "Couldn’t load" when no value has been read for
    this project — a failed re-read keeps the last value. It resolves the page positively; a non-resolvable URL redirects to the canonical
-   page carrying a notice in navigation state.
+   page carrying a notice in navigation state. The notice is read when the resolved page changes, and also once
+   per navigation that carries one (keyed by the router's `navigationId`, Slice 82.3 R1.3), so a fallback onto the
+   page already shown still says why; a focus that redirect drops to `body` lands on the page heading. A rerun
+   within the same navigation (an optimistic write's fresh resolution) and a navigation with no notice (a
+   `?task=`, a fragment) leave a shown or dismissed notice as it is. A workstream's `/pages/archive` notice adds
+   where Archive is ("Archive is Home renovation’s: choose Open archive under More."), from the `rootName` the
+   shell passes `resolveProjectPage`.
 2. It renders `ProjectHeader` once, publishes its place to `NavigationContext` for the tree,
    then mounts the registry's renderer for the page through `NgComponentOutlet` with a
    `computed()` inputs record whose callbacks are class-property arrows. A §68 redirect of a

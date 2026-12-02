@@ -36,7 +36,7 @@ to the workspace's edge, scrolling only when pressed.
 
 [Feedback is one toast with receipt-specific Undo](2026-10-feedback-is-one-toast-with-undo.md)
 and [Archive is always visitable](2026-10-archive-is-always-visitable.md) — current Slice 74
-product rules (Archive amended 2026-10-18 to keep its short page-settings label); the twelve earlier recovery, optional-page and history decisions carry dated
+product rules (Archive amended 2026-10-18 to keep its short page-settings label, and 2026-12-02 (Slice 82.3) to name its toggle "Show Archive in navigation"); the twelve earlier recovery, optional-page and history decisions carry dated
 2026-10-17 amendments. The user accepted Slice 74 Gate 2 on 2026-10-18, after the short
 Archive-label revision; both entries record acceptance.
 
@@ -99,7 +99,7 @@ Archive-label revision; both entries record acceptance.
 | [Reassigning a container's rows may cross pages within a project](2026-09-reassign-may-cross-pages.md) | §31 constrains the type, not the page | amended; exercised with Undo in Slice 33; new reassign requests retired in Slice 43 |
 | [Section removal is one cascade gesture, and task Delete is reversible](2026-09-one-step-section-removal-and-task-delete.md) | ID-only cascade for live owned rows; keep legacy reassign history; expose soft archive as task Delete | amended; Undo beside the change (Slice 70 Gate 1) |
 | [Live work under an archived ancestor is hidden, and cannot be newly created](2026-09-reactivating-under-an-archived-ancestor.md) | The archived-ancestor rule and its transition check | amended; Slice 66; Slice 80 narrows the escape hatch for a marked project; stays as written in Slice 81 |
-| [A shortcut resolves source identity, not source content](2026-09-a-shortcut-resolves-identity-not-content.md) | `SectionShortcutService` never reads rows | amended; Slice 37 placement inverses; Slice 65 Work canvases; Slice 77 section identity for Preview |
+| [A shortcut resolves source identity, not source content](2026-09-a-shortcut-resolves-identity-not-content.md) | `SectionShortcutService` never reads rows | amended; Slice 37 placement inverses; Slice 65 Work canvases; Slice 77 section identity for Preview; Slice 82.3 a source on a switched-off page |
 | [Home orders sections and shortcuts together](2026-09-home-orders-sections-and-shortcuts-together.md) | One combined placement sequence per page | amended (Undo restores by neighbours, Slice 30; Work canvases, Slice 65) |
 | [Contextual insertion remembers its target and creates in one positioned write](2026-09-contextual-insertion-names-its-position.md) | Optional domain `position`; UI resolves stable anchors; Grid gaps are transient targets; renumbering leaves shifted siblings' `updatedAt` amended | amended |
 | [What the Todos page decides for itself](2026-09-todos-chronology-and-canonical-navigation.md) | Instants compared as text; no tab required; task checkbox completion reversible | amended; Slice 61 adds task reopen; Slice 77 extends canonical navigation |
@@ -162,7 +162,7 @@ Archive-label revision; both entries record acceptance.
 
 ## Web app
 
-- [Verify the workstream Archive fallback in Slice 82.1](2026-11-check-workstream-archive-fallback.md) — Slice 82 Gate 3, verification queued for 82.1.
+- [Verify the workstream Archive fallback in Slice 82.1](2026-11-check-workstream-archive-fallback.md) — Slice 82 Gate 3; verified in Slice 82.3 (partly stands, S3).
 
 | Decision | What it decides | Status |
 |---|---|---|
@@ -189,7 +189,7 @@ Archive-label revision; both entries record acceptance.
 | [Navigation condenses into one tree](2026-10-one-navigation-tree.md) | One hierarchy with root pages and workstreams; one current marker; shell-layer slice | current (built in Slice 81) |
 | [The navigation tree reads project place from a context the project route publishes](2026-11-navigation-reads-project-place-from-a-context.md) | `NavigationContext` keyed, not cleared; handlers, not signals; `nestedProjects` off hides work under roots | current (Slice 81); amended at step 6: the project shell registers handlers |
 | [Titles name the place most specific first, the h1 names the current page, and a skip link leads into main](2026-11-document-titles-and-skip-link.md) | "Todos · Home renovation · Canvas Work Manager"; header `h1` names the page (§26 corrected); Skip to content; one `main` | current (Slice 81, Q6 (a), (i)) |
-| [A root's first page is named by its project, never "Home"](2026-11-a-root-first-page-is-named-by-its-project.md) | No Home row; notices, origin paths, restore toasts and shortcut sources use the project's name | current (Slice 81, Q5 (d)) |
+| [A root's first page is named by its project, never "Home"](2026-11-a-root-first-page-is-named-by-its-project.md) | No Home row; notices, origin paths, restore toasts, shortcut sources and page settings use the project's name | current (Slice 81, Q5 (d); amended Slice 82.3) |
 | [Add workstream defaults to the open workstream, and adding a task does not open its details](2026-10-creation-defaults-follow-the-open-work.md) | Parent = open workstream; add keeps focus in the field | amended; task-add selection implemented in Slice 73; workstream default and opening implemented in Slice 81 |
 | [A new workstream opens, and its toast's Undo returns to the parent](2026-11-undoing-a-new-workstream-returns-to-its-parent.md) | Create → refresh → navigate → focus; "Created Pantry under Kitchen."; a committed toast Undo pushes to the parent with "Open Pantry to redo" | current (Slice 81, Q13 (b)) |
 | [Below 48rem the global sidebar is a modal drawer, and a chosen link hands focus to what it opened](2026-09-phone-navigation-drawer.md) | Phone drawer semantics, focus after route choice and resize, project-column re-collapse, task details breakpoint | amended; Slice 73 replaces task-detail stacking with lifts; Slice 81 deletes the project column and its hand-off, and the drawer has no visible Close |

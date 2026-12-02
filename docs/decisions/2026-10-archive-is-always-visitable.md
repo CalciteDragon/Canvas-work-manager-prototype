@@ -43,3 +43,10 @@ decided above. Spec §23 and the project architecture describe the shorter label
 **Amended, 2026-10-18 (Gate 2 accepted).** The user accepted Slice 74's revised comparison
 sheet with the short Archive label and unchanged navigation-only behavior. Visual acceptance
 is complete; the routing and no-write rule stand.
+
+**Amended, 2026-12-02 (Slice 82.3, R1.3–R1.5; C82-L7-004, `note-2026-11-26-001`).** The control's name now
+matches the rule: Archive's checkbox is named **Show Archive in navigation**, and a quiet line under it says
+"Archive stays open from More › Open archive." The other toggles keep "Show &lt;page&gt; page". A workstream's
+`/pages/archive` still redirects to its Work canvas, and its notice now says where Archive is ("Archive is
+Home renovation’s: choose Open archive under More."). Every fallback redirect shows its notice, including one
+that lands on the page already shown; a focus it drops to `body` lands on the page heading.

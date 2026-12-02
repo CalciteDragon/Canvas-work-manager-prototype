@@ -95,16 +95,21 @@ export const resolveProjectPage = (input: {
   /** The routed project's **own** pages — a sub-project's `work` record lives only here. */
   ownPages: readonly ProjectPage[];
   requestedKind: string | null;
+  /** The root's name, for a workstream's Archive notice (82.3 R1.4); the shell has the ancestors. */
+  rootName?: string;
 }): ProjectPageResolution => {
-  const { project, ownPages, requestedKind } = input;
+  const { project, ownPages, requestedKind, rootName } = input;
 
   if (!isRootProject(project)) {
     // §68: "rejected on a subproject, which has no pages."
     if (requestedKind !== null) {
+      const where = requestedKind === 'archive' && rootName !== undefined
+        ? ` Archive is ${rootName}’s: choose Open archive under More.`
+        : '';
       return {
         outcome: 'redirect',
         to: ['/projects', project.id],
-        reason: `“${project.name}” is a workstream with a single canvas, so it has no pages.`,
+        reason: `“${project.name}” is a workstream with a single canvas, so it has no pages.${where}`,
       };
     }
     const work = ownPages.find((page) => page.kind === 'work');
