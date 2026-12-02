@@ -711,7 +711,8 @@ Task Lists disable CDK sorting within a list. The dragged list announces cross-l
 (its `rootName` input, from `ProjectCanvas`'s optional workspace) wherever shortcuts are allowed; a press keeps
 focus, the footer's Back lands on the type select, and the pair is `aria-disabled` while busy (R6). The archived
 banner sets `RestoreStatusChoice`'s `showSubject` when its owner is not the page's project, so the button reads
-"Restore Home renovation" (R3.5). `restoreOwner` resolves `{ report, cascaded }` or `null` (R3.4).
+"Restore Home renovation" (R3.5). `restoreOwner` resolves `{ report, cascaded }` or `null` (R3.4). In shortcut mode the dialog is a flex column in which only `app-shortcut-picker` shrinks and scrolls,
+so the help line keeps its height above a long source list (Step 8, real use).
 
 *Slice 82.3 (step 5).* `ProjectHeader` sets `project-header--has-path` when it has a breadcrumb and renders the
 Details toggle (one `ng-template`) right after the breadcrumb, both in `.project-header__path-row`, a flex row

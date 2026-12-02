@@ -5,7 +5,7 @@ import { api, seed, setClock, setPageEnabled } from './seed';
 
 /**
  * Slice 82.3: the comb fixes for links, archive and restore wording, names and visual weight. Each
- * journey reseeds first. J-numbers follow the plan (`docs/roadmap/active/82.3-comb-fixes-links-and-names.md`);
+ * journey reseeds first. J-numbers follow the plan (`docs/roadmap/completed/82.3-comb-fixes-links-and-names.md`);
  * J9 is in `mcp.spec.ts`.
  */
 
@@ -396,6 +396,19 @@ test('J15: Add a section offers Section or Shortcut as a visible choice', async 
   await expect(dialog.getByRole('heading', { name: 'Add a shortcut', exact: true })).toBeVisible();
   await expect(page.locator('[data-shortcut-source-group]').first()).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'Add a section', exact: true })).toHaveCount(0);
+  // Real use: with a source list taller than the dialog, the list scrolls and the help line keeps its
+  // height above it (the picker's row used to go to the help line, which shrank to nothing).
+  const helpFits = async () => {
+    const help = dialog.locator('[data-create-shortcut-help]');
+    const [helpBox, pickerBox] = [await help.boundingBox(), await dialog.locator('app-shortcut-picker').boundingBox()];
+    const clipped = await help.evaluate((element) => element.scrollHeight - element.clientHeight);
+    return { clipped, overlap: Math.max(0, helpBox!.y + helpBox!.height - pickerBox!.y) };
+  };
+  await expect.poll(helpFits).toEqual({ clipped: 0, overlap: 0 });
+  await page.setViewportSize({ width: 375, height: 812 });
+  await expect.poll(helpFits).toEqual({ clipped: 0, overlap: 0 });
+  await expect(dialog.locator('[data-create-dialog-close]')).toBeInViewport();
+  await page.setViewportSize({ width: 1440, height: 900 });
 
   await section.click();
   await expect(section).toBeFocused();
