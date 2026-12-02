@@ -17,7 +17,7 @@ confirmation's buttons also touched, with no gap between them.
 
 **Current decision**
 
-[Slice 82.2](../roadmap/active/82.2-comb-fixes-continued.md) Open question 4, its recommended default (a), which
+[Slice 82.2](../roadmap/completed/82.2-comb-fixes-continued.md) Open question 4, its recommended default (a), which
 the plan proceeds on unless the user says otherwise; Gate 2 reviews it. 2026-12-01.
 
 Every dialog's buttons sit in one shared footer, `.lift__actions` in `styles/_lifts.scss`: flex, wrapping,

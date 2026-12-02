@@ -75,7 +75,7 @@ full opacity so the words meet 4.5:1. The words are `aria-hidden`; each tool's n
 with its word. A fine pointer keeps the quiet rest. After a removal paints, the canvas sets
 `data-removal-settling` and every removal control ignores the pointer until it moves 8 px from where
 it was pressed, or 700 ms pass, so a second click lands on nothing
-([Slice 82.2](../roadmap/active/82.2-comb-fixes-continued.md), C82-W1-004).
+([Slice 82.2](../roadmap/completed/82.2-comb-fixes-continued.md), C82-W1-004).
 
 **Amended, 2026-12-02 — Slice 82.2 Gate 2.** The user asked for the section tools in the order
 Collapse, Move, Rename, Settings, Remove. Collapse is now the toolbar's first stop in every frame,

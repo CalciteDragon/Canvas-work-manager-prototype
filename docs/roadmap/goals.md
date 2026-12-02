@@ -160,8 +160,11 @@ unchanged 1,150 kB ceiling. Real use across both seeds, three input modes and MC
 slice. What else it surfaced joins the [§8 comb list](active/70-ui-ux-overhaul.md#8-comb-list) as items 18–22.
 **Slice 82 completed — Gate 3 passed (2026-11-26).** The [protocol §8 comb](completed/82-overhaul-comb.md)
 recaptured the matrix, repeated the core tasks and routed the verified findings. [Slice 82.1 — Comb fixes](completed/82.1-comb-fixes.md) completed on 2026-12-01 (Gate 2 passed): a typed due
-date saves once, and a task link lands on its row, marked and focused. Next is
-[Slice 82.2](active/82.2-comb-fixes-continued.md), then redesign slice 8 (agent connections), then redesign slice 9 (vocabulary). Slice 81.1 stays queued
+date saves once, and a task link lands on its row, marked and focused. [Slice 82.2 — Comb fixes: canvas, focus and
+forms](completed/82.2-comb-fixes-continued.md) completed on 2026-12-02 (Gate 2 passed, with the user's tool order
+Collapse, Move, Rename, Settings, Remove): touch chrome says what it does, selection differs from focus, and failures
+offer their retry. Next is [Slice 82.3](planned/82.3-comb-fixes-links-and-names.md), then redesign slice 8 (agent
+connections), then redesign slice 9 (vocabulary). Slice 81.1 stays queued
 with the expanded dashboard and Archive layout scope. The umbrella stays active. The agreed stop rule
 is fewer than 15 open S2 records, including the 14 left open by decision. See the umbrella’s
 [handoff](active/70-ui-ux-overhaul.md#next-chat-handoff--phase-3-slice-plan).

@@ -15,5 +15,5 @@ The seven candidates are §82's candidate list as the original build order stage
 nothing about priority.
 
 [Slice 82.1 — Comb fixes](../completed/82.1-comb-fixes.md), the Gate 3 follow-up, completed on 2026-12-01.
-[Slice 82.2 — Comb fixes, continued](../active/82.2-comb-fixes-continued.md), which holds the routes 82.1 left, is
-active. It comes before redesign slices 8 and 9.
+[Slice 82.2 — Comb fixes, continued](../completed/82.2-comb-fixes-continued.md), completed on 2026-12-02.
+[Slice 82.3](82.3-comb-fixes-links-and-names.md), the routes 82.2 left, is next. Both come before redesign slices 8 and 9.

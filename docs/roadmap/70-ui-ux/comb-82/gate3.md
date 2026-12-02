@@ -182,7 +182,7 @@ The product owner passed Gate 3 on 2026-11-26 and accepted all six recommendatio
 5. Keep the four-click T08 page-settings path as a narrow exception to the protocol §8 three-click baseline. The tally keeps the observed 4 vs 3. [T08 keeps its four-click page-settings path](../../../decisions/2026-11-t08-baseline-exception.md).
 6. Slice 82.1 checks a workstream’s own `/pages/archive` fallback alongside the incorrect Archive links (`note-2026-11-26-001`). A finding and severity require verification in that slice. [Verify the workstream Archive fallback in Slice 82.1](../../../decisions/2026-11-check-workstream-archive-fallback.md).
 
-*Note, 2026-12-01.* The 82.x routes that 82.1 did not close are split between [Slice 82.2](../../active/82.2-comb-fixes-continued.md) (canvas, focus, forms and recovery) and [Slice 82.3](../../planned/82.3-comb-fixes-links-and-names.md) (links, archive and names). The answers above are unchanged ([comb routes](../../../decisions/2026-11-comb-routes-and-priority.md)).
+*Note, 2026-12-01.* The 82.x routes that 82.1 did not close are split between [Slice 82.2](../../completed/82.2-comb-fixes-continued.md) (canvas, focus, forms and recovery) and [Slice 82.3](../../planned/82.3-comb-fixes-links-and-names.md) (links, archive and names). The answers above are unchanged ([comb routes](../../../decisions/2026-11-comb-routes-and-priority.md)).
 
 ## Evidence crops
 
