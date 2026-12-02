@@ -421,7 +421,7 @@ redesign slice 7 (the user's choice, 2026-11-09; alternative B picked 2026-11-10
 saves once, and task links land on their row. **Completed: [Slice 82.2 — Comb fixes: canvas, focus and
 forms](../completed/82.2-comb-fixes-continued.md)** (Gate 2 passed 2026-12-02): touch chrome says what it does,
 selection differs from focus, failures offer their retry, and dialog footers end with the commit. Next is
-[Slice 82.3](../planned/82.3-comb-fixes-links-and-names.md), then redesign slice 8 (agent connections), then redesign
+[Slice 82.3](../active/82.3-comb-fixes-links-and-names.md), then redesign slice 8 (agent connections), then redesign
 slice 9 (vocabulary).
 Slice 81.1 stays queued with the expanded dashboard and Archive layouts. The §8 stop rule requires
 fewer than 15 open S2 records, including the 14 open by decision. T08 keeps its accepted four-click

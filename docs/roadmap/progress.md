@@ -16,6 +16,7 @@ verification follow-ups rather than feature slices.
 | Slice | Title | Summary | Plan |
 |---|---|---|---|
 | 70 | Slice 70 — UI/UX overhaul — evidence and direction | User-requested frosted-glass redesign: evidence and direction through Gate 1 (done), then the redesign slices in layer order until the protocol's stop rule | [70-ui-ux-overhaul.md](active/70-ui-ux-overhaul.md) |
+| 82.3 | Slice 82.3 — Comb fixes: links, archive and names | The Gate 3 comb routes 82.2 leaves: archive and shortcut links, the root canvas's name, archive and restore wording, visual weight and the remaining comb-list items | [82.3-comb-fixes-links-and-names.md](active/82.3-comb-fixes-links-and-names.md) |
 
 ### Planned
 
@@ -28,7 +29,6 @@ verification follow-ups rather than feature slices.
 | 22 | Slice 22 — Agent confirmations | Confirmation before an agent archives or bulk-edits, using MCP's input-required pattern, behind the agentConfirmations flag | [22-agent-confirmations.md](planned/22-agent-confirmations.md) |
 | 23 | Slice 23 — Dashboard configuration | Add, remove, reorder, hide and resize dashboard widgets from the UI, persisted per persona | [23-dashboard-configuration.md](planned/23-dashboard-configuration.md) |
 | 24 | Slice 24 — AI project summaries and tool experiments | AI Summary section behind aiSummarySections, and the §56 tool-shape experiments run against real clients | [24-ai-project-summaries-and-tool-experiments.md](planned/24-ai-project-summaries-and-tool-experiments.md) |
-| 82.3 | Slice 82.3 — Comb fixes: links, archive and names | The Gate 3 comb routes 82.2 leaves: archive and shortcut links, the root canvas's name, archive and restore wording, visual weight and the remaining comb-list items | [82.3-comb-fixes-links-and-names.md](planned/82.3-comb-fixes-links-and-names.md) |
 
 ### Completed
 
