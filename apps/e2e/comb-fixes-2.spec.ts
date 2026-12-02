@@ -459,7 +459,10 @@ test('J8 (1440 keyboard): saving a priority is spoken while pending and after', 
   });
   const priority = page.locator('[data-task-priority]');
   await priority.focus();
-  await page.keyboard.press('ArrowDown');
+  // ArrowDown changes a focused select on Linux and Windows but opens the menu on macOS, so the
+  // change is made directly; focus stays on the select either way.
+  const next = await priority.evaluate((select: HTMLSelectElement) => select.options[(select.selectedIndex + 1) % select.options.length]!.value);
+  await priority.selectOption(next);
   const region = page.locator('[data-task-save-announcement]');
   await expect(region).toHaveText('Saving priority…');
   release();
@@ -687,7 +690,8 @@ const expectFooter = async (dialog: Locator, cancel: Locator, commit: Locator) =
     return width;
   });
   expect(gap).toBeGreaterThan(0);
-  if (Math.abs(c.y - k.y) < 1) {
+  // One row when the two boxes overlap vertically (macOS fonts can set their tops a pixel or two apart).
+  if (c.y < k.y + k.height && k.y < c.y + c.height) {
     expect(c.x + c.width).toBeLessThanOrEqual(k.x - gap + 0.5);
   } else {
     // Wrapped at 375: Cancel still comes first in reading order, and the rows do not touch.

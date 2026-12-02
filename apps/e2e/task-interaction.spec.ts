@@ -54,6 +54,8 @@ for (const theme of ['dark', 'light'] as const) {
     expect(completed.completedAt).toBeDefined();
     await api.post('/api/reflections', { projectId: root.id, sectionId: reflections.id, body: 'A is finished', subject: { kind: 'task', id: a.id } });
     await page.goto(`/projects/${root.id}/pages/reflections`);
+    // Slice 82.2 R6.1: the subject picker is part of the page's composer, so the page needs its container.
+    await page.getByRole('button', { name: 'Add reflections container' }).click();
     const picker = page.locator('[data-reflections-subject-picker]');
     await expect(picker).toBeVisible();
     await expect(picker.locator(`[data-subject-id="${a.id}"]`)).toHaveCount(1);

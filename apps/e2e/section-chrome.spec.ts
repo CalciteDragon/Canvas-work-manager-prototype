@@ -82,7 +82,11 @@ for (const touch of [false, true]) test.describe(touch ? 'Chrome at 375 touch' :
         expect(facts.opacity).toBeCloseTo(touch ? 1 : facts.expected, 4);
       }
       const remove = frame.locator('[data-section-remove]');
-      expect(await remove.evaluate(e => getComputedStyle(e).color)).toBe(await frame.locator('[data-section-drag-handle]').evaluate(e => getComputedStyle(e).color));
+      // The same ink, to within a channel step: macOS Chromium rounds the mixed colour one step off (Slice 82.2 full run).
+      const channels = (colour: string) => (colour.match(/[\d.]+/g) ?? []).map(Number);
+      const [ink, handle] = [channels(await remove.evaluate(e => getComputedStyle(e).color)), channels(await frame.locator('[data-section-drag-handle]').evaluate(e => getComputedStyle(e).color))];
+      expect(ink).toHaveLength(handle.length);
+      ink.forEach((value, index) => expect(Math.abs(value - handle[index]!)).toBeLessThanOrEqual(1));
       await frame.scrollIntoViewIfNeeded(); await tools.first().focus();
       for (const tool of await tools.all()) { await tool.scrollIntoViewIfNeeded(); expect(await tool.evaluate(e => { const r = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); })).toBe(true); }
       await page.evaluate(() => (document.activeElement as HTMLElement)?.blur()); await page.mouse.move(1, 1);
