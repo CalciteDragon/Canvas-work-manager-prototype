@@ -49,6 +49,8 @@ const CONTEXTS: Context[] = [
     act: async page => {
       await page.locator('[data-archived-item][data-archived-id="project-legacy"] [data-restore-action]').click();
       await expect(toast(page)).toBeVisible();
+      // After Slice 82.3 R4.2 Legacy shelving comes back with the attic, so a workstream added since blocks Undo.
+      if (!before) await api.post('/api/projects', { workspaceId: 'workspace-demo', kind: 'subproject', parentProjectId: 'project-legacy', name: 'Old boxes' });
       await page.goto(WEB + '/projects/project-legacy', { waitUntil: 'load' });
       await page.waitForLoadState('networkidle');
       const undo = page.locator('[data-history-undo]').first();
@@ -72,9 +74,9 @@ const CONTEXTS: Context[] = [
       await expect(toast(page)).toBeVisible();
       await settle(page);
     } },
-  { id: 'marked-banner', seed: 'nested-projects', route: `/projects/${CABINETS}`, arrange: cascadeRoot,
+  { id: 'marked-banner', seed: 'nested-projects', route: `/projects/${CABINETS}`, arrange: async () => { await cascadeRoot(); },
     act: async page => { await expect(page.locator('app-archived-banner')).toBeVisible(); await settle(page); } },
-  { id: 'archived-todos', seed: 'nested-projects', route: `/projects/${ROOT}/pages/todos`, arrange: cascadeRoot,
+  { id: 'archived-todos', seed: 'nested-projects', route: `/projects/${ROOT}/pages/todos`, arrange: async () => { await cascadeRoot(); },
     act: async page => { await expect(page.locator('app-todos-page')).toContainText('Restore to view'); await settle(page); } },
   { id: 'late-refusal', seed: 'nested-projects', route: `/projects/${KITCHEN}`,
     act: async page => {
@@ -89,7 +91,10 @@ const CONTEXTS: Context[] = [
       await expect(page.locator('[data-project-write-error]')).toBeVisible();
       await settle(page);
     } },
+  // Before: the attic archived and Legacy shelving stranded live under it. After (R4.2): the shelving is
+  // archived with the attic, so the context restores the attic and the tree draws the shelving live under it.
   { id: 'legacy-attic-tree', seed: 'nested-projects', route: '/projects/project-legacy', widths: [1440],
+    arrange: async () => { if (!before) await api.patch('/api/projects/project-legacy', { status: 'active' }); },
     act: async page => { await expect(page.locator('h1[data-project-name]')).toBeVisible(); await settle(page); } },
   { id: 'workstream-archive-url', seed: 'nested-projects', route: `/projects/${GARDEN}/pages/archive`,
     act: async page => { await expect(page.locator('[data-page-notice]')).toBeVisible(); await settle(page); } },

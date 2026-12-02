@@ -76,7 +76,7 @@ Archive-label revision; both entries record acceptance.
 | Entry | Settled | Status |
 |---|---|---|
 | [Actionable Archive and archived-project recovery](2026-09-actionable-archive-and-archived-projects.md) | Ready-only parent-first root Archive; workspace Settings recovers archived roots and live-ancestor subprojects | amended; Slice 47 keeps a stale list paused until a current read and moves Settings focus to a usable control; Slice 80 adds what a restore brings back to both surfaces; Slice 82.3 gives Settings Go to it and Undo |
-| [A project archive can take its named workstreams down with it](2026-11-cascading-project-archive.md) | The caller names the whole live subtree; a marker records each one's state; every restore of the owner brings back exactly the marked | current; Slice 82.3 "Restored" labels and refusal wording |
+| [A project archive can take its named workstreams down with it](2026-11-cascading-project-archive.md) | The caller names the whole live subtree; a marker records each one's state; every restore of the owner brings back exactly the marked | current; Slice 82.3 "Restored" labels and refusal wording, and the load repair marks live work an archive left behind |
 | [Project nesting rules and what archiving a parent does](2026-08-project-nesting-and-archive-rules.md) | Same workspace, no cycles, no depth limit; an archive names its live workstreams (Slice 80) | extended; amended (Slice 79: the blocked confirmation says it first); Slice 80 lists and commits rather than blocks |
 | [Task status transitions, `completedAt`, and how a task is archived](2026-08-task-status-transitions-and-archive.md) | Archive is `archivedAt`, not a status; `done` stamps `completedAt` | amended; Slice 49 applies the archived-completion rule to history; Slice 61 exposes checkbox reopen |
 | [Workspace scoping, and why a foreign id is 404 rather than 409](2026-08-workspace-scoping-and-not-found.md) | Every read and write is scoped by the actor's workspace | current |
@@ -99,7 +99,7 @@ Archive-label revision; both entries record acceptance.
 | [A disabled page refuses new content and keeps everything already on it](2026-09-a-disabled-page-hides-navigation-not-data.md) | Disabled is navigation state, not data loss | amended; Slice 36 history may restore captured content; Slice 43 removes removal-time reassign |
 | [Reassigning a container's rows may cross pages within a project](2026-09-reassign-may-cross-pages.md) | §31 constrains the type, not the page | amended; exercised with Undo in Slice 33; new reassign requests retired in Slice 43 |
 | [Section removal is one cascade gesture, and task Delete is reversible](2026-09-one-step-section-removal-and-task-delete.md) | ID-only cascade for live owned rows; keep legacy reassign history; expose soft archive as task Delete | amended; Undo beside the change (Slice 70 Gate 1) |
-| [Live work under an archived ancestor is hidden, and cannot be newly created](2026-09-reactivating-under-an-archived-ancestor.md) | The archived-ancestor rule and its transition check | amended; Slice 66; Slice 80 narrows the escape hatch for a marked project; stays as written in Slice 81 |
+| [Live work under an archived ancestor is hidden, and cannot be newly created](2026-09-reactivating-under-an-archived-ancestor.md) | The archived-ancestor rule and its transition check | amended; Slice 66; Slice 80 narrows the escape hatch for a marked project; stays as written in Slice 81; Slice 82.3 repairs the state on load |
 | [A shortcut resolves source identity, not source content](2026-09-a-shortcut-resolves-identity-not-content.md) | `SectionShortcutService` never reads rows | amended; Slice 37 placement inverses; Slice 65 Work canvases; Slice 77 section identity for Preview; Slice 82.3 a source on a switched-off page |
 | [Home orders sections and shortcuts together](2026-09-home-orders-sections-and-shortcuts-together.md) | One combined placement sequence per page | amended (Undo restores by neighbours, Slice 30; Work canvases, Slice 65) |
 | [Contextual insertion remembers its target and creates in one positioned write](2026-09-contextual-insertion-names-its-position.md) | Optional domain `position`; UI resolves stable anchors; Grid gaps are transient targets; renumbering leaves shifted siblings' `updatedAt` amended | amended |
@@ -132,6 +132,7 @@ Archive-label revision; both entries record acceptance.
 |---|---|---|
 | [How repository queries combine and compare values](2026-08-repository-query-semantics.md) | Query filters AND together; empty arrays match nothing | current |
 | [One writer per data file](2026-09-one-writer-per-data-file.md) | An advisory owner record: the host holds it for life, stdio per call, the CLIs refuse; nonce-guarded reclaim | amended; Slice 66 |
+| [A document is repaired on load where an invalid state has one right valid form](2026-12-invalid-states-are-repaired-on-load.md) | Pure, idempotent, named rules run on load only, before the integrity check; not written back until the next commit; first rule: live work under an archived ancestor is archived with it, marked | current (Slice 82.3) |
 
 ## MCP tools
 

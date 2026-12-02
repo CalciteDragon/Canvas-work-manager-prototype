@@ -800,7 +800,7 @@ describe('Sidebar — tree interaction (Slice 81, step 5)', () => {
     ]);
   });
 
-  it('gives only a workstream with children a disclosure, closed unless it holds the current item', async () => {
+  it('gives only a workstream with children a disclosure, closed unless it is or holds the current item', async () => {
     const { element, disclosure, settle } = await renderAttached('/projects/project-renovation', place());
     const kitchen = disclosure('Kitchen')!;
 
@@ -815,6 +815,34 @@ describe('Sidebar — tree interaction (Slice 81, step 5)', () => {
     expect(kitchen.getAttribute('aria-expanded')).toBe('true');
     expect(kitchen.getAttribute('aria-label')).toBe('Hide Kitchen’s workstreams');
     expect(element.querySelector('[data-nav-work-id="project-kitchen"] [data-nav-work-id="project-cabinets"]')).not.toBeNull();
+  });
+
+  // Slice 82.3 R4.1 (C82-CL-18): the current item opens too, so work added under it arrives in view.
+  const KITCHEN_PLACE = (overrides: Partial<ProjectPlace> = {}): ProjectPlace => place({
+    projectId: KITCHEN.id, current: KITCHEN, ancestors: [HOME_RENOVATION], currentKind: null, ...overrides,
+  });
+
+  it('opens the current workstream’s own disclosure on arrival', async () => {
+    const { element, disclosure } = await renderAttached('/projects/project-kitchen', KITCHEN_PLACE());
+
+    expect(disclosure('Kitchen')!.getAttribute('aria-expanded')).toBe('true');
+    expect(element.querySelector('[data-nav-work-id="project-kitchen"] [data-nav-work-id="project-cabinets"]')).not.toBeNull();
+  });
+
+  it('keeps the current item closed by hand through a refresh, and a new place opens the new current item', async () => {
+    const { fixture, disclosure, settle } = await renderAttached('/projects/project-kitchen', KITCHEN_PLACE());
+    disclosure('Kitchen')!.click();
+    await settle();
+    fixture.componentRef.setInput('projectPlace', KITCHEN_PLACE());
+    fixture.componentRef.setInput('projectTree', TREE());
+    await settle();
+    expect(disclosure('Kitchen')!.getAttribute('aria-expanded')).toBe('false');
+
+    fixture.componentRef.setInput('projectPlace', place());
+    await settle();
+    fixture.componentRef.setInput('projectPlace', KITCHEN_PLACE());
+    await settle();
+    expect(disclosure('Kitchen')!.getAttribute('aria-expanded')).toBe('true');
   });
 
   it('expands the current item’s ancestors', async () => {

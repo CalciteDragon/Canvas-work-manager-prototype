@@ -66,7 +66,7 @@ C4Component
 | `/search` | `SearchPage` (lazy) | Slice 21; lazy since Slice 81 (Q12 (a)) |
 | `/settings` | `SettingsPage` (lazy) | Lazy since Slice 81 (Q12 (a)) |
 | `/settings/agents` | `AgentConnectionsPage` (lazy) | §53; lazy since Slice 79 (Q8 (a)) |
-| `/settings/archived-projects` | `ArchivedProjectsPage` (lazy) | Workspace recovery, independent of optional Archive pages; lazy since Slice 80 (Q1 (a)) |
+| `/settings/archived-projects` | `ArchivedProjectsPage` (lazy) | Workspace recovery, independent of optional Archive pages; lazy since Slice 80 (Q1 (a)); its intro says sections and tasks are only in a project’s Archive (Slice 82.3 R4.3) |
 | `/prototype/design` | `DesignLabPage` (lazy) | §67 |
 | `/prototype/state` | `StateInspectorPage` (lazy) | §46, §68 |
 | `**` | `NotFoundPage` | §68 — "This page doesn’t exist", Go to Home |

@@ -605,7 +605,7 @@ couldn’t refresh." with Retry refresh (`[data-recovery="retry-refresh"]`, whic
 The store also says whether the project is read-only (Slice 79). `archivedOwner()` is the
 **outermost** archived project among the breadcrumbs and the project itself, `null` on live work,
 and `readOnly()` is its being set: an archived workstream, an archived root, and live work under an
-archived ancestor (Legacy shelving under Legacy attic) all count. Being computed from the context,
+archived ancestor all count (the last only in a store's tests since Slice 82.3, which repairs it on load). Being computed from the context,
 it follows every context read, live frames included; a failed quiet refresh keeps the last one.
 `restoreOwner(ownerId, status)` restores that owner, which may be an ancestor, so it is not
 `writeProject`: it paints nothing, holds the project-write count (so `restoreBlocked` and the

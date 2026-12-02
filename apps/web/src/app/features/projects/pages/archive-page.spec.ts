@@ -255,6 +255,19 @@ describe('ArchivePage (§31)', () => {
     expect((fixture.nativeElement as HTMLElement).querySelector('[data-archive-root-guidance]')).toBeNull();
   });
 
+  // Slice 82.3 R4.3 (Gate 1 L7-009): the two homes of archived work point at each other by link.
+  it('ends its intro with a link to Settings › Archived projects', async () => {
+    const { fixture } = await render();
+    const description = (fixture.nativeElement as HTMLElement).querySelector('.archive-page__description')!;
+    const link = description.querySelector<HTMLAnchorElement>('a[data-archive-settings-link]')!;
+
+    expect(description.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      'Restore a listed item to reveal any independently archived work inside it. Archived whole projects, and workstreams too, are also in Settings › Archived projects.',
+    );
+    expect(link.textContent?.trim()).toBe('Settings › Archived projects');
+    expect(link.getAttribute('href')).toBe('/settings/archived-projects');
+  });
+
   it('names the task in "Go to it" after a task restore, and only then (Slice 82.1, R2.1)', async () => {
     const task = TaskSchema.parse({
       id: 'task-archived', projectId: PROJECT, sectionId: section.id, title: 'Old permit copy', status: 'todo',

@@ -124,9 +124,10 @@ for (const theme of ['dark', 'light'] as const) {
     await seed('nested-projects');
     await page.emulateMedia({ colorScheme: theme });
     await page.addInitScript((choice) => localStorage.setItem('cwm.theme', choice), theme);
-    for (const url of ['/projects/project-legacy', '/projects/project-legacy-child']) {
+    // Legacy shelving is archived with its attic (Slice 82.3), so its own place draws two archived rows.
+    for (const [url, archivedRows] of [['/projects/project-legacy', 1], ['/projects/project-legacy-child', 2]] as const) {
       await page.goto(url);
-      await expect(page.locator('app-sidebar a.tree-link--archived')).toHaveCount(1);
+      await expect(page.locator('app-sidebar a.tree-link--archived')).toHaveCount(archivedRows);
       const results = await new AxeBuilder({ page }).include('app-sidebar').withRules(['color-contrast']).analyze();
       expect(results.violations, url).toEqual([]);
     }

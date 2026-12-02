@@ -62,7 +62,8 @@ const expectGroupDown = async () => {
   expect(await stored(GARDEN)).toMatchObject({ status: 'archived', archivedWithProject: { projectId: ROOT, status: 'completed' } });
   expect(await stored(LEGACY)).not.toHaveProperty('archivedWithProject');
   expect((await stored(LEGACY)).status).toBe('archived');
-  expect((await stored(SHELVING)).status).toBe('active');
+  // Archived with Legacy attic in the seed (Slice 82.3), and untouched by Home renovation's group.
+  expect(await stored(SHELVING)).toMatchObject({ status: 'archived', archivedWithProject: { projectId: LEGACY, status: 'active' } });
 };
 
 const MODES: { mode: Mode; use: { viewport: { width: number; height: number }; hasTouch?: boolean } }[] = [

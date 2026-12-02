@@ -60,6 +60,15 @@ describe('ArchivedProjectsPage (Slice 44)', () => {
     expect(nav.compareDocumentPosition(fixture.nativeElement.querySelector('h1')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
+  // Slice 82.3 R4.3 (Gate 1 L7-009): says plainly where archived content is.
+  it('says archived sections and tasks are only in their project’s Archive, under More › Open archive', async () => {
+    const { fixture } = await render();
+    const intro = (fixture.nativeElement as HTMLElement).querySelector('.archived-projects__header p')!;
+    expect(intro.textContent?.trim()).toBe(
+      'Restore a project to bring it back to the workspace. Archived sections and tasks are only in their project’s Archive, under More › Open archive.',
+    );
+  });
+
   it('closes a restore toast on persona reload outside a project shell', async () => {
     const { fixture, gateway, live } = await render();
     const host = fixture.nativeElement as HTMLElement;

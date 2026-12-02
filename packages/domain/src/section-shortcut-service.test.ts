@@ -361,6 +361,16 @@ describe('SectionShortcutService on a workstream Work canvas (Slice 65)', () => 
   type Harness = ReturnType<typeof buildHarness>;
   const nested = () => buildHarness(buildSeed('nested-projects'));
 
+  /**
+   * Live work hidden under an archived ancestor: the seed archived Legacy shelving with its attic
+   * (Slice 82.3) and a load repairs this state away, so it is written straight to the repository,
+   * as an older document would hold it. The domain's guards still have to hold for it.
+   */
+  const hideLegacyShelving = async (harness: Harness) => {
+    const { archivedWithProject: _marker, ...shelving } = (await harness.projects.find(LEGACY_CHILD))!;
+    await harness.projects.update({ ...shelving, status: 'active' } as typeof shelving);
+  };
+
   const actionIdsIn = async (harness: Harness, projectId: ProjectId) => {
     const histories = await harness.operationHistories.list({ projectId });
     return (await Promise.all(histories.map(({ id }) => harness.operationActions.list({ historyId: id })))).flat().map(({ id }) => id);
@@ -403,6 +413,7 @@ describe('SectionShortcutService on a workstream Work canvas (Slice 65)', () => 
     const harness = nested();
     await harness.projectPageService.setEnabled(harness.actor, RENOVATION, { kind: 'reflections', enabled: false });
     const cabinets = await harness.sectionService.add(harness.actor, CABINETS, { type: 'markdown' });
+    await hideLegacyShelving(harness);
     // Legacy is archived and owns no sections, so the hidden source is inserted the way a stored one exists.
     const hidden = { ...cabinets, id: 'section-legacy-hidden' as SectionId, projectId: LEGACY_CHILD, pageId: LEGACY_CHILD_WORK };
     await harness.sections.insert(hidden);
@@ -466,6 +477,7 @@ describe('SectionShortcutService on a workstream Work canvas (Slice 65)', () => 
     await expect(harness.sectionShortcutService.remove(harness.actor, placed.id)).resolves.toBeUndefined();
 
     // Legacy is archived and frozen, so its child's placement is inserted the way a stored one exists.
+    await hideLegacyShelving(harness);
     const stored = { ...(await harness.shortcuts.list())[0]!, id: 'shortcut-legacy-child' as SectionShortcutId, pageId: LEGACY_CHILD_WORK, sourceSectionId: GARDEN_BRIEF, position: 0 };
     await harness.shortcuts.insert(stored);
     await expect(

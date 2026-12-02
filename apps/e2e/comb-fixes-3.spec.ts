@@ -6,7 +6,7 @@ import { api, seed, setClock, setPageEnabled } from './seed';
 /**
  * Slice 82.3: the comb fixes for links, archive and restore wording, names and visual weight. Each
  * journey reseeds first. J-numbers follow the plan (`docs/roadmap/active/82.3-comb-fixes-links-and-names.md`);
- * J9 is in `mcp.spec.ts`; J10 and J11 are Step 4's (not built in this pass).
+ * J9 is in `mcp.spec.ts`.
  */
 
 const ROOT = 'project-renovation';
@@ -131,15 +131,17 @@ test('J4: an Undo refusal quotes once, names no ids and says the real repair', a
   await page.goto(`${RENOVATION}/pages/archive`);
   await page.locator('[data-archived-item][data-archived-id="project-legacy"] [data-restore-action]').click();
   await expect(page.locator('[data-archived-item][data-archived-id="project-legacy"]')).toHaveCount(0);
+  // Legacy shelving came back with the attic (Slice 82.3, R4.2); a workstream added since blocks Undo.
+  await api.post('/api/projects', { workspaceId: 'workspace-demo', kind: 'subproject', parentProjectId: 'project-legacy', name: 'Old boxes' });
   await page.goto('/projects/project-legacy');
   await expect(heading(page)).toHaveText('Legacy attic');
-  await expect(page.locator('[data-history-undo]')).toHaveAttribute('aria-label', 'Undo: Restored "Legacy attic"');
+  await expect(page.locator('[data-history-undo]')).toHaveAttribute('aria-label', 'Undo: Restored "Legacy attic" and 1 workstream');
 
-  const { response } = await undoFromHeader(page, 'Restored "Legacy attic"');
+  const { response } = await undoFromHeader(page, 'Restored "Legacy attic" and 1 workstream');
   expect(response.ok()).toBe(false);
   const details = await toastDetails(page);
-  await expect(details).toContainText('Restored “Legacy attic”. It can’t be undone: something it changed has changed since.');
-  await expect(details.locator('li')).toHaveText(['Legacy shelving is live inside it, so it can’t go back to archived. Archive or move Legacy shelving, then try Undo again.']);
+  await expect(details).toContainText('Restored “Legacy attic” and 1 workstream. It can’t be undone: something it changed has changed since.');
+  await expect(details.locator('li')).toHaveText(['Old boxes is live inside it, so it can’t go back to archived. Archive or move Old boxes, then try Undo again.']);
   await expect(details).not.toContainText(/\[project-/);
 });
 
@@ -223,6 +225,57 @@ test('J8: a late archive refusal says nothing was archived and why', async ({ pa
   await expect(page.locator('[data-project-write-error]')).toContainText(
     'Nothing was archived: the workstreams under “Kitchen” changed since the list was shown. Choose Archive again to see the current list.',
   );
+});
+
+test('J10: the current item shows its own workstreams, and Legacy shelving comes back with its attic', async ({ page }) => {
+  await seed('nested-projects');
+  const tree = page.locator('app-sidebar');
+  await page.goto(KITCHEN);
+  await expect(heading(page)).toHaveText('Kitchen');
+  await expect(tree.getByRole('button', { name: 'Hide Kitchen’s workstreams', exact: true })).toHaveAttribute('aria-expanded', 'true');
+  await expect(tree.getByRole('link', { name: 'Cabinets', exact: true })).toBeVisible();
+
+  await api.post('/api/projects', { workspaceId: 'workspace-demo', kind: 'subproject', parentProjectId: 'project-kitchen', name: 'Pantry shelves' });
+  await expect(tree.getByRole('link', { name: 'Pantry shelves', exact: true })).toBeVisible();
+
+  await tree.getByRole('button', { name: 'Hide Kitchen’s workstreams', exact: true }).click();
+  await expect(tree.getByRole('button', { name: 'Show Kitchen’s workstreams', exact: true })).toHaveAttribute('aria-expanded', 'false');
+  await api.post('/api/projects', { workspaceId: 'workspace-demo', kind: 'subproject', parentProjectId: 'project-kitchen', name: 'Spice rack' });
+  // The live frame has no visible mark while Kitchen is closed: give it the time Pantry shelves took.
+  await page.waitForTimeout(1_500);
+  await expect(tree.getByRole('button', { name: 'Show Kitchen’s workstreams', exact: true })).toHaveAttribute('aria-expanded', 'false');
+  await expect(tree.getByRole('link', { name: 'Spice rack', exact: true })).toHaveCount(0);
+  await tree.getByRole('button', { name: 'Show Kitchen’s workstreams', exact: true }).click();
+  await expect(tree.getByRole('link', { name: 'Spice rack', exact: true })).toBeVisible();
+
+  // Open question 1's answer: Legacy shelving is archived with Legacy attic, so Archive lists the
+  // attic with its one workstream, and the attic's restore brings Legacy shelving back, live.
+  await page.goto(`${RENOVATION}/pages/archive`);
+  const attic = page.locator('[data-archived-item][data-archived-id="project-legacy"]');
+  await expect(attic).toContainText('Comes back with 1 workstream');
+  await expect(page.locator('[data-archived-item][data-archived-id="project-legacy-child"]')).toHaveCount(0);
+  await attic.locator('[data-restore-action]').click();
+  await expect(attic).toHaveCount(0);
+  await page.goto('/projects/project-legacy');
+  await expect(heading(page)).toHaveText('Legacy attic');
+  const shelving = tree.locator('li[data-nav-work-id="project-legacy"] li[data-nav-work-id="project-legacy-child"] > .tree-row > a');
+  await expect(shelving).toHaveAccessibleName('Legacy shelving');
+  await expect(shelving).not.toHaveClass(/tree-link--archived/);
+  await shelving.click();
+  await expect(heading(page)).toHaveText('Legacy shelving');
+  await expect(banner(page)).toHaveCount(0);
+});
+
+test('J11: Archive and Settings › Archived projects point at each other', async ({ page }) => {
+  await seed('nested-projects');
+  await page.goto(`${RENOVATION}/pages/archive`);
+  const link = page.getByRole('link', { name: 'Settings › Archived projects', exact: true });
+  await expect(link).toHaveAttribute('href', '/settings/archived-projects');
+  await link.click();
+  await expect(page).toHaveURL(/\/settings\/archived-projects$/);
+  const intro = page.locator('.archived-projects__header p');
+  await expect(intro).toContainText('their project’s Archive');
+  await expect(intro).toContainText('More › Open archive');
 });
 
 test('J12: a finished row recedes in both colour modes, and the drawer and Timeline stay fixed', async ({ page }) => {

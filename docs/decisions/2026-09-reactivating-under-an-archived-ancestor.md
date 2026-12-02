@@ -89,3 +89,13 @@ freeze's message on a marked project names the owner rather than saying to react
 **Amended, 2026-11-16 (Slice 81).** Reviewed against [one navigation tree](2026-10-one-navigation-tree.md);
 the rule stays as written. The tree lists live work only, and shows archived work, or work under an
 archived ancestor, only while it is the current place, under its real path.
+
+**Amended, 2026-12-02 (Slice 82.3).** The state this entry hides and refuses is now repaired when a
+document is loaded ([repaired on load](2026-12-invalid-states-are-repaired-on-load.md)): a live
+workstream under an archived ancestor is archived and marked `archivedWithProject` with the nearest
+archived, unmarked ancestor, keeping its own status, so restoring that ancestor brings it back. The
+`nested-projects` seed's Legacy shelving is archived with Legacy attic. The read filter and the write
+refusals above stay as written: a unit of work is not repaired, so they still guard every write, and
+their tests build the state in-test through the repositories. The tree, Archive and the API gain no read
+for hidden live work (Slice 82.3's Open question 1 replaced that with the repair); the 2026-11-16 tree
+rule stands. The *Revisit when*'s Archive listing is no longer needed.

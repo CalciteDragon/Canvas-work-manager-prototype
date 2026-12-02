@@ -2204,6 +2204,12 @@ that could produce that state — reparenting under an archived project, and rea
 one — are refused too, so the rule cannot strand the work it has just hidden
 ([why](docs/decisions/2026-09-reactivating-under-an-archived-ancestor.md)).*
 
+*Note, 2026-12-02 (Slice 82.3): since Slice 80's group archive no write produces live work beneath
+an archived ancestor, and a document that still holds it is repaired when it is loaded: each such
+workstream is archived with its nearest archived, unmarked ancestor, marked to come back as it was
+when that ancestor is restored. The exclusions and refusals above still guard every write
+([why](docs/decisions/2026-12-invalid-states-are-repaired-on-load.md)).*
+
 *Slice 25.4 applies the same visibility distinction to Home shortcuts: an archived source
 section is unavailable in place, and live content whose project or ancestor is archived is
 hidden in place, even though a direct read naming that section can still answer. Reactivating

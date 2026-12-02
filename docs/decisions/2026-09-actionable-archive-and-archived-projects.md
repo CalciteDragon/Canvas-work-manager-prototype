@@ -109,3 +109,9 @@ it** (still `data-restore-open`, and still where focus goes after a keyboard res
 page-provided project history ([one toast with Undo](2026-10-feedback-is-one-toast-with-undo.md)). The archived
 banner's button names the project it restores, "Restore Home renovation", when that is not the page's project;
 the accessible name is unchanged.
+
+**Amended, 2026-12-02 — Slice 82.3 (R4.3; Gate 1 L7-009; Open question 2 (a)).** The two homes stay, and
+each says where the other is by name. Archive's intro ends "Archived whole projects, and workstreams too,
+are also in" and a link, **Settings › Archived projects**; Settings' intro says "Archived sections and tasks
+are only in their project’s Archive, under More › Open archive." Whether this answers "one understandable
+answer to where archived things go" is the user's to confirm at Gate 2.
