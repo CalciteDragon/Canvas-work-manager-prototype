@@ -53,8 +53,10 @@ export const workstreamCompletedFeedback = (name: string): HistoryFeedback => ({
 export const restoredItemFeedback = (title: string, breadcrumb: string, page: string | null, pageEnabled = true): HistoryFeedback => ({
   tone: 'status', message: `Restored “${title}” to ${breadcrumb}${page === null ? '' : ` › ${page}`}${pageEnabled ? '.' : ', which is switched off.'}`,
 });
-/** Project restore names the selected resulting status. */
-/** Slice 82.3 R3.4 (C82-CL-08): the headline is the message; what came back with it is the reason, behind View details. */
+/**
+ * Project restore names the selected resulting status. Slice 82.3 R3.4 (C82-CL-08): the headline is
+ * the message; what came back with it is the reason, behind View details.
+ */
 export const restoredProjectFeedback = (name: string, status: string, workstreams = 0): HistoryFeedback => ({
   tone: 'status',
   message: `Restored ${name} as ${PROJECT_STATUS_LABELS[status as ProjectStatus] ?? status}.`,

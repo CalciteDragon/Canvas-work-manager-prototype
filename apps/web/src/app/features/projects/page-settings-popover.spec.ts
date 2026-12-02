@@ -129,6 +129,11 @@ describe('PageSettingsPopover (Slice 81, R2: the column gear’s popover, opened
     expect(queryAll('[data-page-toggle-kind] span').map((span) => span.textContent?.trim())).not.toContain('Home');
     expect(query('[data-page-toggle-kind="archive"] input')?.getAttribute('aria-label')).toBe('Show Archive in navigation');
     expect(query('[data-page-archive-note]')?.textContent?.trim()).toBe('Archive stays open from More › Open archive.');
+    // Step 7 review: the note is the toggle's description, so a screen reader hears it on the checkbox.
+    const note = query('[data-page-archive-note]')!;
+    expect(note.id).not.toBe('');
+    expect(query('[data-page-toggle-kind="archive"] input')?.getAttribute('aria-describedby')).toBe(note.id);
+    expect(query('[data-page-toggle-kind="todos"] input')?.getAttribute('aria-describedby')).toBeNull();
     expect(query('[data-page-toggle-kind="todos"] input')?.getAttribute('aria-label')).toBe('Show Todos page');
     expect(query('[data-page-toggle-kind="reflections"] input')?.getAttribute('aria-label')).toBe('Show Reflections page');
   });

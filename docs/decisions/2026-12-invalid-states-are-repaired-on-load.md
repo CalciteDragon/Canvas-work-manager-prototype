@@ -42,8 +42,10 @@ it. Treating that as a refusal, or building reads around it, both cost more than
 - **It runs only where a document is loaded**: the store's constructor (`JsonDataStore.load`, the
   `InMemoryDataStore` tests and fixtures use) and `replaceActiveDocument` (the development panel's seed
   swap and reset). Each loads through parse, then repair, then `validateDocumentIntegrity`. A commit is
-  **not** repaired: a unit of work that leaves an invalid state is a domain bug that must fail loudly,
-  and a repair there would change work no caller named, with no history or Activity to say so.
+  **not** repaired: a unit of work that leaves an invalid state is a domain bug, for the domain's own
+  guards (and the integrity check, for what it covers) to surface, and a repair there would hide it and
+  change work no caller named, with no history or Activity to say so. This rule's state is not an
+  integrity failure, so a commit that left it would be stored as written and repaired on the next load.
 - **A repaired document is not written back on load.** Loading stays read-only: starting the host or
   opening a file changes nothing on disk until someone writes, and a write outside a unit of work would
   bypass the store's one persist path. The repair is cheap and idempotent, so each load repairs it

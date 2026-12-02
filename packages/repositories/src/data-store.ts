@@ -135,9 +135,9 @@ const parseDocument = (input: unknown): PrototypeDocument => {
 /**
  * **A document arriving from outside the domain**: a data file, a test fixture or a seed swap.
  * It is parsed, repaired by `repairDocument`'s rules, then checked whole. Only load paths repair:
- * a commit is checked as written, because a unit of work that produced an invalid state is a
- * domain bug that must fail loudly, and a repair there would change work no caller named, with
- * no history or Activity to say so ([decision](../../../docs/decisions/2026-12-invalid-states-are-repaired-on-load.md)).
+ * a commit is checked as written. A unit of work that produces an invalid state is a domain bug,
+ * for the domain's own guards and this integrity check to surface, and a repair there would hide
+ * it and change work no caller named, with no history or Activity to say so ([decision](../../../docs/decisions/2026-12-invalid-states-are-repaired-on-load.md)).
  */
 const loadDocument = (input: unknown): PrototypeDocument =>
   validateDocumentIntegrity(repairDocument(parseDocument(input)).document);

@@ -77,7 +77,8 @@ settings." or "Couldn’t open Add workstream.", Reload page at the current URL)
 `position-anchor: auto` puts it under the source — or, with no source (from the phone drawer),
 `showPopover()` as the `page-settings--sheet`, and focuses the first enabled toggle. Its required row
 names the root (`rootName`, "Home renovation is required"); Archive's toggle is "Show Archive in navigation",
-with a quiet "Archive stays open from More › Open archive." under it (Slice 82.3 R1.5, R2.1). Escape or a
+with a quiet "Archive stays open from More › Open archive." under it, which is the checkbox's
+`aria-describedby` (Slice 82.3 R1.5, R2.1). Escape or a
 navigation returns focus to `returnFocus` (`LiftFocus`, falling back to `main`); a light dismiss
 leaves focus where the person put it; every close emits `closed` once and the shell clears the
 request. Pending toggles use aria-disabled and reset refused native state so the pressed toggle
@@ -588,8 +589,9 @@ focus to Cancel. `archive` receives **the ids on screen at the press**. **The tr
 initial code, so neither carries the list; the token has no runtime dependency, because importing
 the store class into the deferred chunk re-splits the store's dependencies into extra initial
 chunks (about 0.5 kB measured). The late refusal is the store's: `projectWriteSentence` takes the
-failure code and the archived owner, an archive's `rule_violation` reads "The workstreams under “X”
-changed. Choose Archive again to confirm the current list.", or "Restore “Owner” first." under an
+failure code and the archived owner, an archive's `rule_violation` reads "Nothing was archived: the
+workstreams under “X” changed since the list was shown. Choose Archive again to see the current
+list." (Slice 82.3 R3.7), or "Restore “Owner” first." under an
 archived owner, where no tree holds what is live and the first sentence would loop. Any
 `rule_violation` on a project write queues `refreshContext`. The stores' `archiveCascadeCount` and
 `restoredCascadeCount` come from the response, so an `operation: null` retry invents no count.
@@ -611,8 +613,8 @@ it follows every context read, live frames included; a failed quiet refresh keep
 `writeProject`: it paints nothing, holds the project-write count (so `restoreBlocked` and the
 header hold still, and `restorePending()` is set), runs inside `whileWriting`, and on success
 replaces the owner's record in the breadcrumbs (or the project itself), moves the context epoch
-and re-reads the tree. It reports the owner's id and name, so an ancestor's restore is a
-cross-owner write. It refuses, without a request, a stale owner, a load in progress and any
+and re-reads the tree. It reports the owner's id and name; another owner's restore is reported
+with `feedback: 'own'`, because the shell shows its toast (Slice 82.3 R3.4). It refuses, without a request, a stale owner, a load in progress and any
 project write already running, header writes included. Its failure is `restoreFailure()`, an `OwnerRestoreFailure` naming the owner,
 never `writeError()`: "Couldn’t restore “X”. Try again.", or, without Try again (`retryable`
 false) and with a queued context refresh, "…Something above it may have been archived." for a
@@ -633,9 +635,10 @@ the response's `cascaded`, or a marked page would briefly find itself the next o
 pending with `restorePending()` (the banner is `aria-busy`) and natively disabled while another
 project write runs; `restoreFailure()` for the current owner renders inside it, inline, with
 Details, and with Try again (repeating the last status) only when `retryable`. The shell's
-`restoreFromBanner` calls `restoreOwner` and, once it resolves `true`, moves focus to
-`h1[data-page-heading]` when no owner is left (the own project adds no toast, an ancestor gets the
-cross-owner toast with Open), or to the banner's status select when the next owner takes its place.
+`restoreFromBanner` calls `restoreOwner` and, once it resolves a result, moves focus to
+`h1[data-page-heading]` when no owner is left (the own project adds no toast; another owner gets
+`restoredProjectFeedback` with Go to it and Undo, Slice 82.3 R3.4), or to the banner's status select
+when the next owner takes its place.
 `readOnly` is also a renderer input (`ProjectPageRendererInputs.readOnly`), declared by every page.
 `ProjectCanvas` reads it as `layoutEditable()` (`orderComplete() && !readOnly()`): with it false
 there are no insertion marks, no end or empty-canvas add (an archived empty canvas says "This page
