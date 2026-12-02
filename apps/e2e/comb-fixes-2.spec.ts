@@ -306,6 +306,11 @@ test.describe('J4 at 375 touch', () => {
     await expect(close).not.toBeFocused();
     const box = (await close.boundingBox())!;
     expect(box.height).toBeGreaterThanOrEqual(44);
+    // Real use: the Close sits on the drawer's painted plane, not over the page behind it.
+    const plane = page.locator('#shell-navigation');
+    const planeBox = (await plane.boundingBox())!;
+    expect(box.y + box.height).toBeLessThanOrEqual(planeBox.y + planeBox.height + 0.5);
+    expect(alpha(await style(plane, 'background-color'))).toBeGreaterThan(0);
     await close.tap();
     await expect(drawerOpen(page)).toHaveCount(0);
     await expect(menu(page)).toBeFocused();

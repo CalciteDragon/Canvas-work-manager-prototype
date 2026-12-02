@@ -107,4 +107,6 @@ project column is gone. Gate 2's sheet is the evidence; real use follows the gat
 **Amended, 2026-12-01 (Slice 82.2, Open question 1 (a)).** On touch the drawer shows its "Close
 navigation" as a full-width button at its end, reversing decision 4 for touch only (C82-L3-001). The
 backdrop is `aria-hidden` with `tabindex="-1"`, so assistive tech hears one Close; a tap on it still
-closes. At a fine pointer the button stays out of sight until focused, as before.
+closes. At a fine pointer the button stays out of sight until focused, as before. The open drawer, not the
+sidebar inside it, paints the lift plane, so the Close sits on the drawer rather than over the page (real use,
+`note-2026-12-02-001`).
