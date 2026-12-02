@@ -97,9 +97,11 @@ const mustChange822 = cell => {
 /**
  * Profile 82.3's Must change cells (Capture scope): the page settings, the shortcut picker and Add a
  * section (R1.5, R2, R6), More's status casing (R3.3), Legacy attic (R4.2), Archive's and Settings'
- * intros (R4.3), the finished row's edge on busy-week's project (R5.1), every dashboard at 1440 and
- * 1024 (R5.2), every Kitchen cell at 1440 and 1024 (R4.1: Cabinets in the tree), and every project and
- * Lab cell at 375 with a path (R5.3). Their movement is reported; corrupt evidence still fails.
+ * intros (R4.3), the finished row's edge on busy-week's project (R5.1), every cell over Home's
+ * dashboard at every width (R5.2 drops the control gutter at every width, and the dev panel, the
+ * new-project form and the phone menu sit over the dashboard), every Kitchen cell at 1440 and 1024
+ * (R4.1: Cabinets in the tree), and every project and Lab cell at 375 with a path (R5.3). Their
+ * movement is reported; corrupt evidence still fails.
  */
 const MUST_823 = new Set(['kitchen-page-settings', 'kitchen-shortcut-picker', 'kitchen-section-create', 'kitchen-more', 'kitchen-archived', 'archive', 'settings-archived-projects', 'busy-week-project']);
 const mustChange823 = cell => {
@@ -108,7 +110,7 @@ const mustChange823 = cell => {
   const width = cell.viewport?.width ?? Number(cell.id.split('-').at(-1));
   const wide = [1440, 1024].includes(width);
   const pathAt375 = width === 375 && (base.startsWith('kitchen-') || ['todos', 'reflections', 'archive'].includes(base) || cell.route === '/prototype/design');
-  return MUST_823.has(base) || (wide && (/-dashboard$/.test(base) || base.startsWith('kitchen-'))) || pathAt375;
+  return MUST_823.has(base) || cell.route === '/app' || (wide && base.startsWith('kitchen-')) || pathAt375;
 };
 const mustChange = cell => mustChange822(cell) || mustChange823(cell);
 /** Profile 82.3's renames (R1.5, R2.1, R3.3, R6): reported, not failed, wherever they appear in a held cell. */
@@ -1344,9 +1346,14 @@ if (['82.1', '82.2', '82.3'].includes(profile)) {
     if (!entry || entry.error) { if (contexts) failures.push({ cell, reason: 'context missing or errored', error: entry?.error }); continue; }
     if (!check(entry)) { failures.push({ cell, reason: 'context check failed: ' + shows, focus: entry.focus, arrived: entry.arrived, status: entry.status, dueDate: entry.dueDate, failures: entry.failures, confirm: entry.confirm, undo: entry.undo }); continue; }
     if (entry.overflow?.document > entry.overflow?.viewport) { failures.push({ cell, reason: 'scrolls sideways', ...entry.overflow }); continue; }
-    // 82.2's row-failure and task-list-partial contexts inject 500s; the browser logs each one.
+    // 82.2's row-failure and task-list-partial contexts inject 500s; the browser logs each one. 82.3's
+    // Undo and late-archive refusals are the host's own 409s, and late-refusal aborts the live events.
     const injected = profile === '82.2' && ['row-failure', 'task-list-partial'].includes(context);
-    const consoleErrors = (entry.consoleErrors ?? []).filter(m => !(injected && /^Failed to load resource: the server responded with a status of 500\b/.test(m)));
+    const refused = profile === '82.3' && ['undo-refusal-details', 'late-refusal'].includes(context);
+    const aborted = profile === '82.3' && context === 'late-refusal';
+    const consoleErrors = (entry.consoleErrors ?? []).filter(m => !(injected && /^Failed to load resource: the server responded with a status of 500\b/.test(m))
+      && !(refused && /^Failed to load resource: the server responded with a status of 409\b/.test(m))
+      && !(aborted && m === 'Failed to load resource: net::ERR_FAILED'));
     if (consoleErrors.length) { failures.push({ cell, reason: 'console errors', consoleErrors }); continue; }
     const own = (entry.axe?.violations ?? []).map(v => ({ id: v.id, nodes: v.nodes.filter(n => ownNodes.test(n.join(' '))) })).filter(v => v.nodes.length);
     if (own.length) { for (const v of own) failures.push({ cell, reason: 'axe ' + v.id + ' on this slice’s nodes', nodes: v.nodes }); continue; }

@@ -238,13 +238,14 @@ const comb3Entry = (context, theme, width, after) => {
     'cascade-restore-toast': { toast: { message: 'Restored Kitchen as Active.', actions: ['Go to it', 'Undo', 'View details', 'Dismiss'] } },
     'marked-banner': { banner: { sentence: '“Cabinets” was archived with “Home renovation”.', buttons: [{ text: 'Restore Home renovation', name: 'Restore Home renovation' }] } },
     'archived-todos': { todos: 'Restore to view 12 hidden todos.' },
-    'late-refusal': { writeError: 'Nothing was archived: the workstreams under “Kitchen” changed since the list was shown. Choose Archive again to see the current list.' },
+    'late-refusal': { writeError: 'Nothing was archived: the workstreams under “Kitchen” changed since the list was shown. Choose Archive again to see the current list.',
+      consoleErrors: ['Failed to load resource: net::ERR_FAILED', 'Failed to load resource: the server responded with a status of 409 (Conflict)'] },
     'legacy-attic-tree': { tree: [{ name: 'Legacy attic', expanded: null, current: 'page' }, { name: 'Legacy shelving', expanded: null, current: null }] },
     'workstream-archive-url': { notice: '“Garden” is a workstream with a single canvas, so it has no pages. Archive is Home renovation’s: choose Open archive under More.' },
   })[context] };
 };
 const comb3Contexts = after => COMB3.flatMap(context => [['light', 1440], ['dark', 375]].filter(([, width]) => context !== 'legacy-attic-tree' || width === 1440).map(([theme, width]) => comb3Entry(context, theme, width, after)));
-async function comb3Sheet(t, { contexts = comb3Contexts(true), tasks = combTasks(), moved = false, cellId = 'busy-week-dashboard-dark-375', width = 375, texts = ['Cancel', 'Cancel'], route = '/app' } = {}) {
+async function comb3Sheet(t, { contexts = comb3Contexts(true), tasks = combTasks(), moved = false, cellId = 'search-dark-375', width = 375, texts = ['Cancel', 'Cancel'], route = '/search' } = {}) {
   const f = await fixture(t);
   f.cell.id = cellId;
   f.cell.route = route;
@@ -268,7 +269,7 @@ test('profile 82.3 accepts the nine context pairs, a held cell, moved Must chang
   for (const context of COMB3) assert.ok(html.includes(`after-comb-fixes-3-${context}-light-1440.png`), context);
   assert.ok(!html.includes('after-comb-fixes-3-legacy-attic-tree-dark-375.png'));
   assert.doesNotMatch(html, /Missing evidence/);
-  for (const [cellId, width, route] of [['kitchen-page-settings-light-1440', 1440, '/projects/project-kitchen'], ['busy-week-dashboard-light-1024', 1024, '/app'], ['kitchen-collapsed-dark-1024', 1024, '/projects/project-kitchen'], ['todos-dark-375', 375, '/projects/project-renovation/pages/todos'], ['settings-archived-projects-light-1440', 1440, '/settings/archived-projects']]) {
+  for (const [cellId, width, route] of [['kitchen-page-settings-light-1440', 1440, '/projects/project-kitchen'], ['busy-week-dashboard-light-1024', 1024, '/app'], ['phone-menu-dark-375', 375, '/app'], ['kitchen-collapsed-dark-1024', 1024, '/projects/project-kitchen'], ['todos-dark-375', 375, '/projects/project-renovation/pages/todos'], ['settings-archived-projects-light-1440', 1440, '/settings/archived-projects']]) {
     const moved = await comb3Sheet(t, { moved: true, cellId, width, route });
     assert.equal(moved.result.status, 0, `${cellId}: ${moved.report}`);
     assert.match(await readFile(join(moved.dirs[2], 'index.html'), 'utf8'), new RegExp(`Must change matrix cells[\\s\\S]*${cellId}`));
@@ -283,7 +284,7 @@ test('profile 82.3 accepts the nine context pairs, a held cell, moved Must chang
 test('profile 82.3 fails a moved held cell, an unlisted rename, a failed context check, a missing context and a costlier task', async t => {
   const swap = (context, edit) => comb3Contexts(true).map(e => e.context === context ? { ...e, ...edit } : e);
   for (const [options, reason] of [
-    [{ moved: true }, /"changes"/],
+    [{ moved: true, cellId: 'search-dark-375', width: 375, route: '/search' }, /"changes"/],
     [{ moved: true, cellId: 'search-light-1440', width: 1440, route: '/search' }, /"changes"/],
     [{ moved: true, cellId: 'nested-projects-project-dark-375', width: 375, route: '/projects/project-renovation' }, /"changes"/],
     [{ texts: ['Show Todos page', 'Show Todos in navigation'] }, /control identity/],
@@ -293,6 +294,8 @@ test('profile 82.3 fails a moved held cell, an unlisted rename, a failed context
     [{ contexts: swap('legacy-attic-tree', { tree: [{ name: 'Legacy attic Archived' }] }) }, /legacy-attic-tree\|light\|1440[\s\S]*?context check failed/],
     [{ contexts: comb3Contexts(true).filter(e => e.context !== 'workstream-archive-url') }, /workstream-archive-url\|light\|1440[\s\S]*?context missing/],
     [{ contexts: swap('marked-banner', { axe: { violations: [{ id: 'button-name', nodes: [['[data-restore-open]']] }] } }) }, /axe button-name on this slice’s nodes/],
+    [{ contexts: swap('undo-refusal-details', { consoleErrors: ['Failed to load resource: the server responded with a status of 500 (Internal Server Error)'] }) }, /undo-refusal-details\|light\|1440[\s\S]*?console errors/],
+    [{ contexts: swap('marked-banner', { consoleErrors: ['Failed to load resource: the server responded with a status of 409 (Conflict)'] }) }, /marked-banner\|light\|1440[\s\S]*?console errors/],
     [{ tasks: combTasks({ T08: { clicks: 5 } }) }, /T08 is above its baseline/],
   ]) {
     const { result, report } = await comb3Sheet(t, options);
