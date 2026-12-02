@@ -102,6 +102,14 @@ const rename822 = (before, after) => profile === '82.2' && ((before === 'Edit pr
  * Profile 82.2's desktop paint that moves a box: the Undo or Redo word at 48rem and up (R2.4), and
  * the selected edge on a pressed button (R3.1), which shifts it and its row by at most 2 px.
  */
+/** Profile 82.2's Gate 2 reorder: a section's Rename, Collapse or Expand, and Move trade places in its toolbar. */
+const reorder822 = (before, after) => {
+  if (profile !== '82.2') return false;
+  const tool = /^(Rename|Collapse|Expand|Move) (.+)$/;
+  const [, verbBefore, nameBefore] = tool.exec(before) ?? [];
+  const [, verbAfter, nameAfter] = tool.exec(after) ?? [];
+  return Boolean(verbBefore && verbAfter && nameBefore === nameAfter && verbBefore !== verbAfter);
+};
 const shift822 = (box, other, field) => profile === '82.2' && ['x', 'width'].includes(field)
   && (/history-control/.test(String(box.class ?? '') + ' ' + String(other.class ?? '')) || Math.abs(box[field] - other[field]) <= 2);
 const anchorOf80 = node => ['78', '79', '80', '81', '82.1', '82.2'].includes(profile) && (/\|APP-SIDEBAR:\d+\|NAV:0\|DIV:1\|UL:\d+\|UL\|\|$/.test(node.stableAnchor ?? '') || /^\|data-projects-region=\|DIV\|UL:\d+\|UL\|\|$/.test(node.stableAnchor ?? '')) ? 'sidebar projects list' : node.stableAnchor;
@@ -399,6 +407,7 @@ for (const a of after.cells) {
       if (family === 'controls' && box.text !== other.text) {
         if (profile === '79' && !eaExempt(a) && countOnly(box.text, other.text) && inFrame(other, al.planes)) exceptions.push({ cell: a.id, family, reason: 'Task List header count', before: box.text, after: other.text });
         else if (rename822(box.text, other.text)) exceptions.push({ cell: a.id, family, reason: 'Slice 82.2 rename', before: box.text, after: other.text });
+        else if (reorder822(box.text, other.text)) exceptions.push({ cell: a.id, family, reason: 'Slice 82.2 tool order (Gate 2)', before: box.text, after: other.text });
         else changes.push({ index, reason: 'control identity', before: box.text, after: other.text });
       }
       for (const field of ['x', 'y', 'width', 'height', 'scrollWidth', 'scrollHeight']) {
