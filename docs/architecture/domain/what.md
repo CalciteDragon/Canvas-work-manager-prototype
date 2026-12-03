@@ -71,8 +71,8 @@ modules — neither composes the other, and `OperationHistoryService` composes n
 reflection service. Derived read services
 compose no other services: each reads
 repositories directly, asserts every grant its result needs, and computes from canonical
-records. `project-visibility.ts` is pure functions shared by both groups so that every
-read agrees about what an archived ancestor hides.
+records. `project-visibility.ts` is pure functions shared by both groups: what a group
+archive names and how work comes down and back, and the write freeze on archived work.
 
 ## A write, and where the rules sit
 

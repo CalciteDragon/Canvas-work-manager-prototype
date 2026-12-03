@@ -20,12 +20,6 @@ const positionsOn = async (harness: Harness, page: ProjectPage): Promise<Array<[
     .sort((a, b) => a.position - b.position)
     .map((section) => [section.id, section.position] as [string, number]);
 
-/**
- * Archives a project by writing the status straight to the repository, bypassing
- * `ProjectService.archive`'s active-children guard. That guard is what makes the states below
- * unreachable through the domain — which is the point: a hidden descendant arrives in a seed
- * or a hand-edited `data.json` (§14), so its fixture has to arrive the same way.
- */
 /** A group archive (Slice 80): the project and the live workstreams named, which must be all of them. */
 const archiveWith = async (harness: Harness, projectId: ProjectId, workstreams: readonly { id: ProjectId }[]): Promise<void> => {
   await harness.projectService.archive(harness.actor, projectId, { archiveWorkstreamIds: workstreams.map(({ id }) => id) });
@@ -529,11 +523,11 @@ describe('archived ancestors (§31)', () => {
         workspaceId: harness.actor.workspaceId,
         name: 'New work',
       }),
-    ).rejects.toThrow(/is archived and cannot take new work/);
+    ).rejects.toThrow(`project "${middle.id}" is archived and cannot take new work`);
 
     await expect(
       harness.projectService.update(harness.actor, elsewhere.id, { parentProjectId: middle.id }),
-    ).rejects.toThrow(/is archived and cannot take new work/);
+    ).rejects.toThrow(`project "${middle.id}" is archived and cannot take new work`);
   });
 
   it('refuses reactivation beneath an archived ancestor, and keeps the way out open', async () => {

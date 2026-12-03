@@ -434,9 +434,9 @@ const refuse = (
 
 /**
  * The destination parent's problems, as the forward service would find them: absent or foreign
- * (one answer, so nothing is disclosed), the subject among its ancestors, or an archived project
- * anywhere on its chain. The walk keeps a visited set for the reason `ProjectService` gives: a
- * hand-edited document can already contain a cycle.
+ * (one answer, so nothing is disclosed), the subject among its ancestors, or an archived parent
+ * (a live parent's ancestors are live, Slice 82.4). The walk keeps a visited set for the reason
+ * `ProjectService` gives: a hand-edited document can already contain a cycle.
  */
 const parentConflicts = async (
   repositories: ProjectHistoryRepositories,

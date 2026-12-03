@@ -413,7 +413,6 @@ describe('ProjectService restore of a group (Slice 80, R4, R5, R7)', () => {
   it('an unmarked archived project can still reactivate and move in one call', async () => {
     const harness = buildHarness();
     const { legacy, garden, shelving } = await group(harness);
-    await harness.projects.update({ ...(await stored(harness, shelving.id)), status: 'archived' });
 
     const moved = await harness.projectWriteService.update(harness.actor, shelving.id, { status: 'active', parentProjectId: garden.id });
 

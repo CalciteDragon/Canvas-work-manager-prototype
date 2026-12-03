@@ -424,8 +424,8 @@ selection differs from focus, failures offer their retry, and dialog footers end
 [Slice 82.3 — Comb fixes: links, archive and names](../completed/82.3-comb-fixes-links-and-names.md)** (Gate 2
 passed 2026-12-02, confirming L7-009 and W4-016 closed): links lead where they say, the root's first page has one
 name, archive and restore say one thing one way, invalid states are repaired on load, and Add a section offers a
-visible Shortcut choice. **[Slice 82.4 — Repair-on-load comb](82.4-repair-on-load-comb.md)**
-(2026-12-03, the user's backlog request; closes after the full e2e run): live work under an archived project is now an integrity invariant, and the
+visible Shortcut choice. **Completed: [Slice 82.4 — Repair-on-load comb](../completed/82.4-repair-on-load-comb.md)**
+(2026-12-03, the user's backlog request): live work under an archived project is now an integrity invariant, and the
 reads, guards and banner sentence that handled it are gone; nothing a person sees changed. Next is
 redesign slice 8 (agent connections; its brief is item 8 under
 [Proposed slice sequence](#proposed-slice-sequence-layer-order-re-confirm-at-planning)), then redesign slice 9

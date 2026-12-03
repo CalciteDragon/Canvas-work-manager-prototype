@@ -626,8 +626,7 @@ The shell shows that state as `ArchivedBanner` (`app-archived-banner`), the arch
 project and on none of a live one. It is mounted behind `@defer (when store.readOnly())` with an
 empty placeholder, so it and its chunk stay out of the initial bundle (Slice 79, Open question 6
 (a)); the canvas moves down once, when the chunk arrives. Its sentence names the owner: "“X” is
-archived.", "“X” is inside “Y”, which is archived." or, when both are archived, "“X” is archived,
-and so is “Y”, which holds it.". Since Slice 80 a project archived with its owner reads "“X” was
+archived." or, when both are archived, "“X” is archived, and so is “Y”, which holds it.". Since Slice 80 a project archived with its owner reads "“X” was
 archived with “Y”. Restoring “Y” brings it back.", and an owner with a group adds "Restoring it
 brings back N workstreams as they were.": the banner reads `projects.archived()` itself for that
 count, keyed on the owner so a later owner reads again and an older answer is dropped, because the

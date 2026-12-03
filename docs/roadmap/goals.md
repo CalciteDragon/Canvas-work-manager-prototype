@@ -166,7 +166,7 @@ Collapse, Move, Rename, Settings, Remove): touch chrome says what it does, selec
 offer their retry. [Slice 82.3 — Comb fixes: links, archive and names](completed/82.3-comb-fixes-links-and-names.md)
 completed on 2026-12-02 (Gate 2 passed): links lead where they say, archive and restore say one thing one way,
 invalid states are repaired on load, and archived work's two homes link each other. [Slice 82.4 — Repair-on-load
-comb](active/82.4-repair-on-load-comb.md) (built 2026-12-03, closing after the full e2e run): a state the repair fixes is also refused at
+comb](completed/82.4-repair-on-load-comb.md) completed on 2026-12-03: a state the repair fixes is also refused at
 commit, so the domain and web code that handled live work under an archived project was deleted. Next is redesign slice 8 (agent
 connections; its brief is in the umbrella's
 [proposed slice sequence](active/70-ui-ux-overhaul.md#proposed-slice-sequence-layer-order-re-confirm-at-planning)),
