@@ -15,9 +15,6 @@
   <app-failure-message data-agents-error class="agents__failure" [failure]="failure" live="alert" recovery="try-again"
     [pending]="store.loading()" (retry)="store.load()" />
 }
-@if (store.revokeError(); as message) {
-  <p data-agents-revoke-error class="agents__error" role="alert">{{ message }}</p>
-}
 
 <!-- Under a read failure, neither the loading line nor the empty sentence: Try again is busy instead. -->
 @if (store.loading() && store.error() === null) {
@@ -38,51 +35,58 @@
           }
         </header>
 
-        <fieldset class="agents__permissions">
-        <legend class="control-label">What {{ connection.name }} may do</legend>
-        <ul class="agents__grid">
-          @for (row of permissions; track row.key) {
-            <li class="agents__row">
-              <label class="agents__permission">
-                <input
-                  class="checkbox"
-                  data-agent-permission
-                  type="checkbox"
-                  [attr.data-permission]="row.key"
-                  [checked]="holds(connection, row.key)"
-                  [attr.aria-describedby]="permissionFailure(connection)?.permission === row.key ? permissionFailure(connection)!.id : null"
-                  [disabled]="connection.revoked || store.busy() !== null"
-                  (change)="toggle(connection.id, row.key, $event)"
-                />
-                <span>{{ row.label }}</span>
-              </label>
-              @if (row.note; as note) {
-                <span class="agents__note">{{ note }}</span>
-              }
-            </li>
+        @if (connection.revoked) {
+          <!-- Slice 83 R4: no checkbox, checked or not, so nothing reads as a grant in force. -->
+          <p data-agent-revoked-sentence class="agents__revoked">Revoked. It can’t make calls, and none of its permissions apply.</p>
+        } @else {
+          <fieldset class="agents__permissions">
+          <legend class="control-label">What {{ connection.name }} may do</legend>
+          <ul class="agents__grid">
+            @for (row of permissions; track row.key) {
+              <li class="agents__row">
+                <label class="agents__permission">
+                  <input
+                    class="checkbox"
+                    data-agent-permission
+                    type="checkbox"
+                    [attr.data-permission]="row.key"
+                    [checked]="holds(connection, row.key)"
+                    [attr.aria-describedby]="permissionFailure(connection)?.permission === row.key ? permissionFailure(connection)!.id : null"
+                    [disabled]="store.busy() !== null"
+                    (change)="toggle(connection.id, row.key, $event)"
+                  />
+                  <span>{{ row.label }}</span>
+                </label>
+                @if (row.note; as note) {
+                  <span class="agents__note">{{ note }}</span>
+                }
+              </li>
+            }
+          </ul>
+          </fieldset>
+          @if (permissionFailure(connection); as failure) {
+            <app-failure-message data-agent-permission-error class="agents__card-error" weight="inline" [failure]="failure.failure" live="alert" [sentenceId]="failure.id" />
           }
-        </ul>
-        </fieldset>
-        @if (permissionFailure(connection); as failure) {
-          <app-failure-message data-agent-permission-error class="agents__card-error" weight="inline" [failure]="failure.failure" live="alert" [sentenceId]="failure.id" />
         }
+        <p data-agent-status class="agents__status" role="status">{{ store.statusOf(connection.id) }}</p>
 
         <footer class="agents__card-footer">
           <span data-agent-last-used class="agents__last-used">{{ lastUsed(connection) }}</span>
           @if (!connection.revoked) {
             <!-- Slice 83 R2.2: the token and client settings, again, for a live connection. -->
             <button #setupButton data-agent-setup-open type="button" class="button agents__setup" (click)="openSetup(setupButton, connection)">Connection setup</button>
+            <button
+              #revokeButton
+              data-agent-revoke
+              type="button"
+              class="button button--danger"
+              [attr.aria-label]="'Revoke ' + connection.name"
+              [disabled]="store.busy() !== null"
+              (click)="revoking.set({ opener: revokeButton, connection })"
+            >
+              Revoke
+            </button>
           }
-          <button
-            data-agent-revoke
-            type="button"
-            class="button button--danger"
-            [attr.aria-label]="'Revoke ' + connection.name"
-            [disabled]="connection.revoked || store.busy() !== null"
-            (click)="store.revoke(connection.id)"
-          >
-            Revoke
-          </button>
         </footer>
       </li>
     }
@@ -91,4 +95,9 @@
 
 @if (connecting(); as open) {
   <app-agent-connect-dialog [opener]="open.opener" [connect]="connect" [reopen]="open.reopen" (closed)="connectClosed($event)" />
+}
+
+@if (revoking(); as open) {
+  <app-agent-revoke-confirm [name]="open.connection.name" [opener]="open.opener" [revoke]="revokeConnection(open.connection.id)"
+    (closed)="revokeClosed(open.connection.id, $event)" />
 }

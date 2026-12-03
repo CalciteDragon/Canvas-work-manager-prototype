@@ -7,7 +7,7 @@ const messageOf = (e: unknown) => e instanceof Error ? e.message : String(e);
 @Injectable()
 export class AgentConnectionsStore {
   private readonly gateway = inject(WORK_MANAGER_GATEWAY); private readonly pendingTasks = inject(PendingTasks);
-  private readonly itemsState = signal<AgentConnection[]>([]); private readonly loadingState = signal(false); private readonly errorState = signal<Failure | null>(null); private readonly revokeErrorState = signal<string | null>(null); private readonly busyState = signal<AgentConnectionId | null>(null);
+  private readonly itemsState = signal<AgentConnection[]>([]); private readonly loadingState = signal(false); private readonly errorState = signal<Failure | null>(null); private readonly busyState = signal<AgentConnectionId | null>(null);
   /** A refused permission change, per connection, said in that connection's card (Slice 75, L4-005). */
   private readonly permissionFailuresState = signal<ReadonlyMap<AgentConnectionId, { permission: AgentPermission; reason: string }>>(new Map());
   readonly permissionFailures = this.permissionFailuresState.asReadonly();
@@ -19,10 +19,13 @@ export class AgentConnectionsStore {
    */
   readonly error = this.errorState.asReadonly();
   /**
-   * Revoke's page-level failure: the raw reason, the one this slice leaves (carried to slice 8's
-   * Revoke work). It never offers Try again and never clears the list.
+   * Each card's `role="status"` line (Slice 83): "Revoked. X can’t make calls any more." after a
+   * revoke. A failed revoke is said in its confirmation dialog, never on the page (R3.3).
    */
-  readonly revokeError = this.revokeErrorState.asReadonly();
+  private readonly statusState = signal<ReadonlyMap<AgentConnectionId, string>>(new Map());
+  statusOf(id: AgentConnectionId): string {
+    return this.statusState().get(id) ?? '';
+  }
 
   async load() { this.loadingState.set(true); const settled = this.pendingTasks.add(); try { this.itemsState.set(await this.gateway.agents.list()); this.errorState.set(null); } catch (e) { this.errorState.set(readFailure(e, 'your agent connections')); } finally { settled(); this.loadingState.set(false); } }
 
@@ -59,12 +62,20 @@ export class AgentConnectionsStore {
       this.permissionFailuresState.update((failures) => new Map(failures).set(id, { permission, reason })));
   }
 
-  revoke(id: AgentConnectionId): Promise<boolean> { return this.write(id, () => this.gateway.agents.revoke(id)); }
+  /** Revokes once confirmed (Slice 83 R3); a failure reaches the confirmation dialog, which keeps it. */
+  async revoke(id: AgentConnectionId): Promise<void> {
+    const settled = this.pendingTasks.add();
+    try {
+      const updated = await this.gateway.agents.revoke(id);
+      this.itemsState.update((connections) => connections.map((connection) => connection.id === id ? updated : connection));
+      this.statusState.update((statuses) => new Map(statuses).set(id, `Revoked. ${updated.name} can’t make calls any more.`));
+    } finally { settled(); }
+  }
 
-  /** A write's failure goes to `failed` when it has an object of its own to be said on, else to the page. */
-  private async write(id: AgentConnectionId, operation: () => Promise<AgentConnection>, failed?: (reason: string) => void): Promise<boolean> {
+  /** A permission write; its failure is said in that connection's card. */
+  private async write(id: AgentConnectionId, operation: () => Promise<AgentConnection>, failed: (reason: string) => void): Promise<boolean> {
     if (this.busyState() !== null) return false;
-    this.busyState.set(id); this.revokeErrorState.set(null);
+    this.busyState.set(id);
     if (this.permissionFailuresState().has(id)) this.permissionFailuresState.update((failures) => { const next = new Map(failures); next.delete(id); return next; });
     const settled = this.pendingTasks.add();
     try {
@@ -73,6 +84,6 @@ export class AgentConnectionsStore {
       // have refused part of it, and §53 promises the grid shows the grant that is in force.
       this.itemsState.update((connections) => connections.map((connection) => connection.id === id ? updated : connection));
       return true;
-    } catch (e) { if (failed === undefined) this.revokeErrorState.set(messageOf(e)); else failed(messageOf(e)); return false; } finally { settled(); this.busyState.set(null); }
+    } catch (e) { failed(messageOf(e)); return false; } finally { settled(); this.busyState.set(null); }
   }
 }

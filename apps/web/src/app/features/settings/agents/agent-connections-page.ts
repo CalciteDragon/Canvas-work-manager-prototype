@@ -4,6 +4,7 @@ import type { AgentConnection, AgentConnectionId, AgentConnectionSetup, AgentPer
 import { AgentConnectionsStore } from './agent-connections-store';
 import { FailureMessage } from '../../../shared/feedback/failure-message';
 import { AgentConnectDialog } from './agent-connect-dialog';
+import { AgentRevokeConfirm } from './agent-revoke-confirm';
 import type { Failure } from '../../../shared/feedback/failure';
 
 interface PermissionRow {
@@ -43,7 +44,7 @@ const PERMISSIONS: readonly PermissionRow[] = [
 @Component({
   selector: 'app-agent-connections-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Breadcrumb, FailureMessage, AgentConnectDialog],
+  imports: [Breadcrumb, FailureMessage, AgentConnectDialog, AgentRevokeConfirm],
   providers: [AgentConnectionsStore],
   templateUrl: './agent-connections-page.html',
   styleUrl: './agent-connections-page.scss',
@@ -64,6 +65,16 @@ export class AgentConnectionsPage {
   private readonly injector = inject(Injector);
 
   /** Nothing made: the dialog has put focus back on Connect agent. A new connection: focus goes to its card's heading. */
+  /** Revoke's confirmation while it is open (Slice 83 R3). */
+  protected readonly revoking = signal<{ opener: HTMLElement; connection: AgentConnection } | null>(null);
+  protected readonly revokeConnection = (id: AgentConnectionId) => () => this.store.revoke(id);
+
+  /** Revoked: focus goes to the revoked card's heading. Cancelled: the dialog has put it back on Revoke. */
+  protected revokeClosed(id: AgentConnectionId, revoked: boolean): void {
+    this.revoking.set(null);
+    if (revoked) afterNextRender(() => this.cardHeading(id)?.focus(), { injector: this.injector });
+  }
+
   protected openConnect(opener: HTMLElement): void {
     this.connecting.set({ opener, reopen: null });
   }

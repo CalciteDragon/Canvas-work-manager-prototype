@@ -154,6 +154,61 @@ test.describe('at 1440', () => {
   });
 });
 
+test.describe('J4 at 1440', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+  });
+
+  test('J4: Revoke confirms, is permanent and says so; a revoked card shows no grant; a failure stays in the dialog', async ({ page }) => {
+    const host = process.env['CWM_E2E_HOST'] ?? 'http://127.0.0.1:4310';
+    await page.goto(AGENTS);
+    const cursor = card(page, 'Cursor');
+    const revoke = cursor.getByRole('button', { name: 'Revoke Cursor', exact: true });
+    // W1-053: a live Revoke is the danger button at full opacity.
+    await expect(revoke).toHaveClass(/button--danger/);
+    expect(await revoke.evaluate((button) => getComputedStyle(button).opacity)).toBe('1');
+
+    await revoke.click();
+    const confirm = page.getByRole('dialog', { name: 'Revoke “Cursor”?' });
+    await expect(confirm).toContainText('This can’t be undone');
+    await confirm.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await expect(confirm).toBeHidden();
+    await expect(revoke).toBeFocused();
+    await expect(cursor.locator('[data-agent-revoked]')).toHaveCount(0);
+
+    // A refused revoke stays in the dialog, with no page-level alert.
+    await page.route('**/api/agent-connections/agent-cursor/revoke', (route) => route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: 'internal_error', message: 'held for J4' }) }));
+    await revoke.click();
+    await confirm.getByRole('button', { name: 'Revoke', exact: true }).click();
+    await expect(confirm).toContainText('Couldn’t revoke Cursor. Try again.');
+    await expect(page.locator('app-agent-connections-page [role="alert"]:not([data-agent-revoke-confirm] *)')).toHaveCount(0);
+    await expect(page.locator('[data-agents-revoke-error]')).toHaveCount(0);
+    await page.unroute('**/api/agent-connections/agent-cursor/revoke');
+
+    await confirm.getByRole('button', { name: 'Try again', exact: true }).click();
+    await expect(confirm).toBeHidden();
+    await expect(cursor.getByRole('heading', { name: 'Cursor', exact: true })).toBeFocused();
+    await expect(cursor.locator('[data-agent-revoked]')).toHaveText('Revoked');
+    await expect(cursor).toContainText('Revoked. It can’t make calls, and none of its permissions apply.');
+    await expect(cursor.locator('[data-agent-status]')).toHaveText('Revoked. Cursor can’t make calls any more.');
+    await expect(cursor.getByRole('checkbox')).toHaveCount(0);
+    await expect(cursor.getByRole('button', { name: /Revoke/ })).toHaveCount(0);
+
+    const refused = await fetch(`${host}/mcp`, {
+      method: 'POST',
+      headers: { authorization: 'Bearer prototype-user-a-readonly', 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} }),
+    });
+    expect(refused.status).toBe(401);
+
+    // C82-L6-008: the seeded revoked connection is drawn the same way.
+    const retired = card(page, 'Retired assistant');
+    await expect(retired).toContainText('Revoked. It can’t make calls, and none of its permissions apply.');
+    await expect(retired.getByRole('checkbox')).toHaveCount(0);
+    await expect(retired.getByRole('button')).toHaveCount(0);
+  });
+});
+
 test.describe('at 375 touch', () => {
   test.use({ viewport: { width: 375, height: 812 }, ...TOUCH });
 

@@ -113,16 +113,42 @@ describe('AgentConnectionsPage (§53)', () => {
     });
   });
 
-  it('revokes, then shows the connection as revoked and stops offering the grid', async () => {
+  // Slice 83 R3, R4: Revoke confirms first, and a revoked card draws no grant.
+  it('revokes only once confirmed, then draws the revoked card and focuses its heading', async () => {
     const { fixture, gateway } = await render();
+    document.body.append(fixture.nativeElement);
+    const host = fixture.nativeElement as HTMLElement;
 
-    (fixture.nativeElement.querySelector('[data-agent-revoke]') as HTMLButtonElement).click();
+    host.querySelector<HTMLButtonElement>('[data-agent-revoke]')!.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(gateway.calls.some((call) => call.method === 'agents.revoke')).toBe(false);
+    expect(host.querySelector('[data-agent-revoke-confirm] h2')?.textContent?.trim()).toBe('Revoke “Claude”?');
+
+    host.querySelector<HTMLElement>('[data-agent-revoke-confirm-yes]')!.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
 
     expect(gateway.calls.at(-1)).toEqual({ method: 'agents.revoke', argument: 'agent-claude' });
+    expect(host.querySelector('[data-agent-revoke-confirm]')).toBeNull();
     expect(text(fixture, '[data-agent-revoked]')).toBe('Revoked');
-    expect(boxes(fixture).every((input) => input.disabled)).toBe(true);
+    expect(document.activeElement).toBe(host.querySelector('[data-agent-connection] h2'));
+    expect(text(fixture, '[data-agent-connection] [data-agent-status]')).toBe('Revoked. Claude can’t make calls any more.');
+  });
+
+  it('draws a revoked card with the pill and one sentence, and no checkbox, Revoke or Connection setup', async () => {
+    const { fixture } = await render(new FakeWorkManagerGateway({ agentConnections: [connection({ revoked: true, name: 'Retired assistant' })] }));
+    const card = (fixture.nativeElement as HTMLElement).querySelector('[data-agent-connection]')!;
+
+    expect(card.querySelector('[data-agent-revoked]')?.textContent?.trim()).toBe('Revoked');
+    expect(card.querySelector('[data-agent-revoked-sentence]')?.textContent?.trim()).toBe('Revoked. It can’t make calls, and none of its permissions apply.');
+    expect(card.querySelectorAll('input[type="checkbox"]')).toHaveLength(0);
+    expect(card.querySelector('[data-agent-revoke]')).toBeNull();
+    expect(card.querySelector('[data-agent-setup-open]')).toBeNull();
+    expect(card.querySelector('[data-agent-last-used]')).not.toBeNull();
   });
 
   it('says how long ago the connection was used, and says when it never was', async () => {
@@ -230,21 +256,28 @@ describe('AgentConnectionsPage (§53)', () => {
     expect(host.querySelectorAll('[data-agent-connection]')).toHaveLength(1);
   });
 
-  it('says a Revoke failure on the page with no Try again, and keeps the list (Slice 78)', async () => {
+  // Slice 83 R3.3: a failed revoke stays in the dialog; the page has no Revoke alert any more.
+  it('keeps a Revoke failure in the dialog, with no page-level alert, and keeps the list', async () => {
     const { fixture } = await render(
-      new FakeWorkManagerGateway({ agentConnections: [connection()], failOn: { 'agents.revoke': new GatewayError('conflict', 409, 'already revoked elsewhere') } }),
+      new FakeWorkManagerGateway({ agentConnections: [connection()], failOn: { 'agents.revoke': new GatewayError('internal_error', 500, 'boom') } }),
     );
+    document.body.append(fixture.nativeElement);
     const host = fixture.nativeElement as HTMLElement;
     host.querySelector<HTMLButtonElement>('[data-agent-revoke]')!.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    host.querySelector<HTMLElement>('[data-agent-revoke-confirm-yes]')!.click();
     await fixture.whenStable();
     fixture.detectChanges();
 
-    expect(text(fixture, '[data-agents-revoke-error]')).toBe('already revoked elsewhere');
-    expect(host.querySelector('[data-agents-revoke-error]')?.getAttribute('role')).toBe('alert');
-    expect(host.querySelector('[data-recovery]')).toBeNull();
-    expect(host.querySelector('[data-agents-error]')).toBeNull();
+    expect(host.querySelector('[data-agent-revoke-confirm] [data-failure-sentence]')?.textContent?.trim()).toBe('Couldn’t revoke Claude. Try again.');
+    expect(host.querySelector('[data-agents-revoke-error]')).toBeNull();
+    expect([...host.querySelectorAll('[role="alert"]')].filter((alert) => !alert.closest('[data-agent-revoke-confirm]'))).toHaveLength(0);
     expect(host.querySelectorAll('[data-agent-connection]')).toHaveLength(1);
+    expect(host.querySelector('[data-agent-revoked]')).toBeNull();
   });
+
 
   describe('Connect agent (Slice 83 R1.5)', () => {
     const settle = async (fixture: Awaited<ReturnType<typeof render>>['fixture']) => { fixture.detectChanges(); await fixture.whenStable(); fixture.detectChanges(); };

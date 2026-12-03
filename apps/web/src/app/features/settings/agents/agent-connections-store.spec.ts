@@ -37,13 +37,21 @@ describe('AgentConnectionsStore (§53, Slice 78)', () => {
     expect(store.connections()).toEqual([claude]);
   });
 
-  it('keeps a Revoke failure apart from the read: no read failure, and the list stays', async () => {
+  // Slice 83 R3.3: a failed revoke reaches its caller, the confirmation dialog; the read's failure and the list stay apart.
+  it('lets a Revoke failure reach its caller, with no read failure, and the list stays', async () => {
     const { store } = setup({ agentConnections: [claude], failOn: { 'agents.revoke': new GatewayError('conflict', 409, 'already revoked elsewhere') } });
     await store.load();
-    expect(await store.revoke(claude.id)).toBe(false);
-    expect(store.revokeError()).toBe('already revoked elsewhere');
+    await expect(store.revoke(claude.id)).rejects.toMatchObject({ message: 'already revoked elsewhere' });
     expect(store.error()).toBeNull();
     expect(store.connections()).toEqual([claude]);
+  });
+
+  it('revokes, replaces the connection with the host’s answer and says so in its card’s status (R3.2)', async () => {
+    const { store } = setup();
+    await store.load();
+    await store.revoke(claude.id);
+    expect(store.connections()[0]?.revoked).toBe(true);
+    expect(store.statusOf(claude.id)).toBe('Revoked. Claude can’t make calls any more.');
   });
 
   it('connects through the gateway and adds the new connection to the list (Slice 83 R1.5)', async () => {
