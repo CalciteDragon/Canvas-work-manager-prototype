@@ -6,12 +6,14 @@ import type {
   ProjectLayoutMode,
   ProjectPageId,
   ProjectJournalEntry,
+  ProjectStatus,
   ReflectionSubjectView,
 } from '@cwm/contracts';
 import { FailureMessage } from '../../../shared/feedback/failure-message';
 import { ReflectionComposer, type ReflectionDraft } from '../sections/reflections/reflection-composer';
 import { ReflectionsPageStore } from './reflections-page-store';
 import type { ProjectPageRenderer } from '../project-page-contract';
+import { projectStatusLabel } from '../../../shared/projects/project-status-label';
 
 const statusLabel = (status: string): string => status.replace('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
 
@@ -103,7 +105,9 @@ export class ReflectionsPage implements ProjectPageRenderer {
 
   subjectStatus(entry: ProjectJournalEntry): string | null {
     const subject = this.subjectOf(entry);
-    return subject === null ? null : statusLabel(subject.status);
+    if (subject === null) return null;
+    // A task subject carries a task status (`done`) and keeps its own label; a workstream uses the shared one (Slice 82.3 R3.3).
+    return subject.kind === 'subproject' ? projectStatusLabel(subject.status as ProjectStatus) : statusLabel(subject.status);
   }
 
   ownerLink(entry: ProjectJournalEntry): unknown[] {

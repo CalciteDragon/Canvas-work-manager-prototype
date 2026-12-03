@@ -103,3 +103,16 @@ link (a workstream's Work canvas with no section is text), written with
 the breadcrumb's inline variant: content links in the sentence, no landmark, nothing current, and
 text-sized on touch under WCAG 2.5.8's inline exception (Q14 (a), W2-030, `note-2026-10-15-004`).
 See [one navigation tree](2026-10-one-navigation-tree.md).
+
+**Amended, 2026-12-02 — Slice 82.3 (R3.4, R3.5; C82-CL-04, C82-CL-17).** Settings' restore toast offers **Go to
+it** (still `data-restore-open`, and still where focus goes after a keyboard restore) and **Undo**, through a
+page-provided project history ([one toast with Undo](2026-10-feedback-is-one-toast-with-undo.md)). The archived
+banner's button names the project it restores, "Restore Home renovation", when that is not the page's project;
+the accessible name is unchanged.
+
+**Amended, 2026-12-02 — Slice 82.3 (R4.3; Gate 1 L7-009; Open question 2 (a)).** The two homes stay, and
+each says where the other is by name. Archive's intro ends "Archived whole projects, and workstreams too,
+are also in" and a link, **Settings › Archived projects**; Settings' intro says "Archived sections and tasks
+are only in their project’s Archive, under More › Open archive." Whether this answers "one understandable
+answer to where archived things go" is the user's to confirm at Gate 2. *Confirmed, 2026-12-02:* the user passed Gate 2 and
+confirmed that this closes Gate 1 L7-009.

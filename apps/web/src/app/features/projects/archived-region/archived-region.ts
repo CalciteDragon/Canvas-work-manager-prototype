@@ -104,8 +104,7 @@ export class ArchivedRegion {
 
   originPageLabel(item: ProjectArchiveItem): string {
     const label = this.pageLabels[item.origin.pageKind] ?? item.origin.pageKind;
-    if (!item.origin.pageEnabled) return `${label} (disabled)`;
-    return item.origin.pageKind === 'reflections' ? `${label} (not rendered yet)` : label;
+    return item.origin.pageEnabled ? label : `${label} (disabled)`;
   }
 
   originRoute(item: ProjectArchiveItem): readonly unknown[] | null {
@@ -114,11 +113,18 @@ export class ArchivedRegion {
       return ['/projects', item.origin.projectId, 'pages', 'home'];
     }
     if (item.origin.pageKind === 'work') return ['/projects', item.origin.projectId];
+    if (item.origin.pageKind === 'reflections') return ['/projects', item.origin.projectId, 'pages', 'reflections'];
     return null;
   }
 
+  /**
+   * The origin section's fragment, only where it can match (82.3 R1.1): an archived section is the
+   * item itself and is not on the canvas, and the Reflections page is not a canvas. Every other listed
+   * item's section is live, since §31 suppresses the rows of an archived section.
+   */
   originFragment(item: ProjectArchiveItem): string | undefined {
-    return item.origin.sectionId === undefined ? undefined : `section-${item.origin.sectionId}`;
+    if (item.origin.sectionId === undefined || item.kind === 'section' || item.origin.pageKind === 'reflections') return undefined;
+    return `section-${item.origin.sectionId}`;
   }
 
   /** The breadcrumb carries the owner name even when that project is archived. */

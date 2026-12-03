@@ -44,3 +44,10 @@ for the vocabulary slice.
 
 The vocabulary slice (slice 9) renames page kinds, or a person reading a notice cannot tell the
 project from its first page.
+
+**Amended, 2026-12-02 (Slice 82.3, R2; C82-L2-002, C82-L6-006, C82-L6-007, C82-L7-003).** Gate 3 routed the
+two remaining "Home"s here. The page-settings popover's required row now shows the root's name ("Home
+renovation", with "Required"; its checkbox is named "Home renovation is required"), and the shortcut picker's
+groups and Add names say the path alone for a root's first page ("Home renovation", not "Home renovation ·
+Home"). One helper, `shortcutSourceLocation`, words the picker and the frame's source line. The `home` page kind
+in contracts and MCP, the dashboard's "Home" and "Work canvas" are unchanged.

@@ -1072,6 +1072,11 @@ hierarchy. Archive is also listed while it is current, even when hidden. Its pag
 reads **Archive** and controls navigation visibility. Root Archive is always visitable, including without a page
 record; Open archive navigates and records no write (*Slice 74*).
 
+*Slice 82.3 (2026-12-02), correcting lines 1071-1072.* Archive's toggle is named **Show Archive in navigation**,
+with a quiet "Archive stays open from More › Open archive." under it; the other toggles keep "Show &lt;page&gt; page".
+The required row names the root ("Home renovation", "Home renovation is required"), not "Home" (C82-L7-004,
+C82-L2-002, C82-L6-006, C82-L7-003).
+
 Workspace **Settings → Archived projects** is a separate recovery route. It lists archived roots
 and subprojects whose ancestors are live across the actor's workspace, even if a root's optional
 Archive page is disabled. Restore requires a deliberate non-archived status and uses the existing
@@ -1080,6 +1085,14 @@ brings workstreams back says "Comes back with N workstreams", as root Archive's 
 counts them from the response: "Restored X as Active. N workstreams came back as they were."
 
 *Slice 79.* "Deliberate" means visible and changeable, not unchosen: Settings and Archive restore a project through one shared choice, "Restore as [status] · Restore", with the restore statuses in one casing (Planning, Active, On hold, Completed) and **Active** preselected and shown before the press, so Restore is enabled at once. After a restore from Settings, focus moves to the toast's Open it; dismissing the toast moves it to the restore choice of the row that took the restored row's place, else the heading ([decision](docs/decisions/2026-09-actionable-archive-and-archived-projects.md)).
+
+*Slice 82.3 (2026-12-02), correcting lines 1085 and 1087.* Every restore toast is one toast: "Restored X as S."
+with **Go to it** and **Undo**, from Archive, from Settings (which reads the restored project's history for its
+Undo) and from an archived banner that restores another project than the page's own. The workstream count
+("N workstreams came back as they were.") opens from View details. Focus after a keyboard restore from
+Settings moves to Go to it. The page's own project restored from its banner still adds no toast: focus goes to
+the heading and the header's Undo is there. The banner's button names the project it restores, "Restore Home
+renovation", when that is not the page's project ([decision](docs/decisions/2026-11-toasts-say-it-short-with-view-details.md)).
 
 *Landed in Slice 27.* The column fills the available workspace height below the top bar and
 keeps its own long navigation list scrollable while the canvas scrolls independently. The
@@ -1252,6 +1265,8 @@ offers **Add shortcut**. The project **More** menu keeps the
 project-level actions, including **Open archive** regardless of its navigation visibility
 ([why](docs/decisions/2026-09-canvas-chrome-is-revealed-not-moded.md)).
 
+*Slice 82.3 (2026-12-02), correcting line 1264.* The dialog offers the shortcut as its **Shortcut** choice (§27).
+
 *Landed in Slice 27.* The former Quick Add and Edit Layout controls are removed; the canvas
 owns section and shortcut creation at the point where each will appear.
 
@@ -1326,6 +1341,12 @@ current list.", with the reason under Details, and the page re-reads; on a proje
 owner it says "Restore “Owner” first." The toast counts what the response moved:
 "Archived X and N workstreams." ([why](docs/decisions/2026-11-cascading-project-archive.md)).
 
+*Slice 82.3 (2026-12-02), correcting line 1334.* The late refusal says "Nothing was archived: the workstreams
+under “X” changed since the list was shown. Choose Archive again to see the current list." (C82-CL-10). History
+labels say **Restored**, as the toasts do (`Restored "X" and N workstreams`; C82-CL-14), and a project status has
+one casing everywhere, "On hold" included (C82-CL-15). Undo refusal details quote a label once, name no record ids
+and, for a take-down refused by a live workstream, say "Archive or move it" (C82-CL-02, C82-CL-07).
+
 *Slice 74 feedback.* One toast owns the confirmation, actions and transition result. It follows
 the acted region in Tab order and is docked at the content track's bottom, with a matching reserve.
 Status feedback closes after eight unattended seconds. Hover, focus and modal suppression pause
@@ -1338,6 +1359,11 @@ dismissal falls back to a surviving action or heading. Receipt Undo morphs the s
 Dismiss, and may hand focus to a restored section heading with a bounded wait. Restore toasts name
 the actual title, breadcrumb and page and offer Go to it when that origin page is enabled.
 Settings project recovery instead names the resulting status and offers Open it without Undo.
+
+*Slice 82.3 (2026-12-02), correcting line 1361.* Settings' project recovery offers Go to it and Undo, as
+Archive does. A removal's Undo that lands elsewhere says "It landed on another page." or "It is on a page that is
+switched off. Turn that page on to see it.", with no page id; a refusal for want of a page says its first sentence
+in the toast and the repair under View details.
 
 *Slice 79 (Open question 9, user decision).* A toast says one short message. A longer reason, a
 refusal's repair lines or a failure's raw reason open from **View details** in a modal view titled by
@@ -1737,6 +1763,12 @@ write time. Local section names and existing historical text are unchanged
 ([decision](docs/decisions/2026-10-untitled-shortcut-sources-name-their-owner.md)).
 
 The control that creates one is labelled **Add shortcut**.
+
+*Slice 82.3 (2026-12-02), correcting line 1765.* Where shortcuts are allowed, **Add a section** opens with a
+choice named "What to add": two pressed buttons, **Section** and **Shortcut**, the current one pressed, and one
+line under it, "A shortcut shows a section from elsewhere in [root] here, without copying it." Pressing one keeps
+focus on it; the shortcut footer's Back returns to the section form's type select
+([decision](docs/decisions/2026-12-add-a-section-offers-a-shortcut-choice.md)).
 
 *Landed in Slice 37.* Every placement write is undoable. Adding, resizing, collapsing, moving and
 removing a shortcut each return an operation receipt and record one action in the **destination**
@@ -2172,6 +2204,12 @@ that could produce that state — reparenting under an archived project, and rea
 one — are refused too, so the rule cannot strand the work it has just hidden
 ([why](docs/decisions/2026-09-reactivating-under-an-archived-ancestor.md)).*
 
+*Note, 2026-12-02 (Slice 82.3): since Slice 80's group archive no write produces live work beneath
+an archived ancestor, and a document that still holds it is repaired when it is loaded: each such
+workstream is archived with its nearest archived, unmarked ancestor, marked to come back as it was
+when that ancestor is restored. The exclusions and refusals above still guard every write
+([why](docs/decisions/2026-12-invalid-states-are-repaired-on-load.md)).*
+
 *Slice 25.4 applies the same visibility distinction to Home shortcuts: an archived source
 section is unavailable in place, and live content whose project or ancestor is archived is
 hidden in place, even though a direct read naming that section can still answer. Reactivating
@@ -2226,6 +2264,8 @@ Work canvas — additionally offers the eligible-source picker for **Add shortcu
 pages do not (*amended in Slice 65*, which reversed "subproject work canvases do not"). A shortcut's source remains
 read-only and is edited through **Open source** (§27). Its source line explicitly says Read-only;
 its toolbar contains Collapse, Move and unlink Remove, with no Rename.
+
+*Slice 82.3 (2026-12-02), correcting line 2257.* The picker opens from the dialog's **Shortcut** choice (§27).
 
 *Slice 76.* Insertion marks are small pluses at rest, with the line and full-size plus shown
 on the target's hover or focus. The button covers the entire painted plus in both states.
@@ -3108,6 +3148,11 @@ It does not newly require projects.read or tasks.read.
 # 54. Initial MCP Tools
 
 Start intentionally small.
+
+*Slice 82.3 (2026-12-02).* Refusal messages, which callers read verbatim, say "restore it first" for an archived
+project, "still has live workstreams" for an archive that does not name its whole live subtree (a Completed
+workstream is live), and name both projects by name and id when a marked workstream's restore is refused
+(C82-CL-12, C82-CL-13). History labels say `Restored "X"`; the operation type stays `project.reactivate`.
 
 ## Projects
 
@@ -4097,6 +4142,11 @@ render it — so `/pages/work` on a root falls back like any other kind that is 
 fallback replaces the URL and carries its reason in navigation state, which is what lets the
 explanation survive the sub-project case, where the redirect crosses route configurations and
 destroys the component.*
+
+*Slice 82.3 (2026-12-02).* Every fallback says why, including one that lands on the page already shown: the
+notice is read once per navigation that carries one, and a focus the redirect drops to the page body lands on the
+heading. A workstream's `/pages/archive` still redirects to its canvas, and its notice adds "Archive is
+&lt;root&gt;’s: choose Open archive under More." (`note-2026-11-26-001`).
 
 *The 25.8 page-manager path now makes the disabled-page re-enable promise executable: a disabled
 optional route other than Archive carries its exact kind to an **Enable …** action, and navigation waits for persisted

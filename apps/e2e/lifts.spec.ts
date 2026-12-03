@@ -123,7 +123,7 @@ for (const theme of ['dark', 'light'] as const) {
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
         await more(page).click();
         await page.locator('[data-status="on_hold"]').click();
-        await expect(page.locator('[data-project-status]')).toHaveText('on hold');
+        await expect(page.locator('[data-project-status]')).toHaveText('On hold');
         await expect(more(page)).toBeFocused();
       });
 

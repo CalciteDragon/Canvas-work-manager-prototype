@@ -1621,6 +1621,30 @@
       "projectId": "project-kitchen",
       "slice": 82.2,
       "note": "Slice 82.2 real use (nested-projects and busy-week, 1440 mouse): the new tool order (Collapse, Move, Rename, Settings, Remove) reads well; Collapse, Rename, one-step Remove with its Undo notice, a double click on Remove (second click lands on nothing), quick add, completion, the drawer and Progress all worked with no console error. Keys typed in the same instant as the Rename click can be lost before the field appears (seen only at script speed, with either tool order)."
+    },
+    {
+      "id": "note-2026-12-02-004",
+      "createdAt": "2026-12-02T23:50:00.000Z",
+      "route": "/projects/project-kitchen",
+      "projectId": "project-kitchen",
+      "slice": 82.3,
+      "note": "Slice 82.3 real use (nested-projects, 375 touch and 1440 mouse): in Add a section, pressing Shortcut squeezed R6's help line to 0 px and the source list covered its second line (\"A shortcut shows a section from elsewhere in\" was all that showed). The dialog's three grid rows predate the help line, so the shrinking row went to the help line instead of the list. Fixed in this slice: in shortcut mode the dialog is a column where only the list shrinks; J15 asserts the help line is not clipped or covered at 1440 and 375."
+    },
+    {
+      "id": "note-2026-12-02-005",
+      "createdAt": "2026-12-02T23:51:00.000Z",
+      "route": "/projects/project-legacy",
+      "projectId": "project-legacy",
+      "slice": 82.3,
+      "note": "Slice 82.3 real use (MCP, prototype-user-a-readwrite): archive_project with no ids names the live workstreams, and restore_project on a cascaded workstream names both projects (R3.8 reads well); the undo_operation description says \"restore it first\". Restoring Legacy attic, creating Old boxes under it, then undo_operation is refused with \"history_conflict: … new-dependent: project \\\"Old boxes\\\" [project-…] — restore or move the dependent, then retry\". Old boxes is live, so the repair is archive or move, as the web's R3.1 details now say. R3.1 changed only the web's wording (no domain change, by plan); the domain's conflict sentence for a take-down is a candidate for redesign slice 9 (vocabulary) or a later slice."
+    },
+    {
+      "id": "note-2026-12-02-006",
+      "createdAt": "2026-12-02T23:52:00.000Z",
+      "route": "/projects/project-renovation/pages/archive",
+      "projectId": "project-renovation",
+      "slice": 82.3,
+      "note": "Slice 82.3 real use (nested-projects and busy-week; 1440 mouse, 1440 keyboard, 375 touch): page settings name the root \"Home renovation\" and the Archive toggle changes the tree; the Section/Shortcut choice, a Reflections-page shortcut that says it is switched off (and gets Open source back when switched on), archiving Kitchen with Cabinets, restoring it from Archive (\"Restored Kitchen as Active.\" with Go to it, which opens Kitchen with Cabinets in the tree), Legacy attic restored with Legacy shelving and its header Undo, Archive and Settings › Archived projects linking each other, Garden archived and restored by keyboard (focus on Go to it, then on Garden's heading), the phone header's Details on the path row and removing a section on TypeScript course (\"1 item\") all worked with no console error. The only failed requests came from reseeding under an open page. At 375 the Archive cards keep an empty start column (C82-W2-001, C82-W4-009; the Archive layout queued for Slice 81.1)."
     }
   ]
 }

@@ -21,6 +21,7 @@ import type {
   ProjectId,
   ProjectLayoutMode,
   ProjectPageId,
+  ResolvedSectionShortcut,
   SectionColumnSpan,
   SectionConfig,
   SectionId,
@@ -28,11 +29,13 @@ import type {
   ShortcutSource,
   TaskId,
 } from '@cwm/contracts';
-import { nameOf, shortcutNameOf } from '@cwm/contracts';
+import { OPTIONAL_PAGE_KINDS, nameOf, shortcutNameOf } from '@cwm/contracts';
 import { PrototypeSettings } from '../../core/config/prototype-settings';
 import { ReceiptToast } from '../../core/history/receipt-toast';
 import { ProjectPageStore, type ProjectCanvasPlacement } from './project-page-store';
 import { ProjectHistoryStore } from './history/project-history-store';
+import { ProjectWorkspaceStore } from './project-workspace-store';
+import { shortcutPageLabel } from './shortcuts/shortcut-source-location';
 import { SectionCreateDialog } from './section-create-dialog';
 import { Toast } from '../../shared/feedback/toast';
 import { Icon } from '../../shared/components/icon/icon';
@@ -108,6 +111,27 @@ export class ProjectCanvas {
   readonly store = inject(ProjectPageStore);
   /** The shell's header history; absent on canvas hosts without one (Slice 82.2 R5.4). */
   private readonly history = inject(ProjectHistoryStore, { optional: true });
+  /** The shell's workspace, for the root's pages; absent on canvas hosts without one (82.3 R1.2). */
+  private readonly workspace = inject(ProjectWorkspaceStore, { optional: true });
+  /** The root's name, for Add a section's shortcut help line (82.3 R6); empty without a workspace. */
+  protected readonly rootName = computed(() => this.workspace?.root()?.name ?? '');
+  /**
+   * The root's optional pages that are switched off (82.3 R1.2). Shortcut sources share the root,
+   * so a source on one of these cannot be opened. Empty until the workspace context has loaded:
+   * `pages()` is `[]` after every reset, and an empty list must not read as "off".
+   */
+  private readonly switchedOffPages = computed<ReadonlySet<string>>(() => {
+    const workspace = this.workspace;
+    if (workspace === null || workspace.project() === null) return new Set();
+    const pages = workspace.pages();
+    if (pages.length === 0) return new Set();
+    return new Set(OPTIONAL_PAGE_KINDS.filter((kind) => !pages.some((page) => page.kind === kind && page.enabled)));
+  });
+  /** The source page's label when it is switched off, else `null`; the frame's `sourcePageOff`. */
+  sourcePageOff(shortcut: ResolvedSectionShortcut): string | null {
+    const kind = shortcut.sourcePageKind;
+    return this.switchedOffPages().has(kind) ? shortcutPageLabel(kind) : null;
+  }
   /** Whether the canvas's last read had failed, so recovery is seen once (R5.4). */
   private canvasFailed = false;
   readonly registry = SECTION_REGISTRY;

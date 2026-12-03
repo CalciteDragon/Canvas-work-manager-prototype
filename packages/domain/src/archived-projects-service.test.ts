@@ -25,17 +25,22 @@ describe('ArchivedProjectsService', () => {
     const archive = new ProjectArchiveService({ projects: harness.projects, pages: harness.pages,
       sections: harness.sections, tasks: harness.tasks, reflections: harness.reflections });
     await harness.projectWriteService.archive(harness.actor, 'project-kitchen' as never, { archiveWorkstreamIds: ['project-cabinets' as never] });
+    await harness.projectService.archive(harness.actor, 'project-garden' as never);
 
     const items = (await service.list(harness.actor)).items;
     expect(items.find(({ project }) => project.id === 'project-kitchen')?.cascadeCount).toBe(1);
     expect(items.map(({ project }) => project.id)).not.toContain('project-cabinets');
-    expect(items.find(({ project }) => project.id === 'project-legacy')).not.toHaveProperty('cascadeCount');
+    // The seed's Legacy shelving came down with Legacy attic (Slice 82.3).
+    expect(items.find(({ project }) => project.id === 'project-legacy')?.cascadeCount).toBe(1);
+    expect(items.map(({ project }) => project.id)).not.toContain('project-legacy-child');
+    expect(items.find(({ project }) => project.id === 'project-garden')).not.toHaveProperty('cascadeCount');
 
     const derived = (await archive.derive(harness.actor, 'project-renovation' as never)).items;
     const row = (id: string) => derived.find((item) => item.kind === 'subproject' && item.project.id === id);
     expect(row('project-kitchen')).toMatchObject({ cascadeCount: 1 });
     expect(row('project-cabinets')).toBeUndefined();
-    expect(row('project-legacy')).not.toHaveProperty('cascadeCount');
+    expect(row('project-legacy')).toMatchObject({ cascadeCount: 1 });
+    expect(row('project-garden')).not.toHaveProperty('cascadeCount');
   });
 
   it('re-evaluates a listed child after it moves to another live root', async () => {

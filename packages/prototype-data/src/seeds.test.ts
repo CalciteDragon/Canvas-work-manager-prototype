@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PrototypeDocumentSchema, ownedKindOf, sectionConfigRefusal, type PrototypeDocument } from '@cwm/contracts';
-import { InMemoryDataStore } from '@cwm/repositories';
+import { InMemoryDataStore, repairDocument } from '@cwm/repositories';
 import { afterEach, describe, expect, it } from 'vitest';
 import { PERSONAS } from './personas';
 import { SEED_NAMES, SEED_NOW, buildSeed } from './seeds';
@@ -572,14 +572,19 @@ describe('seeded owner kinds and pages', () => {
     expect(reflections.every(({ sectionId }) => sectionId === 'section-project-renovation-reflections-page')).toBe(true);
   });
 
-  it('showcase archived ancestry is valid and recoverable', () => {
+  it('showcase archived ancestry is valid and recoverable: Legacy shelving came down with Legacy attic', () => {
     const document = buildSeed('nested-projects');
     const archived = document.projects.find(({ id }) => id === 'project-legacy')!;
-    const hiddenChild = document.projects.find(({ id }) => id === 'project-legacy-child')!;
+    const shelving = document.projects.find(({ id }) => id === 'project-legacy-child')!;
 
     expect(archived.status).toBe('archived');
-    expect(hiddenChild.parentProjectId).toBe(archived.id);
-    expect(hiddenChild.status).not.toBe('archived');
+    expect(archived.archivedWithProject).toBeUndefined();
+    expect(shelving.parentProjectId).toBe(archived.id);
+    expect(shelving).toMatchObject({ status: 'archived', archivedWithProject: { projectId: archived.id, status: 'active' } });
     expect(() => new InMemoryDataStore(document)).not.toThrow();
+  });
+
+  it.each(SEED_NAMES)('%s needs no load repair', (name) => {
+    expect(repairDocument(buildSeed(name)).repairs).toEqual([]);
   });
 });

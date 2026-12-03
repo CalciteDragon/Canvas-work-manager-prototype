@@ -107,7 +107,7 @@ test('Placement runtime evidence', async ({ browser }) => {
     await page.goto(`${web}/projects/project-renovation/pages/home`);
     const insert = page.getByRole('button', { name: /^Add section before / }).first();
     await insert.focus(); await insert.press('Enter');
-    const mode = page.getByRole('button', { name: 'Add shortcut', exact: true });
+    const mode = page.getByRole('button', { name: /^(Add shortcut|Shortcut)$/ });
     await mode.focus(); await mode.press('Enter');
     const add = page.locator('[data-shortcut-add]:not([disabled])').first();
     await add.focus(); await add.press('Enter');

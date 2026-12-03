@@ -7,6 +7,7 @@ import {
   type OperationActionId,
   type OperationHistoryId,
   type OperationKind,
+  type OperationReceipt,
   type Project,
   type ProjectWriteResult,
   type ProjectId,
@@ -22,6 +23,7 @@ import { LIVE_UPDATES } from '../../core/live/live-updates';
 import { FakeLiveUpdates } from '../../core/live/testing/fake-live-updates';
 import { ProjectWorkspaceStore } from './project-workspace-store';
 import { liveDescendantIds, liveDescendantsOf } from './live-descendants';
+import { OPERATION_HISTORY_REPORTER, type OperationWriteReport } from '../../core/history/operation-history-reporter';
 import { provideRecordingReporter } from '../../core/history/testing/recording-reporter';
 
 const AT = '2026-08-27T16:00:00.000Z';
@@ -1086,7 +1088,7 @@ describe('ProjectWorkspaceStore — the archived owner (Slice 79, §31, L4-007)'
 });
 
 describe('ProjectWorkspaceStore — restoring the archived owner (Slice 79, §26, §31, L4-007)', () => {
-  it('restores an ancestor without painting or replacing the page’s project, then re-reads the tree and reports a cross-owner receipt', async () => {
+  it('restores an ancestor without painting or replacing the page’s project, then re-reads the tree and reports the receipt for the shell\'s own toast', async () => {
     const reporter = provideRecordingReporter();
     const { store, gateway } = persisting(legacy());
     await store.load('project-shelving' as ProjectId);
@@ -1096,7 +1098,7 @@ describe('ProjectWorkspaceStore — restoring the archived owner (Slice 79, §26
 
     const restoring = store.restoreOwner('project-attic' as ProjectId, 'on_hold');
     expect(store.project()).toBe(shelving);
-    expect(await restoring).toBe(true);
+    expect(await restoring).not.toBeNull();
 
     expect(gateway.argumentTo('projects.update')).toEqual({ id: 'project-attic', input: { status: 'on_hold' } });
     expect(store.project()).toBe(shelving);
@@ -1107,7 +1109,7 @@ describe('ProjectWorkspaceStore — restoring the archived owner (Slice 79, §26
     expect(store.readOnly()).toBe(false);
     expect(store.writeError()).toBeNull();
     expect(reporter.reports()).toEqual([
-      { projectId: 'project-attic', projectName: 'Legacy attic', receipt: expect.objectContaining({ operation: 'project.update' }) },
+      { projectId: 'project-attic', projectName: 'Legacy attic', receipt: expect.objectContaining({ operation: 'project.update' }), feedback: 'own' },
     ]);
   });
 
@@ -1116,7 +1118,7 @@ describe('ProjectWorkspaceStore — restoring the archived owner (Slice 79, §26
     const { store } = persisting(legacy());
     await store.load('project-attic' as ProjectId);
 
-    expect(await store.restoreOwner('project-attic' as ProjectId, 'active')).toBe(true);
+    expect(await store.restoreOwner('project-attic' as ProjectId, 'active')).not.toBeNull();
 
     expect(store.project()?.status).toBe('active');
     expect(store.readOnly()).toBe(false);
@@ -1128,12 +1130,12 @@ describe('ProjectWorkspaceStore — restoring the archived owner (Slice 79, §26
   it('refuses a stale owner, and any restore while a header write runs, without a request', async () => {
     const { store, gateway } = persisting(legacy());
     await store.load('project-attic' as ProjectId);
-    expect(await store.restoreOwner('project-renovation' as ProjectId, 'active')).toBe(false);
+    expect(await store.restoreOwner('project-renovation' as ProjectId, 'active')).toBeNull();
     const slow = deferred<void>();
     const update = gateway.projects.update;
     gateway.projects.update = (id, input) => slow.promise.then(() => update(id, input));
     const renaming = store.rename('Attic');
-    expect(await store.restoreOwner('project-attic' as ProjectId, 'active')).toBe(false);
+    expect(await store.restoreOwner('project-attic' as ProjectId, 'active')).toBeNull();
     slow.resolve();
     await renaming;
     expect(gateway.calls.filter(({ method }) => method === 'projects.update')).toHaveLength(1);
@@ -1143,7 +1145,7 @@ describe('ProjectWorkspaceStore — restoring the archived owner (Slice 79, §26
     const { store } = persisting(legacy(), { failOn: { 'projects.update': new GatewayError('unreachable', 0, 'host down') } });
     await store.load('project-shelving' as ProjectId);
 
-    expect(await store.restoreOwner('project-attic' as ProjectId, 'active')).toBe(false);
+    expect(await store.restoreOwner('project-attic' as ProjectId, 'active')).toBeNull();
 
     expect(store.restoreFailure()).toEqual({ ownerId: 'project-attic', sentence: 'Couldn’t restore “Legacy attic”. Try again.', reason: 'host down', retryable: true });
     expect(store.writeError()).toBeNull();
@@ -1158,7 +1160,7 @@ describe('ProjectWorkspaceStore — restoring the archived owner (Slice 79, §26
     // Meanwhile, someone archived the root.
     set(projects, 'project-renovation', { status: 'archived' });
 
-    expect(await store.restoreOwner('project-attic' as ProjectId, 'active')).toBe(false);
+    expect(await store.restoreOwner('project-attic' as ProjectId, 'active')).toBeNull();
     await flush();
 
     expect(store.restoreFailure()).toEqual({
@@ -1175,7 +1177,7 @@ describe('ProjectWorkspaceStore — restoring the archived owner (Slice 79, §26
     // Meanwhile, the archive was undone elsewhere.
     set(projects, 'project-attic', { status: 'active' });
 
-    expect(await store.restoreOwner('project-attic' as ProjectId, 'active')).toBe(false);
+    expect(await store.restoreOwner('project-attic' as ProjectId, 'active')).toBeNull();
     await flush();
 
     expect(store.restoreFailure()).toEqual({
@@ -1198,11 +1200,11 @@ describe('ProjectWorkspaceStore — restoring the archived owner (Slice 79, §26
     const restoring = store.restoreOwner('project-attic' as ProjectId, 'active');
     expect(store.projectWritePending()).toBe(true);
     expect(store.restorePending()).toBe(true);
-    expect(await store.restoreOwner('project-attic' as ProjectId, 'active')).toBe(false);
+    expect(await store.restoreOwner('project-attic' as ProjectId, 'active')).toBeNull();
     expect(sent).toBe(1);
 
     slow.resolve(null as never);
-    expect(await restoring).toBe(true);
+    expect(await restoring).not.toBeNull();
     expect(store.projectWritePending()).toBe(false);
     expect(store.restorePending()).toBe(false);
   });
@@ -1220,7 +1222,7 @@ describe('ProjectWorkspaceStore — restoring the archived owner (Slice 79, §26
     await store.restoreOwner('project-attic' as ProjectId, 'active');
     expect(store.restoreFailure()).not.toBeNull();
     gateway.projects.update = update;
-    expect(await store.restoreOwner('project-attic' as ProjectId, 'active')).toBe(true);
+    expect(await store.restoreOwner('project-attic' as ProjectId, 'active')).not.toBeNull();
     expect(store.restoreFailure()).toBeNull();
   });
 });
@@ -1268,7 +1270,7 @@ describe('ProjectWorkspaceStore — the archived owner, live and degraded (Slice
     live.emit(projectFrame('project.updated', 'project-kitchen'));
     await flush();
 
-    expect(await store.restoreOwner('project-attic' as ProjectId, 'active')).toBe(true);
+    expect(await store.restoreOwner('project-attic' as ProjectId, 'active')).not.toBeNull();
     gate.resolve();
     await flush();
 
@@ -1329,11 +1331,11 @@ describe('ProjectWorkspaceStore — the archived owner, live and degraded (Slice
     await store.load('project-kitchen' as ProjectId);
     expect(store.archivedOwner()?.id).toBe('project-renovation');
 
-    expect(await store.restoreOwner('project-renovation' as ProjectId, 'active')).toBe(true);
+    expect(await store.restoreOwner('project-renovation' as ProjectId, 'active')).not.toBeNull();
     expect(store.archivedOwner()?.id).toBe('project-kitchen');
     expect(store.readOnly()).toBe(true);
 
-    expect(await store.restoreOwner('project-kitchen' as ProjectId, 'active')).toBe(true);
+    expect(await store.restoreOwner('project-kitchen' as ProjectId, 'active')).not.toBeNull();
     expect(store.readOnly()).toBe(false);
   });
 });
@@ -1382,7 +1384,7 @@ describe('ProjectWorkspaceStore — a group archive and its restore (Slice 80, R
 
   it('under an archived owner a late refusal says Restore first, because its list cannot change', async () => {
     const projects = [root('project-attic', 'Legacy attic', { status: 'archived' }), child('project-shelving', 'Legacy shelving', 'project-attic')];
-    const { store } = storeWith({ projects, failOn: { 'projects.update': new GatewayError('rule_violation', 409, 'project "project-shelving" still has active workstreams') } });
+    const { store } = storeWith({ projects, failOn: { 'projects.update': new GatewayError('rule_violation', 409, 'project "project-shelving" still has live workstreams') } });
     await store.load('project-shelving' as ProjectId);
 
     expect(await store.archive()).toBe(false);
@@ -1412,10 +1414,31 @@ describe('ProjectWorkspaceStore — a group archive and its restore (Slice 80, R
 
     gateway.options.projects = [root('project-renovation', 'Home renovation'), { ...kitchen, status: 'active' }, { ...revived, status: 'active' } as typeof cabinets];
 
-    expect(await store.restoreOwner('project-kitchen' as ProjectId, 'active')).toBe(true);
+    expect(await store.restoreOwner('project-kitchen' as ProjectId, 'active')).not.toBeNull();
 
     expect(store.archivedOwner()).toBeNull();
     expect(store.project()?.status).toBe('active');
+  });
+
+  // Slice 82.3 R3.4: the shell words another owner's restore itself, so the write carries `feedback: 'own'`.
+  it('restoreOwner returns the write\'s report and how many workstreams came back', async () => {
+    const marker = { projectId: 'project-kitchen', status: 'active' };
+    const kitchen = child('project-kitchen', 'Kitchen', 'project-renovation', { status: 'archived' });
+    const cabinets = child('project-cabinets', 'Cabinets', 'project-kitchen', { status: 'archived', archivedWithProject: marker } as never);
+    const reports: OperationWriteReport[] = [];
+    TestBed.configureTestingModule({ providers: [{ provide: OPERATION_HISTORY_REPORTER, useValue: { begin: () => ({ committed: (report: OperationWriteReport) => reports.push(report), end: () => undefined }) } }] });
+    const { store, gateway } = storeWith({ projects: [root('project-renovation', 'Home renovation'), kitchen, cabinets] });
+    await store.load('project-cabinets' as ProjectId);
+    const { archivedWithProject: _marker, ...revived } = cabinets as typeof cabinets & { archivedWithProject?: unknown };
+    const operation = { historyId: 'history-kitchen', actionId: 'action-1', operation: 'project.reactivate', revision: 4, label: 'Restored "Kitchen" and 1 workstream',
+      createdAt: '2026-09-02T00:00:00.000Z', expiresAt: '2026-09-09T00:00:00.000Z' } as OperationReceipt;
+    gateway.projects.update = async () => ({ project: { ...kitchen, status: 'active' as const }, operation, cascaded: [{ ...revived, status: 'active' as const } as typeof cabinets] });
+
+    const restored = await store.restoreOwner('project-kitchen' as ProjectId, 'active');
+
+    const report = { projectId: 'project-kitchen', projectName: 'Kitchen', receipt: operation, feedback: 'own' };
+    expect(restored).toEqual({ report, cascaded: 1 });
+    expect(reports).toEqual([report]);
   });
 
   it('a restore answered as a no-op re-reads, so a marked page does not keep a stale record', async () => {
@@ -1439,7 +1462,7 @@ describe('ProjectWorkspaceStore — a group archive and its restore (Slice 80, R
   it('words a late rule_violation as what to do, with the reason under Details, and re-reads the tree', async () => {
     const { store, gateway } = storeWith({
       projects: renovation(),
-      failOn: { 'projects.update': new GatewayError('rule_violation', 409, 'project "project-cabinets" still has active workstreams') },
+      failOn: { 'projects.update': new GatewayError('rule_violation', 409, 'project "project-cabinets" still has live workstreams') },
     });
     await store.load('project-cabinets' as ProjectId);
     const listsBefore = gateway.calls.filter(({ method }) => method === 'projects.list').length;
@@ -1448,8 +1471,8 @@ describe('ProjectWorkspaceStore — a group archive and its restore (Slice 80, R
     await TestBed.inject(ApplicationRef).whenStable();
 
     expect(store.writeError()).toEqual({
-      sentence: 'The workstreams under “Cabinets” changed. Choose Archive again to confirm the current list.',
-      reason: expect.stringContaining('still has active workstreams'),
+      sentence: 'Nothing was archived: the workstreams under “Cabinets” changed since the list was shown. Choose Archive again to see the current list.',
+      reason: expect.stringContaining('still has live workstreams'),
     });
     expect(gateway.calls.filter(({ method }) => method === 'projects.list').length).toBeGreaterThan(listsBefore);
   });
@@ -1461,7 +1484,7 @@ describe('ProjectWorkspaceStore — a group archive and its restore (Slice 80, R
     // An agent added a workstream since the last read; the domain refuses the archive.
     gateway.projects.update = async () => {
       Object.assign(gateway.options, { projects: [...renovation(), child('project-hinges', 'Hinges', 'project-cabinets')] });
-      throw new GatewayError('rule_violation', 409, 'project "project-cabinets" still has active workstreams');
+      throw new GatewayError('rule_violation', 409, 'project "project-cabinets" still has live workstreams');
     };
 
     expect(await store.archive()).toBe(false);

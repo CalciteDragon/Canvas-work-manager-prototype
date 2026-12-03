@@ -3,7 +3,7 @@
 } @else {
   <ul class="widget-list">
     @for (project of dashboard().activeProjects; track project.id) {
-      <li data-widget-project class="widget-row object-row">
+      <li data-widget-project class="widget-row object-row object-row--no-control">
         <a class="link object-row__title" [routerLink]="['/projects', project.id]">
           <span aria-hidden="true">{{ project.icon ?? '📁' }}</span> {{ project.name }}
         </a>

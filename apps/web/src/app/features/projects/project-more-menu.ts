@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input
 import { isSubproject, type Project, type ProjectStatus } from '@cwm/contracts';
 import { NavigationContext } from '../../core/shell/navigation-context';
 import { menuKeys } from '../../shared/lifts/menu-keys';
+import { projectStatusLabel } from '../../shared/projects/project-status-label';
 
 /** The four §26 statuses offered independently of the archive confirmation. */
 export type SettableProjectStatus = Exclude<ProjectStatus, 'archived'>;
@@ -26,6 +27,8 @@ export class ProjectMoreMenu {
   protected readonly place = inject(NavigationContext).place;
   readonly dismissed = output<void>();
   protected readonly statuses: SettableProjectStatus[] = ['planning', 'active', 'on_hold', 'completed'];
+  /** One casing per status (Slice 82.3 R3.3). */
+  protected readonly statusLabel = projectStatusLabel;
   protected readonly isWorkUnit = computed(() => isSubproject(this.project()));
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 

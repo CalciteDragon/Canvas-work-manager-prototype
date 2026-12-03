@@ -32,7 +32,7 @@ import { UnavailablePage } from '../../shared/components/unavailable-page/unavai
 import type { BreadcrumbItem } from '../../shared/components/breadcrumb/breadcrumb';
 import type { Failure } from '../../shared/feedback/failure';
 import { Toast } from '../../shared/feedback/toast';
-import { archivedHereFeedback, createdSubjectOf, createdUnderFeedback } from './history/history-feedback';
+import { archivedHereFeedback, createdSubjectOf, createdUnderFeedback, restoredProjectFeedback } from './history/history-feedback';
 import { ProjectHistoryControls } from './history/project-history-controls';
 import { ProjectHistoryStore } from './history/project-history-store';
 import { ArchivedBanner } from './archived-banner';
@@ -181,6 +181,8 @@ export class ProjectWorkspaceShell {
   private readonly noticeEnableKindState = signal<OptionalProjectPageKind | null>(null);
   /** The page the current notice was read for; see the resolve effect. */
   private noticedFor: string | null = null;
+  /** The navigation whose fallback notice was last read (82.3 R1.3). */
+  private noticedNavigation: number | null = null;
   private readonly archiveNavigationPendingState = signal(false);
   /** A single reconciliation key prevents a held summary from reloading forever. */
   private creationReconciliationKey: string | null = null;
@@ -286,6 +288,7 @@ export class ProjectWorkspaceShell {
       project,
       ownPages: this.store.ownPages(),
       requestedKind: this.pageKind() ?? null,
+      rootName: this.store.root()?.name,
     });
   });
 
@@ -509,13 +512,28 @@ export class ProjectWorkspaceShell {
       // resolution object. That object is a fresh literal whenever the project record is
       // replaced, and every optimistic write replaces it; re-reading history state on each one
       // would undo a notice the user had already dismissed.
+      // A fallback redirect can also land on the page already shown (82.3 R1.3): it is read
+      // once per navigation that carries a notice, keyed by the router's `navigationId`, so a
+      // rerun within the same navigation leaves a dismissed notice dismissed, and any other
+      // navigation (a `?task=`, a fragment) leaves a shown one as it is.
       const settled = resolution.outcome === 'render' ? resolution.pageId ?? resolution.kind : 'unavailable';
       untracked(() => {
-        if (this.noticedFor === settled) return;
-        this.noticedFor = settled;
         const notice = this.noticeFromNavigation();
+        const navigationId = this.navigationIdFromState();
+        const freshRedirect = notice !== null && navigationId !== null && navigationId !== this.noticedNavigation;
+        if (this.noticedFor === settled && !freshRedirect) return;
+        this.noticedFor = settled;
+        if (notice !== null) this.noticedNavigation = navigationId;
         this.noticeState.set(notice?.pageNotice ?? null);
         this.noticeEnableKindState.set(notice?.pageEnableKind ?? null);
+        // A redirect onto the same page can drop focus to `body`; it lands on the heading, as
+        // after any lost focus.
+        if (freshRedirect) {
+          afterNextRender(() => {
+            if (document.activeElement !== null && document.activeElement !== document.body) return;
+            this.host.nativeElement.querySelector<HTMLElement>('h1[data-page-heading]')?.focus();
+          }, { injector: this.injector });
+        }
       });
     });
   }
@@ -533,6 +551,11 @@ export class ProjectWorkspaceShell {
     group.scrollIntoView?.({ block: 'nearest' });
     group.focus();
     this.focusedHistoryUrl = url;
+  }
+
+  private navigationIdFromState(): number | null {
+    const state = this.location.getState() as { navigationId?: unknown } | null;
+    return typeof state?.navigationId === 'number' ? state.navigationId : null;
   }
 
   private noticeFromNavigation(): PageNoticeState | null {
@@ -690,16 +713,26 @@ export class ProjectWorkspaceShell {
   /**
    * The banner's Restore (Slice 79, §31): restores the archived owner, then moves focus once the
    * store has resolved, as the banner leaves or moves on. With no owner left, to the project's
-   * heading (the own project adds no toast; an ancestor's cross-owner toast is polite); archived
-   * twice, to the banner's restore choice for the next owner. A refusal, or a restore landing after
-   * the route moved to another project, leaves focus where it is.
+   * heading; archived twice, to the banner's restore choice for the next owner. A refusal, or a
+   * restore landing after the route moved to another project, leaves focus where it is.
+   *
+   * The page's own project adds no toast: the heading and the header's Undo are right there.
+   * Another owner's restore (a marked or contained workstream) shows the toast Archive and
+   * Settings show, "Restored X as S." with Go to it and Undo (Slice 82.3 R3.4); the store reports
+   * that write as `feedback: 'own'`, so the history adds no cross-owner toast as well.
    */
   async restoreFromBanner(status: ProjectRestoreStatus): Promise<void> {
     const owner = this.store.archivedOwner();
     const projectId = this.projectId();
-    if (owner === null || !await this.store.restoreOwner(owner.id, status)) return;
+    if (owner === null) return;
+    const restored = await this.store.restoreOwner(owner.id, status);
+    if (restored === null) return;
     // Landing after the person opened another project moves nothing on that one.
     if (this.projectId() !== projectId) return;
+    if (owner.id !== projectId) {
+      this.toast.show({ ...restoredProjectFeedback(owner.name, status, restored.cascaded), link: { projectId: owner.id, label: 'Go to it' } },
+        restored.report, () => this.host.nativeElement.querySelector<HTMLElement>('h1[data-page-heading]'));
+    }
     afterNextRender(() => {
       const host = this.host.nativeElement;
       const target = this.store.archivedOwner() === null

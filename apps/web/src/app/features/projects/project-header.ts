@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { isSubproject, type Project, type ProjectId, type UpdateProjectInput } from '@cwm/contracts';
 import { Breadcrumb, type BreadcrumbItem } from '../../shared/components/breadcrumb/breadcrumb';
@@ -10,6 +11,7 @@ import { NavigationContext } from '../../core/shell/navigation-context';
 import { ProjectMoreMenu, type SettableProjectStatus } from './project-more-menu';
 import { ProjectDetailsDialog } from './project-details-dialog';
 import { ProjectArchiveConfirm } from './project-archive-confirm';
+import { projectStatusLabel } from '../../shared/projects/project-status-label';
 
 /**
  * §39's header fact, by state rather than `number | null` (Slice 78, L4-017). `pending` while the
@@ -39,11 +41,13 @@ export type ProgressFact = 'pending' | 'empty' | 'failed' | number;
 @Component({
   selector: 'app-project-header',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Breadcrumb, ProjectMoreMenu, ProjectDetailsDialog, ProjectArchiveConfirm, Icon, FailureMessage],
+  imports: [Breadcrumb, ProjectMoreMenu, ProjectDetailsDialog, ProjectArchiveConfirm, Icon, FailureMessage, NgTemplateOutlet],
   templateUrl: './project-header.html',
   styleUrl: './project-header.scss',
 })
 export class ProjectHeader {
+  /** One casing per status (Slice 82.3 R3.3). */
+  protected readonly statusLabel = projectStatusLabel;
   readonly project = input.required<Project>();
   readonly progress = input<ProgressFact>('pending');
   /** The path to this place, the current item last; empty on a root's first page (a one-step path repeats the name). */

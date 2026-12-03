@@ -34,6 +34,7 @@
 
 .section-create-dialog__header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
@@ -44,18 +45,37 @@
   font-size: var(--font-size-lg);
 }
 
+.section-create-dialog__choice {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.section-create-dialog__help {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
 .section-create-dialog__form {
   display: grid;
   gap: var(--space-4);
 }
 
-// A long source list scrolls inside the dialog so Back and Cancel stay in view.
+// A long source list scrolls inside the dialog so Back and Cancel stay in view. The list alone
+// shrinks: the header, the help line (Slice 82.3 R6) and the footer keep their height, however many
+// rows sit above the list.
 .section-create-dialog:has(> app-shortcut-picker) {
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  display: flex;
+  flex-direction: column;
   overflow-y: hidden;
 }
 
-.section-create-dialog > app-shortcut-picker {
+.section-create-dialog:has(> app-shortcut-picker) > * {
+  flex: none;
+}
+
+.section-create-dialog:has(> app-shortcut-picker) > app-shortcut-picker {
+  flex: 0 1 auto;
   min-block-size: 0;
   overflow-y: auto;
 }

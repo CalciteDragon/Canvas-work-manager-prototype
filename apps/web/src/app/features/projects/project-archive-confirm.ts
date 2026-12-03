@@ -5,6 +5,7 @@ import { liveDescendantIds, liveDescendantsOf, type LiveDescendant } from './liv
 import { WORKSPACE_TREE } from './workspace-tree';
 import { LiftFocus } from '../../shared/lifts/lift-focus';
 import { LiftStack } from '../../shared/lifts/lift-stack';
+import { projectStatusLabel } from '../../shared/projects/project-status-label';
 
 /**
  * Modal confirmation for the archive write, including a refused write's return. Over live
@@ -36,9 +37,8 @@ export class ProjectArchiveConfirm {
     this.openedWith ??= key;
     return key !== this.openedWith;
   });
-  /** A live status in the restore choice's casing ("On hold"), kept here so it stays in this chunk. */
-  protected readonly statusLabel = ({ status }: Project): string =>
-    status.charAt(0).toUpperCase() + status.slice(1).replace('_', ' ');
+  /** A live status in the shared casing ("On hold", Slice 82.3 R3.3); the map is a few bytes in this chunk. */
+  protected readonly statusLabel = ({ status }: Project): string => projectStatusLabel(status);
   readonly opener = input.required<HTMLElement>();
   readonly archive = input.required<(workstreamIds: ProjectId[]) => Promise<boolean>>();
   readonly closed = output<void>();

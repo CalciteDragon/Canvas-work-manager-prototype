@@ -849,7 +849,7 @@ describe('project.archive and project.reactivate (§31)', () => {
     const child = await createChild(h, MINE, 'Kitchen');
     await h.projectService.archive(someoneElse, child.id);
     const reactivated = await h.projectWriteService.update(h.actor, child.id, { status: 'on_hold' });
-    expect(reactivated.operation).toMatchObject({ operation: 'project.reactivate', label: 'Reactivated "Kitchen"' });
+    expect(reactivated.operation).toMatchObject({ operation: 'project.reactivate', label: 'Restored "Kitchen"' });
 
     await step(h, reactivated.operation!);
     expect((await project(h, child.id)).status).toBe('archived');

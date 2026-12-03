@@ -67,8 +67,8 @@ describe('Toast', () => {
   function withDetails(fixture: ReturnType<typeof setup>['fixture']) {
     fixture.componentRef.setInput('tone', 'alert');
     fixture.componentRef.setInput('message', 'Couldn’t undo.');
-    fixture.componentRef.setInput('reason', '“Reactivated “Legacy attic”” can’t be undone: something it changed has changed since.');
-    fixture.componentRef.setInput('lines', ['Legacy shelving [project-legacy-child]: Restore or move the new dependent, then try Undo again.']);
+    fixture.componentRef.setInput('reason', 'Restored “Legacy attic”. It can’t be undone: something it changed has changed since.');
+    fixture.componentRef.setInput('lines', ['Legacy shelving is live inside it, so it can’t go back to archived. Archive or move Legacy shelving, then try Undo again.']);
     fixture.componentRef.setInput('detail', 'Project "project-legacy-child" is active.');
     fixture.detectChanges();
   }
@@ -114,7 +114,7 @@ describe('Toast', () => {
     expect(dialog.getAttribute('aria-labelledby')).toBe(heading.id);
     expect(heading.textContent?.trim()).toBe('Couldn’t undo.');
     expect(dialog.textContent).toContain('something it changed has changed since');
-    expect(dialog.querySelector('li')?.textContent).toContain('Legacy shelving [project-legacy-child]');
+    expect(dialog.querySelector('li')?.textContent).toContain('Archive or move Legacy shelving');
     expect(dialog.textContent).toContain('Project "project-legacy-child" is active.');
     const close = dialog.querySelector<HTMLButtonElement>('[data-toast-details-close]')!;
     expect(document.activeElement).toBe(close);

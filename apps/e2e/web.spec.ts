@@ -36,7 +36,7 @@ test('create a project, add a task list, add a task, and see it on Today', async
 
   await expect(page).toHaveURL(/\/projects\//);
   await expect(page.locator('[data-project-name]')).toHaveText('Prototype review');
-  await expect(page.locator('[data-project-status]')).toHaveText('planning');
+  await expect(page.locator('[data-project-status]')).toHaveText('Planning');
   // Slice 81: inside the project the tree shows its root level, the root's row first.
   await expect(page.locator('app-sidebar [data-nav-root]')).toHaveAccessibleName('Prototype review');
 
@@ -210,8 +210,8 @@ test('nested-projects is a coherent multi-page showcase across chronology, short
   await requestApi.patch(`/api/tasks/task-renovation-budget`, { status: 'todo' });
   await expect(page.locator(`[data-reflections-entry][data-reflection-id="${newReflection.id}"] [data-reflections-subject]`)).toContainText('Todo');
 
-  // Restore directly archived rows and then the archived ancestor. Restoring the ancestor
-  // makes the still-live Legacy shelving visible again; it does not rewrite that child.
+  // Restore directly archived rows and then the archived ancestor. Legacy shelving was archived
+  // with the attic (Slice 82.3), so it is not listed on its own and the attic's restore brings it back.
   await page.goto(`/projects/${SHOWCASE_ROOT}/pages/archive`);
   await expect(page.locator('[data-archived-item][data-archived-id="task-renovation-archived"]')).toBeVisible();
   await expect(page.locator(`[data-archived-item][data-archived-id="${SHOWCASE_LEGACY}"]`)).toBeVisible();

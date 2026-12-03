@@ -1,8 +1,9 @@
 <!-- Slice 81, Q6 (i): the shell header's h1 names this page; it draws no heading of its own. -->
 <section class="todos" aria-label="Todos" data-todos-page tabindex="-1">
   <header class="todos__header">
+    <!-- Slice 82.3 R3.6: no invitation to open a row while there is none. -->
     <p class="todos__hint">
-      Everything under this project, in due-date order. Open a row to work on it where it lives.
+      Everything under this project, in due-date order.@if (store.items().length > 0) { Open a row to work on it where it lives.}
     </p>
   </header>
 

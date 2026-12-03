@@ -237,6 +237,7 @@ undo its own receipt after checking that it remains next
 - [Below 48rem the global sidebar is a modal drawer](../../../decisions/2026-09-phone-navigation-drawer.md) — the drawer's pencil opens page settings and Add workstream as lifts returning to Menu; the column's narrow re-collapse is gone with the column (Slice 81)
 - [Titles name the place most specific first, the h1 names the current page](../../../decisions/2026-11-document-titles-and-skip-link.md) — the header's `h1` names a root's other pages; Todos, Archive and Reflections draw no heading
 - [A root's first page is named by its project](../../../decisions/2026-11-a-root-first-page-is-named-by-its-project.md) — fallback notices, Archive origins, restore toasts and shortcut sources
+- [Add a section offers Section or Shortcut as a visible choice](../../../decisions/2026-12-add-a-section-offers-a-shortcut-choice.md) — the dialog's "What to add" pair and help line
 
 ## Spec sections
 

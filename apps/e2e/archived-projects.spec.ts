@@ -164,7 +164,7 @@ test.describe('narrow touch recovery', () => {
       await expect(row(page, sibling.id)).toBeVisible();
       await expect(row(page, child.id)).toHaveCount(0);
 
-      // A successful Restore focuses Open it; dismissal moves to the restore choice of the row that
+      // A successful Restore focuses Go to it; dismissal moves to the restore choice of the row that
       // took its place (Slice 79), or the heading when none did. Earlier rows may be listed, so the
       // index is read rather than assumed.
       const rows = page.locator('[data-archived-project]');

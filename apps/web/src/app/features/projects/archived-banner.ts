@@ -45,6 +45,8 @@ export class ArchivedBanner {
   readonly failure = input<OwnerRestoreFailure | null>(null);
   readonly restore = output<ProjectRestoreStatus>();
 
+  /** Another project's restore names it on the button too (Slice 82.3 R3.5, C82-CL-17). */
+  protected readonly ownerElsewhere = computed(() => this.owner().id !== this.project().id);
   /** Bound to the choice; back to Active for each new owner, kept through a refreshed record of the same one. */
   protected readonly status = linkedSignal<string, ProjectRestoreStatus>({ source: computed(() => this.owner().id), computation: () => 'active' });
   private lastStatus: ProjectRestoreStatus | null = null;

@@ -218,7 +218,7 @@ export class ProjectHistoryStore implements OperationHistoryReporter, ReceiptUnd
           this.adopt(parsed.data.summary);
           if (parsed.data.reason === 'history_expired') this.refresh();
         }
-        return transitionRefusalFeedback('undo', receipt.label, parsed.data);
+        return transitionRefusalFeedback('undo', receipt.label, parsed.data, receipt.operation);
       }
       if (sameHistory) this.refresh();
       if (error instanceof GatewayError && error.code === 'permission_denied') return { tone: 'alert', message: `You cannot undo changes in ${name}.` };
@@ -432,7 +432,7 @@ export class ProjectHistoryStore implements OperationHistoryReporter, ReceiptUnd
       if (parsed?.success) {
         // Every refusal carries the caller's current summary; `history_retired` moved the cursor.
         this.adopt(parsed.data.summary);
-        this.feedbackState.set(transitionRefusalFeedback(direction, entry.label, parsed.data));
+        this.feedbackState.set(transitionRefusalFeedback(direction, entry.label, parsed.data, entry.operation));
         if (parsed.data.reason === 'history_expired') this.refresh();
       } else if (error instanceof GatewayError && error.code === 'not_found') {
         this.feedbackState.set(historyGoneFeedback());

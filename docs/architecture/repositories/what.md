@@ -15,6 +15,7 @@ flowchart TB
     json["JsonDataStore<br/>load, temp-and-rename persist"]
     integrity["validateDocumentIntegrity"]
   end
+  repair["document-repair.ts<br/>repairDocument · DOCUMENT_REPAIR_RULES<br/>on load only"]
   subgraph impl["json-repositories.ts"]
     coll["JsonCollectionRepository<br/>shared query and write helpers"]
     jr["JsonProjectRepository … JsonUserRepository"]
@@ -23,6 +24,7 @@ flowchart TB
   mem --> base
   json --> base
   base --> integrity
+  base -- load --> repair
   jr --> coll
   jr -. implement .-> repos
   base -. implements .-> ds

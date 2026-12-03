@@ -148,6 +148,19 @@ describe('ReflectionsPage (§36)', () => {
     );
   });
 
+  // Slice 82.3 R3.3: a task subject keeps its task status label; a workstream subject uses projectStatusLabel.
+  it('words a task subject’s status as before and a workstream subject’s by the shared project labels', async () => {
+    const { fixture } = await render();
+    expect(query(fixture, '[data-reflections-subject]')?.textContent?.replace(/\s+/g, ' ')).toContain('Ship release · Done');
+
+    const onHold = { ...subject, kind: 'subproject' as const, id: 'project-kitchen', name: 'Kitchen', status: 'on_hold' as const };
+    const item = journal.items[0]!;
+    const workstreamJournal = ProjectJournalResultSchema.parse({ ...journal, items: [{ ...item,
+      reflection: { ...item.reflection, subject: { kind: 'subproject', id: 'project-kitchen' } }, subject: onHold }] });
+    const second = await render({ journal: workstreamJournal });
+    expect(query(second.fixture, '[data-reflections-subject]')?.textContent?.replace(/\s+/g, ' ')).toContain('Kitchen · On hold');
+  });
+
   // Slice 72 (L5-003, W1-022): the subject picker has a visible label.
   it('labels the subject picker with a visible "Subject" control label', async () => {
     const { fixture } = await render();

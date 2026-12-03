@@ -27,12 +27,17 @@ for (const theme of themes) {
         await expect(page.locator('[data-identity-name]')).toHaveText('Demo User');
         await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
         const quick = page.locator('[data-quick-task-title]');
+        const add = page.locator('[data-quick-create] button[type="submit"]');
         for (const title of ['Quick one', 'Quick two', 'Quick three']) {
           await quick.fill(title);
           await quick.press('Enter');
           await expect(quick).toHaveValue('');
           await expect(quick).toBeFocused();
           await expect(page.locator('[data-task-drawer]')).toHaveCount(0);
+          // Quick-add refuses a second submit while one is out and keeps its draft (Slice 75), so
+          // the next title waits for this one to land: its own row, and Add task back.
+          await expect(page.locator('button[data-task-title]', { hasText: title })).toHaveCount(1);
+          await expect(add).toHaveText('Add task');
         }
 
         const opener = page.locator('button[data-task-title]').last();

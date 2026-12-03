@@ -11,7 +11,9 @@ load failure, each one `FailureMessage` (`data-archived-error`) whose read-only 
 busy on `retryPending()`. Restore stays paused under all four until a read succeeds; the quiet
 re-read before a refusal ends in the refusal, and Try again hands a refusal over to its read.
 Project frames and reconnects refresh the workspace list. Committed Restore opens one toast
-naming the project and resulting status, with Open it and no Undo outside a workspace. Focus
+naming the project and resulting status, "Restored X as S.", with Go to it and Undo: the page provides
+`ProjectHistoryStore` as `RECEIPT_UNDO` and loads the restored project's history before it shows the
+toast, since a load starts a new generation (Slice 82.3); the workstream count opens from View details. Focus
 moves to its first action only when the removed Restore control or body still owns focus;
 dismissal falls back to the restore choice (its status) of the row now at the restored row's
 place, or the heading. While a restore runs its row's Restore reads "Restoring…", is
@@ -122,6 +124,7 @@ restore rows do not. The Task List's sticky quick-add carries `data-pin-clearanc
 | `RestoreStatusChoice` | component | The one restore control: "Restore as" over the restore statuses, Active preselected, `aria-disabled` and "Restoring…" while pending (`shared/projects`); Archive's workstream rows and Settings render it | [API](../../api/components/RestoreStatusChoice.html) |
 | `Failure`, `readFailure`, `headedReadFailure`, `writeFailure` | interface / functions | The one error-to-sentence translation | [API](../../api/interfaces/Failure.html) |
 | `committableDate` | function | What a typed date field may commit, read at commit time (`shared/controls/date-entry.ts`, Slice 82.1) | [API](../../api/miscellaneous/functions.html#committableDate) |
+| `projectStatusLabel` | function | A project status's one display casing (`shared/projects/project-status-label.ts`, Slice 82.3) | [API](../../api/miscellaneous/functions.html#projectStatusLabel) |
 | `taskOwnerLink`, `OwnerLink` | const / interface | The one link to a task's owner, naming the task (`shared/projects/task-link.ts`, Slice 82.1) | [API](../../api/miscellaneous/variables.html#taskOwnerLink) |
 | `ToastSlot` | injectable | One visible toast, navigation dismissal and modal suppression | [API](../../api/injectables/ToastSlot.html) |
 | `PinnedFailures` | injectable | Registry of off-screen write failures: most recent per edge, occurrence dismissal, clearance | [API](../../api/injectables/PinnedFailures.html) |

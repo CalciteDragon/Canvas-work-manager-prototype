@@ -56,7 +56,7 @@ type Story = StoryObj<SectionCreateDialog>;
 export const Default: Story = {};
 
 export const HomeWithShortcuts: Story = {
-  args: { shortcutsAllowed: true },
+  args: { shortcutsAllowed: true, rootName: 'Home renovation' },
 };
 
 export const Pending: Story = {

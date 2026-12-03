@@ -56,7 +56,14 @@ Details, and only that source's Add is described by the sentence.
 parentheses, while a title override stays alone. The same name reaches frame controls, resize
 handles, insertion labels and keyboard move announcements. Local sections still use `nameOf`.
 The frame follows current resolved identity; the header displays the server's captured history
-label, so an owner rename does not rewrite older steps.
+label, so an owner rename does not rewrite older steps. The frame's source line and the picker's
+groups and Add names come from one helper, `shortcutSourceLocation`: the path alone on a root's
+first page, "path · Page" otherwise (Slice 82.3 R2.2). `ProjectCanvas` optionally injects
+`ProjectWorkspaceStore` and hands each frame `sourcePageOff`, the source page's label when that optional
+root page is switched off or absent (worked out only once the context has loaded, so a reset's empty
+`pages()` never reads as off); the frame then says "The Reflections page is switched off, so its source
+can’t be opened. Turn it on from Pages of &lt;root&gt;." as a `role="status"` line, draws no Open source, and
+still renders the content (R1.2).
 
 Page settings and Add workstream have no invoker in this feature's view (Slice 81). The shell
 registers `{ openPageSettings, openAddWorkstream }` on core's `NavigationContext` and disposes
@@ -68,7 +75,10 @@ lifts, each under its own `@if`, with one `@error` (`data-lift-error`, "Couldn�
 settings." or "Couldn’t open Add workstream.", Reload page at the current URL). Once rendered,
 `PageSettingsPopover` registers with `LiftStack`, calls `showPopover({ source })` — inline
 `position-anchor: auto` puts it under the source — or, with no source (from the phone drawer),
-`showPopover()` as the `page-settings--sheet`, and focuses the first enabled toggle. Escape or a
+`showPopover()` as the `page-settings--sheet`, and focuses the first enabled toggle. Its required row
+names the root (`rootName`, "Home renovation is required"); Archive's toggle is "Show Archive in navigation",
+with a quiet "Archive stays open from More › Open archive." under it, which is the checkbox's
+`aria-describedby` (Slice 82.3 R1.5, R2.1). Escape or a
 navigation returns focus to `returnFocus` (`LiftFocus`, falling back to `main`); a light dismiss
 leaves focus where the person put it; every close emits `closed` once and the shell clears the
 request. Pending toggles use aria-disabled and reset refused native state so the pressed toggle
@@ -125,7 +135,13 @@ focus, and dismissal falls back to a surviving row control or the heading.
    "Measuring…" until its own read answers, then the percentage, "No tasks to measure" when the
    domain counts nothing (live or archived), or "Couldn’t load" when no value has been read for
    this project — a failed re-read keeps the last value. It resolves the page positively; a non-resolvable URL redirects to the canonical
-   page carrying a notice in navigation state.
+   page carrying a notice in navigation state. The notice is read when the resolved page changes, and also once
+   per navigation that carries one (keyed by the router's `navigationId`, Slice 82.3 R1.3), so a fallback onto the
+   page already shown still says why; a focus that redirect drops to `body` lands on the page heading. A rerun
+   within the same navigation (an optimistic write's fresh resolution) and a navigation with no notice (a
+   `?task=`, a fragment) leave a shown or dismissed notice as it is. A workstream's `/pages/archive` notice adds
+   where Archive is ("Archive is Home renovation’s: choose Open archive under More."), from the `rootName` the
+   shell passes `resolveProjectPage`.
 2. It renders `ProjectHeader` once, publishes its place to `NavigationContext` for the tree,
    then mounts the registry's renderer for the page through `NgComponentOutlet` with a
    `computed()` inputs record whose callbacks are class-property arrows. A §68 redirect of a
@@ -573,8 +589,9 @@ focus to Cancel. `archive` receives **the ids on screen at the press**. **The tr
 initial code, so neither carries the list; the token has no runtime dependency, because importing
 the store class into the deferred chunk re-splits the store's dependencies into extra initial
 chunks (about 0.5 kB measured). The late refusal is the store's: `projectWriteSentence` takes the
-failure code and the archived owner, an archive's `rule_violation` reads "The workstreams under “X”
-changed. Choose Archive again to confirm the current list.", or "Restore “Owner” first." under an
+failure code and the archived owner, an archive's `rule_violation` reads "Nothing was archived: the
+workstreams under “X” changed since the list was shown. Choose Archive again to see the current
+list." (Slice 82.3 R3.7), or "Restore “Owner” first." under an
 archived owner, where no tree holds what is live and the first sentence would loop. Any
 `rule_violation` on a project write queues `refreshContext`. The stores' `archiveCascadeCount` and
 `restoredCascadeCount` come from the response, so an `operation: null` retry invents no count.
@@ -590,14 +607,14 @@ couldn’t refresh." with Retry refresh (`[data-recovery="retry-refresh"]`, whic
 The store also says whether the project is read-only (Slice 79). `archivedOwner()` is the
 **outermost** archived project among the breadcrumbs and the project itself, `null` on live work,
 and `readOnly()` is its being set: an archived workstream, an archived root, and live work under an
-archived ancestor (Legacy shelving under Legacy attic) all count. Being computed from the context,
+archived ancestor all count (the last only in a store's tests since Slice 82.3, which repairs it on load). Being computed from the context,
 it follows every context read, live frames included; a failed quiet refresh keeps the last one.
 `restoreOwner(ownerId, status)` restores that owner, which may be an ancestor, so it is not
 `writeProject`: it paints nothing, holds the project-write count (so `restoreBlocked` and the
 header hold still, and `restorePending()` is set), runs inside `whileWriting`, and on success
 replaces the owner's record in the breadcrumbs (or the project itself), moves the context epoch
-and re-reads the tree. It reports the owner's id and name, so an ancestor's restore is a
-cross-owner write. It refuses, without a request, a stale owner, a load in progress and any
+and re-reads the tree. It reports the owner's id and name; another owner's restore is reported
+with `feedback: 'own'`, because the shell shows its toast (Slice 82.3 R3.4). It refuses, without a request, a stale owner, a load in progress and any
 project write already running, header writes included. Its failure is `restoreFailure()`, an `OwnerRestoreFailure` naming the owner,
 never `writeError()`: "Couldn’t restore “X”. Try again.", or, without Try again (`retryable`
 false) and with a queued context refresh, "…Something above it may have been archived." for a
@@ -618,9 +635,10 @@ the response's `cascaded`, or a marked page would briefly find itself the next o
 pending with `restorePending()` (the banner is `aria-busy`) and natively disabled while another
 project write runs; `restoreFailure()` for the current owner renders inside it, inline, with
 Details, and with Try again (repeating the last status) only when `retryable`. The shell's
-`restoreFromBanner` calls `restoreOwner` and, once it resolves `true`, moves focus to
-`h1[data-page-heading]` when no owner is left (the own project adds no toast, an ancestor gets the
-cross-owner toast with Open), or to the banner's status select when the next owner takes its place.
+`restoreFromBanner` calls `restoreOwner` and, once it resolves a result, moves focus to
+`h1[data-page-heading]` when no owner is left (the own project adds no toast; another owner gets
+`restoredProjectFeedback` with Go to it and Undo, Slice 82.3 R3.4), or to the banner's status select
+when the next owner takes its place.
 `readOnly` is also a renderer input (`ProjectPageRendererInputs.readOnly`), declared by every page.
 `ProjectCanvas` reads it as `layoutEditable()` (`orderComplete() && !readOnly()`): with it false
 there are no insertion marks, no end or empty-canvas add (an archived empty canvas says "This page
@@ -668,8 +686,9 @@ request survives shell replacement. Generic core route focus remains a fallback.
 
 Archive restore toasts name the returned item's breadcrumb and page, with canonical Go to it and
 receipt Undo. A switched-off origin page gets explanatory copy and no Go to it. Project restore
-links to its own route. Settings recovery has Open it without Undo because it has no workspace
-history store. Restore focus observes the native toast action until it has a nonzero layout box,
+links to its own route. Settings recovery offers Go to it and Undo through a history store it provides
+itself (Slice 82.3). The archived banner's restore of another owner shows the same toast from the shell, with
+`restoreOwner`'s report and count; the page's own project stays toast-free. Restore focus observes the native toast action until it has a nonzero layout box,
 inside the existing pending task. It moves focus only while the removed control or body still
 owns it at that point. Closing the toast, a newer Restore or component destruction cancels and
 settles the observation; dismissal falls back to a surviving Restore (in Settings, the restore
@@ -686,3 +705,19 @@ choice of the row now at the restored row's place) or the heading.
 Task Lists disable CDK sorting within a list. The dragged list announces cross-list movement and clears that hint on drag end; dropTask still calls receive only for a different container. Read-only Task Lists pass sourceLink into TaskRow and distinguish an empty source. Todos uses the same object-row anatomy and taskMeta while retaining its own write store and exact status hooks. ArchivedRegion renders static object rows with separate Restore controls. Progress emphasises the pressed formula, without a lone primary. Settings archived-project cards show ancestor names only or Top-level project.
 
 *Slice 82.2 (step 5).* `ProjectCanvas` injects `ProjectHistoryStore` optionally and, when its store's `error()` goes from a failure to `null` while history's `readState` is `unavailable`, calls `retry()` once (R5.4); the header's button reads "Retry history". `ProjectArchiveConfirm` keys the ids it opened with and shows its `[data-project-archive-changed]` status line when a frame changes them (R6.4). Every dialog footer is `.lift__actions` from `styles/_lifts.scss`, Cancel first and the commit last; the shortcut picker's Back takes `.lift__actions-start` (R6.2). The Reflections page projects its subject picker into `ReflectionComposer`'s `<ng-content>` before the submit button (R6.1). `MarkdownSourceEditor` shows "Unsaved preview" only while `draft() !== initialSource()` (R6.5).
+
+*Slice 82.3 (step 3).* `SectionCreateDialog` shows a `role="group"` named "What to add" with Section and Shortcut
+`aria-pressed` buttons (`data-create-section-mode`, `data-create-shortcut-mode`) and a help line naming the root
+(its `rootName` input, from `ProjectCanvas`'s optional workspace) wherever shortcuts are allowed; a press keeps
+focus, the footer's Back lands on the type select, and the pair is `aria-disabled` while busy (R6). The archived
+banner sets `RestoreStatusChoice`'s `showSubject` when its owner is not the page's project, so the button reads
+"Restore Home renovation" (R3.5). `restoreOwner` resolves `{ report, cascaded }` or `null` (R3.4). In shortcut mode the dialog is a flex column in which only `app-shortcut-picker` shrinks and scrolls,
+so the help line keeps its height above a long source list (Step 8, real use).
+
+*Slice 82.3 (step 5).* `ProjectHeader` sets `project-header--has-path` when it has a breadcrumb and renders the
+Details toggle (one `ng-template`) right after the breadcrumb, both in `.project-header__path-row`, a flex row
+whose breadcrumb takes the rest of the width; below 48rem the toggle shows at the row's end, aligned with the path's
+last line, and the header loses the toggle's own row. At 375 a path beside it wraps once more, so the header is
+about 24 px shorter rather than the 40 the plan hoped for. With no path the toggle keeps its
+row after the name row (R5.3). `.object-row--finished` draws the plain inline-start edge, in forced colours too
+(R5.1).

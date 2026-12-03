@@ -48,6 +48,9 @@ const openFailurePanel = async (page: Page, rate: '0' | '1'): Promise<void> => {
 };
 
 const dragResize = async (page: Page, handle: Locator, delta: number): Promise<void> => {
+  // Hover first: Playwright waits until the handle is visible, stable and the one the pointer
+  // hits, so a box read while the canvas is still moving cannot press beside it.
+  await handle.hover();
   const box = await handle.boundingBox();
   if (box === null) throw new Error('Resize handle has no browser box');
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
@@ -773,6 +776,10 @@ test('resize previews, snapping, Escape, failure rollback, keyboard resizing and
   await expect(currentHandle).toHaveAttribute('aria-valuenow', '4');
   await page.keyboard.press('Enter');
   await expect.poll(async () => (await orderOf(root.id))[0]?.columnSpan).toBe(4);
+  // The successful write clears the rolled-back resize's failure message above the canvas, which
+  // moves the canvas up by the message's height. The saved width can be read before that paint;
+  // the shortcut handle's box below must not be, or the press lands below the moved handle.
+  await expect(page.locator('[data-section-error]')).toHaveCount(0);
 
   // Slice 41: a committed width shows no notice over the viewport's end corner — the header's Undo
   // label is its confirmation — so the pointer drag below reaches the shortcut's handle directly.

@@ -1,7 +1,7 @@
 <header class="archived-projects__header">
   <app-breadcrumb class="settings-path" [items]="path" />
   <h1 #heading tabindex="-1" data-route-focus>Archived projects</h1>
-  <p>Restore a project to bring it back to the workspace. Its separately archived contents remain in Archive.</p>
+  <p>Restore a project to bring it back to the workspace. Archived sections and tasks are only in their project’s Archive, under More › Open archive.</p>
 </header>
 
 <!-- Archive's one message for all four states (Slice 78): the stale notice is polite, the others
@@ -50,8 +50,19 @@
 }
 <app-toast [open]="toast.state() !== null" [tone]="toast.state()?.tone ?? 'status'"
   [message]="toast.state()?.message ?? ''" [reason]="toast.state()?.reason ?? null" [lines]="toast.state()?.lines ?? []"
-  [suppressed]="toast.slot.suppressed()" (dismissed)="toast.close()">
-  @if (restoredProjectId(); as id) {
-    <a class="button button--primary" data-restore-open [routerLink]="['/projects', id]">Open it</a>
+  [suppressed]="toast.slot.suppressed()" [pendingUndo]="toast.pendingUndo()" (dismissed)="toast.close()">
+  @if (toast.report() !== null) {
+    @if (restoredProjectId(); as id) {
+      <a class="button button--primary" data-restore-open [routerLink]="['/projects', id]">Go to it</a>
+    }
+  }
+  @if (toast.offer() !== 'unavailable') {
+    <button type="button" class="button" data-restore-undo
+      [attr.aria-disabled]="toast.offer() !== 'ready' || toast.pendingUndo() ? 'true' : null"
+      [attr.aria-label]="toast.offer() === 'saving' ? 'Undo (saving…)' : 'Undo'"
+      (click)="undoRestore()">Undo</button>
+  }
+  @if (toast.state()?.link; as link) {
+    <a class="button" data-toast-open [routerLink]="['/projects', link.projectId]">{{ link.label }}</a>
   }
 </app-toast>

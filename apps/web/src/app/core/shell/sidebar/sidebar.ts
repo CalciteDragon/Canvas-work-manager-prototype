@@ -218,8 +218,9 @@ export class Sidebar {
       this.placeKey();
       untracked(() => this.upState.set(false));
     });
-    // A loaded place opens its ancestors: the person's own choices stay within a root. Keyed, so a
-    // republished place or a refreshed tree (any live write) does not reopen a closed ancestor.
+    // A loaded place opens its ancestors and itself (Slice 82.3 R4.1), so work added under the current
+    // item arrives in view: the person's own choices stay within a root. Keyed, so a republished place
+    // or a refreshed tree (any live write) does not reopen one they closed.
     effect(() => {
       const key = this.ancestorsKey();
       if (key === null) return;
@@ -228,6 +229,7 @@ export class Sidebar {
         const rootId = key.rootId;
         const open = new Set(rootId === this.expandedRootId ? this.expanded() : []);
         for (const { id } of place?.status === 'ready' ? place.ancestors : []) open.add(id);
+        if (place?.status === 'ready' && place.current !== null) open.add(place.current.id);
         this.expandedRootId = rootId;
         this.expanded.set(open);
       });

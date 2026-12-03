@@ -56,3 +56,18 @@ long messages (a status naming a long user title) should be shortened is left to
 
 A toast message itself (not its reason) needs more than a line or two, or Gate 2 finds the extra
 step in the way of a refusal's repair.
+
+**Amended, 2026-12-02 (Slice 82.3, R3.1; C82-CL-02, C82-CL-07, C82-CL-08).** Refusal details quote a label once
+and name no record ids. The label comes first as a sentence of its own, since some labels are quoted and some are
+not: "Restored “Legacy attic”. It can’t be undone: something it changed has changed since." A conflict line names
+its entity by title, an untitled one by its kind ("Untitled section") and a missing one as "A section that no
+longer exists". A take-down (an Undo of a restore, a Redo of an archive) refused by a live workstream added since
+says the repair that works: "Legacy shelving is live inside it, so it can’t go back to archived. Archive or move
+Legacy shelving, then try Undo again." A retired or expired step now keeps a one-sentence message ("Couldn’t
+undo.") with its labelled sentence behind View details.
+
+**Amended, 2026-12-02 (Slice 82.3, R3.4; C82-CL-04, C82-CL-08).** A project restore's toast says the headline
+alone, "Restored Kitchen as Active.", and the count, "1 workstream came back as it was.", opens from View
+details. A refusal for want of a page keeps its first sentence ("No page can currently receive this section.")
+and puts the repair and the Archive hint behind View details. A removal's Undo that lands elsewhere names no page
+id: "It landed on another page." or "It is on a page that is switched off. Turn that page on to see it."

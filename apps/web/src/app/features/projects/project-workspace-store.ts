@@ -11,6 +11,7 @@ import {
   type ProjectPageKind,
   type ProjectRestoreStatus,
   type ProjectStatus,
+  type ProjectWriteResult,
   type UpdateProjectInput,
 } from '@cwm/contracts';
 import { WORK_MANAGER_GATEWAY } from '../../core/gateway/work-manager-gateway';
@@ -30,7 +31,7 @@ import type { ProgressFact } from './project-header';
 const projectWriteSentence = (input: UpdateProjectInput, name: string, code: string | null, ownerName: string | undefined): string => {
   if (input.status === 'archived' && code === 'rule_violation') {
     return ownerName === undefined
-      ? `The workstreams under “${name}” changed. Choose Archive again to confirm the current list.`
+      ? `Nothing was archived: the workstreams under “${name}” changed since the list was shown. Choose Archive again to see the current list.`
       : `Restore “${ownerName}” first.`;
   }
   const fields = Object.keys(input);
@@ -51,6 +52,12 @@ const projectWriteSentence = (input: UpdateProjectInput, name: string, code: str
 export interface OwnerRestoreFailure extends Failure {
   readonly ownerId: ProjectId;
   readonly retryable: boolean;
+}
+
+/** A landed `restoreOwner`: the write as reported, and how many workstreams came back with it (Slice 82.3 R3.4). */
+export interface RestoredOwner {
+  readonly report: OperationWriteReport;
+  readonly cascaded: number;
 }
 
 /** Navigation, so archived projects have no business in it (§31) — as in `ShellStore`. */
@@ -761,19 +768,21 @@ export class ProjectWorkspaceStore {
    * breadcrumbs and the project itself, or a marked project's page would move `archivedOwner` on to
    * itself and focus a restore choice that vanishes when the frame lands. The context epoch
    * moves so an older read in flight cannot repaint it archived, and the tree is re-read. The
-   * write is reported with the owner's id and name: for an ancestor, the cross-owner toast.
-   * Resolves `false` for a stale owner, while loading or while any project write runs (a header
-   * write's rollback would repaint the pre-restore record), or for a failure, which is
-   * `restoreFailure`'s; a `rule_violation` or `not_found` also queues a context refresh.
+   * write is reported with the owner's id and name.
+   * Resolves the write's report and how many workstreams came back (Slice 82.3 R3.4), or `null` for
+   * a stale owner, while loading or while any project write runs (a header write's rollback would
+   * repaint the pre-restore record), or for a failure, which is `restoreFailure`'s; a
+   * `rule_violation` or `not_found` also queues a context refresh. Another owner's write is
+   * reported with `feedback: 'own'`: the shell shows its toast, so the reporter adds none.
    */
-  restoreOwner(ownerId: ProjectId, status: ProjectRestoreStatus): Promise<boolean> {
+  restoreOwner(ownerId: ProjectId, status: ProjectRestoreStatus): Promise<RestoredOwner | null> {
     const owner = this.archivedOwner();
     const projectId = this.requestedProjectId;
     if (
       this.destroyed || this.loading() || owner === null || owner.id !== ownerId ||
       projectId === undefined || this.projectState()?.id !== projectId || this.projectWritePending()
     ) {
-      return Promise.resolve(false);
+      return Promise.resolve(null);
     }
     const generation = this.loadGeneration;
     const current = () => !this.destroyed && generation === this.loadGeneration && this.requestedProjectId === projectId;
@@ -785,9 +794,13 @@ export class ProjectWorkspaceStore {
     return this.track(() =>
       this.whileWriting(async () => {
         try {
-          const { project: restored, cascaded, operation } = await reportedWrite(this.reporter, () => this.gateway.projects.update(owner.id, { status }),
-            ({ project, operation }) => ({ projectId: project.id, projectName: project.name, receipt: operation }));
-          if (!current()) return true;
+          // Another owner's restore is worded by the shell itself (Slice 82.3 R3.4); the page's own is silent.
+          const reportOf = ({ project, operation }: ProjectWriteResult): OperationWriteReport =>
+            ({ projectId: project.id, projectName: project.name, receipt: operation, ...(owner.id === projectId ? {} : { feedback: 'own' as const }) });
+          const written = await reportedWrite(this.reporter, () => this.gateway.projects.update(owner.id, { status }), reportOf);
+          const { project: restored, cascaded, operation } = written;
+          const result: RestoredOwner = { report: reportOf(written), cascaded: cascaded?.length ?? 0 };
+          if (!current()) return result;
           const epoch = ++this.contextWriteEpoch;
           const changed = new Map([restored, ...(cascaded ?? [])].map((project) => [project.id, project]));
           const own = changed.get(projectId);
@@ -801,7 +814,7 @@ export class ProjectWorkspaceStore {
           } catch {
             // Quiet, as a refresh is: the restore landed, and the next frame re-reads the tree.
           }
-          return true;
+          return result;
         } catch (error) {
           if (current()) {
             const code = failureCode(error);
@@ -814,7 +827,7 @@ export class ProjectWorkspaceStore {
             // Queued behind this write by `whileWriting`; nothing here waits on it.
             if (!retryable) this.refreshContext();
           }
-          return false;
+          return null;
         } finally {
           this.restorePendingState.set(false);
           this.projectWritesState.update((count) => count - 1);

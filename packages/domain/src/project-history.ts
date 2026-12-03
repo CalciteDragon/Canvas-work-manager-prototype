@@ -318,7 +318,8 @@ const STATUS_WORD: Record<Project['status'], string> = {
  * control can say what it will undo (Slice 41): `Renamed "Old" to "New"`, `Completed "X"`,
  * `Reopened "X"`, `Set "X" to On hold`, `Moved "X" under Kitchen`, `Changed the layout of "X"`,
  * `Changed progress for "X"`, `Changed the target date of "X"`, `Edited the description of "X"`,
- * `Changed the icon of "X"`; an archive or reactivation keeps `Archived`/`Reactivated`, naming a
+ * `Changed the icon of "X"`; an archive or reactivation says `Archived`/`Restored` (the word every
+ * toast uses, Slice 82.3 R3.2), naming a
  * group's size (`Archived "X" and 3 workstreams`); more than one user-facing edit is `Edited "X"`.
  * `parentName` is the new parent's name for a move, read by the caller; without it a move is
  * `Moved "X"`.
@@ -326,7 +327,7 @@ const STATUS_WORD: Record<Project['status'], string> = {
 export const projectWriteLabel = (operation: ProjectWriteOperation, after: Project, parentName?: string): string => {
   const subject = `"${after.name}"`;
   if (operation.type === 'project.archive') return `Archived ${subject}${groupWords(operation.workstreams?.length ?? 0)}`;
-  if (operation.type === 'project.reactivate') return `Reactivated ${subject}${groupWords(operation.workstreams?.length ?? 0)}`;
+  if (operation.type === 'project.reactivate') return `Restored ${subject}${groupWords(operation.workstreams?.length ?? 0)}`;
   const edits = new Set(operation.changes.map((change) => EDIT_OF[change.field]));
   if (edits.size !== 1) return `Edited ${subject}`;
   const [edit] = edits;

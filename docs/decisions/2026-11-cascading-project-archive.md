@@ -75,3 +75,20 @@ opened with. When a live frame changes that set, a `role="status"` line above th
 list changed while it was open. It now has N workstreams."; the list, the count and the ids a press
 sends still change together. Its buttons take the shared dialog footer, Cancel then Archive all, with
 a gap ([dialog actions end with the commit](2026-11-dialog-actions-end-with-the-commit.md)).
+
+**Amended, 2026-12-02 (Slice 82.3, R3.2, R3.7, R3.8).** History labels and the activity summary say
+**Restored**, the word every toast uses: `Restored "Kitchen" and 1 workstream` (the operation type stays
+`project.reactivate`). The late refusal says "Nothing was archived: the workstreams under “Kitchen” changed since the
+list was shown. Choose Archive again to see the current list." The domain's archive refusal says "still has live
+workstreams", and a marked workstream's restore refusal names both projects by name and id. Stored labels are frozen
+at write time; local data is disposable.
+
+**Amended, 2026-12-02 (Slice 82.3, Open question 1).** A document that arrives holding live work under an
+archived ancestor, as the `nested-projects` seed did and an archive from before this decision can, is
+repaired on load into exactly the state this cascade writes: each live workstream is archived with a
+marker naming its owner, the nearest archived and unmarked ancestor, and recording its own status and
+completion time ([repaired on load](2026-12-invalid-states-are-repaired-on-load.md)). The owner's restore
+then brings it back like any marked workstream. No history action or Activity line is written for a
+repair, so a take-down by Undo of an earlier `project.archive` of that owner compares against the group it
+recorded, which excludes the repaired workstreams. The seed's Legacy shelving is now marked with Legacy
+attic.

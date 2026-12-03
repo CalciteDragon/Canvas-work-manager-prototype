@@ -197,7 +197,9 @@ describe('ArchivePage (§31)', () => {
     grouped.gateway.archive.get = vi.fn().mockResolvedValue({ ...archive, items: [] });
     grouped.fixture.nativeElement.querySelector('[data-restore-action]').click();
     await grouped.fixture.whenStable(); grouped.fixture.detectChanges();
-    expect(grouped.fixture.nativeElement.querySelector('[data-toast]')?.textContent).toContain('Restored Kitchen as Active. 1 workstream came back as it was.');
+    // 82.3 R3.4: the headline is the toast; the count opens from View details.
+    expect(grouped.fixture.nativeElement.querySelector('[data-toast] .toast__message')?.textContent?.trim()).toBe('Restored Kitchen as Active.');
+    expect(grouped.fixture.componentInstance.toast.state()?.reason).toBe('1 workstream came back as it was.');
 
     const plain = await render({ ...archive, items: [item] });
     plain.gateway.projects.update = vi.fn().mockResolvedValue({ project: live, operation: null });
@@ -253,6 +255,19 @@ describe('ArchivePage (§31)', () => {
     expect((fixture.nativeElement as HTMLElement).querySelector('[data-archive-root-guidance]')).toBeNull();
   });
 
+  // Slice 82.3 R4.3 (Gate 1 L7-009): the two homes of archived work point at each other by link.
+  it('ends its intro with a link to Settings › Archived projects', async () => {
+    const { fixture } = await render();
+    const description = (fixture.nativeElement as HTMLElement).querySelector('.archive-page__description')!;
+    const link = description.querySelector<HTMLAnchorElement>('a[data-archive-settings-link]')!;
+
+    expect(description.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      'Restore a listed item to reveal any independently archived work inside it. Archived whole projects, and workstreams too, are also in Settings › Archived projects.',
+    );
+    expect(link.textContent?.trim()).toBe('Settings › Archived projects');
+    expect(link.getAttribute('href')).toBe('/settings/archived-projects');
+  });
+
   it('names the task in "Go to it" after a task restore, and only then (Slice 82.1, R2.1)', async () => {
     const task = TaskSchema.parse({
       id: 'task-archived', projectId: PROJECT, sectionId: section.id, title: 'Old permit copy', status: 'todo',
@@ -277,11 +292,10 @@ describe('ArchivePage (§31)', () => {
     expect(fixture.nativeElement.querySelector('[data-archive-root-guidance]')).toBeNull();
     expect(fixture.nativeElement.querySelectorAll('[data-archived-item]')).toHaveLength(1);
     const pageLink = [...fixture.nativeElement.querySelectorAll('[data-archived-origin] a')].at(-1) as HTMLAnchorElement | undefined;
-    // Q5 (d): the root's first page is named by its project; that link opens the page and section.
+    // Q5 (d): the root's first page is named by its project; that link opens the page. The row is the
+    // archived section itself, which is not on the canvas, so no fragment (Slice 82.3 R1.1).
     expect(pageLink?.textContent?.trim()).toBe('Website launch');
-    expect(pageLink?.getAttribute('href')).toBe(
-      '/projects/project-archive-page/pages/home#section-section-archive-page',
-    );
+    expect(pageLink?.getAttribute('href')).toBe('/projects/project-archive-page/pages/home');
   });
 
   it('renders the domain projection’s content and two-step guidance as supplied', async () => {
@@ -291,6 +305,12 @@ describe('ArchivePage (§31)', () => {
     expect(fixture.nativeElement.querySelector('[data-archived-recovery-guidance]')?.textContent).toContain(
       'Restore this section first, then restore its 2 archived tasks separately.',
     );
+  });
+
+  // Slice 82.3 R3.9 (C82-CL-21).
+  it('counts one item as "1 item"', async () => {
+    const { fixture } = await render();
+    expect(fixture.nativeElement.querySelector('[data-archive-count]')?.textContent?.trim()).toBe('1 item');
   });
 
   it('says nothing is archived for an empty projection', async () => {

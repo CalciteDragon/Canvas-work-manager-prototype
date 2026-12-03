@@ -48,6 +48,13 @@ Activity summary still uses its existing verb. A config edit is prose only when 
 `markdown` says `Markdown`, and any other prose key falls back to `prose`. Labels stored before
 version 6 keep their Rich Text wording. The domain reads no Markdown or HTML syntax.
 
+`projectWriteLabel` and the project activity summary say `Restored "X"` (with the group's size) for a
+reactivation, the word every toast uses (Slice 82.3); the operation type stays `project.reactivate`. The
+project refusals say restore too: `assertProjectWritable` answers "is archived; restore it first" and, beneath an
+archived ancestor, "restore that first"; its marked message stays ids only, since a `tasks.write` agent need not
+hold `projects.read`. `ProjectService.update`'s marked refusal, on the `restore_project` path, names both projects
+by name and id, and the archive refusal says "still has live workstreams".
+
 `SectionService.add` refuses a retired type (`isRetiredSectionType` from contracts — today
 `rich-text` and `sub-projects`) with a `DomainRuleError` after the actor and grant checks and before any lookup, so
 browser, HTTP and MCP get the same refusal and it confirms nothing about the project

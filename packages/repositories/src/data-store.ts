@@ -13,6 +13,7 @@ import {
   type OwnedDataKind,
   type PrototypeDocument,
 } from '@cwm/contracts';
+import { repairDocument } from './document-repair';
 import { DocumentIntegrityError, UnitOfWorkInProgressError } from './errors';
 import type { UnitOfWork } from './interfaces';
 
@@ -123,13 +124,26 @@ const describeVersion = (input: unknown): string | undefined => {
   );
 };
 
-export const validateDocumentIntegrity = (input: unknown): PrototypeDocument => {
-  let document: PrototypeDocument;
+const parseDocument = (input: unknown): PrototypeDocument => {
   try {
-    document = PrototypeDocumentSchema.parse(input);
+    return PrototypeDocumentSchema.parse(input);
   } catch (cause) {
     throw new DocumentIntegrityError(describeVersion(input) ?? 'document does not match PrototypeDocumentSchema', cause);
   }
+};
+
+/**
+ * **A document arriving from outside the domain**: a data file, a test fixture or a seed swap.
+ * It is parsed, repaired by `repairDocument`'s rules, then checked whole. Only load paths repair:
+ * a commit is checked as written. A unit of work that produces an invalid state is a domain bug,
+ * for the domain's own guards and this integrity check to surface, and a repair there would hide
+ * it and change work no caller named, with no history or Activity to say so ([decision](../../../docs/decisions/2026-12-invalid-states-are-repaired-on-load.md)).
+ */
+const loadDocument = (input: unknown): PrototypeDocument =>
+  validateDocumentIntegrity(repairDocument(parseDocument(input)).document);
+
+export const validateDocumentIntegrity = (input: unknown): PrototypeDocument => {
+  const document = parseDocument(input);
   const users = uniqueMap('users', document.users);
   const workspaces = uniqueMap('workspaces', document.workspaces);
   const projects = uniqueMap('projects', document.projects);
@@ -725,8 +739,13 @@ export const validateDocumentIntegrity = (input: unknown): PrototypeDocument => 
 };
 
 abstract class BaseDataStore implements DataStore {
+  /**
+   * Loads through `loadDocument`, so a repaired document is held in memory only. It is not
+   * written back here: loading stays read-only, and the next commit writes the whole document,
+   * repairs included. Until then each load repairs it again, which is idempotent.
+   */
   protected constructor(document: unknown) {
-    documents.set(this, structuredClone(validateDocumentIntegrity(document)));
+    documents.set(this, structuredClone(loadDocument(document)));
   }
 
   snapshot(): PrototypeDocument {
@@ -747,13 +766,13 @@ abstract class BaseDataStore implements DataStore {
     if (context === undefined || context.token !== activeOperationTokens.get(this) || context.role !== 'callback') {
       throw new DocumentIntegrityError('replaceActiveDocument must be called inside runUnitOfWork');
     }
-    // Validated here rather than only at commit, so a bad replacement names itself at the
+    // Repaired and validated here rather than only at commit, so a bad replacement names itself at the
     // call site instead of surfacing as a mystery rollback.
     //
     // This rebinds the unit's document. A repository that had captured a reference from an
     // earlier `getActiveDocument` *in the same unit* would keep writing into the discarded
     // one — so a unit should either replace the document or do repository work, not both.
-    context.document = validateDocumentIntegrity(document);
+    context.document = loadDocument(document);
   }
 
   async persist(): Promise<void> {

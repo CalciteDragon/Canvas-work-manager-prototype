@@ -56,17 +56,65 @@ describe('history feedback (Slice 41)', () => {
       const said = Object.fromEntries(REFUSALS.map((refusal) => [refusal.reason, transitionRefusalFeedback(direction, 'Renamed "A" to "B"', refusal)]));
       expect(said['history_revision_stale']!.message).toBe(`Someone changed this project since. Try ${verb} again.`);
       expect(said['history_not_next']!.message).toBe(`Someone changed this project since. Try ${verb} again.`);
-      expect(said['history_expired']!.message).toBe(`“Renamed “A” to “B”” is too old to ${direction}.`);
-      expect(said['history_blocked']!.message).toBe(`${verb} is blocked while Legacy attic is archived. Reactivate it, then try again.`);
+      // 82.3 R3.1 (CL-08): one short message; the labelled sentence, quoted once, behind View details.
+      expect(said['history_expired']!.message).toBe(`Couldn’t ${direction}.`);
+      expect(said['history_expired']!.reason).toBe(`Renamed “A” to “B”. It is too old to ${direction}.`);
+      // 82.3 R3.2: one verb, Restore.
+      expect(said['history_blocked']!.message).toBe(`${verb} is blocked while Legacy attic is archived. Restore it, then try again.`);
       // Slice 79 Q9: the toast says it short; the reason and the repairs open from View details.
       expect(said['history_conflict']!.message).toBe(`Couldn’t ${direction}.`);
-      expect(said['history_conflict']!.reason).toBe(`“Renamed “A” to “B”” can’t be ${direction === 'undo' ? 'undone' : 'redone'}: something it changed has changed since.`);
-      expect(said['history_conflict']!.lines).toEqual([`Notes [section-1]: Someone else changed it since. Make the change again by hand.`]);
-      expect(said['history_unavailable']!.message).toMatch(new RegExp(`try ${verb} again`));
-      expect(said['history_retired']!.message).toBe(`“Renamed “A” to “B”” can no longer be ${direction === 'undo' ? 'undone' : 'redone'}, so it was skipped.`);
+      expect(said['history_conflict']!.reason).toBe(`Renamed “A” to “B”. It can’t be ${direction === 'undo' ? 'undone' : 'redone'}: something it changed has changed since.`);
+      expect(said['history_conflict']!.lines).toEqual([`Notes: Someone else changed it since. Make the change again by hand.`]);
+      // 82.3 R3.4 (C82-CL-08): the first sentence is the message; the repair and the Archive hint open from View details.
+      expect(said['history_unavailable']!.message).toBe('No page can currently receive this section.');
+      expect(said['history_unavailable']!.reason).toBe(`Make a compatible page available, then try ${verb} again. Check Archive for retained content.`);
+      expect(said['history_retired']!.message).toBe(`Couldn’t ${direction}.`);
+      expect(said['history_retired']!.reason).toBe(`Renamed “A” to “B”. It can no longer be ${direction === 'undo' ? 'undone' : 'redone'}, so it was skipped.`);
     }
-    expect(transitionRefusalFeedback('undo', 'x', { ...REFUSALS[5], problem: 'shortcut-on-fallback-page' } as OperationHistoryRefusalDetails).message)
-      .toMatch(/^A shortcut on the fallback page/);
+    const shortcut = transitionRefusalFeedback('undo', 'x', { ...REFUSALS[5], problem: 'shortcut-on-fallback-page' } as OperationHistoryRefusalDetails);
+    expect(shortcut.message).toBe('A shortcut on the fallback page prevents restoration there.');
+    expect(shortcut.reason).toBe('Remove the shortcut, then try Undo again. Check Archive for retained content.');
+  });
+
+  // 82.3 R3.1 (C82-CL-02, C82-CL-07): one level of quotes, names without ids, and the real repair.
+  it('quotes a label once and reads an unquoted label as its own sentence', () => {
+    const conflicted = REFUSALS[4]!;
+    expect(transitionRefusalFeedback('undo', 'Restored "Legacy attic"', conflicted).reason)
+      .toBe('Restored “Legacy attic”. It can’t be undone: something it changed has changed since.');
+    expect(transitionRefusalFeedback('undo', 'Added the Notes section', conflicted).reason)
+      .toBe('Added the Notes section. It can’t be undone: something it changed has changed since.');
+  });
+
+  it('names a conflict by its title, an untitled entity by its kind, and a missing one as no longer there, never by id', () => {
+    const lines = conflictLines([
+      { entityType: 'section', id: 'section-2', problem: 'field-changed', nextStep: 'change-by-hand' },
+      { entityType: 'reflection', id: 'reflection-1', problem: 'field-changed', nextStep: 'change-by-hand' },
+      { entityType: 'section', id: 'section-3', problem: 'missing', nextStep: 'nothing-to-restore' },
+      { entityType: 'task', id: 'task-3', problem: 'missing', nextStep: 'nothing-to-restore' },
+    ] as never, 'undo');
+    expect(lines).toEqual([
+      'Untitled section: Someone else changed it since. Make the change again by hand.',
+      'Untitled reflection: Someone else changed it since. Make the change again by hand.',
+      'A section that no longer exists: It no longer exists. Use Archive if it still has a saved copy.',
+      'A task that no longer exists: It no longer exists. Use Archive if it still has a saved copy.',
+    ]);
+    for (const line of lines) expect(line).not.toMatch(/\[/);
+  });
+
+  it('says the take-down repair for an Undo of a reactivation and a Redo of an archive, and the generic line otherwise', () => {
+    const dependent = { reason: 'history_conflict', ...base, conflicts: [{ entityType: 'project', id: 'project-legacy-child', title: 'Legacy shelving', problem: 'new-dependent', nextStep: 'restore-or-move-dependent-and-retry' }] } as OperationHistoryRefusalDetails;
+    expect(transitionRefusalFeedback('undo', 'Restored "Legacy attic"', dependent, 'project.reactivate').lines).toEqual([
+      'Legacy shelving is live inside it, so it can’t go back to archived. Archive or move Legacy shelving, then try Undo again.',
+    ]);
+    expect(transitionRefusalFeedback('redo', 'Archived "Legacy attic"', dependent, 'project.archive').lines).toEqual([
+      'Legacy shelving is live inside it, so it can’t go back to archived. Archive or move Legacy shelving, then try Redo again.',
+    ]);
+    expect(transitionRefusalFeedback('undo', 'Archived "Legacy attic"', dependent, 'project.archive').lines).toEqual([
+      'Legacy shelving: Restore or move the new dependent, then try Undo again.',
+    ]);
+    expect(transitionRefusalFeedback('undo', 'Restored "Legacy attic"', dependent).lines).toEqual([
+      'Legacy shelving: Restore or move the new dependent, then try Undo again.',
+    ]);
   });
 
   it('gives every next step a sentence that retries in the right direction', () => {
@@ -89,9 +137,10 @@ describe('history feedback (Slice 41)', () => {
     expect(transitionResultFeedback('undo', 'Removed the Notes section', removal('restored', 'previous')).message)
       .toBe('Undone: Removed the Notes section.');
     expect(transitionResultFeedback('undo', 'Removed the Notes section', removal('partial', 'fallback-page')).message)
-      .toBe('Undone: Removed the Notes section. It landed on another available page (page-2).');
+      .toBe('Undone: Removed the Notes section. It landed on another page.');
+    // 82.3 R3.4 (C82-CL-08): no raw page id.
     expect(transitionResultFeedback('undo', 'Removed the Notes section', removal('restored', 'previous', false)).message)
-      .toMatch(/disabled page \(page-2\)/);
+      .toBe('Undone: Removed the Notes section. It is on a page that is switched off. Turn that page on to see it.');
     expect(transitionResultFeedback('redo', 'Renamed "A" to "B"', { operation: 'project.update' } as never).message).toBe('Redone: Renamed “A” to “B”.');
   });
 
@@ -116,8 +165,10 @@ describe('history feedback (Slice 41)', () => {
     expect(archivedHereFeedback('Garden').message).toBe('Archived Garden.');
     expect(archivedHereFeedback('Kitchen', 1).message).toBe('Archived Kitchen and 1 workstream.');
     expect(archivedHereFeedback('Home renovation', 3).message).toBe('Archived Home renovation and 3 workstreams.');
-    expect(restoredProjectFeedback('Kitchen', 'active', 1).message).toBe('Restored Kitchen as Active. 1 workstream came back as it was.');
-    expect(restoredProjectFeedback('Home renovation', 'on_hold', 3).message).toBe('Restored Home renovation as On hold. 3 workstreams came back as they were.');
+    // 82.3 R3.4 (C82-CL-08): the headline is the message; the count opens from View details.
+    expect(restoredProjectFeedback('Kitchen', 'active', 1)).toEqual({ tone: 'status', message: 'Restored Kitchen as Active.', reason: '1 workstream came back as it was.' });
+    expect(restoredProjectFeedback('Home renovation', 'on_hold', 3)).toEqual({ tone: 'status', message: 'Restored Home renovation as On hold.', reason: '3 workstreams came back as they were.' });
+    expect(restoredProjectFeedback('Garden', 'active')).toEqual({ tone: 'status', message: 'Restored Garden as Active.' });
   });
 
   it('words every adopter feedback without naming absent controls', () => {

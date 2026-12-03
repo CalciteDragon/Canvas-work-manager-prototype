@@ -302,7 +302,7 @@ test('5. archiving from the header stays on the project with its Undo, and an ar
     status: 'completed', completedAt: '2026-08-22T17:00:00.000Z',
   });
 
-  // A rename checks no ancestry, so it records under the archived Legacy attic — and is blocked by it.
+  // A rename stays allowed on a marked workstream, so it records under the archived Legacy attic — and is blocked by it.
   await api.patch('/api/projects/project-legacy-child', { name: 'Legacy shelving, renamed' });
   await page.goto('/projects/project-legacy-child');
   await expect(historyControl(page, 'undo')).toHaveAttribute('aria-label', 'Undo unavailable while Legacy attic is archived');

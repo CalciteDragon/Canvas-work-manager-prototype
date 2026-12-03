@@ -150,6 +150,7 @@ describe('ArchivedBanner (Slice 79, §26, §31, L4-007, L1-028)', () => {
     expect(banner().classList).toContain('state-message--archived');
     expect(sentence()).toBe('“Legacy attic” is archived.');
     expect(button().getAttribute('aria-label')).toBe('Restore Legacy attic');
+    expect(button().textContent?.trim()).toBe('Restore');
     button().click();
     expect(host.restored).toHaveBeenLastCalledWith('active');
   });
@@ -159,6 +160,8 @@ describe('ArchivedBanner (Slice 79, §26, §31, L4-007, L1-028)', () => {
 
     expect(sentence()).toBe('“Legacy shelving” is inside “Legacy attic”, which is archived.');
     expect(button().getAttribute('aria-label')).toBe('Restore Legacy attic');
+    // Slice 82.3 R3.5 (C82-CL-17): another project's restore says whose.
+    expect(button().textContent?.trim()).toBe('Restore Legacy attic');
   });
 
   it('says “archived, and so is” when the project and an outer owner are both archived, offering the outer one', () => {
@@ -166,6 +169,7 @@ describe('ArchivedBanner (Slice 79, §26, §31, L4-007, L1-028)', () => {
 
     expect(sentence()).toBe('“Kitchen” is archived, and so is “Home renovation”, which holds it.');
     expect(button().getAttribute('aria-label')).toBe('Restore Home renovation');
+    expect(button().textContent?.trim()).toBe('Restore Home renovation');
   });
 
   it('emits the chosen status, and starts on Active again when the owner moves on', () => {

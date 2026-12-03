@@ -420,11 +420,17 @@ redesign slice 7 (the user's choice, 2026-11-09; alternative B picked 2026-11-10
 **Completed: [Slice 82.1 — Comb fixes](../completed/82.1-comb-fixes.md)** (Gate 2 passed 2026-12-01): a typed due date
 saves once, and task links land on their row. **Completed: [Slice 82.2 — Comb fixes: canvas, focus and
 forms](../completed/82.2-comb-fixes-continued.md)** (Gate 2 passed 2026-12-02): touch chrome says what it does,
-selection differs from focus, failures offer their retry, and dialog footers end with the commit. Next is
-[Slice 82.3](../planned/82.3-comb-fixes-links-and-names.md), then redesign slice 8 (agent connections), then redesign
-slice 9 (vocabulary).
+selection differs from focus, failures offer their retry, and dialog footers end with the commit. **Completed:
+[Slice 82.3 — Comb fixes: links, archive and names](../completed/82.3-comb-fixes-links-and-names.md)** (Gate 2
+passed 2026-12-02, confirming L7-009 and W4-016 closed): links lead where they say, the root's first page has one
+name, archive and restore say one thing one way, invalid states are repaired on load, and Add a section offers a
+visible Shortcut choice. A later backlog slice combs the code for more load-repair rules (the user asked). Next is
+redesign slice 8 (agent connections; its brief is item 8 under
+[Proposed slice sequence](#proposed-slice-sequence-layer-order-re-confirm-at-planning)), then redesign slice 9
+(vocabulary).
 Slice 81.1 stays queued with the expanded dashboard and Archive layouts. The §8 stop rule requires
-fewer than 15 open S2 records, including the 14 open by decision. T08 keeps its accepted four-click
+fewer than 15 open S2 records, including the 14 open by decision; `tally.json` still counts 117, as at the Slice 82
+comb, because it changes only when a comb re-captures the records. T08 keeps its accepted four-click
 exception and the tally still shows 4 vs 3.
 
 ### §8 comb list

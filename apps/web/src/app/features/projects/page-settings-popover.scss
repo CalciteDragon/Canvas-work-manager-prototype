@@ -48,6 +48,14 @@
   font-size: var(--font-size-sm);
 }
 
+// 82.3 R1.5: a quiet line under Archive's row.
+.page-settings__note {
+  margin: 0;
+  padding-inline: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
 .page-settings__status {
   margin: var(--space-2) 0 0;
 }

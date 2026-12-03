@@ -13,7 +13,7 @@
 
 @if (targetMissing()) {
   <p data-section-target-missing class="project-canvas__muted" role="status">
-    The container this link points at is not on this page any more.
+    The section this link points at isn’t on this page any more.
   </p>
 }
 
@@ -121,6 +121,7 @@
               [projectDataRevision]="store.projectDataRevision()"
               [projectHierarchyRevision]="store.projectHierarchyRevision()"
               [readOnly]="readOnly()"
+              [sourcePageOff]="sourcePageOff(placement.shortcut)"
               (collapseToggled)="collapseShortcut($event)"
               (moveRequested)="moveWithKeyboard(placement.shortcut.id, $event)"
               (removeRequested)="removeShortcut($event)"
@@ -262,6 +263,7 @@
       [projectId]="projectId()"
       [pageId]="pageId()"
       [shortcutsAllowed]="shortcutsAllowed()"
+      [rootName]="rootName()"
       [create]="createSectionFromDialog"
       [createShortcut]="createShortcutFromDialog"
       (closed)="closeCreate()"

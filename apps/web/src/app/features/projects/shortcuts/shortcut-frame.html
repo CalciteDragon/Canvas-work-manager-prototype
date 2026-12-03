@@ -21,7 +21,7 @@
         }
       </div>
       <p data-shortcut-source class="shortcut-frame__source">
-        <span class="shortcut-frame__origin">{{ shortcut().breadcrumb.join(' / ') }}@if (pageLabel(); as page) { · {{ page }}}</span>
+        <span class="shortcut-frame__origin">{{ sourceLocation() }}</span>
       </p>
     </div>
 
@@ -74,7 +74,11 @@
     </div>
   </header>
 
-  <p data-shortcut-read-only class="shortcut-frame__read-only">Read-only here. Open the source to change it.</p>
+  @if (sourcePageOff(); as page) {
+    <p data-shortcut-source-off class="shortcut-frame__read-only" role="status">The {{ page }} page is switched off, so its source can’t be opened. Turn it on from Pages of {{ rootName() }}.</p>
+  } @else {
+    <p data-shortcut-read-only class="shortcut-frame__read-only">Read-only here. Open the source to change it.</p>
+  }
 
   @if (collapseError(); as error) {
     <app-failure-message weight="inline" [failure]="error" live="alert" [sentenceId]="'shortcut-collapse-error-' + shortcut().id" />
@@ -103,7 +107,9 @@
     </p>
   }
 
-  <footer class="shortcut-frame__footer">
-    <a class="link" data-shortcut-open-source [routerLink]="sourceRoute()" [fragment]="sourceLink().fragment">Open source</a>
-  </footer>
+  @if (sourcePageOff() === null) {
+    <footer class="shortcut-frame__footer">
+      <a class="link" data-shortcut-open-source [routerLink]="sourceRoute()" [fragment]="sourceLink().fragment">Open source</a>
+    </footer>
+  }
 </section>

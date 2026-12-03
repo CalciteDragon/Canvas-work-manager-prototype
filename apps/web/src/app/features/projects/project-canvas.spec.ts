@@ -26,6 +26,7 @@ import { FakeWorkManagerGateway } from '../../core/gateway/testing/fake-gateway'
 import { LiftStack } from '../../shared/lifts/lift-stack';
 import { RECEIPT_UNDO } from '../../core/history/receipt-undo';
 import { ProjectHistoryStore } from './history/project-history-store';
+import { ProjectWorkspaceStore } from './project-workspace-store';
 import { ProjectCanvas } from './project-canvas';
 import { ProjectSectionFrame } from './sections/section-frame/project-section-frame';
 import { ShortcutFrame } from './shortcuts/shortcut-frame';
@@ -570,6 +571,48 @@ describe('ProjectCanvas (§27, §31, §32)', () => {
 
     expect(query(fixture, '[data-shortcuts-error]')).toBeNull();
     expect(queryAll(fixture, 'app-insertion-point').length).toBeGreaterThan(0);
+  });
+
+  // Slice 82.3 R1.2 (C82-L4-001): a source on a switched-off optional page cannot be opened.
+  describe('sourcePageOff', () => {
+    const page = (kind: string, enabled: boolean) => ({ id: `page-${kind}`, projectId: 'project-a', kind, enabled });
+    const provideWorkspace = (pages: ReturnType<typeof page>[], loaded = true) => {
+      const workspace = { project: signal(loaded ? project() : null), pages: signal(pages) };
+      TestBed.configureTestingModule({ providers: [{ provide: ProjectWorkspaceStore, useValue: workspace }] });
+      return workspace;
+    };
+    const onPage = (id: string, kind: string) => ({ ...shortcut(id, 0, `section-${id}`), sourcePageKind: kind }) as ResolvedSectionShortcut;
+    const frames = (fixture: Awaited<ReturnType<typeof render>>['fixture']) =>
+      Object.fromEntries(fixture.debugElement.queryAll(By.directive(ShortcutFrame))
+        .map((frame) => [(frame.componentInstance as ShortcutFrame).shortcut().id, (frame.componentInstance as ShortcutFrame).sourcePageOff()]));
+    const shortcuts = [onPage('on-reflections', 'reflections'), onPage('on-work', 'work'), onPage('on-home', 'home')];
+
+    it('names the page for a shortcut whose optional source page is disabled, and null for the rest; toggling updates it', async () => {
+      const workspace = provideWorkspace([page('home', true), page('reflections', false)]);
+      const { fixture } = await render({ shortcutsAllowed: true, shortcuts });
+      expect(frames(fixture)).toEqual({ 'on-reflections': 'Reflections', 'on-work': null, 'on-home': null });
+
+      workspace.pages.set([page('home', true), page('reflections', true)]);
+      fixture.detectChanges();
+      expect(frames(fixture)['on-reflections']).toBeNull();
+    });
+
+    it('treats an absent optional page record as off', async () => {
+      provideWorkspace([page('home', true)]);
+      const { fixture } = await render({ shortcutsAllowed: true, shortcuts });
+      expect(frames(fixture)['on-reflections']).toBe('Reflections');
+    });
+
+    it('gives no shortcut sourcePageOff before the workspace context loads', async () => {
+      provideWorkspace([], false);
+      const { fixture } = await render({ shortcutsAllowed: true, shortcuts });
+      expect(frames(fixture)).toEqual({ 'on-reflections': null, 'on-work': null, 'on-home': null });
+    });
+
+    it('gives null on a canvas with no workspace store', async () => {
+      const { fixture } = await render({ shortcutsAllowed: true, shortcuts });
+      expect(frames(fixture)['on-reflections']).toBeNull();
+    });
   });
 
   // Slice 82.2 R5.4 (C82-CL-06): history re-reads after the workspace answers, with no write.
@@ -1617,7 +1660,7 @@ describe('ProjectCanvas — arriving at a task (Slice 82.1)', () => {
   it('a missing section with a task shows only the container sentence', async () => {
     const { fixture } = await render({ fragment: new BehaviorSubject<string | null>('section-section-gone'), task: new BehaviorSubject<string | null>('task-1') });
     await settle(fixture);
-    expect(query(fixture, '[data-section-target-missing]')).not.toBeNull();
+    expect(query(fixture, '[data-section-target-missing]')?.textContent?.trim()).toBe('The section this link points at isn’t on this page any more.');
     expect(query(fixture, '[data-section-arrival-note]')).toBeNull();
   });
 

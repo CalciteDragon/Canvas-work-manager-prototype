@@ -98,7 +98,8 @@ returning it. `projects.update(id, { status })` is the existing Restore write us
    them reach `ProjectHistoryStore` ([why](../../../decisions/2026-09-project-header-history-controls.md)).
 
 Receipt feedback uses `RECEIPT_UNDO`, whose root default offers nothing. The workspace binds it to
-its history store. A component's `ReceiptToast` claims the shared `ToastSlot`, captures the current
+its history store, and Settings › Archived projects binds it to a history store of its own, loaded for
+the project it restored (Slice 82.3). A component's `ReceiptToast` claims the shared `ToastSlot`, captures the current
 write sequence and generation, and closes when either changes. Retry remove uses an exempt write
 handle so it retains its toast. A writer with its own confirmation marks the report
 `feedback: 'own'`; cross-owner reporting reconciles history without a second announcement. Receipt Undo

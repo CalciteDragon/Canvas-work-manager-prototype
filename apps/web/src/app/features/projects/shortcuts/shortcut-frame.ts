@@ -5,7 +5,6 @@ import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, injec
 import { SECTION_FRAME_NAME } from '../sections/section-frame-name';
 import {
   shortcutNameOf,
-  type ProjectPageKind,
   type ResolvedSectionShortcut,
   type SectionConfig,
   type SectionShortcutId,
@@ -19,6 +18,7 @@ import { PinnedFailureDirective } from '../../../shared/feedback/pinned-failure.
 import { toolbarKeydown, toolbarFocusin } from '../canvas-chrome/toolbar-keys';
 import { moveDirectionFor } from '../canvas-chrome/move-keys';
 import type { OwnerLink } from '../../../shared/projects/task-link';
+import { shortcutSourceLocation } from './shortcut-source-location';
 
 /** §27's read-only reference frame. It owns placement chrome and never the source's content. */
 @Component({
@@ -45,6 +45,14 @@ export class ShortcutFrame {
    * toggles a local view that is never saved (Open question 4 (a)).
    */
   readonly readOnly = input(false);
+  /**
+   * The label of the source's page when that optional root page is switched off (82.3 R1.2), else
+   * `null`. The canvas works it out from the workspace store; while it is set the frame says why the
+   * source can't be opened and draws no Open source. The content still renders read-only.
+   */
+  readonly sourcePageOff = input<string | null>(null);
+  /** The root that owns the source page's switch: shortcut sources share the root, so the path's first step. */
+  readonly rootName = computed(() => this.shortcut().breadcrumb[0] ?? this.shortcut().sourceProjectName);
 
   readonly collapseToggled = output<{ id: SectionShortcutId; collapsed: boolean }>();
   readonly moveRequested = output<'previous' | 'next'>();
@@ -75,7 +83,7 @@ export class ShortcutFrame {
       ? ['/projects', shortcut.sourceProjectId]
       : ['/projects', shortcut.sourceProjectId, 'pages', shortcut.sourcePageKind];
   });
-  readonly pageLabel = computed(() => pageLabel(this.shortcut().sourcePageKind));
+  readonly sourceLocation = computed(() => shortcutSourceLocation(this.shortcut().breadcrumb, this.shortcut().sourcePageKind));
   readonly sourceLink = computed((): OwnerLink => ({ route: this.sourceRoute(), fragment: `section-${this.shortcut().source.id}` }));
 
   private readonly noopConfig = async (_config: SectionConfig): Promise<Failure | null> => READ_ONLY_CONFIG;
@@ -125,11 +133,3 @@ export class ShortcutFrame {
     this.moveRequested.emit(direction);
   }
 }
-
-/** `null` for a root's first page: the path already ends with its project, which names it (Q5 (d)). */
-const pageLabel = (kind: ProjectPageKind): string | null =>
-  kind === 'home'
-    ? null
-    : kind === 'work'
-      ? 'Work canvas'
-      : kind.charAt(0).toUpperCase() + kind.slice(1);

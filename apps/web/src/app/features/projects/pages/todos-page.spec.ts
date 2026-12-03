@@ -460,12 +460,21 @@ describe('TodosPage (§34)', () => {
 
   // Slice 79, Q7 (the user's wording): when work is hidden the page says how much; when none is,
   // the ordinary sentence stays because it is true.
+  it('says both hint sentences while the list has rows (Slice 82.3 R3.6)', async () => {
+    const { fixture } = await render();
+    expect(query(fixture, '.todos__hint')?.textContent?.replace(/\s+/g, ' ').trim())
+      .toBe('Everything under this project, in due-date order. Open a row to work on it where it lives.');
+  });
+
   it('says how many todos a restore would show, singular and plural, else the ordinary empty sentence', async () => {
     const empty = (fixture: Fixture) => query(fixture, '[data-todos-empty]')?.textContent?.trim();
 
     const six = await render({ readOnly: true, items: [], hiddenItemCount: 6 });
     expect(empty(six.fixture)).toBe('Restore to view 6 hidden todos.');
     expect(query(six.fixture, '[data-todos-empty]')?.classList).toContain('state-message--empty');
+
+    // Slice 82.3 R3.6 (C82-CL-05): with no rows, the hint does not invite opening one.
+    expect(query(six.fixture, '.todos__hint')?.textContent?.trim()).toBe('Everything under this project, in due-date order.');
 
     const one = await render({ readOnly: true, items: [], hiddenItemCount: 1 });
     expect(empty(one.fixture)).toBe('Restore to view 1 hidden todo.');

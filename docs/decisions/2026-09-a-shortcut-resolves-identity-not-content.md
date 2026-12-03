@@ -66,3 +66,9 @@ record, including config, under projects.read, as resolved placements already do
 no task or reflection rows. An on-demand picker Preview renders the registry's read-only
 component, which reads through the viewer's own content grants; failures remain in its disclosure.
 Preview passes sourceLink: null and no-op write callbacks. Adding a placement remains independent.
+
+**Amended, 2026-12-02 — Slice 82.3 (R1.2, C82-L4-001).** A source on an optional root page that is switched off
+still resolves and still renders read-only (it is neither archived nor hidden), but its Open source would only
+fall back. The canvas works out the page's state from the root's pages, which every shortcut source shares, and
+the frame replaces its read-only line with "The &lt;page&gt; page is switched off, so its source can’t be opened.
+Turn it on from Pages of &lt;root&gt;." and draws no Open source. Nothing in the resolver or the contract changes.

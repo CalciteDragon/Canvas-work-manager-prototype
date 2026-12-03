@@ -34,7 +34,8 @@ const WRITE_CONTROLS = [
 const archive = (id: string) => api.patch(`/api/projects/${id}`, { status: 'archived' });
 /** Home renovation archived as a root with nothing live under it: every workstream archived first. */
 const archiveRenovation = async () => {
-  for (const id of ['project-cabinets', 'project-kitchen', 'project-garden', 'project-legacy-child', 'project-renovation']) await archive(id);
+  // Legacy shelving is already archived with Legacy attic in the seed (Slice 82.3).
+  for (const id of ['project-cabinets', 'project-kitchen', 'project-garden', 'project-renovation']) await archive(id);
 };
 
 const banner = (page: Page) => page.locator('app-archived-banner');
@@ -126,31 +127,34 @@ test.describe('archived pages', () => {
 
   test('Legacy attic and Legacy shelving are read only, and the attic restores from its banner while Undo is refused', async ({ page }) => {
     await page.goto(LEGACY_CHILD);
-    await expectReadOnly(page, '“Legacy shelving” is inside “Legacy attic”, which is archived.');
+    await expectReadOnly(page, '“Legacy shelving” was archived with “Legacy attic”. Restoring “Legacy attic” brings it back.');
     await page.goto(LEGACY);
-    await expectReadOnly(page, '“Legacy attic” is archived.');
+    // Legacy shelving came down with the attic (Slice 82.3), so the banner counts it.
+    await expectReadOnly(page, '“Legacy attic” is archived. Restoring it brings back 1 workstream as it was.');
     await expect(banner(page).locator('select[data-restore-status]')).toHaveValue('active');
 
     await banner(page).getByRole('button', { name: 'Restore Legacy attic', exact: true }).click();
     await expect(banner(page)).toHaveCount(0);
     await expect(heading(page)).toBeFocused();
     await expect(page.locator('main').locator(WRITE_CONTROLS).filter({ visible: true }).first()).toBeVisible();
-
-    // Undo would archive the attic again under its now-live shelving: the transition is refused.
-    const { response, body } = await undoFromHeader(page, 'Reactivated "Legacy attic"');
+    // Legacy shelving came back with the attic, so it is in the restore's group; a workstream added
+    // since is not, and Undo would archive the attic above it: the transition is refused.
+    await api.post('/api/projects', { workspaceId: 'workspace-demo', kind: 'subproject', parentProjectId: 'project-legacy', name: 'Old boxes' });
+    const { response, body } = await undoFromHeader(page, 'Restored "Legacy attic" and 1 workstream');
     expect(response.ok()).toBe(false);
     expect((body as unknown as { details: { reason: string } }).details.reason).toBe('history_conflict');
     // The toast says it short; the reason and the repair open from View details (Slice 79 Q9).
     const refusal = page.locator('[data-toast]:popover-open');
     await expect(refusal.locator('.toast__message')).toHaveText('Couldn’t undo.');
-    await expect(refusal).not.toContainText('Legacy shelving');
+    await expect(refusal).not.toContainText('Old boxes');
     await expect(refusal.getByRole('button')).toHaveText(['View details', 'Dismiss']);
-    await expect(page.locator('[role=alert]').filter({ hasText: 'Couldn’t undo.' })).toContainText('Legacy shelving');
+    await expect(page.locator('[role=alert]').filter({ hasText: 'Couldn’t undo.' })).toContainText('Old boxes');
     const opener = refusal.getByRole('button', { name: 'View details' });
     const details = await toastDetails(page);
     await expect(details.getByRole('heading', { name: 'Couldn’t undo.' })).toBeVisible();
-    await expect(details).toContainText('“Reactivated “Legacy attic”” can’t be undone: something it changed has changed since.');
-    await expect(details.locator('li')).toContainText('Legacy shelving');
+    await expect(details).toContainText('Restored “Legacy attic” and 1 workstream. It can’t be undone: something it changed has changed since.');
+    await expect(details.locator('li')).toHaveText('Old boxes is live inside it, so it can’t go back to archived. Archive or move Old boxes, then try Undo again.');
+    await expect(details).not.toContainText(/\[project-/);
     await expect(details.getByRole('button', { name: 'Close' })).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(details).toBeHidden();
@@ -169,12 +173,17 @@ test.describe('archived pages', () => {
     await expect(banner(page)).toHaveCount(0);
     await expect(heading(page)).toBeFocused();
     const toast = page.locator('[data-toast]:popover-open');
+    // Slice 82.3 R3.4: the restore toast Archive and Settings show, with Go to it to the owner.
+    await expect(toast.locator('.toast__message')).toHaveText('Restored Legacy attic as Active.');
     await expect(toast.getByRole('button', { name: /^Undo/ })).toBeVisible();
-    await expect(toast.getByRole('link', { name: 'Open Legacy attic' }).or(toast.getByRole('button', { name: 'Open Legacy attic' }))).toBeVisible();
+    await expect(toast.getByRole('link', { name: 'Go to it', exact: true })).toHaveAttribute('href', '/projects/project-legacy');
   });
 
   test('archived twice: restoring the outer owner moves focus to the next owner’s choice', async ({ page }) => {
+    // The seed marks Legacy shelving with the attic; archived twice means archived in its own right.
+    await api.patch('/api/projects/project-legacy', { status: 'active' });
     await archive('project-legacy-child');
+    await archive('project-legacy');
     await page.goto(LEGACY_CHILD);
     await expectReadOnly(page, '“Legacy shelving” is archived, and so is “Legacy attic”, which holds it.');
     // Keyboard only: Tab reaches the banner's Restore, Enter presses it.
@@ -207,9 +216,9 @@ test.describe('archived pages', () => {
     await expect(heading(page)).toBeFocused();
     // The archives above were the same person's, so Undo is offered before the restore: wait for
     // the restore's own step, by which time an own restore's toast would have shown.
-    await expect(page.locator('[data-history-undo]')).toHaveAttribute('aria-label', 'Undo: Reactivated "Home renovation"', { timeout: 15_000 });
+    await expect(page.locator('[data-history-undo]')).toHaveAttribute('aria-label', 'Undo: Restored "Home renovation"', { timeout: 15_000 });
     await expect(page.locator('[data-toast]:popover-open')).toHaveCount(0);
-    await undoFromHeader(page, 'Reactivated "Home renovation"');
+    await undoFromHeader(page, 'Restored "Home renovation"');
     await expect(banner(page).locator('[data-archived-sentence]')).toHaveText('“Home renovation” is archived.');
   });
 
@@ -224,7 +233,7 @@ test.describe('archived pages', () => {
     await expect(failure).toBeVisible();
     await expect(failure.locator('details')).toContainText('E2E: restore failed');
     await expect(failure.getByRole('button', { name: /Try again/ })).toBeVisible();
-    await expect(banner(page).locator('[data-archived-sentence]')).toHaveText('“Legacy attic” is archived.');
+    await expect(banner(page).locator('[data-archived-sentence]')).toHaveText('“Legacy attic” is archived. Restoring it brings back 1 workstream as it was.');
   });
 });
 
@@ -242,7 +251,7 @@ test.describe('archive refusal and restore', () => {
     await openArchiveConfirm(page);
     await page.locator('[data-project-archive-confirm-yes]').click();
     const error = page.locator('[data-project-write-error]');
-    await expect(error).toContainText('The workstreams under “Cabinets” changed. Choose Archive again to confirm the current list.');
+    await expect(error).toContainText('Nothing was archived: the workstreams under “Cabinets” changed since the list was shown. Choose Archive again to see the current list.');
     await expect(error.locator('details')).toContainText('E2E: Cabinets still has live work');
     await expect(heading(page)).toHaveText('Cabinets');
   });
@@ -314,8 +323,7 @@ test.describe('editing', () => {
     await expect(brief).toContainText('Your unsaved draft is back.');
 
     // In-app navigation away and Back: the draft is still kept.
-    // Slice 81, step 5: Cabinets sits behind Kitchen's disclosure, open only for the current item's ancestors.
-    await page.locator('app-sidebar').getByRole('button', { name: 'Show Kitchen’s workstreams' }).click();
+    // Slice 82.3 R4.1: the current item's own disclosure opens on arrival, so Cabinets is in view.
     await page.locator('app-sidebar').getByRole('link', { name: 'Cabinets', exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`${CABINETS}$`));
     await page.goBack();

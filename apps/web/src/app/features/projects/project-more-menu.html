@@ -5,7 +5,7 @@
     @for (status of statuses; track status) {
       <button type="button" class="menu__item more-menu__status" role="menuitemradio" tabindex="-1"
         data-project-status-option [attr.data-status]="status" [attr.aria-checked]="project().status === status"
-        (click)="statusRequested.emit(status)">{{ status.replace('_', ' ') }}</button>
+        (click)="statusRequested.emit(status)">{{ statusLabel(status) }}</button>
     }
   </div>
 }

@@ -30,6 +30,8 @@ export class SectionCreateDialog {
   readonly projectId = input.required<ProjectId>();
   readonly pageId = input.required<ProjectPageId>();
   readonly shortcutsAllowed = input.required<boolean>();
+  /** The root's name, for the help line under the choice (Slice 82.3 R6). */
+  readonly rootName = input('');
   /** Resolves `null` on success, or the failure to show here: the canvas's sentence, the host's reason for Details. */
   readonly create = input.required<(type: string, title: string | null) => Promise<Failure | null>>();
   readonly createShortcut = input.required<(source: ShortcutSource) => Promise<Failure | null>>();
@@ -63,20 +65,19 @@ export class SectionCreateDialog {
     this.name.set((event.target as HTMLInputElement).value);
   }
 
+  /** The Shortcut button of the pair: focus stays on it (Slice 82.3 R6). */
   switchToShortcut(): void {
-    if (!this.shortcutsAllowed() || this.busy()) return;
+    if (!this.shortcutsAllowed() || this.busy() || this.mode() === 'shortcut') return;
     this.mode.set('shortcut');
     this.error.set(null);
-    afterNextRender(
-      () => this.host.nativeElement.querySelector<HTMLButtonElement>('[data-create-section-mode]')?.focus(),
-      { injector: this.injector },
-    );
   }
 
-  switchToSection(): void {
-    if (this.busy()) return;
+  /** The Section button keeps focus; the shortcut footer's Back lands on the type select (82.2's footer rule). */
+  switchToSection(toTypeSelect: boolean): void {
+    if (this.busy() || this.mode() === 'section') return;
     this.mode.set('section');
     this.error.set(null);
+    if (!toTypeSelect) return;
     afterNextRender(
       () => this.host.nativeElement.querySelector<HTMLSelectElement>('[data-create-section-type]')?.focus(),
       { injector: this.injector },

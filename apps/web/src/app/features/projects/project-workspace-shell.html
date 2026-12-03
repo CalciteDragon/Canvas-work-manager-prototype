@@ -105,6 +105,7 @@
           <app-page-settings-popover
             [request]="request"
             [pages]="pages()"
+            [rootName]="store.root()?.name ?? ''"
             [pageWritePending]="store.pageWritePending()"
             [pageWriteError]="store.pageWriteError()"
             [pageWriteRetryKind]="store.pageWriteRetryKind()"

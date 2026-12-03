@@ -94,9 +94,14 @@ const document = (withProjects = true) => {
   });
 };
 
+/**
+ * Completed work under an archived ancestor. A load repairs that state away (Slice 82.3), so the
+ * document arrives with the middle live and `storeWithCompletedWorkUnderArchivedAncestor` archives
+ * it alone through the repository, as an older document would hold it.
+ */
 const completedWorkUnderArchivedAncestor = () => {
   const base = document();
-  const middle = subproject('project-archived-middle', 'project-mine', 'archived');
+  const middle = subproject('project-archived-middle', 'project-mine', 'active');
   const leaf = subproject('project-completed-leaf', middle.id, 'completed');
   const section = ProjectSectionSchema.parse({
     id: 'section-journal-archived-tree',
@@ -126,6 +131,14 @@ const completedWorkUnderArchivedAncestor = () => {
     sections: [section],
     reflections: [reflection],
   });
+};
+
+const storeWithCompletedWorkUnderArchivedAncestor = async (): Promise<InMemoryDataStore> => {
+  const store = new InMemoryDataStore(completedWorkUnderArchivedAncestor());
+  const projects = new JsonProjectRepository(store);
+  const middle = (await projects.find('project-archived-middle' as never))!;
+  await projects.update({ ...middle, status: 'archived' });
+  return store;
 };
 
 const buildRoutes = (withProjects = true, seeded?: ReturnType<typeof document>): RouteTable =>
@@ -1537,7 +1550,7 @@ describe('Journal projection routes (§36, §54)', () => {
   });
 
   it('keeps a retained journal subject visible while excluding it from the picker under an archived ancestor', async () => {
-    const routes = routesFor(new InMemoryDataStore(completedWorkUnderArchivedAncestor()));
+    const routes = routesFor(await storeWithCompletedWorkUnderArchivedAncestor());
 
     const journal = await call(routes, 'GET', '/api/projects/project-mine/journal');
     expect(journal.status).toBe(200);

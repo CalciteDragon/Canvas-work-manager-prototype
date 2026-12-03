@@ -895,6 +895,15 @@ describe('ProjectWorkspaceShell — §68’s fallbacks', () => {
 
     expect(router.url).toBe('/projects/project-kitchen');
     expect(query(harness, '[data-page-notice]')?.textContent).toContain('workstream');
+    expect(query(harness, '[data-page-notice]')?.textContent).not.toContain('Archive is');
+  });
+
+  // 82.3 R1.4: the shell passes the root's name, so the notice says where Archive is.
+  it('says a workstream’s Archive URL is its root’s, by the root’s name', async () => {
+    const { harness, router } = await open('/projects/project-kitchen/pages/archive');
+
+    expect(router.url).toBe('/projects/project-kitchen');
+    expect(query(harness, '[data-page-notice]')?.textContent).toContain('Archive is Home renovation’s: choose Open archive under More.');
     expect(query(harness, '[data-project-name]')?.textContent).toContain('Kitchen');
   });
 
@@ -963,6 +972,66 @@ describe('ProjectWorkspaceShell — §68’s fallbacks', () => {
 
     expect(query(harness, '[data-project-name]')?.textContent).toContain('Renovation, renamed');
     expect(query(harness, '[data-page-notice]')).toBeNull();
+  });
+
+  // 82.3 R1.3 (C82-L4-001, note-2026-11-26-001): a redirect back onto the page already shown
+  // still says why, every time, and a lost focus lands on the heading.
+  describe('a redirect onto the page already resolved', () => {
+    const offTodos = () => ({ pages: [...defaults().pages, page('page-renovation-todos', 'project-renovation', 'todos', false)] });
+
+    it('shows its notice, and shows it again after a dismissal', async () => {
+      const { harness, router } = await open('/projects/project-renovation/pages/home', offTodos());
+      expect(query(harness, '[data-page-notice]')).toBeNull();
+
+      await router.navigateByUrl('/projects/project-renovation/pages/todos');
+      await settle(harness);
+      expect(router.url).toBe('/projects/project-renovation/pages/home');
+      expect(query(harness, '[data-page-notice]')?.textContent).toContain('switched off');
+
+      query(harness, '[data-page-notice-dismiss]')!.click();
+      await settle(harness);
+      expect(query(harness, '[data-page-notice]')).toBeNull();
+
+      await router.navigateByUrl('/projects/project-renovation/pages/todos');
+      await settle(harness);
+      expect(query(harness, '[data-page-notice]')?.textContent).toContain('switched off');
+    });
+
+    it('keeps a shown notice through a query-only or fragment-only navigation', async () => {
+      const { harness, router } = await open('/projects/project-renovation/pages/todos', offTodos());
+      expect(query(harness, '[data-page-notice]')).not.toBeNull();
+
+      await router.navigateByUrl('/projects/project-renovation/pages/home?task=task-1');
+      await settle(harness);
+      expect(query(harness, '[data-page-notice]')).not.toBeNull();
+      await router.navigateByUrl('/projects/project-renovation/pages/home#history-controls');
+      await settle(harness);
+      expect(query(harness, '[data-page-notice]')).not.toBeNull();
+    });
+
+    it('keeps a dismissed notice dismissed when a rerun reads the same navigation', async () => {
+      const { harness, component } = await open('/projects/project-renovation/pages/home', offTodos());
+      await TestBed.inject(Router).navigateByUrl('/projects/project-renovation/pages/todos');
+      await settle(harness);
+      query(harness, '[data-page-notice-dismiss]')!.click();
+      await settle(harness);
+
+      // A fresh project record rebuilds the resolution object within the same navigation.
+      const store = (component as ProjectWorkspaceShell).store;
+      await store.load(RENOVATION.id);
+      await settle(harness);
+      expect(query(harness, '[data-page-notice]')).toBeNull();
+    });
+
+    it('moves a focus lost to body onto the page heading', async () => {
+      const { harness, router } = await open('/projects/project-renovation/pages/home', offTodos());
+      (document.activeElement as HTMLElement | null)?.blur();
+      expect(document.activeElement).toBe(document.body);
+
+      await router.navigateByUrl('/projects/project-renovation/pages/todos');
+      await settle(harness);
+      expect(document.activeElement).toBe(query(harness, 'h1[data-page-heading]'));
+    });
   });
 
   it('renders Home for a shell created directly at its URL, which is what a reload is', async () => {
@@ -1061,7 +1130,7 @@ describe('ProjectWorkspaceShell — the header, the canvas and what crosses betw
   it('stays on the archived project with its Undo, and stays put with the reason when the domain refuses', async () => {
     // A stale tree: Cabinets shows no live workstream, so the commit form lets the domain decide.
     const refused = await open('/projects/project-cabinets', {
-      failOn: { 'projects.update': new GatewayError('rule_violation', 409, 'project "project-cabinets" still has active workstreams') },
+      failOn: { 'projects.update': new GatewayError('rule_violation', 409, 'project "project-cabinets" still has live workstreams') },
     });
     query(refused.harness, '[data-project-more]')!.click();
     refused.harness.fixture.detectChanges();
@@ -1071,8 +1140,8 @@ describe('ProjectWorkspaceShell — the header, the canvas and what crosses betw
     await settle(refused.harness);
 
     expect(refused.router.url).toBe('/projects/project-cabinets');
-    expect(query(refused.harness, '[data-project-write-error] [role="alert"]')?.textContent?.trim()).toBe('The workstreams under “Cabinets” changed. Choose Archive again to confirm the current list.');
-    expect(query(refused.harness, '[data-project-write-error] details')?.textContent).toContain('still has active workstreams');
+    expect(query(refused.harness, '[data-project-write-error] [role="alert"]')?.textContent?.trim()).toBe('Nothing was archived: the workstreams under “Cabinets” changed since the list was shown. Choose Archive again to see the current list.');
+    expect(query(refused.harness, '[data-project-write-error] details')?.textContent).toContain('still has live workstreams');
 
     // Slice 41: a successful archive no longer navigates to `/app`, where no header could offer
     // the one step the per-step blocker exists for.
@@ -1094,7 +1163,7 @@ describe('ProjectWorkspaceShell — the header, the canvas and what crosses betw
     await settle(accepted.harness);
 
     expect(accepted.router.url).toBe('/projects/project-garden');
-    expect(query(accepted.harness, '[data-project-status]')?.textContent?.trim()).toBe('archived');
+    expect(query(accepted.harness, '[data-project-status]')?.textContent?.trim()).toBe('Archived');
     expect(query(accepted.harness, 'app-project-workspace-shell > app-toast [data-toast]')?.textContent).toContain('Archived Garden.');
     expect(query(accepted.harness, 'app-project-workspace-shell > app-toast [data-toast-undo]')).not.toBeNull();
     expect(query(accepted.harness, '.project-header [data-toast]')).toBeNull();
@@ -1413,6 +1482,8 @@ describe('ProjectWorkspaceShell — read-only projects and the archived banner (
     persisting(gateway);
     await settle(harness);
     expect(sentence(harness)).toBe('“Kitchen” is archived.');
+    // 82.3 R3.5: the page's own project needs no name on the button.
+    expect(restoreButton(harness).textContent?.trim()).toBe('Restore');
 
     let land: () => void = () => {};
     const update = gateway.projects.update;
@@ -1433,7 +1504,8 @@ describe('ProjectWorkspaceShell — read-only projects and the archived banner (
     expect(shellOf(harness).toast.state()).toBeNull();
   });
 
-  it('restores an archived ancestor from the banner: focus on the heading and the cross-owner toast', async () => {
+  // Slice 82.3 R3.4 (C82-CL-04) and R3.5 (C82-CL-17): another owner's restore is named on the button and toasts as Settings' and Archive's do.
+  it('restores an archived ancestor from the banner: focus on the heading and the restore toast with Go to it and Undo', async () => {
     const { harness, gateway } = await open('/projects/project-cabinets', {
       projects: [RENOVATION, archived(KITCHEN), CABINETS, GARDEN],
       historySummaries: [{ projectId: 'project-cabinets', historyId: 'history-cabinets', revision: 1, undo: null, redo: null, blockedBy: null } as never],
@@ -1441,6 +1513,8 @@ describe('ProjectWorkspaceShell — read-only projects and the archived banner (
     persisting(gateway);
     await settle(harness);
     expect(sentence(harness)).toBe('“Cabinets” is inside “Kitchen”, which is archived.');
+    expect(restoreButton(harness).textContent?.trim()).toBe('Restore Kitchen');
+    expect(restoreButton(harness).getAttribute('aria-label')).toBe('Restore Kitchen');
 
     restoreButton(harness).click();
     await settle(harness);
@@ -1449,7 +1523,13 @@ describe('ProjectWorkspaceShell — read-only projects and the archived banner (
     expect(banner(harness)).toBeNull();
     expect(query(harness, 'h1[data-project-name]')?.textContent?.trim()).toBe('Cabinets');
     expect(document.activeElement).toBe(query(harness, 'h1[data-project-name]'));
-    expect(query(harness, 'app-project-workspace-shell > app-toast a[data-toast-open]')?.textContent?.trim()).toBe('Open Kitchen');
+    expect(query(harness, 'app-project-workspace-shell > app-toast .toast__message')?.textContent?.trim()).toBe('Restored Kitchen as Active.');
+    const go = query(harness, 'app-project-workspace-shell > app-toast a[data-toast-open]');
+    expect(go?.textContent?.trim()).toBe('Go to it');
+    expect(go?.getAttribute('href')).toBe('/projects/project-kitchen');
+    expect(query(harness, 'app-project-workspace-shell > app-toast [data-toast-undo]')).not.toBeNull();
+    // One toast: the reporter's cross-owner announcement is not shown as well.
+    expect(shellOf(harness).history.feedback()).toBeNull();
   });
 
   it('moves on to the next owner after restoring the outer one, with focus on its restore choice', async () => {

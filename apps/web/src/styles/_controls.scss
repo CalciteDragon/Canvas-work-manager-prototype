@@ -93,6 +93,9 @@
 
 .object-row--high-priority { border-inline-start-color: var(--color-warning); }
 .object-row--overdue { border-inline-start-color: var(--color-danger); }
+// Slice 82.3 R5.1 (Gate 1 L1-011): a finished row recedes. Its edge is the plain one again, after the
+// priority and overdue rules; an archived page's static row keeps every border transparent.
+.object-row--finished:not(.object-row--static) { border-inline-start-color: var(--color-border); }
 .object-row--finished .object-row__title {
   color: var(--color-text-muted);
   text-decoration: line-through;
@@ -111,10 +114,21 @@
   :is(button, a).object-row__title:hover { text-decoration: underline; }
 }
 
+// Slice 82.3 R5.2 (C82-CL-09): a row with no control (Home's widgets) has no control column. The grid is
+// remapped, not given a zero track, which would still leave its column gap.
+.object-row--no-control { grid-template-columns: minmax(0, 1fr) auto auto; }
+.object-row--no-control .object-row__title { grid-column: 1; }
+.object-row--no-control .object-row__meta { grid-column: 2; }
+.object-row--no-control .object-row__tools { grid-column: 3; }
+.object-row--no-control .object-row__context { grid-column: 1 / -1; }
+
 @media (max-width: bp.$compact) {
   .object-row { grid-template-columns: var(--object-row-control-width) minmax(0, 1fr) auto; }
   .object-row__tools { grid-column: 3; }
   .object-row__meta { grid-column: 2 / -1; grid-row: 2; }
+  .object-row--no-control { grid-template-columns: minmax(0, 1fr) auto; }
+  .object-row--no-control .object-row__tools { grid-column: 2; }
+  .object-row--no-control .object-row__meta { grid-column: 1 / -1; grid-row: 2; }
 }
 
 @media (hover: none), (any-pointer: coarse) {
@@ -814,8 +828,8 @@ button.link {
     color: SelectedItemText;
   }
 
-  .object-row--overdue,
-  .object-row--high-priority {
+  .object-row--overdue:not(.object-row--finished),
+  .object-row--high-priority:not(.object-row--finished) {
     border-inline-start-style: double;
     border-inline-start-width: var(--space-1);
   }

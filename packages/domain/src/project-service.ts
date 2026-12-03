@@ -227,8 +227,12 @@ export class ProjectService {
       // sending its current parent or status again is not one. Before the checks below, whose
       // remedies it would contradict: its owner's restore is the only way back.
       const marker = current.archivedWithProject;
+      // Both projects by name and id (Slice 82.3 R3.8), as the archive refusal names its workstreams:
+      // this caller holds `projects.write`, so it may read both.
       if (marker !== undefined && (next.status !== current.status || next.parentProjectId !== current.parentProjectId)) {
-        throw new DomainRuleError(`project "${id}" was archived with "${marker.projectId}"; restore "${marker.projectId}" to bring it back`);
+        const owner = await this.dependencies.projects.find(marker.projectId);
+        const ownerName = owner?.name ?? marker.projectId;
+        throw new DomainRuleError(`project "${current.name}" [${id}] was archived with "${ownerName}" [${marker.projectId}]; restore "${ownerName}" to bring it back`);
       }
 
       const named = input.archiveWorkstreamIds ?? [];
@@ -332,7 +336,7 @@ export class ProjectService {
       entityType: 'project',
       entityId: updated.id,
       projectId: updated.id,
-      summary: archiving ? `Archived "${updated.name}"${words}` : group.length > 0 ? `Reactivated "${updated.name}"${words}` : `Updated "${updated.name}"`,
+      summary: archiving ? `Archived "${updated.name}"${words}` : group.length > 0 ? `Restored "${updated.name}"${words}` : `Updated "${updated.name}"`,
     });
     // Recorded inside this same unit, after the write and its activity, so the project, the event
     // and the action commit or roll back together.
@@ -374,7 +378,7 @@ export class ProjectService {
       throw new DomainRuleError(`project "${id}" cannot archive "${stranger}": it is not a live workstream under it${live.length === 0 ? '' : `; its live workstreams are ${listed}`}`);
     }
     if (live.some((project) => !named.includes(project.id))) {
-      throw new DomainRuleError(`project "${id}" still has active workstreams: ${listed}`);
+      throw new DomainRuleError(`project "${id}" still has live workstreams: ${listed}`);
     }
     return live;
   }

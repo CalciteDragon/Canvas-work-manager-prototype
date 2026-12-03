@@ -148,8 +148,8 @@ describe('the freeze on a marked project (Slice 80, R5)', () => {
     await harness.projectWriteService.archive(harness.actor, 'project-kitchen' as ProjectId, { archiveWorkstreamIds: ['project-cabinets' as ProjectId] });
 
     await expect(assertProjectWritable(harness.projects, 'project-cabinets' as ProjectId)).rejects.toThrow('project "project-cabinets" was archived with "project-kitchen"; restore "project-kitchen" to bring it back');
-    await expect(assertProjectWritable(harness.projects, 'project-kitchen' as ProjectId)).rejects.toThrow('project "project-kitchen" is archived; reactivate it first');
-    await expect(assertProjectWritable(harness.projects, 'project-legacy' as ProjectId)).rejects.toThrow('project "project-legacy" is archived; reactivate it first');
+    await expect(assertProjectWritable(harness.projects, 'project-kitchen' as ProjectId)).rejects.toThrow('project "project-kitchen" is archived; restore it first');
+    await expect(assertProjectWritable(harness.projects, 'project-legacy' as ProjectId)).rejects.toThrow('project "project-legacy" is archived; restore it first');
   });
 });
 
@@ -163,14 +163,14 @@ describe('assertProjectWritable', () => {
   it('refuses a write to an archived project, with the message the services already gave', async () => {
     await expect(
       assertProjectWritable(repositoryOf([project('root', 'archived')]), id('root')),
-    ).rejects.toThrow(/project "root" is archived; reactivate it first/);
+    ).rejects.toThrow(/project "root" is archived; restore it first/);
   });
 
-  it('refuses a write beneath an archived ancestor, naming the ancestor to reactivate', async () => {
+  it('refuses a write beneath an archived ancestor, naming the ancestor to restore', async () => {
     const failure = assertProjectWritable(repositoryOf(archivedMiddleTree()), id('grandchild'));
 
     await expect(failure).rejects.toBeInstanceOf(DomainRuleError);
-    await expect(failure).rejects.toThrow(/inside archived project "child"; reactivate that first/);
+    await expect(failure).rejects.toThrow(/inside archived project "child"; restore that first/);
   });
 
   it('stays quiet about a project it cannot find — that is the caller’s not-found to raise', async () => {

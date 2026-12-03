@@ -135,7 +135,7 @@ async function execute(page: Page, id: string, c: TaskCounter) {
       await type(page.getByRole('textbox',{name:/Markdown source/}),'# Baseline edit','Markdown editor');
       await click(button('Save'),'Save Markdown','Markdown editor'); await expect(page.getByRole('heading',{name:'Baseline edit'})).toBeVisible(); break;
     case 'T07':
-      await click(button(legacyBefore ? 'Insert at the end' : 'Add a section'),'Insert at end','Work canvas'); await click(button('Add shortcut'),'Add shortcut','Section dialog');
+      await click(button(legacyBefore ? 'Insert at the end' : 'Add a section'),'Insert at end','Work canvas'); await click(button(/^(Add shortcut|Shortcut)$/),'Add shortcut','Section dialog');
       await click(page.locator('[data-shortcut-add]:not([disabled])').first(),'Add source shortcut','Shortcut picker'); await expect(page.getByRole('dialog')).toHaveCount(0); break;
     case 'T08':
       await nav(); await click(navItem(nav81.pageSettings),'Page settings',navSurface);

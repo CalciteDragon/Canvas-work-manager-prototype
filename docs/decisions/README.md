@@ -35,8 +35,9 @@ amendment (2026-10-30) moves each failure's reason under Details and pins an off
 to the workspace's edge, scrolling only when pressed.
 
 [Feedback is one toast with receipt-specific Undo](2026-10-feedback-is-one-toast-with-undo.md)
+(amended 2026-12-02 (Slice 82.3): every restore toast offers Go to it and Undo)
 and [Archive is always visitable](2026-10-archive-is-always-visitable.md) — current Slice 74
-product rules (Archive amended 2026-10-18 to keep its short page-settings label); the twelve earlier recovery, optional-page and history decisions carry dated
+product rules (Archive amended 2026-10-18 to keep its short page-settings label, and 2026-12-02 (Slice 82.3) to name its toggle "Show Archive in navigation"); the twelve earlier recovery, optional-page and history decisions carry dated
 2026-10-17 amendments. The user accepted Slice 74 Gate 2 on 2026-10-18, after the short
 Archive-label revision; both entries record acceptance.
 
@@ -44,7 +45,7 @@ Archive-label revision; both entries record acceptance.
 
 | Entry | Settled | Status |
 |---|---|---|
-| [A failure speaks product words, keeps its reason under Details, and offers Try again for a read](2026-10-failures-speak-product-words.md) | One `Failure` shape and sentence by code; reason under Details; Try again repeats only the read, kept busy while it runs; read and write failures apart; no false empty; the polite sidebar; the digest fails alone | amended; Slice 79 adds the empty and archived variants and the late archive refusal's sentence, and moves a toast's Details behind View details; Slice 80 rewords the late archive refusal |
+| [A failure speaks product words, keeps its reason under Details, and offers Try again for a read](2026-10-failures-speak-product-words.md) | One `Failure` shape and sentence by code; reason under Details; Try again repeats only the read, kept busy while it runs; read and write failures apart; no false empty; the polite sidebar; the digest fails alone | amended; Slice 79 adds the empty and archived variants and the late archive refusal's sentence, and moves a toast's Details behind View details; Slice 80 rewords the late archive refusal; Slice 82.3 says nothing was archived, restore not reactivate, live workstreams |
 | [Connecting an agent becomes a product surface in Settings › AI & Agents](2026-10-agent-connections-are-a-product-surface.md) | The five S1 findings; its own cross-system slice within §80 | current (built in Slice 81) |
 | [Prototype scaffolding stays visible during the redesign](2026-10-prototype-scaffolding-stays-for-now.md) | TH12 is restyled, not removed; its findings stay open | current (built in Slice 81) |
 | [Prototype data is disposable until further notice; working seeds are what must survive](2026-10-prototype-data-is-disposable.md) | No converters for local data; update seeds and refuse old files with a reset hint | amended; Slice 66 |
@@ -59,7 +60,7 @@ Archive-label revision; both entries record acceptance.
 |---|---|---|
 | [Untitled shortcut sources name their owner](2026-10-untitled-shortcut-sources-name-their-owner.md) | Shared `shortcutNameOf` qualifies untitled sources on frames, controls and new labels; historical labels stay frozen | current (Slice 69) |
 | [Persona contract fields](2026-08-persona-contract-fields.md) | `id`/`workspaceId` spelling and the preference shape | current |
-| [Project statuses, milestone statuses, task priorities](2026-08-status-and-priority-value-sets.md) | The starting value sets, flagged as guesses (§83) | current |
+| [Project statuses, milestone statuses, task priorities](2026-08-status-and-priority-value-sets.md) | The starting value sets, flagged as guesses (§83) | current; Slice 82.3 one display casing |
 | [A date-only task due date is stored at UTC end-of-day](2026-08-task-date-only-due-time.md) | How a date-only due date becomes an instant | current |
 | [A section config is an object at rest, replaced whole on write](2026-08-section-config-ownership.md) | Config keys belong to the section definition; no partial writes | amended; recovery inspection landed in Slice 29; Slice 62 declares proseKey; Slice 64 puts Markdown's schema in contracts |
 | [A Markdown section's config is validated on every write](2026-10-section-config-validated-on-write.md) | `{}` or exactly `{ markdown }`, refused in `SectionService` for every caller; other types stay open | current (Slice 64) |
@@ -74,8 +75,8 @@ Archive-label revision; both entries record acceptance.
 
 | Entry | Settled | Status |
 |---|---|---|
-| [Actionable Archive and archived-project recovery](2026-09-actionable-archive-and-archived-projects.md) | Ready-only parent-first root Archive; workspace Settings recovers archived roots and live-ancestor subprojects | amended; Slice 47 keeps a stale list paused until a current read and moves Settings focus to a usable control; Slice 80 adds what a restore brings back to both surfaces |
-| [A project archive can take its named workstreams down with it](2026-11-cascading-project-archive.md) | The caller names the whole live subtree; a marker records each one's state; every restore of the owner brings back exactly the marked | current |
+| [Actionable Archive and archived-project recovery](2026-09-actionable-archive-and-archived-projects.md) | Ready-only parent-first root Archive; workspace Settings recovers archived roots and live-ancestor subprojects | amended; Slice 47 keeps a stale list paused until a current read and moves Settings focus to a usable control; Slice 80 adds what a restore brings back to both surfaces; Slice 82.3 gives Settings Go to it and Undo |
+| [A project archive can take its named workstreams down with it](2026-11-cascading-project-archive.md) | The caller names the whole live subtree; a marker records each one's state; every restore of the owner brings back exactly the marked | current; Slice 82.3 "Restored" labels and refusal wording, and the load repair marks live work an archive left behind |
 | [Project nesting rules and what archiving a parent does](2026-08-project-nesting-and-archive-rules.md) | Same workspace, no cycles, no depth limit; an archive names its live workstreams (Slice 80) | extended; amended (Slice 79: the blocked confirmation says it first); Slice 80 lists and commits rather than blocks |
 | [Task status transitions, `completedAt`, and how a task is archived](2026-08-task-status-transitions-and-archive.md) | Archive is `archivedAt`, not a status; `done` stamps `completedAt` | amended; Slice 49 applies the archived-completion rule to history; Slice 61 exposes checkbox reopen |
 | [Workspace scoping, and why a foreign id is 404 rather than 409](2026-08-workspace-scoping-and-not-found.md) | Every read and write is scoped by the actor's workspace | current |
@@ -98,8 +99,8 @@ Archive-label revision; both entries record acceptance.
 | [A disabled page refuses new content and keeps everything already on it](2026-09-a-disabled-page-hides-navigation-not-data.md) | Disabled is navigation state, not data loss | amended; Slice 36 history may restore captured content; Slice 43 removes removal-time reassign |
 | [Reassigning a container's rows may cross pages within a project](2026-09-reassign-may-cross-pages.md) | §31 constrains the type, not the page | amended; exercised with Undo in Slice 33; new reassign requests retired in Slice 43 |
 | [Section removal is one cascade gesture, and task Delete is reversible](2026-09-one-step-section-removal-and-task-delete.md) | ID-only cascade for live owned rows; keep legacy reassign history; expose soft archive as task Delete | amended; Undo beside the change (Slice 70 Gate 1) |
-| [Live work under an archived ancestor is hidden, and cannot be newly created](2026-09-reactivating-under-an-archived-ancestor.md) | The archived-ancestor rule and its transition check | amended; Slice 66; Slice 80 narrows the escape hatch for a marked project; stays as written in Slice 81 |
-| [A shortcut resolves source identity, not source content](2026-09-a-shortcut-resolves-identity-not-content.md) | `SectionShortcutService` never reads rows | amended; Slice 37 placement inverses; Slice 65 Work canvases; Slice 77 section identity for Preview |
+| [Live work under an archived ancestor is hidden, and cannot be newly created](2026-09-reactivating-under-an-archived-ancestor.md) | The archived-ancestor rule and its transition check | amended; Slice 66; Slice 80 narrows the escape hatch for a marked project; stays as written in Slice 81; Slice 82.3 repairs the state on load |
+| [A shortcut resolves source identity, not source content](2026-09-a-shortcut-resolves-identity-not-content.md) | `SectionShortcutService` never reads rows | amended; Slice 37 placement inverses; Slice 65 Work canvases; Slice 77 section identity for Preview; Slice 82.3 a source on a switched-off page |
 | [Home orders sections and shortcuts together](2026-09-home-orders-sections-and-shortcuts-together.md) | One combined placement sequence per page | amended (Undo restores by neighbours, Slice 30; Work canvases, Slice 65) |
 | [Contextual insertion remembers its target and creates in one positioned write](2026-09-contextual-insertion-names-its-position.md) | Optional domain `position`; UI resolves stable anchors; Grid gaps are transient targets; renumbering leaves shifted siblings' `updatedAt` amended | amended |
 | [What the Todos page decides for itself](2026-09-todos-chronology-and-canonical-navigation.md) | Instants compared as text; no tab required; task checkbox completion reversible | amended; Slice 61 adds task reopen; Slice 77 extends canonical navigation |
@@ -131,6 +132,7 @@ Archive-label revision; both entries record acceptance.
 |---|---|---|
 | [How repository queries combine and compare values](2026-08-repository-query-semantics.md) | Query filters AND together; empty arrays match nothing | current |
 | [One writer per data file](2026-09-one-writer-per-data-file.md) | An advisory owner record: the host holds it for life, stdio per call, the CLIs refuse; nonce-guarded reclaim | amended; Slice 66 |
+| [A document is repaired on load where an invalid state has one right valid form](2026-12-invalid-states-are-repaired-on-load.md) | Pure, idempotent, named rules run on load only, before the integrity check; not written back until the next commit; first rule: live work under an archived ancestor is archived with it, marked | current (Slice 82.3) |
 
 ## MCP tools
 
@@ -162,7 +164,7 @@ Archive-label revision; both entries record acceptance.
 
 ## Web app
 
-- [Verify the workstream Archive fallback in Slice 82.1](2026-11-check-workstream-archive-fallback.md) — Slice 82 Gate 3, verification queued for 82.1.
+- [Verify the workstream Archive fallback in Slice 82.1](2026-11-check-workstream-archive-fallback.md) — Slice 82 Gate 3; verified in Slice 82.3 (partly stands, S3).
 
 | Decision | What it decides | Status |
 |---|---|---|
@@ -173,7 +175,7 @@ Archive-label revision; both entries record acceptance.
 | [The digest's overdue line leads to the tasks](2026-11-digest-overdue-line-leads-to-the-tasks.md) | Up to five overdue tasks under the digest's prose, each linking to its owner section through `taskOwnerLink` (`shared/projects/task-link.ts`), naming the task since Slice 82.1, then a muted "and N more overdue" (Q1 (a)); web only | current (Slice 79); amended 2026-11-30 (Slice 82.1) |
 | [A Task List shows its count in the frame header](2026-11-task-list-shows-its-count.md) | "N tasks" after the frame's name, reported only by `summary: true` types (NG0303); none while loading, failed, empty or collapsed; the drag hint covers quick-add | current (Slice 79) |
 | [An empty workspace offers the first project](2026-11-empty-workspace-offers-the-first-project.md) | First run above the widgets (Q3 (a)), said only after a read answered; `SHELL_COMMANDS` and the one creation form; the sidebar's archived-only "No active projects." | current (Slice 79); stays as written in Slice 81 |
-| [A toast says one short message; a longer reason opens from "View details"](2026-11-toasts-say-it-short-with-view-details.md) | Short message only; `reason`, `lines` and a raw `detail` open in a modal view from View details, focus in and back, Escape closes the view; "Couldn’t undo." refusals; announcement keeps the full text (Slice 79 Q9, user decision) | current (Slice 79) |
+| [A toast says one short message; a longer reason opens from "View details"](2026-11-toasts-say-it-short-with-view-details.md) | Short message only; `reason`, `lines` and a raw `detail` open in a modal view from View details, focus in and back, Escape closes the view; "Couldn’t undo." refusals; announcement keeps the full text (Slice 79 Q9, user decision) | current (Slice 79; amended Slice 82.3: one quote level, no ids; restore counts and page refusals under View details) |
 
 - [Lifts use the browser's top layer](2026-10-lifts-use-the-top-layer.md) — current; Slice 73 native modes and one transient lift.
 - [Route focus lands lost focus after user navigation](2026-10-route-focus-lands-lost-focus.md) — current; Slice 73 bounded heading/main landing; amended in Slice 81 (column hand-off gone; the header `h1` is the landing, Skip to content).
@@ -186,10 +188,10 @@ Archive-label revision; both entries record acceptance.
 | [Depth blurs panes and leaves translucent sheets unblurred](2026-10-depth-blur-budget.md) | V2 chosen after the 90-run spike; pane blur, no per-sheet blur | current (Slice 71 checkpoint) |
 | [The theme follows the device preference, and an explicit choice persists](2026-10-theme-follows-device-and-persists.md) | prefers-color-scheme by default; explicit choice in localStorage; Match device in Settings and panel; no persona seeding | amended (Slice 71) |
 | [The accent stays orange in dark and blue in light](2026-10-accents-stay-split-per-theme.md) | Split accents kept; state cues by shape (principle 4) | current (built in Slice 81) |
-| [Navigation condenses into one tree](2026-10-one-navigation-tree.md) | One hierarchy with root pages and workstreams; one current marker; shell-layer slice | current (built in Slice 81) |
+| [Navigation condenses into one tree](2026-10-one-navigation-tree.md) | One hierarchy with root pages and workstreams; one current marker; shell-layer slice | current (built in Slice 81; amended Slice 82.3: phone Details on the path row) |
 | [The navigation tree reads project place from a context the project route publishes](2026-11-navigation-reads-project-place-from-a-context.md) | `NavigationContext` keyed, not cleared; handlers, not signals; `nestedProjects` off hides work under roots | current (Slice 81); amended at step 6: the project shell registers handlers |
 | [Titles name the place most specific first, the h1 names the current page, and a skip link leads into main](2026-11-document-titles-and-skip-link.md) | "Todos · Home renovation · Canvas Work Manager"; header `h1` names the page (§26 corrected); Skip to content; one `main` | current (Slice 81, Q6 (a), (i)) |
-| [A root's first page is named by its project, never "Home"](2026-11-a-root-first-page-is-named-by-its-project.md) | No Home row; notices, origin paths, restore toasts and shortcut sources use the project's name | current (Slice 81, Q5 (d)) |
+| [A root's first page is named by its project, never "Home"](2026-11-a-root-first-page-is-named-by-its-project.md) | No Home row; notices, origin paths, restore toasts, shortcut sources and page settings use the project's name | current (Slice 81, Q5 (d); amended Slice 82.3) |
 | [Add workstream defaults to the open workstream, and adding a task does not open its details](2026-10-creation-defaults-follow-the-open-work.md) | Parent = open workstream; add keeps focus in the field | amended; task-add selection implemented in Slice 73; workstream default and opening implemented in Slice 81 |
 | [A new workstream opens, and its toast's Undo returns to the parent](2026-11-undoing-a-new-workstream-returns-to-its-parent.md) | Create → refresh → navigate → focus; "Created Pantry under Kitchen."; a committed toast Undo pushes to the parent with "Open Pantry to redo" | current (Slice 81, Q13 (b)) |
 | [Below 48rem the global sidebar is a modal drawer, and a chosen link hands focus to what it opened](2026-09-phone-navigation-drawer.md) | Phone drawer semantics, focus after route choice and resize, project-column re-collapse, task details breakpoint | amended; Slice 73 replaces task-detail stacking with lifts; Slice 81 deletes the project column and its hand-off, and the drawer has no visible Close |
@@ -197,8 +199,9 @@ Archive-label revision; both entries record acceptance.
 | [Descendant rows link to their owner's existing header history](2026-09-descendant-history-discovery.md) | Root Todos and Archive offer a named owner route to the existing header; focus and actor scope stay there | current (Slice 56) |
 | [Direct canvas editing is the next development direction](2026-09-direct-canvas-editing-direction.md) | Approved direction, implemented in Slice 27 | implemented in Slice 27 |
 | [Canvas chrome is revealed in place, not gated by an editing mode](2026-09-canvas-chrome-is-revealed-not-moded.md) | Contextual reveal, keyboard and touch behavior, optimistic resize; pending shortcut writes, complete-order movement guards and browser-review reveal and handle fixes, slider handle and script-fitted Rich Text amended | amended; at-rest emphasis reopened (Slice 70 Gate 1) |
+| [Add a section offers Section or Shortcut as a visible choice](2026-12-add-a-section-offers-a-shortcut-choice.md) | A "What to add" pressed pair and a help line; focus stays on the pressed button; Back lands on the type select | current (Slice 82.3, R6; Gate 1 W4-016) |
 | [A recovery route is offered only when it leads somewhere](2026-09-recovery-routes-name-what-is-actually-there.md) | Archive offered on the removal's own verdict, Archive rows state the append | amended (Slice 35 removes `supersededBy`; Slice 41 moves Open Archive to the recovery notice; Slice 44 adds Settings recovery) |
-| [The project header offers Undo and Redo of the displayed project's history, and nothing else does](2026-09-project-header-history-controls.md) | Displayed-project scope, per-step `blockedBy`, header-only action surface, cross-owner guidance, frames reconcile content, archive stays on the project | amended; Slice 42 adds creator recovery at an absent project's URL; Slice 81 keeps phone history on the name row |
+| [The project header offers Undo and Redo of the displayed project's history, and nothing else does](2026-09-project-header-history-controls.md) | Displayed-project scope, per-step `blockedBy`, header-only action surface, cross-owner guidance, frames reconcile content, archive stays on the project | amended; Slice 42 adds creator recovery at an absent project's URL; Slice 81 keeps phone history on the name row; Slice 82.3 puts Details before it on the path row |
 | [The gateway interface grows with its implementations](2026-08-gateway-surface-grows-with-implementations.md) | No stubbed gateway members | current |
 | [A theme change lasts the session, not the persona](2026-08-theme-selection-is-session-only.md) | `ThemeService` owns `data-theme`; nothing persists it | superseded (Slice 70 Gate 1) |
 | [How live reconnects recover derived project views](2026-08-live-recovery-invalidates-derived-views.md) | Reconnect invalidates derived reads quietly | current |

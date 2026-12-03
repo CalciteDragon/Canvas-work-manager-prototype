@@ -82,7 +82,7 @@ test('Objects runtime evidence and core tasks',async({browser})=>{
         await expect(frame.locator('[data-task-row]')).toHaveCount(0);
       }
       if(fixture.row==='picker-preview') {
-        await page.getByRole('button',{name:'Add a section',exact:true}).click();await page.getByRole('button',{name:'Add shortcut',exact:true}).click();
+        await page.getByRole('button',{name:'Add a section',exact:true}).click();await page.getByRole('button',{name:/^(Add shortcut|Shortcut)$/}).click();
         const preview=page.getByRole('button',{name:/^Preview/}).first();
         const summary=page.locator('summary').filter({hasText:/Preview/}).first();
         if(await preview.count())await preview.click();else if(await summary.count())await summary.click();

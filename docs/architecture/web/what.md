@@ -66,7 +66,7 @@ C4Component
 | `/search` | `SearchPage` (lazy) | Slice 21; lazy since Slice 81 (Q12 (a)) |
 | `/settings` | `SettingsPage` (lazy) | Lazy since Slice 81 (Q12 (a)) |
 | `/settings/agents` | `AgentConnectionsPage` (lazy) | §53; lazy since Slice 79 (Q8 (a)) |
-| `/settings/archived-projects` | `ArchivedProjectsPage` (lazy) | Workspace recovery, independent of optional Archive pages; lazy since Slice 80 (Q1 (a)) |
+| `/settings/archived-projects` | `ArchivedProjectsPage` (lazy) | Workspace recovery, independent of optional Archive pages; lazy since Slice 80 (Q1 (a)); its intro says sections and tasks are only in a project’s Archive (Slice 82.3 R4.3) |
 | `/prototype/design` | `DesignLabPage` (lazy) | §67 |
 | `/prototype/state` | `StateInspectorPage` (lazy) | §46, §68 |
 | `**` | `NotFoundPage` | §68 — "This page doesn’t exist", Go to Home |
@@ -109,6 +109,7 @@ header's history (Slice 41).
 | Control primitives | `src/styles/_controls.scss`, `_control-states.scss` | Slice 72's global control classes and their shared state mixins; `.state-message` in its loading, failed, empty and archived variants (slices 78, 79) |
 | Date entry | `src/app/shared/controls/date-entry.ts` | `committableDate` and its refusal sentence (Slice 82.1): a full date with a year 1000–9999, `''` when every part is empty, otherwise a refusal |
 | Task owner link | `src/app/shared/projects/task-link.ts` | `taskOwnerLink`, `OwnerLink` (Slice 82.1): route, `section-` fragment and `?task=` for every task title outside its list |
+| Project status label | `src/app/shared/projects/project-status-label.ts` | `projectStatusLabel`, `PROJECT_STATUS_LABELS` (Slice 82.3): one display casing per project status ("On hold") for the header's chip, More, the archive confirmation, Todos, Reflections' workstream subjects, the restore choice and the restore toast |
 | Restore choice | `src/app/shared/projects/` | `RestoreStatusChoice` (slice 79): one option list in one casing, Active preselected and visible, emits the status; Archive's workstream rows and Settings › Archived projects render it |
 | Lift primitives | `src/styles/_lifts.scss`, `src/app/shared/lifts/` | Native lift paint, opener/fallback focus, single transient owner and menu keys |
 | Storybook | `.storybook/` | `@storybook/angular-vite`; stories beside components |

@@ -138,15 +138,15 @@ Seeds used below: `empty`, `personal-workspace`, `nested-projects`, `busy-week`,
     is written. Save a real change, then use the header's **Undo: Edited Markdown in the Markdown
     section** and **Redo** to restore and reapply it. Non-blank Markdown removed from the canvas
     appears in Archive; Restore returns the same source.
-15. **Shortcuts are placements.** On Home, choose an insertion plus, then **Add shortcut** in
-    the creation popup to choose an eligible nested Task List or a section on another root page.
+15. **Shortcuts are placements.** On Home, choose an insertion plus, then **Shortcut** under
+    "What to add" in the creation popup to choose an eligible nested Task List or a section on another root page.
     The frame identifies its source and has **Open source**; its embedded content is read-only.
     Remove the placement and confirm the source section and its rows remain unchanged. Every
     placement write — add, resize, collapse, move, remove — is undoable, and each one belongs to
     this root project's history rather than the workstream the source lives in.
     Add Markdown notes on Kitchen's work canvas, then place a shortcut to them on Home. It
     renders the notes with no **Edit** control; **Open source** reaches the editable original.
-    Then open Kitchen's work canvas and **Add shortcut** to Garden's brief there: the action is
+    Then open Kitchen's work canvas and add a **Shortcut** to Garden's brief there: the action is
     Kitchen's, so Kitchen's header offers **Undo: Added the Markdown (Garden) shortcut**.
     Its frame reads **Markdown (Garden)** beside Kitchen's own **Markdown** brief, and the
     shortcut's controls use that same name. A titled source keeps its chosen title alone.

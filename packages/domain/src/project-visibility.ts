@@ -149,14 +149,15 @@ export const groupWords = (count: number): string =>
 export const assertProjectWritable = async (projects: ProjectRepository, projectId: ProjectId): Promise<void> => {
   const project = await projects.find(projectId);
   if (project === null) return;
-  // A marked project cannot reactivate alone (Slice 80, R5), so the remedy names its owner.
+  // A marked project cannot reactivate alone (Slice 80, R5), so the remedy names its owner. Ids only:
+  // this also refuses `tasks.write` agents that need not hold `projects.read` (Slice 82.3 R3.8).
   if (project.archivedWithProject !== undefined) {
     const owner = project.archivedWithProject.projectId;
     throw new DomainRuleError(`project "${projectId}" was archived with "${owner}"; restore "${owner}" to bring it back`);
   }
   // The message the three services already produced, kept verbatim: the remedy is the same one.
   if (project.status === 'archived') {
-    throw new DomainRuleError(`project "${projectId}" is archived; reactivate it first`);
+    throw new DomainRuleError(`project "${projectId}" is archived; restore it first`);
   }
 
   const seen = new Set<ProjectId>([projectId]);
@@ -165,9 +166,9 @@ export const assertProjectWritable = async (projects: ProjectRepository, project
     const ancestor = await projects.find(ancestorId);
     if (ancestor === null) return;
     if (ancestor.status === 'archived') {
-      // Names the ancestor, because the project the caller wrote to is not the one to reactivate.
+      // Names the ancestor, because the project the caller wrote to is not the one to restore.
       throw new DomainRuleError(
-        `project "${projectId}" is inside archived project "${ancestorId}"; reactivate that first`,
+        `project "${projectId}" is inside archived project "${ancestorId}"; restore that first`,
       );
     }
     seen.add(ancestorId);
