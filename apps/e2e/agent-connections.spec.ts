@@ -256,6 +256,9 @@ test.describe('at 375 touch', () => {
     await page.getByRole('button', { name: 'Menu', exact: true }).click();
     await page.getByRole('link', { name: 'AI & Agents', exact: true }).click();
     await expect(page).toHaveURL(/\/settings\/agents$/);
+    // R6.3 (Open question 5 (b)): the empty state speaks product words, with no seed hint.
+    await expect(page.locator('[data-agents-empty]')).toHaveText('No agent is connected to this workspace yet. Connect one to let it read or change your work.');
+    await expect(page.locator('[data-agents-empty]')).not.toContainText('agent-heavy');
 
     const button = connectAgent(page);
     await expect(button).toBeInViewport();

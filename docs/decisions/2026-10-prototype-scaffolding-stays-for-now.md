@@ -41,3 +41,5 @@ High. It is the user's call, and it is cheap to reverse.
 
 Revisit when the overhaul reaches its stop condition (protocol §8), or when the user asks for a
 product-only presentation.
+
+**Amended, 2026-12-03 (Slice 83, Open question 5 (b), pending the user's answer).** The agents page's empty state is this decision's own exception, and with Connect agent on the page it has a real next step. It now says "No agent is connected to this workspace yet. Connect one to let it read or change your work." and no longer tells the person to load the `agent-heavy` seed, which was false for two of three personas. That closes W4-022 and C82-W4-011. The development panel's roster and its hint are unchanged. If the user picks Open question 5 (a), this change is reverted on its own and the records stay open by decision.

@@ -19,10 +19,8 @@
 @if (store.loading() && store.error() === null) {
   <p data-agents-pending>Loading connections…</p>
 } @else if (store.connections().length === 0 && store.error() === null) {
-  <p data-agents-empty>
-    No agent has been connected to this workspace. Load the <code>agent-heavy</code> seed from
-    the development panel to see one.
-  </p>
+  <!-- Slice 83 R6.3 (Open question 5 (b)): Connect agent is the real next step, so the seed hint goes. -->
+  <p data-agents-empty>No agent is connected to this workspace yet. Connect one to let it read or change your work.</p>
 } @else if (store.connections().length > 0) {
   <ul class="agents__list">
     @for (connection of store.connections(); track connection.id) {

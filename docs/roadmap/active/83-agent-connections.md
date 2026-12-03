@@ -1,8 +1,10 @@
 <!-- plan id="83" status="active" summary="Redesign slice 8: connect an agent from Settings › AI & Agents (name, permissions, token, client setup), a confirmed permanent Revoke, honest revoked cards and saved cues; closes T10's dead end" -->
 # Slice 83 — Agent connections
 
-**State (2026-12-03):** **Step 4 done apart from R6.3; R6.3 waits on Open question 5 and lands in its own
-commit.** Step 4 (R5, R6.1, R6.2): busy is a set of ids (`isBusy`), so only the saving card's boxes and
+**State (2026-12-03):** **Steps 0–4 done; next: Step 5 (the sheet). Open question 5 is still the user's:** R6.3
+landed on the recommendation (b), in its own commit, so it can be reverted alone if the user picks (a). Its empty
+state says "No agent is connected to this workspace yet. Connect one to let it read or change your work." with no
+seed hint (J3 asserts it; the scaffolding decision has a pending amendment). Open question 3 waits for Gate 2. Step 4 (R5, R6.1, R6.2): busy is a set of ids (`isBusy`), so only the saving card's boxes and
 buttons take `aria-disabled` (its box clicks prevented, focus kept) and other cards write; each card's status
 line says "Saving…", then "Saved. Claude’s next call uses it." for `TOAST_DISMISS_MS`; the cards adopt
 `AgentPermissionGroups` (four groups, two columns from 48rem, the checkbox names and data hooks kept) in a card

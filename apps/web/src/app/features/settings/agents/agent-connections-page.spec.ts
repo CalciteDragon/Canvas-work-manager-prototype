@@ -279,10 +279,13 @@ describe('AgentConnectionsPage (§53)', () => {
     expect(claude.querySelector('[data-agent-status]')?.textContent?.trim()).toBe('Saved. Claude’s next call uses it.');
   });
 
-  it('says so when the workspace has no connections, and names the seed that has some', async () => {
+  // Slice 83 R6.3 (Open question 5 (b)): product words, with Connect agent as the next step; no seed hint.
+  it('says so when the workspace has no connections, in product words, beside Connect agent', async () => {
     const { fixture } = await render(new FakeWorkManagerGateway({ agentConnections: [] }));
 
-    expect(text(fixture, '[data-agents-empty]')).toContain('agent-heavy');
+    expect(text(fixture, '[data-agents-empty]')).toBe('No agent is connected to this workspace yet. Connect one to let it read or change your work.');
+    expect(text(fixture, '[data-agents-empty]')).not.toContain('agent-heavy');
+    expect((fixture.nativeElement as HTMLElement).querySelector('[data-agent-connect]')).not.toBeNull();
   });
 
   it('reports a failed load in product words with Try again, instead of implying there are no connections (Slice 78)', async () => {
