@@ -40,16 +40,47 @@ export type AgentConnection = z.infer<typeof AgentConnectionSchema>;
  * *statement of the grant*, and a patch of individual toggles would make two checkboxes
  * clicked in quick succession race each other into different final states.
  */
+// Unique, because a grant is a set. The UI cannot send a duplicate — its checkboxes
+// reflect held state — but the route is reachable directly, and a stored
+// `['tasks.read', 'tasks.read']` would render §53's grid correctly while quietly making
+// the record disagree with itself.
+const AgentGrantSchema = z
+  .array(AgentPermissionSchema)
+  .refine((permissions) => new Set(permissions).size === permissions.length, 'permissions must be unique');
+
 export const UpdateAgentPermissionsInputSchema = z.object({
-  // Unique, because a grant is a set. The UI cannot send a duplicate — its checkboxes
-  // reflect held state — but the route is reachable directly, and a stored
-  // `['tasks.read', 'tasks.read']` would render §53's grid correctly while quietly making
-  // the record disagree with itself.
-  permissions: z
-    .array(AgentPermissionSchema)
-    .refine((permissions) => new Set(permissions).size === permissions.length, 'permissions must be unique'),
+  permissions: AgentGrantSchema,
 });
 export type UpdateAgentPermissionsInput = z.infer<typeof UpdateAgentPermissionsInputSchema>;
+
+/**
+ * Slice 83: what Settings › AI & Agents' Connect dialog sends (§53). The name is trimmed
+ * and 1–60 characters, short enough for a card heading and "Revoke X"; the grant is a set,
+ * as in `UpdateAgentPermissionsInputSchema`. A name already used by one of the person's
+ * live connections is the domain's refusal, not the contract's.
+ */
+export const CreateAgentConnectionInputSchema = z.object({
+  name: z.string().trim().min(1).max(60),
+  permissions: AgentGrantSchema,
+});
+export type CreateAgentConnectionInput = z.infer<typeof CreateAgentConnectionInputSchema>;
+
+/**
+ * Slice 83: what a client needs to reach one connection — the connection, the bearer token
+ * that points at it, and the host's own MCP endpoint. Answered by
+ * `POST /api/agent-connections` and `GET /api/agent-connections/:id/setup`, to the person
+ * who owns the connection only.
+ *
+ * The token is a pointer with no production security value (§51), not a secret: it is
+ * readable here and on `/prototype/state` exactly because nothing about it is private.
+ * `mcpUrl` comes from the host so that no component learns where the host is (§8).
+ */
+export const AgentConnectionSetupSchema = z.object({
+  connection: AgentConnectionSchema,
+  token: z.string().min(1),
+  mcpUrl: z.url(),
+});
+export type AgentConnectionSetup = z.infer<typeof AgentConnectionSetupSchema>;
 
 /**
  * A connection plus the bearer token that reaches it — **only** for §46's development

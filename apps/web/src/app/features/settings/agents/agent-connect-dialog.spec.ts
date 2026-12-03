@@ -1,0 +1,212 @@
+import { TestBed } from '@angular/core/testing';
+import type { AgentConnectionSetup, CreateAgentConnectionInput } from '@cwm/contracts';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { GatewayError } from '../../../core/gateway/gateway-error';
+import { AgentConnectDialog } from './agent-connect-dialog';
+
+const originals = ['showModal', 'close'].map((key) => ({ key, descriptor: Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, key) }));
+const clipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+afterEach(() => {
+  TestBed.resetTestingModule();
+  document.body.replaceChildren();
+  for (const { key, descriptor } of originals) {
+    if (descriptor) Object.defineProperty(HTMLDialogElement.prototype, key, descriptor);
+    else Reflect.deleteProperty(HTMLDialogElement.prototype, key);
+  }
+  if (clipboard) Object.defineProperty(navigator, 'clipboard', clipboard);
+  else Reflect.deleteProperty(navigator, 'clipboard');
+});
+beforeEach(() => {
+  Object.defineProperty(HTMLDialogElement.prototype, 'showModal', { configurable: true, value() { this.setAttribute('open', ''); } });
+  Object.defineProperty(HTMLDialogElement.prototype, 'close', { configurable: true, value() { this.removeAttribute('open'); } });
+});
+
+const setupFor = (input: CreateAgentConnectionInput): AgentConnectionSetup => ({
+  connection: { id: 'agent-1a2b3c4d', userId: 'user-demo', name: input.name, permissions: input.permissions, revoked: false, createdAt: '2026-08-01T16:00:00.000Z' } as AgentConnectionSetup['connection'],
+  token: 'prototype-agent-1a2b3c4d',
+  mcpUrl: 'http://127.0.0.1:4359/mcp',
+});
+
+const render = async (connect = vi.fn(async (input: CreateAgentConnectionInput) => setupFor(input))) => {
+  TestBed.configureTestingModule({});
+  const opener = document.createElement('button');
+  document.body.append(opener);
+  opener.focus();
+  const fixture = TestBed.createComponent(AgentConnectDialog);
+  document.body.append(fixture.nativeElement);
+  fixture.componentRef.setInput('opener', opener);
+  fixture.componentRef.setInput('connect', connect);
+  const closed = vi.fn();
+  fixture.componentInstance.closed.subscribe(closed);
+  fixture.detectChanges();
+  await fixture.whenStable();
+  const element = fixture.nativeElement as HTMLElement;
+  const settle = async () => { fixture.detectChanges(); await fixture.whenStable(); fixture.detectChanges(); };
+  const name = () => element.querySelector<HTMLInputElement>('[data-agent-connect-name]')!;
+  const type = async (value: string) => { name().value = value; name().dispatchEvent(new Event('input')); await settle(); };
+  const submit = async () => { element.querySelector<HTMLElement>('[data-agent-connect-submit]')!.click(); await settle(); };
+  const escape = async () => { element.querySelector('dialog')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await settle(); };
+  return { fixture, element, opener, connect, closed, name, type, submit, escape, settle };
+};
+
+describe('AgentConnectDialog (Slice 83 R1.5, R2.1)', () => {
+  it('opens as "Connect an agent" with Name focused and the four reads checked', async () => {
+    const { element, name } = await render();
+
+    expect(element.querySelector('dialog')?.hasAttribute('open')).toBe(true);
+    expect(element.querySelector('h2')?.textContent?.trim()).toBe('Connect an agent');
+    expect(document.activeElement).toBe(name());
+    const checked = [...element.querySelectorAll<HTMLInputElement>('[data-agent-permission]')].filter((box) => box.checked).map((box) => box.dataset['permission']);
+    expect(checked).toEqual(['projects.read', 'tasks.read', 'reflections.read', 'workspace.read']);
+    expect(element.querySelectorAll('[data-agent-permission]')).toHaveLength(7);
+    // Cancel, then the commit last (dialog actions end with the commit).
+    expect([...element.querySelectorAll('.lift__actions button')].map((button) => button.textContent?.trim())).toEqual(['Cancel', 'Connect']);
+  });
+
+  it('says a blank name beside the field, keeps focus there and sends nothing', async () => {
+    const { element, connect, name, type, submit } = await render();
+    await type('   ');
+
+    await submit();
+
+    expect(connect).not.toHaveBeenCalled();
+    const error = element.querySelector('[data-agent-connect-name-error]');
+    expect(error?.textContent?.trim()).toBe('Give the agent a name.');
+    expect(name().getAttribute('aria-invalid')).toBe('true');
+    expect(name().getAttribute('aria-describedby')).toBe(error?.id);
+    expect(document.activeElement).toBe(name());
+  });
+
+  it('sends the trimmed name and the ticked grants', async () => {
+    const { element, connect, type, submit } = await render();
+    await type(' Zed ');
+    element.querySelector<HTMLInputElement>('[data-permission="tasks.write"]')!.click();
+
+    await submit();
+
+    expect(connect).toHaveBeenCalledWith({ name: 'Zed', permissions: ['projects.read', 'tasks.read', 'tasks.write', 'reflections.read', 'workspace.read'] });
+  });
+
+  it('says a duplicate name beside the field and keeps the typed name', async () => {
+    const connect = vi.fn(async () => { throw new GatewayError('rule_violation', 409, 'a connection called "Claude" already exists', { field: 'name', existingName: 'Claude' }); });
+    const { element, name, type, submit } = await render(connect);
+    await type('claude');
+
+    await submit();
+
+    expect(element.querySelector('[data-agent-connect-name-error]')?.textContent?.trim()).toBe('A connection called Claude already exists.');
+    expect(name().value).toBe('claude');
+    expect(element.querySelector('h2')?.textContent?.trim()).toBe('Connect an agent');
+    expect(document.activeElement).toBe(name());
+  });
+
+  it('says a refused name from the contract beside the field', async () => {
+    const connect = vi.fn(async () => { throw new GatewayError('invalid_request', 400, 'name: too long'); });
+    const { element, type, submit } = await render(connect);
+    await type('Zed');
+
+    await submit();
+
+    expect(element.querySelector('[data-agent-connect-name-error]')?.textContent?.trim()).toBe('Give the agent a name of 60 characters or fewer.');
+  });
+
+  it('shows any other failure inside the dialog and keeps the form', async () => {
+    const connect = vi.fn(async () => { throw new GatewayError('unreachable', 0, 'could not reach the prototype host'); });
+    const { element, name, type, submit, closed } = await render(connect);
+    await type('Zed');
+
+    await submit();
+
+    expect(element.querySelector('[data-agent-connect-error]')?.textContent).toContain('Couldn’t connect Zed. Try again.');
+    expect(element.querySelector('[data-agent-connect-name-error]')).toBeNull();
+    expect(name().value).toBe('Zed');
+    expect(element.querySelector('dialog')?.hasAttribute('open')).toBe(true);
+    expect(closed).not.toHaveBeenCalled();
+  });
+
+  it('says Connecting… with aria-disabled while the write is out', async () => {
+    let finish: (setup: AgentConnectionSetup) => void = () => undefined;
+    const connect = vi.fn(() => new Promise<AgentConnectionSetup>((resolve) => (finish = resolve)));
+    const { element, type, settle } = await render(connect);
+    await type('Zed');
+    element.querySelector<HTMLElement>('[data-agent-connect-submit]')!.click();
+    await Promise.resolve();
+    TestBed.tick();
+
+    const button = element.querySelector<HTMLElement>('[data-agent-connect-submit]')!;
+    expect(button.textContent?.trim()).toBe('Connecting…');
+    expect(button.getAttribute('aria-disabled')).toBe('true');
+    element.querySelector<HTMLElement>('[data-agent-connect-submit]')!.click();
+    expect(connect).toHaveBeenCalledTimes(1);
+    finish(setupFor({ name: 'Zed', permissions: [] }));
+    await settle();
+  });
+
+  it('becomes "Set up Zed" with the token, the HTTP settings and the stdio line', async () => {
+    const { element, type, submit } = await render();
+    await type('Zed');
+
+    await submit();
+
+    expect(element.querySelector('h2')?.textContent?.trim()).toBe('Set up Zed');
+    expect(element.querySelector<HTMLInputElement>('[data-agent-setup-token]')?.value).toBe('prototype-agent-1a2b3c4d');
+    expect(element.querySelector<HTMLInputElement>('[data-agent-setup-token]')?.readOnly).toBe(true);
+    const http = element.querySelector('[data-agent-setup-http]')?.textContent ?? '';
+    expect(http).toContain('http://127.0.0.1:4359/mcp');
+    expect(http).toContain('Bearer prototype-agent-1a2b3c4d');
+    expect(element.querySelector('[data-agent-setup-stdio]')?.textContent).toContain('CWM_MCP_TOKEN=prototype-agent-1a2b3c4d pnpm mcp:stdio');
+    expect(element.textContent).toContain('Stop the host before an agent writes over stdio.');
+    expect(element.textContent).toContain('This token only works on this computer, while the prototype runs.');
+    expect([...element.querySelectorAll('.lift__actions button')].map((button) => button.textContent?.trim())).toEqual(['Done']);
+  });
+
+  it('says Copied beside a copy, and says nothing when the clipboard refuses', async () => {
+    const writeText = vi.fn(async () => undefined);
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+    const { element, type, submit, settle } = await render();
+    await type('Zed');
+    await submit();
+
+    element.querySelector<HTMLElement>('[data-agent-setup-copy="token"]')!.click();
+    await settle();
+
+    expect(writeText).toHaveBeenCalledWith('prototype-agent-1a2b3c4d');
+    const status = element.querySelector('[data-agent-setup-copied="token"]');
+    expect(status?.getAttribute('role')).toBe('status');
+    expect(status?.textContent?.trim()).toBe('Copied');
+
+    writeText.mockRejectedValueOnce(new Error('denied'));
+    element.querySelector<HTMLElement>('[data-agent-setup-copy="http"]')!.click();
+    await settle();
+    expect(element.querySelector('[data-agent-setup-copied="http"]')?.textContent?.trim()).toBe('');
+    expect(element.querySelector('[data-agent-setup-copied="token"]')?.textContent?.trim()).toBe('');
+  });
+
+  it('closes with nothing on Cancel and on Escape from the form, focus back on the opener', async () => {
+    const first = await render();
+    first.element.querySelector<HTMLElement>('[data-agent-connect-cancel]')!.click();
+    expect(first.closed).toHaveBeenCalledWith(null);
+    expect(document.activeElement).toBe(first.opener);
+    TestBed.resetTestingModule();
+
+    const second = await render();
+    await second.escape();
+    expect(second.closed).toHaveBeenCalledWith(null);
+    expect(second.connect).not.toHaveBeenCalled();
+  });
+
+  it('closes with the new connection’s id on Done, and on Escape from the setup step', async () => {
+    const first = await render();
+    await first.type('Zed');
+    await first.submit();
+    first.element.querySelector<HTMLElement>('[data-agent-setup-done]')!.click();
+    expect(first.closed).toHaveBeenCalledWith('agent-1a2b3c4d');
+    TestBed.resetTestingModule();
+
+    const second = await render();
+    await second.type('Zed');
+    await second.submit();
+    await second.escape();
+    expect(second.closed).toHaveBeenCalledWith('agent-1a2b3c4d');
+  });
+});

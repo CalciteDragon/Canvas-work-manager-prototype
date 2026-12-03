@@ -1,6 +1,8 @@
 import {
   ActivityQuerySchema,
   AgentConnectionIdSchema,
+  AgentConnectionSetupSchema,
+  CreateAgentConnectionInputSchema,
   DashboardQuerySchema,
   CreateProjectInputSchema,
   CreateReflectionInputSchema,
@@ -32,6 +34,8 @@ import {
   OperationHistoryTransitionInputSchema,
   UpdateTaskInputSchema,
 } from '@cwm/contracts';
+import type { AgentConnection, AgentConnectionSetup } from '@cwm/contracts';
+import { tokenFor } from '@cwm/prototype-data';
 import type { ActivityService, AgentConnectionService, ArchivedProjectsService, DashboardService, OperationHistoryService, ProgressService, ProjectArchiveService, ProjectJournalService, ProjectPageService, ProjectService, ProjectTodosService, ReflectionService, SectionService, SectionShortcutService, TaskService, TimelineService } from '@cwm/domain';
 import type { DataStore } from '@cwm/repositories';
 import { resolveActor, resolveIdentityUser } from './context.ts';
@@ -67,7 +71,15 @@ export interface ApiDependencies {
    * exactly what those callers mean.
    */
   authenticator?: PrototypeAgentAuthenticator;
+  /**
+   * Slice 83: the host's own MCP endpoint, which a connection's setup names. `main.ts` passes
+   * it with the port the host bound; without it, the default port's address.
+   */
+  mcpUrl?: () => string;
 }
+
+/** The default port's endpoint, for callers that build the routes without a listening host. */
+const DEFAULT_MCP_URL = 'http://127.0.0.1:4310/mcp';
 
 const ok = (body: unknown): RouteResult => ({ status: 200, contentType: 'application/json', body });
 const created = (body: unknown): RouteResult => ({ status: 201, contentType: 'application/json', body });
@@ -116,6 +128,10 @@ const shortcutPageQuery = (query: URLSearchParams): Record<string, unknown> => (
 export const createApiRoutes = (dependencies: ApiDependencies): RouteTable => {
   const { store, projects, pages, tasks, sections, shortcuts, activity, progress, timeline, todos, archive, archivedProjects, journal, reflections, dashboard, agents, history, authenticator } =
     dependencies;
+  const mcpUrl = dependencies.mcpUrl ?? (() => DEFAULT_MCP_URL);
+  // Slice 83: what a client needs to reach one connection; the token is §51's pointer (R1.3).
+  const setupOf = (connection: AgentConnection): AgentConnectionSetup =>
+    AgentConnectionSetupSchema.parse({ connection, token: tokenFor(connection.id), mcpUrl: mcpUrl() });
   // Async now: an agent request has to resolve its token against the live connection
   // before the handler runs, because that read is what carries the permission set (§51).
   const actorFor = (request: RouteRequest) => resolveActor(store.snapshot(), request, authenticator);
@@ -429,6 +445,13 @@ export const createApiRoutes = (dependencies: ApiDependencies): RouteTable => {
     // domain, not here: a connection that could edit connections could grant itself the
     // permission it was just denied.
     'GET /api/agent-connections': async (request) => ok(await agents.list(await actorFor(request))),
+
+    // Slice 83 (§53): a person connects an agent and gets what a client needs to reach it. The
+    // domain refuses an agent actor (403), so no agent can make a connection or read a token here.
+    'POST /api/agent-connections': async (request) => {
+      const actor = await actorFor(request);
+      return created(setupOf(await agents.create(actor, CreateAgentConnectionInputSchema.parse(request.body))));
+    },
 
     'PATCH /api/agent-connections/:id': async (request) =>
       ok(

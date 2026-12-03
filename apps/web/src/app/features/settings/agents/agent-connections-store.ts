@@ -1,5 +1,5 @@
 import { Injectable, PendingTasks, inject, signal } from '@angular/core';
-import type { AgentConnection, AgentConnectionId, AgentPermission } from '@cwm/contracts';
+import type { AgentConnection, AgentConnectionId, AgentConnectionSetup, AgentPermission, CreateAgentConnectionInput } from '@cwm/contracts';
 import { WORK_MANAGER_GATEWAY } from '../../../core/gateway/work-manager-gateway';
 import { readFailure, type Failure } from '../../../shared/feedback/failure';
 const messageOf = (e: unknown) => e instanceof Error ? e.message : String(e);
@@ -25,6 +25,19 @@ export class AgentConnectionsStore {
   readonly revokeError = this.revokeErrorState.asReadonly();
 
   async load() { this.loadingState.set(true); const settled = this.pendingTasks.add(); try { this.itemsState.set(await this.gateway.agents.list()); this.errorState.set(null); } catch (e) { this.errorState.set(readFailure(e, 'your agent connections')); } finally { settled(); this.loadingState.set(false); } }
+
+  /**
+   * Slice 83 (R1.5): makes a connection and puts its card in the list behind the dialog. A failure
+   * reaches the caller, the Connect dialog, which says it beside its field or inside itself.
+   */
+  async connect(input: CreateAgentConnectionInput): Promise<AgentConnectionSetup> {
+    const settled = this.pendingTasks.add();
+    try {
+      const setup = await this.gateway.agents.connect(input);
+      this.itemsState.update((connections) => [...connections, setup.connection]);
+      return setup;
+    } finally { settled(); }
+  }
 
   /**
    * §53's grid sends the **whole** grant, not the box that moved: the array is the

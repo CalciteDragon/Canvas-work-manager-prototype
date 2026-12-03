@@ -48,3 +48,10 @@ Revisit when that slice's plan is reviewed, or if the token mechanism would requ
 §80 forbids.
 
 **Amended, 2026-10-14.** The user moved this slice ahead of the navigation-tree slice. It follows the primitives slice, whose form controls it needs.
+
+**Amended, 2026-12-03 (Slice 83).** Built by Slice 83. Settings › AI & Agents has **Connect agent**: a
+dialog that names the agent and chooses its grants (the four reads preset), then a setup step with the
+token, the HTTP settings and the stdio line. The token question is answered as a derived pointer: the
+fixtures keep §51's strings, and every other connection's token is `prototype-` followed by its id
+([amendment](2026-08-agent-tokens-are-fixtures-not-records.md)). This plan was the slice's scope review;
+the user overrode none of its recommendations.

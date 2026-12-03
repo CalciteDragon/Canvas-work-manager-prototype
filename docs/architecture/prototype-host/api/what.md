@@ -31,7 +31,7 @@ Read-only unless marked. Every write parses its body with the matching contract 
 | Tasks | `GET /api/tasks`, `POST /api/tasks` (`TaskAddResult`), `GET /api/tasks/:id`, `PATCH /api/tasks/:id`, `POST /api/tasks/:id/complete`, `/archive`, `/restore` (the latter four answer `TaskWriteResult`) |
 | Reflections | `GET /api/reflections`, `POST /api/reflections` (`ReflectionAddResult`), `PATCH /api/reflections/:id`, `POST /api/reflections/:id/archive`, `/restore` (the latter three answer `ReflectionWriteResult`) |
 | Dashboard and activity | `GET /api/dashboard`, `GET /api/activity` |
-| Agent connections | `GET /api/agent-connections`, `PATCH /api/agent-connections/:id`, `POST /api/agent-connections/:id/revoke` |
+| Agent connections | `GET /api/agent-connections` (bare connections, no token), `POST /api/agent-connections` (Slice 83: 201 `AgentConnectionSetup`, the token and the host's own `mcpUrl`, which `main.ts` passes with the bound port; an agent bearer gets 403), `PATCH /api/agent-connections/:id`, `POST /api/agent-connections/:id/revoke` |
 
 `routes.test.ts` is the authoritative list; this table is a reading aid.
 

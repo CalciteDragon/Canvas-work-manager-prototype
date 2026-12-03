@@ -45,4 +45,23 @@ describe('AgentConnectionsStore (§53, Slice 78)', () => {
     expect(store.error()).toBeNull();
     expect(store.connections()).toEqual([claude]);
   });
+
+  it('connects through the gateway and adds the new connection to the list (Slice 83 R1.5)', async () => {
+    const { store, gateway } = setup();
+    await store.load();
+
+    const made = await store.connect({ name: 'Zed', permissions: ['tasks.read'] });
+
+    expect(gateway.calls.find((call) => call.method === 'agents.connect')?.argument).toEqual({ name: 'Zed', permissions: ['tasks.read'] });
+    expect(made.token).toBe(`prototype-${made.connection.id}`);
+    expect(store.connections().map(({ name }) => name)).toEqual(['Claude', 'Zed']);
+  });
+
+  it('leaves the list alone and lets a failed connect reach its caller', async () => {
+    const { store } = setup({ agentConnections: [claude], failOn: { 'agents.connect': new GatewayError('rule_violation', 409, 'taken') } });
+    await store.load();
+
+    await expect(store.connect({ name: 'Claude', permissions: [] })).rejects.toMatchObject({ code: 'rule_violation' });
+    expect(store.connections()).toEqual([claude]);
+  });
 });

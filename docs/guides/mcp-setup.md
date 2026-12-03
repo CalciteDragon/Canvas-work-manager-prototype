@@ -19,6 +19,18 @@ pnpm prototype:seed agent-heavy
 Run the seed with the host stopped — it is refused with `data_file_in_use:` while a host owns the
 file — or use the development panel's Seed control instead.
 
+### Connect an agent in Settings › AI & Agents
+
+With the host and the web app running, open **Settings › AI & Agents** and press **Connect agent**.
+Name the agent, choose what it may do (the four reads are preset), and press **Connect**. The setup
+step shows the agent's token, an HTTP `mcpServers` entry with this host's own `/mcp` and the
+`Authorization` header, and the stdio command; each has a Copy button. Paste the one your client
+takes. A token made here is `prototype-` followed by the connection's id; like the fixtures below,
+it only points at the connection, so permission changes and Revoke apply on the agent's next call.
+The sections below use a fixture token; a token from the setup step works in the same places.
+
+### Fixture tokens
+
 Useful fixture tokens:
 
 | Token | Connection | Grants |

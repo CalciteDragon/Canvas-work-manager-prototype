@@ -1,6 +1,10 @@
 <header class="agents__header">
   <app-breadcrumb class="settings-path" [items]="path" />
-  <h1 tabindex="-1" data-route-focus data-recovery-focus>AI &amp; Agents</h1>
+  <div class="agents__title">
+    <h1 tabindex="-1" data-route-focus data-recovery-focus>AI &amp; Agents</h1>
+    <!-- Slice 83 R1.5: with or without connections, at every width. -->
+    <button #connectAgent type="button" class="button button--primary" data-agent-connect (click)="connecting.set(connectAgent)">Connect agent</button>
+  </div>
   <p class="agents__intro">
     What each connected agent is allowed to do. Changes take effect on its next call — nothing
     to restart, and no token to reissue.
@@ -28,7 +32,7 @@
     @for (connection of store.connections(); track connection.id) {
       <li data-agent-connection class="agents__card" [attr.data-connection-id]="connection.id">
         <header class="agents__card-header">
-          <h2>{{ connection.name }}</h2>
+          <h2 tabindex="-1">{{ connection.name }}</h2>
           @if (connection.revoked) {
             <span data-agent-revoked class="pill pill--danger">Revoked</span>
           }
@@ -79,4 +83,8 @@
       </li>
     }
   </ul>
+}
+
+@if (connecting(); as opener) {
+  <app-agent-connect-dialog [opener]="opener" [connect]="connect" (closed)="connectClosed($event)" />
 }

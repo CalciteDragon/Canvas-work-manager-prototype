@@ -1,7 +1,17 @@
 <!-- plan id="83" status="active" summary="Redesign slice 8: connect an agent from Settings › AI & Agents (name, permissions, token, client setup), a confirmed permanent Revoke, honest revoked cards and saved cues; closes T10's dead end" -->
 # Slice 83 — Agent connections
 
-**State (2026-12-03):** **Step 0 done; next: Step 1.** Steps 0–4 proceed on Open questions 1, 2, 4 and 6's
+**State (2026-12-03):** **Steps 0 and 1 done; next: Step 2.** Step 1 (R1, R7): `CreateAgentConnectionInputSchema`
+and `AgentConnectionSetupSchema`; the token rule (`tokenFor` always answers, `connectionIdFor` with the fixture table
+as an argument); `AgentConnectionService.create` (trimmed, blank and live-duplicate names refused with
+`{ field: 'name', existingName }`, `agent_connection.created` "Connected \"Zed\"" — straight quotes, as the
+service's other summaries); the authenticator resolves through `connectionIdFor`; `POST /api/agent-connections`
+with `mcpUrl` from `main.ts`'s bound port; the stdio test and acceptance step 7 (connect, `/mcp`, revoke, 401);
+`AgentGateway.connect`; `AgentConnectDialog` with its setup step, `AgentPermissionGroups` (the dialog only, until
+Step 4) and `agentClientSettings`; Connect agent in the header. J1–J3 green (J2 without Connection setup, J3
+without the empty sentence). T10 on the rig: **3 clicks and 3 typed characters**, no dead end, and the token
+answers `initialize` on the rig host's `/mcp`; every other core task at its Step 0 count. Initial bundle 958.50 kB.
+Earlier: **Step 0 done.** Steps 0–4 proceed on Open questions 1, 2, 4 and 6's
 recommendations (the user overrode none at hand-off); Open question 5 is still the user's, so R6.3 lands in its own
 commit in Step 4, and Open question 3 waits for Gate 2. Step 0: `CURRENT_SLICE = 83`; the rig
 (`apps/e2e/ux/slice83.config.ts`, ports 4259 and 4359, `.prototype/ux-slice83.json`); the `ca5af95` baseline build

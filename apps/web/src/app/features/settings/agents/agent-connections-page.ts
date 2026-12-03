@@ -1,8 +1,9 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, inject, signal } from '@angular/core';
 import { Breadcrumb, type BreadcrumbItem } from '../../../shared/components/breadcrumb/breadcrumb';
-import type { AgentConnection, AgentConnectionId, AgentPermission } from '@cwm/contracts';
+import type { AgentConnection, AgentConnectionId, AgentPermission, CreateAgentConnectionInput } from '@cwm/contracts';
 import { AgentConnectionsStore } from './agent-connections-store';
 import { FailureMessage } from '../../../shared/feedback/failure-message';
+import { AgentConnectDialog } from './agent-connect-dialog';
 import type { Failure } from '../../../shared/feedback/failure';
 
 interface PermissionRow {
@@ -42,7 +43,7 @@ const PERMISSIONS: readonly PermissionRow[] = [
 @Component({
   selector: 'app-agent-connections-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Breadcrumb, FailureMessage],
+  imports: [Breadcrumb, FailureMessage, AgentConnectDialog],
   providers: [AgentConnectionsStore],
   templateUrl: './agent-connections-page.html',
   styleUrl: './agent-connections-page.scss',
@@ -53,6 +54,23 @@ export class AgentConnectionsPage {
 
   protected readonly store = inject(AgentConnectionsStore);
   protected readonly permissions = PERMISSIONS;
+  /** The Connect dialog's opener while it is open (Slice 83 R1.5). */
+  protected readonly connecting = signal<HTMLElement | null>(null);
+  protected readonly connect = (input: CreateAgentConnectionInput) => this.store.connect(input);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
+
+  /** Nothing made: the dialog has put focus back on Connect agent. A new connection: focus goes to its card's heading. */
+  protected connectClosed(id: AgentConnectionId | null): void {
+    this.connecting.set(null);
+    if (id === null) return;
+    afterNextRender(() => this.cardHeading(id)?.focus(), { injector: this.injector });
+  }
+
+  private cardHeading(id: AgentConnectionId): HTMLElement | null {
+    const card = [...this.host.nativeElement.querySelectorAll<HTMLElement>('[data-agent-connection]')].find((item) => item.dataset['connectionId'] === id);
+    return card?.querySelector<HTMLElement>('h2') ?? null;
+  }
 
   /** Slice 75's per-object failure: the permission and the connection by name; the reason under Details (Slice 78). */
   protected permissionFailure(connection: AgentConnection): { id: string; permission: AgentPermission; failure: Failure } | null {

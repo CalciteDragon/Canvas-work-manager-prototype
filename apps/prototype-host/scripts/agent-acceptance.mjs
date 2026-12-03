@@ -18,6 +18,7 @@ import { copyFile, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const hostRoot = join(here, '..');
@@ -141,6 +142,37 @@ try {
   const agentWrite = activity.body.find((entry) => entry.action === 'task.created' && entry.actor === 'agent');
   check(agentWrite !== undefined, 'the agent’s own write is in the feed');
   check(agentWrite.actorName === 'Claude', 'and it is attributed to the connection by name, not by id');
+
+  console.log('\n7. Slice 83: a person connects a new agent, and its token works on /mcp until it is revoked');
+  const connected = await request('POST', '/api/agent-connections', {
+    user: OWNER,
+    body: { name: 'Zed', permissions: ['projects.read', 'tasks.read'] },
+  });
+  check(connected.status === 201, 'POST /api/agent-connections answers 201');
+  check(/^prototype-agent-/.test(connected.body.token), 'the setup carries the connection’s derived token');
+  check(connected.body.mcpUrl === `${BASE}/mcp`, 'the setup names this host’s own /mcp');
+  const mcp = new Client({ name: 'agent-acceptance', version: '0.0.0' }, { versionNegotiation: { mode: { pin: '2026-07-28' } } });
+  await mcp.connect(
+    new StreamableHTTPClientTransport(new URL(connected.body.mcpUrl), { authProvider: { token: async () => connected.body.token } }),
+  );
+  try {
+    const projects = await mcp.callTool({ name: 'list_projects', arguments: {} });
+    check(projects.isError !== true, 'list_projects over /mcp answers with the new token');
+    const zedRevoked = await request('POST', `/api/agent-connections/${connected.body.connection.id}/revoke`, { user: OWNER });
+    check(zedRevoked.status === 200, 'the owner revokes it');
+    const refused = await fetch(connected.body.mcpUrl, {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${connected.body.token}`,
+        'content-type': 'application/json',
+        accept: 'application/json, text/event-stream',
+      },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} }),
+    });
+    check(refused.status === 401, 'the next call on /mcp answers 401');
+  } finally {
+    await mcp.close();
+  }
 
   console.log('\nagent acceptance: all checks passed');
 } catch (error) {

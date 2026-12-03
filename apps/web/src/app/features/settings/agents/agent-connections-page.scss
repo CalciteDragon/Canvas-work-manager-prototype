@@ -2,6 +2,19 @@
   margin-bottom: var(--space-5);
 }
 
+// The heading and Connect agent share a line, and Connect agent wraps below it when there is no room.
+.agents__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.agents__title h1 {
+  margin: 0;
+}
+
 .agents__intro,
 .agents__note,
 .agents__last-used {

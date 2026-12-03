@@ -267,6 +267,26 @@ describe('MCP stdio entry (§59)', () => {
     }
   }, budget(1));
 
+  /** Slice 83 (§59, R1.3): a connection made in the product works over stdio with its derived token, until it is revoked. */
+  it('authenticates a created connection by its derived token, and refuses the next call after revoke', async () => {
+    const path = await fixture();
+    const owner = { actor: 'user' as const, workspaceId: 'workspace-demo' as never, userId: 'user-demo' as never };
+    const zed = await createApi(await loadPersistence(path)).agents.create(owner, { name: 'Zed', permissions: ['projects.read'] });
+    const client = await connect(path, undefined, { CWM_MCP_TOKEN: `prototype-${zed.id}` });
+    try {
+      const listed = await client.callTool({ name: 'list_projects', arguments: {} });
+      expect(listed.isError).not.toBe(true);
+
+      await createApi(await loadPersistence(path)).agents.revoke(owner, zed.id);
+
+      const after = await client.callTool({ name: 'list_projects', arguments: {} });
+      expect(after.isError).toBe(true);
+      expect(after.content).toContainEqual(
+        expect.objectContaining({ type: 'text', text: expect.stringContaining('not a usable agent connection') }),
+      );
+    } finally { await client.close(); }
+  }, budget(1));
+
   /**
    * Slice 45 (defect D2): each call reloads the file, so without serialization two calls could each
    * read the same revision. Several transitions at one expected revision: exactly one lands.

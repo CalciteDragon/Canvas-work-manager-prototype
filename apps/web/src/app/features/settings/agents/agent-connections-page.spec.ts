@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { AgentConnectionSchema, type AgentConnection } from '@cwm/contracts';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { GatewayError } from '../../../core/gateway/gateway-error';
 import { FakeWorkManagerGateway } from '../../../core/gateway/testing/fake-gateway';
 import { WORK_MANAGER_GATEWAY } from '../../../core/gateway/work-manager-gateway';
@@ -35,6 +35,20 @@ const box = (fixture: Awaited<ReturnType<typeof render>>['fixture'], permission:
 
 const text = (fixture: Awaited<ReturnType<typeof render>>['fixture'], selector: string): string =>
   (fixture.nativeElement.querySelector(selector) as HTMLElement | null)?.textContent?.trim() ?? '';
+
+const originals = ['showModal', 'close'].map((key) => ({ key, descriptor: Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, key) }));
+beforeEach(() => {
+  Object.defineProperty(HTMLDialogElement.prototype, 'showModal', { configurable: true, value() { this.setAttribute('open', ''); } });
+  Object.defineProperty(HTMLDialogElement.prototype, 'close', { configurable: true, value() { this.removeAttribute('open'); } });
+});
+afterEach(() => {
+  TestBed.resetTestingModule();
+  document.body.replaceChildren();
+  for (const { key, descriptor } of originals) {
+    if (descriptor) Object.defineProperty(HTMLDialogElement.prototype, key, descriptor);
+    else Reflect.deleteProperty(HTMLDialogElement.prototype, key);
+  }
+});
 
 describe('AgentConnectionsPage (§53)', () => {
   // Slice 81 (L7-010): a Settings child says where it is, with the way back.
@@ -230,5 +244,61 @@ describe('AgentConnectionsPage (§53)', () => {
     expect(host.querySelector('[data-recovery]')).toBeNull();
     expect(host.querySelector('[data-agents-error]')).toBeNull();
     expect(host.querySelectorAll('[data-agent-connection]')).toHaveLength(1);
+  });
+
+  describe('Connect agent (Slice 83 R1.5)', () => {
+    const settle = async (fixture: Awaited<ReturnType<typeof render>>['fixture']) => { fixture.detectChanges(); await fixture.whenStable(); fixture.detectChanges(); };
+    const connectButton = (fixture: Awaited<ReturnType<typeof render>>['fixture']) =>
+      [...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('button')].find((button) => button.textContent?.trim() === 'Connect agent');
+
+    it('offers Connect agent in the header, with connections and without', async () => {
+      const withSome = await render();
+      expect(connectButton(withSome.fixture)?.closest('header')).not.toBeNull();
+      expect(connectButton(withSome.fixture)?.classList).toContain('button--primary');
+      TestBed.resetTestingModule();
+
+      const without = await render(new FakeWorkManagerGateway({ agentConnections: [] }));
+      expect(connectButton(without.fixture)).toBeDefined();
+    });
+
+    it('opens the dialog, and Done puts focus on the new connection’s heading with its card in the list', async () => {
+      const { fixture, gateway } = await render();
+      document.body.append(fixture.nativeElement);
+      connectButton(fixture)!.click();
+      await settle(fixture);
+      const host = fixture.nativeElement as HTMLElement;
+      const name = host.querySelector<HTMLInputElement>('[data-agent-connect-name]')!;
+      name.value = 'Zed';
+      name.dispatchEvent(new Event('input'));
+      host.querySelector<HTMLElement>('[data-agent-connect-submit]')!.click();
+      await settle(fixture);
+      expect(gateway.calls.some((call) => call.method === 'agents.connect')).toBe(true);
+      expect([...host.querySelectorAll('[data-agent-connection] h2')].map((heading) => heading.textContent?.trim())).toEqual(['Claude', 'Zed']);
+
+      host.querySelector<HTMLElement>('[data-agent-setup-done]')!.click();
+      await settle(fixture);
+
+      expect(host.querySelector('[data-agent-connect-dialog]')).toBeNull();
+      const heading = host.querySelector('[data-connection-id="agent-fake2"] h2');
+      expect(heading?.textContent?.trim()).toBe('Zed');
+      expect(document.activeElement).toBe(heading);
+    });
+
+    it('Escape on the form closes the dialog with focus back on Connect agent', async () => {
+      const { fixture, gateway } = await render();
+      document.body.append(fixture.nativeElement);
+      const opener = connectButton(fixture)!;
+      opener.focus();
+      opener.click();
+      await settle(fixture);
+      const host = fixture.nativeElement as HTMLElement;
+
+      host.querySelector('dialog')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await settle(fixture);
+
+      expect(host.querySelector('[data-agent-connect-dialog]')).toBeNull();
+      expect(document.activeElement).toBe(opener);
+      expect(gateway.calls.some((call) => call.method === 'agents.connect')).toBe(false);
+    });
   });
 });

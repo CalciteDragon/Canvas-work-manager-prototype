@@ -49,7 +49,7 @@ export const createApi = (persistence: Persistence, options: CreateApiOptions = 
   const events = options.events ?? new LiveEventHub();
   const unitOfWork = events.wrapUnitOfWork(persistence.unitOfWork);
   const activity = new ActivityService({ activities, projects, agents, users, tasks, milestones, reflections, clock, ids, events });
-  const connections = new AgentConnectionService({ agents, activity, clock, unitOfWork });
+  const connections = new AgentConnectionService({ agents, activity, clock, ids, unitOfWork });
   const ai = options.ai ?? aiProviderFor(process.env['PROTOTYPE_AI_PROVIDER']);
 
   // Built ahead of the table: task and reflection writes resolve their container through
