@@ -50,7 +50,8 @@
           <span data-agent-last-used class="agents__last-used">{{ lastUsed(connection) }}</span>
           @if (!connection.revoked) {
             <!-- Slice 83 R2.2: the token and client settings, again, for a live connection. -->
-            <button #setupButton data-agent-setup-open type="button" class="button agents__setup" [attr.aria-disabled]="store.isBusy(connection.id) ? 'true' : null"
+            <button #setupButton data-agent-setup-open type="button" class="button agents__setup"
+              [attr.aria-label]="'Connection setup for ' + connection.name" [attr.aria-disabled]="store.isBusy(connection.id) ? 'true' : null"
               (click)="store.isBusy(connection.id) || openSetup(setupButton, connection)">Connection setup</button>
             <button
               #revokeButton

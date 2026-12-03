@@ -8,6 +8,11 @@
   margin: 0;
   padding: 0;
   border: 0;
+
+  // The browser's legend padding would set "What X may do" 2 px in from the groups under it.
+  > legend {
+    padding: 0;
+  }
 }
 
 // Four labelled rows; two columns from the shell's 48rem, one below (Slice 83 R6.1).

@@ -266,6 +266,14 @@ describe('AgentConnectionsPage (§53)', () => {
     other.click();
     expect(other.checked).toBe(false);
     expect(gateway.calls.filter((call) => call.method === 'agents.setPermissions')).toHaveLength(1);
+    // The saving card's buttons wait too (R5.2), and pressing them opens nothing; Cursor's do not.
+    for (const selector of ['[data-agent-revoke]', '[data-agent-setup-open]']) {
+      expect(claude.querySelector(selector)?.getAttribute('aria-disabled')).toBe('true');
+      expect(cursor.querySelector(selector)?.getAttribute('aria-disabled')).toBeNull();
+      claude.querySelector<HTMLButtonElement>(selector)!.click();
+      fixture.detectChanges();
+    }
+    expect(document.querySelector('[data-agent-revoke-confirm], [data-agent-connect-dialog]')).toBeNull();
 
     const cursorBox = cursor.querySelector<HTMLInputElement>('[data-permission="reflections.write"]')!;
     expect(cursorBox.getAttribute('aria-disabled')).toBeNull();
@@ -399,6 +407,8 @@ describe('AgentConnectionsPage (§53)', () => {
       const host = fixture.nativeElement as HTMLElement;
 
       expect(host.querySelector('[data-connection-id="agent-claude"] [data-agent-setup-open]')?.textContent?.trim()).toBe('Connection setup');
+      // Named by its agent, as Revoke is, so a list of the page's buttons tells the cards apart.
+      expect(host.querySelector('[data-connection-id="agent-claude"] [data-agent-setup-open]')?.getAttribute('aria-label')).toBe('Connection setup for Claude');
       expect(host.querySelector('[data-connection-id="agent-old"] [data-agent-setup-open]')).toBeNull();
     });
 
