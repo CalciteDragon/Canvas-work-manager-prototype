@@ -218,6 +218,10 @@ export class FakeWorkManagerGateway implements WorkManagerGateway {
 
   readonly agents: AgentGateway = {
     list: () => this.answer('agents.list', undefined, this.options.agentConnections ?? []),
+    setup: (id: AgentConnectionId) => {
+      const connection = this.find(this.options.agentConnections, id, 'agent connection');
+      return this.answer('agents.setup', id, { connection, token: `prototype-${id}`, mcpUrl: 'http://127.0.0.1:4310/mcp' });
+    },
     // A made connection joins the fake's list, so a later `list` sees it, as the host's would.
     connect: (input: CreateAgentConnectionInput) => {
       const connection: AgentConnection = {

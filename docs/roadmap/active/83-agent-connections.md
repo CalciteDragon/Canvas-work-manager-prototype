@@ -1,7 +1,11 @@
 <!-- plan id="83" status="active" summary="Redesign slice 8: connect an agent from Settings › AI & Agents (name, permissions, token, client setup), a confirmed permanent Revoke, honest revoked cards and saved cues; closes T10's dead end" -->
 # Slice 83 — Agent connections
 
-**State (2026-12-03):** **Steps 0 and 1 done; next: Step 2.** Step 1 (R1, R7): `CreateAgentConnectionInputSchema`
+**State (2026-12-03):** **Steps 0–2 done; next: Step 3.** Step 2 (R2.2, R2.3): `GET /api/agent-connections/:id/setup`
+(the domain's `get`; 409 for a revoked connection, 403 for an agent bearer); `AgentGateway.setup`; each live card's
+Connection setup reopens the setup step (a failed read is a `Failure` with Try again in the dialog; Done, Escape and
+Cancel return focus to that button); the roster lists every connection (the dead skip is removed). J6 and J2's
+Connection setup line green. Earlier: Step 1 (R1, R7): `CreateAgentConnectionInputSchema`
 and `AgentConnectionSetupSchema`; the token rule (`tokenFor` always answers, `connectionIdFor` with the fixture table
 as an argument); `AgentConnectionService.create` (trimmed, blank and live-duplicate names refused with
 `{ field: 'name', existingName }`, `agent_connection.created` "Connected \"Zed\"" — straight quotes, as the

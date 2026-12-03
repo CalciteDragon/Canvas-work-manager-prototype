@@ -3146,7 +3146,7 @@ Changes should immediately affect subsequent MCP tool calls.
 
 *Corrected at Slice 70 Gate 1 (2026-10-14).* AI & Agents also lets a person connect a new agent: name it, choose its permissions, and see how to point an MCP client at the prototype. It stays inside the prototype fake auth, with no production OAuth (§80) ([decision](docs/decisions/2026-10-agent-connections-are-a-product-surface.md)).
 
-*Landed in Slice 83 (2026-12-03).* The page header's **Connect agent** opens a dialog: a name and the permission groups, with the four reads preset. Connect turns it into a setup step with the token, the HTTP settings and the stdio line, each with Copy.
+*Landed in Slice 83 (2026-12-03).* The page header's **Connect agent** opens a dialog: a name and the permission groups, with the four reads preset. Connect turns it into a setup step with the token, the HTTP settings and the stdio line, each with Copy. Each live card's **Connection setup** shows the same step again.
 
 ---
 
@@ -3709,7 +3709,8 @@ without a partial write.
 
 *Landed in Slice 83.* `POST /api/agent-connections` makes a connection for the person and answers
 `AgentConnectionSetup`: the connection, its token and the host's own `mcpUrl`. An agent bearer is
-refused with 403.
+refused with 403. `GET /api/agent-connections/:id/setup` answers the same for one of the person's
+live connections, and 409 for a revoked one.
 
 ---
 

@@ -129,6 +129,28 @@ test.describe('at 1440', () => {
     await page.keyboard.press('Enter');
     await expect(card(page, 'Keys').getByRole('heading', { name: 'Keys', exact: true })).toBeFocused();
     await expect(card(page, 'Keys').getByRole('checkbox', { name: 'Modify tasks', exact: true })).toBeChecked();
+
+    // Claude's Connection setup, opened by Enter and closed by Escape, returns focus to that button (Step 2).
+    const claudeSetup = card(page, 'Claude').getByRole('button', { name: 'Connection setup', exact: true });
+    await claudeSetup.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('dialog', { name: 'Set up Claude' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog', { name: 'Set up Claude' })).toBeHidden();
+    await expect(claudeSetup).toBeFocused();
+  });
+
+  test('J6: a seeded connection’s setup shows its fixture token; a revoked one has none; the list carries no token', async ({ page }) => {
+    await page.goto(AGENTS);
+    await card(page, 'Claude').getByRole('button', { name: 'Connection setup', exact: true }).click();
+    const setup = page.getByRole('dialog', { name: 'Set up Claude' });
+    await expect(setup.getByLabel('Token', { exact: true })).toHaveValue('prototype-user-a-readwrite');
+    await setup.getByRole('button', { name: 'Done', exact: true }).click();
+    await expect(card(page, 'Retired assistant').getByRole('button', { name: 'Connection setup' })).toHaveCount(0);
+
+    const listed = (await (await fetch(`${process.env['CWM_E2E_HOST'] ?? 'http://127.0.0.1:4310'}/api/agent-connections`, { headers: { 'x-prototype-user': 'user-demo' } })).json()) as Record<string, unknown>[];
+    expect(listed.length).toBeGreaterThan(0);
+    expect(listed.every((connection) => !('token' in connection))).toBe(true);
   });
 });
 

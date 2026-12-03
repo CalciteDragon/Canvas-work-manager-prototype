@@ -301,4 +301,34 @@ describe('AgentConnectionsPage (§53)', () => {
       expect(gateway.calls.some((call) => call.method === 'agents.connect')).toBe(false);
     });
   });
+
+  describe('Connection setup (Slice 83 R2.2)', () => {
+    const settle = async (fixture: Awaited<ReturnType<typeof render>>['fixture']) => { fixture.detectChanges(); await fixture.whenStable(); fixture.detectChanges(); };
+
+    it('offers Connection setup on each live card and none on a revoked one', async () => {
+      const { fixture } = await render(new FakeWorkManagerGateway({ agentConnections: [connection(), connection({ id: 'agent-old', name: 'Retired assistant', revoked: true })] }));
+      const host = fixture.nativeElement as HTMLElement;
+
+      expect(host.querySelector('[data-connection-id="agent-claude"] [data-agent-setup-open]')?.textContent?.trim()).toBe('Connection setup');
+      expect(host.querySelector('[data-connection-id="agent-old"] [data-agent-setup-open]')).toBeNull();
+    });
+
+    it('opens the setup for that connection, and closing it focuses that card’s Connection setup', async () => {
+      const { fixture, gateway } = await render();
+      document.body.append(fixture.nativeElement);
+      const host = fixture.nativeElement as HTMLElement;
+      const open = host.querySelector<HTMLButtonElement>('[data-connection-id="agent-claude"] [data-agent-setup-open]')!;
+      open.focus();
+      open.click();
+      await settle(fixture);
+
+      expect(gateway.calls.find((call) => call.method === 'agents.setup')?.argument).toBe('agent-claude');
+      expect(host.querySelector('[data-agent-connect-dialog] h2')?.textContent?.trim()).toBe('Set up Claude');
+      host.querySelector<HTMLElement>('[data-agent-setup-done]')!.click();
+      await settle(fixture);
+
+      expect(host.querySelector('[data-agent-connect-dialog]')).toBeNull();
+      expect(document.activeElement).toBe(open);
+    });
+  });
 });

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, inject, signal } from '@angular/core';
 import { Breadcrumb, type BreadcrumbItem } from '../../../shared/components/breadcrumb/breadcrumb';
-import type { AgentConnection, AgentConnectionId, AgentPermission, CreateAgentConnectionInput } from '@cwm/contracts';
+import type { AgentConnection, AgentConnectionId, AgentConnectionSetup, AgentPermission, CreateAgentConnectionInput } from '@cwm/contracts';
 import { AgentConnectionsStore } from './agent-connections-store';
 import { FailureMessage } from '../../../shared/feedback/failure-message';
 import { AgentConnectDialog } from './agent-connect-dialog';
@@ -54,13 +54,24 @@ export class AgentConnectionsPage {
 
   protected readonly store = inject(AgentConnectionsStore);
   protected readonly permissions = PERMISSIONS;
-  /** The Connect dialog's opener while it is open (Slice 83 R1.5). */
-  protected readonly connecting = signal<HTMLElement | null>(null);
+  /**
+   * The dialog while it is open (Slice 83): opened by Connect agent (R1.5), or by a live card's
+   * Connection setup with that connection's setup to read (R2.2).
+   */
+  protected readonly connecting = signal<{ opener: HTMLElement; reopen: { name: string; load: () => Promise<AgentConnectionSetup> } | null } | null>(null);
   protected readonly connect = (input: CreateAgentConnectionInput) => this.store.connect(input);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
 
   /** Nothing made: the dialog has put focus back on Connect agent. A new connection: focus goes to its card's heading. */
+  protected openConnect(opener: HTMLElement): void {
+    this.connecting.set({ opener, reopen: null });
+  }
+
+  protected openSetup(opener: HTMLElement, connection: AgentConnection): void {
+    this.connecting.set({ opener, reopen: { name: connection.name, load: () => this.store.setup(connection.id) } });
+  }
+
   protected connectClosed(id: AgentConnectionId | null): void {
     this.connecting.set(null);
     if (id === null) return;

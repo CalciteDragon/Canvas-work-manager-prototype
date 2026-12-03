@@ -99,11 +99,17 @@
 
 .agents__card-footer {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
   padding-top: var(--space-3);
   border-top: var(--border-hairline) solid var(--color-border);
+}
+
+// Connection setup sits after "Last used", ahead of Revoke at the end.
+.agents__setup {
+  margin-inline-start: auto;
 }
 
 // The permission group is a fieldset for its legend (slice 72, W3-017), not for a browser box.

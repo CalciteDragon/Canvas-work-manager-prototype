@@ -55,3 +55,5 @@ this control either pays for itself or turns out to want the whole `docs/guides/
 snippet on the clipboard rather than a bare token.
 
 **Amended, 2026-10-14 (Slice 70 Gate 1).** Connecting moves into product Settings › AI & Agents ([decision](2026-10-agent-connections-are-a-product-surface.md)). The panel roster may remain as prototype tooling, but it is no longer the only way to reach a token.
+
+**Amended, 2026-12-03 (Slice 83).** The roster lists **every** connection, including one made in Settings, with its token (`prototype-` and its id for a connection with no fixture); the old skip for a connection without a token is gone, since every connection now has one. Its text and hint are unchanged. Settings also shows a token now: each live card's **Connection setup** opens the token, the HTTP settings and the stdio line for that connection, and the connect dialog shows them for a new one (Open question 2 (a): a token can be seen again at any time, since it has no security value).

@@ -1217,6 +1217,30 @@ describe('connecting an agent (Slice 83 R1.3, R1.4; §51, §53, §61)', () => {
     }
   });
 
+  it('answers the setup for a live connection of the person’s own, 404 for another person’s and 409 for a revoked one (R2.2)', async () => {
+    const routes = buildAgentRoutes();
+
+    const claude = await call(routes, 'GET', '/api/agent-connections/agent-claude/setup', { user: 'user-demo' });
+    expect(claude.status).toBe(200);
+    expect(AgentConnectionSetupSchema.parse(claude.body)).toMatchObject({ connection: { id: 'agent-claude' }, token: READWRITE, mcpUrl: TEST_MCP_URL });
+
+    expect((await call(routes, 'GET', '/api/agent-connections/agent-claude/setup', { user: ALEX })).status).toBe(404);
+    const revoked = await call(routes, 'GET', '/api/agent-connections/agent-old/setup', { user: 'user-demo' });
+    expect(revoked.status).toBe(409);
+    expect(revoked.body).toMatchObject({ error: 'rule_violation' });
+  });
+
+  it('refuses an agent bearer, fixture or derived, on the setup route with 403', async () => {
+    const routes = buildAgentRoutes();
+    const zed = AgentConnectionSetupSchema.parse(
+      (await call(routes, 'POST', '/api/agent-connections', { user: 'user-demo', body: { name: 'Zed', permissions: ['projects.read'] } })).body,
+    );
+
+    for (const token of [READWRITE, zed.token]) {
+      expect((await call(routes, 'GET', `/api/agent-connections/${zed.connection.id}/setup`, { token })).status).toBe(403);
+    }
+  });
+
   it('lets a created connection’s derived token act as that agent, and answers 401 after it is revoked', async () => {
     const routes = buildAgentRoutes();
     const zed = AgentConnectionSetupSchema.parse(

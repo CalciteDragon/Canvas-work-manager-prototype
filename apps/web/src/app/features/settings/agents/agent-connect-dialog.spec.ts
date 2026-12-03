@@ -27,7 +27,7 @@ const setupFor = (input: CreateAgentConnectionInput): AgentConnectionSetup => ({
   mcpUrl: 'http://127.0.0.1:4359/mcp',
 });
 
-const render = async (connect = vi.fn(async (input: CreateAgentConnectionInput) => setupFor(input))) => {
+const render = async (connect = vi.fn(async (input: CreateAgentConnectionInput) => setupFor(input)), reopen: { name: string; load: () => Promise<AgentConnectionSetup> } | null = null) => {
   TestBed.configureTestingModule({});
   const opener = document.createElement('button');
   document.body.append(opener);
@@ -36,6 +36,7 @@ const render = async (connect = vi.fn(async (input: CreateAgentConnectionInput) 
   document.body.append(fixture.nativeElement);
   fixture.componentRef.setInput('opener', opener);
   fixture.componentRef.setInput('connect', connect);
+  if (reopen) fixture.componentRef.setInput('reopen', reopen);
   const closed = vi.fn();
   fixture.componentInstance.closed.subscribe(closed);
   fixture.detectChanges();
@@ -208,5 +209,58 @@ describe('AgentConnectDialog (Slice 83 R1.5, R2.1)', () => {
     await second.submit();
     await second.escape();
     expect(second.closed).toHaveBeenCalledWith('agent-1a2b3c4d');
+  });
+
+  describe('reopened from a card (R2.2)', () => {
+    const claude = () => ({ ...setupFor({ name: 'Claude', permissions: ['tasks.read'] }), token: 'prototype-user-a-readwrite' });
+
+    it('reads the setup and shows the same step, with nothing to connect', async () => {
+      const load = vi.fn(async () => claude());
+      const { element, connect, settle } = await render(undefined, { name: 'Claude', load });
+      await settle();
+
+      expect(load).toHaveBeenCalledOnce();
+      expect(connect).not.toHaveBeenCalled();
+      expect(element.querySelector('h2')?.textContent?.trim()).toBe('Set up Claude');
+      expect(element.querySelector<HTMLInputElement>('[data-agent-setup-token]')?.value).toBe('prototype-user-a-readwrite');
+    });
+
+    it('says a failed read inside the dialog with Try again, which reads again', async () => {
+      const load = vi.fn<() => Promise<AgentConnectionSetup>>()
+        .mockRejectedValueOnce(new GatewayError('unreachable', 0, 'host offline'))
+        .mockResolvedValueOnce(claude());
+      const { element, settle } = await render(undefined, { name: 'Claude', load });
+      await settle();
+
+      expect(element.querySelector('h2')?.textContent?.trim()).toBe('Set up Claude');
+      expect(element.querySelector('[data-agent-setup-error]')?.textContent).toContain('Couldn’t reach your workspace, so Claude’s setup didn’t load.');
+      element.querySelector<HTMLElement>('[data-agent-setup-error] [data-recovery]')!.click();
+      await settle();
+
+      expect(load).toHaveBeenCalledTimes(2);
+      expect(element.querySelector<HTMLInputElement>('[data-agent-setup-token]')?.value).toBe('prototype-user-a-readwrite');
+    });
+
+    it('Done, Escape and Cancel close it with nothing made and focus back on the opener', async () => {
+      const first = await render(undefined, { name: 'Claude', load: async () => claude() });
+      await first.settle();
+      first.element.querySelector<HTMLElement>('[data-agent-setup-done]')!.click();
+      expect(first.closed).toHaveBeenCalledWith(null);
+      expect(document.activeElement).toBe(first.opener);
+      TestBed.resetTestingModule();
+
+      const second = await render(undefined, { name: 'Claude', load: async () => claude() });
+      await second.settle();
+      await second.escape();
+      expect(second.closed).toHaveBeenCalledWith(null);
+      expect(document.activeElement).toBe(second.opener);
+      TestBed.resetTestingModule();
+
+      const third = await render(undefined, { name: 'Claude', load: async () => { throw new GatewayError('unreachable', 0, 'offline'); } });
+      await third.settle();
+      third.element.querySelector<HTMLElement>('[data-agent-setup-cancel]')!.click();
+      expect(third.closed).toHaveBeenCalledWith(null);
+      expect(document.activeElement).toBe(third.opener);
+    });
   });
 });

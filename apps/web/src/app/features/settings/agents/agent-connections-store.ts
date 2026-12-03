@@ -39,6 +39,11 @@ export class AgentConnectionsStore {
     } finally { settled(); }
   }
 
+  /** Slice 83 (R2.2): a live connection's setup again; a failure reaches the dialog, which offers Try again. */
+  setup(id: AgentConnectionId): Promise<AgentConnectionSetup> {
+    return this.gateway.agents.setup(id);
+  }
+
   /**
    * §53's grid sends the **whole** grant, not the box that moved: the array is the
    * statement of what the connection may do, and two boxes clicked in quick succession

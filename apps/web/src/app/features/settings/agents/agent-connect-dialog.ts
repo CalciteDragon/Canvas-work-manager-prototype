@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import type { AgentConnectionId, AgentConnectionSetup, AgentPermission, CreateAgentConnectionInput } from '@cwm/contracts';
 import { FailureMessage } from '../../../shared/feedback/failure-message';
-import { failureCode, writeFailure, type Failure } from '../../../shared/feedback/failure';
+import { failureCode, readFailure, writeFailure, type Failure } from '../../../shared/feedback/failure';
 import { ToastSlot } from '../../../shared/feedback/toast-slot';
 import { LiftFocus } from '../../../shared/lifts/lift-focus';
 import { LiftStack } from '../../../shared/lifts/lift-stack';
@@ -47,6 +47,11 @@ const nameRefusal = (error: unknown): string | null => {
 export class AgentConnectDialog {
   readonly opener = input.required<HTMLElement>();
   readonly connect = input.required<(input: CreateAgentConnectionInput) => Promise<AgentConnectionSetup>>();
+  /**
+   * Opened from a live card's Connection setup (R2.2): no form, the setup step for that connection,
+   * read by `load`. It closes with `null`, focus back on that card's button, since nothing was made.
+   */
+  readonly reopen = input<{ name: string; load: () => Promise<AgentConnectionSetup> } | null>(null);
   readonly closed = output<AgentConnectionId | null>();
 
   protected readonly name = signal('');
@@ -57,6 +62,9 @@ export class AgentConnectDialog {
   protected readonly setup = signal<AgentConnectionSetup | null>(null);
   protected readonly settings = computed(() => { const setup = this.setup(); return setup === null ? null : agentClientSettings(setup); });
   protected readonly copied = signal<Copied | null>(null);
+  /** The reopened setup's read: pending, and its failure with Try again. */
+  protected readonly loading = signal(false);
+  protected readonly loadError = signal<Failure | null>(null);
 
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   private readonly stack = inject(LiftStack);
@@ -71,9 +79,10 @@ export class AgentConnectDialog {
     toastSlot.suppress(this);
     afterNextRender(() => {
       this.focus = new LiftFocus(this.opener(), () => document.querySelector<HTMLElement>('main'));
-      this.release = this.stack.open(() => this.finish(this.setup()?.connection.id ?? null));
+      this.release = this.stack.open(() => this.finish(this.reopen() === null ? this.setup()?.connection.id ?? null : null));
       this.dialog().nativeElement.showModal();
-      this.focus.enter(this.field('[data-agent-connect-name]'));
+      if (this.reopen() === null) this.focus.enter(this.field('[data-agent-connect-name]'));
+      else void this.load();
     });
     inject(DestroyRef).onDestroy(() => {
       this.destroyed = true;
@@ -120,6 +129,26 @@ export class AgentConnectDialog {
     }
   }
 
+  /** Reads a reopened connection's setup; a failure stays in the dialog with Try again. */
+  protected async load(): Promise<void> {
+    const reopen = this.reopen();
+    if (reopen === null || this.loading()) return;
+    this.loading.set(true);
+    try {
+      const setup = await reopen.load();
+      if (this.destroyed) return;
+      this.loadError.set(null);
+      this.setup.set(setup);
+      afterNextRender(() => this.field('[data-agent-setup-token]')?.focus(), { injector: this.injector });
+    } catch (error) {
+      if (this.destroyed) return;
+      this.loadError.set(readFailure(error, `${reopen.name}’s setup`));
+      afterNextRender(() => this.field('[data-agent-setup-cancel]')?.focus(), { injector: this.injector });
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
   /**
    * The clipboard is unavailable over plain HTTP on some hosts and rejects when the document is not
    * focused. A copy that throws is worse than one that quietly does nothing, and the text is on
@@ -139,7 +168,8 @@ export class AgentConnectDialog {
   }
 
   done(): void {
-    this.finish(this.setup()?.connection.id ?? null);
+    // A reopened setup made nothing: focus goes back to the card's Connection setup.
+    this.finish(this.reopen() === null ? this.setup()?.connection.id ?? null : null);
   }
 
   keydown(event: KeyboardEvent): void {
@@ -147,6 +177,7 @@ export class AgentConnectDialog {
     event.preventDefault();
     event.stopPropagation();
     if (this.setup() !== null) this.done();
+    else if (this.reopen() !== null) this.finish(null);
     else this.cancel();
   }
 
@@ -154,7 +185,7 @@ export class AgentConnectDialog {
     return this.dialog().nativeElement.querySelector<HTMLElement>(selector);
   }
 
-  private finish(id: AgentConnectionId | null): void {
+  protected finish(id: AgentConnectionId | null): void {
     if (this.finished || this.destroyed) return;
     this.finished = true;
     this.dialog().nativeElement.close();

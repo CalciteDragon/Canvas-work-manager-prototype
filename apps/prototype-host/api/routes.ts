@@ -36,6 +36,7 @@ import {
 } from '@cwm/contracts';
 import type { AgentConnection, AgentConnectionSetup } from '@cwm/contracts';
 import { tokenFor } from '@cwm/prototype-data';
+import { DomainRuleError } from '@cwm/domain';
 import type { ActivityService, AgentConnectionService, ArchivedProjectsService, DashboardService, OperationHistoryService, ProgressService, ProjectArchiveService, ProjectJournalService, ProjectPageService, ProjectService, ProjectTodosService, ReflectionService, SectionService, SectionShortcutService, TaskService, TimelineService } from '@cwm/domain';
 import type { DataStore } from '@cwm/repositories';
 import { resolveActor, resolveIdentityUser } from './context.ts';
@@ -451,6 +452,14 @@ export const createApiRoutes = (dependencies: ApiDependencies): RouteTable => {
     'POST /api/agent-connections': async (request) => {
       const actor = await actorFor(request);
       return created(setupOf(await agents.create(actor, CreateAgentConnectionInputSchema.parse(request.body))));
+    },
+
+    // Slice 83 (R2.2): any live connection's setup again, for its owner; ownership and the
+    // user-actor check are the domain's `get`. A revoked connection has no setup: its token is dead.
+    'GET /api/agent-connections/:id/setup': async (request) => {
+      const connection = await agents.get(await actorFor(request), connectionId(request));
+      if (connection.revoked) throw new DomainRuleError(`connection "${connection.name}" is revoked, so it has no setup`);
+      return ok(setupOf(connection));
     },
 
     'PATCH /api/agent-connections/:id': async (request) =>
