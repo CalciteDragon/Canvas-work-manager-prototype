@@ -1,14 +1,20 @@
 <!-- plan id="83" status="active" summary="Redesign slice 8: connect an agent from Settings › AI & Agents (name, permissions, token, client setup), a confirmed permanent Revoke, honest revoked cards and saved cues; closes T10's dead end" -->
 # Slice 83 — Agent connections
 
-**State (2026-12-03):** **Plan written and reviewed: AGENTS.md §3 Step 2 is done (three review rounds, the
-third with nothing material; see Revisions). Next: the user's scope review at hand-off (Scope check), then
-Step 0.** The plan is written from the code at
-`041936a` (Slice 82.4 merged). Planning verified every routed record against that code and the running app (a
-throwaway Playwright probe on a private host and static build at ports 4371 and 4271, not committed): 12 stand, 1
-is stale, and the carried items stand or partly stand (Findings closed). Open question 1 (the token mechanism) is
-the slice's first design question and is answered here on its recommendation unless the user overrides it before
-Step 1. Open questions 3 and 5 are the user's alone: 3 before Gate 2, 5 before Step 4's empty state.
+**State (2026-12-03):** **Step 0 done; next: Step 1.** Steps 0–4 proceed on Open questions 1, 2, 4 and 6's
+recommendations (the user overrode none at hand-off); Open question 5 is still the user's, so R6.3 lands in its own
+commit in Step 4, and Open question 3 waits for Gate 2. Step 0: `CURRENT_SLICE = 83`; the rig
+(`apps/e2e/ux/slice83.config.ts`, ports 4259 and 4359, `.prototype/ux-slice83.json`); the `ca5af95` baseline build
+(initial 958.32 kB) under `apps/e2e/ux-output/slice83-baseline-web/`; and the before evidence under
+`apps/e2e/ux-output/ca5af95/` from `apps/e2e/ux/agent-connections-verification.ts`: `settings-agents`,
+`agent-revoke-confirm` (one click revokes Cursor, no dialog), `agent-revoked-card`, `agent-saved` (Claude's PATCH
+held: no cue, and all 21 checkboxes and three Revokes disabled), `agents-empty-alex` (the seed sentence), light 1440
+and dark 375, axe clean and no console errors in all. Core tasks: T01 2 clicks, T02 3, T03 10, T04 1, T05 2, T06 2,
+T07 3, T08 4, T09 1, T11 1, T12 1; T10 blocked at "Find Connect agent control" (0 clicks). Re-confirmed at the
+baseline: W1-053 stays stale (live Revoke `button button--danger`, opacity 1, pointer; disabled 0.5, default
+cursor), and L1-027's half stands (each card 1152 px wide at 1440 with its content ending 657 px in; the second card
+starts at 669 of 900). The plan is written from the code at `041936a` (Slice 82.4 merged); planning verified every
+routed record (Findings closed).
 
 ## Goal
 
