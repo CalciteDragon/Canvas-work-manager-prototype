@@ -21,7 +21,7 @@ import type { Clock } from './clock';
 import { DomainRuleError, EntityNotFoundError } from './errors';
 import type { IdGenerator } from './ids';
 import type { OperationRecorder } from './operation-recorder';
-import { archivedAncestry, assertProjectWritable } from './project-visibility';
+import { assertProjectWritable } from './project-visibility';
 import type { SectionService } from './section-service';
 import {
   captureTaskAdd,
@@ -154,15 +154,10 @@ export class TaskService {
     const scoped =
       query.projectId !== undefined || query.sectionId !== undefined || query.parentTaskId !== undefined;
     if (scoped) return tasks.filter((task) => visible.has(task.projectId));
-    // Archived **and** beneath an archived ancestor: `isHidden` deliberately excludes a project
-    // archived in its own right, and this is the one read with no `status` filter of its own.
-    const ancestry = archivedAncestry(projects);
-    return tasks.filter(
-      (task) =>
-        visible.has(task.projectId) &&
-        !ancestry.isArchived(task.projectId) &&
-        !ancestry.hasArchivedAncestor(task.projectId),
-    );
+    // The project's own status: work under an archived project is archived itself (Slice 82.4's
+    // invariant), and this is the one read with no `status` filter of its own.
+    const archived = new Set(projects.filter(({ status }) => status === 'archived').map(({ id }) => id));
+    return tasks.filter((task) => visible.has(task.projectId) && !archived.has(task.projectId));
   }
 
   /**
@@ -720,10 +715,9 @@ export class TaskService {
 
   /**
    * A project archives by `status`, which `assertProjectVisible` cannot see. Work does not
-   * come back into a project someone has put away — **or into one whose ancestor is archived**,
-   * since an older document can hold live work there (§31). Create, update, complete and restore are refused.
-   * Archiving is not — tidying hidden work is the point. The walk is shared with
-   * `SectionService` and `ReflectionService`, which each carried the shallow version.
+   * come back into a project someone has put away, or into one archived with its ancestor (§31).
+   * Create, update, complete and restore are refused.
+   * Archiving is not. The check is shared with `SectionService` and `ReflectionService`.
    */
   private async assertProjectActive(projectId: ProjectId): Promise<void> {
     await assertProjectWritable(this.dependencies.projects, projectId);

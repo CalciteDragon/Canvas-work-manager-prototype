@@ -179,7 +179,6 @@ const group = async (harness: ReturnType<typeof buildHarness>) => {
   const shelving = await create(harness, { name: 'Shelving', parentProjectId: legacy.id, status: 'active' });
   await harness.projectWriteService.archive(harness.actor, shelving.id);
   await harness.projectWriteService.archive(harness.actor, legacy.id);
-  await harness.projects.update({ ...(await harness.projects.find(shelving.id))!, status: 'active' });
   return { kitchen, cabinets, garden, legacy, shelving, ids: [kitchen.id, cabinets.id, garden.id] };
 };
 const stored = async (harness: ReturnType<typeof buildHarness>, id: ProjectId) => (await harness.projects.find(id))!;
@@ -221,7 +220,7 @@ describe('ProjectService group archive (Slice 80, R1–R3, R7)', () => {
     expect((await harness.operationActions.find(plain.operation!.actionId))?.operation).not.toHaveProperty('workstreams');
   });
 
-  it('the walk stops at an archived node: a live project hidden under it is neither named nor changed', async () => {
+  it('the walk stops at an archived node: it and the archived work under it are neither named nor changed', async () => {
     const harness = buildHarness();
     const { legacy, shelving, ids } = await group(harness);
     const before = [await stored(harness, legacy.id), await stored(harness, shelving.id)];

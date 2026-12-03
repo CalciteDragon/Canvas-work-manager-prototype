@@ -1397,6 +1397,12 @@ describe('ProjectWorkspaceShell — the header’s Undo/Redo (Slice 41)', () => 
 
 describe('ProjectWorkspaceShell — read-only projects and the archived banner (Slice 79, §26, §31, L4-007)', () => {
   const archived = (record: Project): Project => ({ ...record, status: 'archived' });
+  /**
+   * Archived with `owner`'s group (Slice 80): work under an archived project is archived itself, since
+   * a live project there is an integrity failure (Slice 82.4).
+   */
+  const marked = (record: Project, owner: Project): Project =>
+    ({ ...record, status: 'archived', archivedWithProject: { projectId: owner.id, status: record.status } }) as Project;
   const ROOT_PAGES = [
     page('page-renovation-home', 'project-renovation', 'home'),
     page('page-renovation-todos', 'project-renovation', 'todos'),
@@ -1411,8 +1417,17 @@ describe('ProjectWorkspaceShell — read-only projects and the archived banner (
     const update = gateway.projects.update.bind(gateway.projects);
     gateway.projects.update = async (id, input) => {
       const result = await update(id, input);
-      gateway.options.projects = (gateway.options.projects ?? []).map((record) => (record.id === id ? result.project : record));
-      return result;
+      // A restore brings back what was archived with it, at its recorded status, as the domain's does.
+      const restoring = input.status !== undefined && input.status !== 'archived';
+      const cascaded: Project[] = [];
+      gateway.options.projects = (gateway.options.projects ?? []).map((record) => {
+        if (record.id === id) return result.project;
+        if (!restoring || record.archivedWithProject?.projectId !== id) return record;
+        const { archivedWithProject: marker, ...rest } = record;
+        cascaded.push({ ...rest, status: marker.status } as Project);
+        return cascaded.at(-1)!;
+      });
+      return cascaded.length === 0 ? result : { ...result, cascaded };
     };
   };
   const shellOf = (harness: RouterTestingHarness) =>
@@ -1422,7 +1437,7 @@ describe('ProjectWorkspaceShell — read-only projects and the archived banner (
   const restoreButton = (harness: RouterTestingHarness) => query(harness, 'app-archived-banner [data-restore-action]') as HTMLButtonElement;
 
   it('shows the banner on every page of a read-only project, under the header, and none on a live one', async () => {
-    const projects = [archived(RENOVATION), KITCHEN, CABINETS, GARDEN];
+    const projects = [archived(RENOVATION), marked(KITCHEN, RENOVATION), marked(CABINETS, RENOVATION), marked(GARDEN, RENOVATION)];
     for (const url of [
       '/projects/project-renovation',
       '/projects/project-renovation/pages/todos',
@@ -1440,7 +1455,7 @@ describe('ProjectWorkspaceShell — read-only projects and the archived banner (
 
     const cabinets = await open('/projects/project-cabinets', { projects, pages: ROOT_PAGES });
     await settle(cabinets.harness);
-    expect(sentence(cabinets.harness)).toBe('“Cabinets” is inside “Home renovation”, which is archived.');
+    expect(sentence(cabinets.harness)).toBe('“Cabinets” was archived with “Home renovation”. Restoring “Home renovation” brings it back.');
     expect(shellOf(cabinets.harness).rendererInputs()?.readOnly).toBe(true);
 
     for (const url of ['/projects/project-renovation', '/projects/project-renovation/pages/archive', '/projects/project-kitchen']) {
@@ -1452,7 +1467,7 @@ describe('ProjectWorkspaceShell — read-only projects and the archived banner (
   });
 
   it('keeps the header’s More and Edit details… (rename and Parent) on a read-only project', async () => {
-    const { harness } = await open('/projects/project-cabinets', { projects: [RENOVATION, archived(KITCHEN), CABINETS, GARDEN] });
+    const { harness } = await open('/projects/project-cabinets', { projects: [RENOVATION, archived(KITCHEN), marked(CABINETS, KITCHEN), GARDEN] });
     await settle(harness);
     expect(banner(harness)).not.toBeNull();
     query(harness, '[data-project-more]')!.click();
@@ -1467,7 +1482,7 @@ describe('ProjectWorkspaceShell — read-only projects and the archived banner (
     const close = vi.fn(() => release());
     release = shell.drawerCoordinator.select('section-kitchen' as never, close);
 
-    gateway.options.projects = [RENOVATION, archived(KITCHEN), CABINETS, GARDEN];
+    gateway.options.projects = [RENOVATION, archived(KITCHEN), marked(CABINETS, KITCHEN), GARDEN];
     live.emit({ type: 'project.updated', entityType: 'project', entityId: KITCHEN.id, projectId: KITCHEN.id, rootProjectId: RENOVATION.id,
       actor: { kind: 'agent', id: 'agent-1', name: 'Claude' }, at: AT } as never);
     await settle(harness);
@@ -1478,7 +1493,7 @@ describe('ProjectWorkspaceShell — read-only projects and the archived banner (
   });
 
   it('restores its own project from the banner: busy meanwhile, then no banner, focus on the heading and no toast', async () => {
-    const { harness, gateway } = await open('/projects/project-kitchen', { projects: [RENOVATION, archived(KITCHEN), CABINETS, GARDEN] });
+    const { harness, gateway } = await open('/projects/project-kitchen', { projects: [RENOVATION, archived(KITCHEN), marked(CABINETS, KITCHEN), GARDEN] });
     persisting(gateway);
     await settle(harness);
     expect(sentence(harness)).toBe('“Kitchen” is archived.');
@@ -1507,12 +1522,12 @@ describe('ProjectWorkspaceShell — read-only projects and the archived banner (
   // Slice 82.3 R3.4 (C82-CL-04) and R3.5 (C82-CL-17): another owner's restore is named on the button and toasts as Settings' and Archive's do.
   it('restores an archived ancestor from the banner: focus on the heading and the restore toast with Go to it and Undo', async () => {
     const { harness, gateway } = await open('/projects/project-cabinets', {
-      projects: [RENOVATION, archived(KITCHEN), CABINETS, GARDEN],
+      projects: [RENOVATION, archived(KITCHEN), marked(CABINETS, KITCHEN), GARDEN],
       historySummaries: [{ projectId: 'project-cabinets', historyId: 'history-cabinets', revision: 1, undo: null, redo: null, blockedBy: null } as never],
     });
     persisting(gateway);
     await settle(harness);
-    expect(sentence(harness)).toBe('“Cabinets” is inside “Kitchen”, which is archived.');
+    expect(sentence(harness)).toBe('“Cabinets” was archived with “Kitchen”. Restoring “Kitchen” brings it back.');
     expect(restoreButton(harness).textContent?.trim()).toBe('Restore Kitchen');
     expect(restoreButton(harness).getAttribute('aria-label')).toBe('Restore Kitchen');
 
@@ -1533,7 +1548,7 @@ describe('ProjectWorkspaceShell — read-only projects and the archived banner (
   });
 
   it('moves on to the next owner after restoring the outer one, with focus on its restore choice', async () => {
-    const { harness, gateway } = await open('/projects/project-kitchen', { projects: [archived(RENOVATION), archived(KITCHEN), CABINETS, GARDEN] });
+    const { harness, gateway } = await open('/projects/project-kitchen', { projects: [archived(RENOVATION), archived(KITCHEN), marked(CABINETS, KITCHEN), marked(GARDEN, RENOVATION)] });
     persisting(gateway);
     await settle(harness);
     expect(sentence(harness)).toBe('“Kitchen” is archived, and so is “Home renovation”, which holds it.');
@@ -1549,7 +1564,7 @@ describe('ProjectWorkspaceShell — read-only projects and the archived banner (
 
   it('shows a failed restore in the banner, not the header, and Try again repeats it', async () => {
     const { harness, gateway } = await open('/projects/project-kitchen', {
-      projects: [RENOVATION, archived(KITCHEN), CABINETS, GARDEN],
+      projects: [RENOVATION, archived(KITCHEN), marked(CABINETS, KITCHEN), GARDEN],
       failOn: { 'projects.update': new GatewayError('unreachable', 0, 'Host unreachable') },
     });
     await settle(harness);
@@ -1573,7 +1588,7 @@ describe('ProjectWorkspaceShell — read-only projects and the archived banner (
   });
 
   it('moves no focus when the restore lands after the person has opened another project', async () => {
-    const { harness, gateway, router } = await open('/projects/project-kitchen', { projects: [RENOVATION, archived(KITCHEN), CABINETS, GARDEN] });
+    const { harness, gateway, router } = await open('/projects/project-kitchen', { projects: [RENOVATION, archived(KITCHEN), marked(CABINETS, KITCHEN), GARDEN] });
     await settle(harness);
     let land: () => void = () => {};
     const update = gateway.projects.update.bind(gateway.projects);
@@ -1673,7 +1688,7 @@ describe('Slice 81: the project place for the navigation tree (R2)', () => {
   it('publishes archived states: an archived current project, and Add workstream’s reason on an archived root', async () => {
     const archivedRoot = { ...RENOVATION, status: 'archived' as const };
     const archivedKitchen = { ...KITCHEN, status: 'archived' as const };
-    const { harness } = await open('/projects/project-kitchen', { projects: [archivedRoot, archivedKitchen, CABINETS, GARDEN] });
+    const { harness } = await open('/projects/project-kitchen', { projects: [archivedRoot, archivedKitchen, { ...CABINETS, status: 'archived' as const }, { ...GARDEN, status: 'archived' as const }] });
     await settle(harness);
 
     expect(placeOf()).toMatchObject({

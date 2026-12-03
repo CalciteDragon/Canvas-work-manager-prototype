@@ -88,3 +88,11 @@ objection, work the caller never named, is met by the naming, and the confirmati
 *Revisit when* anticipated exists. `assertNoActiveChildren` is now `assertNamedWorkstreams`, and walks
 the subtree rather than one level. Everything else above stands. See
 [a project archive can take its named workstreams down with it](2026-11-cascading-project-archive.md).
+
+## Amendment — 2026-12-03, Slice 82.4
+
+Work beneath an archived ancestor is archived itself: a group archive takes the whole live subtree
+(Slice 80), and since Slice 82.4 a live project under an archived one is an integrity failure,
+repaired on load ([repair on load](2026-12-invalid-states-are-repaired-on-load.md)). The note above
+about "live work beneath an archived ancestor" and the "children hidden under an archived ancestor"
+case in the confirmation describe a state that can no longer occur.

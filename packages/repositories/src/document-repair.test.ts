@@ -197,14 +197,17 @@ describe('repair on load (Slice 82.3)', () => {
     expect(named(PrototypeDocumentSchema.parse(JSON.parse(written[0]!)), 'project-shelving').status).toBe('archived');
   });
 
-  it('a commit is not repaired: what a write leaves is the domain’s to refuse, and the store stores it as written', async () => {
+  it('a commit is not repaired: one that leaves live work under an archived project is refused, and nothing is stored (Slice 82.4)', async () => {
     const store = new InMemoryDataStore(documentWith([root, sub('project-attic', 'project-root'), sub('project-shelving', 'project-attic')]));
     const projects = new JsonProjectRepository(store);
+    const before = store.snapshot();
 
-    await unitOfWorkFor(store).run(async () => {
+    const commit = unitOfWorkFor(store).run(async () => {
       const attic = (await projects.find('project-attic' as Stored['id']))!;
       await projects.update({ ...attic, status: 'archived' } as Stored);
     });
+    await expect(commit).rejects.toThrow(new DocumentIntegrityError('project "project-shelving" is live under archived project "project-attic"'));
+    expect(store.snapshot()).toEqual(before);
     expect(named(store.snapshot(), 'project-shelving').status).toBe('active');
   });
 

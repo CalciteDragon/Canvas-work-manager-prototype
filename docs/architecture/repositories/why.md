@@ -46,7 +46,9 @@ was still wrong.
 still arrive in a document, and a few have exactly one valid form the product's own decisions
 describe. `repairDocument` runs a list of pure, idempotent rules over a loaded document before the
 integrity check, so such a document is read as the product would have written it. Only load paths
-repair: a commit that produced an invalid state is a bug to surface, not to fix silently. Rejected: a
+repair: a commit that produced an invalid state is a bug to surface, not to fix silently, so the
+integrity check refuses every state a rule repairs (Slice 82.4). That pairing is the point: the
+domain and the web can treat the state as impossible and carry no code for it. Rejected: a
 read in every layer that finds the state and shows it, which builds API around work every write still
 refuses ([decision](../../decisions/2026-12-invalid-states-are-repaired-on-load.md)).
 

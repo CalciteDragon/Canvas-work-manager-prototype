@@ -26,11 +26,9 @@ const positionsOn = async (harness: Harness, page: ProjectPage): Promise<Array<[
  * unreachable through the domain — which is the point: a hidden descendant arrives in a seed
  * or a hand-edited `data.json` (§14), so its fixture has to arrive the same way.
  */
-const archiveDirectly = async (harness: Harness, projectId: ProjectId): Promise<void> => {
-  const project = (await harness.projects.list({})).find(({ id }) => id === projectId)!;
-  await harness.store.runUnitOfWork(async () => {
-    await harness.projects.update({ ...project, status: 'archived' });
-  });
+/** A group archive (Slice 80): the project and the live workstreams named, which must be all of them. */
+const archiveWith = async (harness: Harness, projectId: ProjectId, workstreams: readonly { id: ProjectId }[]): Promise<void> => {
+  await harness.projectService.archive(harness.actor, projectId, { archiveWorkstreamIds: workstreams.map(({ id }) => id) });
 };
 
 const subprojectOf = async (harness: Harness, parentProjectId: ProjectId = MINE, name = 'Kitchen') =>
@@ -451,19 +449,12 @@ describe('a write-only agent still lands its rows (§54)', () => {
 
 describe('archived ancestors (§31)', () => {
   /**
-   * `assertNamedWorkstreams` forces a live subtree named before an ancestor can be archived, and this
-   * slice refuses the two ways back in, so a live descendant of an archived ancestor cannot be
-   * reached through the services any more. The fixture is written straight to the repositories
-   * — which is also how one arrives in a seed or a hand-edited `data.json` (§14).
+   * A live project under an archived one is an integrity failure (Slice 82.4): a group archive takes
+   * the whole live subtree, and a document that arrives holding the state is repaired on load. So
+   * work under an archived ancestor is archived itself, marked with its owner, and these tests build
+   * it the one way the product does.
    */
-  const hiddenTree = async (harness: Harness, archived: 'root' | 'middle') => {
-    const middle = await subprojectOf(harness, MINE, 'Middle');
-    const leaf = await subprojectOf(harness, middle.id, 'Leaf');
-    await archiveDirectly(harness, archived === 'root' ? MINE : middle.id);
-    return { middle, leaf };
-  };
-
-  it('hides a live grandchild of an archived root from ordinary reads', async () => {
+  it('hides the work of a group archived with its root from ordinary reads', async () => {
     const harness = buildHarness();
     const middle = await subprojectOf(harness, MINE, 'Middle');
     const leaf = await harness.projectService.create(harness.actor, {
@@ -473,7 +464,6 @@ describe('archived ancestors (§31)', () => {
       name: 'Leaf',
       status: 'active',
     });
-    // The work is written while the tree is live; the root is archived underneath it after.
     // Overdue against `SEED_NOW`, so it would reach the dashboard and upcoming work if it
     // were visible at all.
     await harness.taskService.create(harness.actor, {
@@ -481,10 +471,11 @@ describe('archived ancestors (§31)', () => {
       title: 'Leaf work still open',
       dueAt: '2026-08-20T09:00:00.000Z',
     });
-    await archiveDirectly(harness, MINE);
+    await archiveWith(harness, MINE, [middle, leaf]);
 
-    expect((await harness.projectService.list(harness.actor, {})).map(({ id }) => id)).not.toContain(leaf.id);
-
+    expect(await harness.projectService.list(harness.actor, {})).toContainEqual(
+      expect.objectContaining({ id: leaf.id, status: 'archived', archivedWithProject: expect.objectContaining({ projectId: MINE }) }),
+    );
     const dashboard = await harness.dashboardService.load(harness.actor, {});
     expect(dashboard.activeProjects.map(({ id }) => id)).not.toContain(leaf.id);
     expect(dashboard.today.overdue).toEqual([]);
@@ -496,27 +487,18 @@ describe('archived ancestors (§31)', () => {
     );
   });
 
-  it('hides a live grandchild of an archived *intermediate* ancestor', async () => {
+  it('refuses writes to work archived with its ancestor, naming the ancestor to restore', async () => {
     const harness = buildHarness();
-    const { middle, leaf } = await hiddenTree(harness, 'middle');
-
-    const listed = (await harness.projectService.list(harness.actor, {})).map(({ id }) => id);
-    expect(listed).toContain(MINE);
-    // Archived in its own right, so still listed — it is what `status: ['archived']` asks for.
-    expect(listed).toContain(middle.id);
-    expect(listed).not.toContain(leaf.id);
-  });
-
-  it('refuses writes beneath an archived ancestor, naming the ancestor', async () => {
-    const harness = buildHarness();
-    const { middle, leaf } = await hiddenTree(harness, 'middle');
+    const middle = await subprojectOf(harness, MINE, 'Middle');
+    const leaf = await subprojectOf(harness, middle.id, 'Leaf');
+    await archiveWith(harness, middle.id, [leaf]);
 
     for (const failure of [
       harness.taskService.create(harness.actor, { projectId: leaf.id, title: 'Sneaking in' }),
       harness.reflectionService.create(harness.actor, { projectId: leaf.id, body: 'Sneaking in' }),
       harness.sectionService.add(harness.actor, leaf.id, { type: 'task-list' }),
     ]) {
-      await expect(failure).rejects.toThrow(new RegExp(`inside archived project "${middle.id}"`));
+      await expect(failure).rejects.toThrow(new RegExp(`restore "${middle.id}" to bring it back`));
     }
   });
 
@@ -533,11 +515,12 @@ describe('archived ancestors (§31)', () => {
     expect(await harness.taskService.list(harness.actor, { sectionId: section.id })).toHaveLength(1);
   });
 
-  it('refuses new work under an archived grandparent, on create and on reparent', async () => {
+  it('refuses new work under work archived with its root, on create and on reparent', async () => {
     const harness = buildHarness();
     const middle = await subprojectOf(harness, MINE, 'Middle');
-    const elsewhere = await subprojectOf(harness, MINE, 'Elsewhere');
-    await archiveDirectly(harness, MINE);
+    const other = await harness.projectService.create(harness.actor, { kind: 'root', workspaceId: harness.actor.workspaceId, name: 'Other' });
+    const elsewhere = await subprojectOf(harness, other.id, 'Elsewhere');
+    await archiveWith(harness, MINE, [middle]);
 
     await expect(
       harness.projectService.create(harness.actor, {
@@ -546,7 +529,7 @@ describe('archived ancestors (§31)', () => {
         workspaceId: harness.actor.workspaceId,
         name: 'New work',
       }),
-    ).rejects.toThrow(new RegExp(`project "${MINE}" is archived and cannot take new work`));
+    ).rejects.toThrow(/is archived and cannot take new work/);
 
     await expect(
       harness.projectService.update(harness.actor, elsewhere.id, { parentProjectId: middle.id }),

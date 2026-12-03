@@ -463,15 +463,8 @@ const parentConflicts = async (
     current = next;
   }
   if (current !== null) return [conflict(parent.id, 'reparented', parent.name)];
-  if (!checkAncestry) return [];
-
-  const walked = new Set<ProjectId>();
-  let ancestor: Project | null = parent;
-  while (ancestor !== null && !walked.has(ancestor.id)) {
-    if (ancestor.status === 'archived') return [conflict(ancestor.id, 'archive-state-changed', ancestor.name)];
-    walked.add(ancestor.id);
-    ancestor = ancestor.parentProjectId === undefined ? null : await repositories.projects.find(ancestor.parentProjectId);
-  }
+  // The parent alone: a live parent's ancestors are live (Slice 82.4's integrity invariant).
+  if (checkAncestry && parent.status === 'archived') return [conflict(parent.id, 'archive-state-changed', parent.name)];
   return [];
 };
 

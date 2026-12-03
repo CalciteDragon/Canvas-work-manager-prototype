@@ -1,6 +1,6 @@
 import { PrototypeDocumentSchema, type ProjectId, type SectionId } from '@cwm/contracts';
 import { describe, expect, it } from 'vitest';
-import { agentActorFor, buildHarness, MINE, THEIRS } from '../test/test-support';
+import { agentActorFor, archiveWithLiveWork, buildHarness, MINE, THEIRS } from '../test/test-support';
 import { EntityNotFoundError, PermissionDeniedError } from './errors';
 import { ProjectTodosService } from './project-todos-service';
 import { liveSubtree } from './project-visibility';
@@ -95,9 +95,9 @@ const scenario = async (harness: Harness, order: 'as-written' | 'reversed' = 'as
     }),
     project('project-bathroom', { kind: 'subproject', parentProjectId: MINE }),
     project('project-attic', { kind: 'subproject', parentProjectId: MINE, status: 'archived', targetDate: '2026-08-29' }),
-    // Live, and underneath something archived: §31's hidden-content rule, which `isHidden`
-    // alone does not answer.
-    project('project-attic-loft', { kind: 'subproject', parentProjectId: 'project-attic', targetDate: '2026-08-30' }),
+    // Underneath something archived, so archived itself (a live project there is an integrity
+    // failure since Slice 82.4): archived in its own right, before its parent was.
+    project('project-attic-loft', { kind: 'subproject', parentProjectId: 'project-attic', status: 'archived', targetDate: '2026-08-30' }),
     project('project-sibling', { kind: 'root' }),
   ];
 
@@ -488,19 +488,12 @@ describe('ProjectTodosService.derive — permission and addressing (§53, §54)'
     expect(taskReads).toBe(0);
 
     // The same before-any-read refusal on an archived root, whose answer is only a count.
-    await harness.store.runUnitOfWork(async () => {
-      const root = await harness.projects.find(MINE);
-      if (root === null) throw new Error('fixture root disappeared');
-      await harness.projects.update({ ...root, status: 'archived' });
-    });
+    await archiveWithLiveWork(harness, MINE);
     await expect(service.derive(agentActorFor(0, ['tasks.read']), MINE)).rejects.toBeInstanceOf(PermissionDeniedError);
     await expect(service.derive(agentActorFor(0, ['projects.read']), MINE)).rejects.toBeInstanceOf(PermissionDeniedError);
     expect(taskReads).toBe(0);
-    await harness.store.runUnitOfWork(async () => {
-      const root = await harness.projects.find(MINE);
-      if (root === null) throw new Error('fixture root disappeared');
-      await harness.projects.update({ ...root, status: 'active' });
-    });
+    // The restore brings the group back as it was.
+    await harness.projectService.update(harness.actor, MINE, { status: 'active' });
 
     expect(sequenceOf(await service.derive(agentActorFor(0, ['projects.read', 'tasks.read']), MINE))).toEqual(EXPECTED);
   });

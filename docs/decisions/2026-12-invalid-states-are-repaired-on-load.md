@@ -77,3 +77,23 @@ A later backlog slice combs the code for other states the domain or the web hand
 repair rule could make simpler, and applies those refactors (the user asked for it on 2026-12-02). Also
 when a repair would need to write history or Activity to be honest, which this rule deliberately does
 not.
+
+## Amendment — 2026-12-03, Slice 82.4: a repaired state is also an integrity failure
+
+The comb this entry's *Revisit when* named found that the guards and reads around live work under an
+archived ancestor were still needed only because the integrity check accepted the state at commit. It
+now refuses it: `validateDocumentIntegrity` fails "project X is live under archived project Y" (one
+hop, since a live parent is checked against its own). On load the repair runs first, so a document
+holding the state still loads; at commit, a write that left it fails as the domain bug it would be. No
+write produces it (each path was traced in Slice 82.4's plan review).
+
+This replaces two bullets above. A commit that left the state is **refused**, not stored as written.
+Tests no longer build the state through the repositories; a fixture that wants work under an archived
+project archives it the way the product does (a group archive), or loads an older document through a
+store, which repairs it. And the rule for the next repair rule is now a pair: a state a rule repairs
+is one the integrity check refuses, so the domain and the web carry no code for it.
+
+With that, the domain lost `archivedAncestry`, the ancestor walks in `assertProjectWritable`,
+`ProjectService`'s create, reparent and reactivation check, the history's parent conflict,
+`restoreEligibility` and `ReflectionService`, and the web lost the banner's "inside an archived
+project" sentence. Every read answers from a project's own status, or its parent's.

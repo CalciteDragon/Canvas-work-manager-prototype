@@ -5,7 +5,7 @@ import type { ProjectTreeNode } from '../shell-store';
 /**
  * One workstream row in the navigation tree (Slice 81). **Derived view state**, like
  * `ProjectTreeNode`: a row may come from the projects read or, while current, from the project
- * place's path (Q11 (a)), which is how archived work and work under an archived parent appear.
+ * place's path (Q11 (a)), which is how archived work, alone or with its archived parent, appears.
  */
 export interface WorkRow {
   readonly id: ProjectId;

@@ -385,9 +385,9 @@ class Blank {}
 const HOME_RENOVATION = { id: 'project-renovation' as ProjectId, name: 'Home renovation', status: 'active' as const };
 const KITCHEN = { id: 'project-kitchen' as ProjectId, name: 'Kitchen', status: 'active' as const };
 const LEGACY_ATTIC = { id: 'project-attic' as ProjectId, name: 'Legacy attic', status: 'archived' as const };
-const LEGACY_SHELVING = { id: 'project-shelving' as ProjectId, name: 'Legacy shelving', status: 'active' as const };
+const LEGACY_SHELVING = { id: 'project-shelving' as ProjectId, name: 'Legacy shelving', status: 'archived' as const };
 
-/** `nested-projects`' shape, as `ShellStore` reads it: Legacy attic is archived, so neither it nor its live child is listed. */
+/** `nested-projects`' shape, as `ShellStore` reads it: Legacy attic is archived with its child, so neither is listed. */
 const TREE = (): ProjectTreeNode[] => [
   node('project-renovation', 'Home renovation', [
     node('project-kitchen', 'Kitchen', [node('project-cabinets', 'Cabinets')]),
@@ -467,14 +467,14 @@ describe('Sidebar — one navigation tree (Slice 81, B)', () => {
     expect(current()).toEqual(expected);
   });
 
-  // Q11 (a): live work under an archived ancestor is not in the projects read; while current it is drawn under its real path.
+  // Q11 (a): work archived with its ancestor is not in the projects read; while current it is drawn under its real path.
   it('draws the current item under its real path when the read does not list it', async () => {
     const { element, current } = await renderAt(
       '/projects/project-shelving',
       place({ projectId: LEGACY_SHELVING.id, current: LEGACY_SHELVING, ancestors: [HOME_RENOVATION, LEGACY_ATTIC], currentKind: null }),
     );
 
-    expect(current()).toEqual([['Legacy shelving', 'page']]);
+    expect(current()).toEqual([['Legacy shelving Archived', 'page']]);
     const attic = element.querySelector('[data-nav-work-id="project-attic"]')!;
     expect(wordsOf(attic.querySelector('a[data-nav-work]')!)).toBe('Legacy attic Archived');
     expect(attic.querySelector('[data-nav-work-id="project-shelving"]')).not.toBeNull();

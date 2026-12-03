@@ -17,7 +17,11 @@ const project = (id: string, name: string, status: 'active' | 'archived', parent
   });
 
 const ATTIC = project('project-attic', 'Legacy attic', 'archived');
-const SHELVING = project('project-shelving', 'Legacy shelving', 'active', 'project-attic');
+/** Archived with the attic, as the `nested-projects` seed has it. */
+const SHELVING = ProjectSchema.parse({
+  ...project('project-shelving', 'Legacy shelving', 'archived', 'project-attic'),
+  archivedWithProject: { projectId: 'project-attic', status: 'active' },
+});
 const RENOVATION = project('project-renovation', 'Home renovation', 'archived');
 const KITCHEN = project('project-kitchen', 'Kitchen', 'archived', 'project-renovation');
 
@@ -42,9 +46,6 @@ export const Own: Story = {
     await expect(args.restore).toHaveBeenLastCalledWith('active');
   },
 };
-
-/** Live work under an archived ancestor: the restore is the ancestor's. */
-export const Ancestor: Story = { args: { project: SHELVING, owner: ATTIC } };
 
 /** Archived itself and under an archived ancestor: the outer one first. */
 export const ArchivedTwice: Story = { args: { project: KITCHEN, owner: RENOVATION } };

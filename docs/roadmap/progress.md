@@ -16,6 +16,7 @@ verification follow-ups rather than feature slices.
 | Slice | Title | Summary | Plan |
 |---|---|---|---|
 | 70 | Slice 70 — UI/UX overhaul — evidence and direction | User-requested frosted-glass redesign: evidence and direction through Gate 1 (done), then the redesign slices in layer order until the protocol's stop rule | [70-ui-ux-overhaul.md](active/70-ui-ux-overhaul.md) |
+| 82.4 | Slice 82.4 — Repair-on-load comb | Live work under an archived project becomes an invariant: repaired on load, refused at commit, and every read and guard that handled it deleted | [82.4-repair-on-load-comb.md](active/82.4-repair-on-load-comb.md) |
 
 ### Planned
 

@@ -9,7 +9,7 @@ import {
   SCHEMA_VERSION,
 } from '@cwm/contracts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { type DataStore, type FileOperations, InMemoryDataStore, JsonDataStore, unitOfWorkFor } from './data-store';
+import { type DataStore, type FileOperations, InMemoryDataStore, JsonDataStore, unitOfWorkFor, validateDocumentIntegrity } from './data-store';
 import { DocumentIntegrityError, UnitOfWorkInProgressError } from './errors';
 import { JsonProjectPageRepository, JsonProjectRepository } from './json-repositories';
 
@@ -1134,13 +1134,15 @@ describe('archived-with marker integrity (Slice 80, R9)', () => {
     return { document, named };
   };
 
-  it('accepts a marked group, and an unmarked archive with a live child: the old shape needs no migration', () => {
+  it('accepts a marked group, and loads an unmarked archive with a live child repaired: the old shape needs no migration', () => {
     const { document, named } = group();
     expect(() => new InMemoryDataStore(document)).not.toThrow();
     delete named('project-mid').archivedWithProject;
     delete named('project-leaf').archivedWithProject;
     named('project-leaf').status = 'active';
-    expect(() => new InMemoryDataStore(document)).not.toThrow();
+    // Repaired on load (Slice 82.3); the integrity check alone would refuse it (Slice 82.4).
+    expect(new InMemoryDataStore(document).snapshot().projects.find((project) => project.id === id('project-leaf')))
+      .toMatchObject({ status: 'archived', archivedWithProject: { projectId: 'project-mid', status: 'active' } });
   });
 
   it.each([
@@ -1230,6 +1232,42 @@ describe('parent-chain integrity', () => {
     );
 
     expect(() => new InMemoryDataStore(document)).not.toThrow();
+  });
+});
+
+describe('archived ancestry integrity (Slice 82.4)', () => {
+  type Stored = PrototypeDocument['projects'][number];
+  const id = (value: string) => value as unknown as Stored['id'];
+  /** Root → Middle → Leaf, at the statuses given. */
+  const chain = (middle: Stored['status'], leaf: Stored['status']) => {
+    const document = validDocument();
+    const first = document.projects[0]!;
+    const sub = (name: string, parent: string, status: Stored['status']) =>
+      ({ ...first, id: id(name), kind: 'subproject' as const, parentProjectId: id(parent), status }) as Stored;
+    document.projects = [first, sub('project-middle', first.id, middle), sub('project-leaf', 'project-middle', leaf)];
+    document.projectPages.push(...['project-middle', 'project-leaf'].map((projectId) =>
+      PrototypeDocumentSchema.shape.projectPages.element.parse({ id: `page-${projectId}`, projectId, kind: 'work', enabled: true, createdAt: at, updatedAt: at })));
+    return document;
+  };
+
+  // `validateDocumentIntegrity` directly: a store's constructor repairs this state before checking.
+  it('refuses a live project under an archived parent, naming both', () => {
+    expect(() => validateDocumentIntegrity(chain('archived', 'active'))).toThrow(
+      new DocumentIntegrityError('project "project-leaf" is live under archived project "project-middle"'),
+    );
+  });
+
+  it('accepts archived work under archived work, and live work under a live parent', () => {
+    expect(() => validateDocumentIntegrity(chain('archived', 'archived'))).not.toThrow();
+    expect(() => validateDocumentIntegrity(chain('completed', 'on_hold'))).not.toThrow();
+  });
+
+  it('loads the same document repaired, so only a commit can meet the refusal', () => {
+    const store = new InMemoryDataStore(chain('archived', 'active'));
+    expect(store.snapshot().projects.find((project) => project.id === id('project-leaf'))).toMatchObject({
+      status: 'archived',
+      archivedWithProject: { projectId: 'project-middle', status: 'active' },
+    });
   });
 });
 

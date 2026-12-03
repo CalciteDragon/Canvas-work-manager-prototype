@@ -34,7 +34,7 @@ export interface ProjectPlace {
   readonly root: PlaceProject | null;
   /** Root first, immediate parent last; empty on a root. */
   readonly ancestors: readonly PlaceProject[];
-  /** The routed project once loaded; it may be archived, or hidden under an archived ancestor (Q11). */
+  /** The routed project once loaded; it may be archived, alone or with an archived ancestor (Q11). */
   readonly current: PlaceProject | null;
   /** The root's enabled, renderable pages, without the first page, which the root's own row opens (Q5 (d)). */
   readonly pages: readonly PlacePage[];

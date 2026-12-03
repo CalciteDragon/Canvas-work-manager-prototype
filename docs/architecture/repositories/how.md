@@ -41,9 +41,11 @@ untouched document comes back as the same object) and idempotent. Today's one ru
 `liveWorkstreamUnderArchivedAncestor`, archives a live workstream under an archived ancestor with an
 `archivedWithProject` marker naming the nearest archived, unmarked ancestor and recording its own
 status and completion time, as the domain's `markArchivedWith` does
-([decision](../../decisions/2026-12-invalid-states-are-repaired-on-load.md)). To add a rule: write it
-as a `DocumentRepairRule` beside it, append it to the list, and test that it is idempotent and leaves
-a valid document unchanged.
+([decision](../../decisions/2026-12-invalid-states-are-repaired-on-load.md)). `validateDocumentIntegrity`
+refuses the same state ("is live under archived project"), so a commit cannot produce it and the
+domain never handles it (Slice 82.4). To add a rule: write it as a `DocumentRepairRule` beside it,
+append it to the list, make the integrity check refuse the state it repairs, and test that the rule
+is idempotent and leaves a valid document unchanged.
 
 ## Key symbols
 

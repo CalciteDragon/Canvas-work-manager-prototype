@@ -21,7 +21,6 @@ const project = (id: string, name: string, status: 'active' | 'archived', parent
   });
 
 const ATTIC = project('project-attic', 'Legacy attic', 'archived');
-const SHELVING = project('project-shelving', 'Legacy shelving', 'active', 'project-attic');
 const RENOVATION = project('project-renovation', 'Home renovation', 'archived');
 const KITCHEN = project('project-kitchen', 'Kitchen', 'archived', 'project-renovation');
 
@@ -153,15 +152,6 @@ describe('ArchivedBanner (Slice 79, §26, §31, L4-007, L1-028)', () => {
     expect(button().textContent?.trim()).toBe('Restore');
     button().click();
     expect(host.restored).toHaveBeenLastCalledWith('active');
-  });
-
-  it('names the archived ancestor that holds live work, and restores the ancestor', () => {
-    const { sentence, button } = setup(SHELVING, ATTIC);
-
-    expect(sentence()).toBe('“Legacy shelving” is inside “Legacy attic”, which is archived.');
-    expect(button().getAttribute('aria-label')).toBe('Restore Legacy attic');
-    // Slice 82.3 R3.5 (C82-CL-17): another project's restore says whose.
-    expect(button().textContent?.trim()).toBe('Restore Legacy attic');
   });
 
   it('says “archived, and so is” when the project and an outer owner are both archived, offering the outer one', () => {

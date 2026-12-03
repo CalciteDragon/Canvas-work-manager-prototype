@@ -11,7 +11,6 @@ import {
 import type { ProjectPageRepository, ProjectRepository, SectionRepository, TaskRepository } from '@cwm/repositories';
 import type { ActivityService } from './activity-service';
 import { assertPermitted, type ActorContext } from './actor';
-import { archivedAncestry } from './project-visibility';
 import { DAY_MS, isoDayOf, isoDayOfInstant, startOfUtcDay } from './calendar';
 import type { AIProvider, DailyDigestContext } from './ai-provider';
 import type { Clock } from './clock';
@@ -78,12 +77,8 @@ export class DashboardService {
     // whoever paused the project, and "active project overview" is a narrower question
     // than "what should I do today?".
     const all = await this.dependencies.projects.list({ workspaceId: actor.workspaceId });
-    // Two rules, not one: archived owners are excluded by `status`, and the live sub-projects
-    // *underneath* an archived ancestor by `isHidden` — an older document can hold such a project (§31),
-    // so one does not imply the other. The ancestry is built over `all`, before the filter, or it
-    // would be searching for ancestors it has just removed.
-    const ancestry = archivedAncestry(all);
-    const projects = all.filter(({ id, status }) => status !== 'archived' && !ancestry.isHidden(id));
+    // `status` alone: work under an archived project is archived itself (Slice 82.4's invariant).
+    const projects = all.filter(({ status }) => status !== 'archived');
     const byId = new Map(projects.map((project) => [project.id, project]));
     const [allTasks, sections, pages] = await Promise.all([
       this.dependencies.tasks.list(), this.dependencies.sections.list(), this.dependencies.pages.list(),

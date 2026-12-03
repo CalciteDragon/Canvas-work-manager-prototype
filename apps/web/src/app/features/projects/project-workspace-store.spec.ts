@@ -1024,12 +1024,16 @@ describe('ProjectWorkspaceStore reports to the header’s history (Slice 41)', (
   });
 });
 
-/** The rig's archived shapes: Legacy attic archived under a live Home renovation, Legacy shelving live under it. */
+/**
+ * The rig's archived shapes: Legacy attic archived under a live Home renovation, Legacy shelving
+ * archived with it as Active, as the `nested-projects` seed has them (a live project under an
+ * archived one is an integrity failure since Slice 82.4).
+ */
 const legacy = (rootOverrides: Record<string, unknown> = {}) => [
   root('project-renovation', 'Home renovation', rootOverrides),
   child('project-kitchen', 'Kitchen', 'project-renovation'),
   child('project-attic', 'Legacy attic', 'project-renovation', { status: 'archived' }),
-  child('project-shelving', 'Legacy shelving', 'project-attic'),
+  child('project-shelving', 'Legacy shelving', 'project-attic', { status: 'archived', archivedWithProject: { projectId: 'project-attic', status: 'active' } }),
 ];
 
 /** A host that keeps what it was told: `projects.update` writes the record back, so a re-read sees it. */
@@ -1039,7 +1043,17 @@ const persisting = (projects: Project[], options: FakeGatewayOptions = {}, live 
   harness.gateway.projects.update = async (id, input) => {
     const result = await update(id, input);
     projects.splice(projects.findIndex((project) => project.id === id), 1, result.project);
-    return result;
+    // A restore brings back what was archived with it, at its recorded status, as the domain's does.
+    const cascaded: Project[] = [];
+    if (input.status !== undefined && input.status !== 'archived') {
+      for (const [index, project] of projects.entries()) {
+        if (project.archivedWithProject?.projectId !== id) continue;
+        const { archivedWithProject: marker, ...rest } = project;
+        projects[index] = { ...rest, status: marker.status } as Project;
+        cascaded.push(projects[index]!);
+      }
+    }
+    return cascaded.length === 0 ? result : { ...result, cascaded };
   };
   return harness;
 };
@@ -1088,7 +1102,7 @@ describe('ProjectWorkspaceStore — the archived owner (Slice 79, §31, L4-007)'
 });
 
 describe('ProjectWorkspaceStore — restoring the archived owner (Slice 79, §26, §31, L4-007)', () => {
-  it('restores an ancestor without painting or replacing the page’s project, then re-reads the tree and reports the receipt for the shell\'s own toast', async () => {
+  it('restores an ancestor without painting, takes the page’s project from the group that came back, then re-reads the tree and reports the receipt for the shell\'s own toast', async () => {
     const reporter = provideRecordingReporter();
     const { store, gateway } = persisting(legacy());
     await store.load('project-shelving' as ProjectId);
@@ -1101,7 +1115,9 @@ describe('ProjectWorkspaceStore — restoring the archived owner (Slice 79, §26
     expect(await restoring).not.toBeNull();
 
     expect(gateway.argumentTo('projects.update')).toEqual({ id: 'project-attic', input: { status: 'on_hold' } });
-    expect(store.project()).toBe(shelving);
+    // Archived with the attic, so it came back with it, at its recorded status.
+    expect(store.project()).toMatchObject({ id: 'project-shelving', status: 'active' });
+    expect(store.project()).not.toHaveProperty('archivedWithProject');
     expect(store.breadcrumbs().map(({ id, status }) => [id, status])).toEqual([['project-renovation', 'active'], ['project-attic', 'on_hold']]);
     expect(lists()).toBe(before + 1);
     expect(store.subprojectTree().find(({ project }) => project.id === 'project-attic')?.project.status).toBe('on_hold');
@@ -1174,8 +1190,9 @@ describe('ProjectWorkspaceStore — restoring the archived owner (Slice 79, §26
     const projects = legacy();
     const { store } = persisting(projects, { failOn: { 'projects.update': new GatewayError('not_found', 404, 'project was removed') } });
     await store.load('project-shelving' as ProjectId);
-    // Meanwhile, the archive was undone elsewhere.
+    // Meanwhile, the archive was undone elsewhere, bringing Legacy shelving back with it.
     set(projects, 'project-attic', { status: 'active' });
+    set(projects, 'project-shelving', { status: 'active', archivedWithProject: undefined });
 
     expect(await store.restoreOwner('project-attic' as ProjectId, 'active')).toBeNull();
     await flush();

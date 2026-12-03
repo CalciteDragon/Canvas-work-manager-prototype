@@ -28,7 +28,7 @@ import {
   shortcutsCarriedAcrossRoots,
   type GroupWrite,
 } from './project-history';
-import { archivedAncestry, groupWords, liveSubtree, markArchivedWith, reviveFromMarker } from './project-visibility';
+import { groupWords, liveSubtree, markArchivedWith, reviveFromMarker } from './project-visibility';
 
 /**
  * §26's project hierarchy. Deliberately no depth limit: whether nesting is worth keeping
@@ -95,22 +95,14 @@ export class ProjectService {
   /**
    * The actor's workspace is applied last, so a caller-supplied filter cannot widen it.
    *
-   * **Live projects underneath an archived ancestor are dropped.** A group archive takes the whole
-   * live subtree and a move under anything archived is refused, so only an older document or a
-   * fixture holds one live inside something someone has put away (§31) — hidden from the tree a person navigates while every write to it is refused. It is
-   * the trap state, and it is the only thing dropped: a project that is itself archived, alone or
-   * with its owner, is still returned, so `status: ['archived']` keeps working. Archive and workspace Settings
-   * apply their own recovery eligibility when presenting archived projects.
-   *
-   * The ancestry is built over the **unfiltered** workspace, then the query is applied. Built
-   * over the filtered result it would be looking for ancestors that are no longer in the array,
-   * and would silently find none.
+   * Archived projects are returned, alone or with their owner, so `status: ['archived']` works;
+   * Archive and workspace Settings apply their own recovery eligibility when presenting them. No
+   * live project sits under an archived one to be dropped: a group archive takes the whole live
+   * subtree, and since Slice 82.4 that is an integrity invariant, repaired on load (§31).
    */
   async list(actor: ActorContext, query: ProjectQuery = {}): Promise<Project[]> {
     assertPermitted(actor, 'projects.read');
-    const ancestry = archivedAncestry(await this.dependencies.projects.list({ workspaceId: actor.workspaceId }));
-    const matching = await this.dependencies.projects.list({ ...query, workspaceId: actor.workspaceId });
-    return matching.filter((project) => !ancestry.isHidden(project.id));
+    return this.dependencies.projects.list({ ...query, workspaceId: actor.workspaceId });
   }
 
   async create(actor: ActorContext, input: CreateProjectInput): Promise<ProjectWriteResult> {
@@ -128,10 +120,9 @@ export class ProjectService {
       if (input.kind === 'subproject') {
         const parent = await this.require(actor, input.parentProjectId);
         // A unit of work under archived work would be live inside something hidden from every
-        // ordinary read — the same defect a live row in an archived section is, one layer up.
-        // The whole chain, not just the parent: an archived *grandparent* hides it just as
-        // completely, and in the trap state the intermediate one can be live.
-        await this.assertAncestryActive(actor, parent);
+        // ordinary read — the same defect a live row in an archived section is, one layer up, and
+        // an integrity failure at commit (Slice 82.4). Refused here first, naming the parent.
+        this.assertAncestryActive(parent);
       }
 
       const now = this.dependencies.clock.now().toISOString();
@@ -247,19 +238,16 @@ export class ProjectService {
       if (reparenting) await this.assertParentIsUsable(actor, id, next.parentProjectId!);
 
       // **Reactivating is an explicit choice (§31); this only says in which order.** Coming back
-      // out of `archived` while an ancestor is still archived would produce a project that is
-      // live, hidden from every ordinary read, and refused by every write — so it names the
-      // ancestor to reactivate first instead.
-      //
-      // A *transition*, not a state: a project already live under an archived ancestor has
-      // `next.status !== 'archived'` on every update, so a state check would refuse renaming it
-      // or moving it out — which is the way out.
+      // out of `archived` while an ancestor is still archived would leave a live project under an
+      // archived one, which the integrity check refuses (Slice 82.4) — so it names the ancestor to
+      // reactivate first instead. A *transition*, not a state: renaming an archived project under
+      // an archived ancestor is not a reactivation, and moving it to a live parent is the way out.
       const reactivating = current.status === 'archived' && next.status !== 'archived';
       // One walk, from `next.parentProjectId` — **after** the reparent, so reactivating and
       // moving to a live parent in one call succeeds rather than being refused against the
       // parent it is leaving.
       if ((reparenting || reactivating) && next.parentProjectId !== undefined) {
-        await this.assertAncestryActive(actor, await this.require(actor, next.parentProjectId));
+        this.assertAncestryActive(await this.require(actor, next.parentProjectId));
       }
       // After the parent is known to be usable, so a missing or cyclic destination is refused as
       // that, not misread as a move to another root.
@@ -398,18 +386,12 @@ export class ProjectService {
   }
 
   /**
-   * The parent, and everything above it. Walks with a visited set for the reason
-   * `assertParentIsUsable` states — a document can already contain a cycle.
+   * The parent must be live to take new work. Its own status is enough: a live project's ancestors
+   * are live (Slice 82.4's integrity invariant), so there is nothing above it to walk to.
    */
-  private async assertAncestryActive(actor: ActorContext, parent: Project): Promise<void> {
-    const seen = new Set<ProjectId>();
-    let current: Project | undefined = parent;
-    while (current !== undefined && !seen.has(current.id)) {
-      if (current.status === 'archived') {
-        throw new DomainRuleError(`project "${current.id}" is archived and cannot take new work`);
-      }
-      seen.add(current.id);
-      current = current.parentProjectId === undefined ? undefined : await this.require(actor, current.parentProjectId);
+  private assertAncestryActive(parent: Project): void {
+    if (parent.status === 'archived') {
+      throw new DomainRuleError(`project "${parent.id}" is archived and cannot take new work`);
     }
   }
 

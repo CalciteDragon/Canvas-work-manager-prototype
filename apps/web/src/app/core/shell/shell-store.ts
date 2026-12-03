@@ -40,9 +40,9 @@ export class ShellStore {
   private readonly identityState = signal<Identity | null>(null);
   /**
    * Every project the read returned, archived ones included (Slice 79): one unfiltered read
-   * answers both the tree and whether anything archived exists. The domain already hides live
-   * work under an archived ancestor, so an archived row here is archived itself, alone or with its
-   * owner (Slice 80).
+   * answers both the tree and whether anything archived exists. No live project sits under an
+   * archived one (Slice 82.4's invariant), so an archived row here is archived itself, alone or with
+   * its owner (Slice 80).
    */
   private readonly projectsState = signal<Project[]>([]);
   /** A project read has answered. `projectsState` starts as `[]`, so emptiness alone proves nothing. */
