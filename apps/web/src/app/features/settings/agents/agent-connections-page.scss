@@ -16,7 +16,6 @@
 }
 
 .agents__intro,
-.agents__note,
 .agents__last-used {
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
@@ -49,8 +48,7 @@
   margin: 0;
 }
 
-.agents__list,
-.agents__grid {
+.agents__list {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -63,6 +61,8 @@
 }
 
 .agents__card {
+  // Slice 83 R6.1 (L1-027): the card fits its content, up to the reading width.
+  max-inline-size: var(--layout-reading-width);
   padding: var(--space-4);
   border: var(--border-hairline) solid var(--color-border);
   border-radius: var(--radius-lg);
@@ -82,30 +82,6 @@
   font-size: var(--font-size-lg);
 }
 
-.agents__grid {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  margin-bottom: var(--space-4);
-  max-width: var(--layout-reading-width);
-}
-
-.agents__row {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-
-.agents__permission {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.agents__note {
-  padding-left: var(--space-5);
-}
-
 .agents__card-footer {
   display: flex;
   flex-wrap: wrap;
@@ -121,17 +97,12 @@
   margin-inline-start: auto;
 }
 
-// The permission group is a fieldset for its legend (slice 72, W3-017), not for a browser box.
-.agents__permissions {
-  display: grid;
-  gap: var(--space-2);
-  min-inline-size: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
 // Slice 81: the path above the heading.
 .settings-path {
   margin-block-end: var(--space-2);
+}
+
+.agents__card app-agent-permission-groups {
+  display: block;
+  margin-block-end: var(--space-4);
 }

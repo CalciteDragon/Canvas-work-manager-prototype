@@ -1,17 +1,28 @@
-import { Injectable, PendingTasks, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, PendingTasks, inject, signal } from '@angular/core';
 import type { AgentConnection, AgentConnectionId, AgentConnectionSetup, AgentPermission, CreateAgentConnectionInput } from '@cwm/contracts';
 import { WORK_MANAGER_GATEWAY } from '../../../core/gateway/work-manager-gateway';
 import { readFailure, type Failure } from '../../../shared/feedback/failure';
+import { TOAST_DISMISS_MS } from '../../../shared/feedback/toast';
 const messageOf = (e: unknown) => e instanceof Error ? e.message : String(e);
 /** §53's page state. Component-scoped (§20) — it belongs to the page, not the app. */
 @Injectable()
 export class AgentConnectionsStore {
   private readonly gateway = inject(WORK_MANAGER_GATEWAY); private readonly pendingTasks = inject(PendingTasks);
-  private readonly itemsState = signal<AgentConnection[]>([]); private readonly loadingState = signal(false); private readonly errorState = signal<Failure | null>(null); private readonly busyState = signal<AgentConnectionId | null>(null);
+  private readonly itemsState = signal<AgentConnection[]>([]); private readonly loadingState = signal(false); private readonly errorState = signal<Failure | null>(null); private readonly busyState = signal<ReadonlySet<AgentConnectionId>>(new Set());
   /** A refused permission change, per connection, said in that connection's card (Slice 75, L4-005). */
   private readonly permissionFailuresState = signal<ReadonlyMap<AgentConnectionId, { permission: AgentPermission; reason: string }>>(new Map());
   readonly permissionFailures = this.permissionFailuresState.asReadonly();
-  readonly connections = this.itemsState.asReadonly(); readonly loading = this.loadingState.asReadonly(); readonly busy = this.busyState.asReadonly();
+  readonly connections = this.itemsState.asReadonly(); readonly loading = this.loadingState.asReadonly();
+
+  /**
+   * Busy is per connection (Slice 83 R5.2): while one card writes, only its boxes and buttons wait,
+   * and other cards stay operable. The whole-set write stays race-free because a card never has two out.
+   */
+  isBusy(id: AgentConnectionId): boolean {
+    return this.busyState().has(id);
+  }
+  private readonly savedTimers = new Map<AgentConnectionId, ReturnType<typeof setTimeout>>();
+
 
   /**
    * The list read's failure (Slice 78), kept apart from Revoke's. A failure stays on screen while
@@ -19,12 +30,17 @@ export class AgentConnectionsStore {
    */
   readonly error = this.errorState.asReadonly();
   /**
-   * Each card's `role="status"` line (Slice 83): "Revoked. X can’t make calls any more." after a
-   * revoke. A failed revoke is said in its confirmation dialog, never on the page (R3.3).
+   * Each card's `role="status"` line (Slice 83): "Saving…" while a grant is written, then "Saved.
+   * X’s next call uses it." for the toast's dismiss time (R5.1), and "Revoked. X can’t make calls any
+   * more." after a revoke. A failed revoke is said in its confirmation dialog, never on the page (R3.3).
    */
   private readonly statusState = signal<ReadonlyMap<AgentConnectionId, string>>(new Map());
   statusOf(id: AgentConnectionId): string {
     return this.statusState().get(id) ?? '';
+  }
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => { for (const timer of this.savedTimers.values()) clearTimeout(timer); });
   }
 
   async load() { this.loadingState.set(true); const settled = this.pendingTasks.add(); try { this.itemsState.set(await this.gateway.agents.list()); this.errorState.set(null); } catch (e) { this.errorState.set(readFailure(e, 'your agent connections')); } finally { settled(); this.loadingState.set(false); } }
@@ -68,14 +84,15 @@ export class AgentConnectionsStore {
     try {
       const updated = await this.gateway.agents.revoke(id);
       this.itemsState.update((connections) => connections.map((connection) => connection.id === id ? updated : connection));
-      this.statusState.update((statuses) => new Map(statuses).set(id, `Revoked. ${updated.name} can’t make calls any more.`));
+      this.setStatus(id, `Revoked. ${updated.name} can’t make calls any more.`);
     } finally { settled(); }
   }
 
   /** A permission write; its failure is said in that connection's card. */
   private async write(id: AgentConnectionId, operation: () => Promise<AgentConnection>, failed: (reason: string) => void): Promise<boolean> {
-    if (this.busyState() !== null) return false;
-    this.busyState.set(id);
+    if (this.busyState().has(id)) return false;
+    this.busyState.update((busy) => new Set(busy).add(id));
+    this.setStatus(id, 'Saving…');
     if (this.permissionFailuresState().has(id)) this.permissionFailuresState.update((failures) => { const next = new Map(failures); next.delete(id); return next; });
     const settled = this.pendingTasks.add();
     try {
@@ -83,7 +100,18 @@ export class AgentConnectionsStore {
       // Replaced with what the host answered, not with what was asked for: the domain may
       // have refused part of it, and §53 promises the grid shows the grant that is in force.
       this.itemsState.update((connections) => connections.map((connection) => connection.id === id ? updated : connection));
+      this.setStatus(id, `Saved. ${updated.name}’s next call uses it.`);
+      this.savedTimers.set(id, setTimeout(() => { this.savedTimers.delete(id); this.setStatus(id, ''); }, TOAST_DISMISS_MS));
       return true;
-    } catch (e) { failed(messageOf(e)); return false; } finally { settled(); this.busyState.set(null); }
+    } catch (e) { this.setStatus(id, ''); failed(messageOf(e)); return false; } finally {
+      settled();
+      this.busyState.update((busy) => { const next = new Set(busy); next.delete(id); return next; });
+    }
+  }
+
+  private setStatus(id: AgentConnectionId, text: string): void {
+    const timer = this.savedTimers.get(id);
+    if (timer !== undefined) { clearTimeout(timer); this.savedTimers.delete(id); }
+    this.statusState.update((statuses) => { const next = new Map(statuses); if (text === '') next.delete(id); else next.set(id, text); return next; });
   }
 }

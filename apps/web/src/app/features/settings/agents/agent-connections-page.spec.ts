@@ -226,6 +226,59 @@ describe('AgentConnectionsPage (§53)', () => {
     expect(cursorBox.hasAttribute('aria-describedby')).toBe(false);
   });
 
+  // Slice 83 R6.1, R6.2: four labelled groups with the old checkbox names, and the new intro.
+  it('draws the grant as four groups with the existing checkbox names, and the intro says what the page is for', async () => {
+    const { fixture } = await render();
+    const card = (fixture.nativeElement as HTMLElement).querySelector('[data-agent-connection]')!;
+
+    expect([...card.querySelectorAll('[data-agent-permission-group] .permission-groups__name')].map((name) => name.textContent?.trim()))
+      .toEqual(['Projects', 'Tasks', 'Reflections', 'Workspace overview']);
+    expect([...card.querySelectorAll('[data-agent-permission]')].map((input) => input.getAttribute('aria-label')))
+      .toEqual(['Read projects', 'Modify projects', 'Read tasks', 'Modify tasks', 'Read reflections', 'Write reflections', 'Read workspace overview']);
+    expect(card.querySelector('fieldset legend')?.textContent).toContain('Claude');
+    expect(text(fixture, '.agents__intro')).toBe('Connect an agent and choose what it may do. Changes take effect on its next call, with nothing to restart.');
+  });
+
+  // Slice 83 R5.2: busy is per card, and a saving card's boxes keep focus and do not move.
+  it('marks only the saving card aria-disabled, holds its boxes still, and lets another card write', async () => {
+    let answer!: (value: AgentConnection) => void;
+    const gateway = new FakeWorkManagerGateway({ agentConnections: [connection(), connection({ id: 'agent-cursor', name: 'Cursor' })] });
+    const { fixture } = await render(gateway);
+    document.body.append(fixture.nativeElement);
+    const original = gateway.agents.setPermissions;
+    let first = true;
+    gateway.agents.setPermissions = (id, permissions) => {
+      if (first) { first = false; gateway.calls.push({ method: 'agents.setPermissions', argument: { id, permissions } }); return new Promise((resolve) => { answer = resolve; }); }
+      return original(id, permissions);
+    };
+    const claude = (fixture.nativeElement as HTMLElement).querySelector('[data-connection-id="agent-claude"]')!;
+    const cursor = (fixture.nativeElement as HTMLElement).querySelector('[data-connection-id="agent-cursor"]')!;
+    const claudeBox = claude.querySelector<HTMLInputElement>('[data-permission="projects.write"]')!;
+
+    claudeBox.focus();
+    claudeBox.click();
+    fixture.detectChanges();
+    expect(claude.querySelector('[data-agent-status]')?.textContent?.trim()).toBe('Saving…');
+    const other = claude.querySelector<HTMLInputElement>('[data-permission="reflections.write"]')!;
+    expect(other.getAttribute('aria-disabled')).toBe('true');
+    expect(other.disabled).toBe(false);
+    expect(document.activeElement).toBe(claudeBox);
+    other.click();
+    expect(other.checked).toBe(false);
+    expect(gateway.calls.filter((call) => call.method === 'agents.setPermissions')).toHaveLength(1);
+
+    const cursorBox = cursor.querySelector<HTMLInputElement>('[data-permission="reflections.write"]')!;
+    expect(cursorBox.getAttribute('aria-disabled')).toBeNull();
+    cursorBox.click();
+    await Promise.resolve();
+    expect(gateway.calls.filter((call) => call.method === 'agents.setPermissions')).toHaveLength(2);
+
+    answer(connection({ permissions: ['projects.read', 'projects.write', 'tasks.read', 'tasks.write'] }));
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(claude.querySelector('[data-agent-status]')?.textContent?.trim()).toBe('Saved. Claude’s next call uses it.');
+  });
+
   it('says so when the workspace has no connections, and names the seed that has some', async () => {
     const { fixture } = await render(new FakeWorkManagerGateway({ agentConnections: [] }));
 

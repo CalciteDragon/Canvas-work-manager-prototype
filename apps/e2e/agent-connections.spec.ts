@@ -209,6 +209,43 @@ test.describe('J4 at 1440', () => {
   });
 });
 
+test.describe('J5 at 1440', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+  });
+
+  test('J5: a permission change says Saving… then Saved in its card, other cards stay operable, and the next call uses it', async ({ page }) => {
+    await page.goto(AGENTS);
+    await expect(page.locator('.agents__intro')).toHaveText(/^\s*Connect an agent and choose what it may do\./);
+    await page.route('**/api/agent-connections/agent-claude', async (route) => {
+      if (route.request().method() !== 'PATCH') return route.fallback();
+      await new Promise((done) => setTimeout(done, 1000));
+      await route.fallback();
+    });
+    const claude = card(page, 'Claude');
+    const cursor = card(page, 'Cursor');
+    await claude.getByRole('checkbox', { name: 'Modify projects', exact: true }).click();
+    await expect(claude.locator('[data-agent-status]')).toHaveText('Saving…', { timeout: 100 });
+
+    // Cursor's card stays operable while Claude's write is out.
+    const cursorBox = cursor.getByRole('checkbox', { name: 'Write reflections', exact: true });
+    await expect(cursorBox).not.toHaveAttribute('aria-disabled', 'true');
+    const cursorWrite = page.waitForResponse((response) => response.url().endsWith('/api/agent-connections/agent-cursor') && response.request().method() === 'PATCH');
+    await cursorBox.click();
+    expect((await cursorWrite).status()).toBe(200);
+    await expect(cursorBox).toBeChecked();
+
+    await expect(claude.locator('[data-agent-status]')).toHaveText('Saved. Claude’s next call uses it.');
+    await expect(claude.getByRole('checkbox', { name: 'Modify projects', exact: true })).toBeChecked();
+
+    const client = await connectMcp('prototype-user-a-readwrite', 'cwm-e2e-j5');
+    try {
+      const created = await client.callTool({ name: 'create_project', arguments: { kind: 'root', name: 'Made by Claude' } });
+      expect(created.isError).not.toBe(true);
+    } finally { await client.close(); }
+  });
+});
+
 test.describe('at 375 touch', () => {
   test.use({ viewport: { width: 375, height: 812 }, ...TOUCH });
 

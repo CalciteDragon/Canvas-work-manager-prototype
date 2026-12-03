@@ -1,7 +1,13 @@
 <!-- plan id="83" status="active" summary="Redesign slice 8: connect an agent from Settings › AI & Agents (name, permissions, token, client setup), a confirmed permanent Revoke, honest revoked cards and saved cues; closes T10's dead end" -->
 # Slice 83 — Agent connections
 
-**State (2026-12-03):** **Steps 0–3 done; next: Step 4.** Step 3 (R3, R4): `AgentRevokeConfirm` (Cancel then
+**State (2026-12-03):** **Step 4 done apart from R6.3; R6.3 waits on Open question 5 and lands in its own
+commit.** Step 4 (R5, R6.1, R6.2): busy is a set of ids (`isBusy`), so only the saving card's boxes and
+buttons take `aria-disabled` (its box clicks prevented, focus kept) and other cards write; each card's status
+line says "Saving…", then "Saved. Claude’s next call uses it." for `TOAST_DISMISS_MS`; the cards adopt
+`AgentPermissionGroups` (four groups, two columns from 48rem, the checkbox names and data hooks kept) in a card
+capped at `--layout-reading-width`; the intro and the Settings line read as R6.2. J5 green; `placement`, `mcp`,
+`web`, `phone-layout`, `primitives`, `lifts`, `feedback` and `navigation-tree` green. Earlier: **Steps 0–3 done.** Step 3 (R3, R4): `AgentRevokeConfirm` (Cancel then
 Revoke, "Revoking…" with `aria-disabled`, a failure kept in the dialog with Try again); the store's `revoke`
 reaches its caller and `revokeError` and its page alert are gone; on success the revoked card's heading takes
 focus and its `role="status"` line says "Revoked. Cursor can’t make calls any more."; a revoked card draws one

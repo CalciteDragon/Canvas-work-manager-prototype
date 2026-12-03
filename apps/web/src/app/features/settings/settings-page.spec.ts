@@ -24,3 +24,13 @@ describe('Settings appearance (§22)', () => {
     expect(element.querySelector<HTMLInputElement>('[data-settings-match-device]')?.checked).toBe(true);
   });
 });
+
+describe('Settings index (Slice 83 R6.2)', () => {
+  it('says AI & Agents is where agents are connected', async () => {
+    TestBed.configureTestingModule({ imports: [SettingsPage], providers: [provideRouter([])] });
+    const fixture = TestBed.createComponent(SettingsPage);
+    await fixture.whenStable();
+    const item = (fixture.nativeElement as HTMLElement).querySelector('[data-settings-agents]')!.closest('li')!;
+    expect(item.querySelector('p')?.textContent?.trim()).toBe('Connect agents and choose what each may do.');
+  });
+});

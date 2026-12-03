@@ -3147,6 +3147,7 @@ Changes should immediately affect subsequent MCP tool calls.
 *Corrected at Slice 70 Gate 1 (2026-10-14).* AI & Agents also lets a person connect a new agent: name it, choose its permissions, and see how to point an MCP client at the prototype. It stays inside the prototype fake auth, with no production OAuth (§80) ([decision](docs/decisions/2026-10-agent-connections-are-a-product-surface.md)).
 
 *Landed in Slice 83 (2026-12-03).* The page header's **Connect agent** opens a dialog: a name and the permission groups, with the four reads preset. Connect turns it into a setup step with the token, the HTTP settings and the stdio line, each with Copy. Each live card's **Connection setup** shows the same step again.
+Revoke asks first and says it can’t be undone; a revoked card says it can’t make calls and draws no grant. The grants are drawn as four groups (Projects, Tasks, Reflections, Workspace overview), and a change says “Saving…”, then “Saved”, in its own card, while other cards stay usable.
 
 ---
 
