@@ -56,8 +56,12 @@ for (const touch of [false, true]) {
       await toast(page).getByRole('button', { name: 'Undo', exact: true }).focus();
       await page.clock.fastForward(9000);
       await expect(toast(page)).toBeVisible();
-      const second = page.getByRole('button', { name: /^Remove section / }).first();
-      await second.click();
+      // The first toast is still up when the second click returns, so wait for the newer write to
+      // land (its section goes) before reading the toast, or the clock below runs before its timer.
+      const removers = page.getByRole('button', { name: /^Remove section / });
+      const before = await removers.count();
+      await removers.first().click();
+      await expect(removers).toHaveCount(before - 1);
       await expect(toast(page)).toBeVisible();
       await expect(toast(page)).toHaveCount(1);
       await page.getByRole('heading', { level: 1 }).focus();
@@ -163,6 +167,11 @@ const press = async (control: Locator, mode: Mode) => {
   else if (mode === 'touch') await control.tap();
   else await control.click();
 };
+/** More opens at its first action (APG menu); keyboard focus moves on only once it has. */
+const openMore = async (page: Page, mode: Mode) => {
+  await press(page.locator('[data-project-more]'), mode);
+  if (mode === 'keyboard') await expect(page.locator('[data-project-edit-details]')).toBeFocused();
+};
 const listed = (page: Page) => page.getByRole('button', { name: /^Remove section (?!Progress)/ }).first();
 
 /** Acceptance 9's starred rows: the toast's words and actions, and where focus lands. */
@@ -175,7 +184,7 @@ const starred: { row: string; route: string; act: (page: Page, mode: Mode) => Pr
     act: (page, mode) => press(page.locator('[data-task-delete]').first(), mode) },
   { row: 'Project archive from More', route: '/projects/project-garden', message: /^Archived Garden\.$/, expected: ['Undo', 'Dismiss'], focusInToast: false,
     act: async (page, mode) => {
-      await press(page.getByRole('button', { name: 'More project actions', exact: true }), mode);
+      await openMore(page, mode);
       await press(page.getByRole('menuitem', { name: /^Archive workstream/ }), mode);
       await press(page.locator('[data-project-archive-confirm-yes]'), mode);
       // The confirmation closes before its toast appears.
@@ -192,7 +201,7 @@ const starred: { row: string; route: string; act: (page: Page, mode: Mode) => Pr
   { row: 'Cross-owner write', route: kitchen, message: /^Created Lighting under Kitchen\.$/, expected: ['Undo', 'Dismiss'], focusInToast: false,
     act: async (page, mode) => {
       // Slice 81: the header's More offers Add workstream at every width.
-      await press(page.locator('[data-project-more]'), mode);
+      await openMore(page, mode);
       await press(page.locator('[data-project-add-workstream]'), mode);
       const dialog = page.getByRole('dialog');
       await dialog.getByRole('textbox', { name: 'Name', exact: true }).fill('Lighting');
