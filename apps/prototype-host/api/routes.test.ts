@@ -133,12 +133,16 @@ const completedWorkUnderArchivedAncestor = () => {
   });
 };
 
+/**
+ * The phase archived over its live, completed work, as an older document holds it: the store's load
+ * repairs it (Slice 82.3), archiving the work with the phase, marked to come back completed.
+ */
 const storeWithCompletedWorkUnderArchivedAncestor = async (): Promise<InMemoryDataStore> => {
-  const store = new InMemoryDataStore(completedWorkUnderArchivedAncestor());
-  const projects = new JsonProjectRepository(store);
-  const middle = (await projects.find('project-archived-middle' as never))!;
-  await projects.update({ ...middle, status: 'archived' });
-  return store;
+  const document = completedWorkUnderArchivedAncestor();
+  return new InMemoryDataStore({
+    ...document,
+    projects: document.projects.map((project) => (project.id === 'project-archived-middle' ? { ...project, status: 'archived' as const } : project)),
+  });
 };
 
 const buildRoutes = (withProjects = true, seeded?: ReturnType<typeof document>): RouteTable =>
@@ -1549,7 +1553,7 @@ describe('Journal projection routes (§36, §54)', () => {
     expect((await call(routes, 'GET', '/api/projects/project-nowhere/completed-work')).status).toBe(404);
   });
 
-  it('keeps a retained journal subject visible while excluding it from the picker under an archived ancestor', async () => {
+  it('keeps a retained journal subject visible while excluding it from the picker once archived with its ancestor', async () => {
     const routes = routesFor(await storeWithCompletedWorkUnderArchivedAncestor());
 
     const journal = await call(routes, 'GET', '/api/projects/project-mine/journal');
@@ -1557,7 +1561,8 @@ describe('Journal projection routes (§36, §54)', () => {
     expect(ProjectJournalResultSchema.parse(journal.body).items[0]?.subject).toMatchObject({
       kind: 'subproject',
       id: 'project-completed-leaf',
-      status: 'completed',
+      status: 'archived',
+      archived: true,
       hiddenByArchivedAncestor: true,
     });
 

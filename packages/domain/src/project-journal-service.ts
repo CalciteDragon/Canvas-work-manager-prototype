@@ -23,7 +23,7 @@ import type {
 import { assertPermitted, type ActorContext } from './actor';
 import { compareInstants, compareText, instantOf, type Instant } from './instants';
 import { DomainRuleError, EntityNotFoundError } from './errors';
-import { archivedAncestry, asRestored, type ArchivedAncestry } from './project-visibility';
+import { asRestored } from './project-visibility';
 
 export interface ProjectJournalServiceDependencies {
   projects: ProjectRepository;
@@ -40,7 +40,6 @@ interface TreeContext {
   projects: Project[];
   projectById: Map<ProjectId, Project>;
   treeIds: Set<ProjectId>;
-  ancestry: ArchivedAncestry;
 }
 
 interface JournalSortable {
@@ -132,8 +131,8 @@ export class ProjectJournalService {
     const candidates: CandidateSortable[] = [];
 
     for (const project of context.projects) {
+      // Completed means live, and live work has no archived ancestor (Slice 82.4's invariant).
       if (project.kind !== 'subproject' || project.status !== 'completed') continue;
-      if (context.ancestry.hasArchivedAncestor(project.id)) continue;
       candidates.push({
         candidate: this.subjectViewForProject(project, context),
         completedAt: project.completedAt === undefined ? undefined : instantOf(project.completedAt),
@@ -196,7 +195,6 @@ export class ProjectJournalService {
       projects: [root, ...descendants],
       projectById: new Map(projects.map((project) => [project.id, project])),
       treeIds: new Set([root.id, ...descendants.map(({ id }) => id)]),
-      ancestry: archivedAncestry(projects),
     };
   }
 
@@ -218,9 +216,7 @@ export class ProjectJournalService {
   }
 
   private isLiveOwner(projectId: ProjectId, context: TreeContext): boolean {
-    return context.treeIds.has(projectId) &&
-      context.projectById.get(projectId)?.status !== 'archived' &&
-      !context.ancestry.hasArchivedAncestor(projectId);
+    return context.treeIds.has(projectId) && context.projectById.get(projectId)?.status !== 'archived';
   }
 
   private subjectView(subject: ReflectionSubject, context: TreeContext, taskById: ReadonlyMap<string, Task>): ReflectionSubjectView | undefined {
@@ -242,8 +238,8 @@ export class ProjectJournalService {
       status: task.status,
       ...(task.completedAt === undefined ? {} : { completedAt: task.completedAt }),
       archived: task.archivedAt !== undefined,
-      hiddenByArchivedAncestor:
-        context.projectById.get(task.projectId)?.status === 'archived' || context.ancestry.hasArchivedAncestor(task.projectId),
+      // Its project archived, alone or with an ancestor: work under an archived project is archived itself.
+      hiddenByArchivedAncestor: context.projectById.get(task.projectId)?.status === 'archived',
       breadcrumb: this.breadcrumb(context.root.id, task.projectId, context.projectById),
     };
   }
@@ -256,7 +252,8 @@ export class ProjectJournalService {
       status: project.status,
       ...(project.completedAt === undefined ? {} : { completedAt: project.completedAt }),
       archived: project.status === 'archived',
-      hiddenByArchivedAncestor: context.ancestry.hasArchivedAncestor(project.id),
+      // Its parent's status is enough: a live parent's ancestors are live (Slice 82.4's invariant).
+      hiddenByArchivedAncestor: context.projectById.get(project.parentProjectId)?.status === 'archived',
       breadcrumb: this.breadcrumb(context.root.id, project.id, context.projectById),
     };
   }

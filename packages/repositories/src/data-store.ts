@@ -136,8 +136,9 @@ const parseDocument = (input: unknown): PrototypeDocument => {
  * **A document arriving from outside the domain**: a data file, a test fixture or a seed swap.
  * It is parsed, repaired by `repairDocument`'s rules, then checked whole. Only load paths repair:
  * a commit is checked as written. A unit of work that produces an invalid state is a domain bug,
- * for the domain's own guards and this integrity check to surface, and a repair there would hide
- * it and change work no caller named, with no history or Activity to say so ([decision](../../../docs/decisions/2026-12-invalid-states-are-repaired-on-load.md)).
+ * for this integrity check to refuse, and a repair there would hide it and change work no caller
+ * named, with no history or Activity to say so. A state a rule repairs is therefore one the check
+ * also refuses (Slice 82.4), which is what lets the domain stop handling it ([decision](../../../docs/decisions/2026-12-invalid-states-are-repaired-on-load.md)).
  */
 const loadDocument = (input: unknown): PrototypeDocument =>
   validateDocumentIntegrity(repairDocument(parseDocument(input)).document);
@@ -216,6 +217,14 @@ export const validateDocumentIntegrity = (input: unknown): PrototypeDocument => 
       const parent = projects.get(project.parentProjectId) ??
         fail(`project "${project.id}" has missing parent "${project.parentProjectId}"`);
       if (parent.workspaceId !== project.workspaceId) fail(`project "${project.id}" has a parent from another workspace`);
+      // **A live project's ancestors are live**, as a live task's are below. A group archive takes the
+      // whole live subtree, and a move, create or reactivation under anything archived is refused, so
+      // no write produces it; a document that arrives holding it is repaired on load
+      // (`live-workstream-under-archived-ancestor`) before this check sees it. One hop is enough: a
+      // live parent is itself checked against its own.
+      if (project.status !== 'archived' && parent.status === 'archived') {
+        fail(`project "${project.id}" is live under archived project "${parent.id}"`);
+      }
     }
   }
 

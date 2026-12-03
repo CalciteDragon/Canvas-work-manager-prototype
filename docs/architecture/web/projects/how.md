@@ -606,8 +606,9 @@ couldn’t refresh." with Retry refresh (`[data-recovery="retry-refresh"]`, whic
 
 The store also says whether the project is read-only (Slice 79). `archivedOwner()` is the
 **outermost** archived project among the breadcrumbs and the project itself, `null` on live work,
-and `readOnly()` is its being set: an archived workstream, an archived root, and live work under an
-archived ancestor all count (the last only in a store's tests since Slice 82.3, which repairs it on load). Being computed from the context,
+and `readOnly()` is its being set: an archived workstream and an archived root both count. Work
+under an archived ancestor is archived itself (an integrity invariant since Slice 82.4), so the
+banner names its owner when it came down with one, or says both are archived. Being computed from the context,
 it follows every context read, live frames included; a failed quiet refresh keeps the last one.
 `restoreOwner(ownerId, status)` restores that owner, which may be an ancestor, so it is not
 `writeProject`: it paints nothing, holds the project-write count (so `restoreBlocked` and the
@@ -625,8 +626,7 @@ The shell shows that state as `ArchivedBanner` (`app-archived-banner`), the arch
 project and on none of a live one. It is mounted behind `@defer (when store.readOnly())` with an
 empty placeholder, so it and its chunk stay out of the initial bundle (Slice 79, Open question 6
 (a)); the canvas moves down once, when the chunk arrives. Its sentence names the owner: "“X” is
-archived.", "“X” is inside “Y”, which is archived." or, when both are archived, "“X” is archived,
-and so is “Y”, which holds it.". Since Slice 80 a project archived with its owner reads "“X” was
+archived." or, when both are archived, "“X” is archived, and so is “Y”, which holds it.". Since Slice 80 a project archived with its owner reads "“X” was
 archived with “Y”. Restoring “Y” brings it back.", and an owner with a group adds "Restoring it
 brings back N workstreams as they were.": the banner reads `projects.archived()` itself for that
 count, keyed on the owner so a later owner reads again and an older answer is dropped, because the

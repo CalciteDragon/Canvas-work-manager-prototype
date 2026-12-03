@@ -49,7 +49,7 @@ export const InArchivedBanner: Story = {
     props: args,
     template: `
       <div class="state-message state-message--archived">
-        <p class="state-message__sentence">“Legacy shelving” is inside “Legacy attic”, which is archived.</p>
+        <p class="state-message__sentence">“Legacy shelving” was archived with “Legacy attic”. Restoring “Legacy attic” brings it back.</p>
         <app-restore-status-choice [subjectLabel]="subjectLabel" [pending]="pending" [disabled]="disabled" (restore)="restore($event)" />
       </div>
     `,

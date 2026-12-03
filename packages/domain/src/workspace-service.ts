@@ -16,7 +16,6 @@ import type { ProjectPageRepository, ProjectRepository, ReflectionRepository, Se
 import { assertPermitted, type ActorContext } from './actor';
 import { DAY_MS, isoDayOf, startOfUtcDay } from './calendar';
 import type { Clock } from './clock';
-import { archivedAncestry } from './project-visibility';
 import { byDueDate, dashboardTaskFor, isOpen, isOverdue } from './task-windows';
 import { taskOrigin } from './task-origin';
 
@@ -153,16 +152,12 @@ export class WorkspaceService {
   }
 
   /**
-   * Archived projects are not workspace content, and neither is the live work sitting
-   * underneath one: an older document can hold it (§31), so `status` alone would leave a
-   * reparented or reactivated sub-project showing up in search and in upcoming work while
-   * every write to it is refused. `archivedAncestry` is built over the **unfiltered** list —
-   * over the filtered one the archived ancestors would already be gone.
+   * Archived projects are not workspace content (§31). Work under an archived project is archived
+   * itself (Slice 82.4's invariant), so `status` alone excludes everything an archive put away.
    */
   private async visibleProjects(actor: ActorContext): Promise<Project[]> {
     const all = await this.dependencies.projects.list({ workspaceId: actor.workspaceId });
-    const ancestry = archivedAncestry(all);
-    return all.filter(({ id, status }) => status !== 'archived' && !ancestry.isHidden(id));
+    return all.filter(({ status }) => status !== 'archived');
   }
 
   /** A project names itself: repeating its id and name as `projectId`/`projectName` would let one hit disagree with itself. */

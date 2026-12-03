@@ -1,8 +1,8 @@
 # Projects
 
 Root Archive now presents only the domain's currently restorable archived items, highest ready
-owner first. Restoring an owner can reveal independently archived children; hidden live content
-and blocked descendants are absent from the list. Archived-root recovery is in workspace Settings.
+owner first. Restoring an owner can reveal independently archived children; blocked descendants
+are absent from the list. Archived-root recovery is in workspace Settings.
 Root Todos and Archive rows owned by descendants link to that owner's existing header history;
 the displayed project's controls retain full-history Undo and Redo. A committed write's toast
 also offers Undo of its exact receipt, including a descendant-owned write.

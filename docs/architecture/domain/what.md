@@ -15,7 +15,7 @@ flowchart TB
     ids["ids.ts<br/>IdGenerator, PrototypeIdGenerator"]
     errors["errors.ts<br/>DomainRuleError, EntityNotFoundError, PermissionDeniedError"]
     live["live-events.ts<br/>LivePublication, LiveEventPublisher"]
-    vis["project-visibility.ts<br/>archivedAncestry"]
+    vis["project-visibility.ts<br/>liveSubtree, assertProjectWritable"]
     inst["instants.ts / calendar.ts / task-windows.ts / page-placements.ts"]
   end
   subgraph writers["Writing services"]
@@ -71,8 +71,8 @@ modules — neither composes the other, and `OperationHistoryService` composes n
 reflection service. Derived read services
 compose no other services: each reads
 repositories directly, asserts every grant its result needs, and computes from canonical
-records. `project-visibility.ts` is pure functions shared by both groups so that every
-read agrees about what an archived ancestor hides.
+records. `project-visibility.ts` is pure functions shared by both groups: what a group
+archive names and how work comes down and back, and the write freeze on archived work.
 
 ## A write, and where the rules sit
 
@@ -107,7 +107,7 @@ sequenceDiagram
 | `IdGenerator`, `PrototypeIdGenerator` | `src/ids.ts` | Id minting, injectable for determinism |
 | `DomainRuleError`, `EntityNotFoundError`, `PermissionDeniedError` | `src/errors.ts` | The three caller-caused failures; `DomainRuleError.details` carries a typed refusal |
 | `LivePublication`, `LiveEventPublisher` | `src/live-events.ts` | A §62 frame addressed to a workspace, and the port that delivers it |
-| `archivedAncestry` | `src/project-visibility.ts` | What an archive hides, for every read model |
+| `assertProjectWritable`, `findHighestWriteBlocker` | `src/project-visibility.ts` | The write freeze on archived work, and the highest archived project that blocks a history step |
 | `liveSubtree`, `markArchivedWith`, `reviveFromMarker`, `cascadeCountOf` | `src/project-visibility.ts` | A group archive: what it must name, how a workstream comes down and back, and how many a restore returns |
 | `Instant` | `src/instants.ts` | Lossless ordering of ISO instants as text |
 | `calendar.ts`, `task-windows.ts`, `page-placements.ts` | `src/` | UTC date arithmetic; the open/overdue/upcoming questions; the combined section+shortcut order |

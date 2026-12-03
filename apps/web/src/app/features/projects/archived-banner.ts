@@ -102,9 +102,9 @@ export class ArchivedBanner {
     if (project.archivedWithProject?.projectId === owner.id) {
       return `“${project.name}” was archived with “${owner.name}”. Restoring “${owner.name}” brings it back.`;
     }
-    return project.status === 'archived'
-      ? `“${project.name}” is archived, and so is “${owner.name}”, which holds it.`
-      : `“${project.name}” is inside “${owner.name}”, which is archived.`;
+    // Archived in its own right under an archived owner. Never live: work under an archived project is
+    // archived itself (Slice 82.4's invariant), alone or with its group.
+    return `“${project.name}” is archived, and so is “${owner.name}”, which holds it.`;
   });
 
   protected readonly ownerFailure = computed(() => {

@@ -18,6 +18,7 @@ import { ReflectionService } from '../src/reflection-service';
 import { SectionService } from '../src/section-service';
 import { SectionShortcutService } from '../src/section-shortcut-service';
 import { TaskService } from '../src/task-service';
+import { liveSubtree } from '../src/project-visibility';
 import { TimelineService } from '../src/timeline-service';
 import { RepositoryOperationRecorder, type OperationRecorder } from '../src/operation-recorder';
 import { OperationHistoryService } from '../src/operation-history-service';
@@ -366,4 +367,15 @@ export const buildHarness = (document: PrototypeDocument = twoPersonaDocument(),
       return transition.result;
     },
   };
+};
+
+/**
+ * **Archive a project the one way the product does** (Slice 80): with its whole live subtree named,
+ * so the work under it comes down marked with it. A live project under an archived one is an
+ * integrity failure at commit (Slice 82.4), so a fixture that wants "an archived root with work
+ * under it" builds it here rather than writing `status: 'archived'` straight to the repository.
+ */
+export const archiveWithLiveWork = async (harness: ReturnType<typeof buildHarness>, projectId: ProjectId) => {
+  const live = liveSubtree(await harness.projects.list({}), projectId);
+  return harness.projectService.archive(harness.actor, projectId, { archiveWorkstreamIds: live.map(({ id }) => id) });
 };

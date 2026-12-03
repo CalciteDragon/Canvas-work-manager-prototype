@@ -105,7 +105,7 @@ describe('ProjectJournalService (§36)', () => {
     expect(result.candidates.map(({ id }) => id)).not.toContain(archivedTask.id);
   });
 
-  it('excludes completed work hidden beneath an archived ancestor while retaining its journal state', async () => {
+  it('excludes completed work archived with its ancestor while keeping its journal entry', async () => {
     const harness = buildHarness();
     const middle = await harness.projectService.create(harness.actor, {
       kind: 'subproject',
@@ -126,18 +126,19 @@ describe('ProjectJournalService (§36)', () => {
       subject: { kind: 'subproject', id: leaf.id },
     });
 
-    // Canonical archive writes refuse live children. This hand-built document state is the
-    // explicit fixture for §31's non-cascading archive rule and the read model's hidden branch.
-    await harness.store.runUnitOfWork(async () => {
-      const current = await harness.projects.find(middle.id);
-      if (current === null) throw new Error('fixture phase disappeared');
-      await harness.projects.update({ ...current, status: 'archived', updatedAt: harness.clock.now().toISOString() });
-    });
+    // A group archive (Slice 80): the completed work comes down with its phase, marked to return
+    // as completed when the phase is restored.
+    await harness.projectService.archive(harness.actor, middle.id, { archiveWorkstreamIds: [leaf.id] });
 
     const journal = await harness.projectJournalService.journal(harness.actor, MINE);
     const entry = journal.items.find(({ reflection }) => reflection.subject?.kind === 'subproject');
-    expect(entry?.subject).toMatchObject({ kind: 'subproject', id: leaf.id, status: 'completed', hiddenByArchivedAncestor: true });
+    expect(entry?.subject).toMatchObject({ kind: 'subproject', id: leaf.id, archived: true, hiddenByArchivedAncestor: true });
     expect((await harness.projectJournalService.completedWork(harness.actor, MINE)).candidates).toEqual([]);
+
+    // Restoring the phase brings the work back completed, under a live parent: nothing hides it.
+    await harness.projectService.update(harness.actor, middle.id, { status: 'active' });
+    const restored = (await harness.projectJournalService.journal(harness.actor, MINE)).items.find(({ reflection }) => reflection.subject?.kind === 'subproject');
+    expect(restored?.subject).toMatchObject({ id: leaf.id, status: 'completed', archived: false, hiddenByArchivedAncestor: false });
   });
 
   it('returns an empty projection for an archived root and refuses non-root or foreign roots', async () => {

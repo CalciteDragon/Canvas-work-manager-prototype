@@ -14,7 +14,7 @@ import type { ProjectPageRepository, ProjectRepository, SectionRepository, TaskR
 import { assertPermitted, type ActorContext } from './actor';
 import { DomainRuleError, EntityNotFoundError } from './errors';
 import { compareInstants, compareText, instantOf, type Instant } from './instants';
-import { archivedAncestry, asRestored } from './project-visibility';
+import { asRestored } from './project-visibility';
 import { taskOrigin } from './task-origin';
 
 export interface ProjectTodosServiceDependencies {
@@ -55,8 +55,8 @@ export class ProjectTodosService {
     assertPermitted(actor, 'projects.read');
     assertPermitted(actor, 'tasks.read');
 
-    // The **complete** workspace set, archived projects included: `archivedAncestry` is silently
-    // wrong when handed an array a status filter has already thinned (§31).
+    // The **complete** workspace set, archived projects included: an archived root's answer is
+    // derived over `asRestored`, which needs the work archived with it (§31).
     const projects = await this.dependencies.projects.list({ workspaceId: actor.workspaceId });
     const root = projects.find(({ id }) => id === projectId);
     if (root === undefined) throw new EntityNotFoundError('project', projectId);
@@ -78,11 +78,10 @@ export class ProjectTodosService {
 
   /** §34's rows for a live root, in order, over the complete workspace project set. */
   private async items(root: Project, projects: readonly Project[]): Promise<ProjectTodoItem[]> {
-    const ancestry = archivedAncestry(projects);
     const byId = new Map<ProjectId, Project>(projects.map((project) => [project.id, project]));
-    const descendants = this.descendants(root.id, projects).filter(
-      ({ id }) => !ancestry.isArchived(id) && !ancestry.hasArchivedAncestor(id),
-    );
+    // Live workstreams only. A live one has no archived ancestor (Slice 82.4's invariant), and that
+    // holds in `asRestored`'s view too, which revives only what was marked with the root.
+    const descendants = this.descendants(root.id, projects).filter(({ status }) => status !== 'archived');
     const owners = new Set<ProjectId>([root.id, ...descendants.map(({ id }) => id)]);
 
     // Live rows only, which is what both repositories answer by default (§33's `archivedAt`).
@@ -141,10 +140,9 @@ export class ProjectTodosService {
   }
 
   /**
-   * The whole tree under the root, archived branches included — the caller filters them, because
-   * `archivedAncestry` is the one place that rule is written.
+   * The whole tree under the root, archived branches included — the caller filters them.
    *
-   * The visited set is the same defence `ProjectService` and `archivedAncestry` state: a
+   * The visited set is the same defence `ProjectService` states: a
    * hand-edited `data.json` (§14) can hold a cycle, and a read must answer rather than hang.
    */
   private descendants(rootId: ProjectId, projects: readonly Project[]): Subproject[] {

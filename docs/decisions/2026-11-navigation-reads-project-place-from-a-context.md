@@ -67,3 +67,9 @@ closes it, focuses Menu and calls with no source and Menu as return. The header'
 context directly (`ProjectHeader.requestTreeAction`, a feature → core edge), with More as source
 and return; `ProjectMoreMenu` reads the root's name and Add workstream's blocked reason from
 `place()`. No pass-through inputs were added ([plan](../roadmap/completed/81-one-navigation-tree.md)).
+
+## Amendment — 2026-12-03, Slice 82.4
+
+Live work under an archived ancestor can no longer exist: it is an integrity failure at commit and
+repaired on load ([repair on load](2026-12-invalid-states-are-repaired-on-load.md)). Work there is
+archived itself, so the place draws it as archived work, which the projects read leaves out as before.

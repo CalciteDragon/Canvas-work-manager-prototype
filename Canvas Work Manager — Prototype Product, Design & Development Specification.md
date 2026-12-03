@@ -2210,6 +2210,11 @@ workstream is archived with its nearest archived, unmarked ancestor, marked to c
 when that ancestor is restored. The exclusions and refusals above still guard every write
 ([why](docs/decisions/2026-12-invalid-states-are-repaired-on-load.md)).*
 
+*Note, 2026-12-03 (Slice 82.4): the state is now an integrity failure at commit as well, so work
+beneath an archived ancestor is always archived itself. The exclusions above are each read's own
+`status` filter, a write to such work is refused naming its owner (or itself, when archived on its
+own), and the create, reparent and reactivation refusals check the parent alone.*
+
 *Slice 25.4 applies the same visibility distinction to Home shortcuts: an archived source
 section is unavailable in place, and live content whose project or ancestor is archived is
 hidden in place, even though a direct read naming that section can still answer. Reactivating

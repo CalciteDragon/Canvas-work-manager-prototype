@@ -11,8 +11,7 @@ const live = (nodes: readonly WorkTreeNode[]): LiveDescendant[] =>
  * The routed project's live subtree (Slice 80, R10), which is what the domain's archive rule
  * requires the caller to name. A root's is all of `subprojectTree()`; a workstream's is what is
  * under its node (the tree never holds the root). The walk stops where the domain's does, at
- * anything archived. Empty when the tree cannot say (unread, stale, or hidden under an archived
- * ancestor), and the domain then decides. A function over the store, not a store signal, so it ships
+ * anything archived. Empty when the tree cannot say (unread or stale), and the domain then decides. A function over the store, not a store signal, so it ships
  * in the deferred confirmation's chunk rather than the initial bundle.
  */
 export const liveDescendantsOf = (store: Pick<ProjectWorkspaceStore, 'project' | 'root' | 'subprojectTree'>): LiveDescendant[] => {

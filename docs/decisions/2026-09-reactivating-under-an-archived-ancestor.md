@@ -99,3 +99,11 @@ refusals above stay as written: a unit of work is not repaired, so they still gu
 their tests build the state in-test through the repositories. The tree, Archive and the API gain no read
 for hidden live work (Slice 82.3's Open question 1 replaced that with the repair); the 2026-11-16 tree
 rule stands. The *Revisit when*'s Archive listing is no longer needed.
+
+## Amendment — 2026-12-03, Slice 82.4: the hidden state is now impossible
+
+Live work under an archived ancestor is an integrity failure at commit, and a document that holds it
+is repaired on load ([repair on load](2026-12-invalid-states-are-repaired-on-load.md)). The refusals
+above stand, now as one-hop checks on the parent: a live parent's ancestors are live. The read filter
+is gone, because no read can meet the state, and a write to work under an archived project is refused
+on that project's own record ("was archived with X; restore X", or "is archived; restore it first").

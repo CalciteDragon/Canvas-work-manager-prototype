@@ -69,7 +69,8 @@ const STATUS_WORDS: Record<Project['status'], string> = {
 /**
  * **Live work under an archived ancestor comes down with it** (Slice 82.3). Since Slice 80 no write
  * produces this state (the group archive takes the whole live subtree), but a seed or an older
- * document can hold it, and there the work is hidden from every list and refused by every write.
+ * document can hold it. Since Slice 82.4 the integrity check refuses it, so the domain's reads and
+ * write guards never meet it; this rule is what lets such a document still load.
  * Each such workstream is archived and marked with its owner exactly as the cascade marks it,
  * remembering its own status and completion time, so restoring the owner brings it back as it was.
  * A live project that already carries a marker is malformed in another way and is left for the
@@ -102,7 +103,9 @@ export const liveWorkstreamUnderArchivedAncestor: DocumentRepairRule = {
 /**
  * **The repair rules, in the order they run.** Add a rule here when a state the product can no
  * longer produce still arrives in documents and has one obviously right valid form; a state with
- * no single right answer stays an integrity failure with a reset hint.
+ * no single right answer stays an integrity failure with a reset hint. A state a rule repairs is
+ * also one `validateDocumentIntegrity` refuses (Slice 82.4): the repair lets old documents load,
+ * and the check keeps every commit from producing it, so no read or guard has to handle it.
  */
 export const DOCUMENT_REPAIR_RULES: readonly DocumentRepairRule[] = [liveWorkstreamUnderArchivedAncestor];
 

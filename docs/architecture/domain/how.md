@@ -37,7 +37,7 @@ before returning a root's archived items. Each canonical Restore validates again
    only the exact actor's applied, unexpired removal through `outstandingRemovalFor`, without
    writing.
 6. Derived read services skip step 3's writes: they read the repositories, scope by the
-   actor's visible projects, drop everything under an archived ancestor, and compute.
+   actor's visible projects, drop archived projects by their own `status`, and compute.
 
 `SectionService.update` passes its normalized changed fields and before/after section to
 `sectionUpdateLabel` when it records the action. A lone title, config prose, collapse or width
@@ -50,8 +50,9 @@ version 6 keep their Rich Text wording. The domain reads no Markdown or HTML syn
 
 `projectWriteLabel` and the project activity summary say `Restored "X"` (with the group's size) for a
 reactivation, the word every toast uses (Slice 82.3); the operation type stays `project.reactivate`. The
-project refusals say restore too: `assertProjectWritable` answers "is archived; restore it first" and, beneath an
-archived ancestor, "restore that first"; its marked message stays ids only, since a `tasks.write` agent need not
+project refusals say restore too: `assertProjectWritable` answers "is archived; restore it first", or for work
+archived with its owner "was archived with X; restore X to bring it back" (work under an archived project is always
+archived itself since Slice 82.4); its marked message stays ids only, since a `tasks.write` agent need not
 hold `projects.read`. `ProjectService.update`'s marked refusal, on the `restore_project` path, names both projects
 by name and id, and the archive refusal says "still has live workstreams".
 
@@ -264,8 +265,11 @@ under `projects.read`, while owned rows are read separately by the viewer's cont
   the `updatedAt` of their last real edit. Undo's restore uses the same rule: only the restored
   section's `updatedAt` moves. Its index comes from `resolveRestoreIndex` — after the surviving
   previous neighbour, else before the next, else the clamped original index.
-- **Reads drop archived ancestry the same way** — through `archivedAncestry` — and each
-  query walks its own chain (a shared memo was wrong on cycles).
+- **Reads drop archived work by its own `status`.** No live project sits under an archived one: a
+  group archive takes the whole live subtree, and since Slice 82.4 the integrity check refuses the
+  state at commit and a load repairs it. So no read walks ancestors to hide work, and a write guard
+  reads the project or parent it names. Only `findHighestWriteBlocker` walks, to name the
+  *highest* archived project for history's `blockedBy`.
 - **An archived root's Todos and journal answer a count, not rows** (Slice 79). Each runs its
   ordinary derivation over `asRestored(projects, rootId)` — the same records with the root read as
   live, in memory — and answers `items: []` with `hiddenItemCount`. Do not count by hand: the view

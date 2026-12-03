@@ -153,10 +153,11 @@ revision/conflict detail, and only then executes it; caller input never chooses 
 **Archiving a project reaches down, and takes down only what was named.** A project with live
 workstreams refuses to archive unless the caller names the whole live subtree, which then comes down
 marked with its owner, and the owner's restore brings back exactly the marked
-([decision](../../decisions/2026-11-cascading-project-archive.md)). Live work beneath an archived
-ancestor is hidden from ordinary reads and cannot be newly created or reactivated there. The rule is
-pure functions over the project list (`project-visibility.ts`) so every read model shares one answer
-([decision](../../decisions/2026-09-reactivating-under-an-archived-ancestor.md)).
+([decision](../../decisions/2026-11-cascading-project-archive.md)). Work cannot be newly created or
+reactivated beneath an archived ancestor, so work there is archived itself; since Slice 82.4 that is
+an integrity invariant, repaired on load, and every read and guard answers from a project's own
+status ([decision](../../decisions/2026-09-reactivating-under-an-archived-ancestor.md),
+[repair on load](../../decisions/2026-12-invalid-states-are-repaired-on-load.md)).
 
 **Combined reads assert every grant they return.** `get_project_todos`, the Archive and
 the journal need more than one read permission and are refused outright rather than

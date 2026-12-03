@@ -254,7 +254,7 @@ shortcuts · §28 layout flag · §29 registry · §30 section types · §31 fra
 **Archive copy renders the domain's recovery verdict; it never decides eligibility.**
 `ArchivedRegion` labels the supplied `recovery` metadata — total content apart from the exact
 "restores with this section" count, kept text, or conservative unknown content — and spells out
-the two steps for an archived container whose rows were archived on their own. A live container
+the two steps for an archived container whose rows were archived on their own. A container
 beneath an archived project is omitted until that project returns
 ([decision](../../../decisions/2026-09-content-oriented-archive-policy.md)).
 
