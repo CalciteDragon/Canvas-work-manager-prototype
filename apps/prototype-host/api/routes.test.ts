@@ -1214,6 +1214,26 @@ describe('connecting an agent (Slice 83 R1.3, R1.4; §51, §53, §61)', () => {
     for (const token of [READWRITE, zed.token]) {
       const refused = await call(routes, 'POST', '/api/agent-connections', { token, body: { name: 'Sneaky', permissions: [] } });
       expect(refused.status).toBe(403);
+      // Refused as an agent before the body is read: a malformed body learns nothing more than a valid one.
+      for (const body of [{ name: '', permissions: [] }, { name: 'Sneaky', permissions: ['agents.write'] }, undefined]) {
+        expect((await call(routes, 'POST', '/api/agent-connections', { token, body })).status).toBe(403);
+      }
+      // The persona header does not downgrade an agent bearer into a person.
+      expect((await call(routes, 'POST', '/api/agent-connections', { token, user: 'user-demo', body: { name: 'Sneaky', permissions: [] } })).status).toBe(403);
+    }
+    expect((await call(routes, 'GET', '/api/agent-connections', { user: 'user-demo' })).body).not.toContainEqual(expect.objectContaining({ name: 'Sneaky' }));
+  });
+
+  it('answers 401 to a revoked bearer on both new routes, and to an unknown one', async () => {
+    const routes = buildAgentRoutes();
+    const zed = AgentConnectionSetupSchema.parse(
+      (await call(routes, 'POST', '/api/agent-connections', { user: 'user-demo', body: { name: 'Zed', permissions: ['projects.read'] } })).body,
+    );
+    await call(routes, 'POST', `/api/agent-connections/${zed.connection.id}/revoke`, { user: 'user-demo' });
+
+    for (const token of ['prototype-user-a-revoked', zed.token, 'prototype-agent-missing']) {
+      expect((await call(routes, 'POST', '/api/agent-connections', { token, user: 'user-demo', body: { name: 'Sneaky', permissions: [] } })).status).toBe(401);
+      expect((await call(routes, 'GET', '/api/agent-connections/agent-claude/setup', { token, user: 'user-demo' })).status).toBe(401);
     }
   });
 

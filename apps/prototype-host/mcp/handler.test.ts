@@ -663,6 +663,27 @@ describe('MCP HTTP handler (§49, §50, §60)', () => {
     }
   });
 
+  it('answers 401 on /mcp for a connection made in the product once it is revoked (Slice 83, R1.3)', async () => {
+    const { api, handler } = buildServer();
+    const owner = { actor: 'user' as const, workspaceId: 'workspace-demo' as never, userId: 'user-demo' as never };
+    const zed = await api.agents.create(owner, { name: 'Zed', permissions: ['projects.read'] });
+    const initialize = (token: string) => handler.fetch(new Request('http://test.local/mcp', {
+      method: 'POST',
+      headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2026-07-28', capabilities: {}, clientInfo: { name: 'slice-83', version: '0.0.0' } } }),
+    }));
+
+    try {
+      expect((await initialize(`prototype-${zed.id}`)).status).toBe(200);
+      await api.agents.revoke(owner, zed.id);
+      const refused = await initialize(`prototype-${zed.id}`);
+      expect(refused.status).toBe(401);
+      await expect(refused.json()).resolves.toMatchObject({ error: 'unauthorized' });
+    } finally {
+      await handler.close();
+    }
+  });
+
   it.each([undefined, 'Basic nope', 'Bearer unknown'])(
     'requires a usable Bearer credential on the MCP endpoint (%s)',
     async (authorization) => {

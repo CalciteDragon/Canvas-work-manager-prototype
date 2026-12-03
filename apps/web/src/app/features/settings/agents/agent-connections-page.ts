@@ -9,7 +9,8 @@ import { AgentPermissionGroups, agentPermissionLabel, type AgentPermissionToggle
 import type { Failure } from '../../../shared/feedback/failure';
 
 /**
- * §53's Settings → AI & Agents: the permission grid, "Last used", and Revoke.
+ * §53's Settings → AI & Agents: Connect agent and each live connection's setup (Slice 83), the
+ * permission groups, "Last used", and a confirmed Revoke.
  *
  * Changes take effect on the connection's **next call** — the host re-reads the connection
  * on every authenticated request, so there is nothing to restart and no token to reissue.
@@ -36,7 +37,6 @@ export class AgentConnectionsPage {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
 
-  /** Nothing made: the dialog has put focus back on Connect agent. A new connection: focus goes to its card's heading. */
   /** Revoke's confirmation while it is open (Slice 83 R3). */
   protected readonly revoking = signal<{ opener: HTMLElement; connection: AgentConnection } | null>(null);
   protected readonly revokeConnection = (id: AgentConnectionId) => () => this.store.revoke(id);
@@ -55,6 +55,7 @@ export class AgentConnectionsPage {
     this.connecting.set({ opener, reopen: { name: connection.name, load: () => this.store.setup(connection.id) } });
   }
 
+  /** Nothing made: the dialog has put focus back on its opener. A new connection: focus goes to its card's heading. */
   protected connectClosed(id: AgentConnectionId | null): void {
     this.connecting.set(null);
     if (id === null) return;

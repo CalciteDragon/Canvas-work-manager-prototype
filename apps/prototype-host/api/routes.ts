@@ -36,7 +36,7 @@ import {
 } from '@cwm/contracts';
 import type { AgentConnection, AgentConnectionSetup } from '@cwm/contracts';
 import { tokenFor } from '@cwm/prototype-data';
-import { DomainRuleError } from '@cwm/domain';
+import { DomainRuleError, assertUserActor } from '@cwm/domain';
 import type { ActivityService, AgentConnectionService, ArchivedProjectsService, DashboardService, OperationHistoryService, ProgressService, ProjectArchiveService, ProjectJournalService, ProjectPageService, ProjectService, ProjectTodosService, ReflectionService, SectionService, SectionShortcutService, TaskService, TimelineService } from '@cwm/domain';
 import type { DataStore } from '@cwm/repositories';
 import { resolveActor, resolveIdentityUser } from './context.ts';
@@ -447,10 +447,13 @@ export const createApiRoutes = (dependencies: ApiDependencies): RouteTable => {
     // permission it was just denied.
     'GET /api/agent-connections': async (request) => ok(await agents.list(await actorFor(request))),
 
-    // Slice 83 (§53): a person connects an agent and gets what a client needs to reach it. The
-    // domain refuses an agent actor (403), so no agent can make a connection or read a token here.
+    // Slice 83 (§53): a person connects an agent and gets what a client needs to reach it. An
+    // agent actor is refused (403) before the body is read, so a malformed body tells it nothing
+    // more; the domain's `create` refuses one again, so no agent can make a connection or read a
+    // token here.
     'POST /api/agent-connections': async (request) => {
       const actor = await actorFor(request);
+      assertUserActor(actor);
       return created(setupOf(await agents.create(actor, CreateAgentConnectionInputSchema.parse(request.body))));
     },
 

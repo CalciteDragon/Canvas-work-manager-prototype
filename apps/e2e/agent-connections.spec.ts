@@ -123,9 +123,15 @@ test.describe('at 1440', () => {
       if (await connect.evaluate((button) => document.activeElement === button)) break;
     }
     await page.keyboard.press('Enter');
-    const done = page.getByRole('dialog', { name: 'Set up Keys' }).getByRole('button', { name: 'Done', exact: true });
-    await expect(done).toBeVisible();
-    await done.focus();
+    // The setup step opens on its token; Tab reaches Done, the step's last control, from there.
+    const keysSetup = page.getByRole('dialog', { name: 'Set up Keys' });
+    await expect(keysSetup.getByLabel('Token', { exact: true })).toBeFocused();
+    const done = keysSetup.getByRole('button', { name: 'Done', exact: true });
+    for (let step = 0; step < 10; step += 1) {
+      await page.keyboard.press('Tab');
+      if (await done.evaluate((button) => document.activeElement === button)) break;
+    }
+    await expect(done).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(card(page, 'Keys').getByRole('heading', { name: 'Keys', exact: true })).toBeFocused();
     await expect(card(page, 'Keys').getByRole('checkbox', { name: 'Modify tasks', exact: true })).toBeChecked();
@@ -135,6 +141,7 @@ test.describe('at 1440', () => {
     await claudeSetup.focus();
     await page.keyboard.press('Enter');
     await expect(page.getByRole('dialog', { name: 'Set up Claude' })).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Set up Claude' }).getByLabel('Token', { exact: true })).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog', { name: 'Set up Claude' })).toBeHidden();
     await expect(claudeSetup).toBeFocused();

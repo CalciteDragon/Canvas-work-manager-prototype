@@ -211,6 +211,36 @@ describe('AgentConnectDialog (Slice 83 R1.5, R2.1)', () => {
     expect(second.closed).toHaveBeenCalledWith('agent-1a2b3c4d');
   });
 
+  it('moves focus to the token when the setup step opens, and keeps Escape there from closing the page’s lifts', async () => {
+    const { element, type, submit, escape, closed } = await render();
+    await type('Zed');
+    await submit();
+    expect(document.activeElement).toBe(element.querySelector('[data-agent-setup-token]'));
+
+    const outer = vi.fn();
+    document.addEventListener('keydown', outer);
+    try {
+      await escape();
+    } finally { document.removeEventListener('keydown', outer); }
+    expect(outer).not.toHaveBeenCalled();
+    expect(closed).toHaveBeenCalledTimes(1);
+  });
+
+  it('ignores Escape and Cancel while the connect is out, so nothing made is lost', async () => {
+    let finish!: (setup: AgentConnectionSetup) => void;
+    const connect = vi.fn(() => new Promise<AgentConnectionSetup>((resolve) => { finish = resolve; }));
+    const { element, type, closed, escape, settle } = await render(connect);
+    await type('Zed');
+    element.querySelector<HTMLElement>('[data-agent-connect-submit]')!.click();
+    await escape();
+    element.querySelector<HTMLElement>('[data-agent-connect-cancel]')!.click();
+    expect(closed).not.toHaveBeenCalled();
+
+    finish(setupFor({ name: 'Zed', permissions: [] }));
+    await settle();
+    expect(element.querySelector('h2')?.textContent?.trim()).toBe('Set up Zed');
+  });
+
   describe('reopened from a card (R2.2)', () => {
     const claude = () => ({ ...setupFor({ name: 'Claude', permissions: ['tasks.read'] }), token: 'prototype-user-a-readwrite' });
 
@@ -223,6 +253,7 @@ describe('AgentConnectDialog (Slice 83 R1.5, R2.1)', () => {
       expect(connect).not.toHaveBeenCalled();
       expect(element.querySelector('h2')?.textContent?.trim()).toBe('Set up Claude');
       expect(element.querySelector<HTMLInputElement>('[data-agent-setup-token]')?.value).toBe('prototype-user-a-readwrite');
+      expect(document.activeElement).toBe(element.querySelector('[data-agent-setup-token]'));
     });
 
     it('says a failed read inside the dialog with Try again, which reads again', async () => {

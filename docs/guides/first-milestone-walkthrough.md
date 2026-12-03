@@ -281,8 +281,10 @@ standalone connection matrix. Both processes still running. Full setup in
     missing grant returns an MCP error with no partial structured content. Restore it.
 42. **Agent activity history.** The same page shows each connection's recent activity, and the
     dashboard's **Recent Agent Activity** widget shows it across the workspace. Revoke a
-    connection and its token stops working; the seed's `prototype-user-a-revoked` token is
-    always refused.
+    connection, confirm it in the dialog that says it can’t be undone, and its token stops
+    working; the seed's `prototype-user-a-revoked` token is always refused. **Connect agent** in
+    the page's header makes a new connection and shows its token and client settings, as
+    [MCP setup](mcp-setup.md#connect-an-agent-in-settings--ai--agents) describes.
 
 ---
 
