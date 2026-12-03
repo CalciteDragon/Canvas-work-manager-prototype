@@ -58,7 +58,7 @@
           [attr.aria-invalid]="nameError() ? 'true' : null"
           [attr.aria-describedby]="nameError() ? 'agent-connect-name-error' : null" />
         @if (nameError(); as message) {
-          <span id="agent-connect-name-error" class="field-status field-status--failed" data-agent-connect-name-error>{{ message }}</span>
+          <span id="agent-connect-name-error" class="field-status field-status--failed" data-agent-connect-name-error role="alert">{{ message }}</span>
         }
       </div>
 

@@ -75,6 +75,8 @@ describe('AgentConnectDialog (Slice 83 R1.5, R2.1)', () => {
     expect(error?.textContent?.trim()).toBe('Give the agent a name.');
     expect(name().getAttribute('aria-invalid')).toBe('true');
     expect(name().getAttribute('aria-describedby')).toBe(error?.id);
+    // Focus does not move (it is already on the field), so the refusal announces itself, as Add workstream's does.
+    expect(error?.getAttribute('role')).toBe('alert');
     expect(document.activeElement).toBe(name());
   });
 
