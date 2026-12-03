@@ -1,8 +1,9 @@
 <!-- plan id="83" status="active" summary="Redesign slice 8: connect an agent from Settings › AI & Agents (name, permissions, token, client setup), a confirmed permanent Revoke, honest revoked cards and saved cues; closes T10's dead end" -->
 # Slice 83 — Agent connections
 
-**State (2026-12-03):** **Plan written; one review round recorded (see Revisions); subagent review rounds still
-owed before Step 0.** The plan is written from the code at
+**State (2026-12-03):** **Plan written and reviewed: AGENTS.md §3 Step 2 is done (three review rounds, the
+third with nothing material; see Revisions). Next: the user's scope review at hand-off (Scope check), then
+Step 0.** The plan is written from the code at
 `041936a` (Slice 82.4 merged). Planning verified every routed record against that code and the running app (a
 throwaway Playwright probe on a private host and static build at ports 4371 and 4271, not committed): 12 stand, 1
 is stale, and the carried items stand or partly stand (Findings closed). Open question 1 (the token mechanism) is
@@ -20,8 +21,8 @@ dead end.
 - **§53** (Settings › AI & Agents), as corrected at Slice 70 Gate 1: "AI & Agents also lets a person connect a new
   agent: name it, choose its permissions, and see how to point an MCP client at the prototype." This slice builds
   that sentence.
-- **§51** (prototype MCP authentication) and **§52** (connection records): the token stays a pointer with no
-  security value, and the connection record stays §52's shape.
+- **§51** (prototype MCP authentication) and **§52** (connection records): the token stays a pointer with "no
+  production security value", and the connection record stays §52's shape.
 - **§59** (HTTP and stdio): a connection made in the product works over both, with no restart.
 - **§46** (the development panel's Agent connection roster): it stays, read-only, and lists new connections too.
 - **§57** (activity): a connect is recorded, as an update and a revoke already are.
@@ -74,21 +75,31 @@ writes it straight to a repository.
   token is `prototype-` followed by its id (`prototype-agent-1a2b3c4d`). `tokenFor(id)` answers the fixture string
   where there is one, else the derived one, so it never answers `undefined`; `connectionIdFor(token)` answers the
   fixture's id, else the id a `prototype-agent-…` token names, unless that id has a fixture token (one token per
-  connection). The authenticator takes `connectionIdFor` in place of its table lookup
-  (`prototype-agent-authenticator.ts:61-62`, `tokens` option kept for tests); everything after that line is
-  unchanged: the live record decides, and a revoked or missing connection is the same 401.
+  connection). `connectionIdFor(token, fixtures = PROTOTYPE_AGENT_TOKENS)` takes the fixture table as an
+  argument, so the authenticator's `tokens` option (kept for tests) replaces the fixtures and the derived rule
+  still applies beside it. The authenticator takes `connectionIdFor` in place of its table lookup
+  (`prototype-agent-authenticator.ts:63`); everything after that line is unchanged: the live record decides,
+  and a revoked or missing connection is the same 401. `createApi` (`services.ts:84`) builds the one
+  authenticator that the REST context (`api/context.ts:47`), `/mcp` (`mcp/handler.ts:63`) and stdio
+  (`mcp/stdio.ts:141`, after reloading the file on every call) all call, so revocation is honoured on every
+  path by the same live read. Why a token derived from a visible id is acceptable here is Open question 1's
+  *Why a guessable token is acceptable*.
 - **R1.4 Host.** `POST /api/agent-connections` answers `AgentConnectionSetup` (201) for the created connection;
   `GET /api/agent-connections/:id/setup` answers the same for one of this person's live connections, through
   `AgentConnectionService.get` (ownership and user-actor checks stay in the domain) and refuses a revoked one with
-  409 (`rule_violation`). `mcpUrl` is the host's own `http://127.0.0.1:PORT/mcp`, passed from `main.ts` into the
+  409 (`rule_violation`). Both routes refuse an agent bearer with 403 (`assertUserActor`'s
+  `PermissionDeniedError`), so no agent can read a token or make a connection through the product API. `mcpUrl` is the host's own `http://127.0.0.1:PORT/mcp`, passed from `main.ts` into the
   route context. `GET /api/agent-connections` still answers bare connections, and its no-token test
   (`routes.test.ts:1026-1036`) holds.
 - **R1.5 Web.** `AgentGateway` gains `connect(input)` and `setup(id)`; the HTTP gateway and the fake gateway
   implement them. The page header gains a primary **Connect agent** button, present with or without connections
   and at every width. It opens a dialog lift (`lift lift--dialog`, as `project-archive-confirm` is): "Connect an
-  agent", a Name field, the permission groups of R6.1 with the four read grants checked (Open question 6 (a)),
+  agent", a Name field, the permission groups of R6.1 (built in Step 1 as one shared fragment for the dialog;
+  the cards adopt it in Step 4) with the four read grants checked (Open question 6 (a)),
   and a footer of Cancel then **Connect** (the commit last, [dialog actions end with the
-  commit](../../decisions/2026-11-dialog-actions-end-with-the-commit.md)). A refusal is said beside the field and
+  commit](../../decisions/2026-11-dialog-actions-end-with-the-commit.md)). A blank name is caught in the dialog
+  before any request ("Give the agent a name."); the host's refusals (400 `invalid_request` from the contract,
+  409 `rule_violation` for a duplicate name) are field refusals too. A refusal is said beside the field and
   keeps the dialog open with the typed name; any other failure is a `Failure` inside the dialog. On success the
   dialog becomes **R2's setup step** for the new connection, and the new card is in the list behind it.
   Escape and Cancel close it with focus back on Connect agent. The custom creation dialog gives no toast
@@ -105,11 +116,13 @@ writes it straight to a repository.
   "Copied" in a `role="status"` beside it, and swallows a clipboard failure (the text is selectable), as the
   roster does. The snippets are built by one pure function, `agentClientSettings(setup)`, in
   `features/settings/agents/agent-client-settings.ts`. **Done** closes the dialog and moves focus to the new
-  card's heading.
+  card's heading; on a new connection's setup step Escape does the same, since the connection already exists
+  and there is nothing to cancel.
 - **R2.2 Every live card reopens it (Open question 2 (a)).** Each live card's footer gains **Connection setup**,
   which reads `setup(id)` and opens the same step for that connection; Claude's shows
   `prototype-user-a-readwrite`. A revoked card has none (R4). The read's failure is a `Failure` in the dialog
-  with Try again.
+  with Try again. Opened from a card, Done, Escape and Cancel return focus to that card's Connection setup
+  button (R2.1's move to the heading is for a new connection only).
 - **R2.3 The roster.** The development panel's roster (`runtime.ts:63-70`) now lists every connection, because
   `tokenFor` always answers; its skip stays as dead-safe code or goes (Step 2 decides with its test). Its hint text
   is TH12 scaffolding and stays as written.
@@ -201,6 +214,12 @@ before/after sheet and Gate 2 apply. It is also the umbrella's one cross-system 
 routes, one prototype-data rule and two contract schemas, with no seed, document or MCP tool change under Open
 question 1 (a).
 
+**Scope review.** The [product-surface decision](../../decisions/2026-10-agent-connections-are-a-product-surface.md)
+asks for this slice to have "its own Gate 1-style scope review". This plan is that review's subject: the user
+reads the Goal, this Scope check, the Do not list and the Open questions at hand-off, before Step 0, and may
+narrow the scope or override any recommendation then. Silence lets Steps 0–4 proceed as *Before any answer*
+says; it does not answer Open questions 3 or 5.
+
 **Size.** 13 routed records (10 S1, 3 S2), one carried S3 and two carried items, all on one page. Ten of the
 records are one missing control. The sheet covers one matrix surface (`settings-agents`), the Settings index
 line and six runtime contexts, which fits one review screen. No split.
@@ -254,15 +273,19 @@ Run on the slice's final commit. "Sees" means a running app or a passing test na
      settings block names `http://127.0.0.1:` and `/mcp`, and Copy token says "Copied". Done: the dialog closes,
      focus is on the heading "Zed", and its card shows Modify tasks checked. With that token, `initialize` and
      `tools/call list_projects` on the test host's `/mcp` answer 200 with Demo's projects, and `create_task`
-     succeeds; after a reload the card says "Last used: just now". The intro reads "Connect an agent and choose
-     what it may do…".
+     succeeds; the card said "Never used" before the call and, after a reload, starts "Last used:" (not "just
+     now": the stamp comes from the host clock set to `SEED_NOW`, while the page measures from the browser's
+     `Date.now()`, `agent-connections-page.ts:100-104`). (The intro's new words are J5's, since R6.2
+     lands in Step 4.)
    - **J2 (keyboard).** From the skip link, Tab reaches Connect agent before any card; Enter opens it; Connect with
      an empty name says "Give the agent a name." beside the field and keeps focus there; "claude" says a
      connection called Claude already exists; Escape closes with focus on Connect agent. A full keyboard connect
-     (Tab, type, Space on a group, Enter on Connect, Enter on Done) ends on the new heading.
+     (Tab, type, Tab to Modify tasks and Space, Enter on Connect, Enter on Done) ends on the new heading. Claude's
+     Connection setup, opened by Enter and closed by Escape, returns focus to that button.
    - **J3 (375 touch, Alex).** As Alex, Menu › AI & Agents: Connect agent is visible without scrolling and is at
      least 44 px tall; connect "Desk helper"; its card appears; its token's `list_projects` answers only Alex's
-     projects. Under Open question 5 (b), the empty sentence before the connect has no "agent-heavy".
+     projects. Under Open question 5 (b), the empty sentence before the connect has no "agent-heavy" (this
+     assertion is added in Step 4, with R6.3).
    - **J4 (revoke).** Revoke Cursor: a dialog says "Revoke “Cursor”?" and "This can’t be undone"; Cancel closes it
      with focus on Cursor's Revoke and Cursor still live. Revoke again, confirm: Cursor's card has the Revoked pill,
      the sentence "Revoked. It can’t make calls, and none of its permissions apply.", no checkbox and no Revoke
@@ -271,7 +294,7 @@ Run on the slice's final commit. "Sees" means a running app or a passing test na
      again." and no page-level `role="alert"`. Live Revoke is drawn with `button--danger` at full opacity (W1-053).
    - **J5 (saved).** With Claude's PATCH held 1 s, ticking Modify projects shows "Saving…" in Claude's card within
      100 ms while Cursor's checkboxes stay operable; then "Saved. Claude’s next call uses it."; Claude's token can
-     now call `create_project`.
+     now call `create_project`. The intro reads "Connect an agent and choose what it may do…" (R6.2).
    - **J6 (setup for a seeded connection).** Claude's Connection setup shows `prototype-user-a-readwrite`; Retired
      assistant has no Connection setup; `GET /api/agent-connections` carries no `token` (`routes.test.ts` too).
    - **T10** completes in the rig with no dead end, at 3 clicks and 3 typed characters, or the count Open
@@ -384,7 +407,7 @@ steps, every other core task.
 
 | File | Change |
 |---|---|
-| `docs/decisions/2026-08-agent-tokens-are-fixtures-not-records.md` | Dated amendment: the token rule for product-made connections (Open question 1's answer) |
+| `docs/decisions/2026-08-agent-tokens-are-fixtures-not-records.md` | Dated amendment: the token rule for product-made connections (Open question 1's answer), why August's rejection of id-derived tokens does not apply to them, why a token derivable from a visible id is acceptable and when it stops being so; the token now also rides on the product API's setup route, not only on `/prototype/state` |
 | `docs/decisions/2026-08-agent-connection-panel-control-is-a-roster.md` | Dated amendment: the roster lists every connection; Settings also shows a token |
 | `docs/decisions/2026-10-agent-connections-are-a-product-surface.md` | Dated amendment: built by Slice 83; the token question answered |
 | `docs/decisions/2026-12-revoking-an-agent-is-confirmed-and-permanent.md` | New: Open question 4's answer |
@@ -412,11 +435,15 @@ Each step fits one fresh session, ends green, and updates the State header.
   L1-027's half at the baseline.
 - **Step 1 — The T10 blocker (R1, R7).** Contracts, then the token rule's tests, then domain `create`, the
   authenticator, the POST route, the stdio test and the acceptance script; then the gateway, the connect dialog
-  with its setup step, and T10; J1–J3.
-- **Step 2 — Setup on every card (R2.2, R2.3).** The GET setup route, Connection setup, the roster; J6.
+  with its setup step and the shared permission-group fragment (R6.1's groups, used by the dialog only until
+  Step 4), and T10; J1–J3 without their Step 2 and Step 4 assertions (J2's Connection setup line, J3's
+  empty sentence).
+- **Step 2 — Setup on every card (R2.2, R2.3).** The GET setup route, Connection setup, the roster; J6 and J2's
+  Connection setup line.
 - **Step 3 — Revoke (R3, R4).** The confirm dialog, the in-dialog failure, the revoked card; the new decision; J4.
 - **Step 4 — Saved, layout and words (R5, R6).** Per-card busy and saved; the groups; the intro and the Settings
-  line; the empty state as Open question 5 says; J5.
+  line; the empty state as Open question 5 says; the cards adopt Step 1's group fragment; J5 and J3's
+  empty-sentence assertion.
 - **Step 5 — Sheet.** Profile `83`, the "after" contexts, the sheet and triage.
 - **Step 6 — Review.** AGENTS.md step 4's five passes on the diff; fixes; re-capture. **Stops for Gate 2**, where
   the user answers Open question 3 if not before.
@@ -435,14 +462,14 @@ nothing until Step 6's Gate 2.
 | `contracts/agent.test.ts: the create input trims, refuses blank and over-long names and duplicate permissions; the setup answer needs a connection, a token and a URL` | R1.2 |
 | `prototype-data/agent-tokens.test.ts: the three fixtures keep their strings both ways; any other id gets prototype- and its id; connectionIdFor answers that id; a derived token for a fixture id answers nothing; tokenFor never answers undefined` | R1.3 |
 | `agent-connection-service.test.ts: create is user-actors-only (an agent actor is refused); trims; refuses blank; refuses a live duplicate name case-insensitively and allows a revoked one's name; stamps the clock; uses the id generator; records agent_connection.created` | R1.1 |
-| `prototype-agent-authenticator.test.ts: a derived token authenticates its connection with its live permissions; the same 401 for unknown, revoked, missing and a derived token naming a fixture id` | R1.3 |
-| `routes.test.ts: POST answers 201 with the setup and the connection is listed without a token; an agent bearer is refused; GET setup answers for a live own connection, 404 for another person's, 409 for a revoked one; mcpUrl names the bound port` | R1.4, R2.2 |
+| `prototype-agent-authenticator.test.ts: a derived token authenticates its connection with its live permissions; the same 401 for unknown, revoked, missing and a derived token naming a fixture id; with the tokens option, the given table replaces the fixtures and the derived rule still answers` | R1.3 |
+| `routes.test.ts: POST answers 201 with the setup and the connection is listed without a token; an agent bearer (fixture or derived) gets 403 on POST and on GET setup; GET setup answers for a live own connection, 404 for another person's, 409 for a revoked one; mcpUrl names the bound port; a created connection's derived token reads /api/projects as an agent, and after revoke the same request answers 401` | R1.3, R1.4, R2.2 |
 | `stdio.test.ts: a created connection's token as CWM_MCP_TOKEN calls list_projects; after revoke the next call is refused` | §59 |
 | `prototype/routes.test.ts: the roster lists a created connection with its derived token` | R2.3 |
 | `prototype-work-manager-gateway.spec.ts: connect posts the input; setup reads the route` | R1.5 |
 | `agent-client-settings.spec.ts: the HTTP block names the URL and the bearer token; the stdio line names CWM_MCP_TOKEN and pnpm mcp:stdio` | R2.1 |
-| `agent-connect-dialog.spec.ts: opens with Name focused and the reads checked; a blank name says so beside the field and keeps focus; a refusal keeps the typed name; a failed connect shows a Failure in the dialog and keeps the form; Connect shows the setup; Copy says Copied and survives a rejected clipboard; Escape and Cancel emit close; Done emits the new id` | R1.5, R2.1 |
-| `agent-connections-page.spec.ts: Connect agent renders with and without connections; Done focuses the new heading; Escape focuses Connect agent; each live card has Connection setup and a revoked one has none` | R1.5, R2.2 |
+| `agent-connect-dialog.spec.ts: opens with Name focused and the reads checked; a blank name says so beside the field and keeps focus; a refusal keeps the typed name; a failed connect shows a Failure in the dialog and keeps the form; Connect shows the setup; Copy says Copied and survives a rejected clipboard; Escape and Cancel on the form emit close; Done, and Escape on the setup step, emit the new id` | R1.5, R2.1 |
+| `agent-connections-page.spec.ts: Connect agent renders with and without connections; Done focuses the new heading; Escape focuses Connect agent; each live card has Connection setup and a revoked one has none; closing a setup opened from a card focuses that card's Connection setup` | R1.5, R2.2 |
 | `agent-revoke-confirm.spec.ts: names the connection and says it can’t be undone; Cancel then Revoke last; pending aria-disabled with Revoking…; a failure stays in the dialog with Try again` | R3.1, R3.3 |
 | `agent-connections-page.spec.ts: Revoke opens the dialog and does not call the gateway until confirmed; success focuses the heading and says Revoked; no page alert on failure` | R3 |
 | `agent-connections-page.spec.ts: a revoked card has the pill and the sentence and no checkbox or Revoke` | R4 |
@@ -492,7 +519,10 @@ otherwise before the step that builds each.
   three spec strings in `PROTOTYPE_AGENT_TOKENS`, resolved to an id, then the live record decides. The product
   surface decision left this slice to choose "a host-issued fixture added beside the seeds, or a token reference on
   the record". Stdio authenticates in its own process by reloading the data file on every call, so a token must be
-  readable from the file or from code, not from host memory.
+  readable from the file or from code, not from host memory. In August that decision rejected "generate a
+  token from the connection id", for one reason: §51's string encodes the grant's shape, and a spec reader must
+  be able to paste `prototype-user-a-readwrite` and have it work. (a) below keeps that: the three fixtures keep
+  their strings, and only connections with no fixture get a derived token. The amendment says so.
 - *Options.* (a) **A derived pointer:** every non-fixture connection's token is `prototype-` and its id; no storage,
   no schema or seed change; the fixtures keep §51's strings. (b) **A token table in the document:**
   `agentTokens` beside `agentConnections`, minted at random by the host; seeds and `prototype/seeds/*.json` carry the
@@ -500,8 +530,31 @@ otherwise before the step that builds each.
   record:** rejected in August, because it travels on every list answer and reads as a secret. (d) **A host-memory
   table:** lost on restart and invisible to stdio.
 - *Recommendation.* (a). The token is already only a pointer; (a) keeps it one with the least code, works over
-  stdio and after a restart, and changes no stored shape. Its cost is that a token can be guessed from an id,
-  which §51 already accepts ("no security value", localhost only).
+  stdio and after a restart, and changes no stored shape. Its cost is that anyone who sees a connection's id
+  holds its token.
+- *Where ids are visible.* A product-made id is `agent-` and eight hex characters from `crypto.randomUUID()`
+  (`packages/domain/src/ids.ts`), so it is not guessable by counting, but it is not hidden either: it is on
+  `GET /api/agent-connections`, in the agents page's `data-connection-id`, in the data file, on
+  `/prototype/state`, and on every activity entry an agent makes (`actorAgentConnectionId`). The last reaches
+  agents: `get_dashboard_context` (`workspace.read`, one of the four reads preset under Open question 6)
+  answers `recentAgentActivity`, so an agent can read the id, and so the derived token, of a sibling
+  connection in the same workspace that has acted.
+- *Why a guessable token is acceptable here.* It gives no caller anything it cannot already get without a
+  credential. On localhost every REST route accepts `x-prototype-user` with no token and acts as that
+  persona with no permission check (`api/context.ts:46-52`); `/prototype/state` lists every connection's
+  token, for every person; and under Open question 2 (a) the setup route shows any live token to its owner's
+  persona header. A caller that can send its own HTTP request therefore already holds more than any token
+  grants, and an agent that only speaks MCP cannot change the bearer its client sends, so learning a
+  sibling's id gives it nothing. A random token stored in the document, (b), would close none of these
+  paths: it would be just as readable from `/prototype/state` and the setup route. §51 says the tokens have
+  "no production security value"; the experiment is the permission model on calls that carry a token, and
+  the live read keeps that honest (revoke and permission edits apply on the next call, over HTTP and stdio).
+- *When this stops being acceptable.* If the persona header gains a credential, `/prototype/state` stops
+  listing tokens, or Open question 2 becomes (b), the derived token becomes the weakest link and (b) is
+  required. The token decision's amendment records this condition and the MVP note: a real product issues a
+  random secret, shows it once and stores only a hash, which §80 keeps out of the prototype. The setup step's
+  sentence ("only works on this computer, while the prototype runs") and every doc keep calling it a pointer,
+  never a secret.
 - *Impact.* (a) as R1.3. (b) adds a contract, a repository member, a seed regeneration and a write the domain does
   not own. (c) and (d) are not viable.
 
@@ -551,7 +604,58 @@ otherwise before the step that builds each.
 
 ## Revisions
 
-- **Round 1 (2026-12-03, a review pass against the code; this session had no subagent tool, so the pass was run
+Step 2's rounds below were run in a session with no subagent tool, so each "cold" round was a fresh pass by the
+reviewing session against the code at `7c2cb2d` (code unchanged since `041936a`), reading AGENTS.md, this plan,
+the brief (umbrella item 8), §51, §80, the agent and token decisions, `packages/mcp-tools`, the authenticator
+and its three callers, the agents page and store, and `packages/prototype-data`, with the brief's checklist
+(wrong code claims, unverified records, missing requirements, token security, untestable acceptance,
+sequencing, conflicts with Slice 82.4's archive rule). The planning session's earlier pass is kept as the
+pre-review round.
+
+- **Review round 3 (2026-12-03):** nothing material. Re-read the whole plan after round 2 and checked R1.4's
+  statuses against `api/errors.ts` (404, 401, 403, 409 as named). One minor gap fixed: R1.5 now says a blank
+  name is caught in the dialog and that the host's 400 and 409 refusals are both said beside the field.
+  Step 2 stops here.
+- **Review round 2 (2026-12-03):**
+  - *Untestable acceptance (material).* J1 expected "Last used: just now", but the journeys set the host
+    clock to `SEED_NOW` while the page measures from the browser's `Date.now()`
+    (`agent-connections-page.ts:100-104`), so it would read about a hundred days ago. J1 now asserts "Never
+    used" before the call and a "Last used:" line after.
+  - *Missing requirement.* Escape on a new connection's setup step was unspecified; it now acts as Done
+    (the connection exists), with a component test.
+  - *Wrong quote.* §51 says "no production security value"; Spec sections now quotes it.
+  - *Records.* Spot-checked statically: `tally.json` lists the ten open S1 ids the plan routes; W1-053's
+    `d285b7b` exists and the live Revoke carries `button--danger`; every seeded connection belongs to
+    `PERSONAS[0]` (`seeds.ts:165-179`); Claude's seed grant lacks `projects.write`, so J5's tick adds it. The
+    planner's runtime probe verdicts were not re-run.
+  - *Slice 82.4 and the token design:* nothing further.
+- **Review round 1 (2026-12-03):**
+  - *Token security (material).* Open question 1's case for (a) rested on "§51 already accepts" it, misquoted
+    (§51 says "no production security value") and silent on where ids are visible. The round found an
+    agent-readable path: `get_dashboard_context` (`workspace.read`, preset on every new connection) answers
+    `recentAgentActivity` with `actorAgentConnectionId`, so an agent can derive a sibling connection's token.
+    The plan now lists every place an id is visible and says why that is acceptable (the persona header,
+    `/prototype/state` and the setup route already give any local HTTP caller more than any token, and an
+    MCP-only agent cannot change its bearer, so a random stored token closes no path), and when it stops
+    being acceptable. The recommendation stays (a).
+  - *Missed record (material).* The August token decision rejected id-derived tokens; the plan did not say
+    so. Open question 1 now names that rejection and why (a) keeps its reason (fixtures keep §51's strings),
+    and the amendment's row covers it and the token's new place on the product API.
+  - *Missing requirement (material).* The product-surface decision asks for a "Gate 1-style scope review";
+    the Scope check now says the user's read of this plan at hand-off is that review.
+  - *Revocation on every path.* Verified: one authenticator from `createApi` serves REST, `/mcp` and stdio
+    (which reloads per call). R1.3 now says so, and `routes.test.ts` gains the REST bearer path: a derived
+    token works, and answers 401 after revoke. Both routes refuse an agent bearer with 403, named and tested.
+  - *Sequencing (material).* J1 asserted R6.2's intro (Step 4), J2 used Connection setup (Step 2) and J3's
+    empty sentence is R6.3 (Step 4), all under Step 1; the dialog used R6.1's groups before Step 4. Those
+    assertions move to their steps, and the group fragment is built in Step 1 for the dialog.
+  - *Smaller.* `connectionIdFor` takes the fixture table, so the `tokens` test option keeps meaning; the
+    authenticator citation is `:63`; R2.2 says where focus returns for a setup opened from a card; J2's
+    "Space on a group" names a checkbox.
+  - *Slice 82.4.* No conflict: no step writes project state, and the `agent-heavy` seed loads through repair.
+  - *Not accepted:* switching Open question 1 to (b). It costs a schema version, seed changes and a host
+    write the domain does not own, and closes no path while the persona header and `/prototype/state` stand.
+- **Pre-review round (2026-12-03, a review pass against the code; this session had no subagent tool, so the pass was run
   by the planner, not by a cold reviewer, and the next session should run AGENTS.md step 2's subagent rounds
   before Step 0):**
   - *Mechanics:* `aria-disabled` does not stop a native checkbox from moving, so R5.2 prevents the click on a
