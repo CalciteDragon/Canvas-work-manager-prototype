@@ -304,6 +304,96 @@ test('profile 82.3 fails a moved held cell, an unlisted rename, a failed context
   }
 });
 
+// Profile 83: the seven contexts (the connect dialog and setup step after only), the agents page and
+// Settings as Must change cells, every other cell held; T10 completes within its measured path.
+const AGENT83 = ['settings-agents', 'agent-connect-dialog', 'agent-setup', 'agent-revoke-confirm', 'agent-revoked-card', 'agent-saved', 'agents-empty-alex'];
+const AGENT83_AFTER_ONLY = ['agent-connect-dialog', 'agent-setup'];
+const agentBox = { x: 0, y: 0, width: 80, height: 44 };
+const agentCard = (id, edit = {}) => ({ id, heading: id, revoked: false, box: agentBox, contentRight: 600, status: [''], text: `${id} What it may do Connection setup Revoke`, revoke: { name: 'Revoke ' + id, className: 'button button--danger', disabled: false, opacity: '1' },
+  checkboxes: ['projects.read', 'projects.write', 'tasks.read', 'tasks.write', 'reflections.read', 'reflections.write', 'workspace.read'].map(permission => ({ permission, checked: true, disabled: false, ariaDisabled: null })), ...edit });
+const agentRevoked = id => agentCard(id, { revoked: true, checkboxes: [], revoke: null, text: `${id} Revoked Revoked. It can’t make calls, and none of its permissions apply. Last used: 2 days ago` });
+const agent83Entry = (context, theme, width) => {
+  const cards = [agentCard('agent-claude'), agentCard('agent-cursor'), agentRevoked('agent-old')];
+  return { context, theme, width, screenshot: `agent-connections-${context}-${theme}-${width}.png`, consoleErrors: [], axe: { violations: [] }, overflow: { document: width, viewport: width },
+    intro: 'Connect an agent and choose what it may do. Changes take effect on its next call, with nothing to restart.', empty: null, pageAlerts: [], dialog: null,
+    mainButtons: [{ name: 'Connect agent', box: agentBox }], cards, ...({
+      'agent-connect-dialog': { dialog: { name: 'Connect an agent', text: 'Connect an agent Name What it may do Projects Read Modify Workspace overview Read Cancel Connect', buttons: ['Cancel', 'Connect'] } },
+      'agent-setup': { dialog: { name: 'Set up Zed', text: 'Set up Zed Token Copy token HTTP clients {"url": "http://127.0.0.1:4359/mcp"} Copy settings Stdio clients CWM_MCP_TOKEN=prototype-agent-1a2b3c4d pnpm mcp:stdio Copy command Done',
+        buttons: ['Copy token', 'Copy settings', 'Copy command', 'Done'] } },
+      'agent-revoke-confirm': { dialog: { name: 'Revoke “Cursor”?', text: 'Revoke “Cursor”? Cursor’s next call is refused, and none of its permissions apply. This can’t be undone: to let it back in, connect it again as a new agent.', buttons: ['Cancel', 'Revoke'] } },
+      'agent-saved': { cards: [agentCard('agent-claude', { status: ['Saving…'], checkboxes: agentCard('x').checkboxes.map(b => ({ ...b, ariaDisabled: 'true' })) }), agentCard('agent-cursor'), agentRevoked('agent-old')] },
+      'agents-empty-alex': { cards: [], empty: 'No agent is connected to this workspace yet. Connect one to let it read or change your work.' },
+    })[context] };
+};
+const agent83Before = (context, theme, width) => ({ context, theme, width, screenshot: `agent-connections-${context}-${theme}-${width}.png`, consoleErrors: [], axe: { violations: [] }, overflow: { document: width, viewport: width }, mainButtons: [], cards: [] });
+const agent83Contexts = after => AGENT83.filter(context => after || !AGENT83_AFTER_ONLY.includes(context)).flatMap(context => [['light', 1440], ['dark', 375]].map(([theme, width]) => (after ? agent83Entry : agent83Before)(context, theme, width)));
+const agent83Tasks = (t10 = {}) => [...combTasks().filter(t => t.id !== 'T10'), { id: 'T10', status: 'completed', clicks: 3, keystrokes: 3, deadEnds: 0, steps: [], ...t10 }];
+async function agent83Sheet(t, { contexts = agent83Contexts(true), before = agent83Contexts(false), tasks = agent83Tasks(), tasksBefore = combTasks(), moved = false, cellId = 'search-dark-375', width = 375, texts = ['Cancel', 'Cancel'], route = '/search' } = {}) {
+  const f = await fixture(t);
+  f.cell.id = cellId;
+  f.cell.route = route;
+  f.cell.viewport = { width, height: 900 };
+  for (const phase of [0, 1]) await f.json(phase, 'index.json', { commit: phase ? 'after' : 'before', cells: [f.cell] });
+  for (const phase of [0, 1]) await f.json(phase, 'layout.json', { ...f.layout, viewport: width, document: width, immutable: [], planes: [{ ...f.layout.planes[0], width, y: 0 }], controls: [{ text: texts[phase], scope: 'product', x: phase && moved ? 40 : 0, y: 0, width: 80, height: 44 }] });
+  await f.json(0, 'agent-connections-contexts.json', { commit: 'before', before: true, entries: before });
+  await f.json(0, 'agent-connections-verification.json', { commit: 'before', before: true, tasks: tasksBefore });
+  for (const e of [...before, ...contexts]) for (const phase of [0, 1]) await writeFile(join(f.dirs[phase], e.screenshot), 'context image');
+  await f.json(1, 'agent-connections-contexts.json', { commit: 'after', before: false, entries: contexts });
+  await f.json(1, 'agent-connections-verification.json', { commit: 'after', before: false, tasks });
+  const result = spawnSync(process.execPath, [builder, ...f.dirs, '--profile', '83'], { encoding: 'utf8' });
+  return { result, dirs: f.dirs, report: await readFile(join(f.dirs[2], 'report.json'), 'utf8').catch(() => result.stderr) };
+}
+
+test('profile 83 accepts the seven contexts, the after-only dialogs, a held cell, moved Must change cells and T10 at 3 and 3, and shows them', async t => {
+  const held = await agent83Sheet(t);
+  assert.equal(held.result.status, 0, held.report);
+  const html = await readFile(join(held.dirs[2], 'index.html'), 'utf8');
+  assert.match(html, /<title>Slice 83 · Agent connections · Gate 2<\/title>/);
+  for (const context of AGENT83) assert.ok(html.includes(`after-agent-connections-${context}-light-1440.png`), context);
+  for (const context of AGENT83_AFTER_ONLY) assert.ok(!html.includes(`before-agent-connections-${context}-light-1440.png`), context);
+  assert.ok(html.includes('before-agent-connections-agent-revoke-confirm-dark-375.png'));
+  assert.doesNotMatch(html, /Missing evidence/);
+  assert.match(html, /<th>T10<\/th><td>3 \/ 3<\/td><td>0 \/ 0<\/td><td>3 \/ 3<\/td><td>completed<\/td>/);
+  for (const [cellId, width, route] of [['settings-agents-light-1440', 1440, '/settings/agents'], ['settings-agents-dark-375', 375, '/settings/agents'], ['settings-dark-375', 375, '/settings']]) {
+    const moved = await agent83Sheet(t, { moved: true, cellId, width, route });
+    assert.equal(moved.result.status, 0, `${cellId}: ${moved.report}`);
+    assert.match(await readFile(join(moved.dirs[2], 'index.html'), 'utf8'), new RegExp(`Must change matrix cells[\\s\\S]*${cellId}`));
+  }
+  const fewer = await agent83Sheet(t, { tasks: agent83Tasks({ clicks: 2 }) });
+  assert.equal(fewer.result.status, 0, fewer.report);
+});
+
+test('profile 83 fails a moved held cell, a failed context check, a missing context, a before for a new dialog, a costlier or blocked T10 and a changed baseline', async t => {
+  const swap = (context, edit) => agent83Contexts(true).map(e => e.context === context ? { ...e, ...edit } : e);
+  const saved = agent83Entry('agent-saved', 'light', 1440);
+  for (const [options, reason] of [
+    [{ moved: true }, /"changes"/],
+    [{ moved: true, cellId: 'prototype-state-light-1440', width: 1440, route: '/prototype/state' }, /"changes"/],
+    [{ moved: true, cellId: 'settings-archived-projects-dark-375', width: 375, route: '/settings/archived-projects' }, /"changes"/],
+    [{ contexts: swap('settings-agents', { mainButtons: [{ name: 'Revoke Claude', box: agentBox }] }) }, /settings-agents\|light\|1440[\s\S]*?context check failed/],
+    [{ contexts: swap('agent-connect-dialog', { dialog: { name: 'Connect an agent', text: 'Name Workspace overview', buttons: ['Connect', 'Cancel'] } }) }, /agent-connect-dialog\|light\|1440[\s\S]*?context check failed/],
+    [{ contexts: swap('agent-setup', { dialog: { name: 'Set up Zed', text: 'CWM_MCP_TOKEN=prototype-agent-1 http://127.0.0.1:4359/mcp', buttons: ['Copy token', 'Done'] } }) }, /agent-setup\|light\|1440[\s\S]*?context check failed/],
+    [{ contexts: swap('agent-revoke-confirm', { dialog: null, cards: [agentCard('agent-claude'), agentRevoked('agent-cursor')] }) }, /agent-revoke-confirm\|light\|1440[\s\S]*?context check failed/],
+    [{ contexts: swap('agent-revoked-card', { cards: [agentCard('agent-old', { revoked: true, checkboxes: agentCard('x').checkboxes.map(b => ({ ...b, disabled: true })) })] }) }, /agent-revoked-card\|light\|1440[\s\S]*?context check failed/],
+    [{ contexts: swap('agent-saved', { cards: [saved.cards[0], agentCard('agent-cursor', { checkboxes: agentCard('x').checkboxes.map(b => ({ ...b, disabled: true })) })] }) }, /agent-saved\|light\|1440[\s\S]*?context check failed/],
+    [{ contexts: swap('agents-empty-alex', { empty: 'No agent has been connected to this workspace yet. Load the agent-heavy seed from the development panel to see one.' }) }, /agents-empty-alex\|light\|1440[\s\S]*?context check failed/],
+    [{ contexts: agent83Contexts(true).filter(e => e.context !== 'agent-setup') }, /agent-setup\|light\|1440[\s\S]*?context missing/],
+    [{ before: agent83Contexts(false).filter(e => e.context !== 'agent-saved') }, /agent-saved\|light\|1440[\s\S]*?before context missing/],
+    [{ before: [...agent83Contexts(false), agent83Before('agent-setup', 'light', 1440)] }, /agent-setup\|light\|1440[\s\S]*?a before for a context the baseline cannot open/],
+    [{ contexts: swap('agent-setup', { axe: { violations: [{ id: 'button-name', nodes: [['[data-agent-setup-copy="token"]']] }] } }) }, /axe button-name on this slice’s nodes/],
+    [{ contexts: swap('agent-saved', { consoleErrors: ['Failed to load resource: the server responded with a status of 500 (Internal Server Error)'] }) }, /agent-saved\|light\|1440[\s\S]*?console errors/],
+    [{ tasks: agent83Tasks({ clicks: 4 }) }, /T10 is above its measured path/],
+    [{ tasks: agent83Tasks({ keystrokes: 4 }) }, /T10 is above its measured path/],
+    [{ tasks: combTasks() }, /T10 did not complete/],
+    [{ tasksBefore: agent83Tasks() }, /T10: the before run is not the known dead end/],
+    [{ tasks: agent83Tasks().map(t => t.id === 'T03' ? { ...t, clicks: 11 } : t) }, /T03 is above its baseline/],
+  ]) {
+    const { result, report } = await agent83Sheet(t, options);
+    assert.notEqual(result.status, 0, String(reason));
+    assert.match(report, reason);
+  }
+});
+
 async function feedbackSheet(t,{ changed = false, open = false, overflow = false, badGeometry = false, missingFocus = false } = {}) {
   const f = await fixture(t);
   f.cell.state = open ? 'remove-feedback' : 'populated';
