@@ -27,6 +27,8 @@ step shows the agent's token, an HTTP `mcpServers` entry with this host's own `/
 `Authorization` header, and the stdio command; each has a Copy button. Paste the one your client
 takes. A token made here is `prototype-` followed by the connection's id; like the fixtures below,
 it only points at the connection, so permission changes and Revoke apply on the agent's next call.
+Each live connection's **Connection setup** button shows the same step again, the fixture
+connections below included; Revoke asks first, and a revoked connection's token stops working for good.
 The sections below use a fixture token; a token from the setup step works in the same places.
 
 ### Fixture tokens

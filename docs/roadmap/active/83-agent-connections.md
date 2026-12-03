@@ -1,7 +1,41 @@
 <!-- plan id="83" status="active" summary="Redesign slice 8: connect an agent from Settings › AI & Agents (name, permissions, token, client setup), a confirmed permanent Revoke, honest revoked cards and saved cues; closes T10's dead end" -->
 # Slice 83 — Agent connections
 
-**State (2026-12-03):** **Steps 0–4 done; next: Step 5 (the sheet). Open question 5 is still the user's:** R6.3
+**State (2026-12-03):** **Steps 0–6 done; waiting on Gate 2.** Step 6: four review passes over `git diff
+041936a..HEAD` (correctness against R1–R7, the security of the connect, setup and revoke routes, accessibility,
+tokens, tests that assert the wrong thing, docs drift); the per-step reviews had been skipped, so each pass read the
+whole diff. *Pass 1* found: `POST /api/agent-connections` parsed the body before the domain refused an agent, so an
+agent bearer with a malformed body got 400, not 403 (the route now calls `assertUserActor` first; tested with a
+blank name, an unknown permission, no body and the persona header beside the bearer); no test held a revoked or
+unknown bearer to 401 on the two new routes, or a product-made token to 401 on `/mcp` once revoked (only the
+acceptance script did; `routes.test.ts` and `handler.test.ts` now do, and stdio already did); the connect dialog's
+specs did not pin focus on the token when the setup step opens, Escape staying inside the dialog, or Escape and
+Cancel being ignored while connecting (all held; now pinned); J2 focused Done by script instead of tabbing to it
+from the token (it now tabs, and checks a reopened setup opens on its token); docs drift (a stacked doc comment on
+the page, `mcp-transport/what.md` still saying the authenticator reads a fixture table, the walkthrough's Revoke
+step). *Pass 2* found: three "Connection setup" buttons with one name (now "Connection setup for X", as Revoke is
+"Revoke X"; tested first, J2 and J6 follow); the permission fieldset's legend sat 2 px in from its groups (the
+browser's legend padding); R5.2's saving-card buttons were not asserted (now `aria-disabled` and inert, the other
+card's not); J2 raced the page's first render under load (it waits for the cards). *Pass 3* found the Connect
+dialog's name refusal silent to a screen reader (focus never moves, since it is already on the field; now
+`role="alert"`, as Add workstream's is; tested first) and the MCP guide not naming Connection setup or the
+confirmed Revoke. *Pass 4* re-read the fixes and the rest of the diff (the token rule's one-token-per-connection
+check, the domain's live-duplicate rule, the revoke and connect dialogs' pending guards, per-card busy and its
+timers, the tokens in the new SCSS, the gateway boundary, T10's script) and found nothing material. Verified: the
+host suite 308/308, the web suite 1851/1851, `agent-acceptance` (step 7: connect, `/mcp`, revoke, 401), the
+`build-sheet` tests 125/125, and `agent-connections.spec.ts` 6/6 on the cloud config (J2 3/3 at `--repeat-each 3`
+after its fix). Step 5: profile `83` in `build-sheet.mjs` (with tests): the seven contexts checked and paired, the
+connect dialog and setup step after only, `settings-agents` and `settings` as Must change cells, every other cell
+held, the step 0 task counts, and T10 completed within 3 clicks and 3 typed characters where the baseline is the
+known dead end. The `ca5af95` before matrix was captured under `UX_BEFORE=ca5af95` (the rig's host runs from the
+working tree); the after matrix, the seven contexts and the core tasks at `1d21f03` (the last UI change). Sheet:
+`apps/e2e/ux-output/slice83-sheet/index.html` (run from `apps/e2e/ux-output`: `node
+../../../docs/roadmap/70-ui-ux/tooling/build-sheet.mjs ca5af95 1d21f03… slice83-sheet --profile 83`): 194 matrix
+pairs, 8 of them Must change, 14 context checks all passing, every core task at its step 0 count and T10 at 3 and 3,
+**0 gate failures** on the first run. T12 was blocked once ("the failed section offers no Try again") and completed
+on a re-run of the tasks alone, as at 82.3. For Gate 2: Open question 3 (T10's measure; the sheet holds it to
+(a)'s 3 and 3) and Open question 5 (R6.3 landed on (b), in its own commit, `5cef045`) are the user's. Earlier:
+**Steps 0–4 done. Open question 5 is still the user's:** R6.3
 landed on the recommendation (b), in its own commit, so it can be reverted alone if the user picks (a). Its empty
 state says "No agent is connected to this workspace yet. Connect one to let it read or change your work." with no
 seed hint (J3 asserts it; the scaffolding decision has a pending amendment). Open question 3 waits for Gate 2. Step 4 (R5, R6.1, R6.2): busy is a set of ids (`isBusy`), so only the saving card's boxes and
