@@ -736,3 +736,11 @@ last line, and the header loses the toggle's own row. At 375 a path beside it wr
 about 24 px shorter rather than the 40 the plan hoped for. With no path the toggle keeps its
 row after the name row (R5.3). `.object-row--finished` draws the plain inline-start edge, in forced colours too
 (R5.1).
+
+*Slice 81.1 (Gate 2).* Below 48rem `project-header.scss` puts the icon and the actions on one row
+(`'icon . actions'`, the icon centred on the actions' height) and the name on its own row across the header
+(`'name name name'`), with or without a path, so the name never shares its line with Undo, Redo and More. At 320
+the name had about 120 px beside them and broke inside words; now no header name breaks inside a word at 320 or
+375 on Home renovation, Kitchen, Archive, Reflections and Legacy attic (`narrow-layouts.spec.ts` J6), and the
+phone header is one name line taller. The DOM order is unchanged (icon, name, actions), so the Tab order still
+runs path, actions; only the route focus on the `h1` sits below the actions it precedes in the DOM.
