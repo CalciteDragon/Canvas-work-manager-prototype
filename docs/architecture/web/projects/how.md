@@ -367,7 +367,9 @@ shown twice (its canonical frame and a shortcut) shares one slot, so the last dr
 
 **Accessible names and state.** Timeline uses `.object-row` over shared subgrid columns.
 Task titles link to their owning section and workstream titles to their project; project and
-milestone rows are static. Reversed source dates are explained inline. There is no selection
+milestone rows are static. Each row's status is said in its kind's words (Slice 84 R2.2): a task's by
+`taskStatusLabel`, a project's or workstream's by `projectStatusLabel`, a milestone's by the section's own map; a
+value outside its kind's set says nothing. Reversed source dates are explained inline. There is no selection
 or expanded detail. A read-only picker Preview has `sourceLink: null` and suppresses navigation;
 a shortcut retains the item links. A Progress bar is named from what its frame displays: each frame provides
 `SECTION_FRAME_NAME` (`nameOf` or `shortcutNameOf`) in its own `providers`, and outlet content

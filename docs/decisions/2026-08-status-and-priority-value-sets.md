@@ -50,3 +50,10 @@ Planning, Active, On hold, Completed, Archived, from `projectStatusLabel` in `sh
 and More's status items no longer print the raw value under `text-transform: capitalize` ("On Hold"). The values
 themselves are unchanged. A task subject on the Reflections page keeps its task status label; the Timeline's raw
 words are slice 9's.
+
+**Amended, 2026-12-04 (Slice 84, R1 and R2).** Each value set has one display map over the contract's enum, and no
+surface prints a stored value: task statuses by `taskStatusLabel` (To do, In progress, Blocked, Done, Cancelled),
+task priorities by `taskPriorityLabel` (Low, Medium, High; the drawer's options keep their stored values), project
+statuses by `projectStatusLabel`, and milestone statuses by the Timeline's own map (Upcoming, Achieved, Missed). Todos'
+private map and the Reflections page's title-casing ("In Progress") are gone; the Timeline says a value outside its
+kind's set as nothing. The values themselves are unchanged.

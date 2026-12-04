@@ -16,6 +16,7 @@ import { Icon } from '../../shared/components/icon/icon';
 import { committableDate, PARTIAL_DATE_SENTENCE } from '../../shared/controls/date-entry';
 import { TaskPrioritySchema, type Task, type TaskId, type TaskPriority } from '@cwm/contracts';
 import { isOverdue } from './task-overdue';
+import { taskPriorityLabel, taskStatusLabel } from './task-meta';
 import type { TaskDrawerField, TaskFieldSave, TaskFieldSaves } from './task-write-state';
 
 const FIELD_NAMES: Record<TaskDrawerField, string> = { title: 'Title', priority: 'Priority', dueAt: 'Due date', estimate: 'Estimate' };
@@ -29,6 +30,15 @@ const DUE_NOT_SAVED_NOTICE = 'Due date not saved yet. Leave the field or press E
 /** What a field's own write says beside its label (Slice 75). */
 const statusText = (save: TaskFieldSave): string =>
   save.state === 'saving' ? 'Saving…' : save.state === 'saved' ? 'Saved' : save.failure.sentence;
+
+/**
+ * Where the task lives, as the drawer names it (Slice 84 R1.3): the kind and the name, never the
+ * id. The Task List supplies it from the project workspace; without one (the Design Lab) it is null.
+ */
+export interface TaskOwner {
+  kind: 'Project' | 'Workstream';
+  name: string;
+}
 
 @Component({
   imports: [Icon],
@@ -44,6 +54,8 @@ export class TaskDetailDrawer {
   /** The selected task's fields with a write in flight, saved, or refused (Slice 75). */
   readonly saveStates = input<TaskFieldSaves>({});
   readonly now = input(Date.now());
+  /** The task's project or workstream by name; no Owner fact is drawn when null (Slice 84 R1.3). */
+  readonly owner = input<TaskOwner | null>(null);
   readonly titleChanged = output<{ id: TaskId; title: string }>();
   readonly priorityChanged = output<{ id: TaskId; priority: TaskPriority }>();
   readonly dueDateChanged = output<{ id: TaskId; dueDate: string }>();
@@ -51,6 +63,10 @@ export class TaskDetailDrawer {
   readonly closed = output<void>();
 
   readonly priorities = TaskPrioritySchema.options;
+  readonly priorityLabel = taskPriorityLabel;
+  readonly statusLabel = taskStatusLabel;
+  /** The estimate's hint, which says what the points are for (Slice 84 R1.4). */
+  readonly estimateHintId = computed(() => `task-estimate-hint-${this.task().id}`);
   readonly dueDate = computed(() => this.task().dueAt?.slice(0, 10) ?? '');
   readonly overdue = computed(() => isOverdue(this.task(), this.now()));
   /**

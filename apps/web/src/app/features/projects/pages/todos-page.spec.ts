@@ -782,3 +782,9 @@ it('puts the checkbox before the owner title, with a plain origin and exact To d
  expect(row.querySelector('[data-todo-status]')?.textContent?.trim()).toBe('To do');
  expect(row.querySelector('[data-todo-origin] a')).toBeNull();
 });
+
+it('says a task status by taskStatusLabel, never the stored value (Slice 84 R2.1)', async () => {
+  const { fixture } = await render({ items: [taskItem('task-doing', { status: 'in_progress' }), taskItem('task-stuck', { status: 'blocked' })] });
+  expect(rowFor(fixture, 'task-doing').querySelector('[data-todo-status]')?.textContent?.trim()).toBe('In progress');
+  expect(rowFor(fixture, 'task-stuck').querySelector('[data-todo-status]')?.textContent?.trim()).toBe('Blocked');
+});

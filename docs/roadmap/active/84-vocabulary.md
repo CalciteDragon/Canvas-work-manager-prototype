@@ -1,7 +1,13 @@
 <!-- plan id="84" status="active" summary="Redesign slice 9 (TH14): product words for ids, enums, dates and casing; Gate 3's 24 S2 records" -->
 # Slice 84 — Vocabulary
 
-**State (2026-12-04):** **Step 0 done; next: Step 1.** The user answered Open question 1 **(a)** and Open question 2
+**State (2026-12-04):** **Steps 0–1 done; next: Step 2.** Step 1 (R1, R2): `taskPriorityLabel`; the drawer says
+status and priority words, its owner by kind and name (`TaskListSection` from the workspace) and "Estimate (points)"
+with its hint; Timeline statuses by kind; Todos and the Reflections page use `taskStatusLabel`; the page toggle records
+"Enabled the Reflections page" (`pageWord` moved to `page-history.ts`). Deviation: the MCP contract suite asserts that
+label (`packages/mcp-tools/src/contract.test.ts:133`), so it changes with intent, though the plan listed it as
+untouched. J1 and J2's status half pass in `apps/e2e/vocabulary.spec.ts`; `project-history.spec.ts` passes. Step 0
+recorded: The user answered Open question 1 **(a)** and Open question 2
 **(b)** ("Remove task"); 3 and 4 proceed on their recommendation (a). Step 0: `CURRENT_SLICE = 84`; the rig
 (`apps/e2e/ux/slice84.config.ts`, ports 4260 and 4360, `.prototype/ux-slice84.json`); the baseline build of `417912b`
 (the accepted plan, whose code is `950a67a`'s; initial 957.89 kB) under `apps/e2e/ux-output/slice84-baseline-web/`;

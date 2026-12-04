@@ -46,6 +46,13 @@
    [projects / how](../projects/how.md).
    Field edits (`updateFields`) claim, paint and raise `pendingMutations` at call time, and a
    failure restores `confirmedFields`, never an older optimistic value.
+   The drawer says product words (Slice 84 R1): Status by `taskStatusLabel`, the Priority options
+   by `taskPriorityLabel` (each option's value stays the stored one), the owner fact from its
+   optional `owner` input (`TaskOwner`, the kind and name; `TaskListSection` supplies it from the
+   optional `ProjectWorkspaceStore` when that project owns the list, otherwise no fact is drawn,
+   never the id), and "Estimate (points)" with a hint joined to the field's `aria-describedby`.
+   Todos and the Reflections page use `taskStatusLabel` too; it and `taskPriorityLabel` in
+   `task-meta.ts` are the only maps.
    The drawer's Title commits on Enter/blur, refuses blank text and keeps dirty drafts through
    live refreshes. Dirty compares against its last synced base title. Escape discards a dirty
    draft before blur; otherwise it closes. Blur after Enter does not send a second PATCH;

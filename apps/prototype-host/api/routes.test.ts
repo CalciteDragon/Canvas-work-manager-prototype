@@ -1359,7 +1359,7 @@ describe('page-aware ownership over HTTP (26, 27, 30)', () => {
     expect((pagesBefore.body as Array<{ kind: string }>).map(({ kind }) => kind)).toEqual(['home']);
     expect(reflectionsPage).toMatchObject({ kind: 'reflections', enabled: true });
     // The first enable is the write that created the record, so it carries a `page.add` receipt.
-    expect(enabledResult.operation).toMatchObject({ operation: 'page.add', label: 'Enabled the reflections page' });
+    expect(enabledResult.operation).toMatchObject({ operation: 'page.add', label: 'Enabled the Reflections page' });
 
     const homeId = (await pagesOf(routes, root.id)).find(({ kind }) => kind === 'home')!.id;
     expect(await pageOfSection(routes, root.id, task.sectionId)).toBe(homeId);

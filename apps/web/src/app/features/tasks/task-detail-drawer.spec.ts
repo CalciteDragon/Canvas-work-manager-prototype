@@ -290,6 +290,53 @@ it('says its edits save automatically (Slice 75, L3-008)', async () => {
     expect(element.querySelector('[data-field-status="title"]')).toBeNull();
   });
 
+  describe('product words (Slice 84 R1)', () => {
+    it('says the status as a word, with Overdue after it', async () => {
+      const { fixture, element } = await render();
+      fixture.componentRef.setInput('now', Date.parse('2026-09-10T00:00:00.000Z'));
+      await fixture.whenStable();
+      expect(element.querySelector('[data-task-status]')?.textContent?.replace(/\s+/g, ' ').trim()).toBe('To do · Overdue');
+      fixture.componentRef.setInput('task', { ...value, status: 'in_progress' });
+      await fixture.whenStable();
+      expect(element.querySelector('[data-task-status]')?.textContent?.replace(/\s+/g, ' ').trim()).toBe('In progress · Overdue');
+    });
+
+    it('names each priority option as a word and keeps the stored value', async () => {
+      const { element } = await render();
+      const options = [...element.querySelectorAll<HTMLOptionElement>('[data-task-priority] option')];
+      expect(options.map(o => o.textContent?.trim())).toEqual(['Low', 'Medium', 'High']);
+      expect(options.map(o => o.value)).toEqual(['low', 'medium', 'high']);
+      expect(element.querySelector<HTMLSelectElement>('[data-task-priority]')?.value).toBe('medium');
+    });
+
+    it('names the owner by its kind and name, never its id, and draws no fact without one', async () => {
+      const { fixture, element } = await render();
+      expect(element.querySelector('[data-task-owner]')).toBeNull();
+      expect(element.textContent).not.toContain('project-a');
+      fixture.componentRef.setInput('owner', { kind: 'Workstream', name: 'Kitchen' });
+      await fixture.whenStable();
+      const owner = element.querySelector('[data-task-owner]')!;
+      expect(owner.querySelector('dt')?.textContent?.trim()).toBe('Workstream');
+      expect(owner.querySelector('dd')?.textContent?.trim()).toBe('Kitchen');
+      fixture.componentRef.setInput('owner', { kind: 'Project', name: 'Client migration' });
+      await fixture.whenStable();
+      expect(element.querySelector('[data-task-owner] dt')?.textContent?.trim()).toBe('Project');
+      expect(element.textContent).not.toContain('project-a');
+    });
+
+    it('labels the estimate in points with a hint in its description, beside a failure id', async () => {
+      const { fixture, element } = await render();
+      const estimate = element.querySelector<HTMLInputElement>('[data-task-estimate]')!;
+      expect(estimate.closest('label')?.querySelector('.control-label__row > span')?.textContent?.trim()).toBe('Estimate (points)');
+      const hintId = estimate.getAttribute('aria-describedby')!;
+      expect(element.querySelector(`#${hintId}`)?.textContent?.trim())
+        .toBe('Weighted progress counts these points. A task without one counts as 1.');
+      fixture.componentRef.setInput('saveStates', { estimate: { state: 'failed', failure: { sentence: 'Not saved. Try again.', reason: 'offline' } } });
+      await fixture.whenStable();
+      expect(estimate.getAttribute('aria-describedby')?.split(' ')).toEqual([hintId, `task-field-status-${value.id}-estimate`]);
+    });
+  });
+
   it('reads Overdue in the Status fact with the row’s own rule', async () => {
     const { fixture, element } = await render();
     fixture.componentRef.setInput('now', Date.parse('2026-09-10T00:00:00.000Z'));

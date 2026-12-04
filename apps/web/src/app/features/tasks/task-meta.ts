@@ -1,4 +1,4 @@
-import type { Task, TaskStatus } from '@cwm/contracts';
+import type { Task, TaskPriority, TaskStatus } from '@cwm/contracts';
 
 /** One ordered fragment of a task's metadata, rendered without combining its status label. */
 export interface TaskMetaItem {
@@ -23,6 +23,13 @@ export const taskStatusLabel = (status: TaskStatus): string => ({
   done: 'Done',
   cancelled: 'Cancelled',
 })[status];
+
+/** §33's task priority as a word; the stored value stays lowercase (Slice 84 R1.2). */
+export const taskPriorityLabel = (priority: TaskPriority): string => ({
+  low: 'Low',
+  medium: 'Medium',
+  high: 'High',
+})[priority];
 
 /** §21's shared order for Task List, Todos and dashboard row metadata. */
 export const taskMeta = (

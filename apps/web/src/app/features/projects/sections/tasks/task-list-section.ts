@@ -16,13 +16,14 @@ import {
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { nameOf, type ProjectSection, type SectionConfig, type SectionId, type Task, type TaskId, type TaskPriority } from '@cwm/contracts';
-import { TaskDetailDrawer } from '../../../tasks/task-detail-drawer';
+import { isSubproject, nameOf, type ProjectSection, type SectionConfig, type SectionId, type Task, type TaskId, type TaskPriority } from '@cwm/contracts';
+import { TaskDetailDrawer, type TaskOwner } from '../../../tasks/task-detail-drawer';
 import { TaskDrawerCoordinator } from '../../../tasks/task-drawer-coordinator';
 import { PendingTaskRow } from '../../../tasks/pending-task-row';
 import { TaskListStore } from '../../../tasks/task-list-store';
 import { TaskRow } from '../../../tasks/task-row';
 import { ProjectPageStore } from '../../project-page-store';
+import { ProjectWorkspaceStore } from '../../project-workspace-store';
 import { SHELL_NARROW_QUERY } from '../../../../core/shell/app-shell';
 import { LiftFocus } from '../../../../shared/lifts/lift-focus';
 import { LiftStack } from '../../../../shared/lifts/lift-stack';
@@ -122,6 +123,18 @@ export class TaskListSection {
    * simply connects to nothing and drag-between-lists is unavailable.
    */
   private readonly page = inject(ProjectPageStore, { optional: true });
+  /** The shell's workspace, which names the drawer's owner; absent outside a project page. */
+  private readonly workspace = inject(ProjectWorkspaceStore, { optional: true });
+  /**
+   * The drawer's owner fact (Slice 84 R1.3): the workspace's project when it owns this list, by
+   * name and kind. Null without a workspace or on another project's list (a shortcut), so the
+   * drawer draws no owner rather than an id.
+   */
+  readonly owner = computed<TaskOwner | null>(() => {
+    const project = this.workspace?.project();
+    if (!project || project.id !== this.section().projectId) return null;
+    return { kind: isSubproject(project) ? 'Workstream' : 'Project', name: project.name };
+  });
 
   readonly dropId = computed(() => taskListDropId(this.section().id));
   readonly createErrorId = computed(() => `quick-create-error-${this.section().id}`);

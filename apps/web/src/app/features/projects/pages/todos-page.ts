@@ -1,4 +1,4 @@
-import { taskMeta } from '../../tasks/task-meta';
+import { taskMeta, taskStatusLabel } from '../../tasks/task-meta';
 import { hiddenCountSentence } from './hidden-count';
 import {
   ChangeDetectionStrategy,
@@ -24,15 +24,6 @@ import { taskArchivedFeedback, workstreamCompletedFeedback } from '../history/hi
 import { TodosPageStore, isTodoFinished, todoIdOf, todoTitleOf } from './todos-page-store';
 import { taskOwnerLink } from '../../../shared/projects/task-link';
 import { projectStatusLabel } from '../../../shared/projects/project-status-label';
-
-/** §33's and §26's statuses, in the words the page says them. */
-const TASK_STATUS_LABELS: Record<string, string> = {
-  todo: 'To do',
-  in_progress: 'In progress',
-  blocked: 'Blocked',
-  done: 'Done',
-  cancelled: 'Cancelled',
-};
 
 
 /**
@@ -137,7 +128,7 @@ export class TodosPage {
 
   statusOf(item: ProjectTodoItem): string {
     return item.kind === 'task'
-      ? TASK_STATUS_LABELS[item.task.status] ?? item.task.status
+      ? taskStatusLabel(item.task.status)
       : projectStatusLabel(item.project.status);
   }
 

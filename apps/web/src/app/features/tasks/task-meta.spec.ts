@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { taskMeta, taskStatusLabel } from './task-meta';
+import { taskMeta, taskPriorityLabel, taskStatusLabel } from './task-meta';
 
 describe('task meta (§21, §33)', () => {
+  it('says each priority as a word and each status as §33 names it (Slice 84 R1.2, R2.1)', () => {
+    expect((['low', 'medium', 'high'] as const).map(taskPriorityLabel)).toEqual(['Low', 'Medium', 'High']);
+    expect((['todo', 'in_progress', 'blocked', 'done', 'cancelled'] as const).map(taskStatusLabel))
+      .toEqual(['To do', 'In progress', 'Blocked', 'Done', 'Cancelled']);
+  });
+
   const task = {
     status: 'blocked' as const,
     priority: 'high' as const,

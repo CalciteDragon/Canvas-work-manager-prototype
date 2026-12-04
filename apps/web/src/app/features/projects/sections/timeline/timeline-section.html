@@ -16,7 +16,7 @@
       }
       <span class="object-row__meta">
         <span class="timeline__kind">{{ label(item.kind) }}</span>
-        <span class="timeline__status">{{ item.status ?? '' }}</span>
+        <span class="timeline__status">{{ statusLabel(item) }}</span>
         <time class="timeline__date" [attr.data-timeline-marker]="item.startDate === item.endDate ? '' : null"
           [attr.data-timeline-range]="item.startDate !== item.endDate ? '' : null">
           {{ item.startDate === item.endDate ? item.startDate : item.startDate + ' → ' + item.endDate }}

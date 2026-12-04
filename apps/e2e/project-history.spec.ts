@@ -261,10 +261,10 @@ test('2. an optional page toggle is undone and redone from the header', async ({
   const tab = treePage(page, 'reflections');
   await expect(tab).toBeVisible();
   const before = (await summaryOf('project-personal')).revision;
-  const undone = await undoFromHeader(page, 'Enabled the reflections page');
+  const undone = await undoFromHeader(page, 'Enabled the Reflections page');
   expect(undone.body.summary.revision).toBe(before + 1);
   await expect(tab).toHaveCount(0);
-  const redone = await redoFromHeader(page, 'Enabled the reflections page');
+  const redone = await redoFromHeader(page, 'Enabled the Reflections page');
   expect(redone.body.summary.revision).toBe(before + 2);
   await expect(tab).toBeVisible();
 });
