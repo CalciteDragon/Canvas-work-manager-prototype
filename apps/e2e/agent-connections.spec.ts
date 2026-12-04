@@ -3,7 +3,7 @@ import { connectMcp, seed, setClock } from './seed';
 
 /**
  * Slice 83: connecting an agent from Settings › AI & Agents. Each journey seeds `agent-heavy` and
- * sets the clock to `SEED_NOW`. J-numbers follow the plan (`docs/roadmap/active/83-agent-connections.md`).
+ * sets the clock to `SEED_NOW`. J-numbers follow the plan (`docs/roadmap/completed/83-agent-connections.md`).
  */
 
 const SEED_NOW = '2026-08-24T16:00:00.000Z';

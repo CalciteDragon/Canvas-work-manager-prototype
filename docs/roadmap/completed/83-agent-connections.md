@@ -1,7 +1,7 @@
-<!-- plan id="83" status="active" summary="Redesign slice 8: connect an agent from Settings › AI & Agents (name, permissions, token, client setup), a confirmed permanent Revoke, honest revoked cards and saved cues; closes T10's dead end" -->
+<!-- completed-record id="83" closed="2026-12-04" summary="Redesign slice 8: Connect agent in Settings › AI & Agents (name, preset read grants, a setup step with the token, HTTP settings and stdio line), Connection setup on every live card, a confirmed permanent Revoke, revoked cards with no grant, per-card saved cues; T10 completes in 3 clicks and 3 typed characters; Gate 2 passed" -->
 # Slice 83 — Agent connections
 
-**State (2026-12-03):** **Steps 0–6 done; waiting on Gate 2.** Step 6: four review passes over `git diff
+**State (2026-12-04):** **Closed. Gate 2 passed; real use done (one defect fixed); see the Outcome.** Gate 2: the user said "pass the gate" on 2026-12-04, on the sheet built from `1d21f03` against `ca5af95` (194 pairs, 0 gate failures); passing also accepts the button name "Connection setup for X". Open question 3: (a), T10's baseline is 3 clicks and 3 typed characters ([decision](../../decisions/2026-12-t10-baseline-is-the-connect-path.md)). Open question 5: (b), product words with no seed note, as built in `5cef045`; W4-022 and C82-W4-011 close, and 12 records stay open by decision. Open questions 1, 2, 4 and 6 stand on their recommendations. Step 7: an HTTP and a stdio MCP client configured from the setup step's copied settings worked and were refused after Revoke; the stdio note was wrong (fixed, `e9e8501`). Earlier: **Steps 0–6 done; waiting on Gate 2.** Step 6: four review passes over `git diff
 041936a..HEAD` (correctness against R1–R7, the security of the connect, setup and revoke routes, accessibility,
 tokens, tests that assert the wrong thing, docs drift); the per-step reviews had been skipped, so each pass read the
 whole diff. *Pass 1* found: `POST /api/agent-connections` parsed the body before the domain refused an agent, so an
@@ -99,7 +99,7 @@ dead end.
 - **§21** (tokens only), **§77** (verify in real use) and **§78** (decisions recorded).
 - The [overhaul protocol §6–§8](../../guides/ui-ux-overhaul-protocol.md#6-phase-3--slice-plan) and the
   [Gate 3 answers](../70-ui-ux/comb-82/gate3.md#gate-3-answers) set the scope; the umbrella's
-  [proposed slice sequence](70-ui-ux-overhaul.md#proposed-slice-sequence-layer-order-re-confirm-at-planning)
+  [proposed slice sequence](../active/70-ui-ux-overhaul.md#proposed-slice-sequence-layer-order-re-confirm-at-planning)
   item 8 is the brief: "Its token mechanism is the first design question. Address the T10 blocker first."
 
 ## Build
@@ -746,14 +746,93 @@ pre-review round.
 
 ## Outcome
 
-**Deliverables** — to be written at close.
+**Deliverables.** Settings › AI & Agents can connect an agent: **Connect agent** in the page header opens a dialog
+that names it and chooses its grants in four groups (the four reads preset), then becomes a setup step with the
+token, the HTTP `mcpServers` settings and the stdio line, each with Copy
+([`agent-connect-dialog.ts`](../../../apps/web/src/app/features/settings/agents/agent-connect-dialog.ts),
+[`agent-client-settings.ts`](../../../apps/web/src/app/features/settings/agents/agent-client-settings.ts),
+[`agent-permission-groups.ts`](../../../apps/web/src/app/features/settings/agents/agent-permission-groups.ts)).
+Every live card's **Connection setup for X** reopens that step. Revoke opens a danger dialog that says it can't be
+undone and keeps a failure inside it
+([`agent-revoke-confirm.ts`](../../../apps/web/src/app/features/settings/agents/agent-revoke-confirm.ts)); a revoked
+card draws one sentence and no grant; a permission change says "Saving…" then "Saved. X’s next call uses it." on its
+own card, and only that card is busy
+([`agent-connections-page.ts`](../../../apps/web/src/app/features/settings/agents/agent-connections-page.ts),
+[`agent-connections-store.ts`](../../../apps/web/src/app/features/settings/agents/agent-connections-store.ts)). The
+empty state speaks product words. Under it: `CreateAgentConnectionInputSchema` and `AgentConnectionSetupSchema`
+([`agent.ts`](../../../packages/contracts/src/agent.ts)); `AgentConnectionService.create`
+([`agent-connection-service.ts`](../../../packages/domain/src/agent-connection-service.ts)); the token rule, a
+derived `prototype-` + id pointer beside §51's three fixtures
+([`agent-tokens.ts`](../../../packages/prototype-data/src/agent-tokens.ts)), read by the one authenticator that REST,
+`/mcp` and stdio share; `POST /api/agent-connections` and `GET /api/agent-connections/:id/setup`, both refusing an
+agent bearer with 403 ([`routes.ts`](../../../apps/prototype-host/api/routes.ts)); the development panel's roster
+lists every connection. T10 completes in 3 clicks and 3 typed characters with no dead end
+([`tasks.ts`](../../../apps/e2e/ux/tasks.ts)). Browser proof: `apps/e2e/agent-connections.spec.ts` (J1–J6);
+`agent-acceptance` step 7 and `stdio.test.ts` cover connect, call and revoke on both transports. Gate 2 sheet: 194
+matrix pairs, 8 Must change, 14 context checks, 0 gate failures. At Step 6: host 308/308, web 1851/1851,
+`build-sheet` 125/125. Bundle 958.81 kB initial at close (958.50 kB at Step 1; over the 850 kB budget as before,
+under the unchanged 1,150 kB ceiling; `angular.json` unchanged).
 
-**Deliberate choices** — to be written at close.
+**Deliberate choices.** Open question 1 (a): a product-made connection's token is derived from its id, so nothing
+new is stored, stdio works after a restart, and the schema stays at 6; why a guessable pointer is acceptable here,
+and when it stops being so, is in the [token decision's amendment](../../decisions/2026-08-agent-tokens-are-fixtures-not-records.md).
+Open question 2 (a): the token can be seen again from every live card, so the seeded agents' tokens are in the
+product too ([roster amendment](../../decisions/2026-08-agent-connection-panel-control-is-a-roster.md)). Open question
+3 (a), the user's at Gate 2: T10's baseline is this slice's path, 3 clicks and 3 typed characters, recorded beside
+T08's exception and noted in the protocol §8
+([decision](../../decisions/2026-12-t10-baseline-is-the-connect-path.md)). Open question 4 (a): Revoke is confirmed
+and permanent, with no Undo ([decision](../../decisions/2026-12-revoking-an-agent-is-confirmed-and-permanent.md)).
+Open question 5 (b), the user's at Gate 2: the empty state has product words and no seed note, closing W4-022 and
+C82-W4-011 ([scaffolding amendment](../../decisions/2026-10-prototype-scaffolding-stays-for-now.md)). Open question 6
+(a): the four reads are preset. No MCP tool or `agents.*` permission manages connections. The user overrode no
+recommendation; Gate 2 also accepted "Connection setup for X" (Step 6, pass 2).
 
-**Deviations from the plan** — to be written at close.
+**Deviations from the plan.** The per-step reviews were skipped, so Step 6's four passes each read the whole diff
+(see the State header): an agent bearer with a malformed body now gets 403 before the body is read, the three
+"Connection setup" buttons are named by their agent, the permission legend lines up, and the Connect dialog's name
+refusal is `role="alert"`. R2.1's stdio note, "Stop the host before an agent writes over stdio", was wrong: real use
+showed every stdio call refused while the host owns the data file, reads included, as the
+[one-writer decision](../../decisions/2026-09-one-writer-per-data-file.md) says. It now reads "Run it from this
+checkout, with the host stopped: while the host runs, every stdio call is refused, so use the HTTP settings beside
+it." (`e9e8501`, test first in `agent-connect-dialog.spec.ts`). The Gate 2 sheet's `agent-setup` "after" cells were
+captured before this fix, so they show the old note. The plan's rows for `contracts/how.md`,
+`prototype-host/api/how.md`, `web/how.md` and `web/core/how.md` were not changed; the new schemas, routes and gateway
+members are described in the `what.md` files and the doc comments.
 
-**Deferred** — to be written at close.
+**Real use** (2026-12-04, `agent-heavy` as Demo, the host on 4310 with a scratch data file and the web build on 4200,
+1440 mouse, driven by Playwright; `note-2026-12-04-001`, `-002`). Connect agent, "Notebook agent" with Modify tasks,
+Connect; Copy settings and Copy command put the setup on the clipboard, and those copies configured two real MCP
+clients (`@modelcontextprotocol/client` 2.0.0, unpinned, so they negotiated the legacy protocol era). **HTTP**, from
+the copied `mcpServers` entry (URL and `Authorization` header): initialize, 38 tools, `list_projects` answered Demo's
+two root projects, `create_task` succeeded, `create_project` was refused for the missing `projects.write`.
+**Stdio**, from the copied `CWM_MCP_TOKEN=… pnpm mcp:stdio` (with `CWM_DATA_FILE` added for the scratch file): with
+the host running every call was refused `data_file_in_use` (the defect above); with the host stopped the same
+session's `list_projects` and `create_task` succeeded. **Revoke** in the product (the dialog says it can't be
+undone; the card then shows the pill and the sentence): the open HTTP session's next call and a fresh HTTP connect
+both got 401 "the bearer token is not a usable agent connection", and the stdio session's next call was refused
+with the same sentence. Neither client was restarted between connect, the host restart and revoke. No console
+error. Notes: right after Revoke the card shows two near-identical sentences until reload (R4's and R3.2's status),
+a candidate for redesign slice 9; focus reaches the new heading a frame after Done.
+**Full e2e on the Mac mini:** _to be filled in (running at close)._
 
-**Open questions** — to be written at close.
+**Open S2 after this slice.** `tally.json` (unchanged; it changes only when a comb re-captures the records) still
+counts 117 open S2 records. This slice closes every open S1 (the ten routed records), the routed S2 records C82-L6-008
+and L3-023, W1-053 as stale, and two of the fourteen open by decision (W4-022, C82-W4-011), so **12** stay open by
+decision. The stop rule (fewer than 15 open S2, counting those 12) is judged at the next comb.
 
-**Documentation updated** — to be written at close.
+**Deferred.** Raw permission keys in the roster, "Last used" wording and the revoked card's doubled sentence go to
+redesign slice 9 (vocabulary), which is next. Recent Agent Activity's layout stays with Slice 81.1. A live "first call
+received" signal on a card, confirmations (Slice 22, §58), un-revoke, rename and delete stay out (§80 and the
+non-goals).
+
+**Open questions.** None for this slice.
+
+**Documentation updated.** Decisions: the new
+[revoking](../../decisions/2026-12-revoking-an-agent-is-confirmed-and-permanent.md) and
+[T10 baseline](../../decisions/2026-12-t10-baseline-is-the-connect-path.md) entries; amendments to
+agent-tokens-are-fixtures-not-records, agent-connection-panel-control-is-a-roster, agent-connections-are-a-product-surface
+and prototype-scaffolding-stays-for-now; the index. The overhaul protocol's §8 note. Spec notes for §51, §53 and §61.
+`contracts/what.md`, `domain/{how,what}.md`, `prototype-data/{what,why}.md`, `prototype-host/api/what.md`,
+`prototype-host/mcp-transport/{how,what}.md`, `prototype-host/prototype-runtime/{how,what}.md`, `testing/how.md`,
+`web/{what,why}.md`, `web/prototype-tooling/what.md`, `mcp-setup.md` and the first-milestone walkthrough. Tooling:
+profile `83` in `build-sheet.mjs` with tests; the rig `apps/e2e/ux/slice83.config.ts`.

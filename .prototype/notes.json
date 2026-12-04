@@ -1645,6 +1645,22 @@
       "projectId": "project-renovation",
       "slice": 82.3,
       "note": "Slice 82.3 real use (nested-projects and busy-week; 1440 mouse, 1440 keyboard, 375 touch): page settings name the root \"Home renovation\" and the Archive toggle changes the tree; the Section/Shortcut choice, a Reflections-page shortcut that says it is switched off (and gets Open source back when switched on), archiving Kitchen with Cabinets, restoring it from Archive (\"Restored Kitchen as Active.\" with Go to it, which opens Kitchen with Cabinets in the tree), Legacy attic restored with Legacy shelving and its header Undo, Archive and Settings › Archived projects linking each other, Garden archived and restored by keyboard (focus on Go to it, then on Garden's heading), the phone header's Details on the path row and removing a section on TypeScript course (\"1 item\") all worked with no console error. The only failed requests came from reseeding under an open page. At 375 the Archive cards keep an empty start column (C82-W2-001, C82-W4-009; the Archive layout queued for Slice 81.1)."
+    },
+    {
+      "id": "note-2026-12-04-001",
+      "createdAt": "2026-12-04T01:20:00.000Z",
+      "route": "/settings/agents",
+      "projectId": null,
+      "slice": 83,
+      "note": "Slice 83 real use (agent-heavy as Demo, host on 4310 and the web build on 4200, 1440 mouse): Connect agent, \"Notebook agent\" with Modify tasks ticked, Connect; the setup step's Copy settings and Copy command put the mcpServers JSON and the stdio line on the clipboard, and those copies configured two real MCP clients (@modelcontextprotocol/client 2.0.0, unpinned, so it negotiated the legacy protocol era). HTTP: initialize, 38 tools, list_projects answered Demo's two root projects, create_task succeeded, create_project was refused for the missing projects.write. Revoke in the product (the dialog says it can't be undone), then the same open HTTP session's next call and a fresh connect both got 401 \"the bearer token is not a usable agent connection\". Stdio: the copied line, with the host still running, was refused on every call, reads included (data_file_in_use, as the one-writer decision says), while the setup step's note said only \"Stop the host before an agent writes over stdio\". Fixed in this slice (the note now says to stop the host, or use the HTTP settings beside it). With the host stopped, the same stdio session's list_projects and create_task succeeded; after the revoke, its next call was refused with the same sentence. No restart of either client was needed between connect, the host restart and revoke."
+    },
+    {
+      "id": "note-2026-12-04-002",
+      "createdAt": "2026-12-04T01:21:00.000Z",
+      "route": "/settings/agents",
+      "projectId": null,
+      "slice": 83,
+      "note": "Slice 83 real use: right after Revoke, the card says \"Revoked. It can’t make calls, and none of its permissions apply.\" and, in its status line, \"Revoked. Notebook agent can’t make calls any more.\" Two near-identical sentences one above the other until the page is reloaded (R3.2's status and R4's card sentence). Not a defect; a candidate for redesign slice 9 (vocabulary). Also, focus reaches the new card's heading one frame after Done, not on the click itself (a script that reads document.activeElement at once sees Connect agent); J1's retrying assertion is right to wait."
     }
   ]
 }

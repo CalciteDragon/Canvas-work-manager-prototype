@@ -17,5 +17,6 @@ nothing about priority.
 [Slice 82.1 — Comb fixes](../completed/82.1-comb-fixes.md), the Gate 3 follow-up, completed on 2026-12-01.
 [Slice 82.2 — Comb fixes, continued](../completed/82.2-comb-fixes-continued.md), completed on 2026-12-02.
 [Slice 82.3 — Comb fixes: links, archive and names](../completed/82.3-comb-fixes-links-and-names.md), the routes 82.2
-left, completed on 2026-12-02. Redesign slice 8 (agent connections) is next, then redesign slice 9; neither has a
-plan file yet (see the umbrella's [proposed slice sequence](../active/70-ui-ux-overhaul.md#proposed-slice-sequence-layer-order-re-confirm-at-planning)).
+left, completed on 2026-12-02. [Slice 83 — Agent connections](../completed/83-agent-connections.md) (redesign slice 8)
+completed on 2026-12-04. Redesign slice 9 (vocabulary) is next; it has no plan file yet (see the umbrella's
+[proposed slice sequence](../active/70-ui-ux-overhaul.md#proposed-slice-sequence-layer-order-re-confirm-at-planning)).

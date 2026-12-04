@@ -426,14 +426,19 @@ passed 2026-12-02, confirming L7-009 and W4-016 closed): links lead where they s
 name, archive and restore say one thing one way, invalid states are repaired on load, and Add a section offers a
 visible Shortcut choice. **Completed: [Slice 82.4 — Repair-on-load comb](../completed/82.4-repair-on-load-comb.md)**
 (2026-12-03, the user's backlog request): live work under an archived project is now an integrity invariant, and the
-reads, guards and banner sentence that handled it are gone; nothing a person sees changed. Next is
-redesign slice 8 (agent connections; its brief is item 8 under
-[Proposed slice sequence](#proposed-slice-sequence-layer-order-re-confirm-at-planning)), then redesign slice 9
-(vocabulary).
+reads, guards and banner sentence that handled it are gone; nothing a person sees changed. **Completed:
+[Slice 83 — Agent connections](../completed/83-agent-connections.md)** (redesign slice 8; Gate 2 passed 2026-12-04):
+Settings › AI & Agents connects an agent (name, preset read grants, a setup step with the token, HTTP settings and
+stdio line), every live card reopens its setup, Revoke is confirmed and permanent, a revoked card shows no grant,
+and a permission change says it saved. It closes every open S1 (T10's dead end) and, by the user's Gate 2 answer
+to Open question 5, W4-022 and C82-W4-011. Real use configured an HTTP and a stdio MCP client from the setup step.
+Next is redesign slice 9 (vocabulary; its brief is item 9 under
+[Proposed slice sequence](#proposed-slice-sequence-layer-order-re-confirm-at-planning)).
 Slice 81.1 stays queued with the expanded dashboard and Archive layouts. The §8 stop rule requires
-fewer than 15 open S2 records, including the 14 open by decision; `tally.json` still counts 117, as at the Slice 82
-comb, because it changes only when a comb re-captures the records. T08 keeps its accepted four-click
-exception and the tally still shows 4 vs 3.
+fewer than 15 open S2 records, including the 12 still open by decision; `tally.json` still counts 117, as at the
+Slice 82 comb, because it changes only when a comb re-captures the records. T08 keeps its accepted four-click
+exception and the tally still shows 4 vs 3. T10's baseline is now Slice 83's path, 3 clicks and 3 typed characters
+([decision](../../decisions/2026-12-t10-baseline-is-the-connect-path.md)).
 
 ### §8 comb list
 
@@ -535,7 +540,7 @@ closed, capture scope, visual acceptance, and behaviour versus appearance.
    Includes the phone pattern, document titles, a skip link and breadcrumbs.
 8. **Agent connections.** A cross-system slice within §80. Its token mechanism is the first design
    question. Address the T10 blocker first. Gate 3 routed five C82 S1 records and their five Gate 1
-   predecessors, plus three S2 records.
+   predecessors, plus three S2 records. *Completed by [Slice 83](../completed/83-agent-connections.md), 2026-12-04.*
    - Existing agent-connection and revoke flow: C82-L7-006, C82-W1-001, C82-W2-012, C82-W3-008, C82-W4-010, C82-L6-008.
    - Unresolved Gate 1: L3-023, L7-015, W1-052, W1-053, W2-031, W3-020, W4-023.
 9. **Vocabulary** (TH14). Product words for IDs, enums, dates and casing. Gate 3 routed 24 S2 records.
@@ -549,9 +554,10 @@ closed, capture scope, visual acceptance, and behaviour versus appearance.
 - Archived Markdown recovery row at phone width: C82-W2-001.
 - Unresolved Gate 1: L1-004, L1-018, L5-018, W2-015, W2-022, W2-028.
 
-**Open by decision** (14 S2 records, counted in the stop rule).
-- Design Lab phone overflow and prototype scaffolding, including placeholder and seed guidance: C82-L1-003, C82-L2-010, C82-L3-006, C82-L4-007, C82-L5-011, C82-L7-005, C82-L7-008, C82-W4-011.
-- Unresolved Gate 1: L1-024, L6-001, L6-023, L7-011, L7-013, W4-022.
+**Open by decision** (12 S2 records, counted in the stop rule; Slice 83 closed C82-W4-011 and W4-022, the agents
+empty state's seed sentence, at Gate 2 on 2026-12-04).
+- Design Lab phone overflow and prototype scaffolding, including placeholder guidance: C82-L1-003, C82-L2-010, C82-L3-006, C82-L4-007, C82-L5-011, C82-L7-005, C82-L7-008.
+- Unresolved Gate 1: L1-024, L6-001, L6-023, L7-011, L7-013.
 
 After each layer group: re-capture (`pnpm --filter @cwm/e2e ux:capture`), run a fresh comb with
 new auditors (the rig in `apps/e2e/ux/walk/`), and hold Gate 3 if the direction needs amending.

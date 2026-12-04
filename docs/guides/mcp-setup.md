@@ -25,7 +25,8 @@ With the host and the web app running, open **Settings › AI & Agents** and pre
 Name the agent, choose what it may do (the four reads are preset), and press **Connect**. The setup
 step shows the agent's token, an HTTP `mcpServers` entry with this host's own `/mcp` and the
 `Authorization` header, and the stdio command; each has a Copy button. Paste the one your client
-takes. A token made here is `prototype-` followed by the connection's id; like the fixtures below,
+takes. The stdio command works only with the host stopped (every stdio call is refused while the host
+owns the data file, reads included), so beside the running web app use the HTTP entry. A token made here is `prototype-` followed by the connection's id; like the fixtures below,
 it only points at the connection, so permission changes and Revoke apply on the agent's next call.
 Each live connection's **Connection setup** button shows the same step again, the fixture
 connections below included; Revoke asks first, and a revoked connection's token stops working for good.
