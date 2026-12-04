@@ -44,7 +44,8 @@ const CONTEXTS: Context[] = [
       await page.locator('[data-create-section-name]').fill('Lighting jobs');
       await page.locator('[data-create-section-submit]').click();
       await expect(page.locator('[data-section-create-dialog]')).toHaveCount(0);
-      await expect(page.locator('[data-section-frame]', { hasText: 'Lighting jobs' })).toBeVisible();
+      // The feed's own frame names the section too once the line arrives (R5.1), so either match will do.
+      await expect(page.locator('[data-section-frame]', { hasText: 'Lighting jobs' }).first()).toBeVisible();
       await page.reload({ waitUntil: 'load' });
       await inView(page, 'app-recent-activity-section');
     } },

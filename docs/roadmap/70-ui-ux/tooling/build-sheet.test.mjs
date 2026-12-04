@@ -394,6 +394,88 @@ test('profile 83 fails a moved held cell, a failed context check, a missing cont
   }
 });
 
+// Profile 84: the six vocabulary contexts, every matrix cell but the seven held ones as Must change, and
+// every core task at its step 0 count, T10 included (the baseline already has Slice 83's connect path).
+const VOCAB84 = ['vocab-timeline-kitchen', 'vocab-activity-added', 'vocab-progress', 'vocab-drawer-alex', 'vocab-task-archive-action', 'agent-revoked-once'];
+const vocab84Entry = (context, theme, width, after) => {
+  const base = { context, theme, width, screenshot: `vocabulary-${context}-${theme}-${width}.png`, consoleErrors: [], axe: { violations: [] }, overflow: { document: width, viewport: width },
+    focus: null, timeline: [], activity: [], progress: null, progressControls: [], drawer: null, revokedCard: null, isoText: false };
+  if (!after) return { ...base, isoText: true, timeline: ['KitchenProjectactive 2026-09-04', 'Choose appliance finishesTasktodo 2026-09-08 → 2026-09-18'],
+    activity: ['YouDemo UserSection added “Kitchen”Kitchen 24 Aug, 16:00'], progressControls: ['Count', 'Weighted', 'Manual', 'Use manual'],
+    focus: { name: 'Delete task Choose appliance finishes', tag: 'BUTTON' }, revokedCard: { text: 'Revoked. Revoked.', revokedSentences: 2 } };
+  return { ...base, ...({
+    'vocab-timeline-kitchen': { timeline: ['KitchenWorkstreamActive 4 Sep 2026', 'Choose appliance finishesTaskTo do 8 Sep → 18 Sep 2026', 'Cabinet order placedMilestoneUpcoming 2 Oct 2026', 'CabinetsWorkstreamActive 15 Oct 2026'] },
+    'vocab-activity-added': { activity: ['YouDemo UserAdded the Lighting jobs sectionKitchen 24 Aug 2026, 16:00'] },
+    'vocab-progress': { progressControls: ['Tasks done', 'Estimate points', 'Percentage %', 'Use percentage'] },
+    'vocab-drawer-alex': { drawer: { text: 'Task detailsBook the ferryTitlePriorityLowMediumHighDue dateEstimate (points)Progress by Estimate points adds these up. A task without one counts as 1.StatusTo do · OverdueProjectAlex private plan',
+      priorities: [{ value: 'low', text: 'Low' }, { value: 'medium', text: 'Medium' }, { value: 'high', text: 'High' }] } },
+    'vocab-task-archive-action': { focus: { name: 'Remove task Choose appliance finishes', title: 'Remove task Choose appliance finishes', tag: 'BUTTON' } },
+    'agent-revoked-once': { revokedCard: { text: 'CursorRevokedRevoked. It can’t make calls, and none of its permissions apply.Never used', revokedSentences: 1 } },
+  })[context] };
+};
+const vocab84Contexts = after => VOCAB84.flatMap(context => [['light', 1440], ['dark', 375]].map(([theme, width]) => vocab84Entry(context, theme, width, after)));
+const vocab84Tasks = (edit = {}) => agent83Tasks(edit.T10).map(t => edit[t.id] && t.id !== 'T10' ? { ...t, ...edit[t.id] } : t);
+async function vocab84Sheet(t, { contexts = vocab84Contexts(true), before = vocab84Contexts(false), tasks = vocab84Tasks(), tasksBefore = vocab84Tasks(), moved = false, cellId = 'search-dark-375', width = 375, texts = ['Cancel', 'Cancel'], route = '/search' } = {}) {
+  const f = await fixture(t);
+  f.cell.id = cellId;
+  f.cell.route = route;
+  f.cell.viewport = { width, height: 900 };
+  for (const phase of [0, 1]) await f.json(phase, 'index.json', { commit: phase ? 'after' : 'before', cells: [f.cell] });
+  for (const phase of [0, 1]) await f.json(phase, 'layout.json', { ...f.layout, viewport: width, document: width, immutable: [], planes: [{ ...f.layout.planes[0], width, y: 0 }], controls: [{ text: texts[phase], scope: 'product', x: phase && moved ? 40 : 0, y: 0, width: 80, height: 44 }] });
+  await f.json(0, 'vocabulary-contexts.json', { commit: 'before', before: true, entries: before });
+  await f.json(0, 'vocabulary-verification.json', { commit: 'before', before: true, tasks: tasksBefore });
+  for (const e of [...before, ...contexts]) for (const phase of [0, 1]) await writeFile(join(f.dirs[phase], e.screenshot), 'context image');
+  await f.json(1, 'vocabulary-contexts.json', { commit: 'after', before: false, entries: contexts });
+  await f.json(1, 'vocabulary-verification.json', { commit: 'after', before: false, tasks });
+  const result = spawnSync(process.execPath, [builder, ...f.dirs, '--profile', '84'], { encoding: 'utf8' });
+  return { result, dirs: f.dirs, report: await readFile(join(f.dirs[2], 'report.json'), 'utf8').catch(() => result.stderr) };
+}
+
+test('profile 84 accepts the six context pairs, a held cell, moved and reworded Must change cells and every task at step 0, and shows them', async t => {
+  const held = await vocab84Sheet(t);
+  assert.equal(held.result.status, 0, held.report);
+  const html = await readFile(join(held.dirs[2], 'index.html'), 'utf8');
+  assert.match(html, /<title>Slice 84 · Vocabulary · Gate 2<\/title>/);
+  for (const context of VOCAB84) for (const phase of ['before', 'after']) assert.ok(html.includes(`${phase}-vocabulary-${context}-light-1440.png`), `${phase} ${context}`);
+  assert.doesNotMatch(html, /Missing evidence/);
+  assert.match(html, /<th>T10<\/th><td>3 \/ 3<\/td><td>3 \/ 3<\/td><td>3 \/ 3<\/td><td>completed<\/td>/);
+  for (const [cellId, width, route] of [['kitchen-task-drawer-light-1440', 1440, '/projects/project-kitchen'], ['busy-week-dashboard-dark-375', 375, '/app'], ['reflections-light-1024', 1024, '/projects/project-renovation/pages/reflections'], ['todos-dark-375', 375, '/projects/project-renovation/pages/todos'], ['phone-menu-dark-375', 375, '/app']]) {
+    const moved = await vocab84Sheet(t, { moved: true, cellId, width, route, texts: ['Delete task Tile', 'Remove task Tile'] });
+    assert.equal(moved.result.status, 0, `${cellId}: ${moved.report}`);
+    assert.match(await readFile(join(moved.dirs[2], 'index.html'), 'utf8'), new RegExp(`Must change matrix cells[\\s\\S]*${cellId}`));
+  }
+});
+
+test('profile 84 fails a changed held cell, a failed context check, a missing context, a costlier task and a changed baseline', async t => {
+  const swap = (context, edit) => vocab84Contexts(true).map(e => e.context === context ? { ...e, ...edit } : e);
+  for (const [options, reason] of [
+    [{ moved: true }, /"changes"/],
+    [{ moved: true, cellId: 'settings-agents-light-1440', width: 1440, route: '/settings/agents' }, /"changes"/],
+    [{ moved: true, cellId: 'settings-archived-projects-dark-375', width: 375, route: '/settings/archived-projects' }, /"changes"/],
+    [{ cellId: 'calendar-light-1440', width: 1440, route: '/calendar', texts: ['Delete task Tile', 'Remove task Tile'] }, /control identity/],
+    [{ contexts: swap('vocab-timeline-kitchen', { timeline: ['KitchenProjectActive 4 Sep 2026'] }) }, /vocab-timeline-kitchen\|light\|1440[\s\S]*?context check failed/],
+    [{ contexts: swap('vocab-timeline-kitchen', { timeline: ['KitchenWorkstreamActive 4 Sep 2026', 'Choose appliance finishesTaskin_progress 8 Sep 2026'] }) }, /vocab-timeline-kitchen\|light\|1440[\s\S]*?context check failed/],
+    [{ contexts: swap('vocab-activity-added', { activity: ['YouDemo UserSection added “Kitchen”Kitchen 24 Aug 2026, 16:00'] }) }, /vocab-activity-added\|light\|1440[\s\S]*?context check failed/],
+    [{ contexts: swap('vocab-progress', { progressControls: ['Count', 'Weighted', 'Manual', 'Use manual'] }) }, /vocab-progress\|light\|1440[\s\S]*?context check failed/],
+    [{ contexts: swap('vocab-drawer-alex', { drawer: { text: 'StatusTo doProjectproject-alex-private', priorities: [{ value: 'low', text: 'Low' }, { value: 'medium', text: 'Medium' }, { value: 'high', text: 'High' }] } }) }, /vocab-drawer-alex\|light\|1440[\s\S]*?context check failed/],
+    [{ contexts: swap('vocab-drawer-alex', { isoText: true }) }, /vocab-drawer-alex\|light\|1440[\s\S]*?context check failed/],
+    [{ contexts: swap('vocab-task-archive-action', { focus: { name: 'Delete task Choose appliance finishes', tag: 'BUTTON' } }) }, /vocab-task-archive-action\|light\|1440[\s\S]*?context check failed/],
+    [{ contexts: swap('agent-revoked-once', { revokedCard: { text: 'Revoked. Revoked.', revokedSentences: 2 } }) }, /agent-revoked-once\|light\|1440[\s\S]*?context check failed/],
+    [{ contexts: vocab84Contexts(true).filter(e => e.context !== 'vocab-progress') }, /vocab-progress\|light\|1440[\s\S]*?context missing/],
+    [{ before: vocab84Contexts(false).filter(e => e.context !== 'agent-revoked-once') }, /agent-revoked-once\|light\|1440[\s\S]*?before context missing/],
+    [{ contexts: swap('vocab-drawer-alex', { axe: { violations: [{ id: 'aria-valid-attr-value', nodes: [['[data-task-estimate-hint]']] }] } }) }, /axe aria-valid-attr-value on this slice’s nodes/],
+    [{ contexts: swap('vocab-progress', { consoleErrors: ['Failed to load resource: the server responded with a status of 500 (Internal Server Error)'] }) }, /vocab-progress\|light\|1440[\s\S]*?console errors/],
+    [{ tasks: vocab84Tasks({ T10: { clicks: 4 } }) }, /T10 is above its baseline/],
+    [{ tasks: vocab84Tasks({ T03: { clicks: 11 } }) }, /T03 is above its baseline/],
+    [{ tasks: vocab84Tasks({ T05: { status: 'blocked' } }) }, /T05 did not complete/],
+    [{ tasksBefore: vocab84Tasks({ T08: { clicks: 5 } }) }, /T08: the before run differs from step 0/],
+  ]) {
+    const { result, report } = await vocab84Sheet(t, options);
+    assert.notEqual(result.status, 0, String(reason));
+    assert.match(report, reason);
+  }
+});
+
 async function feedbackSheet(t,{ changed = false, open = false, overflow = false, badGeometry = false, missingFocus = false } = {}) {
   const f = await fixture(t);
   f.cell.state = open ? 'remove-feedback' : 'populated';
