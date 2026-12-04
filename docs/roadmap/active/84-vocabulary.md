@@ -1,7 +1,38 @@
 <!-- plan id="84" status="active" summary="Redesign slice 9 (TH14): product words for ids, enums, dates and casing; Gate 3's 24 S2 records" -->
 # Slice 84 — Vocabulary
 
-**State (2026-12-04):** **Steps 0–4 done; next: Step 5 (the sheet, profile `84`).** Step 4 (R3, on the user's
+**State (2026-12-04):** **Steps 0–6 done; waiting on Gate 2.** The user answered Open question 1 **(a)** and Open
+question 2 **(b)** on 2026-12-04; 3 and 4 stand on their recommendation (a). Note for the record: two e2e assertions
+went stale in Steps 1–3 (an ISO due date and "Todo" in `reflections.spec.ts` and `web.spec.ts`, missed by Step 1's
+sweep) and stayed broken until Step 4's `d37762a`. Step 6: four review passes over `git diff 950a67a..HEAD`
+(correctness against R1–R8, accessibility, tokens, tests that assert the wrong thing, docs drift, surfaces still
+printing ids, ISO dates or enum casing); no subagent tool, so each pass was a fresh full read. *Pass 1* (`f9fa78d`):
+Undo after Remove task read "Undone: Archived “X”." and the header "Undo: Archived "X"" — the web now says a
+`task.archive` entry's stored label as Removed (`spokenLabel` in `history-feedback.ts`: the names, the transition
+toasts and refusals; the domain label an agent reads stays `Archived "X"`, and no other label changes), and
+`project-history`, `row-history` and `todos` e2e follow; a failed removal said "Couldn’t delete “X”." (now "Couldn’t
+remove", Task List rows and Todos); a page toggle or shortcut event's feed line quoted the project ("Page enabled
+“Kitchen”") — R5.1's summary branch now covers `project.page_` and `project.shortcut_` too; the estimate hint named
+"Weighted", the formula R7 renamed (now "Progress by Estimate points adds these up. A task without one counts as 1.",
+R1.4 and J1 follow); the Design Lab's static specimens still said Count/Weighted/Manual, "2026-09-30" and "Delete a
+task"; docs drift in the tasks folder. *Pass 2* (`48fc14f`): the date refusal "Enter a full date, such as
+2026-09-04." was the last ISO date printed as text and matched no browser's native field; it reads "such as 4 Sep
+2026." (the 82.1 decision, the dates decision and the spec note follow). *Pass 3* (`2a611e4`): docs only — the tasks
+and projects folders still called the row action Delete, and the walkthrough named count/weighted/manual. *Pass 4*
+re-read the fixes and the rest of the diff (the feed's regex, `spokenLabel`'s reach, the hint's `aria-describedby`,
+tokens in the two new rules, the gateway boundary) and found nothing material. Verified: web 1876/1876, `pnpm lint`
+(with `docs:check`), `build-sheet` 127/127, and on the cloud config `vocabulary`, `date-entry`, `row-history`, `todos`,
+`project-history` and `comb-fixes-2` (80 tests). Step 5: profile `84` in `build-sheet.mjs` (with tests): every cell is
+Must or May change except the seven held (`calendar`, `search`, `settings`, `settings-agents`,
+`settings-archived-projects`, `prototype-state`, `not-a-route`); the six contexts are before/after pairs checked for the
+words Visual acceptance names; every core task, T10 included, at its step 0 count. The rig's activity context matched two
+frames once the feed named the section, so it takes the first. After matrix, contexts and core tasks at `48fc14f` (the
+last UI change; initial bundle 962.33 kB). Sheet: `apps/e2e/ux-output/slice84-sheet/index.html` (run from
+`apps/e2e/ux-output`: `node ../../../docs/roadmap/70-ui-ux/tooling/build-sheet.mjs 417912b 48fc14f… slice84-sheet
+--profile 84`): 194 matrix pairs (166 Must or May change, 140 of them moved or reworded; 28 held and unchanged), 12
+context checks all passing, every core task at its step 0 count (T10 at 3 and 3), **0 gate failures**. For Gate 2:
+Open questions 1 (a) and 2 (b) as built, the `spokenLabel` choice, the reworded estimate hint and date refusal, and the
+feed's widened summary branch. Earlier: **Steps 0–4 done.** Step 4 (R3, on the user's
 answer (a)): `shared/dates/date-words.ts` (`calendarDate`, `instant`, `dateRange`, `dateRangeParts`) and its pipes; every
 surface in R3.2 says "4 Sep 2026" or "24 Aug 2026, 15:32", and the digest "on 27 Aug 2026" by a string helper in
 `prototype-ai-provider.ts`; the [decision](../../decisions/2026-12-dates-read-one-way.md); §38, §39 and §57 notes.
@@ -117,7 +148,8 @@ the card's removal never shows as a pair.
   when its id is the section's `projectId`, its kind from `isSubproject`. With no workspace or no match (the Design
   Lab), `owner` is `null` and the fact is not drawn; the id never prints (`task-detail-drawer.html:142-145`).
 - **R1.4 Estimate unit.** The field is labelled "Estimate (points)", with a hint under it, tied by
-  `aria-describedby`: "Weighted progress counts these points. A task without one counts as 1." Both halves are what
+  `aria-describedby`: "Progress by Estimate points adds these up. A task without one counts as 1." (Step 6 pass 1: it
+  said "Weighted progress counts these points", naming the formula R7 renames). Both halves are what
   `progress-service.ts:47-53` does (`estimate ?? 1`, "estimate points"). The hint joins the field's existing
   failure id in `aria-describedby`, never replaces it.
 
@@ -342,7 +374,7 @@ Run on the slice's final commit. "Sees" means a running app or a passing test na
      `in_progress` (found from the seed, not hard-coded): Status reads "In progress"; the Priority select's option
      texts are exactly Low, Medium, High and the selected option's value is the task's stored priority; the owner fact
      reads "Project" and "Client migration"; "Estimate (points)" names the field and its description includes
-     "Weighted progress counts these points". No text in the drawer matches `/project-|_|\btodo\b/`. The same at 375
+     "Progress by Estimate points adds these up". No text in the drawer matches `/project-|_|\btodo\b/`. The same at 375
      touch. `nested-projects` as Alex: a task in Alex private plan shows "Project", "Alex private plan" and "To do ·
      Overdue". On Kitchen, a task's drawer shows "Workstream" and "Kitchen".
    - **J2 (Timeline).** `busy-week`, Website launch: the Timeline row "Run launch QA" says "In progress", and no
