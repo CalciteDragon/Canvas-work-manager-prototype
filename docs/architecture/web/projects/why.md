@@ -238,6 +238,7 @@ undo its own receipt after checking that it remains next
 - [Titles name the place most specific first, the h1 names the current page](../../../decisions/2026-11-document-titles-and-skip-link.md) — the header's `h1` names a root's other pages; Todos, Archive and Reflections draw no heading
 - [A root's first page is named by its project](../../../decisions/2026-11-a-root-first-page-is-named-by-its-project.md) — fallback notices, Archive origins, restore toasts and shortcut sources
 - [Add a section offers Section or Shortcut as a visible choice](../../../decisions/2026-12-add-a-section-offers-a-shortcut-choice.md) — the dialog's "What to add" pair and help line
+- [Home's rows put the title on its own line, above the meta, at every width](../../../decisions/2026-12-widget-rows-put-the-title-above-the-meta.md) — amended in Slice 81.1: an Archive item is one column too
 
 ## Spec sections
 

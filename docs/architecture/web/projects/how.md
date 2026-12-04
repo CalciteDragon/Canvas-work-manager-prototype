@@ -12,7 +12,11 @@ paints; `ProjectCanvas` then sets `data-removal-settling`, which takes the point
 control until the pointer moves 8 px from its last `pointerdown` or 700 ms pass.
 
 `ArchivePageStore` passes the root's ready-only projection to `ArchivedRegion`. The component
-words the supplied origin, cause and recovery counts without determining eligibility. Restore
+words the supplied origin, cause and recovery counts without determining eligibility. Each item is an
+`.object-row` that `archived-region.scss` lays out in one column at every width (Slice 81.1 R1): the name on row 1,
+the facts on row 2 and the restore control on row 3 at the row's start, by rules on the row's own children, so the
+shared primitive is untouched and the screen order is the Tab order
+([decision](../../../decisions/2026-12-widget-rows-put-the-title-above-the-meta.md)). Restore
 uses the canonical project, section, task or reflection write and then re-reads; independent
 archived children become visible only once their owner has returned. `ArchivePageStore.error()` is
 an `ArchiveError` (a `Failure` with a `kind`), one of four states in precedence: a committed

@@ -2058,6 +2058,10 @@ back before the restore, and Archive's and Settings' toasts count it after. A wo
 its owner returns. It is one action in the owner's history and one Activity line on the owner. A
 whole-tree Archive page makes archived work *findable*; it does not make archiving *contagious*.
 
+*Amended 2026-12-04, Slice 81.1.* An Archive item reads in one column at every width: its name across the row,
+then its facts, then its restore control at the row's start, so no control squeezes the name and the order on
+screen is the order of focus ([decision](docs/decisions/2026-12-widget-rows-put-the-title-above-the-meta.md)).
+
 *Slice 74.* Archive is always visitable for a root, whether its record is missing, hidden or
 shown. **Open archive** in More and recovery toasts navigates directly and writes nothing. Its
 page-settings switch controls navigation visibility only; a hidden Archive remains listed while
