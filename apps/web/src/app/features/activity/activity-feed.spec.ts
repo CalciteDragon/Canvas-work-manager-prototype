@@ -157,6 +157,22 @@ describe('ActivityFeed (§57)', () => {
     expect(texts(fixture, '[data-activity-line]')).toEqual(['Added “section”']);
   });
 
+  // The widget rows' pattern (note-2026-12-04-005): the event's words take the first line at every width,
+  // and the badge and time share the line under it. Beside them, a Home tile left the words 42 px at 375.
+  it('puts the event on its own line, with the badge and the time under it', async () => {
+    const fixture = await render([entry()]);
+    const row = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('[data-activity-entry]')!;
+    const place = (selector: string) => {
+      const style = getComputedStyle(row.querySelector<HTMLElement>(selector)!);
+      return [style.getPropertyValue('grid-row'), style.getPropertyValue('grid-column')].map((value) => value.replace(/\s/g, ''));
+    };
+
+    expect(getComputedStyle(row).gridTemplateColumns).toBe('auto minmax(0, 1fr)');
+    expect(place('.activity__body')).toEqual(['1', '1/-1']);
+    expect(place('[data-actor-badge]')).toEqual(['2', '1']);
+    expect(place('[data-activity-time]')).toEqual(['2', '2']);
+  });
+
   it('says so when there is nothing, in the words its host chose', async () => {
     const fixture = TestBed.createComponent(ActivityFeed);
     fixture.componentRef.setInput('entries', []);

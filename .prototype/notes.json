@@ -1685,6 +1685,14 @@
       "projectId": null,
       "slice": 84,
       "note": "The user, at Slice 84's Gate 2 (outside the slice's scope): at 1024 px the Home dashboard's Today rows squeeze the task title into a narrow column beside the meta line, so titles wrap badly (\"Export legacy record s\"). Reproduced on overdue-chaos at 1024×768: the title's box is 50 px wide and four lines tall beside \"In progress High priority Due 18 Aug 2026 Overdue\". Backlogged as its own follow-up after Slice 84 and before Slice 81.1: a clean fix, probably the title above the meta line."
+    },
+    {
+      "id": "note-2026-12-04-006",
+      "createdAt": "2026-12-04T13:00:00.000Z",
+      "route": "/app",
+      "projectId": null,
+      "slice": 84,
+      "note": "Fixed note-2026-12-04-005 (the user's request at Slice 84's Gate 2), before Slice 81.1: Home's widget rows (Today, Upcoming, Recent Progress, Active Projects, the digest's overdue list) put the title on its own line, the meta under it and the project under that, at every width; the activity feed (Recent Agent Activity, a project's Recent activity) puts the event's words above its badge and time. Measured on the five populated seeds at 375, 1024 and 1440: before, Today's \"Export legacy records\" was 50 px wide over four lines at 1024 on overdue-chaos, Recent Progress's \"Configure deployment\" (agent-heavy) and \"Approve homepage copy\" (busy-week) 0 px, and agent-heavy's activity words 42 px at 375; after, every widget and activity title is at least half its row and above its meta. Task List, Todos and Timeline rows on project pages already kept a one-line title at every width and are unchanged; the Calendar is still a placeholder with no rows. This also answers 81.1's C82-L1-001, the six Recent Progress records and the Recent Agent Activity records, for the next comb to confirm. Decision: docs/decisions/2026-12-widget-rows-put-the-title-above-the-meta.md."
     }
   ]
 }

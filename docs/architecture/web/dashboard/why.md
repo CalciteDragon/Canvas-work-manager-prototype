@@ -77,6 +77,7 @@ contract change ([decision](../../../decisions/2026-11-digest-overdue-line-leads
 - [The digest's overdue line leads to the tasks](../../../decisions/2026-11-digest-overdue-line-leads-to-the-tasks.md) — up to five, then "and N more overdue"
 - [An empty workspace offers the first project](../../../decisions/2026-11-empty-workspace-offers-the-first-project.md) — first run above the widgets, behind `@defer`
 - [The activity feed composes its line](../../../decisions/2026-08-activity-feed-composes-from-parts.md) — the agent-activity widget
+- [Home's rows put the title on its own line, above the meta, at every width](../../../decisions/2026-12-widget-rows-put-the-title-above-the-meta.md) — a tile is narrow at every width
 
 ## Spec sections
 
