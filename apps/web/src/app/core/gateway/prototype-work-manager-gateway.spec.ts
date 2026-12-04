@@ -1003,3 +1003,31 @@ describe('PrototypeWorkManagerGateway — Reflections journal (§36)', () => {
     expect(lastCall().init.method).toBe('GET');
   });
 });
+
+describe('PrototypeWorkManagerGateway — agent connections (Slice 83)', () => {
+  const connection = { id: 'agent-1a2b3c4d', userId: 'user-demo', name: 'Zed', permissions: ['tasks.read'], revoked: false, createdAt: at };
+  const setup = { connection, token: 'prototype-agent-1a2b3c4d', mcpUrl: 'http://127.0.0.1:4310/mcp' };
+
+  it('connect posts the input and validates the setup answer', async () => {
+    fetchMock.mockImplementation(jsonResponse(setup, 201));
+
+    const subject = gateway();
+    const answered = await subject.agents.connect({ name: 'Zed', permissions: ['tasks.read'] });
+
+    expect(answered).toEqual(setup);
+    expect(lastCall().url).toBe('http://host.test/api/agent-connections');
+    expect(lastCall().init.method).toBe('POST');
+    expect(JSON.parse(lastCall().init.body as string)).toEqual({ name: 'Zed', permissions: ['tasks.read'] });
+    fetchMock.mockImplementation(jsonResponse(connection, 201));
+    await expect(subject.agents.connect({ name: 'Zed', permissions: [] })).rejects.toMatchObject({ code: 'invalid_response' });
+  });
+
+  it('setup reads one connection’s setup route', async () => {
+    fetchMock.mockImplementation(jsonResponse(setup));
+    const subject = gateway();
+
+    expect(await subject.agents.setup('agent-1a2b3c4d' as never)).toEqual(setup);
+    expect(lastCall().url).toBe('http://host.test/api/agent-connections/agent-1a2b3c4d/setup');
+    expect(lastCall().init.method).toBe('GET');
+  });
+});

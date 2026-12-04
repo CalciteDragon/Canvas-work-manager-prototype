@@ -227,6 +227,11 @@ T08 page settings is the sole baseline exception: its accepted four-click path m
 three baseline clicks, and the tally still reports 4 vs 3. The no-dead-ends requirement applies
 to every task. See [The overhaul stops below 15 open S2 records](../decisions/2026-11-overhaul-s2-stop-threshold.md) and [T08 keeps its four-click page-settings path](../decisions/2026-11-t08-baseline-exception.md).
 
+**Slice 83 Gate 2 note (2026-12-04).** T10 had no Gate 0 path ("blocked at 0 clicks"). Its
+baseline is now Slice 83's measured connect path, 3 clicks and 3 typed characters, with no dead
+end; T08 remains the sole exception to its baseline. See [T10's baseline is Slice 83's connect
+path](../decisions/2026-12-t10-baseline-is-the-connect-path.md).
+
 Close the umbrella with an outcome that links the baseline and final contact sheets.
 
 ---

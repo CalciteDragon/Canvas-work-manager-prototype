@@ -91,6 +91,7 @@ reference a section elsewhere in the same tree.
 | `ReflectionSchema` | `src/reflection.ts` | Body, optional title/prompt, optional subject, archive markers |
 | `ActivityEventSchema`, `ActivityActionSchema` | `src/activity.ts` | Actor-attributed events; open `entity.verb` action |
 | `AgentConnectionSchema`, `AgentPermissionSchema` | `src/agent.ts` | Connections and the seven grants |
+| `CreateAgentConnectionInputSchema`, `AgentConnectionSetupSchema` | `src/agent.ts` | Slice 83: a new connection's trimmed 1–60 character name and grant set; the connection, its token and the host's `mcpUrl` that `POST /api/agent-connections` answers |
 | `Create*Input`, `Update*Input`, `*Query` | `src/inputs.ts` | Write inputs and query shapes |
 | `LiveEventSchema`, `PROJECT_RECORD_EVENT_TYPES`, `isProjectRecordEvent` | `src/live.ts` | `type`, `entityId`, `entityType`, `projectId`, `rootProjectId`; which frames announce a project record change |
 | Dashboard, progress, timeline, todos, archive, journal schemas | `src/dashboard.ts` … `src/project-journal.ts` | Derived read models; Archive section entries add `recovery` metadata; the Todos and journal results carry an optional `hiddenItemCount` for an archived root only (Slice 79) |

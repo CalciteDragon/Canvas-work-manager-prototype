@@ -14,7 +14,7 @@ import { ThemeService } from '../../core/theme/theme-service';
     <ul class="settings__sections">
       <li>
         <a class="link" data-settings-agents routerLink="/settings/agents">AI &amp; Agents</a>
-        <p>What each connected agent is allowed to do, and when it last called.</p>
+        <p>Connect agents and choose what each may do.</p>
       </li>
       <li>
         <a class="link" data-settings-archived-projects routerLink="/settings/archived-projects">Archived projects</a>

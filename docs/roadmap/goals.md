@@ -167,12 +167,15 @@ offer their retry. [Slice 82.3 — Comb fixes: links, archive and names](complet
 completed on 2026-12-02 (Gate 2 passed): links lead where they say, archive and restore say one thing one way,
 invalid states are repaired on load, and archived work's two homes link each other. [Slice 82.4 — Repair-on-load
 comb](completed/82.4-repair-on-load-comb.md) completed on 2026-12-03: a state the repair fixes is also refused at
-commit, so the domain and web code that handled live work under an archived project was deleted. Next is redesign slice 8 (agent
-connections; its brief is in the umbrella's
-[proposed slice sequence](active/70-ui-ux-overhaul.md#proposed-slice-sequence-layer-order-re-confirm-at-planning)),
-then redesign slice 9 (vocabulary). Slice 81.1 stays queued
+commit, so the domain and web code that handled live work under an archived project was deleted. [Slice 83 — Agent
+connections](completed/83-agent-connections.md) (redesign slice 8) completed on 2026-12-04 (Gate 2 passed): a person
+connects an agent in Settings › AI & Agents and is shown how to point an MCP client at it, Revoke is confirmed and
+permanent, and T10 completes in 3 clicks and 3 typed characters, now its baseline. It closes every open S1. Next is
+redesign slice 9 (vocabulary; its brief is in the umbrella's
+[proposed slice sequence](active/70-ui-ux-overhaul.md#proposed-slice-sequence-layer-order-re-confirm-at-planning)).
+Slice 81.1 stays queued
 with the expanded dashboard and Archive layout scope. The umbrella stays active. The agreed stop rule
-is fewer than 15 open S2 records, including the 14 left open by decision. See the umbrella’s
+is fewer than 15 open S2 records, including the 12 left open by decision. See the umbrella’s
 [handoff](active/70-ui-ux-overhaul.md#next-chat-handoff--phase-3-slice-plan).
 
 **Done — two shortcut friction notes.** On 2026-10-09 the user promoted two Slice 65 notes

@@ -41,6 +41,11 @@ the host re-reads the *live* connection on every request, so revocation and perm
 edits take effect on the next call. A token whose connection is absent from the loaded
 seed simply fails to authenticate
 ([decision](../../decisions/2026-08-agent-tokens-are-fixtures-not-records.md)).
+Since Slice 83 a connection made in the product has no fixture: its token is derived,
+`prototype-` followed by its id, so no stored shape changes and stdio can resolve it from the
+file. Guessable from a visible id, it stays acceptable only while the persona header and
+`/prototype/state` already give any local caller more
+([amendment](../../decisions/2026-08-agent-tokens-are-fixtures-not-records.md)).
 
 **Reset or reseed, rather than carry old files forward.** Local prototype data is disposable
 until the user says otherwise. The earlier conversion pipeline, fixtures and legacy prose encoder

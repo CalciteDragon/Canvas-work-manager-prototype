@@ -97,7 +97,7 @@ Undo, Redo, Restore and Duplicate reproduce existing state and are not checked
 | `SectionShortcutService` | class | Shortcut placements on a canonical page (Home or Work) | [API](../../api/classes/SectionShortcutService.html) |
 | `TaskService` | class | Task lifecycle | [API](../../api/classes/TaskService.html) |
 | `ReflectionService` | class | Reflection lifecycle | [API](../../api/classes/ReflectionService.html) |
-| `AgentConnectionService` | class | Permissions, revocation, `lastUsedAt` | [API](../../api/classes/AgentConnectionService.html) |
+| `AgentConnectionService` | class | Create (Slice 83), permissions, revocation, `lastUsedAt` | [API](../../api/classes/AgentConnectionService.html) |
 | `DashboardService` | class | §24's derived read | [API](../../api/classes/DashboardService.html) |
 | `ProgressService` | class | §39's three formulas | [API](../../api/classes/ProgressService.html) |
 | `TimelineService` | class | §38's derived ranges | [API](../../api/classes/TimelineService.html) |

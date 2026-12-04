@@ -82,6 +82,15 @@ describe('GET /prototype/state', () => {
     ]);
     expect(state.agentConnections.find(({ id }) => id === 'agent-old')?.revoked).toBe(true);
   });
+
+  it('lists a connection made in the product with its derived token (Slice 83 R2.3)', async () => {
+    const { routes } = await harness('agent-heavy');
+    const made = (await persona(routes, 'POST', '/api/agent-connections', { name: 'Zed', permissions: ['tasks.read'] })).body as { connection: { id: string } };
+
+    const state = PrototypeStateSchema.parse((await persona(routes, 'GET', '/prototype/state')).body);
+
+    expect(state.agentConnections.map(({ id, name, token }) => [id, name, token]).at(-1)).toEqual([made.connection.id, 'Zed', `prototype-${made.connection.id}`]);
+  });
 });
 
 describe('POST /prototype/seed', () => {

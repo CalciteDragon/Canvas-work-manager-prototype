@@ -3,6 +3,8 @@ import type {
   ActivityFeedEntry,
   ActivityQuery,
   AgentConnection,
+  AgentConnectionSetup,
+  CreateAgentConnectionInput,
   AgentConnectionId,
   AgentPermission,
   DashboardQuery,
@@ -238,6 +240,10 @@ export interface SectionShortcutGateway {
  */
 export interface AgentGateway {
   list(): Promise<AgentConnection[]>;
+  /** Slice 83: makes a connection for the current person and answers what a client needs to reach it. */
+  connect(input: CreateAgentConnectionInput): Promise<AgentConnectionSetup>;
+  /** Slice 83: what a client needs to reach one of the person's live connections, again. */
+  setup(id: AgentConnectionId): Promise<AgentConnectionSetup>;
   setPermissions(id: AgentConnectionId, permissions: AgentPermission[]): Promise<AgentConnection>;
   revoke(id: AgentConnectionId): Promise<AgentConnection>;
 }

@@ -37,7 +37,7 @@ flowchart TB
 | Layout Mode | a real project field through the gateway | no |
 | Network Delay, Failure Rate | `PrototypeSettings` → the gateway adapter; `sessionStorage` | no |
 | Feature Flags | `PrototypeSettings`; `sessionStorage`; two of six gate something today | no |
-| Agent Connection | read-only roster with copyable tokens, from `/prototype/state` | no |
+| Agent Connection | read-only roster with copyable tokens, from `/prototype/state`; lists connections made in Settings too (Slice 83) | no |
 | Add Prototype Note | host `/prototype/notes` with route, project, `CURRENT_SLICE` | no |
 
 ## Inventory

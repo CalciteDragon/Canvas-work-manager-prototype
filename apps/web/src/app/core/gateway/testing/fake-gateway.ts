@@ -2,6 +2,7 @@ import { ProjectSchema, type
   ActivityFeedEntry,
   ActivityQuery,
   AgentConnection,
+  CreateAgentConnectionInput,
   AgentConnectionId,
   AgentPermission,
   DashboardQuery,
@@ -217,6 +218,29 @@ export class FakeWorkManagerGateway implements WorkManagerGateway {
 
   readonly agents: AgentGateway = {
     list: () => this.answer('agents.list', undefined, this.options.agentConnections ?? []),
+    setup: (id: AgentConnectionId) => {
+      const connection = this.find(this.options.agentConnections, id, 'agent connection');
+      return this.answer('agents.setup', id, { connection, token: `prototype-${id}`, mcpUrl: 'http://127.0.0.1:4310/mcp' });
+    },
+    // A made connection joins the fake's list, so a later `list` sees it, as the host's would.
+    connect: (input: CreateAgentConnectionInput) => {
+      const connection: AgentConnection = {
+        id: `agent-fake${(this.options.agentConnections ?? []).length + 1}` as AgentConnectionId,
+        userId: 'user-demo' as AgentConnection['userId'],
+        name: input.name.trim(),
+        permissions: input.permissions,
+        revoked: false,
+        createdAt: '2026-08-01T16:00:00.000Z',
+      };
+      return this.answer('agents.connect', input, {
+        connection,
+        token: `prototype-${connection.id}`,
+        mcpUrl: 'http://127.0.0.1:4310/mcp',
+      }).then((setup) => {
+        this.options.agentConnections = [...(this.options.agentConnections ?? []), setup.connection];
+        return setup;
+      });
+    },
     // The whole permission array is the assertion the §53 spec cares about, so it is what
     // `calls` records — and the answer echoes it, the way the host's does.
     setPermissions: (id: AgentConnectionId, permissions: AgentPermission[]) =>

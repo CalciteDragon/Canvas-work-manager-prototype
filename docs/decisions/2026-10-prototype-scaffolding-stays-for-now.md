@@ -41,3 +41,7 @@ High. It is the user's call, and it is cheap to reverse.
 
 Revisit when the overhaul reaches its stop condition (protocol §8), or when the user asks for a
 product-only presentation.
+
+**Amended, 2026-12-03 (Slice 83, Open question 5 (b), pending the user's answer).** The agents page's empty state is this decision's own exception, and with Connect agent on the page it has a real next step. It now says "No agent is connected to this workspace yet. Connect one to let it read or change your work." and no longer tells the person to load the `agent-heavy` seed, which was false for two of three personas. That closes W4-022 and C82-W4-011. The development panel's roster and its hint are unchanged. If the user picks Open question 5 (a), this change is reverted on its own and the records stay open by decision.
+
+**Amended, 2026-12-04 (Slice 83 Gate 2).** The user chose Open question 5 (b), product words with no seed note, and passed Gate 2 on the sheet that shows it. The amendment above stands as built (`5cef045`): W4-022 and C82-W4-011 are closed, and 12 records stay open by decision under this entry and the other TH12 scaffolding. The development panel's roster and its hint, and every other TH12 element, are unchanged ([Slice 83](../roadmap/completed/83-agent-connections.md)).

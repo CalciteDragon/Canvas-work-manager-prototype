@@ -2,7 +2,7 @@ import type { Browser, Page, Locator } from '@playwright/test';
 import { expect } from '@playwright/test';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { seed, setClock } from '../seed';
+import { connectMcp, seed, setClock } from '../seed';
 import { configureContext } from './isolation';
 import { SEED_NOW } from './matrix';
 
@@ -31,6 +31,11 @@ const preTree = () => Boolean(process.env['UX_BEFORE']) && !process.env['UX_BEFO
 const nav81 = navLocators(preTree());
 // The tree's pencil: "Edit project" before Slice 82.2 (R6.6), "Pages and workstreams" after.
 const PENCIL = /^(Edit project|Pages and workstreams)$/;
+/** T10's named steps and postcondition (Slice 83 R7), so the script and its test say the same thing. */
+export const T10_SCRIPT = {
+  steps: ['Inspect permission labels', 'Find Connect agent control', 'Open Connect agent', 'Type Zed', 'Connect', 'Read the token', 'Done'],
+  postcondition: 'A "Zed" card is on the page and its token answers initialize on /mcp',
+} as const;
 export const TASKS = [
   { id:'T01', title:'Create a root project', seed:'empty', route:'/app', spec:'§23, §26' },
   { id:'T02', title:'Create a workstream under Kitchen', seed:'nested-projects', route:'/projects/project-kitchen', spec:'§26' },
@@ -193,10 +198,27 @@ async function execute(page: Page, id: string, c: TaskCounter) {
         expect(navigations, 'no page reload').toBe(0);
       }); break;
     }
-    case 'T10':
+    case 'T10': {
+      // Slice 83 (R7): the dead end ends in a working connection. The reads are preset, so the path
+      // is Connect agent, the name, Connect, Done; the token answering on /mcp is the postcondition.
+      // The fourth step, "Type Zed", is named by `type` itself.
+      const [inspect, find, open, , connect, read, done] = T10_SCRIPT.steps;
       await expect(page.getByRole('heading',{name:'AI & Agents'})).toBeVisible();
-      await c.step('Inspect permission labels','Agent settings',{},()=>expect(page.getByRole('checkbox').first()).toBeVisible());
-      await c.step('Find Connect agent control','Agent settings',{},async()=>{ if(!await button(/Connect agent/i).count())throw new Error('No Connect agent control exists; this page manages seeded connections.'); }); break;
+      await c.step(inspect,'Agent settings',{},()=>expect(page.getByRole('checkbox').first()).toBeVisible());
+      await c.step(find,'Agent settings',{},async()=>{ if(!await button(/Connect agent/i).count())throw new Error('No Connect agent control exists; this page manages seeded connections.'); });
+      await click(button('Connect agent'),open,'Agent settings');
+      const dialog=page.getByRole('dialog',{name:'Connect an agent'});
+      await type(dialog.getByLabel('Name',{exact:true}),'Zed','Connect dialog');
+      await click(dialog.getByRole('button',{name:'Connect',exact:true}),connect,'Connect dialog');
+      let token='';
+      await c.step(read,'Setup',{},async()=>{ token=await page.getByRole('dialog',{name:'Set up Zed'}).getByLabel('Token',{exact:true}).inputValue(); expect(token).toMatch(/^prototype-agent-/); });
+      await click(page.getByRole('dialog',{name:'Set up Zed'}).getByRole('button',{name:'Done',exact:true}),done,'Setup');
+      await c.step(T10_SCRIPT.postcondition,'Agent settings',{},async()=>{
+        await expect(page.locator('[data-agent-connection] h2',{hasText:/^Zed$/})).toBeVisible();
+        // Outside the click count: the token a person just copied answers initialize on the host's /mcp.
+        const client=await connectMcp(token,'cwm-t10'); await client.close();
+      }); break;
+    }
   }
 }
 /** Runs reproducible expert paths, not a novice discoverability study. */

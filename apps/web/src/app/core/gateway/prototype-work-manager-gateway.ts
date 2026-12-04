@@ -2,6 +2,8 @@ import { Injectable, inject } from '@angular/core';
 import {
   ActivityFeedEntrySchema,
   AgentConnectionSchema,
+  AgentConnectionSetupSchema,
+  type CreateAgentConnectionInput,
   DashboardResultSchema,
   ProjectPageSchema,
   ProjectPageWriteResultSchema,
@@ -211,6 +213,10 @@ export class PrototypeWorkManagerGateway implements WorkManagerGateway {
 
   readonly agents: AgentGateway = {
     list: () => this.send('GET', '/api/agent-connections', AgentConnectionSchema.array()),
+    connect: (input: CreateAgentConnectionInput) =>
+      this.send('POST', '/api/agent-connections', AgentConnectionSetupSchema, input),
+    setup: (id: AgentConnectionId) =>
+      this.send('GET', `/api/agent-connections/${encodeURIComponent(id)}/setup`, AgentConnectionSetupSchema),
     setPermissions: (id: AgentConnectionId, permissions: AgentPermission[]) =>
       this.send('PATCH', `/api/agent-connections/${encodeURIComponent(id)}`, AgentConnectionSchema, { permissions }),
     revoke: (id: AgentConnectionId) =>

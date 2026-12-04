@@ -25,3 +25,9 @@ test('Slice 81 locators key on UX_BEFORE directly, not on legacyBefore', async (
   assert.deepEqual(navLocators(true), { pageSettings: 'Project page settings for Home renovation', addWorkstream: 'Add workstream' });
   assert.deepEqual(navLocators(false), { pageSettings: 'Pages of Home renovation…', addWorkstream: 'Add workstream' });
 });
+
+test('T10 names its steps and its postcondition (Slice 83 R7)', async () => {
+  const { T10_SCRIPT } = await import('./tasks');
+  assert.deepEqual(T10_SCRIPT.steps, ['Inspect permission labels', 'Find Connect agent control', 'Open Connect agent', 'Type Zed', 'Connect', 'Read the token', 'Done']);
+  assert.match(T10_SCRIPT.postcondition, /Zed.*card.*token answers initialize on \/mcp/);
+});

@@ -115,7 +115,7 @@ const setup = (options: {
     // Slice 11 added `dashboard` to the boundary; nothing on the project page reads it.
     dashboard: { get: vi.fn(async () => emptyDashboard()) },
     // Slice 13 added these two for the same reason.
-    agents: { list: vi.fn(async () => []), setPermissions: vi.fn(), revoke: vi.fn() },
+    agents: { list: vi.fn(async () => []), connect: vi.fn(), setup: vi.fn(), setPermissions: vi.fn(), revoke: vi.fn() },
     // Slice 25.2 added `pages`; nothing here reads it until the workspace shell lands (25.3).
     pages: { list: vi.fn(async () => []), setEnabled: vi.fn() },
     activity: { list: vi.fn(async () => []) },

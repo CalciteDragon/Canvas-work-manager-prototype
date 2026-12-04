@@ -52,3 +52,39 @@ panel and into a client config. If copy-and-paste from the roster is awkward,
 `docs/guides/mcp-setup.md` may want the tokens written out instead.
 
 **Amended, 2026-10-14 (Slice 70 Gate 1).** The user decided that connecting an agent becomes a product surface ([decision](2026-10-agent-connections-are-a-product-surface.md)). Whether a connection created in the product gets a fixture token beside the seeds or a token reference on the record is that slice's first question. This entry stands until the slice answers it, and is then amended again.
+
+**Amended, 2026-12-03 (Slice 83, Open question 1 (a)).** Slice 83 answers the token question with a
+**derived pointer**. The three fixtures keep §51's strings, so a spec reader can still paste
+`prototype-user-a-readwrite` and have it work. Every other connection, such as one made in Settings ›
+AI & Agents, has the token `prototype-` followed by its id (`prototype-agent-1a2b3c4d`).
+`tokenFor(id)` answers the fixture string where there is one, else the derived one, so it never answers
+nothing. `connectionIdFor(token, fixtures)` answers the fixture's id, else the id a
+`prototype-agent-…` token names, unless that id has a fixture token (one token per connection). The
+authenticator resolves through `connectionIdFor`; everything after it is unchanged, so the live record
+still decides, and revoked or missing is still the same 401. No stored shape changes: no schema version,
+no seed and no `token` field.
+
+August's rejection of "generate a token from the connection id" was about the fixtures: §51's string
+encodes the grant's shape. That reason still holds for them, and they keep their strings. It does not
+apply to a connection §51 never names.
+
+*Why a token derived from a visible id is acceptable here.* A product-made id is `agent-` and eight hex
+characters from `crypto.randomUUID()`, so it is not guessable by counting, but it is visible: on
+`GET /api/agent-connections`, in the agents page, in the data file, on `/prototype/state`, and on every
+activity entry an agent makes, which `get_dashboard_context` answers to an agent holding
+`workspace.read`. So an agent can learn a sibling connection's id, and with it the token. That gives no
+caller anything it cannot already get: on localhost every REST route accepts the persona header with
+no token and acts as that person; `/prototype/state` lists every connection's token; and the setup route
+shows any live token to its owner. An agent that only speaks MCP cannot change the bearer its client
+sends. A random token stored in the document would close none of these paths. §51 says the tokens have
+"no production security value"; the experiment is the permission model on calls that carry a token.
+
+*When this stops being acceptable.* If the persona header gains a credential, `/prototype/state` stops
+listing tokens, or tokens are shown only once, the derived token becomes the weakest link, and a random
+token stored in the document is required. A real product issues a random secret, shows it once and
+stores only a hash, which §80 keeps out of the prototype.
+
+*Where the token now rides.* Besides `/prototype/state`, the product API now answers a token to the
+connection's owner: `POST /api/agent-connections` and `GET /api/agent-connections/:id/setup` answer
+`AgentConnectionSetup` (the connection, its token and the host's own `mcpUrl`). Both refuse an agent
+bearer with 403. `GET /api/agent-connections` still answers bare connections.

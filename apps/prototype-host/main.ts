@@ -205,10 +205,13 @@ if (isDirectRun) {
     });
     const mcp = createAuthenticatedMcpHandler({ registry, authenticator: api.authenticator! });
 
+    // Slice 83: a connection's setup names this host's own `/mcp`, with the port it bound
+    // (read after the listen, since a configured 0 binds a free one).
+    let mcpUrl = `http://${HOST}:${port}/mcp`;
     const server = await start(port, {
       ...healthRoutes,
       ...createPrototypeRoutes(runtime, {}, api.events),
-      ...createApiRoutes(api),
+      ...createApiRoutes({ ...api, mcpUrl: () => mcpUrl }),
     }, {
       '/mcp': createMcpNodeHandler(mcp),
       // §62. A raw mount because a route table returning one result cannot hold a socket
@@ -217,6 +220,7 @@ if (isDirectRun) {
       '/prototype/events': createEventStreamHandler(api.events, persistence.store),
     });
     const actualPort = (server.address() as AddressInfo).port;
+    mcpUrl = `http://${HOST}:${actualPort}/mcp`;
     console.log(`prototype-host listening on http://${HOST}:${actualPort} — data ${persistence.path}`);
 
     let stopping = false;
