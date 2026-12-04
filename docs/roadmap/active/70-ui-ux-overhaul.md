@@ -452,6 +452,11 @@ exception and the tally still shows 4 vs 3. T10's baseline is now Slice 83's pat
 The re-verified [comb list](../70-ui-ux/comb-82/comb-list.json) records item 1 as closed and
 C82-CL-02 through C82-CL-22 as routed to 82.1.
 
+For the fresh §8 comb (Slice 81.1's Open question 3 (b), 2026-12-04): at 320 px the project header's name breaks
+inside words beside its actions ("Reflect|ions", "Archiv|e", "Home renova|tion"; `project-header.scss`, `overflow-wrap:
+anywhere`); at 375 nothing breaks. No record names it yet, and the fix is the header's layout (Slice 81's surface and
+its accepted phone height), so the comb starts from it rather than Slice 81.1 taking it.
+
 ### Redesign slice 6b (States) — planning brief
 
 Historical brief: 6b was created as [slice 78](../completed/78-failures-and-loading.md), completed as 6b-1;
