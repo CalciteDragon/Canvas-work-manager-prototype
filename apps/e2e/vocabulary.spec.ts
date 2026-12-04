@@ -36,7 +36,7 @@ test.describe('J1: the drawer speaks product words', () => {
     await expect(drawer(page).locator('[data-task-owner] dt')).toHaveText('Project');
     await expect(drawer(page).locator('[data-task-owner] dd')).toHaveText('Client migration');
     const estimate = drawer(page).getByRole('spinbutton', { name: 'Estimate (points)' });
-    await expect(estimate).toHaveAccessibleDescription(/Weighted progress counts these points/);
+    await expect(estimate).toHaveAccessibleDescription(/Progress by Estimate points adds these up/);
     expect(await drawer(page).textContent()).not.toMatch(NO_STORED_WORDS);
   };
 

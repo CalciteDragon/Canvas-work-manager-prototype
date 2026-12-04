@@ -559,12 +559,12 @@ test('J11 (row retry, busy-week): Try again repeats the failed write and places 
   // A repeat that fails again leaves focus on the new Try again.
   failNext = 2;
   await qa.locator('[data-task-delete]').click();
-  await expect(qa.locator('[data-task-error] [data-failure-sentence]')).toHaveText('Couldn’t delete “Run launch QA”.');
+  await expect(qa.locator('[data-task-error] [data-failure-sentence]')).toHaveText('Couldn’t remove “Run launch QA”.');
   await qa.locator('[data-task-error] button').focus();
   await page.keyboard.press('Enter');
   const archives = () => calls.filter((call) => call.endsWith('/archive')).length;
   await expect.poll(archives).toBe(2);
-  await expect(qa.locator('[data-task-error] [data-failure-sentence]')).toHaveText('Couldn’t delete “Run launch QA”.');
+  await expect(qa.locator('[data-task-error] [data-failure-sentence]')).toHaveText('Couldn’t remove “Run launch QA”.');
   await expect(qa).not.toHaveAttribute('aria-busy', 'true');
   await expect(qa.locator('[data-task-error] button')).toBeFocused();
   await page.keyboard.press('Enter');

@@ -509,7 +509,7 @@ describe('TodosPage (§34)', () => {
     failedDelete.click();
     await failed.fixture.whenStable();
     failed.fixture.detectChanges();
-    expect(query(failed.fixture, '[data-todo-write-error] [data-failure-sentence]')?.textContent?.trim()).toMatch(/^Couldn’t delete “.+”. Try again.$/);
+    expect(query(failed.fixture, '[data-todo-write-error] [data-failure-sentence]')?.textContent?.trim()).toMatch(/^Couldn’t remove “.+”. Try again.$/);
     expect(query(failed.fixture, '[data-todo-write-error] [data-failure-sentence]')?.getAttribute('role')).toBe('alert');
     expect(query(failed.fixture, '[data-todo-write-error] details')?.textContent).toContain('cannot be archived');
     expect(query(failed.fixture, '[data-todo-id="task-early"]')).not.toBeNull();

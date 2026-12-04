@@ -30,9 +30,9 @@ const ACTORS: Record<ActivityFeedEntry['actor'], ActorPresentation> = {
  * The line is **composed** from the entry's parts rather than printed from its stored
  * `summary` — see docs/decisions/2026-08-activity-feed-composes-from-parts.md. `summary`
  * freezes the entity's name at write time; `entityTitle` is read live, and falls back to the
- * entity's kind when a hand-edited data.json has removed the target. A section event is the
- * exception (Slice 84): it records against its project, so it prints its `summary`, which
- * names the section as it was then.
+ * entity's kind when a hand-edited data.json has removed the target. A section, page or shortcut
+ * event is the exception (Slice 84): it records against its project, so it prints its `summary`,
+ * which names what it was about as it was then.
  */
 @Component({
   selector: 'app-activity-feed',
@@ -60,9 +60,10 @@ export class ActivityFeed {
       entry,
       arriving: !initial.has(entry.id),
       actor: ACTORS[entry.actor],
-      // A section event records against its project, so its target is the project; its
-      // write-time summary names the section instead (Slice 84 R5.1, Open question 3 (a)).
-      line: entry.action.startsWith('project.section_')
+      // A section, page or shortcut event records against its project, so its target is the
+      // project; its write-time summary names what it was about instead (Slice 84 R5.1, Open
+      // question 3 (a)).
+      line: ABOUT_A_PART.test(entry.action)
         ? entry.summary
         : `${verbOf(entry.action)} “${entry.entityTitle ?? entry.entityType.replace('_', ' ')}”`,
       when: whenOf(entry.createdAt),
@@ -77,6 +78,13 @@ export class ActivityFeed {
  * a value that does not parse prints as stored.
  */
 const whenOf = instant;
+
+/**
+ * The actions that record against their project but are about one part of it: a section, a page
+ * toggle or a shortcut. Their line is the event's summary ("Added the Lighting jobs section",
+ * "Enabled the Reflections page"), never the project's name in quotes.
+ */
+const ABOUT_A_PART = /^project\.(section|page|shortcut)_/;
 
 /**
  * `task.completed` reads as `Completed`. The verbs are not enumerated anywhere — §57 names

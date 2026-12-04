@@ -2400,8 +2400,9 @@ Archived rows are reached through §31's Archive page.
 The task-row action is labelled **Delete** in Task Lists and Todos. It uses this same reversible
 archive operation, including for finished tasks; there is no hard-delete task action.
 *Corrected 2026-12-04 (Slice 84, R6.1):* the action is labelled **Remove task**, as a section's is,
-and its toast says `Removed “{title}”.`; the activity feed says Removed. The operation, its stored
-action (`task.archived`) and Archive recovery are unchanged
+and its toast says `Removed “{title}”.`; the activity feed, a failed removal ("Couldn’t remove “X”.") and
+the header's Undo and Redo ("Undone: Removed “X”.") say Remove too. The operation, its stored
+action (`task.archived`), its stored history label (`Archived "X"`) and Archive recovery are unchanged
 ([decision](docs/decisions/2026-09-one-step-section-removal-and-task-delete.md)).
 After commit, both surfaces announce the archived task and existing recovery routes outside
 the row list, including when its last row disappears. An optimistic Todos removal does not
@@ -3551,8 +3552,8 @@ separate anchor for the history record. A refusal or permanent retirement record
 
 ---
 
-*Amended 2026-12-04, Slice 84 (§57).* A section event's line is its write-time summary ("Added the Lighting jobs
-section"), not the project quoted as its target; a task removal says Removed; the time reads "24 Aug 2026, 15:32"
+*Amended 2026-12-04, Slice 84 (§57).* A section, page-toggle or shortcut event's line is its write-time summary
+("Added the Lighting jobs section", "Enabled the Reflections page"), not the project quoted as its target; a task removal says Removed; the time reads "24 Aug 2026, 15:32"
 ([feed decision](docs/decisions/2026-08-activity-feed-composes-from-parts.md)).
 
 # 58. Agent Confirmation Experiments

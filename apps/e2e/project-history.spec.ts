@@ -108,7 +108,8 @@ test('2–3, 8. every family is undone and redone from the header, survives relo
   await renamedRow.locator('[data-task-complete]').click();
   await expect(undoLabel).toHaveAttribute('aria-label', 'Undo: Completed "Order tile grout"');
   await renamedRow.locator('[data-task-delete]').click();
-  await expect(undoLabel).toHaveAttribute('aria-label', 'Undo: Archived "Order tile grout"');
+  // Slice 84 R6.1 (Open question 2 (b)): the header says a task's removal as Removed; the stored label stays Archived.
+  await expect(undoLabel).toHaveAttribute('aria-label', 'Undo: Removed "Order tile grout"');
 
   // Sections: resize, move, and remove a Markdown section with prose.
   const progress = page.locator('[data-section-item][data-section-id="section-project-renovation-progress"]');
@@ -197,7 +198,7 @@ test('2–3, 8. every family is undone and redone from the header, survives relo
         await expect(progress).toHaveClass(/section-canvas__item--span-8/);
         expect(await progressSpan()).toBe(8);
       } },
-    { label: 'Archived "Order tile grout"',
+    { label: 'Removed "Order tile grout"',
       undone: () => expect(list.locator('[data-task-row]', { hasText: 'Order tile grout' })).toBeVisible(),
       redone: () => expect(list.locator('[data-task-row]', { hasText: 'Order tile grout' })).toHaveCount(0) },
     { label: 'Completed "Order tile grout"',
@@ -561,11 +562,11 @@ test('Slice 45 · 2. add → complete → rename → Delete undo and redo with t
   states.push(businessOf(await taskOrNull(id)));
   await setClock(at(3));
   await list.locator('[data-task-row]', { hasText: 'Seal the bathtub' }).locator('[data-task-delete]').click();
-  await expect(historyControl(page, 'undo')).toHaveAttribute('aria-label', 'Undo: Archived "Seal the bathtub"');
+  await expect(historyControl(page, 'undo')).toHaveAttribute('aria-label', 'Undo: Removed "Seal the bathtub"');
   states.push(businessOf(await taskOrNull(id)));
   expect(await archiveTaskIds()).toContain(id);
 
-  const labels = ['Created "Seal the tub"', 'Completed "Seal the tub"', 'Updated "Seal the bathtub"', 'Archived "Seal the bathtub"'];
+  const labels = ['Created "Seal the tub"', 'Completed "Seal the tub"', 'Updated "Seal the bathtub"', 'Removed "Seal the bathtub"'];
   let minute = 10;
   for (let index = 3; index >= 0; index--) {
     await setClock(at(++minute));

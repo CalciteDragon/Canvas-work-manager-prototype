@@ -375,7 +375,7 @@ describe('TodosPageStore — deleting tasks (§34)', () => {
     expect(await failed.store.delete(parent)).toBe(false);
     expect(failed.store.items()).toEqual(original);
     expect(failed.store.deleting()).toBeNull();
-    expect(failed.store.writeError()).toEqual({ sentence: expect.stringMatching(/^Couldn’t delete “.+”. Try again.$/), reason: 'the task cannot be archived' });
+    expect(failed.store.writeError()).toEqual({ sentence: expect.stringMatching(/^Couldn’t remove “.+”. Try again.$/), reason: 'the task cannot be archived' });
   });
 });
 

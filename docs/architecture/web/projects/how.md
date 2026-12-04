@@ -118,11 +118,11 @@ refusal cannot leave the browser's own state changed. Cancelled tasks have no to
 workstreams retain one-way Complete. A failed complete or reopen is said on its row
 (`rowErrors`, `[data-todo-row-error]`, linked from the control by `aria-describedby`) as
 "Couldn’t complete “X”. Try again."; that row's next attempt or a load clears it. Only a failed
-Delete uses the page alert `[data-todo-write-error]` (Slice 75), "Couldn’t delete “X”. Try
-again.". Both are `Failure`s rendered by `FailureMessage`, the reason under Details (Slice 78).
+Remove task uses the page alert `[data-todo-write-error]` (Slice 75), "Couldn’t remove “X”. Try
+again." (Slice 84 R6.1). Both are `Failure`s rendered by `FailureMessage`, the reason under Details (Slice 78).
 
 Todos captures the task title and owner before optimistic Delete removes the row. A committed
-answer opens its own “Archived …” toast with receipt Undo and Open archive, even after the final
+answer opens its own “Removed …” toast (Slice 84) with receipt Undo and Open archive, even after the final
 row leaves. Workstream Complete opens “Completed …” with Undo and Open owner. A failed write
 retains the existing error/focus path. Receipt feedback closes on a later write, navigation or
 prototype generation change. Focus enters the toast only when the acted control or body owned
@@ -213,7 +213,9 @@ focus, and dismissal falls back to a surviving row control or the heading.
    the full width.
    The accessible `Undo: …` and `Redo: …` names use the server summary's captured action label;
    section rename, Markdown source, collapse and resize now name their edit without a browser mapper;
-   labels stored before version 6 keep their Rich Text wording.
+   labels stored before version 6 keep their Rich Text wording. One label is said otherwise:
+   `spokenLabel` says a `task.archive` entry's stored `Archived "X"` as `Removed "X"` in the names,
+   the transition toasts and the refusals, as the row's Remove task and its toast do (Slice 84 R6.1).
    Transition results and refusals flow into the shell's `ReceiptToast`; project archive confirms
    “Archived {name}.” with receipt Undo after the modal closes. The More menu does not offer
    Archive on an archived project.

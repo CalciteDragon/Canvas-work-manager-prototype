@@ -80,6 +80,17 @@ describe('ActivityFeed (§57)', () => {
     expect(fixture.nativeElement.textContent).not.toContain('“Kitchen”');
   });
 
+  it('says a page toggle or a shortcut event by its summary too: they also record against their project (Slice 84 R5.1)', async () => {
+    const onProject = { entityType: 'project', entityId: 'project-kitchen', projectId: 'project-kitchen', entityTitle: 'Kitchen', projectName: 'Kitchen',
+      context: { targetKind: 'project', targetId: 'project-kitchen', targetLabel: 'Kitchen', projectId: 'project-kitchen', rootProjectId: 'project-renovation' } } as const;
+    const fixture = await render([
+      entry({ id: 'activity-1', action: 'project.page_enabled', summary: 'Enabled the Reflections page', ...onProject }),
+      entry({ id: 'activity-2', action: 'project.shortcut_added', summary: 'Added a shortcut to Markdown (Garden)', ...onProject }),
+      entry({ id: 'activity-3', action: 'project.updated', summary: 'Updated "Kitchen"', ...onProject }),
+    ]);
+    expect(texts(fixture, '[data-activity-line]')).toEqual(['Enabled the Reflections page', 'Added a shortcut to Markdown (Garden)', 'Updated “Kitchen”']);
+  });
+
   it('says a task removal as Removed, as its button and toast do (Slice 84 R6.1)', async () => {
     const fixture = await render([entry({ action: 'task.archived', summary: 'Archived "Configure deployment"' })]);
     expect(texts(fixture, '[data-activity-line]')).toEqual(['Removed “Configure deployment”']);

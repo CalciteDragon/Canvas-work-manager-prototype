@@ -14,7 +14,7 @@ projection, completion lock and project-scoped receipts have different state.
 ## Responsibilities
 
 - `TaskRow`: normal, overdue, completed, high priority, selected and compact variants;
-  reversible completion; title or background selection; and an icon-only **Delete** control that calls the
+  reversible completion; title or background selection; and an icon-only **Remove task** control (Delete before Slice 84) that calls the
   existing soft-archive behavior. A row-level `error` input takes a write's `Failure`: its
   sentence under the title, linked from the checkbox, its reason under a closed Details, pinned to
   the workspace's edge while the sentence is scrolled away (Slice 78); `PendingTaskRow` is the "Adding…" row a quick-add paints
@@ -35,7 +35,7 @@ projection, completion lock and project-scoped receipts have different state.
   successful quiet refresh clears a selection whose task vanished. Every write reports to the header's history through
   core's `OPERATION_HISTORY_REPORTER` with the **task's** own project — a list inside a shortcut
   writes rows its source sub-project owns (Slice 41).
-- `TaskListSection`: after a committed Delete, keeps a polite archive/recovery cue outside the
+- `TaskListSection`: after a committed Remove, keeps a polite archive/recovery cue outside the
   rows, including when the last task leaves. Row write failures show on their row; the section
   banner is for load and drag-receive failures only. The add form is sticky while the list is
   on screen (transparent at rest; a solid sheet plate appears only when stuck, through a

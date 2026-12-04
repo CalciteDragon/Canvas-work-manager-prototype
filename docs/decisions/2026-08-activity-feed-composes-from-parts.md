@@ -87,3 +87,6 @@ events record against their project ([section activity](2026-08-section-activity
 composed line quoted the project's name as if it were the target. The summary is the section's name at write time,
 which is honest history for a section that may since be removed or renamed, as history labels already are. Every other
 action keeps its composed line. No contract changed; an agent reads the same summary it always did.
+At the slice's review (Step 6), the exception widened to the two other kinds of event that record against their project
+for the same reason: a page toggle (`project.page_`, "Enabled the Reflections page", not "Page enabled “Kitchen”") and a
+shortcut (`project.shortcut_`, "Added a shortcut to Markdown (Garden)").

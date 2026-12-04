@@ -72,7 +72,10 @@ test('browser row commits record once and HTTP history updates Home, Todos, Arch
   const archive = await context.newPage();
   await archive.goto(`/projects/${root.id}/pages/archive`);
   await expect(archive.getByText('Committed title', { exact: true })).toBeVisible();
-  await undoFromHeader(page, (await history(root.id)).undo!.label);
+  // Slice 84 R6.1: the header says the stored `Archived "X"` of a task's removal as Removed.
+  expect((await history(root.id)).undo!.label).toBe('Archived "Committed title"');
+  await undoFromHeader(page, 'Removed "Committed title"');
+  await expect(recovery).toContainText('Undone: Removed “Committed title”.');
   await expect(page.locator('[data-task-title]')).toHaveText('Committed title');
   await expect(recovery).toContainText('Undone:');
   await expect(archive.getByText('Committed title', { exact: true })).toHaveCount(0);

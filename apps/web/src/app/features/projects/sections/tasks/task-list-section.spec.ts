@@ -723,7 +723,7 @@ describe('TaskListSection — the per-row Archive control (§34)', () => {
 
     expect(onProjectDataChange).not.toHaveBeenCalled();
     expect(fixture.nativeElement.querySelectorAll('[data-task-row]')).toHaveLength(1);
-    expect(query(fixture, '[data-task-error]')?.textContent).toContain('Couldn’t delete');
+    expect(query(fixture, '[data-task-error]')?.textContent).toContain('Couldn’t remove');
     expect(query(fixture, '[data-tasks-error]')).toBeNull();
   });
 

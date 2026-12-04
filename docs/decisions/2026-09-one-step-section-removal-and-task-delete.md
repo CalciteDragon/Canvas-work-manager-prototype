@@ -62,5 +62,8 @@ project, while the task's toast, activity line and Archive page said "archived".
 and Todos is now **Remove task** (`aria-label` and `title`), with the same icon, as a section's Remove is; the toast
 says `Removed “X”.` and the activity feed says Removed for `task.archived`. The write, the stored action, the data
 hooks (`data-task-delete`, `data-todo-delete`) and Archive recovery are unchanged; projects keep Archive. The domain's
-history label for the write stays `Archived "X"` (history labels are outside Slice 84), so Undo's toast still reads
-"Undone: Archived “X”."; that pairing is left for Gate 2 to judge.
+history label for the write stays `Archived "X"` (history labels are outside Slice 84, and an agent reads it). At the
+slice's review (Step 6) the web says that one label as Removed (`spokenLabel` in `history-feedback.ts`, for a
+`task.archive` entry only): the header's Undo and Redo read "Undo: Removed "X"", their toasts "Undone: Removed “X”.",
+and a failed removal "Couldn’t remove “X”.", so the person never sees Archived right after Removed. Every other history
+label is said as stored.

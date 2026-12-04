@@ -497,7 +497,8 @@ export class TaskListStore {
         this.archiveReports.set(id, { ...taskReport(result), feedback: 'own' });
         return true;
       } catch (error) {
-        this.setRowError(id, failedOn('delete', archived.title, error), 'delete');
+        // The failure says Remove, as the row action does (Slice 84 R6.1); the retry verb keeps its name.
+        this.setRowError(id, failedOn('remove', archived.title, error), 'delete');
         return false;
       } finally {
         this.archivingIdsState.update((ids) => {

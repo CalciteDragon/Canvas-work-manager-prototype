@@ -153,6 +153,21 @@ describe('history feedback (Slice 41)', () => {
       .toBe('Redone: Created “Recoverable project”.');
   });
 
+  it('says a task removal’s history as Removed, as its row and toast do (Slice 84 R6.1, Open question 2 (b))', () => {
+    const archive = (outcome: 'restored' | 'reapplied') => ({ operation: 'task.archive', outcome }) as unknown as UndoResult;
+    expect(transitionResultFeedback('undo', 'Archived "Tile"', archive('restored')).message).toBe('Undone: Removed “Tile”.');
+    expect(transitionResultFeedback('redo', 'Archived "Tile"', archive('reapplied')).message).toBe('Redone: Removed “Tile”.');
+    const removal: OperationHistoryEntry = { ...entry('Archived "Tile"'), operation: 'task.archive' };
+    expect(historyControl({ direction: 'undo', readState: 'ready', entry: removal, transitionPending: null, writePending: false }).name)
+      .toBe('Undo: Removed "Tile"');
+    expect(transitionRefusalFeedback('undo', 'Archived "Tile"', REFUSALS[6]!, 'task.archive').reason)
+      .toBe('Removed “Tile”. It can no longer be undone, so it was skipped.');
+    // Only the task's removal: a reflection or a project archive keeps its own word.
+    expect(transitionResultFeedback('undo', 'Archived "Notes"', { operation: 'reflection.archive' } as never).message).toBe('Undone: Archived “Notes”.');
+    expect(historyControl({ direction: 'undo', readState: 'ready', entry: { ...entry('Archived "Kitchen"'), operation: 'project.archive' }, transitionPending: null, writePending: false }).name)
+      .toBe('Undo: Archived "Kitchen"');
+  });
+
   it('words cross-owner guidance with its link, and the archive that stays', () => {
     expect(crossOwnerFeedback('Completed "Tile"', 'project-kitchen' as ProjectId, 'Kitchen')).toEqual({
       tone: 'status',
