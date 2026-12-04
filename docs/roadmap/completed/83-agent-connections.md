@@ -813,7 +813,7 @@ both got 401 "the bearer token is not a usable agent connection", and the stdio 
 with the same sentence. Neither client was restarted between connect, the host restart and revoke. No console
 error. Notes: right after Revoke the card shows two near-identical sentences until reload (R4's and R3.2's status),
 a candidate for redesign slice 9; focus reaches the new heading a frame after Done.
-**Full e2e on the Mac mini:** _to be filled in (running at close)._
+**Full e2e on the Mac mini:** 409/409 passed at `c6bd4ac` on 2026-12-04 (7.1 min, Chromium, `--trace off`), with no flaky tests; the task-lifts Escape-revert flake passed first time. Step 7's one code change after it (`e9e8501`, the setup step's stdio sentence) touches no e2e assertion; `agent-connections.spec.ts` passed 6/6 on the cloud config at `b9b4d08`.
 
 **Open S2 after this slice.** `tally.json` (unchanged; it changes only when a comb re-captures the records) still
 counts 117 open S2 records. This slice closes every open S1 (the ten routed records), the routed S2 records C82-L6-008
