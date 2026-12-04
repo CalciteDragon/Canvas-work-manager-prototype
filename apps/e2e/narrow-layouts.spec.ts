@@ -275,3 +275,35 @@ test('J4: at 320 on agent-heavy no Home row has a descendant past its edge', asy
   for (let index = 0; index < await rows.count(); index += 1) expect(await pastRow(rows.nth(index)), `row ${index}`).toBe(0);
   await context.close();
 });
+
+// J6 (Gate 2, the user: "i still see word wrap in at least one spot"): below 48rem the project header gives the
+// name a line of its own under the icon and the actions, so "Reflections", "Archive" and "Home renovation" read
+// whole at 320; at 1024 and up the name stays beside the actions.
+const HEADERS = ['/projects/project-renovation', '/projects/project-kitchen', ARCHIVE, '/projects/project-renovation/pages/reflections', '/projects/project-legacy'];
+for (const width of [320, 375] as const) {
+  test(`J6: at ${width} the project header's name is whole, on its own line under the icon and actions`, async ({ browser }) => {
+    const { context, page } = await open(browser, width);
+    for (const route of HEADERS) {
+      await page.goto(route);
+      const header = page.locator('app-project-header .project-header');
+      const name = header.locator('[data-page-heading]');
+      await expect(name).toBeVisible();
+      expect(await wordBreaks(name), `${route}: no break inside a word`).toEqual([0]);
+      const [content, nameBox, actions, icon] = await Promise.all([contentBox(header), box(name), box(header.locator('.project-header__actions')), box(header.locator('[data-project-icon]'))]);
+      expect(Math.abs(nameBox.x - content.left), `${route}: the name starts on the header's edge`).toBeLessThanOrEqual(1);
+      expect(nameBox.y, `${route}: the name sits under the actions`).toBeGreaterThanOrEqual(actions.y + actions.height - 1);
+      expect(Math.abs(icon.y - actions.y) <= actions.height, `${route}: the icon shares the actions' row`).toBe(true);
+    }
+    await context.close();
+  });
+}
+
+test('J6: at 1024 the project header keeps the name beside the actions', async ({ browser }) => {
+  const { context, page } = await open(browser, 1024);
+  await page.goto('/projects/project-kitchen');
+  const header = page.locator('app-project-header .project-header');
+  const [nameBox, actions] = await Promise.all([box(header.locator('[data-page-heading]')), box(header.locator('.project-header__actions'))]);
+  expect(nameBox.x + nameBox.width).toBeLessThanOrEqual(actions.x + 1);
+  expect(nameBox.y).toBeLessThan(actions.y + actions.height);
+  await context.close();
+});
