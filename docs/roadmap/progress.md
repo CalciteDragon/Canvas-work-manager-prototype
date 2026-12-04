@@ -16,6 +16,7 @@ verification follow-ups rather than feature slices.
 | Slice | Title | Summary | Plan |
 |---|---|---|---|
 | 70 | Slice 70 — UI/UX overhaul — evidence and direction | User-requested frosted-glass redesign: evidence and direction through Gate 1 (done), then the redesign slices in layer order until the protocol's stop rule | [70-ui-ux-overhaul.md](active/70-ui-ux-overhaul.md) |
+| 81.1 | Slice 81.1 — Dashboard and Archive layouts | TH13 follow-on: Archive rows put the name above the facts and the action, Home and Archive keep one gutter, the Markdown editor opens in view; Gate 3's 25 S2 records, 13 already answered by PR #14 | [81.1-dashboard-and-archive-layouts.md](active/81.1-dashboard-and-archive-layouts.md) |
 
 ### Planned
 
