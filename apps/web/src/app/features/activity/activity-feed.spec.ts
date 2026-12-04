@@ -96,6 +96,19 @@ describe('ActivityFeed (§57)', () => {
     expect(texts(fixture, '[data-activity-line]')).toEqual(['Removed “Configure deployment”']);
   });
 
+  it('says Undo and Redo of a task removal as a removal too, as their toasts do (Slice 84 real use)', async () => {
+    const fixture = await render([
+      entry({ id: 'activity-1', action: 'task.task_archive_undone', summary: 'Undid Archived "Configure deployment"' }),
+      entry({ id: 'activity-2', action: 'task.task_archive_redone', summary: 'Redid Archived "Configure deployment"' }),
+      entry({ id: 'activity-3', action: 'task.task_restore_undone', summary: 'Undid Restored "Configure deployment"' }),
+    ]);
+    expect(texts(fixture, '[data-activity-line]')).toEqual([
+      'Task removal undone “Configure deployment”',
+      'Task removal redone “Configure deployment”',
+      'Task restore undone “Configure deployment”',
+    ]);
+  });
+
   it('names the actor, and composes the line from the live title rather than the stored summary', async () => {
     const fixture = await render([entry({ entityTitle: 'Configure the deploy pipeline' })]);
 

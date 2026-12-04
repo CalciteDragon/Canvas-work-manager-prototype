@@ -83,7 +83,8 @@
    A successful refresh clears the selected id when the task is absent.
 5. TaskRow's **Remove task** (Slice 84 R6.1; the `data-task-delete` hook and `deleteRequested` keep their names)
    emits the task id to the section, which calls `tasks.archive`; the toast says `Removed “X”.`
-   (`taskRemovedFeedback`) and the activity feed says Removed for `task.archived`. The
+   (`taskRemovedFeedback`) and the activity feed says Removed for `task.archived` (and "Task removal undone" or
+   "redone" for its Undo and Redo, found in Step 7's real use). The
    section captures the title before the write and confirms the committed archive in a toast
    with receipt Undo and Open archive. The report is marked `feedback: 'own'` so cross-owner
    reporting opens no second toast. A failed write announces no success; a successful write
