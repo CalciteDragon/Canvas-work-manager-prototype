@@ -16,6 +16,7 @@ verification follow-ups rather than feature slices.
 | Slice | Title | Summary | Plan |
 |---|---|---|---|
 | 70 | Slice 70 — UI/UX overhaul — evidence and direction | User-requested frosted-glass redesign: evidence and direction through Gate 1 (done), then the redesign slices in layer order until the protocol's stop rule | [70-ui-ux-overhaul.md](active/70-ui-ux-overhaul.md) |
+| 84 | Slice 84 — Vocabulary | Redesign slice 9 (TH14): product words for ids, enums, dates and casing; Gate 3's 24 S2 records | [84-vocabulary.md](active/84-vocabulary.md) |
 
 ### Planned
 
