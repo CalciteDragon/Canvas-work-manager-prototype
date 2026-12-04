@@ -836,7 +836,7 @@ toasted Removed. **`agent-heavy`:** revoking Cursor left one "Revoked." sentence
 `undo_operation`'s redo all read `Archived "Choose appliance finishes"` (`task.archive`), so an agent still reads
 Archived; `get_dashboard_context`'s digest said "The Kitchen workstream has the closest deadline — due in 11 days, on 4
 Sep 2026."; the person's feed showed the agent's removal as Removed. No console error.
-**Full e2e on the Mac mini:** _to be filled in (running at close)._
+**Full e2e (cloud; the Mac mini did not connect):** at `df220ab` on 2026-12-04, 422 passed and 3 failed in 12.4 min. `task-interaction.spec.ts:89` (dark and light) still asserted "About A · Todo", a Step 1 rename it missed; it now asserts "To do" and passes. `comb-fixes-2.spec.ts:576` (J12, partial list) timed out clicking Try again on a detaching banner; it is pre-existing, failing 3 of 8 at the base `950a67a` and passing 8 of 8 here, so it is left for a later comb.
 
 **Open S2 after this slice.** `tally.json` (unchanged; it changes only when a comb re-captures the records) still
 counts 117 open S2 records. This slice closes the 24 routed TH14 S2 records (21 as they stood, 3 that stood in part;
