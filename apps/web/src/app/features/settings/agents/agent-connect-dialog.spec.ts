@@ -158,7 +158,11 @@ describe('AgentConnectDialog (Slice 83 R1.5, R2.1)', () => {
     expect(http).toContain('http://127.0.0.1:4359/mcp');
     expect(http).toContain('Bearer prototype-agent-1a2b3c4d');
     expect(element.querySelector('[data-agent-setup-stdio]')?.textContent).toContain('CWM_MCP_TOKEN=prototype-agent-1a2b3c4d pnpm mcp:stdio');
-    expect(element.textContent).toContain('Stop the host before an agent writes over stdio.');
+    // Real use (Step 7): stdio is refused while the host owns the data file, reads included
+    // (one writer per data file), so the note says so rather than naming writes only.
+    expect(element.querySelector('.agent-connect__note')?.textContent?.trim()).toBe(
+      'Run it from this checkout, with the host stopped: while the host runs, every stdio call is refused, so use the HTTP settings beside it.',
+    );
     expect(element.textContent).toContain('This token only works on this computer, while the prototype runs.');
     expect([...element.querySelectorAll('.lift__actions button')].map((button) => button.textContent?.trim())).toEqual(['Done']);
   });
