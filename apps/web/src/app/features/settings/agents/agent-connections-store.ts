@@ -4,6 +4,9 @@ import { WORK_MANAGER_GATEWAY } from '../../../core/gateway/work-manager-gateway
 import { readFailure, type Failure } from '../../../shared/feedback/failure';
 import { TOAST_DISMISS_MS } from '../../../shared/feedback/toast';
 const messageOf = (e: unknown) => e instanceof Error ? e.message : String(e);
+/** What a revoked card says, once: announced in its status line after Revoke, drawn statically on load (Slice 84 R8). */
+export const REVOKED_SENTENCE = 'Revoked. It can’t make calls, and none of its permissions apply.';
+
 /** §53's page state. Component-scoped (§20) — it belongs to the page, not the app. */
 @Injectable()
 export class AgentConnectionsStore {
@@ -84,7 +87,8 @@ export class AgentConnectionsStore {
     try {
       const updated = await this.gateway.agents.revoke(id);
       this.itemsState.update((connections) => connections.map((connection) => connection.id === id ? updated : connection));
-      this.setStatus(id, `Revoked. ${updated.name} can’t make calls any more.`);
+      // Slice 84 R8: the revoked card's own sentence, so one sentence shows before and after a reload.
+      this.setStatus(id, REVOKED_SENTENCE);
     } finally { settled(); }
   }
 

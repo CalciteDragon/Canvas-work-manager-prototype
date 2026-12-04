@@ -10,7 +10,7 @@
         </span>
         <span class="activity__body object-row__title">
           <strong data-activity-actor class="activity__actor">{{ row.entry.actorName }}</strong>
-          <span data-activity-line class="activity__line">{{ row.verb }} “{{ row.target }}”</span>
+          <span data-activity-line class="activity__line">{{ row.line }}</span>
           @if (row.entry.projectName; as project) {
             <span data-activity-project class="activity__project">{{ project }}</span>
           }

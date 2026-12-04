@@ -68,6 +68,18 @@ describe('ActivityFeed (§57)', () => {
       (icon as HTMLElement).querySelector('svg')?.getAttribute('aria-hidden'))).toEqual(['true', 'true', 'true']);
   });
 
+  it('says a section event by its summary, with no quoted target and its project after (Slice 84 R5.1)', async () => {
+    const fixture = await render([
+      entry({ id: 'activity-1', action: 'project.section_added', entityType: 'project', entityId: 'project-kitchen',
+        context: { targetKind: 'project', targetId: 'project-kitchen', targetLabel: 'Kitchen', projectId: 'project-kitchen', rootProjectId: 'project-renovation' },
+        projectId: 'project-kitchen', summary: 'Added the Lighting jobs section', entityTitle: 'Kitchen', projectName: 'Kitchen' }),
+      entry({ id: 'activity-2' }),
+    ]);
+    expect(texts(fixture, '[data-activity-line]')).toEqual(['Added the Lighting jobs section', 'Completed “Configure deployment”']);
+    expect(texts(fixture, '[data-activity-project]')).toEqual(['Kitchen', 'Work Manager']);
+    expect(fixture.nativeElement.textContent).not.toContain('“Kitchen”');
+  });
+
   it('names the actor, and composes the line from the live title rather than the stored summary', async () => {
     const fixture = await render([entry({ entityTitle: 'Configure the deploy pipeline' })]);
 

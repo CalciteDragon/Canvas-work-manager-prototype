@@ -199,7 +199,8 @@ test.describe('J4 at 1440', () => {
     await expect(cursor.getByRole('heading', { name: 'Cursor', exact: true })).toBeFocused();
     await expect(cursor.locator('[data-agent-revoked]')).toHaveText('Revoked');
     await expect(cursor).toContainText('Revoked. It can’t make calls, and none of its permissions apply.');
-    await expect(cursor.locator('[data-agent-status]')).toHaveText('Revoked. Cursor can’t make calls any more.');
+    // Slice 84 R8: the status line says the card's one sentence.
+    await expect(cursor.locator('[data-agent-status]')).toHaveText('Revoked. It can’t make calls, and none of its permissions apply.');
     await expect(cursor.getByRole('checkbox')).toHaveCount(0);
     await expect(cursor.getByRole('button', { name: /Revoke/ })).toHaveCount(0);
 

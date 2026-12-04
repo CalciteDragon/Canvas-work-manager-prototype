@@ -1,7 +1,12 @@
 <!-- plan id="84" status="active" summary="Redesign slice 9 (TH14): product words for ids, enums, dates and casing; Gate 3's 24 S2 records" -->
 # Slice 84 — Vocabulary
 
-**State (2026-12-04):** **Steps 0–2 done; next: Step 3.** Step 2 (R4, R7): Kitchen's own Timeline item is a
+**State (2026-12-04):** **Steps 0–2 and Step 3's R5, R6.2 and R8 done; next: R6.1 on Open question 2 (b), then
+Step 4.** Step 3: a section event's feed line is its summary; a retained removal's summary says "Removed the …
+section"; Archive's intro and "Archived on its own"; the revoked card's one sentence (`REVOKED_SENTENCE`, announced in
+the status line, drawn statically only while that line is empty). J5, J6's Archive half and J8 pass, with
+`agent-connections`, `archive` and `removal-undo` (`archive.spec.ts` has no text locator on its fixture title "Archived
+on its own", so nothing needed scoping). Step 2: Step 2 (R4, R7): Kitchen's own Timeline item is a
 workstream; the digest's `noun` and the no-target line; Active Projects' "Workstream in …"; the header's More, menu,
 details dialog and refusal on a workstream; Recent Activity's default empty sentence; Progress's Tasks done, Estimate
 points, Percentage %, Use percentage. The locator sweep uses `/^More (project|workstream) actions$/` in the e2e specs,

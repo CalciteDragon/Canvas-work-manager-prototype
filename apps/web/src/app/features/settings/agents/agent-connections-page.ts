@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, inject, signal } from '@angular/core';
 import { Breadcrumb, type BreadcrumbItem } from '../../../shared/components/breadcrumb/breadcrumb';
 import type { AgentConnection, AgentConnectionId, AgentConnectionSetup, AgentPermission, CreateAgentConnectionInput } from '@cwm/contracts';
-import { AgentConnectionsStore } from './agent-connections-store';
+import { AgentConnectionsStore, REVOKED_SENTENCE } from './agent-connections-store';
 import { FailureMessage } from '../../../shared/feedback/failure-message';
 import { AgentConnectDialog } from './agent-connect-dialog';
 import { AgentRevokeConfirm } from './agent-revoke-confirm';
@@ -28,6 +28,7 @@ export class AgentConnectionsPage {
   protected readonly path: readonly BreadcrumbItem[] = [{ label: 'Settings', link: '/settings' }, { label: 'AI & Agents', link: null }];
 
   protected readonly store = inject(AgentConnectionsStore);
+  protected readonly revokedSentence = REVOKED_SENTENCE;
   /**
    * The dialog while it is open (Slice 83): opened by Connect agent (R1.5), or by a live card's
    * Connection setup with that connection's setup to read (R2.2).

@@ -148,3 +148,48 @@ test('J7: Progress says what each formula measures', async ({ page }) => {
   await expect(points).toHaveAttribute('aria-pressed', 'true');
   await expect(progress.locator('.progress-section__summary span')).toHaveText(/estimate points complete$/);
 });
+
+test('J5: an activity line names the section it is about', async ({ page }) => {
+  await start('nested-projects');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(KITCHEN);
+  await page.getByRole('button', { name: 'Add a section', exact: true }).click();
+  await page.locator('[data-create-section-type]').selectOption('task-list');
+  await page.locator('[data-create-section-name]').fill('Lighting jobs');
+  await page.locator('[data-create-section-submit]').click();
+  await expect(page.locator('[data-section-create-dialog]')).toHaveCount(0);
+  const feed = page.locator('app-recent-activity-section');
+  const first = feed.locator('[data-activity-entry]').first();
+  await expect(first.locator('[data-activity-line]')).toHaveText('Added the Lighting jobs section');
+  await expect(first.locator('[data-activity-project]')).toHaveText('Kitchen');
+  await page.getByRole('button', { name: /^Remove section Markdown/ }).first().click();
+  await expect(first.locator('[data-activity-line]')).toHaveText('Removed the Markdown section');
+  for (const line of await feed.locator('[data-activity-line]').allTextContents()) expect(line).not.toContain('“Kitchen”');
+});
+
+test('J6 (Archive): the intro and an item’s own cause say what happens', async ({ page }) => {
+  await start('nested-projects');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/projects/project-renovation/pages/archive');
+  const archive = page.locator('[data-archive-page]');
+  await expect(archive).toContainText('anything archived on its own stays here');
+  await expect(archive.locator('[data-archived-cause]', { hasText: 'Archived on its own' }).first()).toBeVisible();
+  await expect(archive).not.toContainText('Archived directly');
+  await expect(archive).not.toContainText('independently');
+});
+
+test('J8: the revoked card says it once, before and after a reload', async ({ page }) => {
+  await start('agent-heavy');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/settings/agents');
+  const cursor = page.locator('[data-agent-connection][data-connection-id="agent-cursor"]');
+  await cursor.getByRole('button', { name: 'Revoke Cursor', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Revoke “Cursor”?' }).getByRole('button', { name: 'Revoke', exact: true }).click();
+  await expect(cursor.locator('[data-agent-revoked]')).toBeVisible();
+  const sentences = async () => ((await cursor.textContent()) ?? '').match(/Revoked\./g)?.length ?? 0;
+  await expect(cursor).toContainText('Revoked. It can’t make calls, and none of its permissions apply.');
+  expect(await sentences()).toBe(1);
+  await page.reload();
+  await expect(cursor).toContainText('Revoked. It can’t make calls, and none of its permissions apply.');
+  expect(await sentences()).toBe(1);
+});

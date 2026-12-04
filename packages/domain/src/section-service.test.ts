@@ -823,7 +823,7 @@ describe('section activity (§57)', () => {
 
     const summaries = harness.store.snapshot().activityEvents.map((event) => event.summary);
     expect(summaries).toContain('Added the Task List section');
-    expect(summaries).toContain('Archived the Task List section');
+    expect(summaries).toContain('Removed the Task List section');
     expect(summaries).toContain('Restored the Task List section');
   });
 
@@ -838,7 +838,7 @@ describe('section activity (§57)', () => {
     await harness.sectionService.update(harness.actor, backlog.id, { title: 'Later' });
 
     const summaries = harness.store.snapshot().activityEvents.map((event) => event.summary);
-    expect(summaries).toContain('Archived the Backlog section');
+    expect(summaries).toContain('Removed the Backlog section');
     expect(summaries).toContain('Restored the Backlog section');
   });
 
@@ -854,7 +854,7 @@ describe('section activity (§57)', () => {
     await harness.sectionService.remove(harness.actor, sectionId);
 
     expect(harness.store.snapshot().activityEvents.map((event) => event.summary)).toContain(
-      'Archived the Task List section',
+      'Removed the Task List section',
     );
   });
 

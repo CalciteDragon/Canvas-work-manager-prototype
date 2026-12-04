@@ -144,7 +144,7 @@ export class ArchivedRegion {
   causeLabel(item: ProjectArchiveItem): string {
     switch (item.cause.kind) {
       case 'own':
-        return 'Archived directly';
+        return 'Archived on its own';
       case 'section-cascade':
         return 'Archived with its section';
       case 'task-cascade':

@@ -28,7 +28,10 @@ const ACTORS: Record<ActivityFeedEntry['actor'], ActorPresentation> = {
  *
  * The line is **composed** from the entry's parts rather than printed from its stored
  * `summary` — see docs/decisions/2026-08-activity-feed-composes-from-parts.md. `summary`
- * freezes the entity's name at write time; `entityTitle` is read live.
+ * freezes the entity's name at write time; `entityTitle` is read live, and falls back to the
+ * entity's kind when a hand-edited data.json has removed the target. A section event is the
+ * exception (Slice 84): it records against its project, so it prints its `summary`, which
+ * names the section as it was then.
  */
 @Component({
   selector: 'app-activity-feed',
@@ -56,10 +59,11 @@ export class ActivityFeed {
       entry,
       arriving: !initial.has(entry.id),
       actor: ACTORS[entry.actor],
-      verb: verbOf(entry.action),
-      // Falls back to the action's own subject when the entity has no title of its own —
-      // a section, or a target a hand-edited data.json has since removed.
-      target: entry.entityTitle ?? entry.entityType.replace('_', ' '),
+      // A section event records against its project, so its target is the project; its
+      // write-time summary names the section instead (Slice 84 R5.1, Open question 3 (a)).
+      line: entry.action.startsWith('project.section_')
+        ? entry.summary
+        : `${verbOf(entry.action)} “${entry.entityTitle ?? entry.entityType.replace('_', ' ')}”`,
       when: whenOf(entry.createdAt),
     }));
   });
