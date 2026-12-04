@@ -63,10 +63,10 @@ test('browser row commits record once and HTTP history updates Home, Todos, Arch
   await expect(page.locator('[data-toast]:popover-open [data-toast-undo]')).toBeFocused();
   const recovery = page.locator('[data-toast]:popover-open');
   await expect(recovery).toHaveAttribute('popover', 'manual');
-  await expect(page.getByRole('status').filter({ hasText: 'Archived “Committed title”.' })).toHaveText('Archived “Committed title”.');
+  await expect(page.getByRole('status').filter({ hasText: 'Removed “Committed title”.' })).toHaveText('Removed “Committed title”.');
   await expect(recovery).toContainText('Committed title');
-  await expect(recovery).toContainText(/archived/i);
-  await expect(recovery).toContainText('Archive');
+  // Slice 84 R6.1 (b): the toast says Removed; Open archive says where it went.
+  await expect(recovery).toContainText('Open archive');
   await expect(recovery).toContainText('Undo');
   await expect(recovery.locator('[data-toast-undo]')).toBeVisible();
   const archive = await context.newPage();

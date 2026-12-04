@@ -369,15 +369,15 @@ test.describe('coarse pointer task Delete', () => {
     await expect(complete).toBeVisible();
     await complete.tap();
     const deleteButton = row.locator('[data-todo-delete]');
-    await expect(deleteButton).toHaveAttribute('aria-label', 'Delete task Finished then deleted');
+    await expect(deleteButton).toHaveAttribute('aria-label', 'Remove task Finished then deleted');
     await deleteButton.tap();
     await expect(row).toHaveCount(0);
     const recovery = page.locator('[data-toast]:popover-open');
     await expect(recovery).toHaveAttribute('popover', 'manual');
-    await expect(page.getByRole('status').filter({ hasText: 'Archived “Finished then deleted”.' })).toHaveText('Archived “Finished then deleted”.');
+    await expect(page.getByRole('status').filter({ hasText: 'Removed “Finished then deleted”.' })).toHaveText('Removed “Finished then deleted”.');
     await expect(recovery).toContainText('Finished then deleted');
-    await expect(recovery).toContainText(/archived/i);
-    await expect(recovery).toContainText('Archive');
+        // Slice 84 R6.1 (b): the toast says Removed; Open archive says where it went.
+    await expect(recovery).toContainText('Open archive');
     await expect(recovery).toContainText('Undo');
     await page.setViewportSize({ width: 375, height: 812 });
     for (const theme of ['dark', 'light'] as const) {

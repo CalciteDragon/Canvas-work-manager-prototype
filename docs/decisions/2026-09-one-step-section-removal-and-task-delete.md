@@ -55,3 +55,12 @@ permanent purge. Any reconsideration must preserve exact-actor history and Archi
 **Amended, 2026-10-14 (Slice 70 Gate 1).** One-step removal stands. Under principle 6 of the [Depth direction](2026-10-frosted-glass-depth-direction.md), the removal's confirmation and Undo appear beside the removed section, not only in the header (W1-036, L4-026).
 
 **Amended, 2026-10-17 (Slice 74).** The one-step write stands. Its confirmation and receipt Undo use one toast docked in the content track, reachable from the acted region through local Tab order and guarded focus entry. See [one toast with Undo](2026-10-feedback-is-one-toast-with-undo.md) and [always-visitable Archive](2026-10-archive-is-always-visitable.md).
+
+**Amended, 2026-12-04 (Slice 84, R6.1; Gate 1 L6-011; the user's answer to Open question 2: (b)).** This entry's
+revisit condition was met: one reversible archive was "Delete" on a task, "Remove" on a section and "Archive" on a
+project, while the task's toast, activity line and Archive page said "archived". The task-row action in Task Lists
+and Todos is now **Remove task** (`aria-label` and `title`), with the same icon, as a section's Remove is; the toast
+says `Removed “X”.` and the activity feed says Removed for `task.archived`. The write, the stored action, the data
+hooks (`data-task-delete`, `data-todo-delete`) and Archive recovery are unchanged; projects keep Archive. The domain's
+history label for the write stays `Archived "X"` (history labels are outside Slice 84), so Undo's toast still reads
+"Undone: Archived “X”."; that pairing is left for Gate 2 to judge.

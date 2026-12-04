@@ -146,7 +146,7 @@ describe('TaskListSection (§30, §66)', () => {
     await store.refresh();
     fixture.detectChanges();
     expect(fixture.componentInstance.toast.pendingUndo()).toBe(true);
-    expect(fixture.componentInstance.toast.state()?.message).toBe('Archived “Task task-1”.');
+    expect(fixture.componentInstance.toast.state()?.message).toBe('Removed “Task task-1”.');
     resolveUndo({ tone: 'status', message: 'Undone: Archived “Task task-1”.' });
     await pending;
     await fixture.whenStable();
@@ -169,7 +169,7 @@ describe('TaskListSection (§30, §66)', () => {
     await fixture.whenStable();
     const action = query(fixture, '[data-toast-undo]')!;
     expect(document.activeElement).toBe(action);
-    expect(query(fixture, '[data-toast-open]')?.textContent).toContain('Archived “Task task-1”.');
+    expect(query(fixture, '[data-toast-open]')?.textContent).toContain('Removed “Task task-1”.');
     expect(claim).toHaveBeenCalledOnce();
     expect(query(fixture, '[role=status]')).toBe(announcement);
     action.click();
@@ -561,9 +561,9 @@ describe('TaskListSection (§30, §66)', () => {
 
     expect(query(fixture, '[data-task-row]')).toBeNull();
     const cue = query(fixture, '[data-toast-open]');
-    expect(query(fixture, '[role=status]')?.textContent).toContain('Archived');
+    expect(query(fixture, '[role=status]')?.textContent).toContain('Removed');
     expect(cue?.textContent).toContain('Task task-1');
-    expect(cue?.textContent).toContain('Archived');
+    expect(cue?.textContent).toContain('Removed');
     expect(cue?.textContent).toContain('Open archive');
     expect(cue?.textContent).not.toContain('header');
   });
@@ -592,7 +592,7 @@ describe('TaskListSection (§30, §66)', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
-    expect(query(fixture, '[data-toast-open]')?.textContent).toContain('Archived');
+    expect(query(fixture, '[data-toast-open]')?.textContent).toContain('Removed');
     // Quiet reconciliation leaves the old row until a later live read; the archive verdict
     // still comes from the committed write, and must not be recast as a failed Delete.
     expect(query(fixture, '[data-tasks-error]')).toBeNull();
@@ -742,7 +742,7 @@ describe('TaskListSection — the per-row Archive control (§34)', () => {
 
     const controls = [...fixture.nativeElement.querySelectorAll('[data-task-delete]')] as HTMLButtonElement[];
     expect(controls.map((control) => control.getAttribute('aria-disabled'))).toEqual(['true', null]);
-    expect(controls[0]!.getAttribute('aria-label')).toBe('Delete task ' + task('task-1').title);
+    expect(controls[0]!.getAttribute('aria-label')).toBe('Remove task ' + task('task-1').title);
 
     release();
     await fixture.whenStable();

@@ -20,7 +20,7 @@ import { Toast } from '../../../shared/feedback/toast';
 import { FailureMessage } from '../../../shared/feedback/failure-message';
 import { PinnedFailureDirective } from '../../../shared/feedback/pinned-failure.directive';
 import { ReceiptToast } from '../../../core/history/receipt-toast';
-import { taskArchivedFeedback, workstreamCompletedFeedback } from '../history/history-feedback';
+import { taskRemovedFeedback, workstreamCompletedFeedback } from '../history/history-feedback';
 import { TodosPageStore, isTodoFinished, todoIdOf, todoTitleOf } from './todos-page-store';
 import { taskOwnerLink } from '../../../shared/projects/task-link';
 import { projectStatusLabel } from '../../../shared/projects/project-status-label';
@@ -276,7 +276,7 @@ export class TodosPage {
       this.deleteRecovery.set({ id, title, owner });
       this.onProjectDataChange()();
       const report = this.store.lastFeedbackReport();
-      this.toast.show(taskArchivedFeedback(title), report === null ? undefined : { ...report, ...(owner ? { projectName: owner.name } : {}) }, () => this.nextControl(oldIndex));
+      this.toast.show(taskRemovedFeedback(title), report === null ? undefined : { ...report, ...(owner ? { projectName: owner.name } : {}) }, () => this.nextControl(oldIndex));
       this.focusToast(focusedDelete, projectId, recoveryGeneration);
     }
     if (!applied) scheduleFocus(true);

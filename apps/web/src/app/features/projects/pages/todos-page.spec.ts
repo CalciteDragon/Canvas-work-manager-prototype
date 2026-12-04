@@ -217,7 +217,7 @@ describe('TodosPage (§34)', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     expect(fixture.componentInstance.toast.pendingUndo()).toBe(true);
-    expect(fixture.componentInstance.toast.state()?.message).toBe('Archived “Task task-live”.');
+    expect(fixture.componentInstance.toast.state()?.message).toBe('Removed “Task task-live”.');
     resolveUndo({ tone: 'status', message: 'Undone: Archived “Task task-live”.' });
     await pending;
     await fixture.whenStable();
@@ -373,8 +373,8 @@ describe('TodosPage (§34)', () => {
     const unfinished = rowFor(fixture, 'task-early').querySelector<HTMLButtonElement>('[data-todo-delete]')!;
     const finished = rowFor(fixture, 'task-cancelled').querySelector<HTMLButtonElement>('[data-todo-delete]')!;
 
-    expect(unfinished.getAttribute('aria-label')).toBe('Delete task Task task-early');
-    expect(finished.getAttribute('aria-label')).toBe('Delete task Task task-cancelled');
+    expect(unfinished.getAttribute('aria-label')).toBe('Remove task Task task-early');
+    expect(finished.getAttribute('aria-label')).toBe('Remove task Task task-cancelled');
     expect(rowFor(fixture, 'project-kitchen').querySelector('[data-todo-delete]')).toBeNull();
     expect(finished.querySelector('svg')).not.toBeNull();
 
@@ -529,9 +529,9 @@ describe('TodosPage (§34)', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     const status = query(fixture, '[data-toast-open]')!;
-    expect(query(fixture, 'app-toast [role=status]')?.textContent).toContain('Archived');
+    expect(query(fixture, 'app-toast [role=status]')?.textContent).toContain('Removed');
     expect(status.getAttribute('popover')).toBe('manual');
-    expect(status.textContent).toContain('Archived “Task task-only”.');
+    expect(status.textContent).toContain('Removed “Task task-only”.');
     expect(status.textContent).toContain('Open archive');
     expect(status.textContent).not.toContain('header');
     expect(status.querySelector('[data-todo-recovery-owner]')).toBeNull();
@@ -562,7 +562,7 @@ describe('TodosPage (§34)', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     const status = query(fixture, '[data-toast-open]')!;
-    expect(status.textContent).toContain('Archived “Task task-nested”.');
+    expect(status.textContent).toContain('Removed “Task task-nested”.');
     (status.querySelector('[data-toast-undo]') as HTMLButtonElement).click();
     await fixture.whenStable();
     expect(undo).toHaveBeenCalledWith(expect.objectContaining({ projectId: 'project-kitchen', feedback: 'own' }));

@@ -193,3 +193,20 @@ test('J8: the revoked card says it once, before and after a reload', async ({ pa
   await expect(cursor).toContainText('Revoked. It can’t make calls, and none of its permissions apply.');
   expect(await sentences()).toBe(1);
 });
+
+test('J6 (row): removing a task says Remove, and its toast says Removed (Open question 2 (b))', async ({ page }) => {
+  await start('nested-projects');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(KITCHEN);
+  const title = 'Choose appliance finishes';
+  const action = page.getByRole('button', { name: `Remove task ${title}`, exact: true });
+  await expect(action).toHaveAttribute('title', `Remove task ${title}`);
+  await action.click();
+  await expect(page.getByRole('status').filter({ hasText: `Removed “${title}”.` })).toBeVisible();
+  const activity = page.locator('app-recent-activity-section [data-activity-line]').first();
+  await expect(activity).toHaveText(`Removed “${title}”`);
+  await page.goto('/projects/project-renovation/pages/todos');
+  const todo = page.locator('[data-todo-delete]').first();
+  await expect(todo).toHaveAttribute('aria-label', /^Remove task /);
+  await expect(page.getByRole('button', { name: /^Delete task / })).toHaveCount(0);
+});

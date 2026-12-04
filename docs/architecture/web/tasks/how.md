@@ -81,7 +81,9 @@
    `loadGeneration` rejects answers crossing a container switch, and a read crossed by a
    mutation is queued again. Per-field revisions keep an old write from reverting a newer edit.
    A successful refresh clears the selected id when the task is absent.
-5. TaskRow's **Delete** emits the task id to the section, which calls `tasks.archive`. The
+5. TaskRow's **Remove task** (Slice 84 R6.1; the `data-task-delete` hook and `deleteRequested` keep their names)
+   emits the task id to the section, which calls `tasks.archive`; the toast says `Removed “X”.`
+   (`taskRemovedFeedback`) and the activity feed says Removed for `task.archived`. The
    section captures the title before the write and confirms the committed archive in a toast
    with receipt Undo and Open archive. The report is marked `feedback: 'own'` so cross-owner
    reporting opens no second toast. A failed write announces no success; a successful write

@@ -1,19 +1,23 @@
 <!-- plan id="84" status="active" summary="Redesign slice 9 (TH14): product words for ids, enums, dates and casing; Gate 3's 24 S2 records" -->
 # Slice 84 — Vocabulary
 
-**State (2026-12-04):** **Steps 0–2 and Step 3's R5, R6.2 and R8 done; next: R6.1 on Open question 2 (b), then
-Step 4.** Step 3: a section event's feed line is its summary; a retained removal's summary says "Removed the …
+**State (2026-12-04):** **Steps 0–3 done; next: Step 4 (dates, on Open question 1 (a)).** R6.1 landed on the user's
+answer (b), in its own commit: "Remove task" on Task List and Todos rows, the "Removed “X”." toast, and Removed in the
+activity feed for `task.archived`; the §34 correction, the §26 toast note and the decision's amendment record it. The
+domain's history label stays `Archived "X"`, so Undo's toast reads "Undone: Archived “X”." (history labels are a
+non-goal); Gate 2 should judge that pairing. J6's row half passes with `canvas-editing`, `todos`, `row-history` and
+`feedback`. Earlier in Step 3: a section event's feed line is its summary; a retained removal's summary says "Removed the …
 section"; Archive's intro and "Archived on its own"; the revoked card's one sentence (`REVOKED_SENTENCE`, announced in
 the status line, drawn statically only while that line is empty). J5, J6's Archive half and J8 pass, with
 `agent-connections`, `archive` and `removal-undo` (`archive.spec.ts` has no text locator on its fixture title "Archived
-on its own", so nothing needed scoping). Step 2: Step 2 (R4, R7): Kitchen's own Timeline item is a
+on its own", so nothing needed scoping). Step 2 (R4, R7): Kitchen's own Timeline item is a
 workstream; the digest's `noun` and the no-target line; Active Projects' "Workstream in …"; the header's More, menu,
 details dialog and refusal on a workstream; Recent Activity's default empty sentence; Progress's Tasks done, Estimate
 points, Percentage %, Use percentage. The locator sweep uses `/^More (project|workstream) actions$/` in the e2e specs,
 `ux/capture.ts` and the `ux/*-verification.ts` scripts (the dialog is found by its data hook, so no "Project details"
 locator changed). J2's kind half, J4 and J7 pass, with `canvas-editing`, `comb-fixes-2`, `project-history`,
 `date-entry`, `cascading-archive`, `comb-fixes-3` and `empty-archived-editing` (comb-fixes-2's J2 "after 700 ms" timing
-test failed once in the batch and passed alone). Step 1: Step 1 (R1, R2): `taskPriorityLabel`; the drawer says
+test failed once in the batch and passed alone). Step 1 (R1, R2): `taskPriorityLabel`; the drawer says
 status and priority words, its owner by kind and name (`TaskListSection` from the workspace) and "Estimate (points)"
 with its hint; Timeline statuses by kind; Todos and the Reflections page use `taskStatusLabel`; the page toggle records
 "Enabled the Reflections page" (`pageWord` moved to `page-history.ts`). Deviation: the MCP contract suite asserts that
@@ -190,12 +194,13 @@ change (reflections and the header's Completed take the feed's form), and L2-003
 
 ### R6 — Removal and Archive say one thing
 
-- **R6.1 The task row's word (Open question 2; its own commit).** Under (a), the Task List and Todos row action is
-  "Archive task X" (`aria-label` and `title`) with the `archive` icon, in place of "Delete task X" and the `remove`
-  icon (`task-row.html:74-82`, `todos-page.html:110-111`). Its toast already says "Archived “X”."
-  (`history-feedback.ts:46`) and its activity line "Archived". The data hooks (`data-task-delete`, `data-todo-delete`)
-  and the write stay. Sections keep "Remove section" (some types are deleted, not archived), and projects keep
-  "Archive project…" / "Archive workstream…".
+- **R6.1 The task row's word (Open question 2, answered (b); its own commit).** The Task List and Todos row action is
+  "Remove task X" (`aria-label` and `title`), keeping the `remove` icon, in place of "Delete task X"
+  (`task-row.html:74-82`, `todos-page.html:110-111`), as a section's "Remove section" is. Its toast says "Removed “X”."
+  (`taskRemovedFeedback`, in place of `taskArchivedFeedback`'s "Archived “X”.") and the activity feed says Removed for
+  `task.archived`. The data hooks (`data-task-delete`, `data-todo-delete`), the write and the stored action stay, and
+  the toast keeps Open archive. Projects keep "Archive project…" / "Archive workstream…". The domain's history label
+  stays `Archived "X"`, so Undo's toast reads "Undone: Archived “X”." (history labels are a non-goal).
 - **R6.2 Archive's provenance.** The intro (`archive-page.html:7-10`) reads: "Archived work from this project.
   Restoring an item brings back everything archived with it; anything archived on its own stays here until you restore
   it too. Archived whole projects, and workstreams too, are also in Settings › Archived projects." (the link kept).
@@ -230,8 +235,8 @@ line.
 - No product surface (TH12 scaffolding aside) prints a stored id, an enum value (`in_progress`, `todo`, `medium`,
   `project-…`) or an ISO date or instant as text, apart from the native date inputs Open question 1 names.
 - A workstream is called a workstream on every surface the records name; an activity line names the section it is
-  about; removing a task says what happens afterwards, as Open question 2 answers (under (c), L6-011 stays open by
-  decision).
+  about; removing a task says Remove, as a section's removal does, and its toast and activity line say Removed (Open
+  question 2 (b)).
 - The sheet has zero gate failures, the user passes Gate 2, and real use is recorded under slice 84.
 - The initial bundle stays under the 1,150 kB ceiling, with the ceiling unchanged.
 
@@ -304,7 +309,7 @@ question 2 (c), L6-011 stays open, making 13. Either is under 15. The Outcome re
 | Gate 1 L6-004 | stands: the drawer's `project-kitchen` and `todo`; the Timeline's `in_progress` | R1, R2.2; J1, J2 |
 | Gate 1 L6-005 | stands: as C82-L6-005 | R3; J3 |
 | Gate 1 L6-007 | **partly**: navigation, Todos and More say Workstream; the digest, Kitchen's own Timeline row, the header's control names (`project-header.html:28`, `:107`) and the activity empty sentence (`recent-activity-section.html:5`) stand; Active Projects shows a bare path (`active-projects-widget.html:15`) | R4; J2, J4 |
-| Gate 1 L6-011 | stands: "Delete task" (`task-row.html:78-79`, `todos-page.html:110-111`) whose toast says "Archived" (`history-feedback.ts:46`); "Remove section" (`project-section-frame.html:108-109`); "Archive project…" (`project-more-menu.html:22`) | R6.1 under Open question 2; J6 |
+| Gate 1 L6-011 | stands: "Delete task" (`task-row.html:78-79`, `todos-page.html:110-111`) whose toast says "Archived" (`history-feedback.ts:46`); "Remove section" (`project-section-frame.html:108-109`); "Archive project…" (`project-more-menu.html:22`) | R6.1 under Open question 2 (b): Remove task, Removed; J6 |
 | Gate 1 L7-016 | **partly**: the "Work" column heading is gone (Slice 81); the sidebar's "Projects" labels roots; the digest and Active Projects stand | R4.2, R4.3; J4 |
 | Gate 1 W1-025 | stands: as C82-W1-005 | R5.1; J5 |
 
@@ -347,8 +352,9 @@ Run on the slice's final commit. "Sees" means a running app or a passing test na
    - **J5 (activity).** `nested-projects`, Kitchen: add a Task List named "Lighting jobs"; Recent Activity's first
      line reads "Added the Lighting jobs section" and its project "Kitchen"; remove the Markdown section; the first line
      reads "Removed the Markdown section"; no activity line contains “Kitchen” in quotes.
-   - **J6 (removal words).** `nested-projects`, Kitchen: a task row's action is named "Archive task <title>" (Open
-     question 2 (a)); pressing it toasts "Archived “<title>”."; Todos' row is the same. Home renovation › Archive: the
+   - **J6 (removal words).** `nested-projects`, Kitchen: a task row's action is named "Remove task <title>" (Open
+     question 2 (b)); pressing it toasts "Removed “<title>”." and Recent Activity's first line says "Removed “<title>”";
+     Todos' row is the same. Home renovation › Archive: the
      intro says "anything archived on its own stays here"; an item archived by itself says "Archived on its own"; no
      text says "Archived directly" or "independently".
    - **J7 (Progress).** Kitchen's Progress: buttons Tasks done and Estimate points, a field named Percentage with
@@ -419,8 +425,10 @@ the Timeline's own item kind for a workstream (R4.1), the digest sentence (R4.2)
 - `task-meta.spec.ts`, `todos-page.spec.ts`, `reflections-page.spec.ts`, `reflections-section.spec.ts`,
   `project-header.spec.ts`, `active-projects-widget.spec.ts`, and any spec asserting a row's ISO "Due" text
   (`apps/e2e/date-entry.spec.ts`).
-- Under Open question 2 (a): `task-row.spec.ts`, `todos-page.spec.ts`, `apps/e2e/canvas-editing.spec.ts` and
-  `apps/e2e/todos.spec.ts` (the "Delete task" name; the data hooks are kept).
+- Under Open question 2 (b): `task-row.spec.ts`, `todos-page.spec.ts`, `task-list-section.spec.ts`,
+  `history-feedback.spec.ts`, `activity-feed.spec.ts`, `apps/e2e/canvas-editing.spec.ts`, `apps/e2e/todos.spec.ts`,
+  `apps/e2e/row-history.spec.ts` and `apps/e2e/feedback.spec.ts` (the "Delete task" name and the "Archived “X”." toast;
+  the data hooks are kept).
 - `progress-section.spec.ts`, `project-canvas.spec.ts:1179`, `:1191`, `apps/e2e/canvas-editing.spec.ts:910-911`,
   `apps/e2e/comb-fixes-2.spec.ts:52-53`, `apps/e2e/project-history.spec.ts:609`,
   `apps/e2e/ux/comb-fixes-2-verification.ts:50` (R7's names).
@@ -488,7 +496,7 @@ scripts' other steps, every core task.
 |---|---|---|
 | `apps/web/src/app/features/activity/activity-feed.ts`, `.html`, `.spec.ts` | modify | Section events render their summary (Open question 3 (a)) |
 | `packages/domain/src/section-service.ts`, `.test.ts` | modify | "Removed the … section" for a retained removal |
-| `apps/web/src/app/features/tasks/task-row.html`, `.spec.ts`, `features/projects/pages/todos-page.html`, `.spec.ts` | modify | "Archive task" and its icon (Open question 2 (a); own commit) |
+| `apps/web/src/app/features/tasks/task-row.html`, `.spec.ts`, `features/projects/pages/todos-page.html`, `.spec.ts`, `features/projects/history/history-feedback.ts`, `features/activity/activity-feed.ts` | modify | "Remove task", the "Removed “X”." toast and the Removed activity verb (Open question 2 (b); own commit) |
 | `apps/e2e/canvas-editing.spec.ts`, `apps/e2e/todos.spec.ts` | modify | The row action's name |
 | `apps/web/src/app/features/projects/pages/archive-page.html`, `.spec.ts`, `archived-region/archived-region.ts`, `.spec.ts` | modify | The intro and "Archived on its own" |
 | `apps/web/src/app/features/projects/sections/progress/progress-section.html`, `.scss`, `.spec.ts`, `project-canvas.spec.ts` | modify | R7's names and the % suffix |
@@ -569,7 +577,7 @@ that revert alone if the user has not answered by then, and Gate 2 confirms them
 | `recent-activity-section.spec.ts: the empty sentence is "Nothing has happened here yet."` | R4.5 |
 | `activity-feed.spec.ts: a project.section_added event's line is its summary with no quoted target and its project after; a task event keeps verb and title` | R5.1 |
 | `section-service.test.ts: a retained removal's summary is "Removed the … section"; a disposable one's too` | R5.2 |
-| `task-row.spec.ts`, `todos-page.spec.ts: the action is named Archive task <title> with the archive icon` | R6.1 |
+| `task-row.spec.ts`, `todos-page.spec.ts: the action is named Remove task <title>`; `history-feedback.spec.ts`: the toast says Removed; `activity-feed.spec.ts`: `task.archived` says Removed | R6.1 |
 | `archive-page.spec.ts`, `archived-region.spec.ts: the intro's words; an own cause says Archived on its own` | R6.2 |
 | `progress-section.spec.ts: Tasks done, Estimate points, Percentage with %, Use percentage; pressed states follow the formula` | R7 |
 | `agent-connections-store.spec.ts: the revoke announcement is R4's sentence`; `agent-connections-page.spec.ts: after Revoke the card holds that sentence once, in its status line; on load, once, as the static sentence` | R8 |

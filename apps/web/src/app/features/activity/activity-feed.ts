@@ -101,6 +101,9 @@ const whenOf = (iso: string): string => {
  * keep in step with every later slice.
  */
 const verbOf = (action: string): string => {
+  // A task's removal is said as its row action and toast say it (Slice 84 R6.1, Open question 2 (b));
+  // the stored action stays `task.archived`.
+  if (action === 'task.archived') return 'Removed';
   const verb = (action.split('.')[1] ?? action).replace(/_/g, ' ');
   return verb.charAt(0).toUpperCase() + verb.slice(1);
 };

@@ -31,7 +31,7 @@ import { Toast } from '../../../../shared/feedback/toast';
 import { FailureMessage } from '../../../../shared/feedback/failure-message';
 import { PinnedFailureDirective } from '../../../../shared/feedback/pinned-failure.directive';
 import { ReceiptToast } from '../../../../core/history/receipt-toast';
-import { taskArchivedFeedback } from '../../history/history-feedback';
+import { taskRemovedFeedback } from '../../history/history-feedback';
 import type { OwnerLink } from '../../../../shared/projects/task-link';
 
 /** A CDK drop-list id per section, so two lists on one canvas can be connected by name. */
@@ -529,7 +529,7 @@ export class TaskListSection {
     if (title !== undefined) {
       this.recoverySnapshot = this.store.tasks();
       this.deleteRecovery.set({ id, title });
-      this.toast.show(taskArchivedFeedback(title), this.store.archiveReport(id) ?? undefined, () => this.quickTitle());
+      this.toast.show(taskRemovedFeedback(title), this.store.archiveReport(id) ?? undefined, () => this.quickTitle());
     }
 
     const active = document.activeElement;

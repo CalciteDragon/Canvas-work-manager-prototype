@@ -76,8 +76,8 @@
       class="tool task-row__delete object-row__tools"
       type="button"
       [attr.aria-disabled]="archiving() ? 'true' : null"
-      [attr.aria-label]="'Delete task ' + task().title"
-      [attr.title]="'Delete task ' + task().title"
+      [attr.aria-label]="'Remove task ' + task().title"
+      [attr.title]="'Remove task ' + task().title"
       (click)="requestDelete()"
     >
       <app-icon name="remove" />

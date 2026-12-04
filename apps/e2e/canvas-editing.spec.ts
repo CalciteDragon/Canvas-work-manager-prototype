@@ -1212,7 +1212,7 @@ test.describe('coarse pointer', () => {
     await page.reload();
     const deleteRow = page.locator('[data-task-row]', { hasText: 'Delete by touch' });
     const touchDelete = deleteRow.locator('[data-task-delete]');
-    await expect(touchDelete).toHaveAttribute('aria-label', 'Delete task Delete by touch');
+    await expect(touchDelete).toHaveAttribute('aria-label', 'Remove task Delete by touch');
     await touchDelete.tap();
     await expect(deleteRow).toHaveCount(0);
     const separatelyArchived = await api.get<{ archivedAt?: string; archivedWithSectionId?: string }>(`/api/tasks/${deletedTask.id}`);

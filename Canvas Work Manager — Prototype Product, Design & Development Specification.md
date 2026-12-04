@@ -1314,6 +1314,7 @@ the group after the owner loads, including on reload. The link offers the curren
 not a guaranteed Undo of that row; a root-owned row adds no link.
 
 *Since Slice 74,* a committed task Delete from a Task List or root Todos opens `Archived “{title}”.`
+(*since Slice 84,* the action is Remove task and the toast `Removed “{title}”.`, §34)
 with receipt Undo and Open archive. Undo stays present but aria-disabled while its owed summary
 read settles; it disappears when that receipt is no longer the enabled next step. Opening Archive
 records no write, so it does not replace Delete as the latest action
@@ -2398,6 +2399,10 @@ Archived rows are reached through §31's Archive page.
 
 The task-row action is labelled **Delete** in Task Lists and Todos. It uses this same reversible
 archive operation, including for finished tasks; there is no hard-delete task action.
+*Corrected 2026-12-04 (Slice 84, R6.1):* the action is labelled **Remove task**, as a section's is,
+and its toast says `Removed “{title}”.`; the activity feed says Removed. The operation, its stored
+action (`task.archived`) and Archive recovery are unchanged
+([decision](docs/decisions/2026-09-one-step-section-removal-and-task-delete.md)).
 After commit, both surfaces announce the archived task and existing recovery routes outside
 the row list, including when its last row disappears. An optimistic Todos removal does not
 announce success before commit; a refused write restores the row and leaves the failure

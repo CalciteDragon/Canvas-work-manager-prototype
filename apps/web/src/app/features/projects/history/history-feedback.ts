@@ -42,8 +42,8 @@ export const sectionRemoveFailedFeedback = (failure: Failure): HistoryFeedback =
 });
 /** A saved write is acknowledged independently from its failed follow-up read. */
 export const canvasRefreshFailedFeedback = (): HistoryFeedback => ({ tone: 'status', message: 'The change was saved, but this canvas could not be refreshed.' });
-/** A deleted task remains recoverable in Archive. */
-export const taskArchivedFeedback = (title: string): HistoryFeedback => ({ tone: 'status', message: `Archived “${title}”.` });
+/** A removed task remains recoverable in Archive; it says Removed, as its row action does (Slice 84 R6.1). */
+export const taskRemovedFeedback = (title: string): HistoryFeedback => ({ tone: 'status', message: `Removed “${title}”.` });
 /** The workstream completion acknowledgement. */
 export const workstreamCompletedFeedback = (name: string): HistoryFeedback => ({ tone: 'status', message: `Completed ${name}.` });
 /**

@@ -80,6 +80,11 @@ describe('ActivityFeed (§57)', () => {
     expect(fixture.nativeElement.textContent).not.toContain('“Kitchen”');
   });
 
+  it('says a task removal as Removed, as its button and toast do (Slice 84 R6.1)', async () => {
+    const fixture = await render([entry({ action: 'task.archived', summary: 'Archived "Configure deployment"' })]);
+    expect(texts(fixture, '[data-activity-line]')).toEqual(['Removed “Configure deployment”']);
+  });
+
   it('names the actor, and composes the line from the live title rather than the stored summary', async () => {
     const fixture = await render([entry({ entityTitle: 'Configure the deploy pipeline' })]);
 
