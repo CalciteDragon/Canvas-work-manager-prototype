@@ -39,9 +39,10 @@ async function state(page: Page, cell: CaptureCell) {
     }
   }
   switch (cell.state) {
-    case 'more': await button('More project actions').click(); break;
+    // Slice 84 R4.4: More names a workstream's actions on one.
+    case 'more': await button(/^More (project|workstream) actions$/).click(); break;
     case 'project-details': case 'archive-confirm':
-      await button('More project actions').click();
+      await button(/^More (project|workstream) actions$/).click();
       if (!inlineMoreBaseline) await page.getByRole('menuitem', { name: cell.state === 'project-details' ? 'Edit details…' : /^Archive (project|workstream)…$/, exact: true }).click();
       break;
     case 'page-settings': await navItem(nav81.pageSettings).click(); break;

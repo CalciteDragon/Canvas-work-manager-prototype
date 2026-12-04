@@ -93,3 +93,58 @@ test.describe('J2: Timeline words', () => {
     for (const text of await rows.allTextContents()) expect(text).not.toContain('_');
   });
 });
+
+test.describe('J2: a workstream’s Timeline calls it a workstream', () => {
+  test('Kitchen and Cabinets are workstreams; Home renovation’s own row is a project', async ({ page }) => {
+    await start('nested-projects');
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const kind = (title: string) => page.locator('app-timeline-section [data-timeline-row]', { has: page.locator('.object-row__title', { hasText: new RegExp(`^${title}$`) }) }).locator('.timeline__kind');
+    await page.goto(KITCHEN);
+    await expect(kind('Kitchen')).toHaveText('Workstream');
+    await expect(kind('Cabinets')).toHaveText('Workstream');
+    await page.goto('/projects/project-renovation');
+    await expect(kind('Home renovation')).toHaveText('Project');
+  });
+});
+
+test.describe('J4: a workstream is called a workstream', () => {
+  test.beforeEach(async ({ page }) => { await page.setViewportSize({ width: 1440, height: 900 }); });
+
+  test('the digest and Active Projects', async ({ page }) => {
+    await start('busy-week');
+    await page.goto('/app');
+    await expect(page.getByText(/Launch communications workstream has the closest deadline/)).toBeVisible();
+    const row = page.locator('[data-widget-project]', { hasText: 'Launch communications' });
+    await expect(row.locator('.object-row__context')).toHaveText('Workstream in Website launch');
+  });
+
+  test('the header’s More, the details dialog and its refusal', async ({ page }) => {
+    await start('nested-projects');
+    await page.goto(KITCHEN);
+    await page.getByRole('button', { name: 'More workstream actions', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Edit details…', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Workstream details' });
+    await expect(dialog).toBeVisible();
+    await dialog.getByLabel('Name', { exact: true }).fill('');
+    await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(dialog.getByRole('alert')).toHaveText('A workstream name is required.');
+    await page.goto('/projects/project-renovation');
+    await expect(page.getByRole('button', { name: 'More project actions', exact: true })).toBeVisible();
+  });
+});
+
+test('J7: Progress says what each formula measures', async ({ page }) => {
+  await start('nested-projects');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(KITCHEN);
+  const progress = page.locator('app-progress-section');
+  const group = progress.getByRole('group', { name: 'Progress formula' });
+  await expect(group.getByRole('button', { name: 'Tasks done', exact: true })).toBeVisible();
+  await expect(group.getByRole('spinbutton', { name: 'Percentage', exact: true })).toBeVisible();
+  await expect(group.locator('[data-progress-percent-unit]')).toHaveText('%');
+  await expect(group.getByRole('button', { name: 'Use percentage', exact: true })).toBeVisible();
+  const points = group.getByRole('button', { name: 'Estimate points', exact: true });
+  await points.click();
+  await expect(points).toHaveAttribute('aria-pressed', 'true');
+  await expect(progress.locator('.progress-section__summary span')).toHaveText(/estimate points complete$/);
+});

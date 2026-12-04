@@ -158,6 +158,8 @@ export class DashboardService {
         : {
             nearestDeadline: {
               projectName: nearest.name,
+              // A summarised project with ancestors is a workstream (Slice 84 R4.2).
+              noun: nearest.breadcrumb.length > 0 ? 'workstream' : 'project',
               targetDate: nearest.targetDate,
               daysAway: nearest.daysToTarget,
             },

@@ -34,3 +34,11 @@ Real use confuses workstreams with tasks or suggests a better name for nested wo
 
 **Amended, 2026-10-09 (Slice 66).** Stage E has landed: the Sub-Projects section and its copy are removed. Workstream remains the user/agent noun; stored identifiers and history labels remain unchanged.
 See [the retirement decision](2026-10-retiring-the-sub-projects-section.md).
+
+**Amended, 2026-12-04 (Slice 84, R4).** A workstream is called a workstream wherever it is named: its own Timeline
+item is `sub-project` ("Workstream"; a root's stays `project`), the Daily Digest's nearest deadline says "The …
+workstream has the closest deadline" and its no-target line counts "active projects or workstreams", Active Projects'
+context line reads "Workstream in <path>", and on a workstream the header's More is "More workstream actions", its
+menu "Workstream actions", the details dialog "Workstream details" and its blank-name refusal "A workstream name is
+required.". Recent Activity's empty sentence no longer says "project". The "Work" column heading is gone (Slice 81).
+Identifiers and stored values are unchanged.

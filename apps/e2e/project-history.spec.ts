@@ -606,7 +606,7 @@ test('Slice 45 · 3. layout, progress and shortcut moves undo and redo from the 
 
   // Progress formula, from the Progress section.
   const progress = page.locator('[data-section-item][data-section-id="section-project-renovation-progress"]');
-  const formula = initial.progressFormula === 'weighted' ? 'Count' : 'Weighted';
+  const formula = initial.progressFormula === 'weighted' ? 'Tasks done' : 'Estimate points';
   await progress.getByRole('button', { name: formula }).click();
   await expect(historyControl(page, 'undo')).toHaveAttribute('aria-label', /^Undo: Changed progress for /);
   const changedFormula = (await projectOf()).progressFormula;

@@ -13,7 +13,7 @@
           }
           {{ project.openTasks }} open · {{ target(project) }}
         </span>
-        @if (project.breadcrumb.length) { <span class="object-row__context">{{ project.breadcrumb.join(' / ') }}</span> }
+        @if (project.breadcrumb.length) { <span class="object-row__context">Workstream in {{ project.breadcrumb.join(' / ') }}</span> }
       </li>
     }
   </ul>

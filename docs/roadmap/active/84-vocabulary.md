@@ -1,7 +1,14 @@
 <!-- plan id="84" status="active" summary="Redesign slice 9 (TH14): product words for ids, enums, dates and casing; Gate 3's 24 S2 records" -->
 # Slice 84 — Vocabulary
 
-**State (2026-12-04):** **Steps 0–1 done; next: Step 2.** Step 1 (R1, R2): `taskPriorityLabel`; the drawer says
+**State (2026-12-04):** **Steps 0–2 done; next: Step 3.** Step 2 (R4, R7): Kitchen's own Timeline item is a
+workstream; the digest's `noun` and the no-target line; Active Projects' "Workstream in …"; the header's More, menu,
+details dialog and refusal on a workstream; Recent Activity's default empty sentence; Progress's Tasks done, Estimate
+points, Percentage %, Use percentage. The locator sweep uses `/^More (project|workstream) actions$/` in the e2e specs,
+`ux/capture.ts` and the `ux/*-verification.ts` scripts (the dialog is found by its data hook, so no "Project details"
+locator changed). J2's kind half, J4 and J7 pass, with `canvas-editing`, `comb-fixes-2`, `project-history`,
+`date-entry`, `cascading-archive`, `comb-fixes-3` and `empty-archived-editing` (comb-fixes-2's J2 "after 700 ms" timing
+test failed once in the batch and passed alone). Step 1: Step 1 (R1, R2): `taskPriorityLabel`; the drawer says
 status and priority words, its owner by kind and name (`TaskListSection` from the workspace) and "Estimate (points)"
 with its hint; Timeline statuses by kind; Todos and the Reflections page use `taskStatusLabel`; the page toggle records
 "Enabled the Reflections page" (`pageWord` moved to `page-history.ts`). Deviation: the MCP contract suite asserts that

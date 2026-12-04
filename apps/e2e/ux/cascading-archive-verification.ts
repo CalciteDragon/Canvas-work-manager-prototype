@@ -34,7 +34,7 @@ const ROOT = '/projects/project-renovation';
 const KITCHEN = '/projects/project-kitchen';
 const CABINETS = '/projects/project-cabinets';
 const openArchiveConfirm = async (c: Ctx) => {
-  await c.page.getByRole('button', { name: 'More project actions', exact: true }).click();
+  await c.page.getByRole('button', { name: /^More (project|workstream) actions$/ }).click();
   await c.page.getByRole('menuitem', { name: /^Archive (project|workstream)…$/ }).click();
   await expect(c.page.locator(CONFIRM_R)).toBeVisible();
 };

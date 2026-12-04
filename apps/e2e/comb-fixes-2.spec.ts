@@ -49,8 +49,8 @@ test('J7: selected reads apart from focus, and forced colours keep every state',
   await page.goto(RENOVATION);
   const progress = frame(page, 'section-project-renovation-progress');
   const group = progress.getByRole('group', { name: 'Progress formula' });
-  const count = group.getByRole('button', { name: 'Count', exact: true });
-  const weighted = group.getByRole('button', { name: 'Weighted', exact: true });
+  const count = group.getByRole('button', { name: 'Tasks done', exact: true });
+  const weighted = group.getByRole('button', { name: 'Estimate points', exact: true });
   await count.click();
   await expect(count).toHaveAttribute('aria-pressed', 'true');
 

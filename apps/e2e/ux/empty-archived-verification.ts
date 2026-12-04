@@ -234,7 +234,7 @@ async function snapshot(c: Ctx, name: string) {
   c.entry[`${name}Screenshot`] = await c.shot(name);
 }
 const openArchiveConfirm = async (c: Ctx) => {
-  await c.page.getByRole('button', { name: 'More project actions', exact: true }).click();
+  await c.page.getByRole('button', { name: /^More (project|workstream) actions$/ }).click();
   await c.page.getByRole('menuitem', { name: /^Archive (project|workstream)…$/ }).click();
   await expect(c.page.locator(CONFIRM_R)).toBeVisible();
 };

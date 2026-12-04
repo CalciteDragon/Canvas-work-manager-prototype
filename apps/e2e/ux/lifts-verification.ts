@@ -25,7 +25,7 @@ async function open(page: Page, kind: typeof kinds[number]) {
     await gear.click();
     return gear;
   }
-  const more = page.getByRole('button', { name: 'More project actions', exact: true });
+  const more = page.getByRole('button', { name: /^More (project|workstream) actions$/ });
   await more.click();
   if (kind !== 'menu') await page.getByRole('menuitem', { name: kind === 'details' ? 'Edit details…' : /^Archive (project|workstream)…$/, exact: true }).click();
   return more;
@@ -95,7 +95,7 @@ test('Lift runtime evidence', async ({ browser }) => {
       const page = await context.newPage();
       await page.goto('http://localhost:4200/projects/project-kitchen');
       await expect(page.locator('[data-identity-name]')).toHaveText('Demo User');
-      await expect(page.getByRole('button', { name: 'More project actions' })).toBeVisible();
+      await expect(page.getByRole('button', { name: /^More (project|workstream) actions$/ })).toBeVisible();
       await page.waitForLoadState('networkidle');
       await page.locator('[data-theme-toggle]').click();
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme === 'dark' ? 'light' : 'dark');
@@ -147,7 +147,7 @@ test('Lift runtime evidence', async ({ browser }) => {
     await expect(heading).toBeFocused();
     focus.push({ theme, findings: ['W3-003'], path: 'Settings > AI & Agents', target: await heading.textContent(), passed: true });
     await page.goto('http://localhost:4200/projects/project-kitchen');
-    await expect(page.getByRole('button', { name: 'More project actions' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^More (project|workstream) actions$/ })).toBeVisible();
     await open(page, 'popover');
     let release: (() => void) | undefined;
     const gate = new Promise<void>(resolveGate => { release = resolveGate; });

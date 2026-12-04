@@ -190,7 +190,7 @@ test('J6: one casing per status, and the restore says Restored', async ({ page }
   await expect(banner(page)).toHaveCount(0);
   // At 1440 the facts are always shown; the Details toggle is a narrow-width control.
   await expect(page.locator('[data-project-status]')).toHaveText('On hold');
-  await page.getByRole('button', { name: 'More project actions', exact: true }).click();
+  await page.getByRole('button', { name: /^More (project|workstream) actions$/ }).click();
   await expect(page.locator('[data-project-status-option]')).toHaveText(['Planning', 'Active', 'On hold', 'Completed']);
   await page.keyboard.press('Escape');
   await expect(page.locator('[data-history-undo]')).toHaveAttribute('aria-label', 'Undo: Restored "Home renovation" and 3 workstreams');
@@ -217,7 +217,7 @@ test('J8: a late archive refusal says nothing was archived and why', async ({ pa
   await page.goto(KITCHEN);
   await expect(heading(page)).toHaveText('Kitchen');
   await page.waitForLoadState('networkidle');
-  await page.getByRole('button', { name: 'More project actions', exact: true }).click();
+  await page.getByRole('button', { name: /^More (project|workstream) actions$/ }).click();
   await page.getByRole('menuitem', { name: /^Archive (project|workstream)…$/ }).click();
   await expect(page.locator('[data-project-archive-confirm]')).toBeVisible();
   await api.post('/api/projects', { workspaceId: 'workspace-demo', kind: 'subproject', parentProjectId: 'project-kitchen', name: 'Late drawers' });

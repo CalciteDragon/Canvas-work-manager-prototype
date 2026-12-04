@@ -25,7 +25,7 @@
       #moreButton
       type="button"
       class="icon-button"
-      aria-label="More project actions"
+      [attr.aria-label]="isWorkUnit() ? 'More workstream actions' : 'More project actions'"
       aria-haspopup="menu"
       popovertarget="project-more-menu"
       [attr.aria-expanded]="moreOpen()"
@@ -104,7 +104,7 @@
       data-project-more-menu
       popover="auto"
       role="menu"
-      aria-label="Project actions"
+      [attr.aria-label]="isWorkUnit() ? 'Workstream actions' : 'Project actions'"
       class="lift lift--popover menu"
       [project]="project()"
       (toggle)="moreToggled($event)"

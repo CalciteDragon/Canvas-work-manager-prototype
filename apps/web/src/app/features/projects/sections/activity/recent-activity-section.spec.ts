@@ -104,7 +104,7 @@ describe('RecentActivitySection (§30, §57)', () => {
   it('says so when the project has no history yet', async () => {
     const { fixture } = await render(new FakeWorkManagerGateway({ activity: [] }));
 
-    expect(text(fixture, '[data-activity-empty]')).toBe('Nothing has happened in this project yet.');
+    expect(text(fixture, '[data-activity-empty]')).toBe('Nothing has happened here yet.');
   });
 
   it('reports a failure rather than showing an empty feed that is not empty', async () => {

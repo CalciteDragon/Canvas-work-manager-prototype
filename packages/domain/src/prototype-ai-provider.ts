@@ -25,16 +25,17 @@ export class PrototypeAIProvider implements AIProvider {
     }
 
     if (context.nearestDeadline !== undefined) {
-      const { projectName, targetDate, daysAway } = context.nearestDeadline;
+      const { projectName, noun, targetDate, daysAway } = context.nearestDeadline;
       const when =
         daysAway === 0
           ? 'due today'
           : daysAway > 0
             ? `due in ${count(daysAway, 'day')}, on ${targetDate}`
             : `due ${count(-daysAway, 'day')} ago, on ${targetDate}`;
-      lines.push(`The ${projectName} project has the closest deadline — ${when}.`);
+      lines.push(`The ${projectName} ${noun} has the closest deadline — ${when}.`);
     } else if (context.activeProjectCount > 0) {
-      lines.push(`None of your ${context.activeProjectCount} active projects has a target date.`);
+      // The count includes active workstreams (Slice 84 R4.2), so the sentence names both.
+      lines.push('None of your active projects or workstreams has a target date.');
     }
 
     lines.push(

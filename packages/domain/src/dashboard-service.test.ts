@@ -217,6 +217,21 @@ describe('DashboardService.load', () => {
     expect(tomorrow).not.toBe(morning);
   });
 
+  it('calls the nearest deadline a workstream when it is nested, a project when it is a root (Slice 84 R4.2)', async () => {
+    const contexts: Parameters<AIProvider['generateDailyDigest']>[0][] = [];
+    const ai: AIProvider = {
+      generateDailyDigest: async (context) => { contexts.push(context); return { lines: ['ok'], generatedAt: context.generatedAt, source: 'prototype' }; },
+      generateProjectSummary: async () => { throw new Error('unused'); },
+    };
+    const harness = buildHarness(undefined, { ai });
+    await harness.projectService.update(harness.actor, MINE, { status: 'active', targetDate: '2026-09-30' });
+    await harness.dashboardService.load(harness.actor, {});
+    expect(contexts.at(-1)?.nearestDeadline).toMatchObject({ noun: 'project', targetDate: '2026-09-30' });
+    await harness.projectService.create(harness.actor, { kind: 'subproject', workspaceId: harness.actor.workspaceId, parentProjectId: MINE, name: 'Comms', status: 'active', targetDate: '2026-08-27' });
+    await harness.dashboardService.load(harness.actor, {});
+    expect(contexts.at(-1)?.nearestDeadline).toEqual({ projectName: 'Comms', noun: 'workstream', targetDate: '2026-08-27', daysAway: 3 });
+  });
+
   it('feeds the digest the same counts the widgets render', async () => {
     const harness = buildHarness();
     await harness.projectService.update(harness.actor, MINE, { targetDate: '2026-08-28' });

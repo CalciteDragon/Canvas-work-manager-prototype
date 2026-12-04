@@ -365,7 +365,10 @@ reseed or persona switch in this tab empties it anyway ([decision](../../../deci
 The trap: `take` removes, so the store holds a draft only while no editor has it open. A section
 shown twice (its canonical frame and a shortcut) shares one slot, so the last draft kept wins.
 
-**Accessible names and state.** Timeline uses `.object-row` over shared subgrid columns.
+**Accessible names and state.** Progress's formula controls say what each measures (Slice 84 R7): Tasks done
+(`count`), Estimate points (`weighted`), a Percentage field with a visible, `aria-hidden` "%" and Use percentage
+(`manual`); the stored formula values are unchanged. Recent Activity uses the feed's default empty sentence,
+"Nothing has happened here yet." Timeline uses `.object-row` over shared subgrid columns.
 Task titles link to their owning section and workstream titles to their project; project and
 milestone rows are static. Each row's status is said in its kind's words (Slice 84 R2.2): a task's by
 `taskStatusLabel`, a project's or workstream's by `projectStatusLabel`, a milestone's by the section's own map; a

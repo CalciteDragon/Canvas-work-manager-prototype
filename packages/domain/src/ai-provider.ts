@@ -18,8 +18,11 @@ export interface DailyDigestContext {
   completedRecentlyCount: number;
   recentDays: number;
   activeProjectCount: number;
-  /** The active project whose target date is nearest, in either direction. */
-  nearestDeadline?: { projectName: string; targetDate: string; daysAway: number };
+  /**
+   * The active project or workstream whose target date is nearest, in either direction. `noun` is
+   * what the sentence calls it (Slice 84 R4.2): a nested project is a workstream.
+   */
+  nearestDeadline?: { projectName: string; noun: 'project' | 'workstream'; targetDate: string; daysAway: number };
 }
 
 export interface ProjectSummaryContext {

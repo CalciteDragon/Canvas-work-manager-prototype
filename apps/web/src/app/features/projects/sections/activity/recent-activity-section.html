@@ -2,5 +2,5 @@
 @if (store.error(); as failure) {
   <app-failure-message data-activity-error [failure]="failure" live="alert" recovery="try-again" [pending]="store.loading()" (retry)="store.retry()" />
 } @else if (store.loading()) { <p data-activity-pending>Loading activity…</p> } @else {
-  <app-activity-feed [entries]="store.entries()" emptyMessage="Nothing has happened in this project yet." />
+  <app-activity-feed [entries]="store.entries()" />
 }

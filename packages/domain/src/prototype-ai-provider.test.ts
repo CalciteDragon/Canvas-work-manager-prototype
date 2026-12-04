@@ -15,7 +15,7 @@ const digestContext = (overrides: Partial<DailyDigestContext> = {}): DailyDigest
   completedRecentlyCount: 6,
   recentDays: 7,
   activeProjectCount: 3,
-  nearestDeadline: { projectName: 'Portfolio', targetDate: '2026-08-28', daysAway: 4 },
+  nearestDeadline: { projectName: 'Portfolio', noun: 'project', targetDate: '2026-08-28', daysAway: 4 },
   ...overrides,
 });
 
@@ -81,12 +81,23 @@ describe('PrototypeAIProvider.generateDailyDigest', () => {
     expect(text).toContain('completed 1 task');
   });
 
+  it('names the nearest deadline by its noun, and counts workstreams in the no-target line (Slice 84 R4.2)', async () => {
+    const workstream = await provider.generateDailyDigest(
+      digestContext({ nearestDeadline: { projectName: 'Launch communications', noun: 'workstream', targetDate: '2026-08-27', daysAway: 3 } }),
+    );
+    expect(workstream.lines.join('\n')).toContain('The Launch communications workstream has the closest deadline — due in 3 days');
+    const project = await provider.generateDailyDigest(digestContext());
+    expect(project.lines.join('\n')).toContain('The Portfolio project has the closest deadline');
+    const none = await provider.generateDailyDigest(digestContext({ nearestDeadline: undefined }));
+    expect(none.lines.join('\n')).toContain('None of your active projects or workstreams has a target date.');
+  });
+
   it('distinguishes a deadline today, ahead, and already passed', async () => {
     const today = await provider.generateDailyDigest(
-      digestContext({ nearestDeadline: { projectName: 'Portfolio', targetDate: '2026-08-24', daysAway: 0 } }),
+      digestContext({ nearestDeadline: { projectName: 'Portfolio', noun: 'project', targetDate: '2026-08-24', daysAway: 0 } }),
     );
     const passed = await provider.generateDailyDigest(
-      digestContext({ nearestDeadline: { projectName: 'Portfolio', targetDate: '2026-08-21', daysAway: -3 } }),
+      digestContext({ nearestDeadline: { projectName: 'Portfolio', noun: 'project', targetDate: '2026-08-21', daysAway: -3 } }),
     );
 
     expect(today.lines.join('\n')).toContain('due today');

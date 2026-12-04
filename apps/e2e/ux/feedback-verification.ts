@@ -46,7 +46,7 @@ async function feedbackAction(page: Page, row: typeof rows[number], touch: boole
     return box;
   }
   if (row === 'project-archive') {
-    await page.getByRole('button', { name: 'More project actions', exact: true }).click();
+    await page.getByRole('button', { name: /^More (project|workstream) actions$/ }).click();
     await page.getByRole('menuitem', { name: /^Archive workstream/ }).click();
     await activate(page.locator('[data-project-archive-confirm-yes]'), touch);
   } else if (row === 'cross-owner') {
@@ -194,7 +194,7 @@ test('Feedback runtime evidence', async ({ browser }) => {
         await expect(page.locator('[data-task-drawer]')).toBeVisible();
         beside['drawer'] = await layers(page);
         await page.keyboard.press('Escape');
-        await page.getByRole('button', { name: 'More project actions', exact: true }).click();
+        await page.getByRole('button', { name: /^More (project|workstream) actions$/ }).click();
         beside['more'] = await layers(page);
         await page.keyboard.press('Escape');
         await page.getByRole('button', { name: 'Insert at the end', exact: true }).click();

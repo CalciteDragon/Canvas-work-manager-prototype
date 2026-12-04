@@ -47,7 +47,7 @@ const CONTEXTS: Context[] = [
     act: async page => {
       const group = page.locator('[data-section-id="section-project-kitchen-progress"]');
       await group.scrollIntoViewIfNeeded();
-      await group.getByRole('button', { name: 'Count', exact: true }).focus();
+      await group.getByRole('button', { name: 'Tasks done', exact: true }).focus();
       await page.keyboard.press('Tab');
       await page.waitForTimeout(200);
     } },
@@ -86,7 +86,7 @@ const CONTEXTS: Context[] = [
     } },
   { id: 'archive-confirm-changed', seed: 'nested-projects', route: KITCHEN,
     act: async page => {
-      await page.getByRole('button', { name: 'More project actions', exact: true }).click();
+      await page.getByRole('button', { name: /^More (project|workstream) actions$/ }).click();
       await page.getByRole('menuitem', { name: /^Archive (project|workstream)…$/ }).click();
       const dialog = page.locator('[data-project-archive-confirm]');
       await expect(dialog).toBeVisible();

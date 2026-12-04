@@ -82,7 +82,7 @@ export const SURFACES: Surface[] = [
   // Slice 80 (`cascading-archive-verification.ts`, renovation-archive-confirm): the cascade confirmation (a sheet at 375).
   { id: 'archive-cascade-confirm', group: 'archive', seed: 'nested-projects', route: '/projects/project-renovation',
     act: async page => {
-      await page.getByRole('button', { name: 'More project actions', exact: true }).click();
+      await page.getByRole('button', { name: /^More (project|workstream) actions$/ }).click();
       await page.getByRole('menuitem', { name: /^Archive (project|workstream)…$/ }).click();
       await expect(page.locator('[data-project-archive-confirm]')).toBeVisible();
     } },

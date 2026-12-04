@@ -234,7 +234,7 @@ test('D6: Project details refuses a half-typed date at Save', async ({ page }) =
   page.on('request', request => { if (request.method() === 'PATCH' && new URL(request.url()).pathname === '/api/projects/project-kitchen') writes.push(request); });
   await page.goto('/projects/project-kitchen');
   const openDetails = async () => {
-    await page.getByRole('button', { name: 'More project actions' }).click();
+    await page.getByRole('button', { name: /^More (project|workstream) actions$/ }).click();
     await page.locator('[data-project-edit-details]').click();
     await expect(page.locator('[data-project-details-dialog]')).toBeVisible();
   };
