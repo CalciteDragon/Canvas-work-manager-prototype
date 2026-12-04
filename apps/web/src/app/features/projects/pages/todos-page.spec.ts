@@ -311,8 +311,8 @@ describe('TodosPage (§34)', () => {
       'task-undated',
     ]);
     // UTC, as stored: the calendar day of the instant, with no local conversion.
-    expect(rowFor(fixture, 'task-early').querySelector('[data-todo-due]')?.textContent?.trim()).toBe('2026-09-01');
-    expect(rowFor(fixture, 'project-kitchen').querySelector('[data-todo-due]')?.textContent?.trim()).toBe('2026-09-01');
+    expect(rowFor(fixture, 'task-early').querySelector('[data-todo-due]')?.textContent?.trim()).toBe('1 Sep 2026');
+    expect(rowFor(fixture, 'project-kitchen').querySelector('[data-todo-due]')?.textContent?.trim()).toBe('1 Sep 2026');
     expect(rowFor(fixture, 'project-kitchen').querySelector('.todos__kind')?.textContent?.trim()).toBe('Workstream');
     expect(rowFor(fixture, 'task-undated').querySelector('[data-todo-due]')?.textContent?.trim()).toBe('No due date');
     expect(rowFor(fixture, 'task-cancelled').querySelector('[data-todo-status]')?.textContent?.trim()).toBe('Cancelled');

@@ -1,6 +1,6 @@
 <p class="widget-group__label">
   Next {{ dashboard().upcoming.days }} days · through
-  <time [attr.datetime]="dashboard().upcoming.throughDate">{{ dashboard().upcoming.throughDate }}</time>
+  <time [attr.datetime]="dashboard().upcoming.throughDate">{{ dashboard().upcoming.throughDate | calendarDate }}</time>
 </p>
 
 @if (dashboard().upcoming.tasks.length === 0) {

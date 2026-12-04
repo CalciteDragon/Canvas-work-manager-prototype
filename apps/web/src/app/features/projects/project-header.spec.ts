@@ -372,6 +372,9 @@ describe('ProjectHeader path and phone fold (Slice 81, L7-004, Q10 (a))', () => 
     // Slice 82.3 R3.3: the chip says the shared label, "On hold", with no capitalize rule.
     expect(region.querySelector('[data-project-status]')?.textContent?.trim()).toBe('On hold');
     expect(region.querySelector('[data-project-target-date]')).not.toBeNull();
+    // Slice 84 R3.2: the date in words, its ISO in datetime.
+    expect(region.querySelector('[data-project-target-date] time')?.textContent?.trim()).toBe('30 Sep 2026');
+    expect(region.querySelector('[data-project-target-date] time')?.getAttribute('datetime')).toBe('2026-09-30');
     // Slice 82.3 R5.3 (C82-CL-22): with a path, Details ends the path row, and the DOM reads as seen:
     // path, Details, then the name row's history and More.
     expect(query(fixture, 'header').classList).toContain('project-header--has-path');

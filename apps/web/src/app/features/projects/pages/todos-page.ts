@@ -1,4 +1,5 @@
 import { taskMeta, taskStatusLabel } from '../../tasks/task-meta';
+import { calendarDate } from '../../../shared/dates/date-words';
 import { hiddenCountSentence } from './hidden-count';
 import {
   ChangeDetectionStrategy,
@@ -138,7 +139,8 @@ export class TodosPage {
    * either into the reader's timezone would move a deadline nobody moved.
    */
   dueOf(item: ProjectTodoItem): string | undefined {
-    return item.kind === 'task' ? item.task.dueAt?.slice(0, 10) : item.project.targetDate;
+    const due = item.kind === 'task' ? item.task.dueAt : item.project.targetDate;
+    return due === undefined ? undefined : calendarDate(due);
   }
 
   finished(item: ProjectTodoItem): boolean {

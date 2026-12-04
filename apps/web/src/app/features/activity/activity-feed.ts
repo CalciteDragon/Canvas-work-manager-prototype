@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import type { ActivityFeedEntry } from '@cwm/contracts';
 import { Icon, type IconName } from '../../shared/components/icon/icon';
+import { instant } from '../../shared/dates/date-words';
 
 /** How §57's three actors are told apart, in one place. */
 interface ActorPresentation {
@@ -70,29 +71,12 @@ export class ActivityFeed {
 }
 
 /**
- * §57's card shows `11:32 AM`. It gets a **date as well as a time**, because Slice 11
- * learned this the expensive way: overdue rows printed only the due time, so five-day-old
- * work all read as "23:00" tonight. A feed is mostly history, so most rows are not today.
- *
- * `Intl` with an explicit UTC zone rather than the browser's: every timestamp in the
- * prototype is UTC (§45), and rendering them in local time would put a row an hour away
- * from the ISO value beside it in `data.json`.
+ * §57's card shows `11:32 AM`. It gets a **date as well as a time**, because Slice 11 learned this
+ * the expensive way: a feed is mostly history, so most rows are not today. Since Slice 84 the words
+ * are the product's one form for an instant (`instant`, `shared/dates/`), with the year, in UTC (§45);
+ * a value that does not parse prints as stored.
  */
-const FORMAT = new Intl.DateTimeFormat('en-GB', {
-  day: 'numeric',
-  month: 'short',
-  hour: '2-digit',
-  minute: '2-digit',
-  hour12: false,
-  timeZone: 'UTC',
-});
-
-const whenOf = (iso: string): string => {
-  const parsed = Date.parse(iso);
-  // A hand-edited `data.json` can carry anything the schema's regex lets through; printing
-  // "Invalid Date" in the feed would be worse than printing what is actually stored.
-  return Number.isNaN(parsed) ? iso : FORMAT.format(new Date(parsed));
-};
+const whenOf = instant;
 
 /**
  * `task.completed` reads as `Completed`. The verbs are not enumerated anywhere — §57 names

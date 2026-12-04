@@ -86,6 +86,8 @@ describe('PrototypeAIProvider.generateDailyDigest', () => {
       digestContext({ nearestDeadline: { projectName: 'Launch communications', noun: 'workstream', targetDate: '2026-08-27', daysAway: 3 } }),
     );
     expect(workstream.lines.join('\n')).toContain('The Launch communications workstream has the closest deadline — due in 3 days');
+    // Slice 84 R3.2: the date in words, as every surface says it.
+    expect(workstream.lines.join('\n')).toContain('due in 3 days, on 27 Aug 2026.');
     const project = await provider.generateDailyDigest(digestContext());
     expect(project.lines.join('\n')).toContain('The Portfolio project has the closest deadline');
     const none = await provider.generateDailyDigest(digestContext({ nearestDeadline: undefined }));
@@ -101,7 +103,8 @@ describe('PrototypeAIProvider.generateDailyDigest', () => {
     );
 
     expect(today.lines.join('\n')).toContain('due today');
-    expect(passed.lines.join('\n')).toContain('3 days ago');
+    expect(passed.lines.join('\n')).toContain('3 days ago, on 21 Aug 2026.');
+    expect([today, passed].map((digest) => digest.lines.join('\n'))).not.toContainEqual(expect.stringMatching(/\d{4}-\d{2}-\d{2}/));
   });
 });
 

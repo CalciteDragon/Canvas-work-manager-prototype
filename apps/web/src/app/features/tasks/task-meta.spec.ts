@@ -18,7 +18,7 @@ describe('task meta (§21, §33)', () => {
     expect(taskMeta(task, { overdue: true })).toEqual([
       { kind: 'status', text: 'Blocked' },
       { kind: 'priority', text: 'High priority' },
-      { kind: 'due', text: 'Due 2026-10-20', datetime: task.dueAt },
+      { kind: 'due', text: 'Due 20 Oct 2026', datetime: task.dueAt },
       { kind: 'overdue', text: 'Overdue' },
     ]);
   });
@@ -33,7 +33,7 @@ describe('task meta (§21, §33)', () => {
   it('preserves the dashboard due-today time without turning an overdue date into tonight', () => {
     expect(taskMeta(task, { dueToday: true }).find(item => item.kind === 'due')?.text).toBe('Due 18:30');
     expect(taskMeta(task, { dueToday: true, overdue: true }).find(item => item.kind === 'due')?.text)
-      .toBe('Due 2026-10-20');
+      .toBe('Due 20 Oct 2026');
   });
 
   it('uses the completed date instead of the due date when Recent Progress asks for it', () => {
@@ -41,7 +41,7 @@ describe('task meta (§21, §33)', () => {
     expect(taskMeta(done, { completed: true })).toEqual([
       { kind: 'status', text: 'Done' },
       { kind: 'priority', text: 'High priority' },
-      { kind: 'completed', text: 'Completed 2026-10-21', datetime: done.completedAt },
+      { kind: 'completed', text: 'Completed 21 Oct 2026', datetime: done.completedAt },
     ]);
     expect(taskMeta({ status: 'done', priority: 'medium' }, { completed: true })).toEqual([
       { kind: 'status', text: 'Done' },

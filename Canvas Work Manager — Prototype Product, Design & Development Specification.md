@@ -2684,6 +2684,10 @@ detail are removed; a reversed-range warning appears inline.
 
 *Amended 2026-11-30, Slice 82.1 (§38).* Timeline's task titles land on the task's row, marked and focused, rather than on the section heading ([decision](docs/decisions/2026-10-rows-open-their-canonical-owner.md)).
 
+*Amended 2026-12-04, Slice 84 (§38).* Each row's status is a word in its kind's set (a task "In progress", a
+project or workstream "Active", a milestone "Upcoming"); a workstream's own Timeline calls it Workstream; dates read
+"1 Sep → 5 Sep 2026" ([decision](docs/decisions/2026-12-dates-read-one-way.md)).
+
 # 39. Progress
 
 Prototype several formulas behind a feature setting.
@@ -2710,6 +2714,10 @@ leave the manual formula without a value refuses rather than invent one
 ([why](docs/decisions/2026-09-project-update-operation-history.md)).
 
 ---
+
+*Amended 2026-12-04, Slice 84 (§39).* The formula controls say what each measures: **Tasks done** (count),
+**Estimate points** (weighted), a **Percentage** field with "%" and **Use percentage** (manual). The stored formula
+values are unchanged.
 
 # 40. Search
 
@@ -3542,6 +3550,10 @@ separate anchor for the history record. A refusal or permanent retirement record
 ([decision](docs/decisions/2026-09-project-creation-history.md)).*
 
 ---
+
+*Amended 2026-12-04, Slice 84 (§57).* A section event's line is its write-time summary ("Added the Lighting jobs
+section"), not the project quoted as its target; a task removal says Removed; the time reads "24 Aug 2026, 15:32"
+([feed decision](docs/decisions/2026-08-activity-feed-composes-from-parts.md)).
 
 # 58. Agent Confirmation Experiments
 

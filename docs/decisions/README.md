@@ -169,6 +169,7 @@ Archive-label revision; both entries record acceptance.
 
 | Decision | What it decides | Status |
 |---|---|---|
+| [Dates read one way: day, short month and year](2026-12-dates-read-one-way.md) | "4 Sep 2026" and "24 Aug 2026, 15:32" from one helper, UTC, with the year always; distances and native date inputs excepted | current (Slice 84, Open question 1 (a)) |
 | [Revoking an agent is confirmed, and said to be permanent](2026-12-revoking-an-agent-is-confirmed-and-permanent.md) | Revoke opens a danger dialog that says it can’t be undone; a failure stays in it; a revoked card draws no grant; no Undo | current (Slice 83, Open question 4 (a)) |
 | [Dialog actions end with the commit](2026-11-dialog-actions-end-with-the-commit.md) | One shared `.lift__actions` footer: Cancel, then the committing action last; Back keeps the start edge; inline forms excluded | current (Slice 82.2, Open question 4 (a)) |
 | [Rows open their canonical owner](2026-10-rows-open-their-canonical-owner.md) | Shared row anatomy; title navigation outside the owner, selection inside; Preview stays contained | amended 2026-11-30 (Slice 82.1: `?task=` arrival marks and focuses the row; the drawer stays closed) |

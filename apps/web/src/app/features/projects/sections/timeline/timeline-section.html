@@ -17,10 +17,13 @@
       <span class="object-row__meta">
         <span class="timeline__kind">{{ label(item.kind) }}</span>
         <span class="timeline__status">{{ statusLabel(item) }}</span>
-        <time class="timeline__date" [attr.data-timeline-marker]="item.startDate === item.endDate ? '' : null"
-          [attr.data-timeline-range]="item.startDate !== item.endDate ? '' : null">
-          {{ item.startDate === item.endDate ? item.startDate : item.startDate + ' → ' + item.endDate }}
-        </time>
+        <!-- Slice 84 R3.2: dates in words; each end is its own <time> carrying its ISO date. -->
+        @if (item.startDate === item.endDate) {
+          <span class="timeline__date" data-timeline-marker><time [attr.datetime]="item.startDate">{{ item.startDate | calendarDate }}</time></span>
+        } @else {
+          @let range = item.startDate | dateRange: item.endDate;
+          <span class="timeline__date" data-timeline-range><time [attr.datetime]="item.startDate">{{ range[0] }}</time> → <time [attr.datetime]="item.endDate">{{ range[1] }}</time></span>
+        }
       </span>
       @if (item.invalidRange) {
         <span class="object-row__context timeline__invalid" data-timeline-invalid-range>Source dates were reversed; displayed chronologically.</span>

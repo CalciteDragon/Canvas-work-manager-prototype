@@ -1,6 +1,6 @@
 <p class="widget-group__label">
   Since
-  <time [attr.datetime]="dashboard().recentProgress.sinceDate">{{ dashboard().recentProgress.sinceDate }}</time>
+  <time [attr.datetime]="dashboard().recentProgress.sinceDate">{{ dashboard().recentProgress.sinceDate | calendarDate }}</time>
 </p>
 
 @if (dashboard().recentProgress.tasks.length === 0) {

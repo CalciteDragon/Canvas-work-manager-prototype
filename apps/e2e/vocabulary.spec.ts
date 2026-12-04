@@ -210,3 +210,43 @@ test('J6 (row): removing a task says Remove, and its toast says Removed (Open qu
   await expect(todo).toHaveAttribute('aria-label', /^Remove task /);
   await expect(page.getByRole('button', { name: /^Delete task / })).toHaveCount(0);
 });
+
+test.describe('J3: dates read one way (Open question 1 (a))', () => {
+  test.beforeEach(async ({ page }) => { await page.setViewportSize({ width: 1440, height: 900 }); });
+  const ISO_DATE = /\d{4}-\d{2}-\d{2}/;
+  const ISO_TIME = /T\d{2}:\d{2}/;
+  const expectNoIsoText = async (page: Page, route: string) => {
+    await page.goto(route);
+    const main = page.locator('main').first();
+    await expect(main).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    const text = (await main.textContent()) ?? '';
+    expect(text, route).not.toMatch(ISO_DATE);
+    expect(text, route).not.toMatch(ISO_TIME);
+    for (const datetime of await main.locator('time').evaluateAll(times => times.map(time => time.getAttribute('datetime')))) {
+      expect(datetime, route).toMatch(ISO_DATE);
+    }
+  };
+
+  test('nested-projects: reflections, pages, canvases and the dashboard', async ({ page }) => {
+    await start('nested-projects');
+    await page.goto('/projects/project-renovation/pages/reflections');
+    await expect(page.locator('article', { hasText: 'A clear decision' }).locator('time').first()).toHaveText('24 Aug 2026, 17:00');
+    for (const route of ['/projects/project-renovation', '/projects/project-renovation/pages/todos', '/projects/project-renovation/pages/reflections',
+      '/projects/project-renovation/pages/archive', KITCHEN, '/app']) await expectNoIsoText(page, route);
+  });
+
+  test('busy-week and overdue-chaos: dashboards and project pages', async ({ page }) => {
+    await start('busy-week');
+    for (const route of ['/app', '/projects/project-launch']) await expectNoIsoText(page, route);
+    await start('overdue-chaos');
+    for (const route of ['/app', '/projects/project-client-migration']) await expectNoIsoText(page, route);
+  });
+
+  test('a task row’s due text reads Due and a date in words', async ({ page }) => {
+    await start('overdue-chaos');
+    await page.goto('/projects/project-client-migration');
+    const due = page.locator('[data-task-row]').filter({ hasText: /Due / }).first();
+    await expect(due).toContainText(/Due \d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) 20\d\d/);
+  });
+});

@@ -14,12 +14,13 @@ import { ReflectionsPageStore } from './reflections-page-store';
 import type { ProjectPageRenderer } from '../project-page-contract';
 import { projectStatusLabel } from '../../../shared/projects/project-status-label';
 import { taskStatusLabel } from '../../tasks/task-meta';
+import { InstantPipe } from '../../../shared/dates/date-words.pipe';
 
 /** §36's root-wide Reflections page: one composer, a completed-work picker and the journal feed. */
 @Component({
   selector: 'app-reflections-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReflectionComposer, RouterLink, FailureMessage],
+  imports: [ReflectionComposer, RouterLink, FailureMessage, InstantPipe],
   providers: [ReflectionsPageStore],
   templateUrl: './reflections-page.html',
   styleUrl: './reflections-page.scss',

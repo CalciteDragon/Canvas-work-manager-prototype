@@ -1,7 +1,15 @@
 <!-- plan id="84" status="active" summary="Redesign slice 9 (TH14): product words for ids, enums, dates and casing; Gate 3's 24 S2 records" -->
 # Slice 84 — Vocabulary
 
-**State (2026-12-04):** **Steps 0–3 done; next: Step 4 (dates, on Open question 1 (a)).** R6.1 landed on the user's
+**State (2026-12-04):** **Steps 0–4 done; next: Step 5 (the sheet, profile `84`).** Step 4 (R3, on the user's
+answer (a)): `shared/dates/date-words.ts` (`calendarDate`, `instant`, `dateRange`, `dateRangeParts`) and its pipes; every
+surface in R3.2 says "4 Sep 2026" or "24 Aug 2026, 15:32", and the digest "on 27 Aug 2026" by a string helper in
+`prototype-ai-provider.ts`; the [decision](../../decisions/2026-12-dates-read-one-way.md); §38, §39 and §57 notes.
+Deviations: the words are composed from UTC parts, not `Intl` (en-GB says "Sept"); the Timeline's date had no
+`datetime`, so each end is now its own `<time datetime>`. J3 passes. The must-stay-green list passed in the cloud (233
+of 236 in one batch; the three failures were stale assertions of "Todo" and an ISO due date in `reflections.spec.ts` and
+`web.spec.ts`, two of them broken since Step 1's status words and missed by its sweep, fixed here and re-run green).
+`pnpm lint` and `pnpm docs:check` pass; the initial bundle is 962.15 kB, under the 1,150 kB ceiling. R6.1 landed on the user's
 answer (b), in its own commit: "Remove task" on Task List and Todos rows, the "Removed “X”." toast, and Removed in the
 activity feed for `task.archived`; the §34 correction, the §26 toast note and the decision's amendment record it. The
 domain's history label stays `Archived "X"`, so Undo's toast reads "Undone: Archived “X”." (history labels are a

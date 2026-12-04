@@ -62,7 +62,7 @@ describe('DailyDigestWidget — the overdue line leads to the tasks (§24)', () 
     expect(rows[0]!.closest('.digest-overdue')).not.toBeNull();
     expect(rows[0]!.classList).toContain('object-row');
     expect(rows[0]!.classList).toContain('object-row--overdue');
-    expect(rows[0]!.textContent).toContain('2026-08-21');
+    expect(rows[0]!.textContent).toContain('21 Aug 2026');
     expect(rows[0]!.textContent).toContain('Website launch');
     expect(element.querySelector('[data-widget-task]')).toBeNull();
     expect(element.querySelector('[data-digest-overdue-more]')).toBeNull();

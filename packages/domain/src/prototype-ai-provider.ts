@@ -30,8 +30,8 @@ export class PrototypeAIProvider implements AIProvider {
         daysAway === 0
           ? 'due today'
           : daysAway > 0
-            ? `due in ${count(daysAway, 'day')}, on ${targetDate}`
-            : `due ${count(-daysAway, 'day')} ago, on ${targetDate}`;
+            ? `due in ${count(daysAway, 'day')}, on ${dateWords(targetDate)}`
+            : `due ${count(-daysAway, 'day')} ago, on ${dateWords(targetDate)}`;
       lines.push(`The ${projectName} ${noun} has the closest deadline — ${when}.`);
     } else if (context.activeProjectCount > 0) {
       // The count includes active workstreams (Slice 84 R4.2), so the sentence names both.
@@ -103,3 +103,15 @@ export class PrototypeAIProvider implements AIProvider {
 const count = (value: number, noun: string): string => `${value} ${noun}${value === 1 ? '' : 's'}`;
 
 const capitalize = (value: string): string => value.charAt(0).toUpperCase() + value.slice(1);
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
+
+/**
+ * A `YYYY-MM-DD` as the product says a date, "27 Aug 2026" (Slice 84 R3.2), by string alone: the
+ * domain has no `Date` and needs none for a calendar date. Anything else prints as given.
+ */
+const dateWords = (value: string): string => {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  const month = match === null ? undefined : MONTHS[Number(match[2]) - 1];
+  return match === null || month === undefined ? value : `${Number(match[3])} ${month} ${match[1]}`;
+};

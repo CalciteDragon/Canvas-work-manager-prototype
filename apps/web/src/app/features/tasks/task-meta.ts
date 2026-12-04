@@ -1,4 +1,5 @@
 import type { Task, TaskPriority, TaskStatus } from '@cwm/contracts';
+import { calendarDate } from '../../shared/dates/date-words';
 
 /** One ordered fragment of a task's metadata, rendered without combining its status label. */
 export interface TaskMetaItem {
@@ -43,10 +44,10 @@ export const taskMeta = (
   if (task.priority === 'high') items.push({ kind: 'priority', text: 'High priority' });
   if (options.completed) {
     if (task.completedAt) items.push({
-      kind: 'completed', text: `Completed ${task.completedAt.slice(0, 10)}`, datetime: task.completedAt,
+      kind: 'completed', text: `Completed ${calendarDate(task.completedAt)}`, datetime: task.completedAt,
     });
   } else if (task.dueAt) {
-    const date = options.dueToday && !options.overdue ? task.dueAt.slice(11, 16) : task.dueAt.slice(0, 10);
+    const date = options.dueToday && !options.overdue ? task.dueAt.slice(11, 16) : calendarDate(task.dueAt);
     items.push({ kind: 'due', text: `Due ${date}`, datetime: task.dueAt });
   }
   if (options.overdue) items.push({ kind: 'overdue', text: 'Overdue' });

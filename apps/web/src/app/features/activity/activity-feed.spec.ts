@@ -168,7 +168,7 @@ describe('ActivityFeed timestamps (§57)', () => {
     const fixture = await render([entry({ createdAt: '2026-08-24T15:32:00.000Z' })]);
     const time = fixture.nativeElement.querySelector('[data-activity-time]') as HTMLElement;
 
-    expect(time.textContent?.trim()).toBe('24 Aug, 15:32');
+    expect(time.textContent?.trim()).toBe('24 Aug 2026, 15:32');
     expect(time.getAttribute('datetime')).toBe('2026-08-24T15:32:00.000Z');
   });
 });

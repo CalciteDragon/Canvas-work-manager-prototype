@@ -1,0 +1,45 @@
+# Dates read one way: day, short month and year
+
+**Question**
+
+Gate 1's L2-003 counted five ways a date read: ISO dates on rows, the header, the Timeline and the dashboard; ISO
+instants on reflections and the header's Completed; "24 Aug, 15:32" in the activity feed; distances ("in 4 days",
+"4 minutes ago"); and the native date inputs in the browser's locale. How does a date read? (Slice 84, Open question
+1; §45.)
+
+**Options tested**
+
+- *(a) Day, short month and year everywhere*: "4 Sep 2026"; an instant "24 Aug 2026, 15:32"; distances stay
+  distances; native inputs are the named exception. Chosen (the user, 2026-12-04).
+- *(b) As (a), with the year only when it is not the current year*: rejected; "current year" needs the page's clock,
+  which differs between the host's simulated date and the browser, so two surfaces could disagree on one day.
+- *(c) Instants only*: rejected; ISO calendar dates would stay and L2-003 stay open.
+
+**What we learned**
+
+`Intl.DateTimeFormat('en-GB', { month: 'short' })` says "Sept" for September, and engines disagree on it, so the words
+are composed from UTC parts with a fixed month list rather than from `Intl`. The Timeline printed its dates in a
+`<time>` with no `datetime`; each end is now its own `<time>` with its ISO date.
+
+**Current decision**
+
+- One helper, `apps/web/src/app/shared/dates/date-words.ts`: `calendarDate` ("4 Sep 2026", an instant's UTC day),
+  `instant` ("24 Aug 2026, 15:32", UTC) and `dateRange` ("1 Sep → 5 Sep 2026" in one year, "28 Dec 2026 → 3 Jan 2027"
+  across two), with pipes for templates. A value that does not parse prints as stored. Every `<time>` keeps its ISO
+  `datetime`.
+- Used by task meta's Due and Completed (Task Lists, Todos, Today, Upcoming, Recent Progress, the digest's rows),
+  Todos' due line, the Timeline, the header's target date and Completed, the dashboard's date, Upcoming's "through",
+  Recent Progress's "Since", reflections' written and edited times, and the activity feed.
+- The Daily Digest's deadline says "on 27 Aug 2026" through a string helper in `prototype-ai-provider.ts`: the domain
+  has no `Date` and needs none for a `YYYY-MM-DD`.
+- Unchanged: distances ("in 4 days", "3 days overdue", §53's "Last used: 4 minutes ago"), the Today group's "Due 15:00"
+  for a task due today, and the native date inputs (the drawer, project details, the dev panel), which show the
+  browser's locale. The date-entry refusal's example ("Enter a full date, such as 2026-09-04.") names the typed format.
+
+**Confidence**
+
+Medium: the user's answer, unit specs per surface and `apps/e2e/vocabulary.spec.ts` J3; Gate 2 judges it in use.
+
+**Revisit when**
+
+A locale or time-zone setting is built, or real use finds the year noise in rows.

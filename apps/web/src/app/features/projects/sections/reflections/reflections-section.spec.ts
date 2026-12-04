@@ -94,6 +94,9 @@ describe('ReflectionsSection (§36)', () => {
     expect(entries[0].querySelector('[data-reflection-updated]')?.getAttribute('datetime')).toBe(
       '2026-08-27T16:00:00.000Z',
     );
+    // Slice 84 R3.2: written and edited times in words, the ISO kept in datetime.
+    expect(entries[0].querySelector('[data-reflection-created]')?.textContent?.trim()).toBe('26 Aug 2026, 16:00');
+    expect(entries[0].querySelector('[data-reflection-updated]')?.textContent?.trim()).toBe('27 Aug 2026, 16:00');
     expect(entries[1].querySelector('[data-reflection-updated]')).toBeNull();
   });
 

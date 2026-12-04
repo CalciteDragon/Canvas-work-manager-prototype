@@ -4,6 +4,7 @@ import { MilestoneStatusSchema, ProjectStatusSchema, TaskStatusSchema, type Mile
 import { taskStatusLabel } from '../../../tasks/task-meta';
 import { projectStatusLabel } from '../../../../shared/projects/project-status-label';
 import { FailureMessage } from '../../../../shared/feedback/failure-message';
+import { CalendarDatePipe, DateRangePipe } from '../../../../shared/dates/date-words.pipe';
 import type { SectionContentInputs } from '../section-contract';
 import { TimelineStore } from './timeline-store';
 import { taskOwnerLink } from '../../../../shared/projects/task-link';
@@ -13,7 +14,7 @@ const MILESTONE_STATUS_LABELS: Readonly<Record<MilestoneStatus, string>> = { upc
 
 @Component({
   selector: 'app-timeline-section',
-  imports: [RouterLink, FailureMessage],
+  imports: [RouterLink, FailureMessage, DateRangePipe, CalendarDatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [TimelineStore],
   templateUrl: './timeline-section.html',

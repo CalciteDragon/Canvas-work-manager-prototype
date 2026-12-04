@@ -12,6 +12,7 @@ import { ProjectMoreMenu, type SettableProjectStatus } from './project-more-menu
 import { ProjectDetailsDialog } from './project-details-dialog';
 import { ProjectArchiveConfirm } from './project-archive-confirm';
 import { projectStatusLabel } from '../../shared/projects/project-status-label';
+import { CalendarDatePipe } from '../../shared/dates/date-words.pipe';
 
 /**
  * §39's header fact, by state rather than `number | null` (Slice 78, L4-017). `pending` while the
@@ -41,7 +42,7 @@ export type ProgressFact = 'pending' | 'empty' | 'failed' | number;
 @Component({
   selector: 'app-project-header',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Breadcrumb, ProjectMoreMenu, ProjectDetailsDialog, ProjectArchiveConfirm, Icon, FailureMessage, NgTemplateOutlet],
+  imports: [Breadcrumb, ProjectMoreMenu, ProjectDetailsDialog, ProjectArchiveConfirm, Icon, FailureMessage, NgTemplateOutlet, CalendarDatePipe],
   templateUrl: './project-header.html',
   styleUrl: './project-header.scss',
 })

@@ -81,7 +81,7 @@
         <dt data-project-date-label>{{ isWorkUnit() ? 'Due date' : 'Target date' }}</dt>
         <dd data-project-target-date>
           @if (project().targetDate; as targetDate) {
-            <time [attr.datetime]="targetDate">{{ targetDate }}</time>
+            <time [attr.datetime]="targetDate">{{ targetDate | calendarDate }}</time>
           } @else {
             {{ isWorkUnit() ? 'No due date' : 'No target date' }}
           }
@@ -91,7 +91,7 @@
         <div>
           <dt>Completed</dt>
           <dd data-project-completed-at>
-            <time [attr.datetime]="completedAt">{{ completedAt }}</time>
+            <time [attr.datetime]="completedAt">{{ completedAt | calendarDate }}</time>
           </dd>
         </div>
       }

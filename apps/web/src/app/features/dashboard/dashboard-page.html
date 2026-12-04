@@ -5,7 +5,7 @@
          date would otherwise sit above a body that says "Loading…". -->
     @if (!store.loading() && store.dashboard(); as dashboard) {
       <p data-dashboard-date class="dashboard__date">
-        <time [attr.datetime]="dashboard.today.date">{{ dashboard.today.date }}</time>
+        <time [attr.datetime]="dashboard.today.date">{{ dashboard.today.date | calendarDate }}</time>
       </p>
     }
   </header>

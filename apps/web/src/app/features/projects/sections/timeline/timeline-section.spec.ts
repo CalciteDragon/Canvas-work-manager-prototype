@@ -68,6 +68,9 @@ describe('TimelineSection (§38)', () => {
     expect(fixture.nativeElement.textContent).toContain('Task');
     expect(fixture.nativeElement.textContent).toContain('Milestone');
     expect(fixture.nativeElement.querySelectorAll('[data-timeline-range]')).toHaveLength(2);
+    // Slice 84 R3.2: dates in words.
+    expect([...fixture.nativeElement.querySelectorAll('.timeline__date')].map((e: Element) => e.textContent?.trim()))
+      .toEqual(['1 Sep → 30 Sep 2026', '8 Sep 2026', '10 Sep → 14 Sep 2026', '20 Sep 2026']);
     expect(fixture.nativeElement.querySelectorAll('[data-timeline-marker]')).toHaveLength(2);
     // Slice 84 R2.2: `doing` is no task status, so it prints nothing rather than the raw string.
     expect(fixture.nativeElement.textContent).not.toContain('doing');
