@@ -286,6 +286,16 @@ describe('ArchivePage (§31)', () => {
       .toBe('/projects/project-archive-page/pages/home?task=task-archived#section-section-archive-page');
   });
 
+  // Slice 81.1 R2.2 (Open question 2 (a); W2-028): the project track's padding is the page's one gutter, as on
+  // Todos and the canvas, so the intro and the list line up with the header card above them.
+  it('sets no padding of its own', async () => {
+    const { fixture } = await render();
+    const page = fixture.nativeElement.querySelector('[data-archive-page]') as HTMLElement;
+
+    expect(page).not.toBeNull();
+    expect(getComputedStyle(page).getPropertyValue('padding')).toBe('');
+  });
+
   it('renders archive rows and their owning-page origin', async () => {
     const { fixture } = await render();
 

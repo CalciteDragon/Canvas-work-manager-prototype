@@ -105,6 +105,15 @@ describe('DashboardPage (§24, §25)', () => {
     expect(region?.getAttribute('aria-labelledby')).toBe(element.querySelector('h1')?.id);
   });
 
+  // Slice 81.1 R2.1 (Open question 2 (a); L1-004, W2-015): the workspace's padding is Home's one gutter, so at
+  // 375 the tiles take the workspace's content width rather than 263 px inside a second inset.
+  it('sets no padding of its own', async () => {
+    const element = await render([widget('w-today', 'today')]);
+    const region = element.querySelector('section.dashboard') as HTMLElement;
+
+    expect(getComputedStyle(region).getPropertyValue('padding')).toBe('');
+  });
+
   it('renders one tile per visible widget, carrying its preset size', async () => {
     const element = await render([
       widget('w-today', 'today', { position: 0, size: 'wide' }),

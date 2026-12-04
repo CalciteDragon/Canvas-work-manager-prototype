@@ -74,3 +74,32 @@ for (const width of [320, 375, 1024, 1440] as const) {
     await context.close();
   });
 }
+
+// J2 (R2, Open question 2 (a)): Home and the Archive page add no gutter of their own.
+for (const seedName of ['busy-week', 'overdue-chaos']) for (const width of [375, 1440] as const) {
+  test(`J2: at ${width} on ${seedName}, Home's grid starts at the workspace's content edge and takes its width`, async ({ browser }) => {
+    await seed(seedName);
+    await setClock(SEED_NOW);
+    const { context, page } = await open(browser, width);
+    await page.goto('/app');
+    const grid = page.locator('.dashboard__grid');
+    await expect(grid).toBeVisible();
+    const [workspace, rect] = await Promise.all([contentBox(page.locator('main.workspace')), box(grid)]);
+    expect(Math.abs(rect.x - workspace.left)).toBeLessThanOrEqual(1);
+    expect(Math.abs(rect.width - workspace.width)).toBeLessThanOrEqual(1);
+    await context.close();
+  });
+}
+
+for (const width of [375, 1440] as const) {
+  test(`J2: at ${width} the Archive list starts at the project track's content edge, under the header card`, async ({ browser }) => {
+    const { context, page } = await open(browser, width);
+    await archive(page);
+    const [track, region, header] = await Promise.all([
+      contentBox(page.locator('.project-workspace__main')), box(page.locator('[data-archived-region]')), box(page.locator('app-project-header').first()),
+    ]);
+    expect(Math.abs(region.x - track.left)).toBeLessThanOrEqual(1);
+    expect(Math.abs(region.x - header.x)).toBeLessThanOrEqual(1);
+    await context.close();
+  });
+}
