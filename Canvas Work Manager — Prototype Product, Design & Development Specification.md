@@ -1406,6 +1406,8 @@ lands on its heading. These replace the former inline More forms
 *Amended 2026-11-30, Slice 82.1:* Save reads the date field itself. A half-typed date (a year of 0202, or a part
 left empty) is refused under the field with "Enter a full date, such as 2026-09-04.", focus goes to it and nothing
 is saved; Clear empties the field even after a partial entry ([decision](docs/decisions/2026-11-a-typed-date-saves-once.md)).
+*Amended 2026-12-04, Slice 84:* the sentence's example reads "such as 4 Sep 2026.", the product's one form for a date
+([decision](docs/decisions/2026-12-dates-read-one-way.md)).
 
 ## Two kinds of project
 

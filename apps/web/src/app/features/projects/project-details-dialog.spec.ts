@@ -131,7 +131,7 @@ describe('ProjectDetailsDialog — a typed date (Slice 82.1, R1.3)', () => {
     const element = fixture.nativeElement as HTMLElement;
     const refusal = element.querySelector<HTMLElement>('[data-project-date-error]')!;
     expect(save).not.toHaveBeenCalled();
-    expect(refusal.textContent).toContain('Enter a full date, such as 2026-09-04.');
+    expect(refusal.textContent).toContain('Enter a full date, such as 4 Sep 2026.');
     expect(document.activeElement).toBe(input);
     expect(input.getAttribute('aria-invalid')).toBe('true');
     expect(input.getAttribute('aria-describedby')).toBe(refusal.querySelector('[data-failure-sentence]')!.id);

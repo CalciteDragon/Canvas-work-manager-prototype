@@ -63,7 +63,7 @@
    picker, `fill()`) commits at once. Blur, Enter, `flushDueDate()` (called first by
    `TaskListSection.closeDrawer`, for closes that never blur) and a task switch read the live
    element through `committableDate` and emit once, or nothing when it equals the saved date; a
-   partial or out-of-range entry is refused with "Enter a full date, such as 2026-09-04." (blur and
+   partial or out-of-range entry is refused with "Enter a full date, such as 4 Sep 2026." (blur and
    Enter only; a flush drops it). Escape on a dirty or refused field restores the saved date and
    keeps the drawer open. Trap: Chromium fires `change` only when `value` changes, so nothing is
    decided at `change` time.

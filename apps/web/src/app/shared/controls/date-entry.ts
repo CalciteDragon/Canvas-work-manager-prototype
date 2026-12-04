@@ -2,7 +2,7 @@
  * The sentence a refused typed date shows beside its field (Slice 82.1, R1.2). The drawer's Due date and
  * Project details' Target date say the same thing.
  */
-export const PARTIAL_DATE_SENTENCE = 'Enter a full date, such as 2026-09-04.';
+export const PARTIAL_DATE_SENTENCE = 'Enter a full date, such as 4 Sep 2026.';
 
 /**
  * What a typed `<input type="date">` may commit, read from the live element at the moment of commit

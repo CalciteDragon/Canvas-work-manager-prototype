@@ -34,7 +34,8 @@ are composed from UTC parts with a fixed month list rather than from `Intl`. The
   has no `Date` and needs none for a `YYYY-MM-DD`.
 - Unchanged: distances ("in 4 days", "3 days overdue", §53's "Last used: 4 minutes ago"), the Today group's "Due 15:00"
   for a task due today, and the native date inputs (the drawer, project details, the dev panel), which show the
-  browser's locale. The date-entry refusal's example ("Enter a full date, such as 2026-09-04.") names the typed format.
+  browser's locale. The date-entry refusal's example reads "Enter a full date, such as 4 Sep 2026." (at the slice's
+  review: the ISO example it had matched no browser's native field).
 
 **Confidence**
 

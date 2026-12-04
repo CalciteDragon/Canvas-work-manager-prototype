@@ -141,7 +141,7 @@ test('D2: an out-of-range or partial date is refused, and Escape restores it', a
   await monthPart(page);
   await page.keyboard.type('09042');
   await tabOut(page);
-  await expect(refusal).toHaveText('Enter a full date, such as 2026-09-04.');
+  await expect(refusal).toHaveText('Enter a full date, such as 4 Sep 2026.');
   await expect(field(page)).toHaveAttribute('aria-invalid', 'true');
   await expect(field(page)).toHaveAttribute('aria-describedby', (await refusal.getAttribute('id'))!);
   expect(writes).toHaveLength(0);
@@ -250,7 +250,7 @@ test('D6: Project details refuses a half-typed date at Save', async ({ page }) =
   await expect(date).toHaveValue('2026-09-04');
   await typeYear('202');
   await page.locator('[data-project-details-save]').click();
-  await expect(page.locator('[data-project-date-error]')).toContainText('Enter a full date, such as 2026-09-04.');
+  await expect(page.locator('[data-project-date-error]')).toContainText('Enter a full date, such as 4 Sep 2026.');
   await expect(date).toBeFocused();
   await expect(date).toHaveAttribute('aria-invalid', 'true');
   expect(writes).toHaveLength(0);

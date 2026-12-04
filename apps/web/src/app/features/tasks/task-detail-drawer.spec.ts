@@ -487,7 +487,7 @@ it('says its edits save automatically (Slice 75, L3-008)', async () => {
       await fixture.whenStable();
       const alert = element.querySelector<HTMLElement>('[data-due-date-error]')!;
       expect(alert.getAttribute('role')).toBe('alert');
-      expect(alert.textContent?.trim()).toBe('Enter a full date, such as 2026-09-04.');
+      expect(alert.textContent?.trim()).toBe('Enter a full date, such as 4 Sep 2026.');
       expect(control.getAttribute('aria-invalid')).toBe('true');
       expect(control.getAttribute('aria-describedby')).toBe(alert.id);
       key(control, '2');
