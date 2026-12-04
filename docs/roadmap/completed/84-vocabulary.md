@@ -392,8 +392,8 @@ Run on the slice's final commit. "Sees" means a running app or a passing test na
    - **J5 (activity).** `nested-projects`, Kitchen: add a Task List named "Lighting jobs"; Recent Activity's first
      line reads "Added the Lighting jobs section" and its project "Kitchen"; remove the Markdown section; the first line
      reads "Removed the Markdown section"; no activity line contains “Kitchen” in quotes.
-   - **J6 (removal words).** `nested-projects`, Kitchen: a task row's action is named "Remove task <title>" (Open
-     question 2 (b)); pressing it toasts "Removed “<title>”." and Recent Activity's first line says "Removed “<title>”";
+   - **J6 (removal words).** `nested-projects`, Kitchen: a task row's action is named "Remove task &lt;title&gt;" (Open
+     question 2 (b)); pressing it toasts "Removed “&lt;title&gt;”." and Recent Activity's first line says "Removed “&lt;title&gt;”";
      Todos' row is the same. Home renovation › Archive: the
      intro says "anything archived on its own stays here"; an item archived by itself says "Archived on its own"; no
      text says "Archived directly" or "independently".
