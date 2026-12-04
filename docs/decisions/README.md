@@ -169,6 +169,7 @@ Archive-label revision; both entries record acceptance.
 
 | Decision | What it decides | Status |
 |---|---|---|
+| [A page keeps one gutter: the workspace's](2026-12-pages-keep-one-gutter.md) | Home and the Archive page add no padding of their own; the workspace's (or a project track's) is the one gutter | current (Slice 81.1, Open question 2 (a)) |
 | [Home's rows put the title on its own line, above the meta, at every width](2026-12-widget-rows-put-the-title-above-the-meta.md) | Widget rows stack title, meta and project; an activity row puts its words above its badge and time; rows with a control unchanged; amended 2026-12-04 (Slice 81.1): an Archive item stacks name, facts and restore control | current (the user's request at Slice 84 Gate 2; the Archive amendment on Slice 81.1's Open question 1 (a)) |
 | [Dates read one way: day, short month and year](2026-12-dates-read-one-way.md) | "4 Sep 2026" and "24 Aug 2026, 15:32" from one helper, UTC, with the year always; distances and native date inputs excepted | current (Slice 84, Open question 1 (a); confirmed at Gate 2) |
 | [Revoking an agent is confirmed, and said to be permanent](2026-12-revoking-an-agent-is-confirmed-and-permanent.md) | Revoke opens a danger dialog that says it can’t be undone; a failure stays in it; a revoked card draws no grant; no Undo | current (Slice 83, Open question 4 (a)) |

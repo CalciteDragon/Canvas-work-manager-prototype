@@ -16,7 +16,8 @@ words the supplied origin, cause and recovery counts without determining eligibi
 `.object-row` that `archived-region.scss` lays out in one column at every width (Slice 81.1 R1): the name on row 1,
 the facts on row 2 and the restore control on row 3 at the row's start, by rules on the row's own children, so the
 shared primitive is untouched and the screen order is the Tab order
-([decision](../../../decisions/2026-12-widget-rows-put-the-title-above-the-meta.md)). Restore
+([decision](../../../decisions/2026-12-widget-rows-put-the-title-above-the-meta.md)). `.archive-page` sets no padding: the project
+track's is its one gutter, as on Todos and the canvas ([decision](../../../decisions/2026-12-pages-keep-one-gutter.md)). Restore
 uses the canonical project, section, task or reflection write and then re-reads; independent
 archived children become visible only once their owner has returned. `ArchivePageStore.error()` is
 an `ArchiveError` (a `Failure` with a `kind`), one of four states in precedence: a committed
@@ -351,6 +352,9 @@ and shows only the guidance note. `MarkdownConfigSchema` comes from contracts, w
 enforces it on every write, so only a hand edit, or Undo/Redo replaying state recorded before Slice 64,
 can store an unreadable config
 ([decision](../../../decisions/2026-10-section-config-validated-on-write.md)).
+The editor's `ready` calls `reveal()` (Slice 81.1 R4.1, W2-022): it focuses the source with
+`preventScroll` and asks its host to `scrollIntoView({ block: 'nearest' })`, so the textarea and Save open inside the
+scrollport and nothing moves when the editor already is; Preview's return to the source calls only `focusSource()`.
 Successful Save and Cancel restore focus to Edit. Preview renders only the local draft, with `aria-pressed`, under a
 visible "Unsaved preview" caption while the draft differs from the saved source (Slice 79, W4-031; Slice 82.2, R6.5).
 

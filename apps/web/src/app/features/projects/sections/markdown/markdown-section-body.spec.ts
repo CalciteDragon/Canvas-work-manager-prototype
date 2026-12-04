@@ -5,6 +5,7 @@ import { LIVE_UPDATES } from '../../../../core/live/live-updates';
 import { FakeLiveUpdates } from '../../../../core/live/testing/fake-live-updates';
 import { MarkdownDraftStore } from './markdown-draft-store';
 import { MarkdownSectionBody } from './markdown-section-body';
+import { MarkdownSourceEditor } from './markdown-source-editor';
 import type { Failure } from '../../../../shared/feedback/failure';
 
 const NOT_SAVED: Failure = { sentence: 'Couldn’t save “Kickoff”. Try again.', reason: 'host stopped' };
@@ -41,6 +42,30 @@ const render = (config: unknown = { markdown: '# Plan' }, readOnly = false, resu
 };
 
 describe('MarkdownSectionBody', () => {
+  // Slice 81.1 R4.1 (W2-022): the editor's ready reveals it, so its textarea and Save open in view; Preview's
+  // return to the source only focuses it, since the editor is already where the person is.
+  it('Edit reveals the new editor once; Discard draft’s re-keyed editor reveals again; Preview back only focuses', async () => {
+    const reveal = vi.spyOn(MarkdownSourceEditor.prototype, 'reveal');
+    const focusSource = vi.spyOn(MarkdownSourceEditor.prototype, 'focusSource');
+    try {
+      const { click, type, update, settle } = render();
+      await click('[data-markdown-edit]');
+      expect(reveal).toHaveBeenCalledTimes(1);
+
+      type('# Mine'); await click('[data-markdown-cancel]');
+      update({ markdown: '# Agent' }); await click('[data-markdown-edit]');
+      expect(reveal).toHaveBeenCalledTimes(2);
+      await click('[data-markdown-discard]');
+      expect(reveal).toHaveBeenCalledTimes(3);
+
+      focusSource.mockClear();
+      await click('[data-markdown-preview]'); await click('[data-markdown-preview]'); await settle();
+      expect(reveal).toHaveBeenCalledTimes(3);
+      expect(focusSource).toHaveBeenCalledTimes(1);
+    } finally {
+      reveal.mockRestore(); focusSource.mockRestore();
+    }
+  });
   it('Edit opens the source with focus', async () => {
     const { query, click } = render();
     expect(query('[data-markdown-edit]')?.getAttribute('aria-label')).toBe('Edit Markdown for Kickoff');

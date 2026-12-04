@@ -476,6 +476,104 @@ test('profile 84 fails a changed held cell, a failed context check, a missing co
   }
 });
 
+// Profile 81.1: five layout contexts at their own theme and size (record-rows has no screenshot), Home and the
+// Archive as Must change (and must move), the Recent activity and Lab cells as May change, the rest held, and
+// every core task at its step 0 count.
+const LAYOUT811 = [['record-rows', 'light', 0], ['archive-320', 'light', 320], ['dashboard-320', 'light', 320], ['markdown-edit-short', 'dark', 375], ['archive-1440-restore-focused', 'light', 1440]];
+const RECORD_GROUPS = ['C82-L1-001', 'C82-L2-006', 'C82-L3-009', 'C82-L6-018', 'C82-L1-009', 'C82-L1-002', 'L1-018'];
+const archivedRow = (name, after, edit = {}) => after
+  ? { name, breaks: 0, lines: 1, row: { left: 24, width: 272 }, rowContentLeft: 38, nameBox: { left: 38, top: 10, bottom: 30, width: 244 }, facts: { left: 38, top: 34, bottom: 120 }, control: { left: 38, top: 124 }, pastRow: 0, ...edit }
+  : { name, breaks: name === 'Markdown' ? 7 : 0, lines: name === 'Markdown' ? 8 : 1, row: { left: 48, width: 224 }, rowContentLeft: 62, nameBox: { left: 108, top: 10, bottom: 190, width: 1 }, facts: { left: 108, top: 200, bottom: 300 }, control: { left: 120, top: 10 }, pastRow: 0, ...edit };
+const layout811Entry = (context, theme, width, after) => {
+  const base = { context, theme, width, consoleErrors: [], axe: { violations: [] } };
+  if (context === 'record-rows') return { ...base, rows: RECORD_GROUPS.map((record, i) => ({ records: [record], rows: 1, breaks: after ? 0 : i === 3 ? 0 : 3, share: after ? 1 : 0.2, texts: ['Row'] })) };
+  const shot = { ...base, screenshot: `layouts-${context}-${theme}-${width}.png`, overflow: { document: width, viewport: width, workspace: 0 }, focus: null, header: { more: { right: 279 }, count: { right: 272 } }, archived: [], widgetRows: [], editor: null,
+    gutter: { workspaceContentLeft: 24, dashboardGrid: { left: after ? 24 : 56 }, trackContentLeft: 24, archivedRegion: { left: after ? 24 : 48 } } };
+  if (context.startsWith('archive')) shot.archived = ['Legacy attic', 'Markdown', 'Old permit copy'].map(name => archivedRow(name, after));
+  if (context === 'dashboard-320') shot.widgetRows = [{ text: 'Configure deployment', breaks: after ? 0 : 5, pastRow: 0 }];
+  if (context === 'markdown-edit-short') shot.editor = { focused: true, textarea: { top: after ? 100 : 413 }, save: { bottom: after ? 560 : 697 }, visible: { top: 48, bottom: 600 }, primaries: ['Save'], scrollTop: after ? 300 : 0 };
+  if (context === 'archive-1440-restore-focused') shot.focus = { name: 'Restore saved content for Markdown', tag: 'BUTTON' };
+  return shot;
+};
+const layout811Contexts = after => LAYOUT811.map(([context, theme, width]) => layout811Entry(context, theme, width, after));
+const swap811 = (context, edit) => layout811Contexts(true).map(e => e.context === context ? { ...e, ...(typeof edit === 'function' ? edit(e) : edit) } : e);
+async function layout811Sheet(t, { contexts = layout811Contexts(true), before = layout811Contexts(false), tasks = vocab84Tasks(), tasksBefore = vocab84Tasks(), moved = false, cellId = 'search-dark-375', width = 375, texts = ['Cancel', 'Cancel'], route = '/search' } = {}) {
+  const f = await fixture(t);
+  f.cell.id = cellId;
+  f.cell.route = route;
+  f.cell.viewport = { width, height: 900 };
+  for (const phase of [0, 1]) await f.json(phase, 'index.json', { commit: phase ? 'after' : 'before', cells: [f.cell] });
+  for (const phase of [0, 1]) await f.json(phase, 'layout.json', { ...f.layout, viewport: width, document: width, immutable: [], planes: [{ ...f.layout.planes[0], width, y: 0 }], controls: [{ text: texts[phase], scope: 'product', x: phase && moved ? 24 : 56, y: 0, width: 80, height: 44 }] });
+  await f.json(0, 'layouts-contexts.json', { commit: 'before', before: true, entries: before });
+  await f.json(0, 'layouts-verification.json', { commit: 'before', before: true, tasks: tasksBefore });
+  for (const e of [...before, ...contexts]) if (e.screenshot) for (const phase of [0, 1]) await writeFile(join(f.dirs[phase], e.screenshot), 'context image');
+  await f.json(1, 'layouts-contexts.json', { commit: 'after', before: false, entries: contexts });
+  await f.json(1, 'layouts-verification.json', { commit: 'after', before: false, tasks });
+  const result = spawnSync(process.execPath, [builder, ...f.dirs, '--profile', '81.1'], { encoding: 'utf8' });
+  return { result, dirs: f.dirs, report: await readFile(join(f.dirs[2], 'report.json'), 'utf8').catch(() => result.stderr) };
+}
+
+test('profile 81.1 accepts the context pairs and record rows, a held cell, moved Must and May cells, an unmoved May cell and every task at step 0, and shows them', async t => {
+  const held = await layout811Sheet(t);
+  assert.equal(held.result.status, 0, held.report);
+  const html = await readFile(join(held.dirs[2], 'index.html'), 'utf8');
+  assert.match(html, /<title>Slice 81\.1 · Dashboard and Archive layouts · Gate 2<\/title>/);
+  for (const [context, theme, width] of LAYOUT811.slice(1)) for (const phase of ['before', 'after']) assert.ok(html.includes(`${phase}-layouts-${context}-${theme}-${width}.png`), `${phase} ${context}`);
+  assert.doesNotMatch(html, /Missing evidence/);
+  assert.match(html, /Record rows[\s\S]*C82-L6-018[\s\S]*0 \/ 0\.20[\s\S]*0 \/ 1\.00/);
+  assert.match(html, /<th>T10<\/th><td>3 \/ 3<\/td><td>3 \/ 3<\/td><td>3 \/ 3<\/td><td>completed<\/td>/);
+  for (const [cellId, width, route] of [['busy-week-dashboard-dark-375', 375, '/app'], ['empty-dashboard-light-1024', 1024, '/app'], ['archive-light-1440', 1440, '/projects/project-renovation/pages/archive'], ['kitchen-markdown-edit-dark-375', 375, '/projects/project-kitchen'], ['nested-projects-project-light-1440', 1440, '/projects/project-renovation'], ['agent-heavy-project-dark-1024', 1024, '/projects/project-work-manager'], ['phone-menu-dark-375', 375, '/app']]) {
+    const moved = await layout811Sheet(t, { moved: true, cellId, width, route });
+    assert.equal(moved.result.status, 0, `${cellId}: ${moved.report}`);
+    assert.match(await readFile(join(moved.dirs[2], 'index.html'), 'utf8'), new RegExp(`Must change and May change matrix cells[\\s\\S]*${cellId}`));
+  }
+  const still = await layout811Sheet(t, { cellId: 'kitchen-more-light-1440', width: 1440, route: '/projects/project-kitchen' });
+  assert.equal(still.result.status, 0, still.report);
+});
+
+test('profile 81.1 fails a moved held cell, an unmoved Must cell, a failed context or record check, a missing context, a costlier task and a changed baseline', async t => {
+  const rows = (edit) => e => ({ rows: e.rows.map((r, i) => i === 0 ? { ...r, ...edit } : r) });
+  const beforeRows = edit => layout811Contexts(false).map(e => e.context === 'record-rows' ? { ...e, ...rows(edit)(e) } : e);
+  const archived = (index, edit) => e => ({ archived: e.archived.map((r, i) => i === index ? { ...r, ...edit } : r) });
+  for (const [options, reason] of [
+    [{ moved: true }, /"changes"/],
+    [{ moved: true, cellId: 'busy-week-project-dark-1440', width: 1440, route: '/projects/project-launch' }, /"changes"/],
+    [{ moved: true, cellId: 'todos-light-375', width: 375, route: '/projects/project-renovation/pages/todos' }, /"changes"/],
+    [{ moved: true, cellId: 'overdue-chaos-task-drawer-dark-1440', width: 1440, route: '/projects/project-client-migration' }, /"changes"/],
+    [{ cellId: 'archive-light-375', width: 375, route: '/projects/project-renovation/pages/archive' }, /archive-light-375[\s\S]*?Must change cell did not move/],
+    [{ cellId: 'agent-heavy-dashboard-dark-1440', width: 1440, route: '/app' }, /agent-heavy-dashboard-dark-1440[\s\S]*?Must change cell did not move/],
+    [{ before: beforeRows({ breaks: 0, share: 0.9 }) }, /record-rows\|light\|0[\s\S]*?context check failed/],
+    [{ contexts: swap811('record-rows', rows({ breaks: 1 })) }, /record-rows\|light\|0[\s\S]*?context check failed/],
+    [{ contexts: swap811('record-rows', rows({ share: 0.4 })) }, /record-rows\|light\|0[\s\S]*?context check failed/],
+    [{ contexts: swap811('record-rows', e => ({ rows: e.rows.slice(1) })) }, /record-rows\|light\|0[\s\S]*?context check failed/],
+    [{ contexts: swap811('archive-320', archived(1, { breaks: 2, lines: 3 })) }, /archive-320\|light\|320[\s\S]*?context check failed/],
+    [{ contexts: swap811('archive-320', archived(0, { control: { left: 200, top: 10 } })) }, /archive-320\|light\|320[\s\S]*?context check failed/],
+    [{ contexts: swap811('archive-320', archived(2, { nameBox: { left: 62, top: 10, bottom: 30, width: 220 } })) }, /archive-320\|light\|320[\s\S]*?context check failed/],
+    [{ contexts: swap811('archive-320', e => ({ gutter: { ...e.gutter, archivedRegion: { left: 48 } } })) }, /archive-320\|light\|320[\s\S]*?context check failed/],
+    [{ contexts: swap811('archive-320', e => ({ header: { ...e.header, more: { right: 330 } } })) }, /archive-320\|light\|320[\s\S]*?context check failed/],
+    [{ contexts: swap811('dashboard-320', { widgetRows: [{ text: 'Configure deployment', breaks: 2, pastRow: 0 }] }) }, /dashboard-320\|light\|320[\s\S]*?context check failed/],
+    [{ contexts: swap811('dashboard-320', e => ({ overflow: { ...e.overflow, workspace: 32 } })) }, /dashboard-320\|light\|320[\s\S]*?context check failed/],
+    [{ contexts: swap811('dashboard-320', e => ({ gutter: { ...e.gutter, dashboardGrid: { left: 56 } } })) }, /dashboard-320\|light\|320[\s\S]*?context check failed/],
+    [{ contexts: swap811('markdown-edit-short', e => ({ editor: { ...e.editor, save: { bottom: 697 } } })) }, /markdown-edit-short\|dark\|375[\s\S]*?context check failed/],
+    [{ contexts: swap811('markdown-edit-short', e => ({ editor: { ...e.editor, primaries: ['Save', 'Preview'] } })) }, /markdown-edit-short\|dark\|375[\s\S]*?context check failed/],
+    [{ contexts: swap811('archive-1440-restore-focused', { focus: { name: 'Open Home renovation history', tag: 'A' } }) }, /archive-1440-restore-focused\|light\|1440[\s\S]*?context check failed/],
+    [{ contexts: layout811Contexts(true).filter(e => e.context !== 'dashboard-320') }, /dashboard-320\|light\|320[\s\S]*?context missing/],
+    [{ before: layout811Contexts(false).filter(e => e.context !== 'record-rows') }, /record-rows\|light\|0[\s\S]*?before context missing/],
+    [{ before: layout811Contexts(false).filter(e => e.context !== 'markdown-edit-short') }, /markdown-edit-short\|dark\|375[\s\S]*?before context missing/],
+    [{ contexts: swap811('archive-320', { axe: { violations: [{ id: 'list', nodes: [['.archived-region__list']] }] } }) }, /axe list on this slice’s nodes/],
+    [{ contexts: swap811('dashboard-320', { axe: { violations: [{ id: 'region', nodes: [['.top-bar']] }] } }) }, /new axe nodes against the before context/],
+    [{ contexts: swap811('markdown-edit-short', { consoleErrors: ['TypeError: x'] }) }, /markdown-edit-short\|dark\|375[\s\S]*?console errors/],
+    [{ tasks: vocab84Tasks({ T06: { clicks: 3 } }) }, /T06 is above its baseline/],
+    [{ tasks: vocab84Tasks({ T09: { status: 'blocked' } }) }, /T09 did not complete/],
+    [{ tasks: vocab84Tasks({ T10: { clicks: 4 } }) }, /T10 is above its baseline/],
+    [{ tasksBefore: vocab84Tasks({ T11: { clicks: 2 } }) }, /T11: the before run differs from step 0/],
+  ]) {
+    const { result, report } = await layout811Sheet(t, options);
+    assert.notEqual(result.status, 0, String(reason));
+    assert.match(report, reason, String(reason));
+  }
+});
+
 async function feedbackSheet(t,{ changed = false, open = false, overflow = false, badGeometry = false, missingFocus = false } = {}) {
   const f = await fixture(t);
   f.cell.state = open ? 'remove-feedback' : 'populated';

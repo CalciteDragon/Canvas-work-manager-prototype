@@ -13,6 +13,41 @@ const render = (initialDraft: string | null = null) => {
 };
 
 describe('MarkdownSourceEditor', () => {
+  // Slice 81.1 R4.1 (W2-022): opening the editor brings it into view. Focusing a textarea that is already partly
+  // visible scrolls nothing, which left Save below the fold on a short phone; reveal() focuses without the
+  // browser's own scroll, then asks the host to come into the scrollport by the least movement.
+  it('reveal() focuses the source without scrolling and brings the whole editor into view by block nearest', () => {
+    const { fixture, query } = render();
+    const host = fixture.nativeElement as HTMLElement;
+    const scrollIntoView = vi.fn();
+    host.scrollIntoView = scrollIntoView;
+    const textarea = query<HTMLTextAreaElement>('[data-markdown-source]');
+    const focus = vi.spyOn(textarea, 'focus');
+
+    fixture.componentInstance.reveal();
+
+    expect(focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
+    expect(scrollIntoView).toHaveBeenCalledExactlyOnceWith({ block: 'nearest' });
+    expect(document.activeElement).toBe(textarea);
+  });
+
+  it('focusSource() still only focuses, and reveal() tolerates a host with no scrollIntoView', () => {
+    const { fixture, query } = render();
+    const host = fixture.nativeElement as HTMLElement;
+    const scrollIntoView = vi.fn();
+    host.scrollIntoView = scrollIntoView;
+    const textarea = query<HTMLTextAreaElement>('[data-markdown-source]');
+    const focus = vi.spyOn(textarea, 'focus');
+
+    fixture.componentInstance.focusSource();
+    expect(focus).toHaveBeenCalledExactlyOnceWith();
+    expect(scrollIntoView).not.toHaveBeenCalled();
+
+    (host as { scrollIntoView?: unknown }).scrollIntoView = undefined;
+    expect(() => fixture.componentInstance.reveal()).not.toThrow();
+    expect(document.activeElement).toBe(textarea);
+  });
+
   it('Preview renders the draft', async () => {
     const { fixture, query } = render();
     const textarea = query<HTMLTextAreaElement>('[data-markdown-source]');

@@ -103,3 +103,43 @@ for (const width of [375, 1440] as const) {
     await context.close();
   });
 }
+
+// J5 (R4, W2-022): opening the Markdown editor shows its textarea and its Save inside the workspace's visible box.
+const scrolls = (page: Page) => page.evaluate(() => [scrollY, ...[...document.querySelectorAll('main.workspace, .project-workspace__main')].map(e => e.scrollTop)]);
+const openEditor = async (page: Page, touch: boolean) => {
+  const edit = page.getByRole('button', { name: /^Edit Markdown for/ }).first();
+  await expect(edit).toBeVisible();
+  if (touch) await edit.tap(); else await edit.click();
+  const source = page.locator('app-markdown-source-editor [data-markdown-source]');
+  await expect(source).toBeFocused();
+  const editor = page.locator('app-markdown-source-editor');
+  const [visible, textarea, save] = await Promise.all([
+    page.locator('main.workspace').evaluate(e => { const r = e.getBoundingClientRect(); return { top: Math.max(0, r.top), bottom: Math.min(innerHeight, r.bottom) }; }),
+    box(source), box(editor.locator('[data-markdown-save]')),
+  ]);
+  expect(textarea.y, 'the textarea starts in view').toBeGreaterThanOrEqual(visible.top - 1);
+  expect(save.y + save.height, 'Save ends in view').toBeLessThanOrEqual(visible.bottom + 1);
+  await expect(editor.locator('.button--primary')).toHaveCount(1);
+  await expect(editor.locator('.button--primary')).toHaveText('Save');
+};
+
+for (const height of [600, 812]) {
+  test(`J5: at 375×${height} with touch, Edit opens the editor with its textarea and Save in view`, async ({ browser }) => {
+    const { context, page } = await open(browser, 375, height);
+    await page.goto('/projects/project-kitchen');
+    await openEditor(page, true);
+    await context.close();
+  });
+}
+
+test('J5: at 1440×900 with a mouse, Edit opens the editor in view and moves nothing when it already is', async ({ browser }) => {
+  const { context, page } = await open(browser, 1440);
+  await page.goto('/projects/project-kitchen');
+  // The section at the top of the workspace, so the opened editor fits below it without a scroll.
+  await page.locator('[data-section-frame]', { has: page.getByRole('button', { name: /^Edit Markdown for/ }) }).first().evaluate(e => e.scrollIntoView({ block: 'start' }));
+  const before = await scrolls(page);
+  await openEditor(page, false);
+  expect(await scrolls(page)).toEqual(before);
+  await context.close();
+});
+
