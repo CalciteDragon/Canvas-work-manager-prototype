@@ -10,6 +10,17 @@
   list-style: none;
 }
 
+// A row stacks at every width, as Home's widget rows do (note-2026-12-04-005): the event's words on a
+// line of their own, the badge and the time under them. Beside both, a Home tile left the words 42 px
+// at 375 and broke them inside words (C82-L1-009). The row has no control, so no control column.
+.activity__row {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+.activity__row > .activity__body { grid-row: 1; grid-column: 1 / -1; }
+.activity__row > .activity__badge { grid-row: 2; grid-column: 1; }
+.activity__row > .activity__time { grid-row: 2; grid-column: 2; }
+
 // Slice 75: a row that arrives after the first render fades in, opacity only, so nothing beside
 // it moves twice. Reduced motion caps the duration through the token, leaving a short crossfade.
 .activity__row--arriving {

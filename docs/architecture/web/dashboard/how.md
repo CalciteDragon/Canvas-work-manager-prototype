@@ -24,8 +24,7 @@
    there is no first run.
 7. The digest renders its prose, then up to five of `today.overdue` as `data-digest-overdue`
    rows linking through `taskOwnerLink` (`shared/projects/task-link.ts`), then "and N more overdue" when there are more
-   (Slice 79). The tile is narrow, so a row's meta always takes its own line under the title, as
-   it does in every row below the compact breakpoint. A `null` digest never mounts the widget, so the failure shows alone.
+   (Slice 79). Like every widget row, it stacks its title, meta and project on their own lines. A `null` digest never mounts the widget, so the failure shows alone.
 8. Switching persona reloads the page; the new persona's list and query produce a
    different dashboard with nothing in this feature knowing why.
 
@@ -101,4 +100,11 @@ Today, Upcoming, Recent Progress and the digest's overdue list build owner URLs 
 *Slice 82.3 (R5.2, C82-CL-09).* Home's widget rows (Today, Upcoming, Recent Progress, the digest's overdue list
 and Active projects) carry `.object-row--no-control` from `styles/_controls.scss`: they have no checkbox, so
 the grid is remapped to title, meta and tools with the context spanning, and the title starts on the row's
-padding edge. The digest pins its meta to `1 / -1` on its own line.
+padding edge.
+
+*2026-12-04 (the user, at Slice 84's Gate 2).* A tile is narrow at every width, so `.widget-row` in
+`widget-content.scss` stacks every widget row in one column: the title on row 1, the meta on row 2, the project
+or ancestors on row 3. Beside the meta's `auto` column a 1024 px Today title was 50 px wide and broke inside words
+(`note-2026-12-04-005`, C82-L1-001). The digest's own meta rule went with it. Recent Agent Activity's rows come from
+the activity feed, which stacks the same way in `activity-feed.scss`
+([decision](../../../decisions/2026-12-widget-rows-put-the-title-above-the-meta.md)).

@@ -95,6 +95,7 @@ themes; the token lint permits literals in exactly one file
 - [Latency and failure injection live in the client, not the host](../../decisions/2026-08-latency-and-failure-live-in-the-client.md)
 - [How live reconnects recover derived project views](../../decisions/2026-08-live-recovery-invalidates-derived-views.md)
 - [The activity feed composes its line](../../decisions/2026-08-activity-feed-composes-from-parts.md)
+- [Home's rows put the title on its own line, above the meta, at every width](../../decisions/2026-12-widget-rows-put-the-title-above-the-meta.md) — widget and activity rows stack
 - [Historical Activity identity survives a removed task or reflection](../../decisions/2026-09-historical-activity-identity.md)
 - [The initial bundle budget is set deliberately at 850 kB](../../decisions/2026-08-initial-bundle-budget.md)
 - [On-demand loading: what may leave the initial bundle, and how it is prefetched](../../decisions/2026-11-on-demand-loading-and-prefetch.md)

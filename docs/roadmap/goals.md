@@ -173,9 +173,10 @@ connects an agent in Settings › AI & Agents and is shown how to point an MCP c
 permanent, and T10 completes in 3 clicks and 3 typed characters, now its baseline. It closes every open S1.
 [Slice 84 — Vocabulary](completed/84-vocabulary.md) (redesign slice 9) completed on 2026-12-04 (Gate 2 passed):
 statuses, owners, kinds of work, removals and activity lines read as product words, every date reads "4 Sep 2026",
-and removing a task is Remove task; it closes Gate 3's 24 TH14 records. Next is the small follow-up the user asked for
-at that gate: the Home dashboard's Today titles wrap inside words at 1024 px, so a clean fix (probably the title above
-the meta line) comes before Slice 81.1, which stays queued
+and removing a task is Remove task; it closes Gate 3's 24 TH14 records. The small follow-up the user asked for at that
+gate is done (2026-12-04): Home's Today titles wrapped inside words at 1024 px, and Home's widget and activity rows now put
+the title on its own line above the meta at every width
+([decision](../decisions/2026-12-widget-rows-put-the-title-above-the-meta.md)). Next is Slice 81.1, queued
 with the expanded dashboard and Archive layout scope. The umbrella stays active. The agreed stop rule
 is fewer than 15 open S2 records, including the 12 left open by decision. See the umbrella’s
 [handoff](active/70-ui-ux-overhaul.md#next-chat-handoff--phase-3-slice-plan).

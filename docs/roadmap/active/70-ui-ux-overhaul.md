@@ -436,10 +436,12 @@ to Open question 5, W4-022 and C82-W4-011. Real use configured an HTTP and a std
 statuses, priorities, owners, kinds of work, removals and activity lines read as product words, and every date reads
 "4 Sep 2026" (native date inputs excepted); removing a task is Remove task and says Removed, while an agent still
 reads Archived. It closes the 24 routed TH14 S2 records. Real use on three seeds, three input modes and an MCP client
-fixed one feed line ("Task removal undone"). **Next** is a small follow-up the user asked for at Slice 84's Gate 2:
-at 1024 px the Home dashboard's Today rows squeeze the task title beside the meta line, so titles wrap inside words
-("Export legacy record s", `note-2026-12-04-005`); a clean fix, probably the title above the meta line, in its own
-slice. Then Slice 81.1, queued with the expanded dashboard and Archive layouts. The §8 stop rule requires
+fixed one feed line ("Task removal undone"). **Done (2026-12-04):** the small follow-up the user asked for at Slice 84's
+Gate 2. At 1024 px the Home dashboard's Today rows squeezed the task title beside the meta line, so titles wrapped
+inside words ("Export legacy record s", `note-2026-12-04-005`). Home's widget rows now put the title on its own line
+above the meta at every width, and activity rows put the event's words above the badge and time
+([decision](../../decisions/2026-12-widget-rows-put-the-title-above-the-meta.md), `note-2026-12-04-006`). It was a small fix outside a slice, so it has no plan file. **Next** is Slice 81.1,
+queued with the expanded dashboard and Archive layouts. The §8 stop rule requires
 fewer than 15 open S2 records, including the 12 still open by decision; `tally.json` still counts 117, as at the
 Slice 82 comb, because it changes only when a comb re-captures the records. T08 keeps its accepted four-click
 exception and the tally still shows 4 vs 3. T10's baseline is now Slice 83's path, 3 clicks and 3 typed characters
@@ -554,6 +556,11 @@ closed, capture scope, visual acceptance, and behaviour versus appearance.
    - Unresolved Gate 1: L2-003, L2-004, L6-004, L6-005, L6-007, L6-011, L7-016, W1-025.
 
 **Queued Slice 81.1** (25 S2 records). Gate 3 kept the additional dashboard and Archive layout groups here.
+*Note, 2026-12-04.* The title-wrap fix after Slice 84 ([decision](../../decisions/2026-12-widget-rows-put-the-title-above-the-meta.md)) stacked Home's widget and activity rows. That should
+answer C82-L1-001, the six Recent Progress records (C82-L2-006, C82-L3-009, C82-L4-005, C82-L5-009, C82-L6-018,
+C82-L7-009) and the six Recent Agent Activity records (C82-L1-009, C82-L2-008, C82-L3-010, C82-L4-006, C82-L5-010,
+C82-L6-020). They stay counted until 81.1 or the next comb re-captures them. 81.1 builds on the stacked rows rather
+than reopening them; its Archive rows and the six unresolved Gate 1 records are untouched.
 - Existing Archive item title and dashboard task layout debt: C82-L1-001, C82-L1-002, C82-L2-007, C82-L3-008, C82-L6-009, C82-L7-010.
 - Extend the queued dashboard layout work to Recent Progress and Recent Agent Activity: C82-L1-009, C82-L2-006, C82-L2-008, C82-L3-009, C82-L3-010, C82-L4-005, C82-L4-006, C82-L5-009, C82-L5-010, C82-L6-018, C82-L6-020, C82-L7-009.
 - Archived Markdown recovery row at phone width: C82-W2-001.

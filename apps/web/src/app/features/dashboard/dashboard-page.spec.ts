@@ -143,6 +143,28 @@ describe('DashboardPage (§24, §25)', () => {
     expect(rows.every((row) => row.classList.contains('object-row--no-control'))).toBe(true);
   });
 
+  // Tyler, 2026-12-04 (note-2026-12-04-005; C82-L1-001): a tile is narrow, so a widget row puts its
+  // title on a line of its own above the meta, at every width, instead of squeezing it beside it.
+  const place = (node: HTMLElement) => {
+    const style = getComputedStyle(node);
+    return [style.getPropertyValue('grid-row'), style.getPropertyValue('grid-column')];
+  };
+  it('stacks every widget row: the title on its own line, the meta below it, the project below that', async () => {
+    const element = await render(everyWidget());
+    const rows = [...element.querySelectorAll<HTMLElement>('.widget-row.object-row')];
+
+    expect(rows.length).toBeGreaterThan(4);
+    for (const row of rows) {
+      expect(getComputedStyle(row).gridTemplateColumns).toBe('minmax(0, 1fr)');
+      const title = row.querySelector<HTMLElement>('.object-row__title')!;
+      const meta = row.querySelector<HTMLElement>('.object-row__meta')!;
+      expect(place(title)).toEqual(['1', '1']);
+      expect(place(meta)).toEqual(['2', '1']);
+      const context = row.querySelector<HTMLElement>('.object-row__context');
+      if (context) expect(place(context)).toEqual(['3', '1']);
+    }
+  });
+
   it('marks an overdue row so the day reads at a glance', async () => {
     const element = await render([widget('w-today', 'today')]);
 
