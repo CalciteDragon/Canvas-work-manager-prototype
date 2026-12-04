@@ -1,7 +1,7 @@
-<!-- plan id="84" status="active" summary="Redesign slice 9 (TH14): product words for ids, enums, dates and casing; Gate 3's 24 S2 records" -->
+<!-- completed-record id="84" closed="2026-12-04" summary="Redesign slice 9 (TH14): statuses, priorities, owners, kinds of work, removals and activity lines read as product words; every date reads 4 Sep 2026 (native inputs excepted); Remove task says Removed while agents read Archived; Progress says what it measures; closes Gate 3's 24 TH14 S2 records; Gate 2 passed" -->
 # Slice 84 — Vocabulary
 
-**State (2026-12-04):** **Steps 0–6 done; waiting on Gate 2.** The user answered Open question 1 **(a)** and Open
+**State (2026-12-04):** **Closed. Gate 2 passed; real use done (one defect fixed); see the Outcome.** Gate 2: the user said "everything else looks good though so this gate passes" on 2026-12-04, on the sheet built from `417912b` against `48fc14f` (194 pairs, 0 gate failures). Passing confirms the five items put to the user: dates as "4 Sep 2026" (native pickers excepted); Undo saying "Removed" for a task removal while an agent still reads Archived; the new estimate hint; the date refusal's example "such as 4 Sep 2026"; and the feed's summary rule covering page-toggle and shortcut events. Open questions 1 (a) and 2 (b) were the user's answers; 3 and 4 went on their recommendation (a). The user also noted, outside this slice, that the Home dashboard's Today titles wrap badly at 1024 px; it is backlogged as the next item (Deferred). Step 7: real use on `nested-projects`, `busy-week`, `overdue-chaos` and `agent-heavy` at 1440 mouse, 1440 keyboard and 375 touch, and an MCP client, found one defect: the feed said "Task archive undone" and "Task archive redone" after a Removed task's Undo and Redo (fixed, `a8253dc`). Earlier: **Steps 0–6 done; waiting on Gate 2.** The user answered Open question 1 **(a)** and Open
 question 2 **(b)** on 2026-12-04; 3 and 4 stand on their recommendation (a). Note for the record: two e2e assertions
 went stale in Steps 1–3 (an ISO due date and "Todo" in `reflections.spec.ts` and `web.spec.ts`, missed by Step 1's
 sweep) and stayed broken until Step 4's `d37762a`. Step 6: four review passes over `git diff 950a67a..HEAD`
@@ -103,7 +103,7 @@ machine timestamp.
 - **§77** (verify in real use) and **§78** (decisions recorded).
 - The [overhaul protocol §6–§8](../../guides/ui-ux-overhaul-protocol.md#6-phase-3--slice-plan), the
   [Gate 3 answers](../70-ui-ux/comb-82/gate3.md#gate-3-answers) and the umbrella's
-  [proposed slice sequence](70-ui-ux-overhaul.md#proposed-slice-sequence-layer-order-re-confirm-at-planning) item 9,
+  [proposed slice sequence](../active/70-ui-ux-overhaul.md#proposed-slice-sequence-layer-order-re-confirm-at-planning) item 9,
   the brief: "Product words for IDs, enums, dates and casing. Gate 3 routed 24 S2 records."
 
 ## Build
@@ -745,14 +745,121 @@ with PR #12's layout-card removal. They are not independent reviews, and Step 6'
 
 ## Outcome
 
-**Deliverables** — to be written at close.
+**Deliverables.** Every word the product shows for a stored value is a word a person uses. The task drawer says the
+status and priority as words, names its owner by kind and name ("Workstream · Kitchen", never `project-kitchen`) and
+labels "Estimate (points)" with the hint "Progress by Estimate points adds these up. A task without one counts as 1."
+([`task-detail-drawer.ts`](../../../apps/web/src/app/features/tasks/task-detail-drawer.ts),
+[`task-meta.ts`](../../../apps/web/src/app/features/tasks/task-meta.ts)'s `taskPriorityLabel` beside
+`taskStatusLabel`, the owner from
+[`task-list-section.ts`](../../../apps/web/src/app/features/projects/sections/tasks/task-list-section.ts)). The
+Timeline says each row's status by its kind and calls a workstream's own row Workstream
+([`timeline-section.ts`](../../../apps/web/src/app/features/projects/sections/timeline/timeline-section.ts),
+[`timeline-service.ts`](../../../packages/domain/src/timeline-service.ts)); Todos and the Reflections page use the
+one status map. Dates read one way, "4 Sep 2026" and "24 Aug 2026, 15:32", in UTC, from one helper and its pipes
+([`date-words.ts`](../../../apps/web/src/app/shared/dates/date-words.ts)) on task meta, Todos, the Timeline, the header,
+the dashboard, Upcoming, Recent Progress, reflections and the activity feed, and in the Daily Digest's "on 27 Aug 2026"
+([`prototype-ai-provider.ts`](../../../packages/domain/src/prototype-ai-provider.ts)); every `<time>` keeps its ISO
+`datetime`. A workstream is a workstream in the digest, Active Projects ("Workstream in Website launch"), the header's
+More and its menu, the details dialog and its refusal. An activity line about a section, a page toggle or a shortcut is
+its write-time summary ([`activity-feed.ts`](../../../apps/web/src/app/features/activity/activity-feed.ts)); a retained
+section removal's summary says Removed ([`section-service.ts`](../../../packages/domain/src/section-service.ts)); a
+page toggle records "Enabled the Reflections page" ([`page-history.ts`](../../../packages/domain/src/page-history.ts)).
+Removing a task is **Remove task** on Task List and Todos rows; its toast, its feed line, a failed removal, the
+header's Undo and Redo and their toasts say Removed (`spokenLabel` in
+[`history-feedback.ts`](../../../apps/web/src/app/features/projects/history/history-feedback.ts)), while the stored
+action and the history label an agent reads stay `task.archived` and `Archived "X"`. Archive's intro says what
+restoring brings back and an item's own cause reads "Archived on its own"
+([`archive-page.html`](../../../apps/web/src/app/features/projects/pages/archive-page.html),
+[`archived-region.ts`](../../../apps/web/src/app/features/projects/archived-region/archived-region.ts)). Progress's
+controls are Tasks done, Estimate points, Percentage % and Use percentage
+([`progress-section.html`](../../../apps/web/src/app/features/projects/sections/progress/progress-section.html)). A
+revoked agent card says "Revoked. It can’t make calls, and none of its permissions apply." once, before and after a
+reload ([`agent-connections-store.ts`](../../../apps/web/src/app/features/settings/agents/agent-connections-store.ts)).
+No stored value, enum, id, route, page kind, tool, MCP description, seed or contract changed. Browser proof:
+[`vocabulary.spec.ts`](../../../apps/e2e/vocabulary.spec.ts) (J1–J8). Gate 2 sheet (profile `84`, `417912b` against
+`48fc14f`): 194 matrix pairs (166 Must or May change, 140 of them moved or reworded; 28 held and unchanged), 12
+context checks passing, every core task at its step 0 count (T10 at 3 clicks and 3 typed characters), 0 gate
+failures. At Step 6: web 1876/1876, `build-sheet` 127/127. Bundle 962.45 kB initial at close (957.89 kB at the
+baseline; over the 850 kB budget as before, under the unchanged 1,150 kB ceiling; `angular.json` unchanged).
 
-**Deliberate choices** — to be written at close.
+**Deliberate choices.** Open question 1 (a), the user's: always the year, "4 Sep 2026", with no clock in the rule;
+distances ("in 4 days", "Last used: 4 minutes ago") and the native date inputs are the named exceptions
+([decision](../../decisions/2026-12-dates-read-one-way.md)). The words are composed from UTC parts with a fixed month
+list, not `Intl` (en-GB says "Sept"). Open question 2 (b), the user's: **Remove task**, as a section's Remove, with
+the toast and feed saying Removed; projects keep Archive
+([amendment](../../decisions/2026-09-one-step-section-removal-and-task-delete.md)). The domain's history label stays
+`Archived "X"`, so an agent reads what it always did; the web says that one label as Removed (`spokenLabel`, Step 6),
+so a person never sees Archived right after Removed. Gate 2 confirmed that pairing. Open question 3 (a), on its
+recommendation: the feed renders a section event's stored summary rather than a new contract field, widened at Step 6
+to page-toggle and shortcut events, which record against their project for the same reason
+([feed amendment](../../decisions/2026-08-activity-feed-composes-from-parts.md),
+[section activity](../../decisions/2026-08-section-activity-targets-the-project.md)). Open question 4 (a), on its
+recommendation: the drawer names its owner by kind and name, and draws no fact when there is no workspace (the
+Design Lab). One display map per value set ([amendment](../../decisions/2026-08-status-and-priority-value-sets.md));
+a workstream is named a workstream wherever it is named, identifiers kept
+([amendment](../../decisions/2026-09-workstream-user-terminology.md)). The date refusal's example reads "such as 4 Sep
+2026" ([amendment](../../decisions/2026-11-a-typed-date-saves-once.md)). Gate 2 passed all five items put to the user.
 
-**Deviations from the plan** — to be written at close.
+**Deviations from the plan.** The MCP contract suite asserts the page-toggle label
+(`packages/mcp-tools/src/contract.test.ts:133`), so it changed with intent, though the plan listed it as untouched.
+Two e2e assertions (an ISO due date and "Todo" in `reflections.spec.ts` and `web.spec.ts`) went stale in Steps 1–3,
+missed by Step 1's sweep, and stayed broken until Step 4's `d37762a`. The Timeline's dates had no `datetime`, so each
+end became its own `<time>`. Step 6's review widened three rules beyond the plan's text (State header): the history
+label of a `task.archive` entry is said as Removed in the web's Undo, Redo and failure sentences, where the plan
+expected "Undone: Archived “X”."; the feed's summary branch covers `project.page_` and `project.shortcut_`; the
+estimate hint and the date refusal were reworded. The rig's activity context takes the first of two matching frames
+once the feed named the section. Step 2's plan reviews and Step 6's passes ran without a subagent tool, so each was
+a fresh full read by the slice's own session, not an independent review. Real use found one defect: after a Removed
+task's Undo and Redo, Recent Activity said "Task archive undone “X”" and "Task archive redone “X”"; it now says "Task
+removal undone" and "Task removal redone" (`a8253dc`, test first in `activity-feed.spec.ts`; stored actions
+unchanged). No Gate 2 cell shows that line, so the sheet is unaffected.
 
-**Deferred** — to be written at close.
+**Real use** (2026-12-04, the host on 4310 with a scratch data file and the web build on 4200, driven by Playwright;
+`note-2026-12-04-003`, `-004`, `-005`). **`nested-projects`, 1440 mouse:** Kitchen's drawer said "To do · Overdue",
+Low/Medium/High (choosing High read High), "Workstream · Kitchen" and "Estimate (points)" with its hint; the Timeline
+said "Kitchen Workstream Active 4 Sep 2026", "Task To do 8 Sep → 18 Sep 2026", "Milestone Upcoming 2 Oct 2026";
+Progress's Tasks done, Estimate points and Use percentage each explained in their unit. Adding Lighting jobs, a shortcut
+to Markdown (Garden) and removing Markdown read "Added the Lighting jobs section", "Added a shortcut to Markdown
+(Garden)", "Removed the Markdown section", each with Kitchen after it; disabling Home renovation's Reflections page
+read "Disabled the Reflections page" in its feed and header. Remove task: name and title "Remove task Choose appliance
+finishes", toast "Removed “…”.", feed "Removed “…”", header "Undo: Removed "…"", "Undone: Removed “…”." and "Redone:
+Removed “…”." (and the feed's "Task archive undone", the defect above). Workstream details refused a blank name with
+"A workstream name is required."; the date refusal said "Enter a full date, such as 4 Sep 2026."; Home renovation's
+canvas, Todos, Reflections ("24 Aug 2026, 17:00"), Archive (the new intro, "Archived on its own") and the dashboard
+("24 Aug 2026") printed no ISO text. **1440 keyboard:** Enter on Remove task, then Enter on the toast's Undo, brought
+the row back with "Undone: Removed “…”."; Space pressed Estimate points. **`busy-week`:** "The Launch communications
+workstream has the closest deadline — due in 3 days, on 27 Aug 2026.", "Workstream in Website launch", Today's "Due 23
+Aug 2026" and "Due 22:00", Website launch's Timeline and "Target date 28 Aug 2026". **`overdue-chaos`, 375 touch:** "In
+progress · Overdue", "Project · Client migration", the estimate field in view, no horizontal overflow; Remove task
+toasted Removed. **`agent-heavy`:** revoking Cursor left one "Revoked." sentence before and after a reload. **MCP**
+(Claude's fixture token on `nested-projects`): `archive_task`'s receipt, `get_operation_history`'s undo and
+`undo_operation`'s redo all read `Archived "Choose appliance finishes"` (`task.archive`), so an agent still reads
+Archived; `get_dashboard_context`'s digest said "The Kitchen workstream has the closest deadline — due in 11 days, on 4
+Sep 2026."; the person's feed showed the agent's removal as Removed. No console error.
+**Full e2e on the Mac mini:** _to be filled in (running at close)._
 
-**Open questions** — to be written at close.
+**Open S2 after this slice.** `tally.json` (unchanged; it changes only when a comb re-captures the records) still
+counts 117 open S2 records. This slice closes the 24 routed TH14 S2 records (21 as they stood, 3 that stood in part;
+Findings closed) and the two carried items (the page-toggle label, the revoked card's doubled sentence). What stays
+open is Slice 81.1's 25 routed records and the 12 open by decision; once 81.1 closes, the 12 meet the stop rule (fewer
+than 15), which is judged at the next comb.
 
-**Documentation updated** — to be written at close.
+**Deferred.** The user's Gate 2 note, outside this slice: at 1024 px the Home dashboard's Today rows squeeze the task
+title beside the meta line, so titles wrap inside words ("Export legacy record s"; `note-2026-12-04-005`). It is
+backlogged as its own follow-up, **next after this slice and before Slice 81.1**: a clean fix, probably the title
+above the meta line. Its plan should say which of 81.1's dashboard task layout records it touches. Default section
+names (S3, L6-010, W1-028) go to the next comb. "Work canvas" and "Home" as page names in Archive's origin and the
+shortcut source line, the raw permission keys in the development panel's roster (TH12), the MCP-only project
+summary's "The project is on hold…" for a workstream, and history labels other than the page toggle stay as they
+are (Scope check). A custom date picker, relative dates and a locale setting stay out. Slice 81.1's dashboard and
+Archive layouts stay queued.
+
+**Open questions.** None for this slice. The Today-title follow-up takes a slice number when it starts.
+
+**Documentation updated.** Decisions: the new [dates](../../decisions/2026-12-dates-read-one-way.md) entry;
+amendments to status-and-priority-value-sets, workstream-user-terminology, activity-feed-composes-from-parts,
+section-activity-targets-the-project, one-step-section-removal-and-task-delete and a-typed-date-saves-once, with Gate 2
+amendments at close; the index. Spec notes for §26 and §34 (Remove task), §38, §39, §57 and the date refusal.
+`domain/what.md`, `testing/how.md`, `web/{how,what}.md`, `web/dashboard/how.md`, `web/projects/{how,overview,what}.md`,
+`web/tasks/{how,overview,what}.md` and the first-milestone walkthrough. Gate 3's dated note. Tooling: profile `84` in
+`build-sheet.mjs` with tests; the rig `apps/e2e/ux/slice84.config.ts` and `ux/vocabulary-verification.ts`.

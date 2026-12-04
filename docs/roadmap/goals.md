@@ -170,10 +170,12 @@ comb](completed/82.4-repair-on-load-comb.md) completed on 2026-12-03: a state th
 commit, so the domain and web code that handled live work under an archived project was deleted. [Slice 83 — Agent
 connections](completed/83-agent-connections.md) (redesign slice 8) completed on 2026-12-04 (Gate 2 passed): a person
 connects an agent in Settings › AI & Agents and is shown how to point an MCP client at it, Revoke is confirmed and
-permanent, and T10 completes in 3 clicks and 3 typed characters, now its baseline. It closes every open S1. Next is
-redesign slice 9 (vocabulary; its brief is in the umbrella's
-[proposed slice sequence](active/70-ui-ux-overhaul.md#proposed-slice-sequence-layer-order-re-confirm-at-planning)).
-Slice 81.1 stays queued
+permanent, and T10 completes in 3 clicks and 3 typed characters, now its baseline. It closes every open S1.
+[Slice 84 — Vocabulary](completed/84-vocabulary.md) (redesign slice 9) completed on 2026-12-04 (Gate 2 passed):
+statuses, owners, kinds of work, removals and activity lines read as product words, every date reads "4 Sep 2026",
+and removing a task is Remove task; it closes Gate 3's 24 TH14 records. Next is the small follow-up the user asked for
+at that gate: the Home dashboard's Today titles wrap inside words at 1024 px, so a clean fix (probably the title above
+the meta line) comes before Slice 81.1, which stays queued
 with the expanded dashboard and Archive layout scope. The umbrella stays active. The agreed stop rule
 is fewer than 15 open S2 records, including the 12 left open by decision. See the umbrella’s
 [handoff](active/70-ui-ux-overhaul.md#next-chat-handoff--phase-3-slice-plan).

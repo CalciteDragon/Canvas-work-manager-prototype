@@ -67,3 +67,5 @@ slice's review (Step 6) the web says that one label as Removed (`spokenLabel` in
 `task.archive` entry only): the header's Undo and Redo read "Undo: Removed "X"", their toasts "Undone: Removed “X”.",
 and a failed removal "Couldn’t remove “X”.", so the person never sees Archived right after Removed. Every other history
 label is said as stored.
+
+**Amended, 2026-12-04 (Slice 84 Gate 2 and real use).** The user passed Gate 2, which confirms Remove task, the Removed toast and feed line, and the header's Undo and Redo saying Removed while an agent still reads `Archived "X"` (real use read it through `archive_task`, `get_operation_history` and `undo_operation`). Real use found the feed still said "Task archive undone “X”" and "Task archive redone “X”" after those transitions; it now says "Task removal undone" and "Task removal redone", and the stored actions are unchanged ([Slice 84](../roadmap/completed/84-vocabulary.md), `a8253dc`). Gate 1 L6-011 is closed.

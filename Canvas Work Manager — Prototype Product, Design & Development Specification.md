@@ -3555,7 +3555,7 @@ separate anchor for the history record. A refusal or permanent retirement record
 ---
 
 *Amended 2026-12-04, Slice 84 (§57).* A section, page-toggle or shortcut event's line is its write-time summary
-("Added the Lighting jobs section", "Enabled the Reflections page"), not the project quoted as its target; a task removal says Removed; the time reads "24 Aug 2026, 15:32"
+("Added the Lighting jobs section", "Enabled the Reflections page"), not the project quoted as its target; a task removal says Removed, and its Undo and Redo "Task removal undone" and "redone"; the time reads "24 Aug 2026, 15:32"
 ([feed decision](docs/decisions/2026-08-activity-feed-composes-from-parts.md)).
 
 # 58. Agent Confirmation Experiments

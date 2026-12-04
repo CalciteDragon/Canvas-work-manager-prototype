@@ -1661,6 +1661,30 @@
       "projectId": null,
       "slice": 83,
       "note": "Slice 83 real use: right after Revoke, the card says \"Revoked. It can’t make calls, and none of its permissions apply.\" and, in its status line, \"Revoked. Notebook agent can’t make calls any more.\" Two near-identical sentences one above the other until the page is reloaded (R3.2's status and R4's card sentence). Not a defect; a candidate for redesign slice 9 (vocabulary). Also, focus reaches the new card's heading one frame after Done, not on the click itself (a script that reads document.activeElement at once sees Connect agent); J1's retrying assertion is right to wait."
+    },
+    {
+      "id": "note-2026-12-04-003",
+      "createdAt": "2026-12-04T12:00:00.000Z",
+      "route": "/projects/project-kitchen",
+      "projectId": "project-kitchen",
+      "slice": 84,
+      "note": "Slice 84 real use (nested-projects as Demo, host on 4310 with a scratch data file and the web build on 4200, 1440 mouse, driven by Playwright): Kitchen's drawer for Choose appliance finishes says \"To do · Overdue\", Priority Low/Medium/High (choosing High reads High), \"Workstream · Kitchen\", and \"Estimate (points)\" described by \"Progress by Estimate points adds these up. A task without one counts as 1.\"; no id, underscore or lowercase todo in the drawer. Kitchen's Timeline: \"Kitchen Workstream Active 4 Sep 2026\", \"Choose appliance finishes Task To do 8 Sep → 18 Sep 2026\", \"Cabinet order placed Milestone Upcoming 2 Oct 2026\", \"Cabinets Workstream Active 15 Oct 2026\". Progress: Tasks done (1 of 2 tasks complete), Estimate points (1 of 2 estimate points complete), Percentage % with Use percentage (40% entered manually). Adding the Lighting jobs Task List, a shortcut to Markdown (Garden) and removing Markdown read \"Added the Lighting jobs section\", \"Added a shortcut to Markdown (Garden)\", \"Removed the Markdown section\", each with Kitchen after it; disabling Home renovation's Reflections page read \"Disabled the Reflections page\" in its feed and \"Undo: Disabled the Reflections page\" in the header. Remove task: the row's name and title \"Remove task Choose appliance finishes\", the toast \"Removed “Choose appliance finishes”.\", the feed \"Removed “…”\", the header \"Undo: Removed \\\"…\\\"\", then \"Undone: Removed “…”.\" and \"Redone: Removed “…”.\". But Recent Activity then said \"Task archive undone “Choose appliance finishes”\" and \"Task archive redone …\", the only Archived a person saw after Removed. Fixed in this slice (a8253dc: \"Task removal undone\" / \"redone\"; the stored actions unchanged). Workstream details refuses a blank name with \"A workstream name is required.\". The date refusal: \"Enter a full date, such as 4 Sep 2026.\". Home renovation's canvas, Todos (Remove task rows; To do, Done, Cancelled), Reflections (\"24 Aug 2026, 17:00\"), Archive (the new intro, \"Archived on its own\") and the dashboard (\"24 Aug 2026\") print no ISO date or instant. No console error."
+    },
+    {
+      "id": "note-2026-12-04-004",
+      "createdAt": "2026-12-04T12:01:00.000Z",
+      "route": "/app",
+      "projectId": null,
+      "slice": 84,
+      "note": "Slice 84 real use, other modes and seeds: 1440 keyboard on Kitchen, Enter on Remove task toasts Removed and moves focus to the toast's Undo, whose Enter says \"Undone: Removed “…”.\" and brings the row back; Space on Estimate points presses it. busy-week: the digest says \"The Launch communications workstream has the closest deadline — due in 3 days, on 27 Aug 2026.\", Active Projects \"Workstream in Website launch\", Today rows \"Due 23 Aug 2026\" and \"Due 22:00\" for today; Website launch's Timeline \"Run launch QA Task In progress 24 Aug → 25 Aug 2026\" and its header \"Target date 28 Aug 2026\". overdue-chaos at 375 touch: the drawer says \"In progress · Overdue\" and \"Project · Client migration\", the estimate field is in view and the page has no horizontal overflow; Remove task Export legacy records toasts Removed. agent-heavy: revoking Cursor leaves one sentence, \"Revoked. It can’t make calls, and none of its permissions apply.\", before and after a reload. MCP (Claude's fixture token on nested-projects, @modelcontextprotocol/client pinned as the e2e does): list_tasks says todo/medium as stored; archive_task's receipt and get_operation_history's undo say \"Archived \\\"Choose appliance finishes\\\"\" (task.archive), and undo_operation's redo the same, so an agent still reads Archived; get_dashboard_context's digest says \"The Kitchen workstream has the closest deadline — due in 11 days, on 4 Sep 2026.\". The person's Kitchen feed shows the agent's removal as \"Removed “…”\" and its undo as \"Task removal undone “…”\". No console error."
+    },
+    {
+      "id": "note-2026-12-04-005",
+      "createdAt": "2026-12-04T12:02:00.000Z",
+      "route": "/app",
+      "projectId": null,
+      "slice": 84,
+      "note": "The user, at Slice 84's Gate 2 (outside the slice's scope): at 1024 px the Home dashboard's Today rows squeeze the task title into a narrow column beside the meta line, so titles wrap badly (\"Export legacy record s\"). Reproduced on overdue-chaos at 1024×768: the title's box is 50 px wide and four lines tall beside \"In progress High priority Due 18 Aug 2026 Overdue\". Backlogged as its own follow-up after Slice 84 and before Slice 81.1: a clean fix, probably the title above the meta line."
     }
   ]
 }

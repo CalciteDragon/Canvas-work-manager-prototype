@@ -18,5 +18,7 @@ nothing about priority.
 [Slice 82.2 — Comb fixes, continued](../completed/82.2-comb-fixes-continued.md), completed on 2026-12-02.
 [Slice 82.3 — Comb fixes: links, archive and names](../completed/82.3-comb-fixes-links-and-names.md), the routes 82.2
 left, completed on 2026-12-02. [Slice 83 — Agent connections](../completed/83-agent-connections.md) (redesign slice 8)
-completed on 2026-12-04. Redesign slice 9 (vocabulary) is next; it has no plan file yet (see the umbrella's
-[proposed slice sequence](../active/70-ui-ux-overhaul.md#proposed-slice-sequence-layer-order-re-confirm-at-planning)).
+completed on 2026-12-04. [Slice 84 — Vocabulary](../completed/84-vocabulary.md) (redesign slice 9) completed on
+2026-12-04. Next is the Home dashboard's Today-title follow-up the user asked for at Slice 84's Gate 2 (titles wrap at
+1024 px; probably the title above the meta line), then Slice 81.1; neither has a plan file yet (see the umbrella's
+[handoff](../active/70-ui-ux-overhaul.md#next-chat-handoff--phase-3-slice-plan)).

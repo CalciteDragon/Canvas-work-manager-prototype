@@ -3,7 +3,7 @@ import { api, seed, setClock } from './seed';
 
 /**
  * Slice 84: product words for ids, enums, dates and casing. Each journey seeds first and sets the
- * clock to the seeds' now. J-numbers follow the plan (`docs/roadmap/active/84-vocabulary.md`,
+ * clock to the seeds' now. J-numbers follow the plan (`docs/roadmap/completed/84-vocabulary.md`,
  * Acceptance item 4); 1440 with a mouse unless named.
  */
 

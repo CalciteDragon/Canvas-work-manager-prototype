@@ -44,3 +44,5 @@ Medium: the user's answer, unit specs per surface and `apps/e2e/vocabulary.spec.
 **Revisit when**
 
 A locale or time-zone setting is built, or real use finds the year noise in rows.
+
+**Amended, 2026-12-04 (Slice 84 Gate 2).** The user passed Gate 2 on the sheet that shows every date as "4 Sep 2026", with the native date inputs as the one exception, which confirms this decision as built. Real use on three seeds at 1440 and 375 found no ISO date or instant printed as text ([Slice 84](../roadmap/completed/84-vocabulary.md), `note-2026-12-04-003`, `-004`).

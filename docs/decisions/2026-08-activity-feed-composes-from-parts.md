@@ -90,3 +90,5 @@ action keeps its composed line. No contract changed; an agent reads the same sum
 At the slice's review (Step 6), the exception widened to the two other kinds of event that record against their project
 for the same reason: a page toggle (`project.page_`, "Enabled the Reflections page", not "Page enabled “Kitchen”") and a
 shortcut (`project.shortcut_`, "Added a shortcut to Markdown (Garden)").
+
+**Amended, 2026-12-04 (Slice 84 Gate 2 and real use).** The user passed Gate 2, which confirms the summary rule for section, page-toggle and shortcut events. Real use added one composed-verb exception: a task removal's Undo and Redo (`task.task_archive_undone`, `_redone`) read "Task removal undone" and "Task removal redone", as their toasts say Removed ([Slice 84](../roadmap/completed/84-vocabulary.md), `a8253dc`).
