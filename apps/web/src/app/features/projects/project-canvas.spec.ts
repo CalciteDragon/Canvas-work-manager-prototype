@@ -1363,7 +1363,6 @@ describe('ProjectCanvas — the gridProjectLayout flag (§47)', () => {
     const { fixture } = await render({ project: project({ projectLayoutMode: 'grid' }) });
 
     expect(query(fixture, '[data-section-canvas]')?.classList).toContain('section-canvas--grid');
-    expect(query(fixture, '[data-layout-name]')?.textContent).toContain('Grid layout');
   });
 
   it('renders the same project as flow when the flag is off', async () => {
@@ -1377,7 +1376,17 @@ describe('ProjectCanvas — the gridProjectLayout flag (§47)', () => {
     const canvas = query(fixture, '[data-section-canvas]');
     expect(canvas?.classList).toContain('section-canvas--flow');
     expect(canvas?.classList).not.toContain('section-canvas--grid');
-    expect(query(fixture, '[data-layout-name]')?.textContent).toContain('Flow layout');
+  });
+});
+
+describe('ProjectCanvas — no layout card', () => {
+  it('shows no flow or grid layout card above the sections', async () => {
+    const { fixture } = await render({ project: project({ projectLayoutMode: 'grid' }) });
+    const text = fixture.nativeElement.textContent as string;
+
+    expect(query(fixture, '[data-layout-name]')).toBeNull();
+    expect(text).not.toContain('Grid layout');
+    expect(text).not.toContain('Switch layout');
   });
 });
 
