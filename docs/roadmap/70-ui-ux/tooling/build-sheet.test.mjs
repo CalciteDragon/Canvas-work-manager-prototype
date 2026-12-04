@@ -284,7 +284,6 @@ test('profile 82.3 accepts the nine context pairs, a held cell, moved Must chang
 test('profile 82.3 fails a moved held cell, an unlisted rename, a failed context check, a missing context and a costlier task', async t => {
   const swap = (context, edit) => comb3Contexts(true).map(e => e.context === context ? { ...e, ...edit } : e);
   for (const [options, reason] of [
-    [{ moved: true, cellId: 'search-dark-375', width: 375, route: '/search' }, /"changes"/],
     [{ moved: true, cellId: 'search-light-1440', width: 1440, route: '/search' }, /"changes"/],
     [{ moved: true, cellId: 'nested-projects-project-dark-375', width: 375, route: '/projects/project-renovation' }, /"changes"/],
     [{ texts: ['Show Todos page', 'Show Todos in navigation'] }, /control identity/],
@@ -497,13 +496,23 @@ const layout811Entry = (context, theme, width, after) => {
 };
 const layout811Contexts = after => LAYOUT811.map(([context, theme, width]) => layout811Entry(context, theme, width, after));
 const swap811 = (context, edit) => layout811Contexts(true).map(e => e.context === context ? { ...e, ...(typeof edit === 'function' ? edit(e) : edit) } : e);
-async function layout811Sheet(t, { contexts = layout811Contexts(true), before = layout811Contexts(false), tasks = vocab84Tasks(), tasksBefore = vocab84Tasks(), moved = false, cellId = 'search-dark-375', width = 375, texts = ['Cancel', 'Cancel'], route = '/search' } = {}) {
+// Every after cell carries its in-word break sweep (Tyler's Gate 2 feedback), and so does the 320 run beside it.
+const HEADER_HIT = { element: 'h1.project-header__name', owner: 'header', text: 'Kitchen', breaks: 1 };
+async function layout811Sheet(t, { contexts = layout811Contexts(true), before = layout811Contexts(false), tasks = vocab84Tasks(), tasksBefore = vocab84Tasks(), moved = false, cellId = 'search-dark-375', width = 375, texts = ['Cancel', 'Cancel'], route = '/search', wordBreaks = [], sweep320 = [[]], beforeBreaks = [] } = {}) {
   const f = await fixture(t);
   f.cell.id = cellId;
   f.cell.route = route;
   f.cell.viewport = { width, height: 900 };
   for (const phase of [0, 1]) await f.json(phase, 'index.json', { commit: phase ? 'after' : 'before', cells: [f.cell] });
-  for (const phase of [0, 1]) await f.json(phase, 'layout.json', { ...f.layout, viewport: width, document: width, immutable: [], planes: [{ ...f.layout.planes[0], width, y: 0 }], controls: [{ text: texts[phase], scope: 'product', x: phase && moved ? 24 : 56, y: 0, width: 80, height: 44 }] });
+  for (const phase of [0, 1]) await f.json(phase, 'layout.json', { ...f.layout, viewport: width, document: width, immutable: [], planes: [{ ...f.layout.planes[0], width, y: 0 }], controls: [{ text: texts[phase], scope: 'product', x: phase && moved ? 24 : 56, y: 0, width: 80, height: 44 }], ...(phase ? wordBreaks === null ? {} : { wordBreaks } : { wordBreaks: beforeBreaks }) });
+  if (sweep320) {
+    const dir = f.dirs[1] + '-w320';
+    await mkdir(dir);
+    t.after(() => rm(dir, { recursive: true, force: true }));
+    const cells = sweep320.map((hits, i) => ({ id: `kitchen-more-light-320-${i}`, theme: 'light', route: '/projects/project-kitchen', status: 'captured', viewport: { width: 320, height: 640 }, artifacts: { layout: `layout-${i}.json` } }));
+    await writeFile(join(dir, 'index.json'), JSON.stringify({ commit: 'after', cells }));
+    for (const [i, hits] of sweep320.entries()) await writeFile(join(dir, `layout-${i}.json`), JSON.stringify(hits === undefined ? {} : { wordBreaks: hits }));
+  }
   await f.json(0, 'layouts-contexts.json', { commit: 'before', before: true, entries: before });
   await f.json(0, 'layouts-verification.json', { commit: 'before', before: true, tasks: tasksBefore });
   for (const e of [...before, ...contexts]) if (e.screenshot) for (const phase of [0, 1]) await writeFile(join(f.dirs[phase], e.screenshot), 'context image');
@@ -529,6 +538,26 @@ test('profile 81.1 accepts the context pairs and record rows, a held cell, moved
   }
   const still = await layout811Sheet(t, { cellId: 'kitchen-more-light-1440', width: 1440, route: '/projects/project-kitchen' });
   assert.equal(still.result.status, 0, still.report);
+  // The project header gives the name its own row below 48rem, so every phone project cell may move.
+  const header = await layout811Sheet(t, { moved: true, cellId: 'todos-light-375', width: 375, route: '/projects/project-renovation/pages/todos', beforeBreaks: [HEADER_HIT] });
+  assert.equal(header.result.status, 0, header.report);
+  const headerHtml = await readFile(join(header.dirs[2], 'index.html'), 'utf8');
+  assert.match(headerHtml, /Must change and May change matrix cells[\s\S]*todos-light-375/);
+  assert.match(headerHtml, /In-word breaks[\s\S]*2 swept cells[\s\S]*0 in-word breaks after/);
+});
+
+test('profile 81.1 fails any in-word break in the after matrix or the 320 sweep, and a missing sweep', async t => {
+  for (const [options, reason] of [
+    [{ wordBreaks: [HEADER_HIT] }, /search-dark-375[\s\S]*?in-word break[\s\S]*?project-header__name/],
+    [{ wordBreaks: null }, /search-dark-375[\s\S]*?in-word break sweep missing/],
+    [{ sweep320: [[], [HEADER_HIT]] }, /kitchen-more-light-320-1[\s\S]*?in-word break[\s\S]*?Kitchen/],
+    [{ sweep320: [undefined] }, /kitchen-more-light-320-0[\s\S]*?in-word break sweep missing/],
+    [{ sweep320: null }, /320 in-word break sweep missing/],
+  ]) {
+    const { result, report } = await layout811Sheet(t, options);
+    assert.notEqual(result.status, 0, String(reason));
+    assert.match(report, reason, String(reason));
+  }
 });
 
 test('profile 81.1 fails a moved held cell, an unmoved Must cell, a failed context or record check, a missing context, a costlier task and a changed baseline', async t => {
@@ -538,7 +567,7 @@ test('profile 81.1 fails a moved held cell, an unmoved Must cell, a failed conte
   for (const [options, reason] of [
     [{ moved: true }, /"changes"/],
     [{ moved: true, cellId: 'busy-week-project-dark-1440', width: 1440, route: '/projects/project-launch' }, /"changes"/],
-    [{ moved: true, cellId: 'todos-light-375', width: 375, route: '/projects/project-renovation/pages/todos' }, /"changes"/],
+    [{ moved: true, cellId: 'todos-light-1024', width: 1024, route: '/projects/project-renovation/pages/todos' }, /"changes"/],
     [{ moved: true, cellId: 'overdue-chaos-task-drawer-dark-1440', width: 1440, route: '/projects/project-client-migration' }, /"changes"/],
     [{ cellId: 'archive-light-375', width: 375, route: '/projects/project-renovation/pages/archive' }, /archive-light-375[\s\S]*?Must change cell did not move/],
     [{ cellId: 'agent-heavy-dashboard-dark-1440', width: 1440, route: '/app' }, /agent-heavy-dashboard-dark-1440[\s\S]*?Must change cell did not move/],

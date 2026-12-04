@@ -134,7 +134,9 @@ const mustChange84 = cell => profile === '84' && !HELD_84.has(cell.id.replace(/-
 const MAY_811 = new Set(['nested-projects-project', 'agent-heavy-project', 'prototype-design', 'dev-panel', 'new-project', 'phone-menu']);
 const base811 = cell => cell.id.replace(/-(light|dark)-\d+$/, '');
 const mustMove811 = cell => profile === '81.1' && (/-dashboard$/.test(base811(cell)) || base811(cell) === 'archive');
-const mustChange811 = cell => profile === '81.1' && (mustMove811(cell) || MAY_811.has(base811(cell)) || base811(cell).startsWith('kitchen-'));
+// Tyler's Gate 2 feedback: below 48rem the project header gives the name its own row, so a phone project cell may move.
+const header811 = cell => /-375$/.test(cell.id) && (cell.route ?? '').startsWith('/projects/');
+const mustChange811 = cell => profile === '81.1' && (mustMove811(cell) || MAY_811.has(base811(cell)) || base811(cell).startsWith('kitchen-') || header811(cell));
 const mustChange = cell => mustChange822(cell) || mustChange823(cell) || mustChange83(cell) || mustChange84(cell) || mustChange811(cell);
 /** Profile 82.3's renames (R1.5, R2.1, R3.3, R6): reported, not failed, wherever they appear in a held cell. */
 const rename823 = (before, after) => profile === '82.3' && ((before === 'Show Archive page' && after === 'Show Archive in navigation')
@@ -316,11 +318,20 @@ if (!before.cells.length || !after.cells.length) failures.push({ reason: 'empty 
 for (const side of [before,after]) {
   if (new Set(side.cells.map(c => c.id)).size !== side.cells.length) failures.push({ reason: 'duplicate capture ids', commit:side.commit });
 }
+// Profile 81.1: no visible text breaks inside a word, in any after cell or in the 320 run captured beside the matrix.
+const wordBreaks811 = { cells: 0, after: [], before: [] };
+const sweep811 = (cell, layout, was) => {
+  wordBreaks811.cells++;
+  if (!Array.isArray(layout?.wordBreaks)) return failures.push({ cell: cell.id, reason: 'in-word break sweep missing' });
+  for (const hit of layout.wordBreaks) { wordBreaks811.after.push({ cell: cell.id, ...hit }); failures.push({ cell: cell.id, reason: 'in-word break', hit }); }
+  for (const hit of was?.wordBreaks ?? []) wordBreaks811.before.push({ cell: cell.id, ...hit });
+};
 for (const b of before.cells) if (!after.cells.some(a => a.id === b.id)) failures.push({ cell:b.id, reason:'missing after cell' });
 for (const a of after.cells) {
   const b = before.cells.find(b => b.id === a.id);
   if (!b || a.status !== 'captured' || b.status !== 'captured') { failures.push({ cell: a.id, reason: 'missing or incomplete evidence' }); continue; }
   const [bl, al] = await Promise.all([read(join(beforeDir, b.artifacts.layout)), read(join(afterDir, a.artifacts.layout))]);
+  if (profile === '81.1') sweep811(a, al, bl);
   if((profile==='77' && objectCell(a)) || (profile==='78' && objectCell(a) && !stateExempt(a)) || (profile==='79' && objectCell(a) && !eaExempt(a)) || (profile==='80' && objectCell(a) && !cascadeExempt(a)) || (['82.1','82.2','82.3','83','84','81.1'].includes(profile) && objectCell(a))) {
     for(const box of bl.planes??[])if(['app-top-bar','app-sidebar','app-project-page-navigation','app-project-header'].includes(box.selector)) {
       const now=al.planes?.find(e=>e.selector===box.selector && e.index===box.index);
@@ -578,6 +589,16 @@ for (const a of after.cells) {
     await copyFile(join(dir, cell.artifacts.screenshot), join(output, `${phase}-${a.id}.png`));
   }
   pairs.push({ id: a.id, theme: a.theme });
+}
+if (profile === '81.1') {
+  const narrow = afterDir + '-w320';
+  const narrowIndex = await read(join(narrow, 'index.json')).catch(() => null);
+  if (!narrowIndex?.cells?.length) failures.push({ reason: '320 in-word break sweep missing', dir: narrow });
+  const beforeNarrow = await read(join(beforeDir + '-w320', 'index.json')).catch(() => null);
+  for (const cell of narrowIndex?.cells ?? []) {
+    const was = beforeNarrow?.cells?.find(c => c.id === cell.id);
+    sweep811(cell, cell.status === 'captured' ? await read(join(narrow, cell.artifacts.layout)).catch(() => null) : null, was?.status === 'captured' ? await read(join(beforeDir + '-w320', was.artifacts.layout)).catch(() => null) : null);
+  }
 }
 // Profile 81.1: a Must change cell that holds still means the slice's change never reached it.
 if (profile === '81.1') for (const p of pairs) if (mustMove811({ id: p.id }) && !geometryReport.some(r => r.cell === p.id)) failures.push({ cell: p.id, reason: 'Must change cell did not move' });
@@ -2079,6 +2100,9 @@ if (['82.1', '82.2', '82.3', '83', '84', '81.1'].includes(profile)) {
     ['archive-light-1440', 'Restore at the row’s end → under the facts (Open question 1 (a))'],
   ].filter(([id]) => pairs.some(p => p.id === id)) : [];
   const matrix811 = MATRIX_811.map(([id, shows]) => `<article><h3>${esc(id)}</h3><p>${esc(shows)}</p><div class="pair">${['before', 'after'].map(phase => figure(`${phase}-${id}.png`, phase)).join('')}</div></article>`).join('');
+  const hitRows = hits => hits.map(h => `<tr><td>${esc(h.cell)}</td><td><code>${esc(h.element)}</code></td><td>${esc(h.owner ?? '')}</td><td>${esc(h.text)}</td><td>${esc(h.breaks)}</td></tr>`).join('');
+  const hitTable = (label, hits) => hits.length ? `<details><summary>${label}: ${hits.length}</summary><table><tr><th>Cell</th><th>Element</th><th>Owner</th><th>Text</th><th>Breaks</th></tr>${hitRows(hits)}</table></details>` : '';
+  const wordBreakSection = profile === '81.1' ? `<h2>In-word breaks</h2><p>Every visible text node in ${wordBreaks811.cells} swept cells (the after matrix and its 320 run) · ${wordBreaks811.after.length} in-word breaks after · ${wordBreaks811.before.length} before.</p>${hitTable('Before', wordBreaks811.before)}${hitTable('After', wordBreaks811.after)}` : '';
   const recordRows = profile === '81.1' ? (() => {
     const rows = entries => (entries ?? []).find(e => e.context === 'record-rows')?.rows ?? [];
     const [was, now] = [rows(contextsBefore?.entries), rows(contexts?.entries)];
@@ -2094,7 +2118,7 @@ if (['82.1', '82.2', '82.3', '83', '84', '81.1'].includes(profile)) {
   const mustPairs = pairs.filter(p => mustChange(after.cells.find(c => c.id === p.id) ?? { id: p.id }));
   const mustProfile = ['82.2', '82.3', '83', '84', '81.1'].includes(profile);
   const mustHeading = profile === '81.1' ? 'Must change and May change matrix cells' : 'Must change matrix cells';
-  await writeFile(join(output, 'index.html'), '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>' + esc(sheetTitle) + '</title><style>body{font:16px/1.5 system-ui;margin:24px;background:#11151f;color:#f2f4fa}img{width:100%;max-height:650px;object-fit:contain;object-position:top}.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px}figure{margin:0;min-width:0}table{border-collapse:collapse}td,th{border:1px solid #3a4250;padding:4px 8px;text-align:left;vertical-align:top}pre,code{white-space:pre-wrap;overflow-wrap:anywhere}a{color:#ffad7f}@media(max-width:700px){body{margin:12px}}</style><h1>' + esc(sheetHeading) + '</h1><p>Gate 2 · awaiting visual acceptance. Matrix: before ' + esc(before.commit) + ' → after ' + esc(after.commit) + (contexts ? ' · runtime contexts ' + esc(contexts.commit) : '') + '.</p><p>' + pairs.length + ' paired matrix cells' + (mustProfile ? ', ' + mustPairs.length + ' of them ' + (profile === '81.1' ? 'Must or May change' : 'Must change') + ' cells (movement reported below), the rest held to no change' : ', every one held to no change') + ' · ' + failures.length + ' gate failures. Zero gate failures does not mean user acceptance.</p><p><a href="report.json">Full gate report</a></p><h2>Visual acceptance</h2>' + matrix811 + panels.join('') + (gaps.length ? '<p>Missing evidence: ' + esc(gaps.join(', ')) + '</p>' : '') + recordRows + (mustProfile ? '<h2>' + mustHeading + '</h2>' + mustPairs.map(card).join('') + '<h2>Reported movement in Must change cells</h2><details><summary>' + geometryReport.length + ' entries</summary><pre>' + esc(JSON.stringify(geometryReport, null, 2)) + '</pre></details><h2>Expected differences in held cells (reported, not failed)</h2>' + expected822 + '<details><summary>All ' + exceptions.length + '</summary><pre>' + esc(JSON.stringify(exceptions, null, 2)) + '</pre></details>' : '') + '<h2>Runtime context checks</h2>' + checks + '<h2>Core tasks</h2>' + tasks + '<h2>Census exceptions (reported, not failed)</h2>' + exceptionList + '<h2>All matrix pairs</h2><details><summary>All ' + pairs.length + ' pairs</summary>' + pairs.map(card).join('') + '</details><h2>Gate failures</h2><pre>' + esc(JSON.stringify(failures, null, 2)) + '</pre></html>');
+  await writeFile(join(output, 'index.html'), '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>' + esc(sheetTitle) + '</title><style>body{font:16px/1.5 system-ui;margin:24px;background:#11151f;color:#f2f4fa}img{width:100%;max-height:650px;object-fit:contain;object-position:top}.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px}figure{margin:0;min-width:0}table{border-collapse:collapse}td,th{border:1px solid #3a4250;padding:4px 8px;text-align:left;vertical-align:top}pre,code{white-space:pre-wrap;overflow-wrap:anywhere}a{color:#ffad7f}@media(max-width:700px){body{margin:12px}}</style><h1>' + esc(sheetHeading) + '</h1><p>Gate 2 · awaiting visual acceptance. Matrix: before ' + esc(before.commit) + ' → after ' + esc(after.commit) + (contexts ? ' · runtime contexts ' + esc(contexts.commit) : '') + '.</p><p>' + pairs.length + ' paired matrix cells' + (mustProfile ? ', ' + mustPairs.length + ' of them ' + (profile === '81.1' ? 'Must or May change' : 'Must change') + ' cells (movement reported below), the rest held to no change' : ', every one held to no change') + ' · ' + failures.length + ' gate failures. Zero gate failures does not mean user acceptance.</p><p><a href="report.json">Full gate report</a></p><h2>Visual acceptance</h2>' + matrix811 + panels.join('') + (gaps.length ? '<p>Missing evidence: ' + esc(gaps.join(', ')) + '</p>' : '') + recordRows + wordBreakSection + (mustProfile ? '<h2>' + mustHeading + '</h2>' + mustPairs.map(card).join('') + '<h2>Reported movement in Must change cells</h2><details><summary>' + geometryReport.length + ' entries</summary><pre>' + esc(JSON.stringify(geometryReport, null, 2)) + '</pre></details><h2>Expected differences in held cells (reported, not failed)</h2>' + expected822 + '<details><summary>All ' + exceptions.length + '</summary><pre>' + esc(JSON.stringify(exceptions, null, 2)) + '</pre></details>' : '') + '<h2>Runtime context checks</h2>' + checks + '<h2>Core tasks</h2>' + tasks + '<h2>Census exceptions (reported, not failed)</h2>' + exceptionList + '<h2>All matrix pairs</h2><details><summary>All ' + pairs.length + ' pairs</summary>' + pairs.map(card).join('') + '</details><h2>Gate failures</h2><pre>' + esc(JSON.stringify(failures, null, 2)) + '</pre></html>');
 }
 if (profile === '79') {
   const copied = new Set();
