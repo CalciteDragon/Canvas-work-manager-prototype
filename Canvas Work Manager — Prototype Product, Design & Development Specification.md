@@ -2065,7 +2065,8 @@ whole-tree Archive page makes archived work *findable*; it does not make archivi
 *Amended 2026-12-04, Slice 81.1.* An Archive item reads in one column at every width: its name across the row,
 then its facts, then its restore control at the row's start, so no control squeezes the name and the order on
 screen is the order of focus ([decision](docs/decisions/2026-12-widget-rows-put-the-title-above-the-meta.md)).
-The Archive page adds no gutter of its own either: the project track's padding is its one gutter, as on Todos and
+
+*Amended 2026-12-04, Slice 81.1.* The Archive page adds no gutter of its own: the project track's padding is its one gutter, as on Todos and
 the canvas ([decision](docs/decisions/2026-12-pages-keep-one-gutter.md)).
 
 *Slice 74.* Archive is always visitable for a root, whether its record is missing, hidden or
