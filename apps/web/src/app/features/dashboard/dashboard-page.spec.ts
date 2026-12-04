@@ -131,6 +131,11 @@ describe('DashboardPage (§24, §25)', () => {
     expect(text).toContain('Replace air filter');
     expect(text).toContain('Approve homepage copy');
     expect(element.querySelector('[data-widget-project]')?.textContent).toContain('Website launch');
+    // Slice 84 R3.2: the header's date, Upcoming's "through" and Recent Progress's "Since" in words.
+    expect(element.querySelector('[data-dashboard-date] time')?.textContent?.trim()).toBe('24 Aug 2026');
+    expect(text).toContain('through 31 Aug 2026');
+    expect(text).toContain('Since 17 Aug 2026');
+    expect(text).not.toMatch(/\d{4}-\d{2}-\d{2}/);
     expect(element.querySelector('[data-widget-project] a')?.getAttribute('href')).toBe('/projects/project-1');
     // Slice 82.3 R5.2 (C82-CL-09): Home's rows have no control, so they have no control column.
     const rows = [...element.querySelectorAll('.widget-row.object-row')];
@@ -150,7 +155,7 @@ describe('DashboardPage (§24, §25)', () => {
     const element = await render([widget('w-today', 'today')]);
     const rows = [...element.querySelectorAll('[data-widget-task]')];
 
-    expect(rows[0]?.textContent).toContain('2026-08-21');
+    expect(rows[0]?.textContent).toContain('21 Aug 2026');
     expect(rows[1]?.textContent).toContain('21:00');
   });
 

@@ -4,6 +4,7 @@ import { taskMeta } from '../../../tasks/task-meta';
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { DashboardQuerySchema, type DashboardResult, type DashboardWidget } from '@cwm/contracts';
 import * as z from 'zod';
+import { CalendarDatePipe } from '../../../../shared/dates/date-words.pipe';
 
 /** This widget's own config: how far back "recently" reaches (§24). */
 export const RecentProgressWidgetConfigSchema = z.object({ days: DashboardQuerySchema.shape.recentDays });
@@ -16,7 +17,7 @@ export const recentProgressWidgetQuery = (config: unknown) => {
 /** §24's "recently completed work". */
 @Component({
   selector: 'app-recent-progress-widget',
-  imports: [RouterLink],
+  imports: [RouterLink, CalendarDatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './recent-progress-widget.html',
   styleUrl: '../widget-content.scss',

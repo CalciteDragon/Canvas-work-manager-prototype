@@ -106,7 +106,7 @@
             <article>
               <header>
                 <strong>{{ titleOf(entry) }}</strong>
-                <time [attr.datetime]="entry.reflection.createdAt">{{ entry.reflection.createdAt }}</time>
+                <time [attr.datetime]="entry.reflection.createdAt">{{ entry.reflection.createdAt | instant }}</time>
               </header>
               @if (entry.reflection.prompt) { <small>{{ entry.reflection.prompt }}</small> }
               <p>{{ entry.reflection.body }}</p>
@@ -128,7 +128,7 @@
                 {{ entry.origin.breadcrumb[entry.origin.breadcrumb.length - 1]?.name }} · {{ entry.origin.sectionName }}
               </a>
               @if (entry.reflection.updatedAt !== entry.reflection.createdAt) {
-                <small>Edited <time [attr.datetime]="entry.reflection.updatedAt">{{ entry.reflection.updatedAt }}</time></small>
+                <small>Edited <time [attr.datetime]="entry.reflection.updatedAt">{{ entry.reflection.updatedAt | instant }}</time></small>
               }
             </article>
           </li>

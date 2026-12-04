@@ -1,4 +1,5 @@
-import type { Task, TaskStatus } from '@cwm/contracts';
+import type { Task, TaskPriority, TaskStatus } from '@cwm/contracts';
+import { calendarDate } from '../../shared/dates/date-words';
 
 /** One ordered fragment of a task's metadata, rendered without combining its status label. */
 export interface TaskMetaItem {
@@ -24,6 +25,13 @@ export const taskStatusLabel = (status: TaskStatus): string => ({
   cancelled: 'Cancelled',
 })[status];
 
+/** §33's task priority as a word; the stored value stays lowercase (Slice 84 R1.2). */
+export const taskPriorityLabel = (priority: TaskPriority): string => ({
+  low: 'Low',
+  medium: 'Medium',
+  high: 'High',
+})[priority];
+
 /** §21's shared order for Task List, Todos and dashboard row metadata. */
 export const taskMeta = (
   task: Pick<Task, 'status' | 'priority' | 'dueAt' | 'completedAt'>,
@@ -36,10 +44,10 @@ export const taskMeta = (
   if (task.priority === 'high') items.push({ kind: 'priority', text: 'High priority' });
   if (options.completed) {
     if (task.completedAt) items.push({
-      kind: 'completed', text: `Completed ${task.completedAt.slice(0, 10)}`, datetime: task.completedAt,
+      kind: 'completed', text: `Completed ${calendarDate(task.completedAt)}`, datetime: task.completedAt,
     });
   } else if (task.dueAt) {
-    const date = options.dueToday && !options.overdue ? task.dueAt.slice(11, 16) : task.dueAt.slice(0, 10);
+    const date = options.dueToday && !options.overdue ? task.dueAt.slice(11, 16) : calendarDate(task.dueAt);
     items.push({ kind: 'due', text: `Due ${date}`, datetime: task.dueAt });
   }
   if (options.overdue) items.push({ kind: 'overdue', text: 'Overdue' });

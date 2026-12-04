@@ -180,7 +180,7 @@ const starred: { row: string; route: string; act: (page: Page, mode: Mode) => Pr
     act: (page, mode) => press(listed(page), mode) },
   { row: 'Section Remove, unlisted', route: kitchen, message: /^Removed the Progress section\.$/, expected: ['Undo', 'Dismiss'], focusInToast: true,
     act: (page, mode) => press(page.getByRole('button', { name: 'Remove section Progress', exact: true }), mode) },
-  { row: 'Task Delete', route: kitchen, message: /^Archived “.+”\.$/, expected: ['Undo', 'Open archive', 'Dismiss'], focusInToast: true,
+  { row: 'Task Delete', route: kitchen, message: /^Removed “.+”\.$/, expected: ['Undo', 'Open archive', 'Dismiss'], focusInToast: true,
     act: (page, mode) => press(page.locator('[data-task-delete]').first(), mode) },
   { row: 'Project archive from More', route: '/projects/project-garden', message: /^Archived Garden\.$/, expected: ['Undo', 'Dismiss'], focusInToast: false,
     act: async (page, mode) => {

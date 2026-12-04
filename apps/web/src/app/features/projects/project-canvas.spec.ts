@@ -1176,7 +1176,7 @@ describe('ProjectCanvas (§27, §31, §32)', () => {
     const progressSections = queryAll(fixture, '[data-section-frame][data-section-type="progress"]');
 
     const weighted = [...progressSections[0]!.querySelectorAll<HTMLButtonElement>('button')]
-      .find((button) => button.textContent?.trim() === 'Weighted');
+      .find((button) => button.textContent?.trim() === 'Estimate points');
     expect(weighted).toBeDefined();
     weighted!.click();
     await fixture.whenStable();
@@ -1188,7 +1188,7 @@ describe('ProjectCanvas (§27, §31, §32)', () => {
     expect(after - before).toBe(3);
     expect(progressSections.map((region) =>
       [...region.querySelectorAll<HTMLButtonElement>('button')]
-        .find((button) => button.textContent?.trim() === 'Weighted')
+        .find((button) => button.textContent?.trim() === 'Estimate points')
         ?.getAttribute('aria-pressed'),
     )).toEqual(['true', 'true']);
     expect(progressSections.map((region) => region.textContent)).toEqual([

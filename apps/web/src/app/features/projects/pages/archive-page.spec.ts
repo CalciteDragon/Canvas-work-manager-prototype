@@ -262,7 +262,7 @@ describe('ArchivePage (§31)', () => {
     const link = description.querySelector<HTMLAnchorElement>('a[data-archive-settings-link]')!;
 
     expect(description.textContent?.replace(/\s+/g, ' ').trim()).toBe(
-      'Restore a listed item to reveal any independently archived work inside it. Archived whole projects, and workstreams too, are also in Settings › Archived projects.',
+      'Archived work from this project. Restoring an item brings back everything archived with it; anything archived on its own stays here until you restore it too. Archived whole projects, and workstreams too, are also in Settings › Archived projects.',
     );
     expect(link.textContent?.trim()).toBe('Settings › Archived projects');
     expect(link.getAttribute('href')).toBe('/settings/archived-projects');

@@ -101,6 +101,8 @@ export interface FakeGatewayOptions {
 }
 
 const COMPLETED_AT = '2026-08-27T16:00:00.000Z';
+/** The page's name as the host's page-toggle label says it (Slice 84 R2.4): "Reflections". */
+const pageWord = (kind: string): string => `${kind.charAt(0).toUpperCase()}${kind.slice(1)}`;
 
 export class FakeWorkManagerGateway implements WorkManagerGateway {
   /**
@@ -431,10 +433,10 @@ export class FakeWorkManagerGateway implements WorkManagerGateway {
         enabled: input.enabled,
       };
       const operation = existing === undefined
-        ? this.receipt('page.add', `Enabled the ${input.kind} page`)
+        ? this.receipt('page.add', `Enabled the ${pageWord(input.kind)} page`)
         : existing.enabled === input.enabled
           ? null
-          : this.receipt('page.update', `${input.enabled ? 'Enabled' : 'Disabled'} the ${input.kind} page`);
+          : this.receipt('page.update', `${input.enabled ? 'Enabled' : 'Disabled'} the ${pageWord(input.kind)} page`);
       const answer = await this.answer('pages.setEnabled', { projectId, input }, { page: updated, operation });
       // Model persistence only after the gateway answers. A rejected write must not silently
       // change the next read, which is the failure boundary the non-optimistic page manager

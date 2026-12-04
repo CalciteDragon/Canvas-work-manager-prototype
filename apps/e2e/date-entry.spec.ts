@@ -81,7 +81,7 @@ test('D1: a typed date is one write and one Undo step', async ({ page }) => {
   expect(writes).toHaveLength(0);
   await page.keyboard.press('Tab');
   await expect(field(page)).not.toBeFocused();
-  await expect(row(page, 'Review rejected rows')).toContainText('Due 2026-09-04');
+  await expect(row(page, 'Review rejected rows')).toContainText('Due 4 Sep 2026');
   await expect(page.locator('[data-field-status="dueAt"]')).toHaveText('Saved');
   expect(writes).toHaveLength(1);
   expect((await history(CLIENT)).revision).toBe(before + 1);
@@ -89,9 +89,9 @@ test('D1: a typed date is one write and one Undo step', async ({ page }) => {
   expect(activity).toHaveLength(activityBefore + 1);
   expect(activity[0]!.summary).toMatch(/^Updated "Review rejected rows"/);
   await undoFromHeader(page, /^Undo: /);
-  await expect(row(page, 'Review rejected rows')).toContainText('Due 2026-08-20');
+  await expect(row(page, 'Review rejected rows')).toContainText('Due 20 Aug 2026');
   await redoFromHeader(page, /^Redo: /);
-  await expect(row(page, 'Review rejected rows')).toContainText('Due 2026-09-04');
+  await expect(row(page, 'Review rejected rows')).toContainText('Due 4 Sep 2026');
   expect(writes).toHaveLength(1);
 });
 
@@ -104,7 +104,7 @@ test('D1 by keyboard: Enter commits once', async ({ page }) => {
   await monthPart(page);
   await page.keyboard.type('09042026');
   await page.keyboard.press('Enter');
-  await expect(row(page, 'Review rejected rows')).toContainText('Due 2026-09-04');
+  await expect(row(page, 'Review rejected rows')).toContainText('Due 4 Sep 2026');
   await tabOut(page);
   await page.waitForLoadState('networkidle');
   expect(writes).toHaveLength(1);
@@ -124,11 +124,11 @@ test('D1 as Sam (C82-W4-014): one write, one Undo', async ({ page, context }) =>
   await monthPart(page);
   await page.keyboard.type('08282026');
   await tabOut(page);
-  await expect(row(page, 'Sam task')).toContainText('Due 2026-08-28');
+  await expect(row(page, 'Sam task')).toContainText('Due 28 Aug 2026');
   expect(writes).toHaveLength(1);
   expect((await history(project.id, 'user-sam')).revision).toBe(before + 1);
   await undoFromHeader(page, /^Undo: /);
-  await expect(row(page, 'Sam task')).toContainText('Due 2026-08-20');
+  await expect(row(page, 'Sam task')).toContainText('Due 20 Aug 2026');
 });
 
 test('D2: an out-of-range or partial date is refused, and Escape restores it', async ({ page }) => {
@@ -141,7 +141,7 @@ test('D2: an out-of-range or partial date is refused, and Escape restores it', a
   await monthPart(page);
   await page.keyboard.type('09042');
   await tabOut(page);
-  await expect(refusal).toHaveText('Enter a full date, such as 2026-09-04.');
+  await expect(refusal).toHaveText('Enter a full date, such as 4 Sep 2026.');
   await expect(field(page)).toHaveAttribute('aria-invalid', 'true');
   await expect(field(page)).toHaveAttribute('aria-describedby', (await refusal.getAttribute('id'))!);
   expect(writes).toHaveLength(0);
@@ -174,7 +174,7 @@ test('D3: the picker path (fill) saves at once', async ({ page }) => {
   const writes = taskWrites(page);
   await openTask(page, 'Review rejected rows');
   await field(page).fill('2026-10-01');
-  await expect(row(page, 'Review rejected rows')).toContainText('Due 2026-10-01');
+  await expect(row(page, 'Review rejected rows')).toContainText('Due 1 Oct 2026');
   await expect(field(page)).toBeFocused();
   expect(writes).toHaveLength(1);
 });
@@ -188,14 +188,14 @@ test('D4: leaving without Tab saves once', async ({ page }) => {
   await monthPart(page);
   await page.keyboard.type('09042026');
   await page.locator('[data-close-drawer]').click();
-  await expect(row(page, 'Review rejected rows')).toContainText('Due 2026-09-04');
+  await expect(row(page, 'Review rejected rows')).toContainText('Due 4 Sep 2026');
   expect(writes).toHaveLength(1);
 
   await openTask(page, 'Review rejected rows');
   await monthPart(page);
   await page.keyboard.type('09052026');
   await row(page, 'Notify stakeholders').locator('[data-task-title]').click();
-  await expect(row(page, 'Review rejected rows')).toContainText('Due 2026-09-05');
+  await expect(row(page, 'Review rejected rows')).toContainText('Due 5 Sep 2026');
   await expect(field(page)).toHaveValue('2026-08-21');
   await expect(page.locator('[data-due-date-error]')).toHaveCount(0);
   expect(writes).toHaveLength(2);
@@ -206,7 +206,7 @@ test('D4: leaving without Tab saves once', async ({ page }) => {
   await page.keyboard.type('09062026');
   await page.setViewportSize({ width: 375, height: 812 });
   await expect(page.locator('[data-task-drawer]')).toHaveCount(0);
-  await expect(row(page, 'Review rejected rows')).toContainText('Due 2026-09-06');
+  await expect(row(page, 'Review rejected rows')).toContainText('Due 6 Sep 2026');
   expect(writes).toHaveLength(3);
 });
 
@@ -224,7 +224,7 @@ test('D5: clearing every part is one write and one Undo', async ({ page }) => {
   expect(writes).toHaveLength(1);
   expect(writes[0]!.postDataJSON()).toMatchObject({ dueAt: null });
   await undoFromHeader(page, /^Undo: /);
-  await expect(row(page, 'Review rejected rows')).toContainText('Due 2026-08-20');
+  await expect(row(page, 'Review rejected rows')).toContainText('Due 20 Aug 2026');
 });
 
 test('D6: Project details refuses a half-typed date at Save', async ({ page }) => {
@@ -234,7 +234,7 @@ test('D6: Project details refuses a half-typed date at Save', async ({ page }) =
   page.on('request', request => { if (request.method() === 'PATCH' && new URL(request.url()).pathname === '/api/projects/project-kitchen') writes.push(request); });
   await page.goto('/projects/project-kitchen');
   const openDetails = async () => {
-    await page.getByRole('button', { name: 'More project actions' }).click();
+    await page.getByRole('button', { name: /^More (project|workstream) actions$/ }).click();
     await page.locator('[data-project-edit-details]').click();
     await expect(page.locator('[data-project-details-dialog]')).toBeVisible();
   };
@@ -250,7 +250,7 @@ test('D6: Project details refuses a half-typed date at Save', async ({ page }) =
   await expect(date).toHaveValue('2026-09-04');
   await typeYear('202');
   await page.locator('[data-project-details-save]').click();
-  await expect(page.locator('[data-project-date-error]')).toContainText('Enter a full date, such as 2026-09-04.');
+  await expect(page.locator('[data-project-date-error]')).toContainText('Enter a full date, such as 4 Sep 2026.');
   await expect(date).toBeFocused();
   await expect(date).toHaveAttribute('aria-invalid', 'true');
   expect(writes).toHaveLength(0);

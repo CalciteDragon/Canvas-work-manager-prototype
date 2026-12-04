@@ -37,11 +37,11 @@ export class PrimitivePanels {
   readonly writeFailure: Failure = { sentence: 'Couldn’t complete “Order tiles”.', reason: 'Task “Order tiles” changed since it was read.' };
   /** §21's single row shape, including rows that have no interactive owner. */
   readonly rows = [
-    { title: 'Draft the launch announcement', meta: 'In progress · Due 2026-10-24', variant: 'link' },
-    { title: 'Project target', meta: '2026-10-30', variant: 'static' },
-    { title: 'Fix the sign-up form', meta: 'High priority · Due 2026-10-24', variant: 'high-priority' },
-    { title: 'Send the pre-launch email', meta: 'Due 2026-10-20 · Overdue', variant: 'overdue' },
-    { title: 'Book the venue', meta: 'Done · Completed 2026-10-21', variant: 'finished' },
-    { title: 'Read-only source task', meta: 'Blocked · Due 2026-10-24', variant: 'read-only' },
+    { title: 'Draft the launch announcement', meta: 'In progress · Due 24 Oct 2026', variant: 'link' },
+    { title: 'Project target', meta: '30 Oct 2026', variant: 'static' },
+    { title: 'Fix the sign-up form', meta: 'High priority · Due 24 Oct 2026', variant: 'high-priority' },
+    { title: 'Send the pre-launch email', meta: 'Due 20 Oct 2026 · Overdue', variant: 'overdue' },
+    { title: 'Book the venue', meta: 'Done · Completed 21 Oct 2026', variant: 'finished' },
+    { title: 'Read-only source task', meta: 'Blocked · Due 24 Oct 2026', variant: 'read-only' },
   ];
 }

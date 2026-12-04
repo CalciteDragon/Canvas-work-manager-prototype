@@ -369,15 +369,15 @@ test.describe('coarse pointer task Delete', () => {
     await expect(complete).toBeVisible();
     await complete.tap();
     const deleteButton = row.locator('[data-todo-delete]');
-    await expect(deleteButton).toHaveAttribute('aria-label', 'Delete task Finished then deleted');
+    await expect(deleteButton).toHaveAttribute('aria-label', 'Remove task Finished then deleted');
     await deleteButton.tap();
     await expect(row).toHaveCount(0);
     const recovery = page.locator('[data-toast]:popover-open');
     await expect(recovery).toHaveAttribute('popover', 'manual');
-    await expect(page.getByRole('status').filter({ hasText: 'Archived “Finished then deleted”.' })).toHaveText('Archived “Finished then deleted”.');
+    await expect(page.getByRole('status').filter({ hasText: 'Removed “Finished then deleted”.' })).toHaveText('Removed “Finished then deleted”.');
     await expect(recovery).toContainText('Finished then deleted');
-    await expect(recovery).toContainText(/archived/i);
-    await expect(recovery).toContainText('Archive');
+        // Slice 84 R6.1 (b): the toast says Removed; Open archive says where it went.
+    await expect(recovery).toContainText('Open archive');
     await expect(recovery).toContainText('Undo');
     await page.setViewportSize({ width: 375, height: 812 });
     for (const theme of ['dark', 'light'] as const) {
@@ -444,7 +444,9 @@ test('Todos Delete points to the true owner, and existing Undo and Archive recov
   await expect(recovery.locator('[data-toast-undo]')).toBeVisible();
   await expect(recovery.locator('[data-toast-open-owner]')).toHaveCount(0);
   const rootUndo = await api<{ undo: { label: string } }>('GET', `/api/projects/${root}/history`);
-  await undoFromHeader(page, rootUndo.undo.label);
+  // Slice 84 R6.1: the header says the stored `Archived "X"` of a task's removal as Removed.
+  expect(rootUndo.undo.label).toBe('Archived "Root recovery task"');
+  await undoFromHeader(page, 'Removed "Root recovery task"');
   await expect(row(rootTask.id)).toHaveCount(1);
   await expect(recovery).toContainText('Undone:');
 
@@ -456,7 +458,8 @@ test('Todos Delete points to the true owner, and existing Undo and Archive recov
   const childUndo = await api<{ undo: { label: string } }>('GET', `/api/projects/${child}/history`);
   await recovery.locator('[data-toast-undo]').click();
   await expect(row(childTask.id)).toHaveCount(1);
-  await expect(recovery).toContainText(`Undone: ${childUndo.undo.label.replace(/"([^"]*)"/g, '“$1”')}.`);
+  expect(childUndo.undo.label).toBe('Archived "Kitchen recovery task"');
+  await expect(recovery).toContainText('Undone: Removed “Kitchen recovery task”.');
   await expect(page).toHaveURL(new RegExp(`/projects/${root}/pages/todos$`));
 
   await row(childTask.id).locator('[data-todo-delete]').click();
@@ -535,7 +538,8 @@ test('Todos recovery opens hidden Archive without writes, preserving Delete as t
   expect(afterOpen).toMatchObject(afterDelete);
   const archived = page.locator(`[data-archived-item][data-archived-id="${task.id}"]`);
   await expect(archived).toBeVisible();
-  await undoFromHeader(page, afterDelete.undo.label);
+  expect(afterDelete.undo.label).toBe('Archived "Disabled Archive recovery"');
+  await undoFromHeader(page, 'Removed "Disabled Archive recovery"');
   await expect(archived).toHaveCount(0);
   await page.goto(`/projects/${root}/pages/todos`);
   await expect(page.locator(`[data-todo-row][data-todo-id="${task.id}"]`)).toBeVisible();

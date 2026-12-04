@@ -108,7 +108,7 @@ describe('ArchivedRegion', () => {
     expect(rootOrigin.textContent?.replace(/\s+/g, ' ').trim()).toBe('Origin: Website launch');
     expect([...rootOrigin.querySelectorAll('a')].map((link) => link.getAttribute('href'))).toEqual([`/projects/${ROOT_ID}/pages/home`]);
     expect(fixture.nativeElement.querySelector('[data-archived-cascade-count]')?.textContent).toContain('1 task');
-    expect(all(fixture, '[data-archived-cause]')[1]?.textContent).toContain('directly');
+    expect(all(fixture, '[data-archived-cause]')[1]?.textContent?.trim()).toBe('Archived on its own');
     expect(all(fixture, '[data-archived-blocker]')).toHaveLength(0);
   });
 

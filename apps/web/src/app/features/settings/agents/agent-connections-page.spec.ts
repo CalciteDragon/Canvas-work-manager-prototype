@@ -136,7 +136,10 @@ describe('AgentConnectionsPage (§53)', () => {
     expect(host.querySelector('[data-agent-revoke-confirm]')).toBeNull();
     expect(text(fixture, '[data-agent-revoked]')).toBe('Revoked');
     expect(document.activeElement).toBe(host.querySelector('[data-agent-connection] h2'));
-    expect(text(fixture, '[data-agent-connection] [data-agent-status]')).toBe('Revoked. Claude can’t make calls any more.');
+    // Slice 84 R8: the sentence once, in the status line; the static sentence waits for a reload.
+    expect(text(fixture, '[data-agent-connection] [data-agent-status]')).toBe('Revoked. It can’t make calls, and none of its permissions apply.');
+    expect(host.querySelector('[data-agent-connection] [data-agent-revoked-sentence]')).toBeNull();
+    expect(host.querySelector('[data-agent-connection]')!.textContent!.match(/Revoked\./g)).toHaveLength(1);
   });
 
   it('draws a revoked card with the pill and one sentence, and no checkbox, Revoke or Connection setup', async () => {
@@ -145,6 +148,7 @@ describe('AgentConnectionsPage (§53)', () => {
 
     expect(card.querySelector('[data-agent-revoked]')?.textContent?.trim()).toBe('Revoked');
     expect(card.querySelector('[data-agent-revoked-sentence]')?.textContent?.trim()).toBe('Revoked. It can’t make calls, and none of its permissions apply.');
+    expect(card.textContent!.match(/Revoked\./g)).toHaveLength(1);
     expect(card.querySelectorAll('input[type="checkbox"]')).toHaveLength(0);
     expect(card.querySelector('[data-agent-revoke]')).toBeNull();
     expect(card.querySelector('[data-agent-setup-open]')).toBeNull();

@@ -116,6 +116,7 @@
           [task]="selectedTask"
           [modal]="narrow()"
           [saveStates]="store.selectedFieldSaves()"
+          [owner]="owner()"
           (titleChanged)="editTitle($event)"
           (priorityChanged)="changePriority($event)"
           (dueDateChanged)="changeDueDate($event)"

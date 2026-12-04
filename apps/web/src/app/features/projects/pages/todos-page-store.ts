@@ -345,7 +345,7 @@ export class TodosPageStore {
     } catch (error) {
       if (!current()) return false;
       this.itemsState.set(before);
-      this.writeErrorState.set(writeFailure(error, `Couldn’t delete “${todoTitleOf(item)}”. Try again.`));
+      this.writeErrorState.set(writeFailure(error, `Couldn’t remove “${todoTitleOf(item)}”. Try again.`));
       return false;
     } finally {
       if (current()) {

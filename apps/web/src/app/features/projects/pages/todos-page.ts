@@ -1,4 +1,5 @@
-import { taskMeta } from '../../tasks/task-meta';
+import { taskMeta, taskStatusLabel } from '../../tasks/task-meta';
+import { calendarDate } from '../../../shared/dates/date-words';
 import { hiddenCountSentence } from './hidden-count';
 import {
   ChangeDetectionStrategy,
@@ -20,19 +21,10 @@ import { Toast } from '../../../shared/feedback/toast';
 import { FailureMessage } from '../../../shared/feedback/failure-message';
 import { PinnedFailureDirective } from '../../../shared/feedback/pinned-failure.directive';
 import { ReceiptToast } from '../../../core/history/receipt-toast';
-import { taskArchivedFeedback, workstreamCompletedFeedback } from '../history/history-feedback';
+import { taskRemovedFeedback, workstreamCompletedFeedback } from '../history/history-feedback';
 import { TodosPageStore, isTodoFinished, todoIdOf, todoTitleOf } from './todos-page-store';
 import { taskOwnerLink } from '../../../shared/projects/task-link';
 import { projectStatusLabel } from '../../../shared/projects/project-status-label';
-
-/** §33's and §26's statuses, in the words the page says them. */
-const TASK_STATUS_LABELS: Record<string, string> = {
-  todo: 'To do',
-  in_progress: 'In progress',
-  blocked: 'Blocked',
-  done: 'Done',
-  cancelled: 'Cancelled',
-};
 
 
 /**
@@ -137,7 +129,7 @@ export class TodosPage {
 
   statusOf(item: ProjectTodoItem): string {
     return item.kind === 'task'
-      ? TASK_STATUS_LABELS[item.task.status] ?? item.task.status
+      ? taskStatusLabel(item.task.status)
       : projectStatusLabel(item.project.status);
   }
 
@@ -147,7 +139,8 @@ export class TodosPage {
    * either into the reader's timezone would move a deadline nobody moved.
    */
   dueOf(item: ProjectTodoItem): string | undefined {
-    return item.kind === 'task' ? item.task.dueAt?.slice(0, 10) : item.project.targetDate;
+    const due = item.kind === 'task' ? item.task.dueAt : item.project.targetDate;
+    return due === undefined ? undefined : calendarDate(due);
   }
 
   finished(item: ProjectTodoItem): boolean {
@@ -285,7 +278,7 @@ export class TodosPage {
       this.deleteRecovery.set({ id, title, owner });
       this.onProjectDataChange()();
       const report = this.store.lastFeedbackReport();
-      this.toast.show(taskArchivedFeedback(title), report === null ? undefined : { ...report, ...(owner ? { projectName: owner.name } : {}) }, () => this.nextControl(oldIndex));
+      this.toast.show(taskRemovedFeedback(title), report === null ? undefined : { ...report, ...(owner ? { projectName: owner.name } : {}) }, () => this.nextControl(oldIndex));
       this.focusToast(focusedDelete, projectId, recoveryGeneration);
     }
     if (!applied) scheduleFocus(true);

@@ -8,9 +8,9 @@
 2. Each row renders as `TaskRow` with the task and its flags; the section wires the row's
    callbacks to store methods. Title or background clicks select idempotently and open
    `TaskDetailDrawer`; title Enter/Space are the keyboard path. A moved mouse/pen gesture or a
-   new background text selection does not select. Checkbox, Delete and a failure's Details
+   new background text selection does not select. Checkbox, Remove task and a failure's Details
    (`summary, details` in the guard) never select. Since slice 72
-   the checkbox is the shared `.checkbox` primitive over the native input, the Delete the quiet
+   the checkbox is the shared `.checkbox` primitive over the native input, the Remove task the quiet
    trash `.tool`, and the details drawer's Close an `.icon-button` that keeps its "Close task
    details" name; the drawer's fields use `.field` and `.select`.
 3. A quick create paints `pendingCreate` synchronously, then posts `{ projectId, sectionId, title }`
@@ -46,6 +46,13 @@
    [projects / how](../projects/how.md).
    Field edits (`updateFields`) claim, paint and raise `pendingMutations` at call time, and a
    failure restores `confirmedFields`, never an older optimistic value.
+   The drawer says product words (Slice 84 R1): Status by `taskStatusLabel`, the Priority options
+   by `taskPriorityLabel` (each option's value stays the stored one), the owner fact from its
+   optional `owner` input (`TaskOwner`, the kind and name; `TaskListSection` supplies it from the
+   optional `ProjectWorkspaceStore` when that project owns the list, otherwise no fact is drawn,
+   never the id), and "Estimate (points)" with a hint joined to the field's `aria-describedby`.
+   Todos and the Reflections page use `taskStatusLabel` too; it and `taskPriorityLabel` in
+   `task-meta.ts` are the only maps.
    The drawer's Title commits on Enter/blur, refuses blank text and keeps dirty drafts through
    live refreshes. Dirty compares against its last synced base title. Escape discards a dirty
    draft before blur; otherwise it closes. Blur after Enter does not send a second PATCH;
@@ -56,7 +63,7 @@
    picker, `fill()`) commits at once. Blur, Enter, `flushDueDate()` (called first by
    `TaskListSection.closeDrawer`, for closes that never blur) and a task switch read the live
    element through `committableDate` and emit once, or nothing when it equals the saved date; a
-   partial or out-of-range entry is refused with "Enter a full date, such as 2026-09-04." (blur and
+   partial or out-of-range entry is refused with "Enter a full date, such as 4 Sep 2026." (blur and
    Enter only; a flush drops it). Escape on a dirty or refused field restores the saved date and
    keeps the drawer open. Trap: Chromium fires `change` only when `value` changes, so nothing is
    decided at `change` time.
@@ -74,12 +81,15 @@
    `loadGeneration` rejects answers crossing a container switch, and a read crossed by a
    mutation is queued again. Per-field revisions keep an old write from reverting a newer edit.
    A successful refresh clears the selected id when the task is absent.
-5. TaskRow's **Delete** emits the task id to the section, which calls `tasks.archive`. The
+5. TaskRow's **Remove task** (Slice 84 R6.1; the `data-task-delete` hook and `deleteRequested` keep their names)
+   emits the task id to the section, which calls `tasks.archive`; the toast says `Removed “X”.`
+   (`taskRemovedFeedback`) and the activity feed says Removed for `task.archived` (and "Task removal undone" or
+   "redone" for its Undo and Redo, found in Step 7's real use). The
    section captures the title before the write and confirms the committed archive in a toast
    with receipt Undo and Open archive. The report is marked `feedback: 'own'` so cross-owner
    reporting opens no second toast. A failed write announces no success; a successful write
    remains acknowledged when only its quiet follow-up read fails. The toast closes on navigation,
-   reload or a newer write. Focus enters it only from body or the vanished Delete control, and
+   reload or a newer write. Focus enters it only from body or the vanished Remove task control, and
    dismissal returns to quick-add or another surviving control. Root Archive restores through
    the same gateway.
 6. `TaskDetailDrawer` renders one native `<dialog>`. On desktop, `popover="manual"` and
@@ -100,7 +110,7 @@
    A selection claims both the coordinator and shared `LiftStack`; another list or lift closes
    it and clears its selection, so the same row can reopen. Destruction releases registrations
    without scheduling a competing focus handoff.
-8. Todos does not render `TaskRow`: `TodosPageStore` serializes task complete, reopen and Delete
+8. Todos does not render `TaskRow`: `TodosPageStore` serializes task complete, reopen and Remove task
    writes on one slot. Task toggles reset synchronously from the optimistic store value, before
    awaiting the request. Workstreams keep their one-way Complete button; cancelled tasks have
    no toggle. Both surfaces use `aria-disabled` for pending toggles and refuse intents without
@@ -186,7 +196,7 @@ tick another, watch it revert with the error and no `completedAt` in `data.json`
   can paint stale status onto a settled box.
 
 
-Slice 77 adds [taskMeta](../../../api/miscellaneous/variables.html#taskMeta), the pure status/priority/date/overdue formatter shared by TaskRow, Todos and dashboard widgets. TaskRow's optional link input renders its title as a RouterLink and refuses selection. Its two-level editable title ancestry, toggle reset and Delete behavior remain intact. The row body uses display: contents to retain the DOM hooks on the global object-row grid.
+Slice 77 adds [taskMeta](../../../api/miscellaneous/variables.html#taskMeta), the pure status/priority/date/overdue formatter shared by TaskRow, Todos and dashboard widgets. TaskRow's optional link input renders its title as a RouterLink and refuses selection. Its two-level editable title ancestry, toggle reset and Remove behavior remain intact. The row body uses display: contents to retain the DOM hooks on the global object-row grid.
 
 **Slice 82.2.** The drawer's region also says "Saving &lt;field&gt;…" while the latest save is pending. A
 typed date's status reads "Not saved yet" while `dueDirtyFor` (a signal) is set, and the first Tab of

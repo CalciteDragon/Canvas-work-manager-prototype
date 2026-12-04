@@ -107,7 +107,7 @@ export class ProjectDetailsDialog {
     event.preventDefault();
     if (this.pending() || this.finished) return;
     this.error.set(null);
-    if (!this.name().trim()) { this.error.set({ failure: { sentence: 'A project name is required.', reason: null }, describes: 'name' }); return; }
+    if (!this.name().trim()) { this.error.set({ failure: { sentence: this.isWorkUnit() ? 'A workstream name is required.' : 'A project name is required.', reason: null }, describes: 'name' }); return; }
     // The date is read from the field at Save (Slice 82.1, R1.3): a half-typed year or an empty part is
     // refused here rather than sent as year 0202 or as a silent clear. Nothing else is saved either.
     // A stored date this rule would refuse (a year below 1000, set before 82.1 or by an agent) is not the

@@ -18,6 +18,17 @@ it('slice 77 links tasks to their container and workstreams to themselves under 
 });
 
 describe('TimelineService', () => {
+  it('calls a workstream’s own item a workstream, with no link; a root’s stays a project (Slice 84 R4.1)', async () => {
+    const harness = buildHarness();
+    await harness.projectService.update(harness.actor, MINE, { targetDate: '2026-09-30' });
+    const child = await harness.projectService.create(harness.actor, { kind: 'subproject', workspaceId: harness.actor.workspaceId, parentProjectId: MINE, name: 'Child', targetDate: '2026-09-20' });
+    const own = (items: { id: string }[], id: string) => items.find((item) => item.id === id);
+    expect(own((await harness.timelineService.derive(harness.actor, MINE)).items, MINE)).toMatchObject({ kind: 'project' });
+    const item = own((await harness.timelineService.derive(harness.actor, child.id)).items, child.id);
+    expect(item).toMatchObject({ kind: 'sub-project', title: 'Child' });
+    expect(item).not.toHaveProperty('link');
+  });
+
   it('uses a deadline marker until an earlier dated descendant establishes a range', async () => {
     const harness = buildHarness();
     await harness.projectService.update(harness.actor, MINE, { targetDate: '2026-09-30' });

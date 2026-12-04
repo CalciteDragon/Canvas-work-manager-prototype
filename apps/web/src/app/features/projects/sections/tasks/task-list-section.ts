@@ -16,13 +16,14 @@ import {
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { nameOf, type ProjectSection, type SectionConfig, type SectionId, type Task, type TaskId, type TaskPriority } from '@cwm/contracts';
-import { TaskDetailDrawer } from '../../../tasks/task-detail-drawer';
+import { isSubproject, nameOf, type ProjectSection, type SectionConfig, type SectionId, type Task, type TaskId, type TaskPriority } from '@cwm/contracts';
+import { TaskDetailDrawer, type TaskOwner } from '../../../tasks/task-detail-drawer';
 import { TaskDrawerCoordinator } from '../../../tasks/task-drawer-coordinator';
 import { PendingTaskRow } from '../../../tasks/pending-task-row';
 import { TaskListStore } from '../../../tasks/task-list-store';
 import { TaskRow } from '../../../tasks/task-row';
 import { ProjectPageStore } from '../../project-page-store';
+import { ProjectWorkspaceStore } from '../../project-workspace-store';
 import { SHELL_NARROW_QUERY } from '../../../../core/shell/app-shell';
 import { LiftFocus } from '../../../../shared/lifts/lift-focus';
 import { LiftStack } from '../../../../shared/lifts/lift-stack';
@@ -30,7 +31,7 @@ import { Toast } from '../../../../shared/feedback/toast';
 import { FailureMessage } from '../../../../shared/feedback/failure-message';
 import { PinnedFailureDirective } from '../../../../shared/feedback/pinned-failure.directive';
 import { ReceiptToast } from '../../../../core/history/receipt-toast';
-import { taskArchivedFeedback } from '../../history/history-feedback';
+import { taskRemovedFeedback } from '../../history/history-feedback';
 import type { OwnerLink } from '../../../../shared/projects/task-link';
 
 /** A CDK drop-list id per section, so two lists on one canvas can be connected by name. */
@@ -122,6 +123,18 @@ export class TaskListSection {
    * simply connects to nothing and drag-between-lists is unavailable.
    */
   private readonly page = inject(ProjectPageStore, { optional: true });
+  /** The shell's workspace, which names the drawer's owner; absent outside a project page. */
+  private readonly workspace = inject(ProjectWorkspaceStore, { optional: true });
+  /**
+   * The drawer's owner fact (Slice 84 R1.3): the workspace's project when it owns this list, by
+   * name and kind. Null without a workspace or on another project's list (a shortcut), so the
+   * drawer draws no owner rather than an id.
+   */
+  readonly owner = computed<TaskOwner | null>(() => {
+    const project = this.workspace?.project();
+    if (!project || project.id !== this.section().projectId) return null;
+    return { kind: isSubproject(project) ? 'Workstream' : 'Project', name: project.name };
+  });
 
   readonly dropId = computed(() => taskListDropId(this.section().id));
   readonly createErrorId = computed(() => `quick-create-error-${this.section().id}`);
@@ -516,7 +529,7 @@ export class TaskListSection {
     if (title !== undefined) {
       this.recoverySnapshot = this.store.tasks();
       this.deleteRecovery.set({ id, title });
-      this.toast.show(taskArchivedFeedback(title), this.store.archiveReport(id) ?? undefined, () => this.quickTitle());
+      this.toast.show(taskRemovedFeedback(title), this.store.archiveReport(id) ?? undefined, () => this.quickTitle());
     }
 
     const active = document.activeElement;

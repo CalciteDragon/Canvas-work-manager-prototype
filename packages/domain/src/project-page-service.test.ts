@@ -59,6 +59,17 @@ describe('ProjectPageService.list (§26)', () => {
 });
 
 describe('ProjectPageService.setEnabled (§26, §31)', () => {
+  it('names the page as a person reads it in the receipt and the activity summary (Slice 84 R2.4)', async () => {
+    const harness = buildHarness();
+    const reflections = await harness.projectPageService.setEnabled(harness.actor, MINE, { kind: 'reflections', enabled: true });
+    await harness.projectPageService.setEnabled(harness.actor, MINE, { kind: 'archive', enabled: true });
+    const archive = await harness.projectPageService.setEnabled(harness.actor, MINE, { kind: 'archive', enabled: false });
+    expect(reflections.operation?.label).toBe('Enabled the Reflections page');
+    expect(archive.operation?.label).toBe('Disabled the Archive page');
+    const summaries = (await harness.activities.list({ projectId: MINE })).map((event) => event.summary);
+    expect(summaries).toEqual(expect.arrayContaining(['Enabled the Reflections page', 'Disabled the Archive page']));
+  });
+
   it('creates the record on the first enable', async () => {
     const harness = buildHarness();
 
@@ -70,7 +81,7 @@ describe('ProjectPageService.setEnabled (§26, §31)', () => {
     expect(page).toMatchObject({ projectId: MINE, kind: 'todos', enabled: true });
     expect(await harness.pages.list({ projectId: MINE })).toHaveLength(2);
     // The write that created the record is a `page.add`, in the owning root's own history.
-    expect(operation).toMatchObject({ operation: 'page.add', label: 'Enabled the todos page', revision: 1 });
+    expect(operation).toMatchObject({ operation: 'page.add', label: 'Enabled the Todos page', revision: 1 });
   });
 
   /**
@@ -126,7 +137,7 @@ describe('ProjectPageService.setEnabled (§26, §31)', () => {
       'page.update',
       'page.update',
     ]);
-    expect([created.operation?.label, off.operation?.label]).toEqual(['Enabled the todos page', 'Disabled the todos page']);
+    expect([created.operation?.label, off.operation?.label]).toEqual(['Enabled the Todos page', 'Disabled the Todos page']);
     // One history, the owning root's, and three actions in the order they were written.
     const histories = await harness.operationHistories.list({ projectId: MINE });
     expect(histories).toHaveLength(1);

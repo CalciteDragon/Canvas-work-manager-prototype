@@ -134,6 +134,20 @@ describe('ProgressSection live invalidation', () => {
 });
 
 
+it('names each formula by what it measures, with the percentage’s unit beside its field (Slice 84 R7)', async () => {
+ TestBed.configureTestingModule({providers:[{provide:WORK_MANAGER_GATEWAY,useValue:new FakeWorkManagerGateway({progress:{projectId:section.projectId,formula:'weighted',percentage:57,completed:4,total:7,explanation:'4 of 7 estimate points complete'}})}]});
+ const fixture=TestBed.createComponent(ProgressSection);
+ fixture.componentRef.setInput('section',section);fixture.componentRef.setInput('onConfigChange',vi.fn());fixture.componentRef.setInput('onProjectDataChange',vi.fn());fixture.componentRef.setInput('projectDataRevision',0);fixture.componentRef.setInput('projectHierarchyRevision',0);
+ await fixture.whenStable();fixture.detectChanges();
+ const group = fixture.nativeElement.querySelector('[aria-label="Progress formula"]') as HTMLElement;
+ expect([...group.querySelectorAll('button')].map((button) => button.textContent?.trim())).toEqual(['Tasks done', 'Estimate points', 'Use percentage']);
+ expect(group.querySelector('[aria-pressed="true"]')?.textContent?.trim()).toBe('Estimate points');
+ const field = group.querySelector('input') as HTMLInputElement;
+ expect(field.labels?.[0]?.textContent?.replace(/\s+/g, ' ').trim()).toMatch(/^Percentage/);
+ expect([field.min, field.max]).toEqual(['0', '100']);
+ expect(group.querySelector('[data-progress-percent-unit]')?.textContent?.trim()).toBe('%');
+});
+
 it('emphasises only the active formula without a lone primary (slice 77)', async () => {
  TestBed.configureTestingModule({providers:[{provide:WORK_MANAGER_GATEWAY,useValue:new FakeWorkManagerGateway({progress:{projectId:section.projectId,formula:'count',percentage:50,completed:1,total:2,explanation:'half'}})}]});
  const fixture=TestBed.createComponent(ProgressSection);
@@ -141,7 +155,7 @@ it('emphasises only the active formula without a lone primary (slice 77)', async
  await fixture.whenStable();fixture.detectChanges();
  expect(fixture.nativeElement.querySelector('.button--primary')).toBeNull();
  const pressed = fixture.nativeElement.querySelector('[aria-pressed="true"]') as HTMLElement;
- expect(pressed.textContent?.trim()).toBe('Count');
+ expect(pressed.textContent?.trim()).toBe('Tasks done');
  // Slice 82.2 R3.1: the global [aria-pressed] rule owns the look; the group is a real group.
  expect(fixture.nativeElement.querySelector('.progress-section__choice--active')).toBeNull();
  const group = fixture.nativeElement.querySelector('[aria-label="Progress formula"]') as HTMLElement;

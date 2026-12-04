@@ -5,7 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { RECEIPT_UNDO } from '../../../../core/history/receipt-undo';
 import { ToastSlot } from '../../../../shared/feedback/toast-slot';
-import { nameOf, OperationReceiptSchema, ProjectSectionSchema, TaskSchema, type ProjectSection, type Task, type TaskAddResult, type TaskId, type TaskWriteResult } from '@cwm/contracts';
+import { nameOf, OperationReceiptSchema, ProjectSchema, ProjectSectionSchema, TaskSchema, type ProjectSection, type Task, type TaskAddResult, type TaskId, type TaskWriteResult } from '@cwm/contracts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GatewayError } from '../../../../core/gateway/gateway-error';
 import { WORK_MANAGER_GATEWAY } from '../../../../core/gateway/work-manager-gateway';
@@ -15,6 +15,7 @@ import { TaskListSection } from './task-list-section';
 import { PinnedFailureDirective } from '../../../../shared/feedback/pinned-failure.directive';
 import { PIN_CLEARANCE_ATTRIBUTE } from '../../../../shared/feedback/pinned-failure-slot';
 import { LiftStack } from '../../../../shared/lifts/lift-stack';
+import { ProjectWorkspaceStore } from '../../project-workspace-store';
 
 const AT = '2026-08-27T16:00:00.000Z';
 const nativeMethods = [
@@ -71,9 +72,11 @@ const task = (id: string, projectId = 'project-a', sectionId = 'section-tasks'):
 const render = async (
   gateway = new FakeWorkManagerGateway({ tasks: [task('task-1'), task('task-2')] }),
   readOnly = false,
+  workspace: { project: () => unknown } | null = null,
 ) => {
   TestBed.configureTestingModule({
-    providers: [provideRouter([]), { provide: WORK_MANAGER_GATEWAY, useValue: gateway }],
+    providers: [provideRouter([]), { provide: WORK_MANAGER_GATEWAY, useValue: gateway },
+      ...(workspace ? [{ provide: ProjectWorkspaceStore, useValue: workspace }] : [])],
   });
   const onProjectDataChange = vi.fn();
   const fixture = TestBed.createComponent(TaskListSection);
@@ -95,6 +98,38 @@ const query = (fixture: Awaited<ReturnType<typeof render>>['fixture'], selector:
   fixture.nativeElement.querySelector(selector) as HTMLElement | null;
 
 describe('TaskListSection (§30, §66)', () => {
+  describe('the drawer names the task’s owner (Slice 84 R1.3)', () => {
+    const project = (overrides: Record<string, unknown>) => ProjectSchema.parse({
+      id: 'project-a', workspaceId: 'workspace-demo', kind: 'root', name: 'Client migration', status: 'active',
+      projectLayoutMode: 'flow', createdAt: AT, updatedAt: AT, ...overrides,
+    });
+    const owner = async (workspace: { project: () => unknown } | null) => {
+      const { fixture } = await render(undefined, false, workspace);
+      query(fixture, 'button[data-task-title]')!.click();
+      await fixture.whenStable();
+      const drawer = fixture.debugElement.query(By.css('app-task-detail-drawer'));
+      return { owner: drawer.componentInstance.owner(), text: query(fixture, '[data-task-drawer]')!.textContent ?? '' };
+    };
+
+    it('is the workspace project, by name and kind', async () => {
+      expect((await owner({ project: signal(project({})) })).owner).toEqual({ kind: 'Project', name: 'Client migration' });
+    });
+
+    it('is a workstream when the workspace project is nested', async () => {
+      const kitchen = project({ kind: 'subproject', parentProjectId: 'project-root', name: 'Kitchen' });
+      const drawn = await owner({ project: signal(kitchen) });
+      expect(drawn.owner).toEqual({ kind: 'Workstream', name: 'Kitchen' });
+      expect(drawn.text).toContain('Kitchen');
+      expect(drawn.text).not.toContain('project-a');
+    });
+
+    it('is null without a workspace, or when the workspace is another project', async () => {
+      expect((await owner(null)).owner).toBeNull();
+      TestBed.resetTestingModule();
+      expect((await owner({ project: signal(project({ id: 'project-other' })) })).owner).toBeNull();
+    });
+  });
+
   it('keeps its pending Undo toast when a live refresh returns the deleted task first', async () => {
     let resolveUndo!: (value: { tone: 'status'; message: string }) => void;
     const undo = vi.fn(() => new Promise<{ tone: 'status'; message: string }>(resolve => { resolveUndo = resolve; }));
@@ -111,7 +146,7 @@ describe('TaskListSection (§30, §66)', () => {
     await store.refresh();
     fixture.detectChanges();
     expect(fixture.componentInstance.toast.pendingUndo()).toBe(true);
-    expect(fixture.componentInstance.toast.state()?.message).toBe('Archived “Task task-1”.');
+    expect(fixture.componentInstance.toast.state()?.message).toBe('Removed “Task task-1”.');
     resolveUndo({ tone: 'status', message: 'Undone: Archived “Task task-1”.' });
     await pending;
     await fixture.whenStable();
@@ -134,7 +169,7 @@ describe('TaskListSection (§30, §66)', () => {
     await fixture.whenStable();
     const action = query(fixture, '[data-toast-undo]')!;
     expect(document.activeElement).toBe(action);
-    expect(query(fixture, '[data-toast-open]')?.textContent).toContain('Archived “Task task-1”.');
+    expect(query(fixture, '[data-toast-open]')?.textContent).toContain('Removed “Task task-1”.');
     expect(claim).toHaveBeenCalledOnce();
     expect(query(fixture, '[role=status]')).toBe(announcement);
     action.click();
@@ -526,9 +561,9 @@ describe('TaskListSection (§30, §66)', () => {
 
     expect(query(fixture, '[data-task-row]')).toBeNull();
     const cue = query(fixture, '[data-toast-open]');
-    expect(query(fixture, '[role=status]')?.textContent).toContain('Archived');
+    expect(query(fixture, '[role=status]')?.textContent).toContain('Removed');
     expect(cue?.textContent).toContain('Task task-1');
-    expect(cue?.textContent).toContain('Archived');
+    expect(cue?.textContent).toContain('Removed');
     expect(cue?.textContent).toContain('Open archive');
     expect(cue?.textContent).not.toContain('header');
   });
@@ -557,7 +592,7 @@ describe('TaskListSection (§30, §66)', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
-    expect(query(fixture, '[data-toast-open]')?.textContent).toContain('Archived');
+    expect(query(fixture, '[data-toast-open]')?.textContent).toContain('Removed');
     // Quiet reconciliation leaves the old row until a later live read; the archive verdict
     // still comes from the committed write, and must not be recast as a failed Delete.
     expect(query(fixture, '[data-tasks-error]')).toBeNull();
@@ -688,7 +723,7 @@ describe('TaskListSection — the per-row Archive control (§34)', () => {
 
     expect(onProjectDataChange).not.toHaveBeenCalled();
     expect(fixture.nativeElement.querySelectorAll('[data-task-row]')).toHaveLength(1);
-    expect(query(fixture, '[data-task-error]')?.textContent).toContain('Couldn’t delete');
+    expect(query(fixture, '[data-task-error]')?.textContent).toContain('Couldn’t remove');
     expect(query(fixture, '[data-tasks-error]')).toBeNull();
   });
 
@@ -707,7 +742,7 @@ describe('TaskListSection — the per-row Archive control (§34)', () => {
 
     const controls = [...fixture.nativeElement.querySelectorAll('[data-task-delete]')] as HTMLButtonElement[];
     expect(controls.map((control) => control.getAttribute('aria-disabled'))).toEqual(['true', null]);
-    expect(controls[0]!.getAttribute('aria-label')).toBe('Delete task ' + task('task-1').title);
+    expect(controls[0]!.getAttribute('aria-label')).toBe('Remove task ' + task('task-1').title);
 
     release();
     await fixture.whenStable();

@@ -32,6 +32,14 @@ export interface HistoryFeedback extends ReceiptUndoResult {
 /** Normalize captured labels to the same curly quotes as newly worded toast copy. */
 const curly = (text: string): string => text.replace(/"([^"]*)"/g, '“$1”');
 
+/**
+ * A history label as the controls and toasts say it. A task's removal says Removed, as its row action
+ * and its toast do (Slice 84 R6.1, Open question 2 (b)); the domain's label stays `Archived "X"`, which
+ * an agent reads, and every other label is said as stored.
+ */
+export const spokenLabel = (operation: HistoryOperation | undefined, label: string): string =>
+  operation === 'task.archive' && label.startsWith('Archived ') ? `Removed ${label.slice('Archived '.length)}` : label;
+
 /** Section removal, including a recovered receipt from an explicit retry. */
 export const sectionRemovedFeedback = (name: string, already = false): HistoryFeedback => ({
   tone: 'status', message: already ? `The ${name} section was already removed.` : `Removed the ${name} section.`,
@@ -42,8 +50,8 @@ export const sectionRemoveFailedFeedback = (failure: Failure): HistoryFeedback =
 });
 /** A saved write is acknowledged independently from its failed follow-up read. */
 export const canvasRefreshFailedFeedback = (): HistoryFeedback => ({ tone: 'status', message: 'The change was saved, but this canvas could not be refreshed.' });
-/** A deleted task remains recoverable in Archive. */
-export const taskArchivedFeedback = (title: string): HistoryFeedback => ({ tone: 'status', message: `Archived “${title}”.` });
+/** A removed task remains recoverable in Archive; it says Removed, as its row action does (Slice 84 R6.1). */
+export const taskRemovedFeedback = (title: string): HistoryFeedback => ({ tone: 'status', message: `Removed “${title}”.` });
 /** The workstream completion acknowledgement. */
 export const workstreamCompletedFeedback = (name: string): HistoryFeedback => ({ tone: 'status', message: `Completed ${name}.` });
 /**
@@ -147,7 +155,7 @@ export const transitionResultFeedback = (
   label: string,
   result: UndoResult | RedoResult,
 ): HistoryFeedback => {
-  const done = `${direction === 'undo' ? 'Undone' : 'Redone'}: ${curly(label)}.`;
+  const done = `${direction === 'undo' ? 'Undone' : 'Redone'}: ${curly(spokenLabel(result.operation, label))}.`;
   if (direction === 'undo' && result.operation === 'section.remove' && 'placement' in result) {
     const { placement } = result;
     if (!placement.pageEnabled) {
@@ -174,7 +182,7 @@ export const transitionRefusalFeedback = (
   const verb = VERB[direction];
   // The label first, as a sentence of its own: some labels are quoted, some not ("Added the Notes
   // section"), so wrapping them in quotes again nested them (Slice 82.3 R3.1).
-  const labelled = `${curly(label)}.`;
+  const labelled = `${curly(spokenLabel(operation, label))}.`;
   switch (refusal.reason) {
     case 'history_revision_stale':
     case 'history_not_next':
@@ -271,5 +279,5 @@ export const historyControl = (input: HistoryControlInput): HistoryControlView =
   if (input.transitionPending !== null || input.writePending) return disabled('Saving a change…');
   if (entry === null) return disabled(`Nothing to ${direction}`);
   if (entry.blockedBy !== null) return disabled(`${verb} unavailable while ${entry.blockedBy.title} is archived`);
-  return { name: `${verb}: ${entry.label}`, enabled: true };
+  return { name: `${verb}: ${spokenLabel(entry.operation, entry.label)}`, enabled: true };
 };

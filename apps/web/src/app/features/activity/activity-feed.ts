@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import type { ActivityFeedEntry } from '@cwm/contracts';
 import { Icon, type IconName } from '../../shared/components/icon/icon';
+import { instant } from '../../shared/dates/date-words';
 
 /** How §57's three actors are told apart, in one place. */
 interface ActorPresentation {
@@ -28,7 +29,10 @@ const ACTORS: Record<ActivityFeedEntry['actor'], ActorPresentation> = {
  *
  * The line is **composed** from the entry's parts rather than printed from its stored
  * `summary` — see docs/decisions/2026-08-activity-feed-composes-from-parts.md. `summary`
- * freezes the entity's name at write time; `entityTitle` is read live.
+ * freezes the entity's name at write time; `entityTitle` is read live, and falls back to the
+ * entity's kind when a hand-edited data.json has removed the target. A section, page or shortcut
+ * event is the exception (Slice 84): it records against its project, so it prints its `summary`,
+ * which names what it was about as it was then.
  */
 @Component({
   selector: 'app-activity-feed',
@@ -56,39 +60,31 @@ export class ActivityFeed {
       entry,
       arriving: !initial.has(entry.id),
       actor: ACTORS[entry.actor],
-      verb: verbOf(entry.action),
-      // Falls back to the action's own subject when the entity has no title of its own —
-      // a section, or a target a hand-edited data.json has since removed.
-      target: entry.entityTitle ?? entry.entityType.replace('_', ' '),
+      // A section, page or shortcut event records against its project, so its target is the
+      // project; its write-time summary names what it was about instead (Slice 84 R5.1, Open
+      // question 3 (a)).
+      line: ABOUT_A_PART.test(entry.action)
+        ? entry.summary
+        : `${verbOf(entry.action)} “${entry.entityTitle ?? entry.entityType.replace('_', ' ')}”`,
       when: whenOf(entry.createdAt),
     }));
   });
 }
 
 /**
- * §57's card shows `11:32 AM`. It gets a **date as well as a time**, because Slice 11
- * learned this the expensive way: overdue rows printed only the due time, so five-day-old
- * work all read as "23:00" tonight. A feed is mostly history, so most rows are not today.
- *
- * `Intl` with an explicit UTC zone rather than the browser's: every timestamp in the
- * prototype is UTC (§45), and rendering them in local time would put a row an hour away
- * from the ISO value beside it in `data.json`.
+ * §57's card shows `11:32 AM`. It gets a **date as well as a time**, because Slice 11 learned this
+ * the expensive way: a feed is mostly history, so most rows are not today. Since Slice 84 the words
+ * are the product's one form for an instant (`instant`, `shared/dates/`), with the year, in UTC (§45);
+ * a value that does not parse prints as stored.
  */
-const FORMAT = new Intl.DateTimeFormat('en-GB', {
-  day: 'numeric',
-  month: 'short',
-  hour: '2-digit',
-  minute: '2-digit',
-  hour12: false,
-  timeZone: 'UTC',
-});
+const whenOf = instant;
 
-const whenOf = (iso: string): string => {
-  const parsed = Date.parse(iso);
-  // A hand-edited `data.json` can carry anything the schema's regex lets through; printing
-  // "Invalid Date" in the feed would be worse than printing what is actually stored.
-  return Number.isNaN(parsed) ? iso : FORMAT.format(new Date(parsed));
-};
+/**
+ * The actions that record against their project but are about one part of it: a section, a page
+ * toggle or a shortcut. Their line is the event's summary ("Added the Lighting jobs section",
+ * "Enabled the Reflections page"), never the project's name in quotes.
+ */
+const ABOUT_A_PART = /^project\.(section|page|shortcut)_/;
 
 /**
  * `task.completed` reads as `Completed`. The verbs are not enumerated anywhere — §57 names
@@ -97,6 +93,12 @@ const whenOf = (iso: string): string => {
  * keep in step with every later slice.
  */
 const verbOf = (action: string): string => {
+  // A task's removal is said as its row action and toast say it (Slice 84 R6.1, Open question 2 (b));
+  // the stored action stays `task.archived`.
+  if (action === 'task.archived') return 'Removed';
+  // Its Undo and Redo too, as their toasts say "Undone: Removed “X”." (Slice 84 real use).
+  if (action === 'task.task_archive_undone') return 'Task removal undone';
+  if (action === 'task.task_archive_redone') return 'Task removal redone';
   const verb = (action.split('.')[1] ?? action).replace(/_/g, ' ');
   return verb.charAt(0).toUpperCase() + verb.slice(1);
 };

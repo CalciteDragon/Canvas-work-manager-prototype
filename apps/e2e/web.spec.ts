@@ -73,7 +73,7 @@ test('create a project, add a task list, add a task, and see it on Today', async
   // binds, but `page.goto` cancels in-flight fetches from the old document — so without this
   // the assertion below races the PATCH that makes it true. The row is the drawer's own
   // read-back, so seeing the date there means the store has the server's record.
-  await expect(page.locator('[data-task-row]').first()).toContainText(DUE_DATE);
+  await expect(page.locator('[data-task-row]').first()).toContainText('Due 15 Sep 2026');
 
   await page.goto('/app');
   const today = page.locator('app-dashboard-widget-frame', {
@@ -208,7 +208,7 @@ test('nested-projects is a coherent multi-page showcase across chronology, short
   })).reflection;
   await expect(page.locator(`[data-reflections-entry][data-reflection-id="${newReflection.id}"]`)).toContainText('Budget checkpoint');
   await requestApi.patch(`/api/tasks/task-renovation-budget`, { status: 'todo' });
-  await expect(page.locator(`[data-reflections-entry][data-reflection-id="${newReflection.id}"] [data-reflections-subject]`)).toContainText('Todo');
+  await expect(page.locator(`[data-reflections-entry][data-reflection-id="${newReflection.id}"] [data-reflections-subject]`)).toContainText('To do');
 
   // Restore directly archived rows and then the archived ancestor. Legacy shelving was archived
   // with the attic (Slice 82.3), so it is not listed on its own and the attic's restore brings it back.
@@ -314,7 +314,7 @@ test('a person can manage optional pages, re-enable a disabled route, and keep t
   await page.locator('[data-project-edit-details]').click();
   await page.locator('[data-project-target-date-input]').fill('2026-10-02');
   await page.locator('[data-project-details-save]').click();
-  await expect(page.locator('[data-project-target-date]')).toContainText('2026-10-02');
+  await expect(page.locator('[data-project-target-date]')).toContainText('2 Oct 2026');
 });
 
 test('injected gateway failures roll back a task but preserve confirmed optional-page state, and Alex cannot see Demo data', async ({ page }) => {

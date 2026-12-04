@@ -67,7 +67,7 @@ export const IconButtonsAndTools: Story = {
           <button type="button" class="tool" aria-label="Collapse"><app-icon name="chevron" /></button>
           <button type="button" class="tool" aria-label="Open source"><app-icon name="open" /></button>
           <button type="button" class="tool tool--danger" aria-label="Remove section"><app-icon name="remove-section" /></button>
-          <button type="button" class="tool" aria-label="Delete task"><app-icon name="remove" /></button>
+          <button type="button" class="tool" aria-label="Remove task"><app-icon name="remove" /></button>
           <button type="button" class="tool" aria-label="Remove shortcut"><app-icon name="unlink" /></button>
         </div>
       </div>`,

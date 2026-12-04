@@ -161,6 +161,13 @@ describe('ReflectionsPage (§36)', () => {
     expect(query(second.fixture, '[data-reflections-subject]')?.textContent?.replace(/\s+/g, ' ')).toContain('Kitchen · On hold');
   });
 
+  it('says a task subject’s status as taskStatusLabel does: In progress, not In Progress (Slice 84 R2.1)', async () => {
+    const item = journal.items[0]!;
+    const doing = ProjectJournalResultSchema.parse({ ...journal, items: [{ ...item, subject: { ...subject, status: 'in_progress' } }] });
+    const { fixture } = await render({ journal: doing });
+    expect(query(fixture, '[data-reflections-subject]')?.textContent?.replace(/\s+/g, ' ')).toContain('Ship release · In progress');
+  });
+
   // Slice 72 (L5-003, W1-022): the subject picker has a visible label.
   it('labels the subject picker with a visible "Subject" control label', async () => {
     const { fixture } = await render();

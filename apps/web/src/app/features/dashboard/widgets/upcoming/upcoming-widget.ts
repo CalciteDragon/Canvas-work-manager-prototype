@@ -4,6 +4,7 @@ import { taskMeta } from '../../../tasks/task-meta';
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { DashboardQuerySchema, type DashboardResult, type DashboardWidget } from '@cwm/contracts';
 import * as z from 'zod';
+import { CalendarDatePipe } from '../../../../shared/dates/date-words.pipe';
 
 /**
  * This widget's own config, parsed here and nowhere else — the same rule the section
@@ -23,7 +24,7 @@ export const upcomingWidgetQuery = (config: unknown) => {
 /** §24's "work approaching within configurable range". */
 @Component({
   selector: 'app-upcoming-widget',
-  imports: [RouterLink],
+  imports: [RouterLink, CalendarDatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './upcoming-widget.html',
   styleUrl: '../widget-content.scss',

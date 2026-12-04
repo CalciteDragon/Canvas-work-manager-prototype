@@ -83,7 +83,7 @@ const CONTEXTS: Context[] = [
       await page.route(url => url.pathname === '/prototype/events', live => live.abort());
       await page.reload({ waitUntil: 'load' });
       await page.waitForLoadState('networkidle');
-      await page.getByRole('button', { name: 'More project actions', exact: true }).click();
+      await page.getByRole('button', { name: /^More (project|workstream) actions$/ }).click();
       await page.getByRole('menuitem', { name: /^Archive (project|workstream)…$/ }).click();
       await expect(page.locator('[data-project-archive-confirm]')).toBeVisible();
       await api.post('/api/projects', { workspaceId: 'workspace-demo', kind: 'subproject', parentProjectId: KITCHEN, name: 'Late drawers' });

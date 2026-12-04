@@ -688,7 +688,8 @@ export class SectionService {
         actor,
         archived,
         disposition === 'deleted' ? 'project.section_removed' : 'project.section_archived',
-        disposition === 'deleted' ? 'Removed' : 'Archived',
+        // One verb for a removal, as the toast says (Slice 84 R5.2); the action still tells them apart.
+        'Removed',
       );
       const operation = await this.dependencies.history.record(actor, {
         projectId: current.projectId,

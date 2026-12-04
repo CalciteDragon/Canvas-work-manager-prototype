@@ -4,6 +4,7 @@ import { FailureMessage } from '../../shared/feedback/failure-message';
 import { FirstRunBlock } from './first-run-block';
 import { DashboardStore } from './dashboard-store';
 import { DashboardWidgetFrame } from './widgets/widget-frame/dashboard-widget-frame';
+import { CalendarDatePipe } from '../../shared/dates/date-words.pipe';
 
 /**
  * §24's home dashboard: a widget surface built from the persona's §25 widget list.
@@ -16,7 +17,7 @@ import { DashboardWidgetFrame } from './widgets/widget-frame/dashboard-widget-fr
   selector: 'app-dashboard-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [DashboardStore],
-  imports: [DashboardWidgetFrame, FailureMessage, FirstRunBlock],
+  imports: [DashboardWidgetFrame, FailureMessage, FirstRunBlock, CalendarDatePipe],
   templateUrl: './dashboard-page.html',
   styleUrl: './dashboard-page.scss',
 })

@@ -130,7 +130,7 @@ const CASES: Record<string, ToolCase> = {
       expect(listed.map(({ id }) => id)).toContain(result.page.id);
       // The first enable created the record, so it answers a `page.add` receipt — and the receipt
       // carries no payload: no page snapshot, no actor, nothing of the captured footprint.
-      expect(result.operation).toMatchObject({ operation: 'page.add', label: 'Enabled the reflections page' });
+      expect(result.operation).toMatchObject({ operation: 'page.add', label: 'Enabled the Reflections page' });
       expect(Object.keys(result.operation).sort()).toEqual([
         'actionId',
         'createdAt',

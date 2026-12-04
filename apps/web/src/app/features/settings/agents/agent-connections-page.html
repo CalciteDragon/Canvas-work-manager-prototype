@@ -33,8 +33,11 @@
         </header>
 
         @if (connection.revoked) {
-          <!-- Slice 83 R4: no checkbox, checked or not, so nothing reads as a grant in force. -->
-          <p data-agent-revoked-sentence class="agents__revoked">Revoked. It can’t make calls, and none of its permissions apply.</p>
+          <!-- Slice 83 R4: no checkbox, checked or not, so nothing reads as a grant in force. Slice 84 R8: drawn
+               only while the status line is empty, since Revoke announces the same sentence there. -->
+          @if (!store.statusOf(connection.id)) {
+            <p data-agent-revoked-sentence class="agents__revoked">{{ revokedSentence }}</p>
+          }
         } @else {
           <!-- Slice 83 R6.1: the four groups, shared with the Connect dialog. -->
           <app-agent-permission-groups [legend]="'What ' + connection.name + ' may do'" [idPrefix]="'agent-' + connection.id"

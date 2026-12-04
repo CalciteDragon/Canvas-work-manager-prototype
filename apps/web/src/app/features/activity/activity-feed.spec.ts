@@ -68,6 +68,47 @@ describe('ActivityFeed (§57)', () => {
       (icon as HTMLElement).querySelector('svg')?.getAttribute('aria-hidden'))).toEqual(['true', 'true', 'true']);
   });
 
+  it('says a section event by its summary, with no quoted target and its project after (Slice 84 R5.1)', async () => {
+    const fixture = await render([
+      entry({ id: 'activity-1', action: 'project.section_added', entityType: 'project', entityId: 'project-kitchen',
+        context: { targetKind: 'project', targetId: 'project-kitchen', targetLabel: 'Kitchen', projectId: 'project-kitchen', rootProjectId: 'project-renovation' },
+        projectId: 'project-kitchen', summary: 'Added the Lighting jobs section', entityTitle: 'Kitchen', projectName: 'Kitchen' }),
+      entry({ id: 'activity-2' }),
+    ]);
+    expect(texts(fixture, '[data-activity-line]')).toEqual(['Added the Lighting jobs section', 'Completed “Configure deployment”']);
+    expect(texts(fixture, '[data-activity-project]')).toEqual(['Kitchen', 'Work Manager']);
+    expect(fixture.nativeElement.textContent).not.toContain('“Kitchen”');
+  });
+
+  it('says a page toggle or a shortcut event by its summary too: they also record against their project (Slice 84 R5.1)', async () => {
+    const onProject = { entityType: 'project', entityId: 'project-kitchen', projectId: 'project-kitchen', entityTitle: 'Kitchen', projectName: 'Kitchen',
+      context: { targetKind: 'project', targetId: 'project-kitchen', targetLabel: 'Kitchen', projectId: 'project-kitchen', rootProjectId: 'project-renovation' } } as const;
+    const fixture = await render([
+      entry({ id: 'activity-1', action: 'project.page_enabled', summary: 'Enabled the Reflections page', ...onProject }),
+      entry({ id: 'activity-2', action: 'project.shortcut_added', summary: 'Added a shortcut to Markdown (Garden)', ...onProject }),
+      entry({ id: 'activity-3', action: 'project.updated', summary: 'Updated "Kitchen"', ...onProject }),
+    ]);
+    expect(texts(fixture, '[data-activity-line]')).toEqual(['Enabled the Reflections page', 'Added a shortcut to Markdown (Garden)', 'Updated “Kitchen”']);
+  });
+
+  it('says a task removal as Removed, as its button and toast do (Slice 84 R6.1)', async () => {
+    const fixture = await render([entry({ action: 'task.archived', summary: 'Archived "Configure deployment"' })]);
+    expect(texts(fixture, '[data-activity-line]')).toEqual(['Removed “Configure deployment”']);
+  });
+
+  it('says Undo and Redo of a task removal as a removal too, as their toasts do (Slice 84 real use)', async () => {
+    const fixture = await render([
+      entry({ id: 'activity-1', action: 'task.task_archive_undone', summary: 'Undid Archived "Configure deployment"' }),
+      entry({ id: 'activity-2', action: 'task.task_archive_redone', summary: 'Redid Archived "Configure deployment"' }),
+      entry({ id: 'activity-3', action: 'task.task_restore_undone', summary: 'Undid Restored "Configure deployment"' }),
+    ]);
+    expect(texts(fixture, '[data-activity-line]')).toEqual([
+      'Task removal undone “Configure deployment”',
+      'Task removal redone “Configure deployment”',
+      'Task restore undone “Configure deployment”',
+    ]);
+  });
+
   it('names the actor, and composes the line from the live title rather than the stored summary', async () => {
     const fixture = await render([entry({ entityTitle: 'Configure the deploy pipeline' })]);
 
@@ -151,7 +192,7 @@ describe('ActivityFeed timestamps (§57)', () => {
     const fixture = await render([entry({ createdAt: '2026-08-24T15:32:00.000Z' })]);
     const time = fixture.nativeElement.querySelector('[data-activity-time]') as HTMLElement;
 
-    expect(time.textContent?.trim()).toBe('24 Aug, 15:32');
+    expect(time.textContent?.trim()).toBe('24 Aug 2026, 15:32');
     expect(time.getAttribute('datetime')).toBe('2026-08-24T15:32:00.000Z');
   });
 });

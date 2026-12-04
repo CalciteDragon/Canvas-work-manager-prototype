@@ -68,10 +68,28 @@ describe('TimelineSection (§38)', () => {
     expect(fixture.nativeElement.textContent).toContain('Task');
     expect(fixture.nativeElement.textContent).toContain('Milestone');
     expect(fixture.nativeElement.querySelectorAll('[data-timeline-range]')).toHaveLength(2);
+    // Slice 84 R3.2: dates in words.
+    expect([...fixture.nativeElement.querySelectorAll('.timeline__date')].map((e: Element) => e.textContent?.trim()))
+      .toEqual(['1 Sep → 30 Sep 2026', '8 Sep 2026', '10 Sep → 14 Sep 2026', '20 Sep 2026']);
     expect(fixture.nativeElement.querySelectorAll('[data-timeline-marker]')).toHaveLength(2);
-    expect(fixture.nativeElement.textContent).toContain('doing');
+    // Slice 84 R2.2: `doing` is no task status, so it prints nothing rather than the raw string.
+    expect(fixture.nativeElement.textContent).not.toContain('doing');
     expect(onConfigChange).not.toHaveBeenCalled();
     expect(onProjectDataChange).not.toHaveBeenCalled();
+  });
+
+  it('says each row’s status in its kind’s words; an unknown one says nothing (Slice 84 R2.2)', async () => {
+    const link = { projectId: section().projectId, pageKind: 'home' as const };
+    const { fixture } = await render({ timeline: { projectId: section().projectId, items: [
+      { id: 'project-a', kind: 'project', title: 'Launch', startDate: '2026-09-01', endDate: '2026-09-30', status: 'on_hold', link },
+      { id: 'sub-a', kind: 'sub-project', title: 'Research', startDate: '2026-09-08', endDate: '2026-09-08', status: 'active', link: { ...link, pageKind: 'work' } },
+      { id: 'task-a', kind: 'task', title: 'Prototype', startDate: '2026-09-10', endDate: '2026-09-14', status: 'in_progress', link: { ...link, sectionId: section().id } },
+      { id: 'milestone-a', kind: 'milestone', title: 'Review', startDate: '2026-09-20', endDate: '2026-09-20', status: 'achieved' },
+      { id: 'milestone-b', kind: 'milestone', title: 'Odd', startDate: '2026-09-21', endDate: '2026-09-21', status: 'in_progress' },
+    ] } });
+    const statuses = [...fixture.nativeElement.querySelectorAll('.timeline__status')].map((e: Element) => e.textContent?.trim());
+    expect(statuses).toEqual(['On hold', 'Active', 'In progress', 'Achieved', '']);
+    for (const row of fixture.nativeElement.querySelectorAll('[data-timeline-row]')) expect(row.textContent).not.toContain('_');
   });
 
   it('links task and workstream titles to their owner, keeps other rows static and shows reversed ranges inline', async () => {

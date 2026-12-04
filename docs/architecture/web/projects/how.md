@@ -118,11 +118,11 @@ refusal cannot leave the browser's own state changed. Cancelled tasks have no to
 workstreams retain one-way Complete. A failed complete or reopen is said on its row
 (`rowErrors`, `[data-todo-row-error]`, linked from the control by `aria-describedby`) as
 "Couldn’t complete “X”. Try again."; that row's next attempt or a load clears it. Only a failed
-Delete uses the page alert `[data-todo-write-error]` (Slice 75), "Couldn’t delete “X”. Try
-again.". Both are `Failure`s rendered by `FailureMessage`, the reason under Details (Slice 78).
+Remove task uses the page alert `[data-todo-write-error]` (Slice 75), "Couldn’t remove “X”. Try
+again." (Slice 84 R6.1). Both are `Failure`s rendered by `FailureMessage`, the reason under Details (Slice 78).
 
-Todos captures the task title and owner before optimistic Delete removes the row. A committed
-answer opens its own “Archived …” toast with receipt Undo and Open archive, even after the final
+Todos captures the task title and owner before optimistic Remove task removes the row. A committed
+answer opens its own “Removed …” toast (Slice 84) with receipt Undo and Open archive, even after the final
 row leaves. Workstream Complete opens “Completed …” with Undo and Open owner. A failed write
 retains the existing error/focus path. Receipt feedback closes on a later write, navigation or
 prototype generation change. Focus enters the toast only when the acted control or body owned
@@ -213,7 +213,9 @@ focus, and dismissal falls back to a surviving row control or the heading.
    the full width.
    The accessible `Undo: …` and `Redo: …` names use the server summary's captured action label;
    section rename, Markdown source, collapse and resize now name their edit without a browser mapper;
-   labels stored before version 6 keep their Rich Text wording.
+   labels stored before version 6 keep their Rich Text wording. One label is said otherwise:
+   `spokenLabel` says a `task.archive` entry's stored `Archived "X"` as `Removed "X"` in the names,
+   the transition toasts and the refusals, as the row's Remove task and its toast do (Slice 84 R6.1).
    Transition results and refusals flow into the shell's `ReceiptToast`; project archive confirms
    “Archived {name}.” with receipt Undo after the modal closes. The More menu does not offer
    Archive on an archived project.
@@ -365,9 +367,14 @@ reseed or persona switch in this tab empties it anyway ([decision](../../../deci
 The trap: `take` removes, so the store holds a draft only while no editor has it open. A section
 shown twice (its canonical frame and a shortcut) shares one slot, so the last draft kept wins.
 
-**Accessible names and state.** Timeline uses `.object-row` over shared subgrid columns.
+**Accessible names and state.** Progress's formula controls say what each measures (Slice 84 R7): Tasks done
+(`count`), Estimate points (`weighted`), a Percentage field with a visible, `aria-hidden` "%" and Use percentage
+(`manual`); the stored formula values are unchanged. Recent Activity uses the feed's default empty sentence,
+"Nothing has happened here yet." Timeline uses `.object-row` over shared subgrid columns.
 Task titles link to their owning section and workstream titles to their project; project and
-milestone rows are static. Reversed source dates are explained inline. There is no selection
+milestone rows are static. Each row's status is said in its kind's words (Slice 84 R2.2): a task's by
+`taskStatusLabel`, a project's or workstream's by `projectStatusLabel`, a milestone's by the section's own map; a
+value outside its kind's set says nothing. Reversed source dates are explained inline. There is no selection
 or expanded detail. A read-only picker Preview has `sourceLink: null` and suppresses navigation;
 a shortcut retains the item links. A Progress bar is named from what its frame displays: each frame provides
 `SECTION_FRAME_NAME` (`nameOf` or `shortcutNameOf`) in its own `providers`, and outlet content
@@ -654,8 +661,8 @@ changing resets it to the stored state while a quiet re-read of the same state k
 and the section frame's local view overrides `transientlyExpanded`. The canonical Task List's
 read-only rows are static `TaskRow`s (`link` null: a plain title, no drawer, no drag) and its
 empty sentence is "No tasks."; a shortcut's rows keep their source link and "The source has no
-tasks yet." Todos drops its task checkbox, workstream Complete and Delete under `readOnly`
-(links stay); while a write is pending, the other rows' Complete and Delete are `aria-disabled`
+tasks yet." Todos drops its task checkbox, workstream Complete and Remove task under `readOnly`
+(links stay); while a write is pending, the other rows' Complete and Remove task are `aria-disabled`
 with a guarded click, never `disabled`, so focus stays put. The Reflections page folds `readOnly`
 into `pageWritesBlocked`, so neither writing region (the composer with Add reflections container,
 and the completed-work subject picker) renders; the journal stays. The domain

@@ -1314,6 +1314,7 @@ the group after the owner loads, including on reload. The link offers the curren
 not a guaranteed Undo of that row; a root-owned row adds no link.
 
 *Since Slice 74,* a committed task Delete from a Task List or root Todos opens `Archived “{title}”.`
+(*since Slice 84,* the action is Remove task and the toast `Removed “{title}”.`, §34)
 with receipt Undo and Open archive. Undo stays present but aria-disabled while its owed summary
 read settles; it disappears when that receipt is no longer the enabled next step. Opening Archive
 records no write, so it does not replace Delete as the latest action
@@ -1405,6 +1406,8 @@ lands on its heading. These replace the former inline More forms
 *Amended 2026-11-30, Slice 82.1:* Save reads the date field itself. A half-typed date (a year of 0202, or a part
 left empty) is refused under the field with "Enter a full date, such as 2026-09-04.", focus goes to it and nothing
 is saved; Clear empties the field even after a partial entry ([decision](docs/decisions/2026-11-a-typed-date-saves-once.md)).
+*Amended 2026-12-04, Slice 84:* the sentence's example reads "such as 4 Sep 2026.", the product's one form for a date
+([decision](docs/decisions/2026-12-dates-read-one-way.md)).
 
 ## Two kinds of project
 
@@ -2398,6 +2401,11 @@ Archived rows are reached through §31's Archive page.
 
 The task-row action is labelled **Delete** in Task Lists and Todos. It uses this same reversible
 archive operation, including for finished tasks; there is no hard-delete task action.
+*Corrected 2026-12-04 (Slice 84, R6.1):* the action is labelled **Remove task**, as a section's is,
+and its toast says `Removed “{title}”.`; the activity feed, a failed removal ("Couldn’t remove “X”.") and
+the header's Undo and Redo ("Undone: Removed “X”.") say Remove too. The operation, its stored
+action (`task.archived`), its stored history label (`Archived "X"`) and Archive recovery are unchanged
+([decision](docs/decisions/2026-09-one-step-section-removal-and-task-delete.md)).
 After commit, both surfaces announce the archived task and existing recovery routes outside
 the row list, including when its last row disappears. An optimistic Todos removal does not
 announce success before commit; a refused write restores the row and leaves the failure
@@ -2679,6 +2687,10 @@ detail are removed; a reversed-range warning appears inline.
 
 *Amended 2026-11-30, Slice 82.1 (§38).* Timeline's task titles land on the task's row, marked and focused, rather than on the section heading ([decision](docs/decisions/2026-10-rows-open-their-canonical-owner.md)).
 
+*Amended 2026-12-04, Slice 84 (§38).* Each row's status is a word in its kind's set (a task "In progress", a
+project or workstream "Active", a milestone "Upcoming"); a workstream's own Timeline calls it Workstream; dates read
+"1 Sep → 5 Sep 2026" ([decision](docs/decisions/2026-12-dates-read-one-way.md)).
+
 # 39. Progress
 
 Prototype several formulas behind a feature setting.
@@ -2705,6 +2717,10 @@ leave the manual formula without a value refuses rather than invent one
 ([why](docs/decisions/2026-09-project-update-operation-history.md)).
 
 ---
+
+*Amended 2026-12-04, Slice 84 (§39).* The formula controls say what each measures: **Tasks done** (count),
+**Estimate points** (weighted), a **Percentage** field with "%" and **Use percentage** (manual). The stored formula
+values are unchanged.
 
 # 40. Search
 
@@ -3537,6 +3553,10 @@ separate anchor for the history record. A refusal or permanent retirement record
 ([decision](docs/decisions/2026-09-project-creation-history.md)).*
 
 ---
+
+*Amended 2026-12-04, Slice 84 (§57).* A section, page-toggle or shortcut event's line is its write-time summary
+("Added the Lighting jobs section", "Enabled the Reflections page"), not the project quoted as its target; a task removal says Removed, and its Undo and Redo "Task removal undone" and "redone"; the time reads "24 Aug 2026, 15:32"
+([feed decision](docs/decisions/2026-08-activity-feed-composes-from-parts.md)).
 
 # 58. Agent Confirmation Experiments
 

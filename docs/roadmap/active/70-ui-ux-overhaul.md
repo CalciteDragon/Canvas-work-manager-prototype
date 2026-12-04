@@ -432,9 +432,14 @@ Settings › AI & Agents connects an agent (name, preset read grants, a setup st
 stdio line), every live card reopens its setup, Revoke is confirmed and permanent, a revoked card shows no grant,
 and a permission change says it saved. It closes every open S1 (T10's dead end) and, by the user's Gate 2 answer
 to Open question 5, W4-022 and C82-W4-011. Real use configured an HTTP and a stdio MCP client from the setup step.
-Next is redesign slice 9 (vocabulary; its brief is item 9 under
-[Proposed slice sequence](#proposed-slice-sequence-layer-order-re-confirm-at-planning)).
-Slice 81.1 stays queued with the expanded dashboard and Archive layouts. The §8 stop rule requires
+**Completed: [Slice 84 — Vocabulary](../completed/84-vocabulary.md)** (redesign slice 9; Gate 2 passed 2026-12-04):
+statuses, priorities, owners, kinds of work, removals and activity lines read as product words, and every date reads
+"4 Sep 2026" (native date inputs excepted); removing a task is Remove task and says Removed, while an agent still
+reads Archived. It closes the 24 routed TH14 S2 records. Real use on three seeds, three input modes and an MCP client
+fixed one feed line ("Task removal undone"). **Next** is a small follow-up the user asked for at Slice 84's Gate 2:
+at 1024 px the Home dashboard's Today rows squeeze the task title beside the meta line, so titles wrap inside words
+("Export legacy record s", `note-2026-12-04-005`); a clean fix, probably the title above the meta line, in its own
+slice. Then Slice 81.1, queued with the expanded dashboard and Archive layouts. The §8 stop rule requires
 fewer than 15 open S2 records, including the 12 still open by decision; `tally.json` still counts 117, as at the
 Slice 82 comb, because it changes only when a comb re-captures the records. T08 keeps its accepted four-click
 exception and the tally still shows 4 vs 3. T10's baseline is now Slice 83's path, 3 clicks and 3 typed characters
@@ -543,7 +548,7 @@ closed, capture scope, visual acceptance, and behaviour versus appearance.
    predecessors, plus three S2 records. *Completed by [Slice 83](../completed/83-agent-connections.md), 2026-12-04.*
    - Existing agent-connection and revoke flow: C82-L7-006, C82-W1-001, C82-W2-012, C82-W3-008, C82-W4-010, C82-L6-008.
    - Unresolved Gate 1: L3-023, L7-015, W1-052, W1-053, W2-031, W3-020, W4-023.
-9. **Vocabulary** (TH14). Product words for IDs, enums, dates and casing. Gate 3 routed 24 S2 records.
+9. **Vocabulary** (TH14). Product words for IDs, enums, dates and casing. Gate 3 routed 24 S2 records. *Completed by [Slice 84](../completed/84-vocabulary.md), 2026-12-04.*
    - Drawer ids, enum labels and estimate units: C82-L2-004, C82-L6-001, C82-L6-003, C82-W1-006, C82-W2-007, C82-W3-004, C82-W4-003.
    - Timeline statuses, reflection dates, archive provenance, progress vocabulary and activity naming: C82-L6-004, C82-L6-005, C82-L6-010, C82-L6-012, C82-L6-015, C82-L6-017, C82-L6-019, C82-W1-005, C82-W2-009.
    - Unresolved Gate 1: L2-003, L2-004, L6-004, L6-005, L6-007, L6-011, L7-016, W1-025.

@@ -37,6 +37,7 @@ import type { Clock } from './clock';
 import { EntityNotFoundError } from './errors';
 import { OperationExecutionRefused, conflictListText, directionWord, refuseOnConflicts } from './operation-execution';
 import { groupWords, liveSubtree, markArchivedWith, reviveFromMarker } from './project-visibility';
+import { pageWord } from './page-history';
 
 /**
  * **Capture, Undo and Redo for existing-project writes** (Slice 39, §§26, 31, 39;
@@ -547,9 +548,6 @@ export const shortcutsCarriedAcrossRoots = async (
   }
   return carried;
 };
-
-/** A page named by its kind, as a person reads it: "Home", "Work". Wording, not a type. */
-const pageWord = (kind: ProjectPage['kind']): string => `${kind.charAt(0).toUpperCase()}${kind.slice(1)}`;
 
 /** A project by its name, or by its id when the read did not find it. */
 const projectWord = (project: Project | undefined, id: ProjectId): string => (project === undefined ? `[${id}]` : `"${project.name}"`);

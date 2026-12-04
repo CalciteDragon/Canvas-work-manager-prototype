@@ -107,8 +107,8 @@
               type="button"
               class="tool todos__delete object-row__tools"
               [attr.aria-disabled]="writesBlocked() ? 'true' : null"
-              [attr.aria-label]="'Delete task ' + item.task.title"
-              [attr.title]="'Delete task ' + item.task.title"
+              [attr.aria-label]="'Remove task ' + item.task.title"
+              [attr.title]="'Remove task ' + item.task.title"
               (click)="delete(item)"
             >
               <app-icon name="remove" />

@@ -234,13 +234,15 @@ describe('TaskRow', () => {
     expect(row.classList.contains('task-row--overdue')).toBe(false);
   });
 
-  it('offers an icon-only Delete button and emits the row’s own id', async () => {
+  it('offers an icon-only Remove button and emits the row’s own id', async () => {
     const { component, element } = await render();
     const emitted = vi.fn();
     component.deleteRequested.subscribe(emitted);
 
     const remove = element.querySelector<HTMLButtonElement>('[data-task-delete]')!;
-    expect(remove.getAttribute('aria-label')).toBe('Delete task Write the first draft');
+    // Slice 84 R6.1 (Open question 2 (b)): the word sections use, with the same icon.
+    expect(remove.getAttribute('aria-label')).toBe('Remove task Write the first draft');
+    expect(remove.getAttribute('title')).toBe('Remove task Write the first draft');
     expect(remove.querySelector('svg')).not.toBeNull();
     expect(remove.textContent?.trim()).toBe('');
     remove.click();

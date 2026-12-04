@@ -1,4 +1,4 @@
-import { TimelineResultSchema, type Project, type ProjectId, type TimelineItem, type TimelineResult } from '@cwm/contracts';
+import { isSubproject, TimelineResultSchema, type Project, type ProjectId, type TimelineItem, type TimelineResult } from '@cwm/contracts';
 import type { MilestoneRepository, ProjectPageRepository, ProjectRepository, SectionRepository, TaskRepository } from '@cwm/repositories';
 import { assertPermitted, type ActorContext } from './actor';
 import { EntityNotFoundError } from './errors';
@@ -61,7 +61,8 @@ export class TimelineService {
       const earliest = items.reduce<string | undefined>((value, item) => value === undefined || item.startDate < value ? item.startDate : value, undefined);
       items.push({
         id: root.id,
-        kind: 'project',
+        // A workstream's own Timeline calls it a workstream (Slice 84 R4.1); it still has no link.
+        kind: isSubproject(root) ? 'sub-project' : 'project',
         title: root.name,
         startDate: earliest !== undefined && earliest < root.targetDate ? earliest : root.targetDate,
         endDate: root.targetDate,

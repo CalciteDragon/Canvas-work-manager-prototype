@@ -49,8 +49,8 @@ test('J7: selected reads apart from focus, and forced colours keep every state',
   await page.goto(RENOVATION);
   const progress = frame(page, 'section-project-renovation-progress');
   const group = progress.getByRole('group', { name: 'Progress formula' });
-  const count = group.getByRole('button', { name: 'Count', exact: true });
-  const weighted = group.getByRole('button', { name: 'Weighted', exact: true });
+  const count = group.getByRole('button', { name: 'Tasks done', exact: true });
+  const weighted = group.getByRole('button', { name: 'Estimate points', exact: true });
   await count.click();
   await expect(count).toHaveAttribute('aria-pressed', 'true');
 
@@ -559,12 +559,12 @@ test('J11 (row retry, busy-week): Try again repeats the failed write and places 
   // A repeat that fails again leaves focus on the new Try again.
   failNext = 2;
   await qa.locator('[data-task-delete]').click();
-  await expect(qa.locator('[data-task-error] [data-failure-sentence]')).toHaveText('Couldn’t delete “Run launch QA”.');
+  await expect(qa.locator('[data-task-error] [data-failure-sentence]')).toHaveText('Couldn’t remove “Run launch QA”.');
   await qa.locator('[data-task-error] button').focus();
   await page.keyboard.press('Enter');
   const archives = () => calls.filter((call) => call.endsWith('/archive')).length;
   await expect.poll(archives).toBe(2);
-  await expect(qa.locator('[data-task-error] [data-failure-sentence]')).toHaveText('Couldn’t delete “Run launch QA”.');
+  await expect(qa.locator('[data-task-error] [data-failure-sentence]')).toHaveText('Couldn’t remove “Run launch QA”.');
   await expect(qa).not.toHaveAttribute('aria-busy', 'true');
   await expect(qa.locator('[data-task-error] button')).toBeFocused();
   await page.keyboard.press('Enter');

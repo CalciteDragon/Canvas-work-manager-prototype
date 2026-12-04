@@ -331,6 +331,16 @@ describe('ProjectHeader lifts (§26)', () => {
 
 describe('ProjectHeader path and phone fold (Slice 81, L7-004, Q10 (a))', () => {
   const cabinets = root({ id: 'project-cabinets', kind: 'subproject', parentProjectId: 'project-kitchen', name: 'Cabinets', description: 'Doors and hinges' });
+
+  it('names More and its menu for a workstream, and keeps a root’s project names (Slice 84 R4.4)', async () => {
+    const workstream = await render(cabinets);
+    expect(query(workstream, '[data-project-more]').getAttribute('aria-label')).toBe('More workstream actions');
+    expect(query(workstream, '[data-project-more-menu]').getAttribute('aria-label')).toBe('Workstream actions');
+    TestBed.resetTestingModule();
+    const project = await render();
+    expect(query(project, '[data-project-more]').getAttribute('aria-label')).toBe('More project actions');
+    expect(query(project, '[data-project-more-menu]').getAttribute('aria-label')).toBe('Project actions');
+  });
   const path: BreadcrumbItem[] = [
     { label: 'Home renovation', link: ['/projects', 'project-renovation'] },
     { label: 'Kitchen', link: ['/projects', 'project-kitchen'] },
@@ -362,6 +372,9 @@ describe('ProjectHeader path and phone fold (Slice 81, L7-004, Q10 (a))', () => 
     // Slice 82.3 R3.3: the chip says the shared label, "On hold", with no capitalize rule.
     expect(region.querySelector('[data-project-status]')?.textContent?.trim()).toBe('On hold');
     expect(region.querySelector('[data-project-target-date]')).not.toBeNull();
+    // Slice 84 R3.2: the date in words, its ISO in datetime.
+    expect(region.querySelector('[data-project-target-date] time')?.textContent?.trim()).toBe('30 Sep 2026');
+    expect(region.querySelector('[data-project-target-date] time')?.getAttribute('datetime')).toBe('2026-09-30');
     // Slice 82.3 R5.3 (C82-CL-22): with a path, Details ends the path row, and the DOM reads as seen:
     // path, Details, then the name row's history and More.
     expect(query(fixture, 'header').classList).toContain('project-header--has-path');

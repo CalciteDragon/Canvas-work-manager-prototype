@@ -16,11 +16,11 @@ beforeEach(() => {
   Object.defineProperty(HTMLDialogElement.prototype, 'close', { configurable: true, value() { this.removeAttribute('open'); } });
 });
 
-const render = async () => {
+const render = async (overrides: Record<string, unknown> = {}) => {
   const fixture = TestBed.createComponent(ProjectDetailsDialog);
   fixture.componentRef.setInput('project', ProjectSchema.parse({
     id: 'project-a', workspaceId: 'workspace-demo', kind: 'root', name: 'Kitchen', status: 'active',
-    projectLayoutMode: 'flow', createdAt: '2026-10-16T10:00:00.000Z', updatedAt: '2026-10-16T10:00:00.000Z',
+    projectLayoutMode: 'flow', createdAt: '2026-10-16T10:00:00.000Z', updatedAt: '2026-10-16T10:00:00.000Z', ...overrides,
   }));
   fixture.componentRef.setInput('opener', document.createElement('button'));
   const save = vi.fn().mockResolvedValue(true);
@@ -61,6 +61,17 @@ describe('ProjectDetailsDialog — failures (Slice 78, §24, §63)', () => {
     const wrapper = element.querySelector<HTMLElement>('[data-project-details-error]')!;
     return { element, wrapper, sentence: wrapper.querySelector<HTMLElement>('[data-failure-sentence]')! };
   };
+
+  it('calls itself and its refusal a workstream’s on a workstream; a root keeps Project (Slice 84 R4.4)', async () => {
+    const workstream = await render({ kind: 'subproject', parentProjectId: 'project-root' });
+    expect((workstream.fixture.nativeElement as HTMLElement).querySelector('h2')?.textContent?.trim()).toBe('Workstream details');
+    workstream.fixture.componentInstance.name.set('  ');
+    await workstream.fixture.componentInstance.submit(new Event('submit'));
+    expect(failureOf(workstream.fixture).sentence.textContent?.trim()).toBe('A workstream name is required.');
+    TestBed.resetTestingModule();
+    const project = await render();
+    expect((project.fixture.nativeElement as HTMLElement).querySelector('h2')?.textContent?.trim()).toBe('Project details');
+  });
 
   it('refuses a blank name with a sentence, no Details, named by the name field', async () => {
     const { fixture, save } = await render();
@@ -120,7 +131,7 @@ describe('ProjectDetailsDialog — a typed date (Slice 82.1, R1.3)', () => {
     const element = fixture.nativeElement as HTMLElement;
     const refusal = element.querySelector<HTMLElement>('[data-project-date-error]')!;
     expect(save).not.toHaveBeenCalled();
-    expect(refusal.textContent).toContain('Enter a full date, such as 2026-09-04.');
+    expect(refusal.textContent).toContain('Enter a full date, such as 4 Sep 2026.');
     expect(document.activeElement).toBe(input);
     expect(input.getAttribute('aria-invalid')).toBe('true');
     expect(input.getAttribute('aria-describedby')).toBe(refusal.querySelector('[data-failure-sentence]')!.id);

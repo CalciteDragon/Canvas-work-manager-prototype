@@ -61,7 +61,7 @@ const openPhoneMenu = async (page: Page) => {
 };
 
 const openArchiveConfirm = async (page: Page) => {
-  await page.getByRole('button', { name: 'More project actions', exact: true }).click();
+  await page.getByRole('button', { name: /^More (project|workstream) actions$/ }).click();
   await page.getByRole('menuitem', { name: /^Archive (project|workstream)…$/ }).click();
   await expect(page.locator(CONFIRM)).toBeVisible();
 };
@@ -75,7 +75,7 @@ const expectReadOnly = async (page: Page, sentence: string) => {
   const headerBox = (await header(page).boundingBox())!;
   const bannerBox = (await banner(page).locator('[data-archived-sentence]').boundingBox())!;
   expect(bannerBox.y).toBeGreaterThanOrEqual(headerBox.y + headerBox.height - 1);
-  await page.getByRole('button', { name: 'More project actions', exact: true }).click();
+  await page.getByRole('button', { name: /^More (project|workstream) actions$/ }).click();
   await expect(page.locator('[data-project-edit-details]')).toBeVisible();
   await page.keyboard.press('Escape');
 };

@@ -38,7 +38,7 @@ const press = async (locator: Locator, mode: Mode) => {
 };
 type Stored = { status: string; completedAt?: string; archivedWithProject?: { projectId: string; status: string; completedAt?: string } };
 const stored = (id: string) => api.get<Stored>(`/api/projects/${id}`);
-const more = (page: Page) => page.getByRole('button', { name: 'More project actions', exact: true });
+const more = (page: Page) => page.getByRole('button', { name: /^More (project|workstream) actions$/ });
 const confirm = (page: Page) => page.locator('[data-project-archive-confirm]');
 const toast = (page: Page) => page.locator('[data-toast]:popover-open');
 const banner = (page: Page) => page.locator('app-archived-banner');

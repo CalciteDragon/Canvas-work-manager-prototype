@@ -78,9 +78,9 @@ schema-version-6 converter was removed in Slice 66.
   Progress, Reflections, Timeline, Recent Activity — each its own folder inside
   `ProjectSectionFrame`.
 - The three root pages: `TodosPage`, `ArchivePage`, `ReflectionsPage`, each with its
-  store over the matching derived read. Todos owns its own task rows and Delete writes;
+  store over the matching derived read. Todos owns its own task rows and Remove task writes;
   Todos and Archive link descendant owners to their header controls. After a committed
-  Delete, Todos confirms with receipt Undo and root Archive access in its own toast;
+  Remove task, Todos confirms with receipt Undo and root Archive access in its own toast;
   workstream Complete and Archive Restore use the same shared feedback slot.
 - Shortcuts on a canonical page (Home or a workstream's Work): `ShortcutFrame` (read-only source content), `ShortcutPicker`,
   `ShortcutStore`.

@@ -4,6 +4,7 @@
 .progress-section__bar { height: var(--space-2); background: var(--color-surface-sunken); border-radius: var(--radius-sm); overflow: hidden; }
 .progress-section__bar span { display: block; height: 100%; background: var(--color-accent); }
 .progress-section__controls { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: end; }
+.progress-section__percentage { display: inline-flex; align-items: center; gap: var(--space-1); }
 .progress-section__manual { inline-size: var(--layout-project-column-width); max-inline-size: 100%; }
 
 // Forced colours (Slice 82.2 R3.2): the sunken track and the accent fill both vanish, so the bar

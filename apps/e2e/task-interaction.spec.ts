@@ -86,7 +86,7 @@ for (const theme of ['dark', 'light'] as const) {
     await page.goto(`/projects/${root.id}/pages/reflections`);
     await expect(picker).toBeVisible();
     await expect(picker.locator(`[data-subject-id="${a.id}"]`)).toHaveCount(0);
-    await expect(page.locator('[data-reflections-page]')).toContainText('About A · Todo');
+    await expect(page.locator('[data-reflections-page]')).toContainText('About A · To do');
   });
 }
 

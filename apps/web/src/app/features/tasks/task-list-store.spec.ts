@@ -1042,7 +1042,7 @@ describe('TaskListStore failures stay on their row (Slice 75, L4-005)', () => {
     await store.reopen(done.id);
     expect(store.rowErrors().get(done.id)).toEqual({ sentence: 'Couldn’t reopen “Write the first draft”.', reason: 'Reopen refused' });
     await store.archive(done.id);
-    expect(store.rowErrors().get(done.id)).toEqual({ sentence: 'Couldn’t delete “Write the first draft”.', reason: 'offline' });
+    expect(store.rowErrors().get(done.id)).toEqual({ sentence: 'Couldn’t remove “Write the first draft”.', reason: 'offline' });
   });
 
   // Slice 82.2 R5.1.

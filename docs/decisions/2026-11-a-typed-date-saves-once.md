@@ -54,3 +54,9 @@ Another browser's date field fires `change` differently, the dev panel's simulat
 Tab between the date's parts still saves nothing. While the field holds an unsaved entry its status
 reads "Not saved yet", and the first Tab or Shift+Tab of that spell says once, politely, "Due date not
 saved yet. Leave the field or press Enter to save." A commit clears both.
+
+**Amended, 2026-12-04 (Slice 84, review pass 2).** The refusal's example reads "Enter a full date, such as 4 Sep
+2026.": the ISO example matched no browser's native field (it shows the browser's locale, such as 09/04/2026) and was
+the last ISO date printed as text ([dates read one way](2026-12-dates-read-one-way.md)).
+
+**Amended, 2026-12-04 (Slice 84 Gate 2).** The user passed Gate 2, which confirms the example "such as 4 Sep 2026" ([Slice 84](../roadmap/completed/84-vocabulary.md)).
