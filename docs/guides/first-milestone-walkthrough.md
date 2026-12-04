@@ -161,7 +161,7 @@ Seeds used below: `empty`, `personal-workspace`, `nested-projects`, `busy-week`,
     work canvas each have their own canonical list; a shortcut never copies either list.
 17. **Markdown and progress.** The Markdown brief shows its prose rendered and grows with its
     wrapped content; **Edit** opens the source and **Save** writes it. Progress shows the percentage and its formula explanation; its settings control exposes
-    count, weighted and manual settings without changing modes.
+    **Tasks done**, **Estimate points** and a **Percentage** with **Use percentage**, without changing modes.
 18. **Workstreams and timeline.** The navigation tree shows and links the work hierarchy;
     **Add workstream**, from the pencil or **⋯**, creates nested work with an explicit parent. Timeline shows the project's
     dated records in order.

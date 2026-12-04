@@ -8,9 +8,9 @@
 2. Each row renders as `TaskRow` with the task and its flags; the section wires the row's
    callbacks to store methods. Title or background clicks select idempotently and open
    `TaskDetailDrawer`; title Enter/Space are the keyboard path. A moved mouse/pen gesture or a
-   new background text selection does not select. Checkbox, Delete and a failure's Details
+   new background text selection does not select. Checkbox, Remove task and a failure's Details
    (`summary, details` in the guard) never select. Since slice 72
-   the checkbox is the shared `.checkbox` primitive over the native input, the Delete the quiet
+   the checkbox is the shared `.checkbox` primitive over the native input, the Remove task the quiet
    trash `.tool`, and the details drawer's Close an `.icon-button` that keeps its "Close task
    details" name; the drawer's fields use `.field` and `.select`.
 3. A quick create paints `pendingCreate` synchronously, then posts `{ projectId, sectionId, title }`
@@ -88,7 +88,7 @@
    with receipt Undo and Open archive. The report is marked `feedback: 'own'` so cross-owner
    reporting opens no second toast. A failed write announces no success; a successful write
    remains acknowledged when only its quiet follow-up read fails. The toast closes on navigation,
-   reload or a newer write. Focus enters it only from body or the vanished Delete control, and
+   reload or a newer write. Focus enters it only from body or the vanished Remove task control, and
    dismissal returns to quick-add or another surviving control. Root Archive restores through
    the same gateway.
 6. `TaskDetailDrawer` renders one native `<dialog>`. On desktop, `popover="manual"` and
@@ -109,7 +109,7 @@
    A selection claims both the coordinator and shared `LiftStack`; another list or lift closes
    it and clears its selection, so the same row can reopen. Destruction releases registrations
    without scheduling a competing focus handoff.
-8. Todos does not render `TaskRow`: `TodosPageStore` serializes task complete, reopen and Delete
+8. Todos does not render `TaskRow`: `TodosPageStore` serializes task complete, reopen and Remove task
    writes on one slot. Task toggles reset synchronously from the optimistic store value, before
    awaiting the request. Workstreams keep their one-way Complete button; cancelled tasks have
    no toggle. Both surfaces use `aria-disabled` for pending toggles and refuse intents without
@@ -195,7 +195,7 @@ tick another, watch it revert with the error and no `completedAt` in `data.json`
   can paint stale status onto a settled box.
 
 
-Slice 77 adds [taskMeta](../../../api/miscellaneous/variables.html#taskMeta), the pure status/priority/date/overdue formatter shared by TaskRow, Todos and dashboard widgets. TaskRow's optional link input renders its title as a RouterLink and refuses selection. Its two-level editable title ancestry, toggle reset and Delete behavior remain intact. The row body uses display: contents to retain the DOM hooks on the global object-row grid.
+Slice 77 adds [taskMeta](../../../api/miscellaneous/variables.html#taskMeta), the pure status/priority/date/overdue formatter shared by TaskRow, Todos and dashboard widgets. TaskRow's optional link input renders its title as a RouterLink and refuses selection. Its two-level editable title ancestry, toggle reset and Remove behavior remain intact. The row body uses display: contents to retain the DOM hooks on the global object-row grid.
 
 **Slice 82.2.** The drawer's region also says "Saving &lt;field&gt;…" while the latest save is pending. A
 typed date's status reads "Not saved yet" while `dueDirtyFor` (a signal) is set, and the first Tab of

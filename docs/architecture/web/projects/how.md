@@ -121,7 +121,7 @@ workstreams retain one-way Complete. A failed complete or reopen is said on its 
 Remove task uses the page alert `[data-todo-write-error]` (Slice 75), "Couldn’t remove “X”. Try
 again." (Slice 84 R6.1). Both are `Failure`s rendered by `FailureMessage`, the reason under Details (Slice 78).
 
-Todos captures the task title and owner before optimistic Delete removes the row. A committed
+Todos captures the task title and owner before optimistic Remove task removes the row. A committed
 answer opens its own “Removed …” toast (Slice 84) with receipt Undo and Open archive, even after the final
 row leaves. Workstream Complete opens “Completed …” with Undo and Open owner. A failed write
 retains the existing error/focus path. Receipt feedback closes on a later write, navigation or
@@ -661,8 +661,8 @@ changing resets it to the stored state while a quiet re-read of the same state k
 and the section frame's local view overrides `transientlyExpanded`. The canonical Task List's
 read-only rows are static `TaskRow`s (`link` null: a plain title, no drawer, no drag) and its
 empty sentence is "No tasks."; a shortcut's rows keep their source link and "The source has no
-tasks yet." Todos drops its task checkbox, workstream Complete and Delete under `readOnly`
-(links stay); while a write is pending, the other rows' Complete and Delete are `aria-disabled`
+tasks yet." Todos drops its task checkbox, workstream Complete and Remove task under `readOnly`
+(links stay); while a write is pending, the other rows' Complete and Remove task are `aria-disabled`
 with a guarded click, never `disabled`, so focus stays put. The Reflections page folds `readOnly`
 into `pageWritesBlocked`, so neither writing region (the composer with Add reflections container,
 and the completed-work subject picker) renders; the journal stays. The domain
