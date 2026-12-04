@@ -1,0 +1,76 @@
+import { expect, test, type Browser, type Locator, type Page } from '@playwright/test';
+import { seed, setClock } from './seed';
+import { wordBreaks } from './text-breaks';
+
+/**
+ * Slice 81.1's journeys (Acceptance item 4): on Home and the Archive page every row's title reads as whole
+ * words from 320 to 1440 px, each page has one gutter, and the Markdown editor opens with its text and its
+ * Save in view. "Breaks inside a word" is `text-breaks.ts`; a gutter is read from computed styles.
+ */
+
+const SEED_NOW = '2026-08-24T16:00:00.000Z';
+const ARCHIVE = '/projects/project-renovation/pages/archive';
+const SIZES = { 320: 640, 375: 812, 1024: 768, 1440: 900 } as const;
+type Width = keyof typeof SIZES;
+
+/** A fresh page at a width; 375 and 320 are a touch phone. */
+const open = async (browser: Browser, width: Width, height: number = SIZES[width]) => {
+  const phone = width < 768;
+  const context = await browser.newContext({ baseURL: 'http://localhost:4200', viewport: { width, height }, hasTouch: phone, isMobile: phone, colorScheme: 'light' });
+  return { context, page: await context.newPage() };
+};
+
+const box = async (locator: Locator) => {
+  const rect = await locator.boundingBox();
+  if (!rect) throw new Error('not rendered');
+  return rect;
+};
+
+/** An element's content box, left edge and width, from its computed border and padding. */
+const contentBox = (locator: Locator) => locator.evaluate(e => {
+  const r = e.getBoundingClientRect();
+  const s = getComputedStyle(e);
+  const left = r.left + parseFloat(s.borderLeftWidth) + parseFloat(s.paddingLeft);
+  const right = r.right - parseFloat(s.borderRightWidth) - parseFloat(s.paddingRight);
+  return { left, width: right - left };
+});
+
+const lineHeight = (locator: Locator) => locator.evaluate(e => parseFloat(getComputedStyle(e).lineHeight));
+
+const archive = async (page: Page) => {
+  await page.goto(ARCHIVE);
+  await expect(page.locator('[data-archived-item]').first()).toBeVisible();
+};
+
+test.beforeEach(async () => {
+  await seed('nested-projects');
+  await setClock(SEED_NOW);
+});
+
+// J3 (R1, Open question 1 (a)): an Archive row reads name, facts, then its restore control, in one column.
+for (const width of [320, 375, 1024, 1440] as const) {
+  test(`J3: at ${width} each Archive row puts its whole name above its facts and its restore control`, async ({ browser }) => {
+    const { context, page } = await open(browser, width);
+    await archive(page);
+    for (const name of ['Legacy attic', 'Markdown', 'Old permit copy']) {
+      const row = page.locator('[data-archived-item]', { hasText: name });
+      const title = row.locator('[data-archived-name]');
+      await expect(title).toHaveText(name);
+      expect(await wordBreaks(title), `${name}: no break inside a word`).toEqual([0]);
+      const [content, nameBox, facts, control, line] = await Promise.all([
+        contentBox(row), box(title), box(row.locator('.archived-region__identity')),
+        box(row.locator('[data-archived-restore], app-restore-status-choice')), lineHeight(title),
+      ]);
+      expect(Math.abs(nameBox.x - content.left), `${name}: no empty column before it`).toBeLessThanOrEqual(1);
+      expect(Math.abs(nameBox.width - content.width), `${name}: the row's width`).toBeLessThanOrEqual(1);
+      expect(nameBox.height, `${name}: one line`).toBeLessThan(2 * line);
+      expect(facts.y).toBeGreaterThanOrEqual(nameBox.y + nameBox.height - 1);
+      expect(control.y).toBeGreaterThanOrEqual(facts.y + facts.height - 1);
+      expect(Math.abs(control.x - nameBox.x), `${name}: the control at the name's left edge`).toBeLessThanOrEqual(1);
+    }
+    // T09's path, unchanged: Restore takes the item off the list.
+    await page.getByRole('button', { name: 'Restore Old permit copy' }).click();
+    await expect(page.locator('[data-archived-item]', { hasText: 'Old permit copy' })).toHaveCount(0);
+    await context.close();
+  });
+}

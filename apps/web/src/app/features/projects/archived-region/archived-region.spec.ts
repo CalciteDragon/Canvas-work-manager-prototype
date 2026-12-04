@@ -398,6 +398,35 @@ describe('ArchivedRegion', () => {
     });
   });
 
+  // Slice 81.1 R1 (Open question 1 (a); C82-L1-002, C82-W2-001): an item is one column at every width — the
+  // name across the row, the facts under it, the restore control under those — so nothing squeezes the name
+  // and the order on screen is the Tab order. The control sits at the row's start, whichever class it carries.
+  const place = (node: Element | null) => {
+    const style = getComputedStyle(node as HTMLElement);
+    return [style.getPropertyValue('grid-row'), style.getPropertyValue('grid-column'), style.getPropertyValue('justify-self')];
+  };
+  const row = (fixture: Awaited<ReturnType<typeof render>>, kind: string) =>
+    fixture.nativeElement.querySelector(`[data-archived-kind="${kind}"]`) as HTMLElement;
+
+  it('lays a section item out in one column: the name, then the facts, then Restore at the start (R1.1)', async () => {
+    const item = row(await render(), 'section');
+
+    expect(getComputedStyle(item).gridTemplateColumns).toBe('minmax(0, 1fr)');
+    expect(place(item.querySelector('[data-archived-name]')).slice(0, 2)).toEqual(['1', '1']);
+    expect(place(item.querySelector('.archived-region__identity')).slice(0, 2)).toEqual(['2', '1']);
+    expect(place(item.querySelector('[data-archived-restore]'))).toEqual(['3', '1', 'start']);
+  });
+
+  it('gives a workstream item’s RestoreStatusChoice row 3 the same way, with the history link in the facts (R1.1, R1.2)', async () => {
+    const item = row(await render(), 'subproject');
+
+    expect(getComputedStyle(item).gridTemplateColumns).toBe('minmax(0, 1fr)');
+    expect(place(item.querySelector('[data-archived-name]')).slice(0, 2)).toEqual(['1', '1']);
+    expect(place(item.querySelector('.archived-region__identity')).slice(0, 2)).toEqual(['2', '1']);
+    expect(place(item.querySelector('app-restore-status-choice'))).toEqual(['3', '1', 'start']);
+    expect(item.querySelector('.archived-region__identity [data-archived-history-link]')).not.toBeNull();
+  });
+
   it('disables all restore controls when the root project is archived', async () => {
     const fixture = await render([items[0]!], true);
     expect(all(fixture, '[data-archived-blocked]')[0]?.textContent?.trim()).toBe('Restore this project to restore archived work.');
