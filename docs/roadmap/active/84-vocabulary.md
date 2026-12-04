@@ -1,14 +1,25 @@
 <!-- plan id="84" status="active" summary="Redesign slice 9 (TH14): product words for ids, enums, dates and casing; Gate 3's 24 S2 records" -->
 # Slice 84 — Vocabulary
 
-**State (2026-12-04):** **Plan written and reviewed: AGENTS.md §3 Step 2 is done (see Revisions). Next: the
-user's answers to Open questions 1 and 2, then Step 0.** The plan is written from the code at `950a67a` (Slice 83
-merged as `e4f7aee`, then PR #12, which removed the flow/grid layout card from project pages). Planning verified every
-routed record against that code by reading it, with the file and line that decides each verdict (Findings closed);
-no runtime probe was run, so Step 0 re-confirms each verdict in the before captures. Of the 24 routed S2 records, 21
-stand in full and 3 stand in part (L2-004, L6-007 and L7-016 each have a half that later slices already closed).
-Open questions 1 (how dates read) and 2 (the word for removing a task) are **the user's alone**; 3 and 4 proceed on
-their recommendation unless the user answers otherwise before the step that builds them.
+**State (2026-12-04):** **Step 0 done; next: Step 1.** The user answered Open question 1 **(a)** and Open question 2
+**(b)** ("Remove task"); 3 and 4 proceed on their recommendation (a). Step 0: `CURRENT_SLICE = 84`; the rig
+(`apps/e2e/ux/slice84.config.ts`, ports 4260 and 4360, `.prototype/ux-slice84.json`); the baseline build of `417912b`
+(the accepted plan, whose code is `950a67a`'s; initial 957.89 kB) under `apps/e2e/ux-output/slice84-baseline-web/`;
+and the before evidence under `apps/e2e/ux-output/417912b/`: all 194 matrix cells captured, and the six runtime
+contexts from `apps/e2e/ux/vocabulary-verification.ts`, light 1440 and dark 375, axe clean and no console errors in
+all. Core tasks, all completed: T01 2 clicks, T02 3, T03 10, T04 1, T05 2, T06 2, T07 3, T08 4, T09 1, T10 3, T11 1,
+T12 1. Re-confirmed in the captures: Kitchen's own Timeline row says "Project" and its rows `todo`/`upcoming`/`active`
+with ISO dates; adding Lighting jobs reads "Section added “Kitchen” Kitchen 24 Aug, 16:00"; Progress says Count,
+Weighted, Manual, Use manual; Alex's drawer says `low`/`medium`/`high`, "todo · Overdue" and `project-alex-private`
+(the seed gives Alex private plan no Task List, so the context adds one and an overdue task through the host API, as
+Alex); the row action is "Delete task …"; the revoked card holds two "Revoked." sentences; busy-week's digest says
+"The Launch communications project … on 2026-08-27" and its Active Projects row shows the bare "Website launch";
+Archive says "independently archived work" and "Archived directly"; reflections print `2026-08-24T17:00:00.000Z`;
+Kitchen's More is "More project actions" and its dialog "Project details". The partly stale halves stand as planned
+(More, the header chip and the restore choice already say status words; no "Work" heading). The Reflections page's
+"In Progress" has no seeded subject that shows it (every seeded subject is done), so that half rests on the code
+read (`reflections-page.ts:18`). The plan is written from the code at `950a67a`; planning verified every routed
+record (Findings closed).
 
 ## Goal
 
@@ -583,6 +594,7 @@ otherwise before the step that builds each.
   the browser (Slice 83's J1 trap), so two surfaces could disagree on the same day. (c) **Instants only:** reflections
   and the header's Completed take the feed's form; ISO calendar dates stay; L2-003 stays open.
 - *Recommendation.* (a). One rule with no clock, readable in rows, and the same length as an ISO date.
+- **Answer (the user, 2026-12-04): (a)**, "4 Sep 2026", always with the year. R3 is built as written.
 - *Impact.* (a): R3 as written; most populated cells change text. (b): one more input to the helper and its
   clock source. (c): three surfaces change, and one S2 record stays open.
 
@@ -597,6 +609,8 @@ otherwise before the step that builds each.
   activity line says Removed; projects keep Archive. (c) **Keep Delete**; L6-011 stays open by decision.
 - *Recommendation.* (a). It is the smallest change that makes the button agree with everything that follows it, and
   "Archive" is what the person finds afterwards.
+- **Answer (the user, 2026-12-04): (b)**, "Remove task", as for sections. The toast says "Removed “X”." and the
+  task's activity line says Removed; R6.1 is built on (b) in its own commit.
 - *Impact.* (a): R6.1, a §34 note and an amendment. (b): R6.1 plus the toast, the history feedback and an activity
   verb. (c): no change; one more S2 open by decision.
 
