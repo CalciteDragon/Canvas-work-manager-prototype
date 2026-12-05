@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from 'zod';
 import { ProjectIdSchema, ProjectPageIdSchema, SectionIdSchema } from './ids';
 import { SubprojectSchema } from './project';
 import { ProjectPageKindSchema } from './project-page';
@@ -65,5 +65,13 @@ export const ProjectTodosResultSchema = z.object({
   projectId: ProjectIdSchema,
   /** In §34's order: due date ascending, undated last, ties by kind then id. */
   items: z.array(ProjectTodoItemSchema),
+  /**
+   * Present **only for an archived root** (Slice 79, §31): how many rows this read would list
+   * once the root is restored, never the rows. `items` is then empty, because §31 hides an
+   * archived project's live contents. Rows under workstreams archived with the root are counted
+   * (Slice 80), because a restore brings them back; work archived in its own right, which a restore
+   * does not, is not. A live root's answer has no such field.
+   */
+  hiddenItemCount: z.number().int().nonnegative().optional(),
 });
 export type ProjectTodosResult = z.infer<typeof ProjectTodosResultSchema>;

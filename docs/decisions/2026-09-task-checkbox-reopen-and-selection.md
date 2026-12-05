@@ -73,3 +73,23 @@ Keep idempotent selection as the current default. A real HTTP MCP client reopene
 overflow. This retains the known phone discoverability question and the possible `Updated`
 label wording question for sustained use, recorded in [§79 notes](../../.prototype/notes.json)
 as `note-2026-10-01-002`.
+
+**Amended, 2026-10-16 — Slice 73.** Opening details now moves focus to the drawer heading;
+the next Tab reaches Title. Desktop details are a non-modal top-layer side lift with workspace
+width reserved, and below 48rem they are a modal sheet. Explicit Close and closing Escape return
+to the selected title, or quick-add if that row vanished, while preserving focus moved outside.
+Dirty-title Escape still discards the draft before a second Escape closes. Quick-add preserves
+the current selection and never opens details. This replaces the opening-focus and stacked-phone
+choices above; checkbox, pointer guards and commit rules stay as recorded. Spec §34 is corrected
+with this implementation ([lifts](2026-10-lifts-use-the-top-layer.md),
+[creation defaults](2026-10-creation-defaults-follow-the-open-work.md)).
+
+**Amended, 2026-10-20 (Slice 75).** A refused complete or reopen is said on its row, beside the
+checkbox that moved back, as "Couldn’t complete “X”. Try again." (or reopen) with the reason, and
+not as a section banner. The drawer's field edits are optimistic, show Saving… and Saved beside
+the field, and revert to the last server-confirmed value on failure. A blank title says "Enter
+a task title.". See [feedback stays on the object](2026-10-feedback-stays-on-the-object.md).
+
+**Amended, 2026-12-01 (Slice 82.2, Open question 2 (a)).** A cancelled task is finished on both
+surfaces, struck through in its Task List as in Todos, and both keep a checkbox named "Complete
+&lt;title&gt;" that marks it done; Todos gains the checkbox it withheld.

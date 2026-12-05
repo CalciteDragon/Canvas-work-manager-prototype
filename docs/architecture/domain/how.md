@@ -37,7 +37,7 @@ before returning a root's archived items. Each canonical Restore validates again
    only the exact actor's applied, unexpired removal through `outstandingRemovalFor`, without
    writing.
 6. Derived read services skip step 3's writes: they read the repositories, scope by the
-   actor's visible projects, drop everything under an archived ancestor, and compute.
+   actor's visible projects, drop archived projects by their own `status`, and compute.
 
 `SectionService.update` passes its normalized changed fields and before/after section to
 `sectionUpdateLabel` when it records the action. A lone title, config prose, collapse or width
@@ -47,6 +47,14 @@ Activity summary still uses its existing verb. A config edit is prose only when 
 `config` recovery and its `proseKey` is the sole changed config key. The key chooses the noun:
 `markdown` says `Markdown`, and any other prose key falls back to `prose`. Labels stored before
 version 6 keep their Rich Text wording. The domain reads no Markdown or HTML syntax.
+
+`projectWriteLabel` and the project activity summary say `Restored "X"` (with the group's size) for a
+reactivation, the word every toast uses (Slice 82.3); the operation type stays `project.reactivate`. The
+project refusals say restore too: `assertProjectWritable` answers "is archived; restore it first", or for work
+archived with its owner "was archived with X; restore X to bring it back" (work under an archived project is always
+archived itself since Slice 82.4); its marked message stays ids only, since a `tasks.write` agent need not
+hold `projects.read`. `ProjectService.update`'s marked refusal, on the `restore_project` path, names both projects
+by name and id, and the archive refusal says "still has live workstreams".
 
 `SectionService.add` refuses a retired type (`isRetiredSectionType` from contracts — today
 `rich-text` and `sub-projects`) with a `DomainRuleError` after the actor and grant checks and before any lookup, so
@@ -89,10 +97,11 @@ Undo, Redo, Restore and Duplicate reproduce existing state and are not checked
 | `SectionShortcutService` | class | Shortcut placements on a canonical page (Home or Work) | [API](../../api/classes/SectionShortcutService.html) |
 | `TaskService` | class | Task lifecycle | [API](../../api/classes/TaskService.html) |
 | `ReflectionService` | class | Reflection lifecycle | [API](../../api/classes/ReflectionService.html) |
-| `AgentConnectionService` | class | Permissions, revocation, `lastUsedAt` | [API](../../api/classes/AgentConnectionService.html) |
+| `AgentConnectionService` | class | Create (Slice 83), permissions, revocation, `lastUsedAt` | [API](../../api/classes/AgentConnectionService.html) |
 | `DashboardService` | class | §24's derived read | [API](../../api/classes/DashboardService.html) |
 | `ProgressService` | class | §39's three formulas | [API](../../api/classes/ProgressService.html) |
 | `TimelineService` | class | §38's derived ranges | [API](../../api/classes/TimelineService.html) |
+| `taskOrigin` | function | Pure canonical task container and root-first owner path for derived reads | [API](../../api/miscellaneous/variables.html#taskOrigin) |
 | `WorkspaceService` | class | Search and upcoming work under one grant | [API](../../api/classes/WorkspaceService.html) |
 | `ProjectTodosService` | class | Root-wide chronology | [API](../../api/classes/ProjectTodosService.html) |
 | `ProjectArchiveService` | class | Root-wide archive projection; section entries filtered and annotated by the internal pure `sectionRecoveryOf` | [API](../../api/classes/ProjectArchiveService.html) |
@@ -104,6 +113,19 @@ Undo, Redo, Restore and Duplicate reproduce existing state and are not checked
 | `LiveEventPublisher` | interface | The port the host's hub implements | [API](../../api/interfaces/LiveEventPublisher.html) |
 
 ## Dependencies
+
+`taskOrigin` resolves a task against canonical projects, sections and pages without reading a
+repository or a clock. Todos, dashboard, upcoming work and Timeline use the same resolution.
+Dashboard and upcoming work omit unresolved tasks before selecting buckets or counting their
+digest; every returned task therefore has a usable origin. `DashboardService` catches only the
+`AIProvider` digest rejection, answering `dailyDigest: null` with no reason; a repository failure
+still rejects the read. Dashboard project breadcrumbs contain
+ancestors only, root first. Timeline task links name the section, workstream links name the Work
+canvas, and project and milestone rows have no link. These services depend directly on section
+and page repository interfaces; their asserted grants remain `workspace.read` for dashboard and
+upcoming work, and `projects.read` for Timeline. The workspace aggregate now includes page and
+section identity. Shortcut discovery likewise returns the canonical section, including config,
+under `projects.read`, while owned rows are read separately by the viewer's content component.
 
 **Depends on**
 
@@ -179,7 +201,9 @@ Undo, Redo, Restore and Duplicate reproduce existing state and are not checked
   field against the value the other direction left (a parent mismatch reads `reparented`), then
   re-runs `ProjectService.update`'s rules for the resulting change: a destination parent in the
   workspace, not beneath the subject and with no archived ancestry (`archive-state-changed` names the
-  archived one); no live child when the direction archives (`new-dependent`); no manual formula
+  archived one); `planBringBack` or `planTakeDown` for the action's recorded group, all or nothing
+  (Slice 80: no live workstream unrecorded when the direction archives, `new-dependent`; a group
+  that no longer matches, `field-changed`; a recorded workstream that no longer exists is skipped); no manual formula
   without its value; and, for a move to another root, no placement with exactly one end — its
   canvas or its source — in the subject's subtree (`shortcut-reference`): since Slice 65 a
   workstream's Work canvas can hold placements, so both ends count, and a placement with both ends
@@ -241,8 +265,15 @@ Undo, Redo, Restore and Duplicate reproduce existing state and are not checked
   the `updatedAt` of their last real edit. Undo's restore uses the same rule: only the restored
   section's `updatedAt` moves. Its index comes from `resolveRestoreIndex` — after the surviving
   previous neighbour, else before the next, else the clamped original index.
-- **Reads drop archived ancestry the same way** — through `archivedAncestry` — and each
-  query walks its own chain (a shared memo was wrong on cycles).
+- **Reads drop archived work by its own `status`.** No live project sits under an archived one: a
+  group archive takes the whole live subtree, and since Slice 82.4 the integrity check refuses the
+  state at commit and a load repairs it. So no read walks ancestors to hide work, and a write guard
+  reads the project or parent it names. Only `findHighestWriteBlocker` walks, to name the
+  *highest* archived project for history's `blockedBy`.
+- **An archived root's Todos and journal answer a count, not rows** (Slice 79). Each runs its
+  ordinary derivation over `asRestored(projects, rootId)` — the same records with the root read as
+  live, in memory — and answers `items: []` with `hiddenItemCount`. Do not count by hand: the view
+  is what keeps the count equal to what a restore would show.
 
 ## Commands
 

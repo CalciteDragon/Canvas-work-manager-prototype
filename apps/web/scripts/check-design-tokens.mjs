@@ -25,8 +25,10 @@ const sourceRoot = resolve(
   rootArgumentIndex === -1 ? join(scriptDirectory, '..', 'src') : process.argv[rootArgumentIndex + 1] ?? '',
 );
 
-/** The one file allowed to hold literals: it is where the tokens are defined. */
+/** The token definitions hold styling literals; query lengths have a CSS-free sibling. */
 const TOKENS_FILE = resolve(sourceRoot, 'styles', '_tokens.scss');
+/** Query constants cannot use CSS custom properties; this partial emits no CSS. */
+const BREAKPOINTS_FILE = resolve(sourceRoot, 'styles', '_breakpoints.scss');
 
 /**
  * Every CSS named color. Exhaustive is safe now that rules only see declaration values —
@@ -152,6 +154,12 @@ function* declarations(css, { lineOffset = 0 } = {}) {
 
 const checkCss = (css, file, options = {}) => {
   const findings = [];
+  const queries = stripComments(css).replaceAll(/'[^']*'|"[^"]*"/g, blank);
+  for (const match of queries.matchAll(/@(?:media|container)\b[^{};]*/gi)) {
+    if (!/[\d.]+(?:px|rem|em|ch|ex|pt|pc|cm|mm|in|q)\b/i.test(match[0])) continue;
+    const before = css.slice(0, match.index);
+    findings.push({ file, line: before.split('\n').length + (options.lineOffset ?? 0), column: before.length - before.lastIndexOf('\n'), rule: 'literal-breakpoint' });
+  }
   for (const { property, value, line, column } of declarations(css, options)) {
     const scanned = styleValue(value);
     const bare = property.replace(/^--/, '');
@@ -160,6 +168,12 @@ const checkCss = (css, file, options = {}) => {
       if (rule.test(scanned)) findings.push({ file, line, column, rule: rule.name });
     }
     if (lengthViolation(bare, scanned)) findings.push({ file, line, column, rule: 'literal-length' });
+    if (property === 'z-index' && /(^|[^\w-])-?\d/.test(scanned)) findings.push({ file, line, column, rule: 'literal-z-index' });
+    if (property === 'font-weight' && /(^|[^\w-])\d/.test(scanned)) findings.push({ file, line, column, rule: 'literal-font-weight' });
+    if (property === 'opacity' && [...scanned.matchAll(/(?<![\w-])-?\d*\.?\d+%?/g)].some(([literal]) => {
+      const magnitude = Number(literal.replace('%', ''));
+      return magnitude !== 0 && magnitude !== (literal.endsWith('%') ? 100 : 1);
+    })) findings.push({ file, line, column, rule: 'literal-opacity' });
   }
   return findings;
 };
@@ -174,8 +188,15 @@ const checkMarkup = (markup, file) => {
   const findings = [];
   const at = (index) => markup.slice(0, index).split('\n').length - 1;
 
-  for (const match of markup.matchAll(/\sstyle\s*=\s*(["'])([^"']*)\1/gi)) {
-    findings.push(...checkCss(`x{${match[2]}}`, file, { lineOffset: at(match.index) }));
+  // Each quote kind on its own: `style="font-family: 'Inter'; …"` once failed a shared
+  // `[^"']*` class and was skipped whole.
+  for (const match of markup.matchAll(/\sstyle\s*=\s*(?:"([^"]*)"|'([^']*)')/gi)) {
+    const value = match[1] ?? match[2];
+    if (value.includes(UNRESOLVED)) {
+      const column = match.index - markup.slice(0, match.index).lastIndexOf('\n');
+      findings.push({ file, line: at(match.index) + 1, column, rule: 'unresolved-style' });
+    }
+    findings.push(...checkCss(`x{${value.replaceAll(UNRESOLVED, ' ')}}`, file, { lineOffset: at(match.index) }));
   }
   // [style.color]="'#f00'", [style]="…", [ngStyle]="{background: '#123456'}".
   // These get their own pass rather than going through `checkCss`: a bound style value is
@@ -193,27 +214,65 @@ const checkMarkup = (markup, file) => {
     if (hasScaleLength(expression)) findings.push({ file, line, column, rule: 'literal-length' });
   }
   for (const match of markup.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)) {
-    findings.push(...checkCss(match[1], file, { lineOffset: at(match.index) }));
+    if (match[1].includes(UNRESOLVED)) {
+      const column = match.index - markup.slice(0, match.index).lastIndexOf('\n');
+      findings.push({ file, line: at(match.index) + 1, column, rule: 'unresolved-style' });
+    }
+    findings.push(...checkCss(match[1].replaceAll(UNRESOLVED, ' '), file, { lineOffset: at(match.index) }));
   }
   return findings;
 };
 
-/** `inlineStyleLanguage: "scss"` means a component can hide literals in its own `.ts`. */
+/** What an interpolation the checker cannot resolve becomes inside markup. */
+const UNRESOLVED = '\u0000UNRESOLVED\u0000';
+
+/**
+ * `inlineStyleLanguage: "scss"` means a component can hide literals in its own `.ts`.
+ *
+ * `styles:` initializers are CSS. **Every other** string in the file is read as markup, not
+ * only `template:`: a story's `componentWrapperDecorator` callback is a template too, and
+ * slice 72.1 found a `height: 24rem` in one that this checker had never seen. Markup checks
+ * only styling positions, so an ordinary string costs nothing. An interpolation in markup is
+ * replaced by its module-scope string `const` when it names one (`style="${row}"` in the
+ * stories); anything else stays unresolved, and an unresolved value inside a `style`
+ * attribute fails, because a lint that cannot read a value cannot vouch for it.
+ */
 const checkTypeScript = (source, file) => {
   const findings = [];
   const ast = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
   const lineOf = (node) => ast.getLineAndCharacterOfPosition(node.getStart(ast)).line;
+  const report = (found, literal) => findings.push(...found.map((finding) => ({ ...finding, line: finding.line + lineOf(literal) })));
 
-  const visit = (node) => {
-    if (ts.isPropertyAssignment(node) && ts.isIdentifier(node.name)) {
-      const kind = node.name.text;
-      if (kind === 'styles' || kind === 'template') {
-        for (const { text, node: literal } of styleTexts(node.initializer)) {
-          const found = kind === 'styles' ? checkCss(text, file) : checkMarkup(text, file);
-          findings.push(...found.map((finding) => ({ ...finding, line: finding.line + lineOf(literal) })));
-        }
+  const constants = new Map();
+  for (const statement of ast.statements) {
+    if (!ts.isVariableStatement(statement) || !(statement.declarationList.flags & ts.NodeFlags.Const)) continue;
+    for (const declaration of statement.declarationList.declarations) {
+      if (ts.isIdentifier(declaration.name) && declaration.initializer && ts.isStringLiteralLike(declaration.initializer)) {
+        constants.set(declaration.name.text, declaration.initializer.text);
       }
     }
+  }
+  // A name also bound by a parameter or an inner variable may not be the module const at the
+  // interpolation, so it stays unresolved rather than being read as the wrong value.
+  const shadow = (node) => {
+    if ((ts.isParameter(node) || (ts.isVariableDeclaration(node) && node.parent.parent.parent !== ast)) && ts.isIdentifier(node.name)) {
+      constants.delete(node.name.text);
+    }
+    ts.forEachChild(node, shadow);
+  };
+  shadow(ast);
+  const markupText = (node) => node.head.text + node.templateSpans
+    .map((span) => (ts.isIdentifier(span.expression) ? constants.get(span.expression.text) : undefined) ?? UNRESOLVED)
+    .map((value, index) => value + node.templateSpans[index].literal.text)
+    .join('');
+
+  const visit = (node) => {
+    if (ts.isPropertyAssignment(node) && ts.isIdentifier(node.name) && node.name.text === 'styles') {
+      for (const { text, node: literal } of styleTexts(node.initializer)) report(checkCss(text, file), literal);
+      return;
+    }
+    if (ts.isStringLiteralLike(node)) report(checkMarkup(node.text, file), node);
+    else if (ts.isTemplateExpression(node)) report(checkMarkup(markupText(node), file), node);
     ts.forEachChild(node, visit);
   };
   visit(ast);
@@ -250,12 +309,28 @@ const collectFiles = async (directory) => {
 };
 
 const findings = [];
+
+// This is a Node check because Angular's bundled unit tests do not have filesystem access.
+// Fixture roots without either file still exercise the styling rules on their own.
+const breakpointTsPath = join(sourceRoot, 'app', 'core', 'layout', 'breakpoints.ts');
+const readOptional = async (path) => {
+  try { return await readFile(path, 'utf8'); }
+  catch (error) { if (error.code === 'ENOENT') return null; throw error; }
+};
+const [breakpointScss, breakpointTs] = await Promise.all([readOptional(BREAKPOINTS_FILE), readOptional(breakpointTsPath)]);
+if (breakpointScss !== null && breakpointTs !== null) {
+  for (const [constant, variable] of [['SHELL_NARROW_BREAKPOINT', 'shell-narrow'], ['WORKSPACE_NARROW_BREAKPOINT', 'workspace-narrow']]) {
+    const sassValue = new RegExp(`\\$${variable}:\\s*([^;]+);`).exec(breakpointScss)?.[1].trim();
+    const tsMatch = new RegExp(`export const ${constant}\\s*=\\s*['"]([^'"]+)['"]`).exec(breakpointTs);
+    if (sassValue === undefined || tsMatch?.[1] !== sassValue) findings.push({ file: 'app/core/layout/breakpoints.ts', line: tsMatch === null ? 1 : breakpointTs.slice(0, tsMatch.index).split('\n').length, column: 1, rule: 'breakpoint-mismatch' });
+  }
+}
 for (const path of await collectFiles(sourceRoot)) {
   const isTokensFile = resolve(path) === TOKENS_FILE;
   const source = await readFile(path, 'utf8');
   const file = relative(sourceRoot, path).replaceAll('\\', '/');
   if (/\.(?:scss|css)$/.test(path)) {
-    if (isTokensFile) continue;
+    if (isTokensFile || resolve(path) === BREAKPOINTS_FILE) continue;
     findings.push(...checkCss(source, file));
   } else if (path.endsWith('.html')) findings.push(...checkMarkup(source, file));
   else findings.push(...checkTypeScript(source, file));

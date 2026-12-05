@@ -1,37 +1,16 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import type { AgentConnection, AgentConnectionId, AgentPermission } from '@cwm/contracts';
-import { AgentConnectionsStore } from './agent-connections-store';
-
-interface PermissionRow {
-  key: AgentPermission;
-  label: string;
-  /** Said out loud when the grant is wider than its name suggests. */
-  note?: string;
-}
-
-/**
- * §53's grid shows five rows; `AgentPermissionSchema` has seven.
- *
- * All seven are rendered. A grid that hid two grants a connection actually holds would be
- * a permission UI that lies, which is the one thing a permission UI must not do — and §53's
- * mock predates the tool families §54 settled.
- */
-const PERMISSIONS: readonly PermissionRow[] = [
-  { key: 'projects.read', label: 'Read projects' },
-  { key: 'projects.write', label: 'Modify projects' },
-  { key: 'tasks.read', label: 'Read tasks' },
-  { key: 'tasks.write', label: 'Modify tasks' },
-  { key: 'reflections.read', label: 'Read reflections' },
-  { key: 'reflections.write', label: 'Write reflections' },
-  {
-    key: 'workspace.read',
-    label: 'Read workspace overview',
-    note: 'Includes task and project content in aggregate — a wider grant than it sounds.',
-  },
-];
+import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, inject, signal } from '@angular/core';
+import { Breadcrumb, type BreadcrumbItem } from '../../../shared/components/breadcrumb/breadcrumb';
+import type { AgentConnection, AgentConnectionId, AgentConnectionSetup, AgentPermission, CreateAgentConnectionInput } from '@cwm/contracts';
+import { AgentConnectionsStore, REVOKED_SENTENCE } from './agent-connections-store';
+import { FailureMessage } from '../../../shared/feedback/failure-message';
+import { AgentConnectDialog } from './agent-connect-dialog';
+import { AgentRevokeConfirm } from './agent-revoke-confirm';
+import { AgentPermissionGroups, agentPermissionLabel, type AgentPermissionToggle } from './agent-permission-groups';
+import type { Failure } from '../../../shared/feedback/failure';
 
 /**
- * §53's Settings → AI & Agents: the permission grid, "Last used", and Revoke.
+ * §53's Settings → AI & Agents: Connect agent and each live connection's setup (Slice 83), the
+ * permission groups, "Last used", and a confirmed Revoke.
  *
  * Changes take effect on the connection's **next call** — the host re-reads the connection
  * on every authenticated request, so there is nothing to restart and no token to reissue.
@@ -39,20 +18,70 @@ const PERMISSIONS: readonly PermissionRow[] = [
 @Component({
   selector: 'app-agent-connections-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [Breadcrumb, FailureMessage, AgentConnectDialog, AgentRevokeConfirm, AgentPermissionGroups],
   providers: [AgentConnectionsStore],
   templateUrl: './agent-connections-page.html',
   styleUrl: './agent-connections-page.scss',
 })
 export class AgentConnectionsPage {
+  /** Slice 81 (L7-010): where this Settings child is, with the way back. */
+  protected readonly path: readonly BreadcrumbItem[] = [{ label: 'Settings', link: '/settings' }, { label: 'AI & Agents', link: null }];
+
   protected readonly store = inject(AgentConnectionsStore);
-  protected readonly permissions = PERMISSIONS;
+  protected readonly revokedSentence = REVOKED_SENTENCE;
+  /**
+   * The dialog while it is open (Slice 83): opened by Connect agent (R1.5), or by a live card's
+   * Connection setup with that connection's setup to read (R2.2).
+   */
+  protected readonly connecting = signal<{ opener: HTMLElement; reopen: { name: string; load: () => Promise<AgentConnectionSetup> } | null } | null>(null);
+  protected readonly connect = (input: CreateAgentConnectionInput) => this.store.connect(input);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
+
+  /** Revoke's confirmation while it is open (Slice 83 R3). */
+  protected readonly revoking = signal<{ opener: HTMLElement; connection: AgentConnection } | null>(null);
+  protected readonly revokeConnection = (id: AgentConnectionId) => () => this.store.revoke(id);
+
+  /** Revoked: focus goes to the revoked card's heading. Cancelled: the dialog has put it back on Revoke. */
+  protected revokeClosed(id: AgentConnectionId, revoked: boolean): void {
+    this.revoking.set(null);
+    if (revoked) afterNextRender(() => this.cardHeading(id)?.focus(), { injector: this.injector });
+  }
+
+  protected openConnect(opener: HTMLElement): void {
+    this.connecting.set({ opener, reopen: null });
+  }
+
+  protected openSetup(opener: HTMLElement, connection: AgentConnection): void {
+    this.connecting.set({ opener, reopen: { name: connection.name, load: () => this.store.setup(connection.id) } });
+  }
+
+  /** Nothing made: the dialog has put focus back on its opener. A new connection: focus goes to its card's heading. */
+  protected connectClosed(id: AgentConnectionId | null): void {
+    this.connecting.set(null);
+    if (id === null) return;
+    afterNextRender(() => this.cardHeading(id)?.focus(), { injector: this.injector });
+  }
+
+  private cardHeading(id: AgentConnectionId): HTMLElement | null {
+    const card = [...this.host.nativeElement.querySelectorAll<HTMLElement>('[data-agent-connection]')].find((item) => item.dataset['connectionId'] === id);
+    return card?.querySelector<HTMLElement>('h2') ?? null;
+  }
+
+  /** Slice 75's per-object failure: the permission and the connection by name; the reason under Details (Slice 78). */
+  protected permissionFailure(connection: AgentConnection): { id: string; permission: AgentPermission; failure: Failure } | null {
+    const failure = this.store.permissionFailures().get(connection.id);
+    if (failure === undefined) return null;
+    const label = agentPermissionLabel(failure.permission);
+    return {
+      id: `agent-permission-error-${connection.id}`,
+      permission: failure.permission,
+      failure: { sentence: `Couldn’t change ${label} for ${connection.name}. Try again.`, reason: failure.reason },
+    };
+  }
 
   constructor() {
     void this.store.load();
-  }
-
-  protected holds(connection: AgentConnection, permission: AgentPermission): boolean {
-    return connection.permissions.includes(permission);
   }
 
   /**
@@ -61,11 +90,9 @@ export class AgentConnectionsPage {
    * changed. So a refused write has to un-tick it by hand — otherwise the grid would show a
    * permission the connection does not have, which is the one thing §53's UI must never do.
    */
-  protected async toggle(id: AgentConnectionId, permission: AgentPermission, event: Event): Promise<void> {
-    const input = event.target as HTMLInputElement;
-    const granted = input.checked;
+  protected async toggle(id: AgentConnectionId, { permission, granted, box }: AgentPermissionToggle): Promise<void> {
     if (!(await this.store.setPermission(id, permission, granted))) {
-      input.checked = !granted;
+      box.checked = !granted;
     }
   }
 

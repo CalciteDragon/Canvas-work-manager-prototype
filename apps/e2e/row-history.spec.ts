@@ -25,6 +25,7 @@ test('browser row commits record once and HTTP history updates Home, Todos, Arch
   await page.locator('[data-quick-task-title]').fill('First title');
   await page.locator('[data-quick-create] button[type="submit"]').click();
   await expect(page.locator('[data-task-title]')).toHaveText('First title');
+  await expect(page.locator('[data-task-drawer]')).toHaveCount(0);
   expect((await history(root.id)).revision).toBe(baseline + 1);
 
   await page.locator('[data-task-title]').click();
@@ -59,25 +60,29 @@ test('browser row commits record once and HTTP history updates Home, Todos, Arch
   await deleteTask.focus();
   await deleteTask.press('Enter');
   await expect(page.locator('[data-task-row]')).toHaveCount(0);
-  await expect(page.locator('[data-quick-task-title]')).toBeFocused();
-  const recovery = page.locator('[data-task-delete-recovery]');
-  await expect(recovery).toHaveAttribute('role', 'status');
+  await expect(page.locator('[data-toast]:popover-open [data-toast-undo]')).toBeFocused();
+  const recovery = page.locator('[data-toast]:popover-open');
+  await expect(recovery).toHaveAttribute('popover', 'manual');
+  await expect(page.getByRole('status').filter({ hasText: 'Removed “Committed title”.' })).toHaveText('Removed “Committed title”.');
   await expect(recovery).toContainText('Committed title');
-  await expect(recovery).toContainText(/archived/i);
-  await expect(recovery).toContainText('Archive');
-  await expect(recovery).toContainText(/header Undo/i);
-  await expect(page.locator('[data-task-delete-recovery] [data-history-undo]')).toHaveCount(0);
+  // Slice 84 R6.1 (b): the toast says Removed; Open archive says where it went.
+  await expect(recovery).toContainText('Open archive');
+  await expect(recovery).toContainText('Undo');
+  await expect(recovery.locator('[data-toast-undo]')).toBeVisible();
   const archive = await context.newPage();
   await archive.goto(`/projects/${root.id}/pages/archive`);
   await expect(archive.getByText('Committed title', { exact: true })).toBeVisible();
-  await undoFromHeader(page, (await history(root.id)).undo!.label);
+  // Slice 84 R6.1: the header says the stored `Archived "X"` of a task's removal as Removed.
+  expect((await history(root.id)).undo!.label).toBe('Archived "Committed title"');
+  await undoFromHeader(page, 'Removed "Committed title"');
+  await expect(recovery).toContainText('Undone: Removed “Committed title”.');
   await expect(page.locator('[data-task-title]')).toHaveText('Committed title');
-  await expect(recovery).toHaveCount(0);
+  await expect(recovery).toContainText('Undone:');
   await expect(archive.getByText('Committed title', { exact: true })).toHaveCount(0);
   await deleteTask.focus();
   await deleteTask.press('Space');
   await expect(page.locator('[data-task-row]')).toHaveCount(0);
-  await expect(page.locator('[data-quick-task-title]')).toBeFocused();
+  await expect(page.locator('[data-toast]:popover-open [data-toast-undo]')).toBeFocused();
   await expect(recovery).toContainText('Committed title');
   await expect(archive.getByText('Committed title', { exact: true })).toBeVisible();
   await page.setViewportSize({ width: 375, height: 812 });
@@ -192,11 +197,13 @@ test('Task List Delete refuses permission and transport failures without archive
       } else await route.abort('failed');
     });
     await page.locator('[data-task-delete]').click();
-    await expect(page.locator('[data-task-delete-recovery]')).toHaveCount(0);
+    await expect(page.locator('[data-toast]:popover-open')).toHaveCount(0);
     release();
-    await expect(page.locator('[data-tasks-error]')).toBeVisible();
+    // Slice 75: a refused Delete is said on its row, not as a section banner.
+    await expect(page.locator('[data-task-row] [data-task-error]')).toBeVisible();
+    await expect(page.locator('[data-tasks-error]')).toHaveCount(0);
     await expect(page.locator('[data-task-title]')).toHaveText('Keep this task');
-    await expect(page.locator('[data-task-delete-recovery]')).toHaveCount(0);
+    await expect(page.locator('[data-toast]:popover-open')).toHaveCount(0);
     await page.unroute(path);
   }
   expect((await api.get<{ archivedAt?: string }>(`/api/tasks/${task.id}`)).archivedAt).toBeUndefined();
@@ -214,7 +221,7 @@ test.describe('coarse pointer Task List Delete', () => {
     await page.locator('[data-quick-create] button[type="submit"]').tap();
     await page.locator('[data-task-delete]').tap();
     await expect(page.locator('[data-task-row]')).toHaveCount(0);
-    const recovery = page.locator('[data-task-delete-recovery]');
+    const recovery = page.locator('[data-toast]:popover-open');
     await expect(recovery).toContainText('Tap recovery task');
     await expect(recovery).toContainText(/archived/i);
     expect(await recovery.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(true);

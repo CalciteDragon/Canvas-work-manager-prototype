@@ -44,3 +44,16 @@ lowest for `MilestoneStatus`, whose model may not survive at all (§35, Slice 19
   deserve their own model.
 - Task priorities: after Slice 7, once task rows have been used for a week — whether
   `low` is ever set deliberately, and whether anything is missing above `high`.
+
+**Amended, 2026-12-02 (Slice 82.3, R3.3; C82-CL-15).** A project status has one display casing everywhere:
+Planning, Active, On hold, Completed, Archived, from `projectStatusLabel` in `shared/projects/`. The header's chip
+and More's status items no longer print the raw value under `text-transform: capitalize` ("On Hold"). The values
+themselves are unchanged. A task subject on the Reflections page keeps its task status label; the Timeline's raw
+words are slice 9's.
+
+**Amended, 2026-12-04 (Slice 84, R1 and R2).** Each value set has one display map over the contract's enum, and no
+surface prints a stored value: task statuses by `taskStatusLabel` (To do, In progress, Blocked, Done, Cancelled),
+task priorities by `taskPriorityLabel` (Low, Medium, High; the drawer's options keep their stored values), project
+statuses by `projectStatusLabel`, and milestone statuses by the Timeline's own map (Upcoming, Achieved, Missed). Todos'
+private map and the Reflections page's title-casing ("In Progress") are gone; the Timeline says a value outside its
+kind's set as nothing. The values themselves are unchanged.

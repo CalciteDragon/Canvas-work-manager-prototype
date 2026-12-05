@@ -3,6 +3,7 @@ import {
   SectionConfigSchema,
   SectionAlreadyRemovedDetailsSchema,
   nameOf,
+  shortcutNameOf,
   type CreateSectionInput,
   type ProjectId,
   type ProjectPageId,
@@ -20,13 +21,24 @@ import { WORK_MANAGER_GATEWAY } from '../../core/gateway/work-manager-gateway';
 import { OPERATION_HISTORY_REPORTER, reportedWrite, type OperationWriteReport } from '../../core/history/operation-history-reporter';
 import { LIVE_UPDATES } from '../../core/live/live-updates';
 import type { LiveEvent } from '@cwm/contracts';
+import { canvasRefreshFailedFeedback, sectionRemovedFeedback } from './history/history-feedback';
+import { readFailure, writeFailure, type Failure } from '../../shared/feedback/failure';
 import type { SectionDefinition } from './sections/registry';
 
-const messageOf = (error: unknown): string =>
-  error instanceof Error ? error.message : String(error);
+/** Said before any write, so it has no reason for Details (Slice 78). */
+const FAILED_REMOVAL_GUARD: Failure = {
+  sentence: 'Retry or dismiss the unresolved removal above before removing another section.',
+  reason: null,
+};
 
-const FAILED_REMOVAL_GUARD_MESSAGE =
-  'Retry or dismiss the unresolved removal above before removing another section.';
+/** A canvas write's sentence, in slice 75's frame: "Couldn’t <verb> “X”. Try again." */
+const placementWrite = (verb: string, placement: string): string => `Couldn’t ${verb} ${placement}. Try again.`;
+
+/** The shortcuts read's failure (Slice 78): the canonical sections are on screen, so it names what is paused. */
+const shortcutsReadFailure = (error: unknown): Failure => ({
+  ...readFailure(error, 'this page’s shortcuts'),
+  sentence: 'Couldn’t load all of this page’s sections, so adding and moving are paused.',
+});
 
 const byPosition = (a: ProjectSection, b: ProjectSection): number => a.position - b.position;
 
@@ -35,7 +47,7 @@ const sectionReport = ({ section, operation }: { section: ProjectSection; operat
   ({ projectId: section.projectId, receipt: operation });
 
 /** The notice sentence after a committed write whose follow-up read failed. */
-const SAVED_REFRESH_FAILED = 'Saved. Undo is in the header.';
+const SAVED_REFRESH_FAILED = canvasRefreshFailedFeedback().message;
 
 export type ProjectCanvasPlacement =
   | { kind: 'section'; section: ProjectSection }
@@ -60,6 +72,9 @@ const byPlacementPosition = (a: ProjectCanvasPlacement, b: ProjectCanvasPlacemen
  */
 export interface SectionRecoveryNoticeState {
   message: string;
+  report?: OperationWriteReport;
+  /** A toast Undo owns its confirmation while the returning section is rendered. */
+  undoing?: boolean;
   /**
    * Set for a removal this canvas made or recovered; Archive is offered unless `archiveListed` is
    * `false`. The notice withdraws itself once `sectionId` is back on the canvas — a header Undo.
@@ -71,17 +86,27 @@ export interface SectionRecoveryNoticeState {
 /** An explicit Retry remove repeats the exact canvas action after an uncertain failure. */
 export interface FailedSectionRemoval {
   sectionId: SectionId;
-  message: string;
+  /** The sentence for the toast and the reason for its Details (Slice 78). */
+  failure: Failure;
 }
 
-/** A canvas creation result belongs to its popup, so failures are returned instead of stored. */
-export type CanvasWriteResult = { ok: true } | { ok: false; message: string };
+/**
+ * A canvas creation result belongs to its popup, so failures are returned instead of stored. A
+ * success names the created placement so the canvas can reveal and focus it (Slice 75); a write
+ * that landed after its page changed has nothing on this canvas to name.
+ */
+export type CanvasWriteResult = { ok: true; placementId?: string } | { ok: false; failure: Failure };
 
-interface ColumnSpanWriteState {
+/** `mutateWithResult`'s refusal before anything is sent: the first read has not answered. */
+const CANVAS_STILL_LOADING: Failure = { sentence: 'The page is still loading. Try again in a moment.', reason: null };
+
+type PlacementFieldValue = boolean | SectionColumnSpan;
+
+interface PlacementFieldWriteState {
   nextSequence: number;
   confirmedSequence: number;
-  confirmedSpan: SectionColumnSpan;
-  pending: Map<number, SectionColumnSpan>;
+  confirmedValue: PlacementFieldValue;
+  pending: Map<number, PlacementFieldValue>;
 }
 
 /**
@@ -139,11 +164,21 @@ export class ProjectPageStore {
   private activeLoad: Promise<void> | null = null;
   private destroyed = false;
   private fullRecoveryQueued = false;
-  private readonly errorState = signal<string | null>(null);
-  private readonly sectionErrorState = signal<string | null>(null);
+  /**
+   * The sections read's failure (Slice 78). Kept until a read of the same page answers, so Try
+   * again stays on screen, busy, while it re-reads.
+   */
+  private readonly errorState = signal<Failure | null>(null);
+  /** Write failures. Never the shortcuts read's: an unrelated write must not clear that. */
+  private readonly sectionErrorState = signal<Failure | null>(null);
+  /** The shortcuts read's failure, apart from writes (§19). Writes and drag stay gated by `orderComplete`. */
+  private readonly shortcutsErrorState = signal<Failure | null>(null);
+  private readonly shortcutsRetryPendingState = signal(false);
   private readonly recoveryNoticeState = signal<SectionRecoveryNoticeState | null>(null);
   private readonly failedRemovalState = signal<FailedSectionRemoval | null>(null);
   private readonly removalPendingState = signal(false);
+  /** Counts removal paints, so the canvas can hold the pointer still after one (Slice 82.2 R1.3). */
+  private readonly removalPaintedAtState = signal(0);
   private readonly pendingSectionWriteCountState = signal(0);
   private readonly canvasRevisionState = signal(0);
   private readonly projectDataRevisionState = signal(0);
@@ -169,7 +204,15 @@ export class ProjectPageStore {
   private sectionWriteEpoch = 0;
   private sectionRefresh: Promise<void> | null = null;
   private sectionRefreshQueued = false;
-  private readonly columnSpanWrites = new Map<string, ColumnSpanWriteState>();
+  private readonly fieldWrites = new Map<string, PlacementFieldWriteState>();
+  private readonly failedCollapseIntent = new Map<string, boolean>();
+
+  private readonly collapseErrorsState = signal<Partial<Record<string, Failure>>>({});
+  private readonly collapsePendingState = signal<ReadonlySet<string>>(new Set());
+  /** Collapse refusal text belongs to its placement, rather than the canvas banner. */
+  readonly collapseErrors = this.collapseErrorsState.asReadonly();
+  /** Placements with one or more collapse requests still in flight. */
+  readonly collapsePending = this.collapsePendingState.asReadonly();
 
   readonly sections = this.sectionsState.asReadonly();
   readonly shortcuts = this.shortcutsState.asReadonly();
@@ -179,11 +222,16 @@ export class ProjectPageStore {
   readonly loading = this.loadingState.asReadonly();
   readonly error = this.errorState.asReadonly();
   readonly sectionError = this.sectionErrorState.asReadonly();
+  readonly shortcutsError = this.shortcutsErrorState.asReadonly();
+  /** True while `retryShortcuts` runs: the shortcuts failure's Try again is busy. */
+  readonly shortcutsRetryPending = this.shortcutsRetryPendingState.asReadonly();
   readonly canvasRevision = this.canvasRevisionState.asReadonly();
   readonly projectDataRevision = this.projectDataRevisionState.asReadonly();
   readonly recoveryNotice = this.recoveryNoticeState.asReadonly();
   readonly failedRemoval = this.failedRemovalState.asReadonly();
   readonly removalPending = this.removalPendingState.asReadonly();
+  /** Changes each time a section or shortcut removal paints; never on a refusal. */
+  readonly removalPaintedAt = this.removalPaintedAtState.asReadonly();
   readonly recoveryBusy = computed(() => this.removalPendingState() || this.pendingSectionWriteCountState() > 0);
   readonly projectHierarchyRevision = this.projectHierarchyRevisionState.asReadonly();
 
@@ -319,14 +367,15 @@ export class ProjectPageStore {
         this.orderCompleteState.set(
           !this.requestedShortcutsAllowed || shortcutsResult.status === 'fulfilled',
         );
-        if (shortcutsResult.status === 'rejected') {
-          this.sectionErrorState.set(messageOf(shortcutsResult.reason));
-        }
+        this.shortcutsErrorState.set(
+          shortcutsResult.status === 'rejected' ? shortcutsReadFailure(shortcutsResult.reason) : null,
+        );
         if (sectionsResult.status === 'rejected') {
           // Quiet — see above. Keep the currently painted canvas intact.
           continue;
         }
         const sections = [...sectionsResult.value].sort(byPosition);
+        this.acceptCollapseRead(this.composePlacements(sections, shortcutsResult.status === 'fulfilled' ? shortcutsResult.value : []));
         if (shortcutsResult.status === 'fulfilled') {
           this.setCanvas(this.composePlacements(sections, shortcutsResult.value));
           this.sectionErrorState.set(null);
@@ -373,19 +422,41 @@ export class ProjectPageStore {
         const shortcuts = await this.gateway.shortcuts.list(projectId, { pageId });
         if (!this.current(generation, projectId, pageId)) return;
         if (epoch !== this.sectionWriteEpoch) {
-          void this.refreshSections();
+          await this.refreshSections();
           return;
         }
+        this.acceptCollapseRead(this.composePlacements([], shortcuts));
         this.setCanvas(this.composePlacements(this.sectionsState(), shortcuts));
         this.orderCompleteState.set(true);
+        this.shortcutsErrorState.set(null);
         this.sectionErrorState.set(null);
       } catch (error) {
         if (this.current(generation, projectId, pageId)) {
           this.orderCompleteState.set(false);
-          this.sectionErrorState.set(messageOf(error));
+          this.shortcutsErrorState.set(shortcutsReadFailure(error));
         }
       }
     });
+  }
+
+  /** The failed sections read's Try again: the same load, which keeps the failure until it answers. */
+  retry(): Promise<void> {
+    const projectId = this.requestedProjectId;
+    const pageId = this.requestedPageId;
+    if (projectId === undefined || pageId === undefined) return Promise.resolve();
+    return this.load(projectId, pageId, this.requestedShortcutsAllowed, this.requestedRootProjectId);
+  }
+
+  /** The failed shortcuts read's Try again: a re-read of the shortcuts alone, the canvas kept. */
+  async retryShortcuts(): Promise<void> {
+    const generation = this.loadGeneration;
+    this.shortcutsRetryPendingState.set(true);
+    try {
+      await this.refreshShortcuts();
+    } finally {
+      // A retry left behind on another page must not end, or hold, the new page's busy state.
+      if (generation === this.loadGeneration) this.shortcutsRetryPendingState.set(false);
+    }
   }
 
   /**
@@ -398,7 +469,12 @@ export class ProjectPageStore {
    */
   load(projectId: ProjectId, pageId: ProjectPageId, shortcutsAllowed = true, rootProjectId: ProjectId = projectId): Promise<void> {
     const generation = ++this.loadGeneration;
+    this.fieldWrites.clear();
+    this.failedCollapseIntent.clear();
+    this.collapseErrorsState.set({});
+    this.collapsePendingState.set(new Set());
     const current = () => generation === this.loadGeneration;
+    const samePage = this.requestedProjectId === projectId && this.requestedPageId === pageId;
     this.requestedProjectId = projectId;
     this.requestedPageId = pageId;
     this.requestedShortcutsAllowed = shortcutsAllowed;
@@ -414,8 +490,11 @@ export class ProjectPageStore {
 
     const operation = this.track(async () => {
       this.loadingState.set(true);
-      this.errorState.set(null);
+      // A re-read of the same page keeps its read failure until it answers (Slice 78).
+      if (!samePage) this.errorState.set(null);
       this.sectionErrorState.set(null);
+      this.shortcutsErrorState.set(null);
+      this.shortcutsRetryPendingState.set(false);
       const [sectionsResult, shortcutsResult] = await Promise.allSettled([
         this.gateway.sections.list(projectId, { pageId }),
         this.readShortcuts(projectId, pageId),
@@ -424,14 +503,15 @@ export class ProjectPageStore {
       this.orderCompleteState.set(!shortcutsAllowed || shortcutsResult.status === 'fulfilled');
       if (sectionsResult.status === 'rejected') {
         this.setCanvas([]);
-        this.errorState.set(messageOf(sectionsResult.reason));
+        this.errorState.set(readFailure(sectionsResult.reason, 'this page'));
       } else {
+        this.errorState.set(null);
         const sections = [...sectionsResult.value].sort(byPosition);
         if (shortcutsResult.status === 'fulfilled') {
           this.setCanvas(this.composePlacements(sections, shortcutsResult.value));
         } else {
           this.setCanvas(this.composePlacements(sections, []));
-          this.sectionErrorState.set(messageOf(shortcutsResult.reason));
+          this.shortcutsErrorState.set(shortcutsReadFailure(shortcutsResult.reason));
         }
         this.loaded = true;
       }
@@ -477,12 +557,12 @@ export class ProjectPageStore {
   }
 
   private setCanvas(placements: readonly ProjectCanvasPlacement[]): void {
-    const next = [...placements];
+    const next = placements.map(placement => this.withPendingFields(placement));
     this.placementsState.set(next);
     // A removal notice that says "Removed … Open Archive" is wrong once the section is back (the
     // header's Undo, or anyone's): withdraw it rather than leave a stale route on screen.
     const removed = this.recoveryNoticeState()?.removal?.sectionId;
-    if (removed !== undefined && next.some((placement) => placement.kind === 'section' && placement.section.id === removed)) {
+    if (!this.recoveryNoticeState()?.undoing && removed !== undefined && next.some((placement) => placement.kind === 'section' && placement.section.id === removed)) {
       this.recoveryNoticeState.set(null);
     }
     this.sectionsState.set(
@@ -528,7 +608,10 @@ export class ProjectPageStore {
     definition: SectionDefinition,
     options: Pick<CreateSectionInput, 'position' | 'columnSpan' | 'title'> = {},
   ): Promise<CanvasWriteResult> {
-    return this.mutateWithResult(async ({ current, projectId, pageId, generation }) => {
+    const sentence = options.title === undefined
+      ? `Couldn’t add the ${definition.displayName} section. Try again.`
+      : `Couldn’t add “${options.title}”. Try again.`;
+    return this.mutateWithResult(sentence, async ({ current, projectId, pageId, generation }) => {
       // Parsed, not cast: §29 types `createDefaultConfig` as `unknown`, and a definition
       // that returns a non-object should fail here rather than at the host.
       const config = SectionConfigSchema.parse(definition.createDefaultConfig());
@@ -541,18 +624,23 @@ export class ProjectPageStore {
       if (!current()) return;
       this.insertPlacement({ kind: 'section', section: result.section }, result.section.position);
       if (!(await this.reconcileSections(projectId, pageId, generation))) this.markRefreshFailed(current);
+      return result.section.id;
     });
   }
 
-  /** Adds a placement to this canonical canvas; the source remains owned by its own page. */
-  addShortcut(input: CreateSectionShortcutInput): Promise<CanvasWriteResult> {
-    return this.mutateWithResult(async ({ current, projectId, pageId, generation }) => {
+  /**
+   * Adds a placement to this canonical canvas; the source remains owned by its own page.
+   * `sourceName` is the picker's name for the source, which only its failure sentence uses.
+   */
+  addShortcut(input: CreateSectionShortcutInput, sourceName: string): Promise<CanvasWriteResult> {
+    return this.mutateWithResult(`Couldn’t add a shortcut to “${sourceName}”. Try again.`, async ({ current, projectId, pageId, generation }) => {
       if (input.pageId !== pageId) throw new Error('The shortcut destination does not match this canvas');
       const { shortcut } = await reportedWrite(this.reporter, () => this.gateway.shortcuts.create(projectId, input),
         ({ operation }) => ({ projectId, receipt: operation }));
       if (!current()) return;
       this.insertPlacement({ kind: 'shortcut', shortcut }, shortcut.position);
       await this.reconcileSections(projectId, pageId, generation);
+      return shortcut.id;
     });
   }
 
@@ -563,7 +651,7 @@ export class ProjectPageStore {
   }
 
   setCollapsed(id: SectionId, collapsed: boolean): Promise<boolean> {
-    return this.updateSection(id, { collapsed });
+    return this.collapsePlacement('section', id, collapsed);
   }
 
   /**
@@ -581,6 +669,7 @@ export class ProjectPageStore {
     const from = before.findIndex((placement) => placement.kind === 'section' && placement.section.id === id);
     if (from < 0) return Promise.resolve(false);
     if (from === position) return Promise.resolve(true);
+    const name = this.placementName('section', id);
 
     const generation = this.loadGeneration;
     const current = () => this.current(generation, projectId, pageId);
@@ -614,7 +703,7 @@ export class ProjectPageStore {
           // Mixed-orientation CDK sorting moves DOM nodes itself. Changing the track key
           // makes Angular recreate the wrappers in canonical order after a rejected write.
           this.canvasRevisionState.update((revision) => revision + 1);
-          this.sectionErrorState.set(messageOf(error));
+          this.sectionErrorState.set(writeFailure(error, placementWrite('move', name)));
         }
         return false;
       }
@@ -624,11 +713,12 @@ export class ProjectPageStore {
 
   /** Resizes one section optimistically, with rollback limited to its width field. */
   setColumnSpan(id: SectionId, columnSpan: SectionColumnSpan): Promise<boolean> {
-    return this.resizeColumnSpan(
-      `section:${id}`,
+    return this.writePlacementField(
+      `section:${id}:columnSpan`,
+      placementWrite('resize', this.placementName('section', id)),
       columnSpan,
       () => this.sectionsState().find((section) => section.id === id)?.columnSpan,
-      (span) => this.patchSectionColumnSpan(id, span),
+      (span) => this.patchSectionColumnSpan(id, span as SectionColumnSpan),
       () => reportedWrite(this.reporter, () => this.gateway.sections.update(id, { columnSpan }), sectionReport),
       (result) => result.section.columnSpan,
       (result) => this.replaceSection(result.section),
@@ -636,16 +726,17 @@ export class ProjectPageStore {
   }
 
   setCollapsedShortcut(id: SectionShortcutId, collapsed: boolean): Promise<boolean> {
-    return this.updateShortcut(id, { collapsed });
+    return this.collapsePlacement('shortcut', id, collapsed);
   }
 
   /** Resizes one shortcut placement without changing its source section. */
   setColumnSpanShortcut(id: SectionShortcutId, columnSpan: SectionColumnSpan): Promise<boolean> {
-    return this.resizeColumnSpan(
-      `shortcut:${id}`,
+    return this.writePlacementField(
+      `shortcut:${id}:columnSpan`,
+      placementWrite('resize', this.placementName('shortcut', id)),
       columnSpan,
       () => this.shortcutsState().find((shortcut) => shortcut.id === id)?.columnSpan,
-      (span) => this.patchShortcutColumnSpan(id, span),
+      (span) => this.patchShortcutColumnSpan(id, span as SectionColumnSpan),
       () => this.reportedShortcutWrite(() => this.gateway.shortcuts.update(id, { columnSpan })),
       (result) => result.shortcut.columnSpan,
       (result) => this.replaceShortcut(result.shortcut),
@@ -653,7 +744,7 @@ export class ProjectPageStore {
   }
 
   updateShortcut(id: SectionShortcutId, input: UpdateSectionShortcutInput): Promise<boolean> {
-    return this.mutate(async ({ current }) => {
+    return this.mutate(placementWrite('change', this.placementName('shortcut', id)), async ({ current }) => {
       const { shortcut } = await this.reportedShortcutWrite(() => this.gateway.shortcuts.update(id, input));
       if (!current()) return;
       this.replaceShortcut(shortcut);
@@ -669,6 +760,7 @@ export class ProjectPageStore {
     const from = before.findIndex((placement) => placement.kind === 'shortcut' && placement.shortcut.id === id);
     if (from < 0) return Promise.resolve(false);
     if (from === position) return Promise.resolve(true);
+    const name = this.placementName('shortcut', id);
     const generation = this.loadGeneration;
     const projectId = this.requestedProjectId;
     const pageId = this.requestedPageId;
@@ -692,7 +784,7 @@ export class ProjectPageStore {
           if (current()) {
             this.setCanvas(before);
             this.canvasRevisionState.update((revision) => revision + 1);
-            this.sectionErrorState.set(messageOf(error));
+            this.sectionErrorState.set(writeFailure(error, placementWrite('move', name)));
           }
           return false;
         }
@@ -701,13 +793,14 @@ export class ProjectPageStore {
   }
 
   removeShortcut(id: SectionShortcutId): Promise<boolean> {
-    return this.mutate(async ({ current, projectId, pageId, generation }) => {
+    return this.mutate(placementWrite('remove', this.placementName('shortcut', id)), async ({ current, projectId, pageId, generation }) => {
       await reportedWrite(this.reporter, () => this.gateway.shortcuts.remove(id),
         (removed) => ({ projectId: removed.projectId, receipt: removed.operation }));
       if (!current()) return;
       this.setCanvas(
         this.placementsState().filter((placement) => !(placement.kind === 'shortcut' && placement.shortcut.id === id)),
       );
+      this.removalPaintedAtState.update((count) => count + 1);
       await this.reconcileSections(projectId, pageId, generation);
     });
   }
@@ -718,51 +811,61 @@ export class ProjectPageStore {
    * would silently stop tracking the registry.
    *
    * Deliberately **not** optimistic, unlike the project `rename` below. `updateSection`
-   * awaits the gateway and then patches, which is how `setCollapsed`, `setColumnSpan` and
-   * `updateConfig` all behave; rename joining them is one code path rather than a fourth
-   * idiom. §63 asks for optimism on *important interactions*, and a name committed on blur
+   * awaits the gateway and then patches, as does `updateConfig`. Collapse and width use
+   * field-only optimism. §63 asks for optimism on *important interactions*, and a name committed on blur
    * against a local host is not one.
    */
   renameSection(id: SectionId, title: string | null): Promise<boolean> {
-    return this.updateSection(id, { title });
-  }
-
-  updateConfig(id: SectionId, config: SectionConfig): Promise<boolean> {
-    return this.updateSection(id, { config });
+    return this.updateSection(id, { title }, placementWrite('rename', this.placementName('section', id)));
   }
 
   /**
-   * Removes or retains one section. Its receipt goes to the header's history, which is where the
-   * removal's Undo lives (Slice 41); the canvas keeps only the recovery the header cannot offer —
-   * Open Archive when Archive will list the section, and Retry refresh when the follow-up read
-   * fails. One request always cascades live owned rows with the section.
+   * Resolves `null` when saved, or the save's `Failure` for the section's own editor. The
+   * canvas-level `sectionError` is neither cleared before this write nor set by its failure,
+   * so a config save never shows a second alert or removes an unrelated one (Slice 78, L4-018).
    */
-  removeSection(id: SectionId): Promise<boolean> {
+  async updateConfig(id: SectionId, config: SectionConfig): Promise<Failure | null> {
+    let failure: Failure = CANVAS_STILL_LOADING;
+    const saved = await this.updateSection(id, { config }, placementWrite('save', this.placementName('section', id)), (refused) => {
+      failure = refused;
+    });
+    return saved ? null : failure;
+  }
+
+  /**
+   * Removes or retains one section. Its receipt updates the header's history and is retained in
+   * the removal report for the canvas toast's exact-step Undo. The toast also offers Open archive
+   * when Archive lists the section, and Retry refresh when the follow-up read fails.
+   * One request always cascades live owned rows with the section.
+   */
+  removeSection(id: SectionId, options: { exempt?: boolean } = {}): Promise<boolean> {
     if (this.removalPendingState()) return Promise.resolve(false);
     const unresolved = this.failedRemovalState();
     if (unresolved !== null && !this.isSameFailedRemoval(unresolved, id)) {
-      this.sectionErrorState.set(FAILED_REMOVAL_GUARD_MESSAGE);
+      this.sectionErrorState.set(FAILED_REMOVAL_GUARD);
       return Promise.resolve(false);
     }
     const name = this.sectionsState().find((section) => section.id === id);
-    const removedName = name === undefined ? 'the section' : `the ${nameOf(name)} section`;
+    const removedName = name === undefined ? 'requested' : nameOf(name);
     this.removalPendingState.set(true);
     let failed = false;
-    const operation = this.mutate(async ({ current, projectId, pageId, generation }) => {
+    const operation = this.mutate(`Couldn’t remove the ${removedName} section. Try again.`, async ({ current, projectId, pageId, generation }) => {
       let result: Awaited<ReturnType<typeof this.gateway.sections.remove>>;
       try {
-        result = await reportedWrite(this.reporter, () => this.gateway.sections.remove(id), sectionReport);
+        result = await reportedWrite(this.reporter, () => this.gateway.sections.remove(id),
+          value => ({ ...sectionReport(value), feedback: 'own' }), options);
       } catch (error) {
         if (!current()) return;
         if (error instanceof GatewayError && error.code === 'rule_violation') {
           const available = SectionAlreadyRemovedDetailsSchema.safeParse(error.details);
           if (available.success && available.data.sectionId === id) {
-            // The exact actor's earlier removal: its receipt goes to the header, not to a button here.
-            const recovered = this.reporter.begin();
-            recovered.committed({ projectId, receipt: available.data.operation });
+            // The exact actor's earlier removal supplies both the history and the recovery toast.
+            const recovered = this.reporter.begin({ exempt: true });
+            const report: OperationWriteReport = { projectId, receipt: available.data.operation, feedback: 'own' };
+            recovered.committed(report);
             recovered.end();
             this.clearFailedRemovalFor(id);
-            this.recoveryNoticeState.set({ message: 'This section was already removed. Undo is in the header.', removal: { sectionId: id } });
+            this.recoveryNoticeState.set({ message: sectionRemovedFeedback(removedName, true).message, removal: { sectionId: id }, report });
             this.removePlacement(id);
             this.notifyProjectDataChanged();
             await this.waitForOtherSectionWrites();
@@ -771,7 +874,7 @@ export class ProjectPageStore {
             return;
           }
         }
-        this.failedRemovalState.set({ sectionId: id, message: messageOf(error) });
+        this.failedRemovalState.set({ sectionId: id, failure: writeFailure(error, `Couldn’t remove the ${removedName} section. Try again.`) });
         failed = true;
         return;
       }
@@ -779,9 +882,10 @@ export class ProjectPageStore {
       this.clearFailedRemovalFor(id);
       // Archive is offered only when the removal says Archive will list the section
       // (`note-2026-09-15-006`); otherwise the header's changed label is the confirmation.
-      this.recoveryNoticeState.set(result.archiveListed
-        ? { message: `Removed ${removedName}. Undo is in the header.`, removal: { sectionId: id, archiveListed: true } }
-        : null);
+      this.recoveryNoticeState.set({ message: sectionRemovedFeedback(removedName).message,
+        removal: { sectionId: id, archiveListed: result.archiveListed },
+        report: { ...sectionReport(result), feedback: 'own' },
+      });
       // Paint the committed removal immediately. Neighbor positions still come from the
       // authoritative read.
       this.removePlacement(id);
@@ -829,10 +933,15 @@ export class ProjectPageStore {
     this.recoveryNoticeState.set(null);
   }
 
+  /** Keep the acting toast when its Undo brings the section back; a header Undo still withdraws it. */
+  retainRemovalNoticeForUndo(): void {
+    this.recoveryNoticeState.update(notice => notice === null ? null : { ...notice, undoing: true });
+  }
+
   /** Dismisses only the failed remove message; any recovery notice stays. */
   dismissFailedRemoval(): void {
     this.failedRemovalState.set(null);
-    if (this.sectionErrorState() === FAILED_REMOVAL_GUARD_MESSAGE) this.sectionErrorState.set(null);
+    if (this.sectionErrorState() === FAILED_REMOVAL_GUARD) this.sectionErrorState.set(null);
   }
 
   private clearFailedRemovalFor(id: SectionId): void {
@@ -847,6 +956,7 @@ export class ProjectPageStore {
     this.setCanvas(
       this.placementsState().filter((placement) => !(placement.kind === 'section' && placement.section.id === id)),
     );
+    this.removalPaintedAtState.update((count) => count + 1);
   }
 
   /** A committed write whose follow-up read failed offers read-only Retry refresh. */
@@ -871,12 +981,14 @@ export class ProjectPageStore {
   private updateSection(
     id: SectionId,
     input: Parameters<typeof this.gateway.sections.update>[1],
+    failureSentence: string,
+    onFailure?: (failure: Failure) => void,
   ): Promise<boolean> {
-    return this.mutate(async ({ current }) => {
+    return this.mutate(failureSentence, async ({ current }) => {
       const updated = await reportedWrite(this.reporter, () => this.gateway.sections.update(id, input), sectionReport);
       if (!current()) return;
       this.replaceSection(updated.section);
-    });
+    }, onFailure);
   }
 
   private patchSectionColumnSpan(id: SectionId, columnSpan: SectionColumnSpan): void {
@@ -889,16 +1001,142 @@ export class ProjectPageStore {
     if (shortcut !== undefined) this.replaceShortcut({ ...shortcut, columnSpan });
   }
 
-  /** Width-only optimism keeps newer canvas chrome fields when a resize is refused. */
-  private resizeColumnSpan<T>(
+  /** Every record entering the canvas keeps the current intent for each in-flight field. */
+  private withPendingFields(placement: ProjectCanvasPlacement): ProjectCanvasPlacement {
+    const record = placement.kind === 'section' ? placement.section : placement.shortcut;
+    let fields: Partial<{ collapsed: boolean; columnSpan: SectionColumnSpan }> = {};
+    for (const field of ['collapsed', 'columnSpan'] as const) {
+      const state = this.fieldWrites.get(`${this.loadGeneration}:${placement.kind}:${placementId(placement)}:${field}`);
+      if (state !== undefined) this.paintPlacementField(state, value => { fields = { ...fields, [field]: value }; });
+    }
+    return placement.kind === 'section'
+      ? { kind: 'section', section: { ...record, ...fields } as ProjectSection }
+      : { kind: 'shortcut', shortcut: { ...record, ...fields } as ResolvedSectionShortcut };
+  }
+
+  private clearCollapseError(id: string): void {
+    this.failedCollapseIntent.delete(id);
+    this.collapseErrorsState.update(errors => {
+      const next = { ...errors };
+      delete next[id];
+      return next;
+    });
+  }
+
+  /** Only a read confirming the requested value clears a refusal without another toggle. */
+  private acceptCollapseRead(placements: readonly ProjectCanvasPlacement[], reconcileField = false): void {
+    for (const placement of placements) {
+      const id = placementId(placement);
+      const collapsed = placement.kind === 'section' ? placement.section.collapsed : placement.shortcut.collapsed;
+      const state = this.fieldWrites.get(`${this.loadGeneration}:${placement.kind}:${id}:collapsed`);
+      // An owed read supersedes rollback, but must survive older whole-record answers in this batch.
+      if (reconcileField && state !== undefined && state.pending.size === 0) state.confirmedValue = collapsed;
+      if (this.failedCollapseIntent.has(id) && this.failedCollapseIntent.get(id) === collapsed) this.clearCollapseError(id);
+    }
+  }
+
+  private collapsePlacement(kind: 'section' | 'shortcut', id: string, collapsed: boolean): Promise<boolean> {
+    const placement = this.placementsState().find(candidate => candidate.kind === kind && placementId(candidate) === id);
+    if (placement === undefined) return Promise.resolve(false);
+    const name = this.placementName(kind, id);
+    const record = () => kind === 'section'
+      ? this.sectionsState().find(section => section.id === id)
+      : this.shortcutsState().find(shortcut => shortcut.id === id);
+    const generation = this.loadGeneration;
+    const projectId = this.requestedProjectId;
+    const pageId = this.requestedPageId;
+    this.clearCollapseError(id);
+    return this.writePlacementField(
+      `${kind}:${id}:collapsed`, placementWrite(collapsed ? 'collapse' : 'expand', name), collapsed,
+      () => record()?.collapsed,
+      value => {
+        const current = record();
+        if (current === undefined) return;
+        if (kind === 'section') this.replaceSection({ ...current, collapsed: value as boolean } as ProjectSection);
+        else this.replaceShortcut({ ...current, collapsed: value as boolean } as ResolvedSectionShortcut);
+      },
+      async () => {
+        if (kind === 'section') {
+          const result = await reportedWrite(this.reporter, () => this.gateway.sections.update(id as SectionId, { collapsed }), sectionReport);
+          return result.section;
+        }
+        const result = await this.reportedShortcutWrite(() => this.gateway.shortcuts.update(id as SectionShortcutId, { collapsed }));
+        return result.shortcut;
+      },
+      saved => saved.collapsed,
+      saved => {
+        if (kind === 'section') this.replaceSection(saved as ProjectSection);
+        else this.replaceShortcut(saved as ResolvedSectionShortcut);
+      },
+      () => {},
+      async (error, latest) => {
+        if (latest) {
+          this.failedCollapseIntent.set(id, collapsed);
+          this.collapseErrorsState.update(errors => ({ ...errors,
+            [id]: writeFailure(error, placementWrite(collapsed ? 'collapse' : 'expand', name)) }));
+        }
+        if (!(error instanceof GatewayError) || !['unreachable', 'internal_error', 'invalid_response'].includes(error.code)) return;
+        // A possibly committed write owes one quiet read; it never repeats the write.
+        const epoch = this.sectionWriteEpoch;
+        const accept = () => {
+          if (!this.current(generation, projectId!, pageId!)) return false;
+          if (epoch === this.sectionWriteEpoch) return true;
+          // An intervening write made this read stale. Reconcile once the current writes settle.
+          this.sectionRefreshQueued = true;
+          return false;
+        };
+        try {
+          if (kind === 'section') {
+            const sections = await this.gateway.sections.list(projectId!, { pageId: pageId! });
+            if (!accept()) return;
+            this.acceptCollapseRead(this.composePlacements(sections, []), true);
+            this.setCanvas(this.composePlacements(sections, this.shortcutsState()));
+          } else {
+            const shortcuts = await this.gateway.shortcuts.list(projectId!, { pageId: pageId! });
+            if (!accept()) return;
+            this.acceptCollapseRead(this.composePlacements([], shortcuts), true);
+            this.setCanvas(this.composePlacements(this.sectionsState(), shortcuts));
+          }
+        } catch { /* Keep the rolled-back frame and its refusal until another toggle or confirming read. */ }
+      },
+    );
+  }
+
+  private syncCollapsePending(): void {
+    const pending = new Set<string>();
+    const prefix = `${this.loadGeneration}:`;
+    for (const [key, state] of this.fieldWrites) {
+      if (key.startsWith(prefix) && key.endsWith(':collapsed') && state.pending.size > 0) {
+        pending.add(key.slice(prefix.length).replace(/^(section|shortcut):/, '').slice(0, -':collapsed'.length));
+      }
+    }
+    this.collapsePendingState.set(pending);
+  }
+
+  /**
+   * What a write failure calls a placement (Slice 78): its name in quotes, or "this shortcut" for
+   * one whose source is gone, and "this section" when it is no longer on the canvas.
+   */
+  private placementName(kind: 'section' | 'shortcut', id: string): string {
+    const placement = this.placementsState().find(candidate => candidate.kind === kind && placementId(candidate) === id);
+    if (placement === undefined) return `this ${kind}`;
+    if (placement.kind === 'shortcut' && placement.shortcut.source === null) return 'this shortcut';
+    return `“${placement.kind === 'section' ? nameOf(placement.section)
+      : shortcutNameOf(placement.shortcut.source!, placement.shortcut.sourceProjectName)}”`;
+  }
+
+  /** Per-field optimism keeps newer canvas chrome fields when a write is refused. */
+  private writePlacementField<T>(
     key: string,
-    columnSpan: SectionColumnSpan,
-    readCurrent: () => SectionColumnSpan | undefined,
-    paint: (span: SectionColumnSpan) => void,
+    failureSentence: string,
+    columnSpan: PlacementFieldValue,
+    readCurrent: () => PlacementFieldValue | undefined,
+    paint: (span: PlacementFieldValue) => void,
     write: () => Promise<T>,
-    readSavedSpan: (record: T) => SectionColumnSpan,
+    readSavedValue: (record: T) => PlacementFieldValue,
     applySaved: (record: T) => void,
     onSaved: (record: T) => void = () => {},
+    onFailure?: (error: unknown, latest: boolean) => Promise<void>,
   ): Promise<boolean> {
     const projectId = this.requestedProjectId;
     const pageId = this.requestedPageId;
@@ -908,88 +1146,95 @@ export class ProjectPageStore {
     const generation = this.loadGeneration;
     const current = () => this.current(generation, projectId, pageId);
     const stateKey = `${generation}:${key}`;
-    let state = this.columnSpanWrites.get(stateKey);
+    let state = this.fieldWrites.get(stateKey);
     if (state === undefined) {
       state = {
         nextSequence: 0,
         confirmedSequence: 0,
-        confirmedSpan: before,
+        confirmedValue: before,
         pending: new Map(),
       };
-      this.columnSpanWrites.set(stateKey, state);
+      this.fieldWrites.set(stateKey, state);
     }
     const sequence = ++state.nextSequence;
     state.pending.set(sequence, columnSpan);
+    this.syncCollapsePending();
     const latest = () => state!.nextSequence === sequence;
 
     return this.track(() =>
       this.whileWriting(async () => {
         if (current()) {
-          this.sectionErrorState.set(null);
+          if (onFailure === undefined) this.sectionErrorState.set(null);
           paint(columnSpan);
         }
         try {
           const saved = await write();
           state!.pending.delete(sequence);
           if (!current()) {
-            this.cleanupColumnSpanWrite(stateKey, state!);
+            this.cleanupFieldWrite(stateKey, state!);
             return true;
           }
-          const savedSpan = readSavedSpan(saved);
+          const savedValue = readSavedValue(saved);
           if (sequence > state!.confirmedSequence) {
             state!.confirmedSequence = sequence;
-            state!.confirmedSpan = savedSpan;
+            state!.confirmedValue = savedValue;
           }
           if (latest()) applySaved(saved);
           onSaved(saved);
-          this.paintColumnSpanWrite(state!, paint);
-          this.cleanupColumnSpanWrite(stateKey, state!);
+          this.paintPlacementField(state!, paint);
+          this.cleanupFieldWrite(stateKey, state!);
           return true;
         } catch (error) {
           state!.pending.delete(sequence);
           if (current()) {
-            this.paintColumnSpanWrite(state!, paint);
-            if (latest()) this.sectionErrorState.set(messageOf(error));
+            this.paintPlacementField(state!, paint);
+            this.cleanupFieldWrite(stateKey, state!);
+            if (onFailure !== undefined) await onFailure(error, latest());
+            else if (latest()) this.sectionErrorState.set(writeFailure(error, failureSentence));
           }
-          this.cleanupColumnSpanWrite(stateKey, state!);
+          this.cleanupFieldWrite(stateKey, state!);
           return false;
         }
       }),
     );
   }
 
-  private paintColumnSpanWrite(
-    state: ColumnSpanWriteState,
-    paint: (span: SectionColumnSpan) => void,
+  private paintPlacementField(
+    state: PlacementFieldWriteState,
+    paint: (span: PlacementFieldValue) => void,
   ): void {
     let pendingSequence = state.confirmedSequence;
-    let pendingSpan: SectionColumnSpan | undefined;
+    let pendingValue: PlacementFieldValue | undefined;
     for (const [sequence, span] of state.pending) {
       if (sequence > pendingSequence) {
         pendingSequence = sequence;
-        pendingSpan = span;
+        pendingValue = span;
       }
     }
-    paint(pendingSpan ?? state.confirmedSpan);
+    paint(pendingValue ?? state.confirmedValue);
   }
 
-  private cleanupColumnSpanWrite(key: string, state: ColumnSpanWriteState): void {
-    if (state.pending.size === 0 && this.columnSpanWrites.get(key) === state) {
-      this.columnSpanWrites.delete(key);
+  private cleanupFieldWrite(key: string, state: PlacementFieldWriteState): void {
+    if (state.pending.size === 0 && this.pendingSectionWrites <= 1 && this.fieldWrites.get(key) === state) {
+      this.fieldWrites.delete(key);
     }
+    this.syncCollapsePending();
   }
 
   /**
    * The canvas is left exactly as it was when a write fails, with the reason visible. A
-   * silent failure on a remove or a config save is the one that costs the user work.
+   * silent failure on a remove or a config save is the one that costs the user work. With
+   * `onFailure` the caller owns the failure: `sectionError` is neither cleared nor set.
    */
   private mutate(
+    failureSentence: string,
     operation: (context: {
       current: () => boolean;
       projectId: ProjectId;
       pageId: ProjectPageId;
       generation: number;
     }) => Promise<void>,
+    onFailure?: (failure: Failure) => void,
   ): Promise<boolean> {
     const projectId = this.requestedProjectId;
     const pageId = this.requestedPageId;
@@ -999,12 +1244,13 @@ export class ProjectPageStore {
 
     return this.track(() =>
       this.whileWriting(async () => {
-        if (current()) this.sectionErrorState.set(null);
+        if (onFailure === undefined && current()) this.sectionErrorState.set(null);
         try {
           await operation({ current, projectId, pageId, generation });
           return true;
         } catch (error) {
-          if (current()) this.sectionErrorState.set(messageOf(error));
+          if (onFailure !== undefined) onFailure(writeFailure(error, failureSentence));
+          else if (current()) this.sectionErrorState.set(writeFailure(error, failureSentence));
           return false;
         }
       }),
@@ -1012,27 +1258,28 @@ export class ProjectPageStore {
   }
 
   /**
-   * A popup-owned create returns its failure text directly and must not clear or replace the
+   * A popup-owned create returns its `Failure` directly and must not clear or replace the
    * canvas error signal. Writes for a page that changed while the request was in flight are
    * considered complete because the popup has already closed.
    */
   private mutateWithResult(
+    failureSentence: string,
     operation: (context: {
       current: () => boolean;
       projectId: ProjectId;
       pageId: ProjectPageId;
       generation: number;
-    }) => Promise<void>,
+    }) => Promise<string | void>,
   ): Promise<CanvasWriteResult> {
     const projectId = this.requestedProjectId;
     const pageId = this.requestedPageId;
     if (!this.loaded || projectId === undefined || pageId === undefined) {
-      return Promise.resolve({ ok: false, message: 'The canvas has not finished loading' });
+      return Promise.resolve({ ok: false, failure: CANVAS_STILL_LOADING });
     }
     if (!this.orderCompleteState()) {
       return Promise.resolve({
         ok: false,
-        message: this.sectionErrorState() ?? 'The canvas order is incomplete',
+        failure: { sentence: this.shortcutsErrorState()?.sentence ?? CANVAS_STILL_LOADING.sentence, reason: null },
       });
     }
     const generation = this.loadGeneration;
@@ -1041,10 +1288,10 @@ export class ProjectPageStore {
     return this.track(() =>
       this.whileWriting(async (): Promise<CanvasWriteResult> => {
         try {
-          await operation({ current, projectId, pageId, generation });
-          return { ok: true };
+          const placementId = await operation({ current, projectId, pageId, generation });
+          return placementId === undefined || !current() ? { ok: true } : { ok: true, placementId };
         } catch (error) {
-          return current() ? { ok: false, message: messageOf(error) } : { ok: true };
+          return current() ? { ok: false, failure: writeFailure(error, failureSentence) } : { ok: true };
         }
       }),
     );
@@ -1070,11 +1317,12 @@ export class ProjectPageStore {
     this.orderCompleteState.set(
       !this.requestedShortcutsAllowed || shortcutsResult.status === 'fulfilled',
     );
-    if (shortcutsResult.status === 'rejected') {
-      this.sectionErrorState.set(messageOf(shortcutsResult.reason));
-    }
+    this.shortcutsErrorState.set(
+      shortcutsResult.status === 'rejected' ? shortcutsReadFailure(shortcutsResult.reason) : null,
+    );
     if (sectionsResult.status === 'rejected') return false;
     const shortcuts = shortcutsResult.status === 'fulfilled' ? shortcutsResult.value : this.shortcutsState();
+    this.acceptCollapseRead(this.composePlacements(sectionsResult.value, shortcutsResult.status === 'fulfilled' ? shortcuts : []));
     this.setCanvas(this.composePlacements([...sectionsResult.value].sort(byPosition), shortcuts));
     this.loaded = true;
     if (shortcutsResult.status === 'fulfilled') this.sectionErrorState.set(null);
@@ -1097,6 +1345,14 @@ export class ProjectPageStore {
     this.sectionWriteEpoch += 1;
     return operation().finally(() => {
       this.pendingSectionWrites -= 1;
+      // A later whole-record answer from a concurrent write must still preserve confirmed
+      // chrome fields. Release those overlays only when the whole write batch has settled.
+      if (this.pendingSectionWrites === 0) {
+        for (const [key, state] of this.fieldWrites) {
+          if (state.pending.size === 0) this.fieldWrites.delete(key);
+        }
+        this.syncCollapsePending();
+      }
       this.pendingSectionWriteCountState.set(this.pendingSectionWrites);
       const waiting: typeof this.sectionWriteWaiters = [];
       for (const waiter of this.sectionWriteWaiters) {

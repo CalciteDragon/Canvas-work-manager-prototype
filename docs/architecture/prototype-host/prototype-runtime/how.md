@@ -8,7 +8,7 @@
    and mounts `createPrototypeRoutes(runtime, …)` beside the API routes.
 2. `GET /prototype/state` reads the runtime and the document: current seed name, the
    clock's simulated `now` (or `null`), the provider mode, the personas, the valid seed
-   names, and the agent connections with their fixture tokens.
+   names, and every agent connection with its token (a fixture's, or since Slice 83 `prototype-` and the id of one made in the product).
 3. `POST /prototype/seed` builds the named seed from `@cwm/prototype-data` and calls
    `replaceActiveDocument` inside a unit of work; `POST /prototype/reset` does the same
    with the default seed and clears the clock offset.

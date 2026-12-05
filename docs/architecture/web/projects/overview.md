@@ -1,70 +1,93 @@
 # Projects
 
 Root Archive now presents only the domain's currently restorable archived items, highest ready
-owner first. Restoring an owner can reveal independently archived children; hidden live content
-and blocked descendants are absent from the list. Archived-root recovery is in workspace Settings.
+owner first. Restoring an owner can reveal independently archived children; blocked descendants
+are absent from the list. Archived-root recovery is in workspace Settings.
 Root Todos and Archive rows owned by descendants link to that owner's existing header history;
-the displayed project's controls remain the only browser Undo and Redo surface.
+the displayed project's controls retain full-history Undo and Redo. A committed write's toast
+also offers Undo of its exact receipt, including a descendant-owned write.
 
 `apps/web/src/app/features/projects` is the project workspace (§23, §26–§32): the shell
-that serves both project routes, the project navigation column with its page toggles,
-the header rendered once per project with its Undo and Redo, the page renderers — a section canvas for Home and
+that serves both project routes and registers the navigation tree's handlers, the page-settings
+popover and Add workstream dialog those handlers open, the header rendered once per project with its Undo and Redo, the page renderers — a section canvas for Home and
 for a subproject's work page, and the Todos, Archive and Reflections projections for a
 root — the section registry and its six section types, shortcuts on Home and Work canvases, and the shared
 archive list. It is the largest feature and where most of the product learning happens.
 
 **Code:** `apps/web/src/app/features/projects` and its `history/`, `pages/`, `sections/`,
 `shortcuts/`, `archived-region/` · **Tests:** `*.spec.ts` beside each file; stories for
-the canvas, navigation, frame, pages, shortcuts and archive list · **Parent:**
+the canvas, frame, pages, shortcuts and archive list · **Parent:**
 [web](../overview.md)
 
 Markdown renders and edits source through a deferred body and presentational source editor, and
-is the first type in the picker. Rich Text is retired and absent from the registry. Live and
+is the first type in the picker. A changed draft left by Cancel or navigation comes back on the
+next Edit, for the app session, with Discard draft (Slice 79). A Task List's frame header says
+"N tasks" after its name, and its drag hint covers quick-add instead of moving the rows (Slice 79). Rich Text is retired and absent from the registry. Live and
 recreating history copies are refused on load with reset or reseed guidance; the historical
 schema-version-6 converter was removed in Slice 66.
 
 ## Responsibilities
 
 - `ProjectWorkspaceShell`: both §68 project routes; resolves the page positively (root,
-  navigable kind, enabled, renderable) and falls back with a notice that survives the
-  redirect; a subproject opens on its work canvas and keeps its root's column. While the
-  column is collapsible (≤60rem), a chosen column link collapses it again and focuses its toggle
-  once any reload has rendered (Slice 58). After project
+  navigable kind, renderable, and enabled except Archive) and falls back with a notice that survives the
+  redirect, leaving focus on a pressed tree link; a subproject opens on its work canvas. It
+  publishes its place to core's `NavigationContext` and registers `{ openPageSettings,
+  openAddWorkstream }`, disposed on destroy; one deferred block holds both lifts, and a root
+  change or a load closes them (Slice 81). The workspace is one grid track: header, notice,
+  renderer. After project
   creation Undo it renders creator-only recovery at the original project URL; if the history read
   fails while that project is missing, the unavailable state offers a generic Retry — but not
   for a `not_found` history, which is what everyone but the creator receives.
+- A project that is missing or not shared shows the shared unavailable layout, "This project
+  isn’t available" with Go to Home and no id; any other failed project read is headed
+  "Couldn’t load this project" with Try again and its reason under Details (Slice 78).
+- The shell provides `TaskDrawerCoordinator`, reserves desktop drawer width and keeps explicit
+  Archive-heading requests in root-lived `ArchiveFocusRequest` across shell replacement.
 - `ProjectWorkspaceStore`: the project record, §39's progress, §26's writes, the `missing` state
   used by creation recovery, and the root's work tree — the things that describe the *project*
   rather than one page.
-- `ProjectHistoryStore` + `ProjectHistoryControls` + `ProjectHistoryFeedback` (`history/`):
+- `ProjectHistoryStore` + `ProjectHistoryControls` (`history/`):
   the header's Undo and Redo of the **displayed project's** history (Slice 41). The store is
   provided by the shell and bound to core's `OPERATION_HISTORY_REPORTER`, so every writer
   inside the workspace reports its receipts to it; it holds the server summary, the pending
-  state that covers each write's owed re-read, transitions and one feedback line, and words
-  all of it through the pure `history-feedback.ts`.
-- `ProjectPageNavigation`: the column — pages, the root-name page-settings gear, the Work plus and work tree —
-  placed beside the sidebar by one `:has()` rule.
+  state that covers each write's owed re-read and a shared transition guard. It implements
+  `RECEIPT_UNDO` for the component-owned toast; pure `history-feedback.ts` words every confirmation.
+- `ProjectHeader`, `ProjectMoreMenu`, `ProjectDetailsDialog`, `ProjectArchiveConfirm`: the
+  path above the name (the shell's `headerPath`: a workstream's ancestors, or the root and the page on
+  a root's other pages, none on its first page); below 48rem Undo, Redo and More on the name row
+  and the description and facts behind "Details" (Slice 81, Q10 (a)); the
+  native menu, single-commit details draft and archive confirmation, with focus returned to More.
+  More also offers "Pages of &lt;root&gt;…" and Add workstream, which the header hands to
+  `NavigationContext` with More as anchor and focus return (Slice 81).
+  Over live workstreams the confirmation lists them, nested, and a press names what it shows (Slice 80).
+- `PageSettingsPopover`: a root's optional-page toggles, opened from the tree's pencil menu or
+  More. A native popover shown under the menu's button (`position-anchor: auto`), or as a sheet
+  when opened from the phone drawer; pending toggles retain focus.
 - `WorkCreateDialog`: Name and an explicit live Parent for a new workstream, with draft retention
-  on refusal. The shell supplies the callback; the workspace store uses the existing project create.
+  on refusal. The form is `novalidate`: a blank name is refused beside the field with "Enter a
+  name." and focus kept there, before anything is sent. The shell supplies the callback; the workspace store uses the existing project create.
 - `ProjectCanvas` + `ProjectPageStore`: one page's sections and shortcut placements in
   flow or grid, direct drag, contextual insertion, snapped resizing, inline naming and
-  one-gesture removal (live rows cascade with their owner), plus canonical navigation to
+  one-gesture removal (live rows cascade with their owner), removal feedback with Undo, plus canonical navigation to
   `#section-<id>`. Every canvas write reports its receipt to the header's history; the canvas
-  holds no receipt.
+  retains the removal report for its receipt-specific toast Undo.
+  Section headings name their regions, tools form one roving toolbar, and a persistent Add a
+  section follows the drop list. Collapse and width are optimistic placement fields; collapse
+  failures are reported on their own frame.
 - `SECTION_REGISTRY` and the section types: Markdown, Task List,
   Progress, Reflections, Timeline, Recent Activity — each its own folder inside
   `ProjectSectionFrame`.
 - The three root pages: `TodosPage`, `ArchivePage`, `ReflectionsPage`, each with its
-  store over the matching derived read. Todos owns its own task rows and Delete writes;
+  store over the matching derived read. Todos owns its own task rows and Remove task writes;
   Todos and Archive link descendant owners to their header controls. After a committed
-  Delete, Todos keeps a polite recovery status outside the chronology, with root Archive
-  access and the task owner's header guidance.
+  Remove task, Todos confirms with receipt Undo and root Archive access in its own toast;
+  workstream Complete and Archive Restore use the same shared feedback slot.
 - Shortcuts on a canonical page (Home or a workstream's Work): `ShortcutFrame` (read-only source content), `ShortcutPicker`,
   `ShortcutStore`.
-- `SectionRecoveryNotice`: the canvas's recovery the header cannot offer — Open Archive after a
-  removal Archive lists, Retry remove after an uncertain removal, Retry refresh after a committed
-  write whose read failed — fixed at the viewport's end corner so it never shifts the canvas. It
-  offers **no Undo**; the Reflections page has no notice.
+- The canvas's `ReceiptToast`: removal acknowledgement and Undo, Open archive for a listed
+  removal, Retry remove after an uncertain removal and Retry refresh after a committed write's
+  read failed. The toast is docked in the content track with reserved space; shared `ToastSlot`
+  keeps all confirmation surfaces mutually exclusive.
 
 ## Not responsible for
 
@@ -82,3 +105,5 @@ schema-version-6 converter was removed in Slice 66.
 - [Why it exists and is shaped this way](why.md)
 - [What it is made of](what.md)
 - [How it works and how to change it](how.md)
+
+The project header, section frames and shortcut frames paint the same unblurred sheet plane.

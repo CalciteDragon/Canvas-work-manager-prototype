@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, ViewChild, computed, effect, inject, input, signal } from '@angular/core';
+import { hiddenCountSentence } from './hidden-count';
 import { RouterLink } from '@angular/router';
 import type {
   ProjectId,
@@ -7,17 +8,19 @@ import type {
   ProjectJournalEntry,
   ReflectionSubjectView,
 } from '@cwm/contracts';
+import { FailureMessage } from '../../../shared/feedback/failure-message';
 import { ReflectionComposer, type ReflectionDraft } from '../sections/reflections/reflection-composer';
 import { ReflectionsPageStore } from './reflections-page-store';
 import type { ProjectPageRenderer } from '../project-page-contract';
-
-const statusLabel = (status: string): string => status.replace('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
+import { projectStatusLabel } from '../../../shared/projects/project-status-label';
+import { taskStatusLabel } from '../../tasks/task-meta';
+import { InstantPipe } from '../../../shared/dates/date-words.pipe';
 
 /** §36's root-wide Reflections page: one composer, a completed-work picker and the journal feed. */
 @Component({
   selector: 'app-reflections-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReflectionComposer, RouterLink],
+  imports: [ReflectionComposer, RouterLink, FailureMessage, InstantPipe],
   providers: [ReflectionsPageStore],
   templateUrl: './reflections-page.html',
   styleUrl: './reflections-page.scss',
@@ -27,16 +30,20 @@ export class ReflectionsPage implements ProjectPageRenderer {
   readonly pageId = input.required<ProjectPageId>();
   readonly projectLayoutMode = input<ProjectLayoutMode>('flow');
   readonly restoreBlocked = input<boolean>(false);
+  /** The shell's `readOnly`: the project or an ancestor is archived (Slice 79, §31). */
+  readonly readOnly = input<boolean>(false);
   readonly shortcutsAllowed = input<boolean>(false);
   /** Declared because the shell sets every renderer input; this page has no shortcuts to refresh. */
   readonly rootProjectId = input<ProjectId | null>(null);
   readonly onProjectDataChange = input<() => void>(() => {});
   readonly onProjectHierarchyChange = input<() => void>(() => {});
-  readonly onOpenArchive = input<() => void>(() => {});
+  readonly onOpenArchive = input<(returnTo: HTMLElement) => void>(() => {});
 
   readonly store = inject(ReflectionsPageStore);
   readonly selectedSubject = signal<ReflectionSubjectView | null>(null);
-  readonly pageWritesBlocked = computed(() => this.restoreBlocked());
+  readonly pageWritesBlocked = computed(() => this.restoreBlocked() || this.readOnly());
+  /** `data-reflections-empty`'s sentence: the hidden count on an archived root, else the ordinary one. */
+  readonly emptySentence = computed(() => hiddenCountSentence(this.store.hiddenCount(), 'reflection', 'No reflections yet.'));
 
   @ViewChild(ReflectionComposer) private composer?: ReflectionComposer;
 
@@ -97,7 +104,9 @@ export class ReflectionsPage implements ProjectPageRenderer {
 
   subjectStatus(entry: ProjectJournalEntry): string | null {
     const subject = this.subjectOf(entry);
-    return subject === null ? null : statusLabel(subject.status);
+    if (subject === null) return null;
+    // Each subject's status by its value set's one map (Slice 82.3 R3.3, Slice 84 R2.1).
+    return subject.kind === 'subproject' ? projectStatusLabel(subject.status) : taskStatusLabel(subject.status);
   }
 
   ownerLink(entry: ProjectJournalEntry): unknown[] {

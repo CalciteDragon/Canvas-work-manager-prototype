@@ -274,7 +274,7 @@ export class SectionService {
   ): Promise<ProjectSection> {
     await this.assertProjectVisible(actor, projectId);
     // Ordered before the page resolution below, so an archived project still refuses with
-    // "reactivate it first" rather than with whatever its pages happen to look like.
+    // "restore it first" rather than with whatever its pages happen to look like.
     await this.assertProjectWritable(projectId);
     const page = await this.resolvePage(projectId, input.pageId, input.type);
     const siblings = await this.placementsOnPage(page.id);
@@ -688,7 +688,8 @@ export class SectionService {
         actor,
         archived,
         disposition === 'deleted' ? 'project.section_removed' : 'project.section_archived',
-        disposition === 'deleted' ? 'Removed' : 'Archived',
+        // One verb for a removal, as the toast says (Slice 84 R5.2); the action still tells them apart.
+        'Removed',
       );
       const operation = await this.dependencies.history.record(actor, {
         projectId: current.projectId,
@@ -955,10 +956,8 @@ export class SectionService {
    * it. Work does not come *back* into a project someone has put away: adding, editing,
    * moving, duplicating and restoring are refused. Removing is not — see `remove`.
    *
-   * **Or into one whose ancestor is archived.** Archiving does not cascade (§31), so a live
-   * sub-project can sit under an archived root, and a freeze that looked only at the named
-   * project would let work in through the side door. `project-visibility.ts` states that walk
-   * once, for the three services that each carried a copy of the shallow version.
+   * Work under an archived project is archived itself (Slice 82.4's invariant), so the named
+   * project's own record answers it; `project-visibility.ts` states the check once.
    */
   private async assertProjectWritable(projectId: ProjectId): Promise<void> {
     await assertProjectWritable(this.dependencies.projects, projectId);

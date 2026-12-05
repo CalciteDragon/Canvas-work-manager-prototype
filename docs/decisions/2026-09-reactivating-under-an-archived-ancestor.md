@@ -78,3 +78,32 @@ should walk the whole subtree rather than one level.
 
 **Amended, 2026-10-09 (Slice 66).** The Sub-Projects section is retired. Archived descendants are reached through root Archive and workspace Settings recovery. Named project/section reads and archived-ancestor write guards remain unchanged.
 See [the retirement decision](2026-10-retiring-the-sub-projects-section.md).
+
+**Amended, 2026-11-06 (Slice 80).** Live under archived is still hidden and still refused. The named
+[group archive](2026-11-cascading-project-archive.md) adds a way down that cannot produce it, because it
+takes the whole live subtree. The escape hatch narrows for a project marked `archivedWithProject`: it
+refuses a status change or a reparent until its owner is restored, because leaving alone would break
+the group. A project archived in its own right keeps "reactivate and move in one call", and the
+freeze's message on a marked project names the owner rather than saying to reactivate it.
+
+**Amended, 2026-11-16 (Slice 81).** Reviewed against [one navigation tree](2026-10-one-navigation-tree.md);
+the rule stays as written. The tree lists live work only, and shows archived work, or work under an
+archived ancestor, only while it is the current place, under its real path.
+
+**Amended, 2026-12-02 (Slice 82.3).** The state this entry hides and refuses is now repaired when a
+document is loaded ([repaired on load](2026-12-invalid-states-are-repaired-on-load.md)): a live
+workstream under an archived ancestor is archived and marked `archivedWithProject` with the nearest
+archived, unmarked ancestor, keeping its own status, so restoring that ancestor brings it back. The
+`nested-projects` seed's Legacy shelving is archived with Legacy attic. The read filter and the write
+refusals above stay as written: a unit of work is not repaired, so they still guard every write, and
+their tests build the state in-test through the repositories. The tree, Archive and the API gain no read
+for hidden live work (Slice 82.3's Open question 1 replaced that with the repair); the 2026-11-16 tree
+rule stands. The *Revisit when*'s Archive listing is no longer needed.
+
+## Amendment — 2026-12-03, Slice 82.4: the hidden state is now impossible
+
+Live work under an archived ancestor is an integrity failure at commit, and a document that holds it
+is repaired on load ([repair on load](2026-12-invalid-states-are-repaired-on-load.md)). The refusals
+above stand, now as one-hop checks on the parent: a live parent's ancestors are live. The read filter
+is gone, because no read can meet the state, and a write to work under an archived project is refused
+on that project's own record ("was archived with X; restore X", or "is archived; restore it first").

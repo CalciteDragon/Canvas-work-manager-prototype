@@ -1,6 +1,4 @@
-@if (store.loading()) {
-  <p data-project-loading class="project-workspace__muted">Loading project…</p>
-} @else if (creationRecovery(); as creation) {
+@if (creationRecovery(); as creation) {
   <section data-project-creation-recovery class="project-workspace__recovery" aria-labelledby="project-creation-recovery-heading">
     <h1 id="project-creation-recovery-heading" tabindex="-1">Creation undone</h1>
     <p>Undo removed {{ creationSubject(creation.label) }}. Redo brings it back at this address, as it was.</p>
@@ -12,68 +10,51 @@
       (redoRequested)="redo()"
       (retryRequested)="history.retry()"
     />
-    <app-project-history-feedback
-      [feedback]="history.feedback()"
-      (dismissed)="history.dismissFeedback()"
-    />
   </section>
-} @else if (store.error(); as error) {
-  <section class="project-workspace__notice" aria-labelledby="project-error-heading">
-    <h1 id="project-error-heading" tabindex="-1">Project unavailable</h1>
-    <p data-project-error role="alert">{{ error }}</p>
-    @if (store.missing() && history.retryAvailable()) {
-      <button type="button" data-project-history-retry class="project-workspace__retry" (click)="history.retry()">
-        Retry
-      </button>
-    }
-  </section>
-} @else if (store.project(); as project) {
-  <div class="project-workspace">
-    @if (store.root(); as root) {
-      @defer (when true) {
-      <app-project-page-navigation
-        class="project-workspace__nav"
-        [root]="root"
-        [pages]="pages()"
-        [workTree]="store.subprojectTree()"
-        [currentProjectId]="project.id"
-        [activeKind]="activeKind()"
-        [breadcrumbs]="store.breadcrumbs()"
-        [collapsed]="collapsed()"
-        [pageWritePending]="store.pageWritePending()"
-        [pageWriteError]="store.pageWriteError()"
-        [pageWriteRetryKind]="store.pageWriteRetryKind()"
-        [workCreateBlocked]="workCreateBlocked()"
-        (workCreateRequested)="openWorkCreate()"
-        (toggleRequested)="toggleNavigation()"
-        (pageToggleRequested)="setPageEnabled($event.kind, $event.enabled)"
-        (retryPageRequested)="retryPageContext()"
-        (linkSelected)="onColumnLinkSelected($event)"
-      />
-      } @placeholder {
-        <div data-project-nav-placeholder class="project-workspace__nav" aria-hidden="true"></div>
-      } @loading {
-        <div data-project-nav-placeholder class="project-workspace__nav" aria-hidden="true"></div>
-      } @error {
-        <div data-project-nav-error class="project-workspace__nav">
-          <p class="project-workspace__muted" role="alert">
-            Project navigation could not load. <a [href]="navigationReloadUrl()">Reload page</a> to try again.
-          </p>
-        </div>
+} @else if (store.error(); as failure) {
+  <!-- Before loading: Try again keeps the failure on screen, busy, until the read answers. -->
+  @if (store.missing()) {
+    <!-- §68: the same answer for a removed project and another person's, so it says neither. -->
+    <app-unavailable-page
+      data-project-unavailable
+      heading="This project isn’t available"
+      sentence="It may have been removed, or it isn’t shared with you."
+    >
+      @if (history.retryAvailable()) {
+        <button type="button" data-project-history-retry class="button" (click)="history.retry()">
+          Retry
+        </button>
       }
-    }
-
+    </app-unavailable-page>
+  } @else {
+    <section class="project-workspace__failure" aria-labelledby="project-failure-heading">
+      <h1 id="project-failure-heading" data-route-focus tabindex="-1">Couldn’t load this project</h1>
+      <app-failure-message
+        data-project-error
+        [failure]="failure"
+        live="alert"
+        recovery="try-again"
+        [pending]="store.loading()"
+        (retry)="retryProject()"
+      />
+    </section>
+  }
+} @else if (store.loading()) {
+  <p data-project-loading class="project-workspace__muted">Loading project…</p>
+} @else if (store.project(); as project) {
+  <div class="project-workspace" [class.project-workspace--drawer-open]="drawerCoordinator.open()">
     <div class="project-workspace__main">
       <app-project-header
         [project]="project"
         [progress]="store.progress()"
+        [breadcrumb]="headerPath()"
         [writeError]="store.writeError()"
-        (renameRequested)="rename($event)"
-        (descriptionRequested)="setDescription($event)"
+        [saveDetails]="saveDetails"
+        [confirmArchive]="archiveProject"
+        [clearWriteError]="clearWriteError"
+        [heading]="pageHeading()"
         (statusRequested)="setStatus($event)"
-        (targetDateRequested)="setTargetDate($event)"
-        (archiveRequested)="confirmArchive()"
-        (openArchiveRequested)="openArchive()"
+        (openArchiveRequested)="openArchive($event)"
       >
         <app-project-history-controls
           projectHistoryControls
@@ -84,17 +65,22 @@
           (redoRequested)="redo()"
           (retryRequested)="history.retry()"
         />
-        <app-project-history-feedback
-          projectHistoryFeedback
-          [feedback]="history.feedback()"
-          (dismissed)="history.dismissFeedback()"
-        />
       </app-project-header>
 
-      @if (archiveRetryNeeded()) {
-        <button type="button" data-archive-open-retry class="project-workspace__retry" (click)="retryArchiveOpen()">
-          Retry opening Archive
-        </button>
+      <!-- Slice 79: on every page of a read-only project, under the header. Deferred, so the banner
+           and its restore choice stay out of the initial bundle (Open question 6 (a)); the
+           placeholder is empty, as the banner's space cannot be known before the context read. -->
+      @defer (when store.readOnly(); prefetch on idle) {
+        @if (store.archivedOwner(); as owner) {
+          <app-archived-banner
+            [project]="project"
+            [owner]="owner"
+            [pending]="store.restorePending()"
+            [disabled]="bannerRestoreDisabled()"
+            [failure]="store.restoreFailure()"
+            (restore)="restoreFromBanner($event)"
+          />
+        }
       }
 
       <!-- §68: an unknown, disabled or unbuilt page falls back "with an explanation". The URL
@@ -103,19 +89,45 @@
         <p data-page-notice class="project-workspace__page-notice" role="status">
           <span>{{ notice }}</span>
           @if (noticeEnableKind() !== null) {
-            <button type="button" data-page-notice-enable (click)="enableNoticedPage()">
+            <button type="button" class="button button--sm button--primary" data-page-notice-enable (click)="enableNoticedPage()">
               Enable {{ noticePageLabel() }}
             </button>
           }
-          <button type="button" data-page-notice-dismiss (click)="dismissNotice()">Dismiss</button>
+          <button type="button" class="button button--sm button--ghost" data-page-notice-dismiss (click)="dismissNotice()">Dismiss</button>
         </p>
+      }
+
+      <!-- Slice 81 (R2): the tree's pencil and More open these through the handlers this shell
+           registers. Both deferred, so neither is in the initial bundle; a failed chunk says so
+           with Reload page, the cure for a lazy chunk that failed to load (Slice 78). -->
+      @defer (when pageSettingsRequest() || workCreateOpen(); prefetch on idle) {
+        @if (pageSettingsRequest(); as request) {
+          <app-page-settings-popover
+            [request]="request"
+            [pages]="pages()"
+            [rootName]="store.root()?.name ?? ''"
+            [pageWritePending]="store.pageWritePending()"
+            [pageWriteError]="store.pageWriteError()"
+            [pageWriteRetryKind]="store.pageWriteRetryKind()"
+            (pageToggleRequested)="setPageEnabled($event.kind, $event.enabled)"
+            (retryPageRequested)="retryPageContext()"
+            (closed)="pageSettingsRequest.set(null)"
+          />
+        }
+        @if (workCreateOpen()) {
+          <app-work-create-dialog [parents]="workCreateParents()" [openId]="projectId()" [openPath]="store.breadcrumbs()" [create]="createWorkstream" (closed)="closeWorkCreate()" />
+        }
+      } @error {
+        <div data-lift-error class="state-message state-message--region state-message--failed">
+          <p class="state-message__sentence" data-failure-sentence role="alert">Couldn’t open {{ pageSettingsRequest() ? 'page settings' : 'Add workstream' }}.</p>
+          <a class="button button--sm" data-recovery="reload" [href]="navigationReloadUrl()">Reload page</a>
+        </div>
       }
 
       @if (unavailable(); as reason) {
         <p data-page-unavailable class="project-workspace__error" role="alert">{{ reason }}</p>
       } @else if (rendered(); as rendered) {
-        <!-- Mounted only once the page is resolved: the renderer's `pageId` is required, and
-             resolving it needs a second round trip after the project itself. -->
+        <!-- Mounted once resolved; Archive needs no page record because its read is root-wide. -->
         <ng-container
           [ngComponentOutlet]="rendered.component"
           [ngComponentOutletInputs]="rendererInputs() ?? {}"
@@ -123,9 +135,17 @@
       }
     </div>
   </div>
-  @defer (when workCreateOpen()) {
-    @if (workCreateOpen()) {
-      <app-work-create-dialog [parents]="workCreateParents()" [create]="createWorkstream" (closed)="closeWorkCreate()" />
-    }
-  }
 }
+
+<app-toast [open]="toast.state() !== null" [tone]="toast.state()?.tone ?? 'status'"
+  [message]="toast.state()?.message ?? ''" [reason]="toast.state()?.reason ?? null" [lines]="toast.state()?.lines ?? []"
+  [suppressed]="toast.slot.suppressed()" [pendingUndo]="toast.pendingUndo()"
+  (dismissed)="toast.close(); history.dismissFeedback()">
+  @if (toast.offer() !== 'unavailable') {
+    <button data-toast-undo type="button" class="button" [attr.aria-disabled]="toast.offer() !== 'ready' || toast.pendingUndo() ? 'true' : null"
+      [attr.aria-label]="toast.offer() === 'saving' ? 'Undo (saving…)' : 'Undo'" (click)="undoToast()">Undo</button>
+  }
+  @if (toast.state()?.link; as link) {
+    <a class="button" data-toast-open [routerLink]="['/projects', link.projectId]">{{ link.label }}</a>
+  }
+</app-toast>

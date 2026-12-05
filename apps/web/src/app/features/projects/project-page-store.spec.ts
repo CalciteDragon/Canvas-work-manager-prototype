@@ -229,7 +229,7 @@ const setup = (
     // Slice 11 added `dashboard` to the boundary; nothing on the project page reads it.
     dashboard: { get: vi.fn(async () => emptyDashboard()) },
     // Slice 13 added these two for the same reason.
-    agents: { list: vi.fn(async () => []), setPermissions: vi.fn(), revoke: vi.fn() },
+    agents: { list: vi.fn(async () => []), connect: vi.fn(), setup: vi.fn(), setPermissions: vi.fn(), revoke: vi.fn() },
     // Slice 25.2 added `pages`; nothing here reads it until the workspace shell lands (25.3).
     pages: { list: vi.fn(async () => []), setEnabled: vi.fn() },
     activity: { list: vi.fn(async () => []) },
@@ -375,7 +375,7 @@ const definition = (overrides: Partial<SectionDefinition> = {}): SectionDefiniti
   type: 'markdown',
   kind: 'view',
   displayName: 'Markdown',
-  icon: '📝',
+  icon: 'markdown',
   createDefaultConfig: () => ({ markdown: '' }),
   // Satisfies the content contract `SectionDefinition.component` requires; never rendered.
   component: class {
@@ -386,6 +386,7 @@ const definition = (overrides: Partial<SectionDefinition> = {}): SectionDefiniti
     readonly projectDataRevision = undefined;
     readonly projectHierarchyRevision = undefined;
     readonly readOnly = undefined;
+    readonly sourceLink = null;
   },
   ...overrides,
 });
@@ -508,8 +509,37 @@ describe('ProjectPageStore (§19, §26)', () => {
 
     expect(store.sections()).toHaveLength(2);
     expect(store.placements().every((placement) => placement.kind === 'section')).toBe(true);
-    expect(store.sectionError()).toContain('shortcut read failed');
+    expect(store.shortcutsError()).toEqual({ sentence: 'Couldn’t load all of this page’s sections, so adding and moving are paused.', reason: 'shortcut read failed' });
+    expect(store.sectionError()).toBeNull();
     expect(store.error()).toBeNull();
+  });
+
+  it('a shortcuts read failure is its own state: a later section write does not clear it (Slice 78, §19)', async () => {
+    const { store } = setup({
+      shortcutList: vi.fn(async () => { throw new GatewayError('unreachable', 0, 'shortcut read failed'); }),
+    });
+    await store.load(PROJECT, PAGE);
+
+    await store.renameSection(store.sections()[0]!.id, 'Renamed');
+
+    expect(store.shortcutsError()?.sentence).toBe('Couldn’t load all of this page’s sections, so adding and moving are paused.');
+  });
+
+  it('the shortcuts Try again re-reads, busy while it runs, and clears the failure', async () => {
+    const shortcutList = vi.fn()
+      .mockRejectedValueOnce(new GatewayError('unreachable', 0, 'shortcut read failed'))
+      .mockResolvedValue([shortcut('shortcut-a', 2)]);
+    const { store } = setup({ shortcutList });
+    await store.load(PROJECT, PAGE);
+
+    const retry = store.retryShortcuts();
+    expect(store.shortcutsRetryPending()).toBe(true);
+    await retry;
+
+    expect(store.shortcutsRetryPending()).toBe(false);
+    expect(store.shortcutsError()).toBeNull();
+    expect(store.orderComplete()).toBe(true);
+    expect(store.shortcuts()).toHaveLength(1);
   });
 
   it('marks the combined order incomplete on a load or refreshSections read failure and recovers', async () => {
@@ -522,17 +552,17 @@ describe('ProjectPageStore (§19, §26)', () => {
 
     await store.load(PROJECT, PAGE);
     expect(store.orderComplete()).toBe(false);
-    expect(store.sectionError()).toContain('load shortcut read failed');
+    expect(store.shortcutsError()?.reason).toBe('load shortcut read failed');
 
     live.emit({ type: 'project.updated', entityType: 'project', entityId: PROJECT, projectId: PROJECT });
     await settleLive();
     expect(store.orderComplete()).toBe(false);
-    expect(store.sectionError()).toContain('refresh shortcut read failed');
+    expect(store.shortcutsError()?.reason).toBe('refresh shortcut read failed');
 
     live.emit({ type: 'project.updated', entityType: 'project', entityId: PROJECT, projectId: PROJECT });
     await settleLive();
     expect(store.orderComplete()).toBe(true);
-    expect(store.sectionError()).toBeNull();
+    expect(store.shortcutsError()).toBeNull();
   });
 
   it('updates orderComplete on refreshShortcuts and reconcileSections reads', async () => {
@@ -616,7 +646,57 @@ describe('ProjectPageStore (§19, §26)', () => {
     await store.load(PROJECT, PAGE);
 
     expect(store.placements()).toEqual([]);
-    expect(store.error()).toContain('canvas read failed');
+    expect(store.error()).toEqual({ sentence: 'This page isn’t available.', reason: 'canvas read failed' });
+  });
+
+  it('does not carry one page’s sections read failure onto the next page’s load, nor its busy shortcuts retry', async () => {
+    const list = vi.fn()
+      .mockRejectedValueOnce(new GatewayError('internal_error', 500, 'disk on fire'))
+      .mockResolvedValue([section('section-text', 'markdown', 0)]);
+    const { store } = setup({ sectionOverrides: { list } });
+    await store.load(PROJECT, PAGE);
+    expect(store.error()).not.toBeNull();
+
+    const next = store.load(PROJECT, 'page-other' as ProjectPageId);
+    expect(store.error()).toBeNull();
+    await next;
+    expect(store.error()).toBeNull();
+  });
+
+  it('a shortcuts retry left behind on another page does not keep the new page’s Try again busy', async () => {
+    const gate = deferred<ResolvedSectionShortcut[]>();
+    const shortcutList = vi.fn()
+      .mockRejectedValueOnce(new GatewayError('unreachable', 0, 'shortcut read failed'))
+      .mockReturnValueOnce(gate.promise)
+      .mockResolvedValue([]);
+    const { store } = setup({ shortcutList });
+    await store.load(PROJECT, PAGE);
+    const left = store.retryShortcuts();
+    expect(store.shortcutsRetryPending()).toBe(true);
+
+    await store.load(PROJECT, 'page-other' as ProjectPageId);
+    expect(store.shortcutsRetryPending()).toBe(false);
+    gate.resolve([]);
+    await left;
+    expect(store.shortcutsRetryPending()).toBe(false);
+  });
+
+  it('says a failed sections read in product words, keeps it while Try again re-reads, then clears it (Slice 78)', async () => {
+    const list = vi.fn()
+      .mockRejectedValueOnce(new GatewayError('internal_error', 500, 'disk on fire'))
+      .mockResolvedValue([section('section-text', 'markdown', 0)]);
+    const { store } = setup({ sectionOverrides: { list } });
+    await store.load(PROJECT, PAGE);
+    expect(store.error()).toEqual({ sentence: 'Couldn’t load this page.', reason: 'disk on fire' });
+
+    const retry = store.retry();
+    expect(store.loading()).toBe(true);
+    expect(store.error()?.sentence).toBe('Couldn’t load this page.');
+    await retry;
+
+    expect(store.loading()).toBe(false);
+    expect(store.error()).toBeNull();
+    expect(store.sections()).toHaveLength(1);
   });
 
   it('keeps the rest of the canvas when one container’s rows cannot be read', async () => {
@@ -632,7 +712,7 @@ describe('ProjectPageStore (§19, §26)', () => {
     // One container's failure must not blank the Markdown section beside it.
     expect(store.sections()).toHaveLength(2);
     expect(store.error()).toBeNull();
-    expect(tasks.error()).toContain('could not reach');
+    expect(tasks.error()?.reason).toContain('could not reach');
   });
 
   it('ignores a slower earlier page load, so two clicks cannot mix two canvases', async () => {
@@ -699,14 +779,16 @@ describe('ProjectPageStore (§19, §26)', () => {
     // An empty canvas is a legitimate state, so "nothing to draw" and "could not read it"
     // must not look the same. The project itself is the shell's error to report.
     expect(store.sections()).toEqual([]);
-    expect(store.error()).toContain('no such page');
+    expect(store.error()?.sentence).toBe('This page isn’t available.');
+    expect(store.error()?.reason).toContain('no such page');
   });
 
   it('adds a section with the registry definition’s default config', async () => {
     const { store, gateway } = setup();
     await store.load(PROJECT, PAGE);
 
-    expect(await store.addSection(definition())).toEqual({ ok: true });
+    // Slice 75: the result names the created placement so the canvas can reveal and focus it.
+    expect(await store.addSection(definition())).toEqual({ ok: true, placementId: 'section-2' });
 
     // The registry's default is what has to reach persistence — otherwise a new type's
     // config would silently start life as `{}`.
@@ -728,7 +810,7 @@ describe('ProjectPageStore (§19, §26)', () => {
     // The popup owns the failure message; this write does not overwrite the canvas error line.
     expect(await store.addSection(definition({ createDefaultConfig: () => 'not an object' }))).toEqual({
       ok: false,
-      message: expect.any(String),
+      failure: { sentence: 'Couldn’t add the Markdown section. Try again.', reason: expect.any(String) },
     });
     expect(gateway.sections.create).not.toHaveBeenCalled();
     expect(store.sectionError()).toBeNull();
@@ -776,7 +858,7 @@ describe('ProjectPageStore (§19, §26)', () => {
     )).toEqual(['section-text', 'section-new', 'shortcut-a', 'section-tasks']);
 
     reconcile.resolve([existingSections[0]!, inserted, section('section-tasks', 'task-list', 3)]);
-    expect(await adding).toEqual({ ok: true });
+    expect(await adding).toEqual({ ok: true, placementId: 'section-new' });
     expect(store.placements().map((placement) =>
       placement.kind === 'section' ? placement.section.id : placement.shortcut.id,
     )).toEqual(['section-text', 'section-new', 'shortcut-a', 'section-tasks']);
@@ -798,9 +880,14 @@ describe('ProjectPageStore (§19, §26)', () => {
     const sectionError = store.sectionError();
     const before = store.placements();
 
+    // Slice 78: a product sentence, the host's reason kept for Details.
     expect(await store.addSection(definition())).toEqual({
       ok: false,
-      message: 'section create refused',
+      failure: { sentence: 'Couldn’t add the Markdown section. Try again.', reason: 'section create refused' },
+    });
+    expect(await store.addSection(definition(), { title: 'Research' })).toEqual({
+      ok: false,
+      failure: { sentence: 'Couldn’t add “Research”. Try again.', reason: 'section create refused' },
     });
 
     expect(store.placements()).toEqual(before);
@@ -814,33 +901,35 @@ describe('ProjectPageStore (§19, §26)', () => {
       }),
     });
     await store.load(PROJECT, PAGE);
-    const sectionError = store.sectionError();
+    const sectionError = store.shortcutsError()?.sentence;
 
     expect(store.orderComplete()).toBe(false);
+    // The shortcuts read's own sentence, with no Details: the refusal is not a host reason.
     expect(await store.addSection(definition(), { position: 1 })).toEqual({
       ok: false,
-      message: sectionError,
+      failure: { sentence: sectionError, reason: null },
     });
     expect(await store.addShortcut({
       pageId: PAGE,
       sourceSectionId: 'section-source' as SectionId,
       position: 1,
       columnSpan: 6,
-    })).toEqual({
+    }, 'Brief')).toEqual({
       ok: false,
-      message: sectionError,
+      failure: { sentence: sectionError, reason: null },
     });
 
     expect(gateway.sections.create).not.toHaveBeenCalled();
     expect(gateway.shortcuts.create).not.toHaveBeenCalled();
-    expect(store.sectionError()).toBe(sectionError);
+    expect(store.shortcutsError()?.sentence).toBe(sectionError);
+    expect(store.sectionError()).toBeNull();
   });
 
   it('returns a loading result before the first canvas read and treats a stale create as complete', async () => {
     const { store } = setup();
     expect(await store.addSection(definition())).toEqual({
       ok: false,
-      message: 'The canvas has not finished loading',
+      failure: { sentence: 'The page is still loading. Try again in a moment.', reason: null },
     });
 
     TestBed.resetTestingModule();
@@ -901,7 +990,7 @@ describe('ProjectPageStore (§19, §26)', () => {
       sourceSectionId: 'section-source' as SectionId,
       position: 1,
       columnSpan: 6,
-    });
+    }, 'Brief');
     await settleLive();
 
     expect(gateway.shortcuts.create).toHaveBeenCalledWith(PROJECT, {
@@ -915,14 +1004,48 @@ describe('ProjectPageStore (§19, §26)', () => {
     )).toEqual(['section-text', 'shortcut-new', 'shortcut-a', 'section-tasks']);
 
     reconcile.resolve([inserted, shortcut('shortcut-a', 2)]);
-    expect(await adding).toEqual({ ok: true });
+    expect(await adding).toEqual({ ok: true, placementId: 'shortcut-new' });
     expect(await store.addShortcut({
       pageId: PAGE,
       sourceSectionId: 'section-source' as SectionId,
       position: 0,
       columnSpan: 8,
-    })).toEqual({ ok: false, message: 'shortcut refused' });
+    }, 'Brief')).toEqual({
+      ok: false,
+      failure: { sentence: 'Couldn’t add a shortcut to “Brief”. Try again.', reason: 'shortcut refused' },
+    });
     expect(store.sectionError()).toBeNull();
+  });
+
+  // Slice 78 (L4-018): the config save's failure belongs to the section's own editor.
+  it('returns a config save failure and neither sets nor clears the canvas section error', async () => {
+    const { store } = setup({
+      sectionOverrides: {
+        update: vi.fn(async (_id, input) => {
+          throw new GatewayError('rule_violation', 409, 'config' in input ? 'config refused' : 'collapse refused');
+        }),
+      },
+    });
+    expect(await store.updateConfig('section-text' as SectionId, { markdown: 'early' })).toEqual({
+      sentence: 'The page is still loading. Try again in a moment.',
+      reason: null,
+    });
+    await store.load(PROJECT, PAGE);
+    await store.renameSection('section-text' as SectionId, 'Brief');
+    const unrelated = store.sectionError();
+    expect(unrelated).not.toBeNull();
+
+    const failure = await store.updateConfig('section-text' as SectionId, { markdown: 'edited' });
+
+    expect(failure?.sentence).toMatch(/^Couldn’t save .+\. Try again\.$/);
+    expect(failure?.reason).toBe('config refused');
+    expect(store.sectionError()).toBe(unrelated);
+
+    TestBed.resetTestingModule();
+    const clean = setup({ sectionOverrides: { update: vi.fn(async () => { throw new GatewayError('unreachable', 0, 'config refused'); }) } });
+    await clean.store.load(PROJECT, PAGE);
+    expect(await clean.store.updateConfig('section-text' as SectionId, { markdown: 'edited' })).not.toBeNull();
+    expect(clean.store.sectionError()).toBeNull();
   });
 
   it('collapses, resizes and re-configures a section through the gateway', async () => {
@@ -931,7 +1054,7 @@ describe('ProjectPageStore (§19, §26)', () => {
 
     expect(await store.setCollapsed('section-text' as SectionId, true)).toBe(true);
     expect(await store.setColumnSpan('section-text' as SectionId, 6)).toBe(true);
-    expect(await store.updateConfig('section-text' as SectionId, { markdown: 'edited' })).toBe(true);
+    expect(await store.updateConfig('section-text' as SectionId, { markdown: 'edited' })).toBeNull();
 
     expect(gateway.sections.update).toHaveBeenNthCalledWith(1, 'section-text', { collapsed: true });
     expect(gateway.sections.update).toHaveBeenNthCalledWith(2, 'section-text', { columnSpan: 6 });
@@ -942,6 +1065,130 @@ describe('ProjectPageStore (§19, §26)', () => {
       collapsed: true,
       columnSpan: 6,
       config: { markdown: 'edited' },
+    });
+  });
+
+  describe('optimistic collapse (Slice 76, §63)', () => {
+    const id = 'section-text' as SectionId;
+    it('paints before saving, reports pending and keeps a resize answer from repainting collapse', async () => {
+      const gate = deferred<ProjectSection>();
+      const { store } = setup({ sectionOverrides: { update: async (_id, input) => 'collapsed' in input ? gate.promise : section(id, 'markdown', 0, input) } });
+      await store.load(PROJECT, PAGE);
+      const saving = store.setCollapsed(id, true);
+      expect(store.sections()[0].collapsed).toBe(true);
+      expect(store.collapsePending().has(id)).toBe(true);
+      await store.setColumnSpan(id, 6);
+      expect(store.sections()[0]).toMatchObject({ collapsed: true, columnSpan: 6 });
+      gate.reject(new GatewayError('rule_violation', 0, 'refused')); await saving;
+      expect(store.sections()[0]).toMatchObject({ collapsed: false, columnSpan: 6 });
+      expect(store.collapsePending().has(id)).toBe(false);
+      expect(store.sectionError()).toBeNull();
+    });
+    it.each(['unreachable', 'internal_error', 'invalid_response', 'rule_violation'] as const)('reverts %s and only uncertain failures owe a quiet read', async code => {
+      const { store, gateway, live } = setup({ sectionOverrides: { update: async () => { throw new GatewayError(code, 200, 'refused'); } } });
+      await store.load(PROJECT, PAGE);
+      expect(await store.setCollapsed(id, true)).toBe(false);
+      expect(store.sections()[0].collapsed).toBe(false);
+      expect(calls(gateway.sections.list)).toBe(code === 'rule_violation' ? 1 : 2);
+      expect(store.collapseErrors()[id]).toEqual({ sentence: expect.stringMatching(/^Couldn’t (collapse|expand) “.+”\. Try again\.$/), reason: expect.stringContaining('refused') });
+      expect(store.sectionError()).toBeNull();
+      live.emit({ type: 'project.updated', entityId: PROJECT, projectId: PROJECT }); await settleLive();
+      expect(store.collapseErrors()[id]?.reason).toContain('refused');
+      vi.mocked(gateway.sections.list).mockResolvedValue([section(id, 'markdown', 0, { collapsed: true })]);
+      live.emit({ type: 'project.updated', entityId: PROJECT, projectId: PROJECT }); await settleLive();
+      expect(store.collapseErrors()[id]).toBeUndefined();
+    });
+    it('lets the owed read confirm a committed collapse', async () => {
+      let reads = 0;
+      const { store } = setup({ sectionOverrides: { list: async () => [section(id, 'markdown', 0, { collapsed: ++reads > 1 })], update: async () => { throw new GatewayError('unreachable', 0, 'lost answer'); } } });
+      await store.load(PROJECT, PAGE); await store.setCollapsed(id, true);
+      expect(store.sections()[0].collapsed).toBe(true);
+      expect(store.collapseErrors()[id]).toBeUndefined();
+    });
+    it('discards an old owed read after a newer toggle has already committed', async () => {
+      const owed = deferred<ProjectSection[]>();
+      let reads = 0;
+      let writes = 0;
+      const { store } = setup({ sectionOverrides: {
+        list: async () => ++reads === 2 ? owed.promise : [section(id, 'markdown', 0, { collapsed: false })],
+        update: async () => {
+          if (++writes === 1) throw new GatewayError('unreachable', 0, 'lost answer');
+          return section(id, 'markdown', 0, { collapsed: false });
+        },
+      } });
+      await store.load(PROJECT, PAGE);
+      const older = store.setCollapsed(id, true);
+      await settleLive();
+      expect(reads).toBe(2);
+      expect(await store.setCollapsed(id, false)).toBe(true);
+      owed.resolve([section(id, 'markdown', 0, { collapsed: true })]);
+      await older;
+      await settleLive();
+      expect(store.sections()[0].collapsed).toBe(false);
+      expect(store.collapseErrors()[id]).toBeUndefined();
+    });
+    it.each(['section', 'shortcut'] as const)('keeps a read-confirmed %s collapse through an older resize response', async kind => {
+      const resize = deferred<ProjectSection>();
+      const shortcutResize = deferred<Awaited<ReturnType<WorkManagerGateway['shortcuts']['update']>>>();
+      let reads = 0;
+      const { store } = setup(kind === 'section' ? { sectionOverrides: {
+        list: async () => [section(id, 'markdown', 0, { collapsed: ++reads > 1 })],
+        update: async (_id, input) => {
+          if ('collapsed' in input) throw new GatewayError('unreachable', 0, 'lost answer');
+          return resize.promise;
+        },
+      } } : { shortcuts: [shortcut('shortcut-a', 1)], shortcutOverrides: {
+        list: async () => [shortcut('shortcut-a', 1, { collapsed: ++reads > 1 })],
+        update: async (_id, input) => {
+          if ('collapsed' in input) throw new GatewayError('unreachable', 0, 'lost answer');
+          return shortcutResize.promise;
+        },
+      } });
+      await store.load(PROJECT, PAGE);
+      const width = kind === 'section' ? store.setColumnSpan(id, 6) : store.setColumnSpanShortcut('shortcut-a' as never, 6);
+      await (kind === 'section' ? store.setCollapsed(id, true) : store.setCollapsedShortcut('shortcut-a' as never, true));
+      const record = () => kind === 'section' ? store.sections()[0] : store.shortcuts()[0];
+      expect(record().collapsed).toBe(true);
+      expect(store.collapseErrors()[kind === 'section' ? id : 'shortcut-a']).toBeUndefined();
+      if (kind === 'section') resize.resolve(section(id, 'markdown', 0, { columnSpan: 6, collapsed: false }));
+      else shortcutResize.resolve({ shortcut: shortcut('shortcut-a', 1, { columnSpan: 6, collapsed: false }), operation: null });
+      await width;
+      expect(record()).toMatchObject({ collapsed: true, columnSpan: 6 });
+    });
+    it.each([true, false])('uses confirmed rollback when first toggle succeeds: %s', async firstSucceeds => {
+      const first = deferred<ProjectSection>(); const second = deferred<ProjectSection>(); let writes = 0;
+      const { store } = setup({ sectionOverrides: { update: () => ++writes === 1 ? first.promise : second.promise } });
+      await store.load(PROJECT, PAGE);
+      const a = store.setCollapsed(id, true); const b = store.setCollapsed(id, false);
+      expect(store.sections()[0].collapsed).toBe(false);
+      if (firstSucceeds) first.resolve(section(id, 'markdown', 0, { collapsed: true })); else first.reject(new GatewayError('rule_violation', 0, 'first'));
+      await a; expect(store.sections()[0].collapsed).toBe(false);
+      if (firstSucceeds) second.reject(new GatewayError('rule_violation', 0, 'second')); else second.resolve(section(id, 'markdown', 0, { collapsed: false }));
+      await b; expect(store.sections()[0].collapsed).toBe(firstSucceeds);
+    });
+    it('keeps pending fields through rename, move reconcile and collapse answers', async () => {
+      const collapse = deferred<ProjectSection>(); const resize = deferred<ProjectSection>();
+      const { store } = setup({ sectionOverrides: { update: async (_id, input) => 'collapsed' in input ? collapse.promise : 'columnSpan' in input ? resize.promise : section(id, 'markdown', 0, { title: 'New name' }) } });
+      await store.load(PROJECT, PAGE); const a = store.setCollapsed(id, true);
+      await store.renameSection(id, 'New name'); expect(store.sections()[0]).toMatchObject({ collapsed: true, title: 'New name' });
+      const b = store.setColumnSpan(id, 6); await store.moveSection(id, 1);
+      expect(store.sections().find(s => s.id === id)).toMatchObject({ collapsed: true, columnSpan: 6 });
+      collapse.resolve(section(id, 'markdown', 0, { collapsed: true })); await a;
+      expect(store.sections().find(s => s.id === id)?.columnSpan).toBe(6);
+      resize.resolve(section(id, 'markdown', 0, { columnSpan: 6, collapsed: false })); await b;
+      expect(store.sections().find(s => s.id === id)?.collapsed).toBe(true);
+    });
+    it('paints and reverts shortcuts, clearing errors on next toggle and generation change', async () => {
+      const gate = deferred<Awaited<ReturnType<WorkManagerGateway['shortcuts']['update']>>>();
+      const { store, gateway } = setup({ shortcuts: [shortcut('shortcut-a', 1)], shortcutOverrides: { update: () => gate.promise } });
+      await store.load(PROJECT, PAGE); const saving = store.setCollapsedShortcut('shortcut-a' as never, true);
+      expect(store.shortcuts()[0].collapsed).toBe(true);
+      gate.reject(new GatewayError('rule_violation', 0, 'shortcut refused')); await saving;
+      expect(store.shortcuts()[0].collapsed).toBe(false); expect(store.collapseErrors()['shortcut-a']?.reason).toContain('shortcut refused');
+      const next = deferred<Awaited<ReturnType<WorkManagerGateway['shortcuts']['update']>>>(); vi.spyOn(gateway.shortcuts, 'update').mockReturnValue(next.promise);
+      const retry = store.setCollapsedShortcut('shortcut-a' as never, true); expect(store.collapseErrors()['shortcut-a']).toBeUndefined();
+      next.reject(new GatewayError('rule_violation', 0, 'again')); await retry;
+      await store.load(PROJECT, OTHER_PAGE); expect(store.collapseErrors()).toEqual({}); expect(store.collapsePending().size).toBe(0);
     });
   });
 
@@ -991,7 +1238,7 @@ describe('ProjectPageStore (§19, §26)', () => {
       collapsed: true,
       title: 'Backlog',
     });
-    expect(store.sectionError()).toContain('resize refused');
+    expect(store.sectionError()).toEqual({ sentence: expect.stringMatching(/^Couldn’t resize “.+”\. Try again\.$/), reason: 'resize refused' });
   });
 
   it('does not let an older failed section resize roll back a newer width', async () => {
@@ -1042,7 +1289,7 @@ describe('ProjectPageStore (§19, §26)', () => {
     newer.reject(new GatewayError('unreachable', 0, 'newer resize failed'));
     expect(await second).toBe(false);
     expect(store.sections().find(({ id }) => id === 'section-text')?.columnSpan).toBe(12);
-    expect(store.sectionError()).toContain('newer resize failed');
+    expect(store.sectionError()?.reason).toBe('newer resize failed');
   });
 
   it('keeps the earlier preview until its request also fails when the newer resize fails first', async () => {
@@ -1067,7 +1314,7 @@ describe('ProjectPageStore (§19, §26)', () => {
     older.reject(new GatewayError('unreachable', 0, 'older resize failed'));
     expect(await first).toBe(false);
     expect(store.sections().find(({ id }) => id === 'section-text')?.columnSpan).toBe(12);
-    expect(store.sectionError()).toContain('newer resize failed');
+    expect(store.sectionError()?.reason).toBe('newer resize failed');
   });
 
   it('paints a shortcut resize immediately and restores only its width on failure', async () => {
@@ -1086,7 +1333,7 @@ describe('ProjectPageStore (§19, §26)', () => {
     expect(await saving).toBe(false);
     expect(gateway.shortcuts.update).toHaveBeenCalledWith('shortcut-a', { columnSpan: 6 });
     expect(store.shortcuts()[0]).toMatchObject({ columnSpan: 12, collapsed: true });
-    expect(store.sectionError()).toContain('shortcut resize failed');
+    expect(store.sectionError()).toEqual({ sentence: expect.stringMatching(/^Couldn’t resize “.+”\. Try again\.$/), reason: 'shortcut resize failed' });
   });
 
   it('removes a section, closes the position gap, reports its receipt and points to the header for Undo', async () => {
@@ -1099,8 +1346,8 @@ describe('ProjectPageStore (§19, §26)', () => {
       ['section-tasks', 0],
     ]);
     expect(reporter.events).toEqual(['begin', expect.objectContaining({ projectId: PROJECT, receipt: expect.objectContaining({ actionId: 'undo-section-text' }) }), 'end']);
-    expect(store.recoveryNotice()).toEqual({
-      message: 'Removed the Markdown section. Undo is in the header.',
+    expect(store.recoveryNotice()).toMatchObject({
+      message: 'Removed the Markdown section.',
       removal: { sectionId: 'section-text', archiveListed: true },
     });
   });
@@ -1119,15 +1366,20 @@ describe('ProjectPageStore (§19, §26)', () => {
     expect(store.recoveryNotice()).toBeNull();
   });
 
-  it('shows no notice for a removal Archive will not list: the header label confirms it', async () => {
+  it('confirms an unlisted removal with its receipt and no Archive action (§31, Slice 74)', async () => {
     const first = section('section-text', 'markdown', 0);
     const remove = vi.fn<WorkManagerGateway['sections']['remove']>()
       .mockResolvedValueOnce({ section: { ...first, archivedAt: AT }, operation: receipt('undo-unlisted'), archiveListed: false });
-    const { store, reporter } = setup({ sectionOverrides: { remove } });
+    const list = vi.fn().mockResolvedValueOnce([first]).mockResolvedValue([]);
+    const { store, reporter } = setup({ sectionOverrides: { remove, list } });
     await store.load(PROJECT, PAGE);
 
     expect(await store.removeSection(first.id)).toBe(true);
-    expect(store.recoveryNotice()).toBeNull();
+    expect(store.recoveryNotice()).toMatchObject({
+      message: 'Removed the Markdown section.',
+      removal: { sectionId: first.id, archiveListed: false },
+      report: { projectId: PROJECT, receipt: expect.objectContaining({ actionId: 'undo-unlisted' }), feedback: 'own' },
+    });
     expect(reporter.receipts()).toEqual([expect.objectContaining({ actionId: 'undo-unlisted' })]);
   });
 
@@ -1149,7 +1401,7 @@ describe('ProjectPageStore (§19, §26)', () => {
     expect(await store.removeSection('section-text' as SectionId)).toBe(true);
 
     expect(reporter.receipts()).toEqual([undo]);
-    expect(store.recoveryNotice()).toEqual({ message: 'This section was already removed. Undo is in the header.', removal: { sectionId: 'section-text' } });
+    expect(store.recoveryNotice()).toMatchObject({ message: 'The Markdown section was already removed.', removal: { sectionId: 'section-text' } });
     expect(store.sections()).toEqual([]);
     expect(remove).toHaveBeenCalledTimes(1);
   });
@@ -1199,7 +1451,7 @@ describe('ProjectPageStore (§19, §26)', () => {
 
     expect(remove).toHaveBeenCalledOnce();
     expect(store.failedRemoval()).toEqual(unresolved);
-    expect(store.sectionError()).toContain('Retry or dismiss');
+    expect(store.sectionError()).toEqual({ sentence: expect.stringContaining('Retry or dismiss'), reason: null });
 
     store.dismissFailedRemoval();
     expect(store.sectionError()).toBeNull();
@@ -1226,11 +1478,11 @@ describe('ProjectPageStore (§19, §26)', () => {
     expect(await store.removeSection(next.id)).toBe(false);
 
     expect(store.recoveryNotice()).toEqual(previous);
-    expect(store.failedRemoval()).toEqual({ sectionId: next.id, message: 'remove response was lost' });
+    expect(store.failedRemoval()).toEqual({ sectionId: next.id, failure: { sentence: expect.stringMatching(/^Couldn’t remove the .+ section\. Try again\.$/), reason: 'remove response was lost' } });
     listed = [];
     expect(await store.retryFailedRemoval()).toBe(true);
     expect(remove).toHaveBeenLastCalledWith(next.id);
-    expect(store.recoveryNotice()?.message).toBe('Removed the Task List section. Undo is in the header.');
+    expect(store.recoveryNotice()?.message).toBe('Removed the Task List section.');
     expect(reporter.receipts().map((held) => held?.actionId)).toEqual(['undo-first', 'undo-second']);
     expect(store.failedRemoval()).toBeNull();
   });
@@ -1349,8 +1601,9 @@ describe('ProjectPageStore (§19, §26)', () => {
     expect(store.sections()).toEqual(before);
     expect(store.failedRemoval()).toMatchObject({
       sectionId: 'section-text',
-      message: 'could not reach the prototype host',
+      failure: { reason: 'could not reach the prototype host' },
     });
+    expect(store.failedRemoval()?.failure.sentence).not.toContain('could not reach');
     expect(store.sectionError()).toBeNull();
   });
 
@@ -1382,7 +1635,7 @@ describe('ProjectPageStore (§19, §26)', () => {
 
     expect(await store.renameSection('section-tasks' as SectionId, 'Backlog')).toBe(false);
     expect(store.sections()).toEqual(before);
-    expect(store.sectionError()).toContain('nope');
+    expect(store.sectionError()).toEqual({ sentence: expect.stringMatching(/^Couldn’t rename “.+”\. Try again\.$/), reason: 'nope' });
   });
 
   it('removes a live-row container with one ID-only write and refreshes owned data', async () => {
@@ -1420,7 +1673,7 @@ describe('ProjectPageStore (§19, §26)', () => {
       details = candidate;
 
       expect(await store.removeSection('section-tasks' as SectionId)).toBe(false);
-      expect(store.failedRemoval()?.message).toContain('still holds 3 tasks');
+      expect(store.failedRemoval()?.failure.reason).toContain('still holds 3 tasks');
       expect(store.sectionError()).toBeNull();
     }
   });
@@ -1478,7 +1731,7 @@ describe('ProjectPageStore (§19, §26)', () => {
     expect(store.sections()).toEqual(before);
     expect(store.sections()).not.toBe(before);
     expect(store.canvasRevision()).toBe(revision + 1);
-    expect(store.sectionError()).toContain('move did not persist');
+    expect(store.sectionError()).toEqual({ sentence: expect.stringMatching(/^Couldn’t move “.+”\. Try again\.$/), reason: 'move did not persist' });
   });
 
   it('ignores a move answer for the project left during the write', async () => {
@@ -1733,7 +1986,7 @@ describe('ProjectPageStore and live updates (§62)', () => {
     await store.load(PROJECT, PAGE);
     const sectionReads = calls(gateway.sections.list);
 
-    const add = store.addShortcut({ pageId: PAGE, sourceSectionId: 'section-source' as SectionId });
+    const add = store.addShortcut({ pageId: PAGE, sourceSectionId: 'section-source' as SectionId }, 'Brief');
     live.emit({ type: 'project.updated', entityType: 'project', entityId: PROJECT, projectId: PROJECT });
     await settleLive();
     expect(calls(gateway.sections.list)).toBe(sectionReads);
@@ -1759,7 +2012,7 @@ describe('ProjectPageStore and live updates (§62)', () => {
     expect(await store.setCollapsedShortcut('shortcut-a' as never, true)).toBe(false);
 
     expect(store.placements()).toEqual(before);
-    expect(store.sectionError()).toContain('shortcut update failed');
+    expect(store.collapseErrors()['shortcut-a']?.reason).toContain('shortcut update failed');
   });
 
   it('removes only the placement and leaves the source section collection visible', async () => {
@@ -1773,6 +2026,31 @@ describe('ProjectPageStore and live updates (§62)', () => {
 
     expect(store.sections().map(({ id }) => id)).toEqual(['section-text']);
     expect(store.shortcuts()).toEqual([]);
+  });
+
+  it('marks removalPaintedAt when a section or shortcut removal paints, not when it is refused (Slice 82.2 R1.3)', async () => {
+    const { store } = setup({
+      sections: [section('section-text', 'markdown', 0), section('section-tasks', 'task-list', 1)],
+      shortcuts: [shortcut('shortcut-a', 2)],
+    });
+    await store.load(PROJECT, PAGE);
+    expect(store.removalPaintedAt()).toBe(0);
+
+    expect(await store.removeSection('section-text' as SectionId)).toBe(true);
+    const afterSection = store.removalPaintedAt();
+    expect(afterSection).toBeGreaterThan(0);
+
+    expect(await store.removeShortcut('shortcut-a' as never)).toBe(true);
+    expect(store.removalPaintedAt()).toBeGreaterThan(afterSection);
+  });
+
+  it('leaves removalPaintedAt alone when a removal is refused (Slice 82.2 R1.3)', async () => {
+    const remove = vi.fn<WorkManagerGateway['sections']['remove']>()
+      .mockRejectedValue(new GatewayError('unreachable', 0, 'remove response was lost'));
+    const { store } = setup({ sectionOverrides: { remove } });
+    await store.load(PROJECT, PAGE);
+    expect(await store.removeSection('section-text' as SectionId)).toBe(false);
+    expect(store.removalPaintedAt()).toBe(0);
   });
 
   it('restores the combined order after a rejected section move past a shortcut', async () => {
@@ -1791,7 +2069,7 @@ describe('ProjectPageStore and live updates (§62)', () => {
     expect(await store.moveSection('section-text' as SectionId, 2)).toBe(false);
 
     expect(store.placements().map((placement) => placement.kind === 'section' ? placement.section.id : placement.shortcut.id)).toEqual(before);
-    expect(store.sectionError()).toContain('section move failed');
+    expect(store.sectionError()?.reason).toBe('section move failed');
   });
 
   it('routes a minimal current-project event by type and entityId and bumps both revisions', async () => {
@@ -1849,8 +2127,8 @@ describe('ProjectPageStore and live updates (§62)', () => {
     await store.load(PROJECT, PAGE);
     await tasks.load(container);
     expect(store.sections()).toEqual([]);
-    expect(store.error()).toContain('host starting');
-    expect(tasks.loadFailed()).toBe(true);
+    expect(store.error()?.reason).toBe('host starting');
+    expect(tasks.error()?.reason).toBe('host starting');
 
     live.emitConnected();
     await settleLive();
@@ -1863,7 +2141,6 @@ describe('ProjectPageStore and live updates (§62)', () => {
     await tasks.sync(container);
     expect(tasks.tasks().map(({ id }) => id)).toEqual(['task-recovered']);
     expect(tasks.error()).toBeNull();
-    expect(tasks.loadFailed()).toBe(false);
   });
 
   // The recovery above repaints the canvas and clears the error, which is the whole point of
@@ -1877,7 +2154,7 @@ describe('ProjectPageStore and live updates (§62)', () => {
     const { store, gateway, live } = setup({ sectionOverrides: { list } });
 
     await store.load(PROJECT, PAGE);
-    expect(store.error()).toContain('host starting');
+    expect(store.error()?.reason).toBe('host starting');
 
     live.emitConnected();
     await settleLive();
@@ -2134,7 +2411,7 @@ describe('ProjectPageStore — every canvas write reports to the header’s hist
     });
     await store.load(PROJECT, PAGE);
 
-    await store.addShortcut({ pageId: PAGE, sourceSectionId: 'source-b' as SectionId });
+    await store.addShortcut({ pageId: PAGE, sourceSectionId: 'source-b' as SectionId }, 'Brief');
     await store.setCollapsedShortcut(placed.id, true);
     await store.setColumnSpanShortcut(placed.id, 6);
     await store.moveShortcut(placed.id, 0);
@@ -2160,7 +2437,7 @@ describe('ProjectPageStore — every canvas write reports to the header’s hist
     await store.load(PROJECT, PAGE);
 
     expect(await store.moveSection(tasks.id, 0)).toBe(true);
-    expect(store.recoveryNotice()).toEqual({ message: 'Saved. Undo is in the header.', refreshFailed: true });
+    expect(store.recoveryNotice()).toEqual({ message: 'The change was saved, but this canvas could not be refreshed.', refreshFailed: true });
 
     expect(await store.retryRefresh()).toBe(true);
     expect(move).toHaveBeenCalledTimes(1);

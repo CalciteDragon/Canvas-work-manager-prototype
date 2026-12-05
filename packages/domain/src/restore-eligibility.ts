@@ -10,17 +10,14 @@ export const restoreEligibility = (
   const sectionById = new Map(sections.map((section) => [section.id, section]));
   const taskById = new Map(tasks.map((task) => [task.id, task]));
 
+  /**
+   * Whether the chain from `id` up is live, itself included or not. One record answers it: a live
+   * project's ancestors are live (Slice 82.4's integrity invariant).
+   */
   const activeProjectChain = (id: ProjectId, includeSelf: boolean): boolean => {
-    const seen = new Set<ProjectId>();
-    let current = projectById.get(id);
-    if (!includeSelf && current?.kind === 'subproject') current = projectById.get(current.parentProjectId);
-    else if (!includeSelf) current = undefined;
-    while (current !== undefined && !seen.has(current.id)) {
-      if (current.status === 'archived') return false;
-      seen.add(current.id);
-      current = current.kind === 'subproject' ? projectById.get(current.parentProjectId) : undefined;
-    }
-    return true;
+    const project = projectById.get(id);
+    const nearest = includeSelf ? project : project?.kind === 'subproject' ? projectById.get(project.parentProjectId) : undefined;
+    return nearest?.status !== 'archived';
   };
 
   return {

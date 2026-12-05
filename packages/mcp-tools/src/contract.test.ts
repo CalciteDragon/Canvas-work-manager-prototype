@@ -1,4 +1,4 @@
-import { AgentPermissionSchema, OperationHistorySummarySchema, SectionAddResultSchema, TaskWriteResultSchema, type AgentPermission } from '@cwm/contracts';
+import { DashboardResultSchema, TodoTaskOriginSchema, AgentPermissionSchema, OperationHistorySummarySchema, SectionAddResultSchema, TaskWriteResultSchema, type AgentPermission } from '@cwm/contracts';
 import { PermissionDeniedError } from '@cwm/domain';
 import { requiredPermissions, toolPermission } from './tool';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -130,7 +130,7 @@ const CASES: Record<string, ToolCase> = {
       expect(listed.map(({ id }) => id)).toContain(result.page.id);
       // The first enable created the record, so it answers a `page.add` receipt — and the receipt
       // carries no payload: no page snapshot, no actor, nothing of the captured footprint.
-      expect(result.operation).toMatchObject({ operation: 'page.add', label: 'Enabled the reflections page' });
+      expect(result.operation).toMatchObject({ operation: 'page.add', label: 'Enabled the Reflections page' });
       expect(Object.keys(result.operation).sort()).toEqual([
         'actionId',
         'createdAt',
@@ -453,6 +453,7 @@ const CASES: Record<string, ToolCase> = {
     input: {},
     verify: (result) => {
       expect(result.days).toBe(7);
+      for (const task of [...result.overdue, ...result.upcoming]) expect(TodoTaskOriginSchema.safeParse(task.origin).success).toBe(true);
       // `task-agent-triage` is due 2026-08-23, the day before the seed's simulated Monday.
       expect(result.overdue.map((task: { id: string }) => task.id)).toContain('task-agent-triage');
     },
@@ -474,11 +475,125 @@ const CASES: Record<string, ToolCase> = {
     input: {},
     verify: (result) => {
       expect(result.today.date).toBe('2026-08-24');
-      expect(result.dailyDigest.source).toBe('prototype');
-      expect(result.dailyDigest.lines.length).toBeGreaterThan(0);
+      for (const task of [...result.today.overdue, ...result.today.dueToday, ...result.today.inProgress, ...result.upcoming.tasks, ...result.recentProgress.tasks]) expect(TodoTaskOriginSchema.safeParse(task.origin).success).toBe(true);
+      expect(result.dailyDigest?.source).toBe('prototype');
+      expect(result.dailyDigest?.lines.length).toBeGreaterThan(0);
     },
   },
 };
+
+describe('get_dashboard_context under a failing AI provider (§24, §44)', () => {
+  it('answers a null digest with every other field present and no provider text', async () => {
+    const { registry } = buildHarness({
+      ai: {
+        generateDailyDigest: () => Promise.reject(new Error('provider endpoint https://ai.example refused key sk-secret')),
+        generateProjectSummary: () => Promise.reject(new Error('unused')),
+      },
+    });
+
+    const result = DashboardResultSchema.parse(await registry.call('get_dashboard_context', {}, agent(['workspace.read'])));
+
+    expect(result.dailyDigest).toBeNull();
+    expect(result.today.date).toBe('2026-08-24');
+    expect(result.activeProjects.length).toBeGreaterThan(0);
+    expect(result.funFact.length).toBeGreaterThan(0);
+    expect(JSON.stringify(result)).not.toMatch(/sk-secret|ai\.example|provider endpoint/);
+  });
+
+  it('tells the agent the digest is null when the provider failed', () => {
+    const { registry } = buildHarness();
+    expect(registry.list().find(({ name }) => name === 'get_dashboard_context')?.description).toContain('dailyDigest is null when the AI provider failed');
+  });
+});
+
+describe('an archived root’s derived reads over MCP (Slice 79, Q7)', () => {
+  it('answers no rows, only the hiddenItemCount a restore would show, on get_project_todos and get_project_journal', async () => {
+    const { registry, services } = buildHarness();
+    const reader = agent(['projects.read', 'tasks.read', 'reflections.read']);
+    const todos = (await registry.call('get_project_todos', { projectId: OPS_PROJECT }, reader)) as { items: unknown[] };
+    const journal = (await registry.call('get_project_journal', { projectId: OPS_PROJECT }, reader)) as { items: unknown[] };
+    expect(todos).not.toHaveProperty('hiddenItemCount');
+    expect(journal).not.toHaveProperty('hiddenItemCount');
+    expect(todos.items.length).toBeGreaterThan(0);
+    expect(journal.items.length).toBeGreaterThan(0);
+
+    await services.projects.archive(user(), OPS_PROJECT);
+
+    expect(await registry.call('get_project_todos', { projectId: OPS_PROJECT }, reader)).toEqual({
+      projectId: OPS_PROJECT,
+      items: [],
+      hiddenItemCount: todos.items.length,
+    });
+    expect(await registry.call('get_project_journal', { projectId: OPS_PROJECT }, reader)).toEqual({
+      projectId: OPS_PROJECT,
+      items: [],
+      hiddenItemCount: journal.items.length,
+    });
+  });
+
+  it('says so in both descriptions', () => {
+    const { registry } = buildHarness();
+    for (const name of ['get_project_todos', 'get_project_journal']) {
+      expect(registry.list().find((tool) => tool.name === name)?.description).toContain('hiddenItemCount');
+    }
+  });
+});
+
+describe('a group archive over MCP (Slice 80, R11)', () => {
+  const tree = async ({ services }: ReturnType<typeof buildHarness>) => {
+    const base = { workspaceId: user().workspaceId };
+    const root = (await services.projects.create(user(), { ...base, kind: 'root', name: 'Group root' })).project;
+    const kitchen = (await services.projects.create(user(), { ...base, kind: 'subproject', parentProjectId: root.id, name: 'Kitchen', status: 'active' })).project;
+    const cabinets = (await services.projects.create(user(), { ...base, kind: 'subproject', parentProjectId: kitchen.id, name: 'Cabinets', status: 'on_hold' })).project;
+    return { root, kitchen, cabinets };
+  };
+  const writer = () => agent(['projects.read', 'projects.write']);
+
+  it('archive_project without ids refuses and names the workstreams; with them it answers cascaded', async () => {
+    const harness = buildHarness();
+    const { root, kitchen, cabinets } = await tree(harness);
+
+    await expect(harness.registry.call('archive_project', { projectId: root.id }, writer())).rejects.toThrow(`"Kitchen" [${kitchen.id}], "Cabinets" [${cabinets.id}]`);
+
+    const result = (await harness.registry.call('archive_project', { projectId: root.id, archiveWorkstreamIds: [kitchen.id, cabinets.id] }, writer())) as { operation: { label: string }; cascaded: { id: string }[] };
+    expect(result.cascaded.map(({ id }) => id)).toEqual([kitchen.id, cabinets.id]);
+    expect(result.operation.label).toBe('Archived "Group root" and 2 workstreams');
+  });
+
+  it('a plain archive_project still answers no cascaded, and update_project carries the input through its shared schema', async () => {
+    const harness = buildHarness();
+    const { root, kitchen, cabinets } = await tree(harness);
+
+    expect(await harness.registry.call('archive_project', { projectId: cabinets.id }, writer())).not.toHaveProperty('cascaded');
+    const updated = (await harness.registry.call('update_project', { projectId: root.id, status: 'archived', archiveWorkstreamIds: [kitchen.id] }, writer())) as { cascaded: { id: string }[] };
+    expect(updated.cascaded.map(({ id }) => id)).toEqual([kitchen.id]);
+  });
+
+  it('restore_project brings the group back at its recorded statuses, and lists count it first', async () => {
+    const harness = buildHarness();
+    const { root, kitchen, cabinets } = await tree(harness);
+    await harness.registry.call('archive_project', { projectId: root.id, archiveWorkstreamIds: [kitchen.id, cabinets.id] }, writer());
+
+    const listed = (await harness.registry.call('list_archived_projects', {}, writer())) as { items: { project: { id: string }; cascadeCount?: number }[] };
+    expect(listed.items.find(({ project }) => project.id === root.id)?.cascadeCount).toBe(2);
+    expect(listed.items.map(({ project }) => project.id)).not.toContain(kitchen.id);
+
+    const restored = (await harness.registry.call('restore_project', { projectId: root.id, status: 'planning' }, writer())) as { project: { status: string }; cascaded: { id: string; status: string }[] };
+    expect(restored.project.status).toBe('planning');
+    expect(restored.cascaded.map(({ status }) => status)).toEqual(['active', 'on_hold']);
+  });
+
+  it('says so in the descriptions it changed', () => {
+    const { registry } = buildHarness();
+    const describes = (name: string) => registry.list().find((tool) => tool.name === name)?.description;
+    expect(describes('archive_project')).toContain('archiveWorkstreamIds');
+    expect(describes('update_project')).toContain('archiveWorkstreamIds');
+    expect(describes('restore_project')).toContain('at the status it recorded');
+    expect(describes('list_archived_projects')).toContain('cascadeCount');
+    expect(describes('get_project_archive')).toContain('cascadeCount');
+    expect(describes('undo_operation')).toContain('recorded group');
+  });
+});
 
 describe('agent-facing workstream vocabulary (§26, §54)', () => {
   it('defines workstream with the unchanged subproject kind and avoids retired prose', () => {

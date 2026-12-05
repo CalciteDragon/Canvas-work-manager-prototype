@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { ProjectId, WorkspaceId } from '@cwm/contracts';
+import { fromPencil, openDisclosure, treePage, treePages, treeWork } from './project-tree';
 import { PROTOTYPE_HOST, api as requestApi, createProject, createRoot, seed, setClock } from './seed';
 
 /**
@@ -35,8 +36,9 @@ test('create a project, add a task list, add a task, and see it on Today', async
 
   await expect(page).toHaveURL(/\/projects\//);
   await expect(page.locator('[data-project-name]')).toHaveText('Prototype review');
-  await expect(page.locator('[data-project-status]')).toHaveText('planning');
-  await expect(page.locator('[data-project]')).toHaveText('Prototype review');
+  await expect(page.locator('[data-project-status]')).toHaveText('Planning');
+  // Slice 81: inside the project the tree shows its root level, the root's row first.
+  await expect(page.locator('app-sidebar [data-nav-root]')).toHaveAccessibleName('Prototype review');
 
   // Slice 25.7's optional renderer is a persisted page capability, not a second canvas. Enable
   // it through the host, visit the canonical route, and return to Home before continuing the
@@ -71,7 +73,7 @@ test('create a project, add a task list, add a task, and see it on Today', async
   // binds, but `page.goto` cancels in-flight fetches from the old document — so without this
   // the assertion below races the PATCH that makes it true. The row is the drawer's own
   // read-back, so seeing the date there means the store has the server's record.
-  await expect(page.locator('[data-task-row]').first()).toContainText(DUE_DATE);
+  await expect(page.locator('[data-task-row]').first()).toContainText('Due 15 Sep 2026');
 
   await page.goto('/app');
   const today = page.locator('app-dashboard-widget-frame', {
@@ -102,7 +104,7 @@ test('create a project, add a task list, add a task, and see it on Today', async
   // The canonical section restore repaints Archive, and the next root navigation reads the
   // section and its exact cascade member back onto the canvas.
   await expect(page.locator('[data-archived-item]')).toHaveCount(0);
-  await page.locator('[data-project-nav-root]').click();
+  await treePage(page, 'home').click();
   await expect(page).toHaveURL(/\/projects\/[^/]+$/);
   await expect(page.locator('[data-section-frame][data-section-type="task-list"]')).toBeVisible();
   await expect(page.locator('[data-task-row]')).toContainText('Write the walkthrough');
@@ -125,15 +127,16 @@ test('nested-projects is a coherent multi-page showcase across chronology, short
 
   await page.goto(`/projects/${SHOWCASE_ROOT}`);
   await expect(page.locator('[data-project-name]')).toHaveText('Home renovation');
-  await expect(page.locator('[data-project-page-tab]')).toHaveCount(4);
-  expect(await page.locator('[data-project-page-tab]').evaluateAll((tabs) => tabs.map((tab) => tab.dataset['pageKind']))).toEqual([
-    'home',
+  // Slice 81: the tree's root row is Home; its other enabled pages follow.
+  await expect(treePage(page, 'home')).toHaveAttribute('aria-current', 'page');
+  expect(await treePages(page).evaluateAll((links) => links.map((link) => link.getAttribute('data-nav-page')))).toEqual([
     'todos',
     'archive',
     'reflections',
   ]);
-  await expect(page.locator('[data-work-project-id="project-kitchen"]')).toBeVisible();
-  await expect(page.locator('[data-work-project-id="project-kitchen"] [data-work-project-id="project-cabinets"]')).toBeVisible();
+  await expect(treeWork(page, 'project-kitchen')).toBeVisible();
+  await openDisclosure(page, 'project-kitchen');
+  await expect(treeWork(page, 'project-kitchen').locator('li[data-nav-work-id="project-cabinets"]')).toBeVisible();
   await expect(page.locator('[data-shortcut-frame]')).toHaveCount(4);
   await expect(page.locator('[data-section-item]')).toHaveCount(6);
 
@@ -164,7 +167,7 @@ test('nested-projects is a coherent multi-page showcase across chronology, short
   );
 
   await page.locator('[data-todo-link]', { hasText: 'Choose appliance finishes' }).click();
-  await expect(page).toHaveURL(new RegExp(`/projects/${SHOWCASE_KITCHEN}#section-section-project-kitchen-tasks$`));
+  await expect(page).toHaveURL(new RegExp(`/projects/${SHOWCASE_KITCHEN}\\?task=[^#]+#section-section-project-kitchen-tasks$`));
   await expect(page.locator('[data-project-name]')).toHaveText('Kitchen');
 
   // A nested source is updated through its canonical row while the Home aggregate stays open.
@@ -205,10 +208,10 @@ test('nested-projects is a coherent multi-page showcase across chronology, short
   })).reflection;
   await expect(page.locator(`[data-reflections-entry][data-reflection-id="${newReflection.id}"]`)).toContainText('Budget checkpoint');
   await requestApi.patch(`/api/tasks/task-renovation-budget`, { status: 'todo' });
-  await expect(page.locator(`[data-reflections-entry][data-reflection-id="${newReflection.id}"] [data-reflections-subject]`)).toContainText('Todo');
+  await expect(page.locator(`[data-reflections-entry][data-reflection-id="${newReflection.id}"] [data-reflections-subject]`)).toContainText('To do');
 
-  // Restore directly archived rows and then the archived ancestor. Restoring the ancestor
-  // makes the still-live Legacy shelving visible again; it does not rewrite that child.
+  // Restore directly archived rows and then the archived ancestor. Legacy shelving was archived
+  // with the attic (Slice 82.3), so it is not listed on its own and the attic's restore brings it back.
   await page.goto(`/projects/${SHOWCASE_ROOT}/pages/archive`);
   await expect(page.locator('[data-archived-item][data-archived-id="task-renovation-archived"]')).toBeVisible();
   await expect(page.locator(`[data-archived-item][data-archived-id="${SHOWCASE_LEGACY}"]`)).toBeVisible();
@@ -217,7 +220,7 @@ test('nested-projects is a coherent multi-page showcase across chronology, short
   await expect(page.locator('[data-archived-item][data-archived-id="task-renovation-archived"]')).toHaveCount(0);
   await page.locator('[data-archived-item][data-archived-id="section-project-renovation-archived-notes"] [data-archived-restore]').click();
   await expect(page.locator('[data-archived-item][data-archived-id="section-project-renovation-archived-notes"]')).toHaveCount(0);
-  await page.locator(`[data-archived-item][data-archived-id="${SHOWCASE_LEGACY}"] [data-archived-restore]`).click();
+  await page.locator(`[data-archived-item][data-archived-id="${SHOWCASE_LEGACY}"] [data-restore-action]`).click();
   await expect(page.locator(`[data-archived-item][data-archived-id="${SHOWCASE_LEGACY}"]`)).toHaveCount(0);
   await expect(page.locator(`[data-archived-item][data-archived-id="${SHOWCASE_LEGACY_CHILD}"]`)).toHaveCount(0);
   expect((await requestApi.get<{ status: string }>(`/api/projects/${SHOWCASE_LEGACY}`)).status).toBe('active');
@@ -239,12 +242,8 @@ test('a person can manage optional pages, re-enable a disabled route, and keep t
   await expect(page.locator('[data-project-name]')).toHaveText('Page management journey');
   const projectId = new URL(page.url()).pathname.split('/').at(-1)!;
 
-  await expect(page.locator('[data-project-page-tab]')).toHaveCount(1);
-  await expect(page.locator('[data-project-page-tab][data-page-kind="home"]')).toBeVisible();
-  await expect(page.locator('[data-page-toggle-kind="home"] input')).toBeDisabled();
-  for (const kind of ['todos', 'archive', 'reflections'] as const) {
-    await expect(page.locator(`[data-page-toggle-kind="${kind}"] input`)).not.toBeChecked();
-  }
+  await expect(treePage(page, 'home')).toBeVisible();
+  await expect(treePages(page)).toHaveCount(0);
 
   const pageToggle = (kind: 'todos' | 'archive' | 'reflections') => page.locator(`[data-page-toggle-kind="${kind}"] input`);
   const pageRecord = async (kind: string) => {
@@ -252,29 +251,32 @@ test('a person can manage optional pages, re-enable a disabled route, and keep t
     return pages.find((candidate) => candidate.kind === kind);
   };
 
-  await page.locator('[data-project-settings-toggle]').click();
+  // Slice 81: page settings is the pencil's popover, rendered when it opens.
+  await fromPencil(page, 'pages');
+  await expect(page.locator('[data-page-toggle-kind="home"] input')).toBeDisabled();
+  for (const kind of ['todos', 'archive', 'reflections'] as const) await expect(pageToggle(kind)).not.toBeChecked();
   for (const kind of ['todos', 'archive', 'reflections'] as const) {
     await pageToggle(kind).click();
     await expect(pageToggle(kind)).toBeChecked();
-    await expect(page.locator(`[data-project-page-tab][data-page-kind="${kind}"]`)).toBeVisible();
+    await expect(treePage(page, kind)).toBeVisible();
     await expect.poll(async () => (await pageRecord(kind))?.enabled).toBe(true);
   }
 
   await pageToggle('todos').click();
   await expect(pageToggle('todos')).not.toBeChecked();
-  await expect(page.locator('[data-project-page-tab][data-page-kind="todos"]')).toHaveCount(0);
+  await expect(treePage(page, 'todos')).toHaveCount(0);
   await expect.poll(async () => (await pageRecord('todos'))?.enabled).toBe(false);
   await page.reload();
+  await fromPencil(page, 'pages');
   await expect(pageToggle('todos')).not.toBeChecked();
-  await page.locator('[data-project-settings-toggle]').click();
   await pageToggle('todos').click();
   await expect(pageToggle('todos')).toBeChecked();
   await page.reload();
-  await expect(page.locator('[data-project-page-tab][data-page-kind="todos"]')).toBeVisible();
+  await expect(treePage(page, 'todos')).toBeVisible();
 
-  await page.locator('[data-project-settings-toggle]').click();
+  await fromPencil(page, 'pages');
   await pageToggle('reflections').click();
-  await expect(page.locator('[data-project-page-tab][data-page-kind="reflections"]')).toHaveCount(0);
+  await expect(treePage(page, 'reflections')).toHaveCount(0);
   await page.goto(`/projects/${projectId}/pages/reflections`);
   await expect(page).toHaveURL(new RegExp(`/projects/${projectId}/pages/home$`));
   await expect(page.locator('[data-page-notice-enable]')).toHaveText('Enable Reflections');
@@ -297,20 +299,22 @@ test('a person can manage optional pages, re-enable a disabled route, and keep t
   });
   await page.goto(`/projects/${grandchild.id}`);
   await expect(page.locator('[data-project-name]')).toHaveText('Nested unit');
-  await expect(page.locator('[data-project-nav-root]')).toContainText('Page management journey');
-  await page.locator('[data-project-settings-toggle]').click();
+  await expect(treePage(page, 'home')).toContainText('Page management journey');
+  await fromPencil(page, 'pages');
   await expect(page.locator('[data-project-page-manager]')).toBeVisible();
   await expect(page.locator('[data-page-toggle-kind="work"]')).toHaveCount(0);
   await expect(page.locator('[data-page-toggle-kind="home"] input')).toBeDisabled();
 
   await page.locator('[data-project-more]').click();
+  await page.locator('[data-project-edit-details]').click();
   await page.locator('[data-project-description-input]').fill('A nested unit with an explicit handoff.');
-  await page.locator('[data-project-description-submit]').click();
+  await page.locator('[data-project-details-save]').click();
   await expect(page.locator('[data-project-description]')).toHaveText('A nested unit with an explicit handoff.');
   await page.locator('[data-project-more]').click();
+  await page.locator('[data-project-edit-details]').click();
   await page.locator('[data-project-target-date-input]').fill('2026-10-02');
-  await page.locator('[data-project-target-date-submit]').click();
-  await expect(page.locator('[data-project-target-date]')).toContainText('2026-10-02');
+  await page.locator('[data-project-details-save]').click();
+  await expect(page.locator('[data-project-target-date]')).toContainText('2 Oct 2026');
 });
 
 test('injected gateway failures roll back a task but preserve confirmed optional-page state, and Alex cannot see Demo data', async ({ page }) => {
@@ -335,10 +339,12 @@ test('injected gateway failures roll back a task but preserve confirmed optional
     const task = page.locator('[data-todo-id="task-renovation-budget"]');
     await task.locator('[data-todo-toggle]').click();
     await expect(task).not.toHaveClass(/todos__row--finished/);
-    await expect(page.locator('[data-todo-write-error]')).toContainText('prototype failure injection');
+    // Slice 75: a completion failure is said on its row; the page alert is Delete's.
+    await expect(task.locator('[data-todo-row-error]')).toContainText('prototype failure injection');
+    await expect(page.locator('[data-todo-write-error]')).toHaveCount(0);
     await expect(task.locator('[data-todo-toggle]')).not.toBeChecked();
 
-    await page.locator('[data-project-settings-toggle]').click();
+    await fromPencil(page, 'pages');
     const todosToggle = page.locator('[data-page-toggle-kind="todos"] input');
     await todosToggle.click();
     await expect(todosToggle).toBeChecked();
@@ -354,11 +360,13 @@ test('injected gateway failures roll back a task but preserve confirmed optional
   await openDevPanel();
   await page.locator('[data-panel-persona][data-persona-id="user-alex"]').click();
   await expect(page.locator('[data-identity-name]')).toHaveText('Alex');
-  await expect(page.locator('[data-project-error]')).toContainText('not found');
+  await expect(page.locator('[data-project-unavailable] h1')).toHaveText('This project isn’t available');
   await openDevPanel();
   await page.locator('[data-panel-persona][data-persona-id="user-demo"]').click();
   await expect(page.locator('[data-identity-name]')).toHaveText('Demo User');
-  await expect(page.locator('[data-project-name]')).toHaveText('Home renovation');
+  // Q6 (i): on the root's Todos the h1 names the page; the project is the path's first step.
+  await expect(page.locator('h1[data-page-heading]')).toHaveText('Todos');
+  await expect(page.locator('app-project-header app-breadcrumb')).toContainText('Home renovation');
 });
 
 /**
@@ -377,9 +385,10 @@ test('header rename and archive still write, and each records one project action
   await page.goto(`/projects/${root.id}`);
   await expect(page.locator('[data-project-name]')).toHaveText('Header history');
   await page.locator('[data-project-more]').click();
+  await page.locator('[data-project-edit-details]').click();
   const patched = page.waitForResponse((response) => response.request().method() === 'PATCH' && response.url().endsWith(`/api/projects/${root.id}`));
   await page.locator('[data-project-rename-input]').fill('Renamed in the header');
-  await page.locator('[data-project-rename-submit]').click();
+  await page.locator('[data-project-details-save]').click();
   const body = (await (await patched).json()) as { project: { name: string }; operation: { operation: string } | null };
   expect(body).toMatchObject({ project: { name: 'Renamed in the header' }, operation: { operation: 'project.update' } });
   await expect(page.locator('[data-project-name]')).toHaveText('Renamed in the header');

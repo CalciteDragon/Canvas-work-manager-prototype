@@ -1,22 +1,26 @@
 @if (!readOnly()) {
   <form #formElement data-reflection-create class="reflection-composer" (submit)="submit($any($event), body, title, prompt)">
-    <input data-reflection-title #title type="text" placeholder="Optional title" />
-    <select data-reflection-prompt #prompt>
+    <input class="field" data-reflection-title #title type="text" placeholder="Optional title" />
+    <label class="control-label" [for]="promptId">Prompt</label>
+    <select class="select" data-reflection-prompt #prompt [id]="promptId">
       <option value="">No prompt</option>
       @for (item of prompts(); track item) {
         <option [value]="item">{{ item }}</option>
       }
     </select>
-    <textarea data-reflection-body #body rows="3" placeholder="Write a reflection"></textarea>
+    <label class="control-label" [for]="bodyId">Reflection</label>
+    <textarea class="field" data-reflection-body #body [id]="bodyId" rows="3" placeholder="Write a reflection" [attr.aria-describedby]="error() === null ? null : errorId"></textarea>
     @if (subject(); as selected) {
       <div data-reflection-subject class="reflection-composer__subject">
         <span>About {{ selected.name }}</span>
-        <button data-reflection-subject-remove type="button" (click)="subjectRemoved.emit()">Remove</button>
+        <button data-reflection-subject-remove type="button" class="button button--sm button--ghost" (click)="subjectRemoved.emit()">Remove</button>
       </div>
     }
-    <button type="submit">Add reflection</button>
+    <!-- A host's extra fields, such as the Reflections page's subject (Slice 82.2 R6.1). -->
+    <ng-content />
+    <button type="submit" class="button button--primary">Add reflection</button>
   </form>
 }
-@if (error(); as message) {
-  <p data-reflection-compose-error class="reflection-composer__error" role="alert">{{ message }}</p>
+@if (error(); as failure) {
+  <app-failure-message data-reflection-compose-error class="reflection-composer__error" weight="inline" [failure]="failure" live="alert" [sentenceId]="errorId" />
 }

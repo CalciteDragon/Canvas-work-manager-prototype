@@ -1,0 +1,885 @@
+// Slice 72's shared control primitives (§21): global classes over native elements, applied in
+// templates (`<button class="button button--primary">`). Tokens only — the lint scans this file.
+//
+// Components *position* a primitive (grid placement, gaps, inline size, margins) and never
+// paint one. Angular's emulated encapsulation turns a component's `button {…}` into (0,1,1)
+// and `.x {…}` into (0,2,0), both of which beat a class here (0,1,0), so adopting a primitive
+// means deleting the component's control paint, not overriding it.
+//
+// Focus is the one `:focus-visible` ring in `_base.scss`; nothing here declares an outline.
+// Selection shows in shape (an inset ring or a mark), never in fill alone (principle 4).
+
+@use './control-states' as states;
+@use './breakpoints' as bp;
+
+// ── Object rows (§21, Slice 77). Only the title opens; controls remain siblings. ──
+
+.object-row {
+  --object-row-control-width: var(--size-target-min);
+
+  display: grid;
+  grid-template-columns: var(--object-row-control-width) minmax(0, 1fr) auto auto;
+  align-items: center;
+  column-gap: var(--space-2);
+  row-gap: var(--space-1);
+  min-inline-size: 0;
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-hairline) solid var(--color-border);
+  border-inline-start-width: var(--border-focus);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.object-row__control {
+  grid-column: 1;
+  grid-row: 1;
+  inline-size: var(--object-row-control-width);
+}
+
+.object-row__title {
+  grid-column: 2;
+  grid-row: 1;
+  min-inline-size: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: inherit;
+  font: inherit;
+  font-weight: var(--font-weight-medium);
+  text-align: start;
+  white-space: normal;
+}
+
+// Button titles and linked titles share the same target without a full-row overlay.
+:is(button, a).object-row__title {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--size-target-min);
+  padding: 0;
+  border: 0;
+  background: none;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.object-row__meta {
+  grid-column: 3;
+  grid-row: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  min-inline-size: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.object-row__context {
+  grid-column: 2 / -1;
+  min-inline-size: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.object-row__tools {
+  grid-column: 4;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.object-row--high-priority { border-inline-start-color: var(--color-warning); }
+.object-row--overdue { border-inline-start-color: var(--color-danger); }
+// Slice 82.3 R5.1 (Gate 1 L1-011): a finished row recedes. Its edge is the plain one again, after the
+// priority and overdue rules; an archived page's static row keeps every border transparent.
+.object-row--finished:not(.object-row--static) { border-inline-start-color: var(--color-border); }
+.object-row--finished .object-row__title {
+  color: var(--color-text-muted);
+  text-decoration: line-through;
+}
+
+.object-row--static {
+  border-color: transparent;
+  background: none;
+  cursor: default;
+}
+
+@media (hover: hover) {
+  .object-row:not(.object-row--static):hover {
+    background: var(--control-secondary-fill-hover);
+  }
+  :is(button, a).object-row__title:hover { text-decoration: underline; }
+}
+
+// Slice 82.3 R5.2 (C82-CL-09): a row with no control (Home's widgets) has no control column. The grid is
+// remapped, not given a zero track, which would still leave its column gap.
+.object-row--no-control { grid-template-columns: minmax(0, 1fr) auto auto; }
+.object-row--no-control .object-row__title { grid-column: 1; }
+.object-row--no-control .object-row__meta { grid-column: 2; }
+.object-row--no-control .object-row__tools { grid-column: 3; }
+.object-row--no-control .object-row__context { grid-column: 1 / -1; }
+
+// Slice 81.1 (Step 7 real use): on a phone the title takes the row's width after the control, and the tools
+// move under it, beside the meta, at the row's end. Beside them a Task List title was left 107 px at 320 and
+// broke inside a word ("measurement|s"). The screen order is now the DOM's: control, title, meta, tools.
+@media (max-width: bp.$compact) {
+  .object-row { grid-template-columns: var(--object-row-control-width) minmax(0, 1fr) auto; }
+  .object-row__title { grid-column: 2 / -1; }
+  .object-row__meta { grid-column: 2; grid-row: 2; }
+  .object-row__tools { grid-column: 3; grid-row: 2; justify-self: end; }
+  .object-row--no-control { grid-template-columns: minmax(0, 1fr) auto; }
+  .object-row--no-control .object-row__title { grid-column: 1 / -1; }
+  .object-row--no-control .object-row__meta { grid-column: 1; grid-row: 2; }
+  .object-row--no-control .object-row__tools { grid-column: 2; grid-row: 2; }
+}
+
+@media (hover: none), (any-pointer: coarse) {
+  .object-row { --object-row-control-width: var(--size-hit-target); }
+  :is(button, a).object-row__title { min-block-size: var(--size-hit-target); }
+}
+
+// ── Buttons, icon buttons and tools share one box and one set of state variables. ──
+
+.button,
+.icon-button,
+.tool {
+  --control-fill: var(--control-secondary-fill);
+  --control-fill-hover: var(--control-secondary-fill-hover);
+  --control-fill-pressed: var(--control-secondary-fill-pressed);
+  --control-edge: var(--control-secondary-edge);
+  --control-edge-hover: var(--control-secondary-edge-hover);
+  --control-ink: var(--color-text);
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--control-gap);
+  min-inline-size: var(--size-target-min);
+  min-block-size: var(--size-target-min);
+  margin: 0;
+  border: var(--control-line) solid var(--control-edge);
+  border-radius: var(--control-radius);
+  background-color: var(--control-fill);
+  color: var(--control-ink);
+  font: inherit;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out);
+}
+
+.button {
+  block-size: var(--control-height-md);
+  padding: 0 var(--control-padding-inline);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+}
+
+.button--sm {
+  block-size: var(--control-height-sm);
+  padding: 0 var(--control-padding-inline-sm);
+  font-size: var(--font-size-sm);
+}
+
+.button--primary {
+  --control-fill: var(--control-primary-fill);
+  --control-fill-hover: var(--control-primary-fill-hover);
+  --control-fill-pressed: var(--control-primary-fill-pressed);
+  --control-edge: var(--control-primary-fill);
+  --control-edge-hover: var(--control-primary-fill-hover);
+  --control-ink: var(--control-primary-ink);
+}
+
+.button--ghost,
+.icon-button,
+.tool {
+  --control-fill: var(--control-ghost-fill);
+  --control-edge: var(--control-ghost-fill);
+  --control-edge-hover: var(--control-ghost-fill);
+}
+
+// A ghost *button* has words, and without an edge it read as a label until hovered
+// (note-2026-10-15-001). It keeps the faintest line at rest and stays unfilled, so it is still
+// quieter than secondary. Icon buttons and tools carry a mark and stay borderless.
+.button--ghost {
+  --control-edge: var(--control-ghost-edge);
+  --control-edge-hover: var(--control-secondary-edge-hover);
+}
+
+// Danger at rest is outlined, never filled, so a Revoke is not the loudest control on its page.
+.button--danger,
+.icon-button--danger,
+.tool--danger {
+  --control-fill: var(--control-danger-fill);
+  --control-fill-hover: var(--control-danger-fill-hover);
+  --control-fill-pressed: var(--control-danger-fill-pressed);
+  --control-edge: var(--control-danger-edge);
+  --control-edge-hover: var(--control-danger-ink);
+  --control-ink: var(--control-danger-ink);
+}
+
+// Quiet danger tools stay borderless until hovered: chrome, not a commit.
+.tool--danger {
+  --control-fill: var(--control-ghost-fill);
+  --control-edge: var(--control-ghost-fill);
+}
+
+// A full-width list row (the Timeline row): left-aligned, quiet, grows with its content.
+.button--row {
+  --control-fill: var(--control-ghost-fill);
+  --control-edge: var(--control-ghost-fill);
+
+  justify-content: flex-start;
+  inline-size: 100%;
+  block-size: auto;
+  min-block-size: var(--control-height-md);
+  padding: var(--space-2) var(--control-padding-inline);
+  font-weight: inherit;
+  text-align: start;
+  white-space: normal;
+}
+
+.icon-button {
+  inline-size: var(--control-height-md);
+  block-size: var(--control-height-md);
+  padding: 0;
+}
+
+.icon-button--sm,
+.tool {
+  inline-size: var(--control-height-sm);
+  block-size: var(--control-height-sm);
+  padding: 0;
+}
+
+.tool {
+  --control-ink: var(--color-text-muted);
+  --control-ink-hover: var(--color-text);
+}
+
+.tool--danger {
+  --control-ink: var(--control-danger-ink);
+  --control-ink-hover: var(--control-danger-ink);
+}
+
+@media (hover: hover) {
+  :is(.button, .icon-button, .tool):hover:not(:disabled, [aria-disabled='true']) {
+    @include states.hover;
+  }
+}
+
+:is(.button, .icon-button, .tool):active:not(:disabled, [aria-disabled='true']) {
+  @include states.pressed;
+}
+
+// Selected in shape and fill. A disclosure toggle's aria-expanded is not "selected" (its chevron
+// says open or closed); only the open list row is. A selected primary keeps its own fill and ink,
+// and gains only the ring, so its text never lands on the pale selected tint.
+:is(.button, .icon-button, .tool):is([aria-pressed='true'], [aria-checked='true']),
+.button--row[aria-expanded='true'] {
+  box-shadow: var(--control-selected-ring);
+}
+
+:is(.button, .icon-button, .tool):not(.button--primary):is([aria-pressed='true'], [aria-checked='true']),
+.button--row[aria-expanded='true'] {
+  --control-fill: var(--control-selected-fill);
+}
+
+// ── Fields and selects. ──
+
+.field,
+.select {
+  min-inline-size: 0;
+  min-block-size: var(--control-height-md);
+  margin: 0;
+  padding: 0 var(--control-padding-inline);
+  border: var(--control-line) solid var(--control-field-edge);
+  border-radius: var(--control-radius);
+  background-color: var(--control-field-fill);
+  color: var(--color-text);
+  font-family: inherit;
+  font-size: var(--font-size-md);
+  font-weight: inherit;
+  line-height: 1.4;
+  transition: border-color var(--duration-fast) var(--ease-out);
+}
+
+textarea.field {
+  min-block-size: var(--control-textarea-min-height);
+  padding-block: var(--space-2);
+  resize: vertical;
+}
+
+.field::placeholder {
+  color: var(--color-text-muted);
+  opacity: 1;
+}
+
+.field[aria-invalid='true'],
+.select[aria-invalid='true'] {
+  border-color: var(--control-danger-ink);
+}
+
+// A native select has no `::after`, so the caret is two half-squares of `currentColor`.
+.select {
+  padding-inline-end: var(--control-select-padding-end);
+  background-image:
+    linear-gradient(45deg, transparent 50%, currentcolor 50%),
+    linear-gradient(135deg, currentcolor 50%, transparent 50%);
+  background-position:
+    calc(100% - var(--control-chevron-inset) - var(--control-chevron-size)) center,
+    calc(100% - var(--control-chevron-inset)) center;
+  background-repeat: no-repeat;
+  background-size: var(--control-chevron-size) var(--control-chevron-size);
+  appearance: none;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  :is(.field, .select):hover:not(:disabled, :focus) {
+    @include states.field-hover;
+  }
+}
+
+// ── Checkbox and radio: native inputs, the target sized for a pointer and the box drawn inside. ──
+
+.checkbox,
+.radio {
+  position: relative;
+  flex: none;
+  inline-size: var(--size-target-min);
+  block-size: var(--size-target-min);
+  margin: 0;
+  border: 0;
+  background: none;
+  vertical-align: middle;
+  appearance: none;
+  cursor: pointer;
+}
+
+.checkbox::before,
+.radio::before,
+.checkbox::after,
+.radio::after {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  content: '';
+}
+
+.checkbox::before,
+.radio::before {
+  inline-size: var(--control-check-size);
+  block-size: var(--control-check-size);
+  border: var(--control-line) solid var(--control-field-edge);
+  border-radius: var(--control-check-radius);
+  background-color: var(--control-field-fill);
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out);
+}
+
+.radio::before,
+.radio::after {
+  border-radius: 50%;
+}
+
+.checkbox::after {
+  inline-size: var(--control-mark-width);
+  block-size: var(--control-mark-height);
+  border: solid var(--control-check-ink);
+  border-width: 0 var(--control-mark-stroke) var(--control-mark-stroke) 0;
+  opacity: 0;
+  transform: translateY(var(--control-mark-lift)) rotate(45deg);
+}
+
+.radio::after {
+  inline-size: var(--control-radio-dot);
+  block-size: var(--control-radio-dot);
+  background-color: var(--control-check-ink);
+  opacity: 0;
+}
+
+.checkbox:checked::before,
+.radio:checked::before {
+  border-color: var(--control-check-fill);
+  background-color: var(--control-check-fill);
+}
+
+.checkbox:checked::after,
+.radio:checked::after {
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  :is(.checkbox, .radio):hover:not(:disabled, :checked)::before {
+    @include states.field-hover;
+  }
+}
+
+// ── Disabled, the same for every control. ──
+
+:is(.button, .icon-button, .tool, .field, .select, .checkbox, .radio, .menu__item):is(:disabled, [aria-disabled='true']) {
+  cursor: var(--cursor-disabled);
+  opacity: var(--opacity-disabled);
+}
+
+// ── Touch: every interactive primitive grows to the hit target. ──
+
+@media (hover: none), (any-pointer: coarse) {
+  .button,
+  .button--sm,
+  .field,
+  .select {
+    min-block-size: var(--size-hit-target);
+  }
+
+  .button,
+  .button--sm {
+    block-size: auto;
+  }
+
+  .icon-button,
+  .icon-button--sm,
+  .tool,
+  .checkbox,
+  .radio {
+    inline-size: var(--size-hit-target);
+    block-size: var(--size-hit-target);
+  }
+
+}
+
+// Slice 82.2 R1.2: a canvas tool's word. Hidden at a fine pointer, where the icon and its tooltip
+// suffice; on touch it shows under the icon and the tool grows past 44 px to fit it. The word is
+// aria-hidden: the tool's accessible name already begins with it.
+.tool__word {
+  display: none;
+}
+
+@media (hover: none), (any-pointer: coarse) {
+  .tool:has(> .tool__word) {
+    flex-direction: column;
+    gap: 0;
+    inline-size: auto;
+    min-inline-size: var(--size-hit-target);
+    block-size: auto;
+    min-block-size: var(--size-hit-target);
+    padding-inline: var(--space-1);
+  }
+
+  .tool__word {
+    display: block;
+    font-size: var(--font-size-sm);
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+}
+
+// Slice 82.2 R1.3: for a moment after a removal paints, no removal control takes the pointer that
+// removed one, so a second click on the section that slid under it lands nowhere.
+[data-removal-settling] :is([data-section-remove], [data-shortcut-remove], [data-unknown-section-remove]) {
+  pointer-events: none;
+}
+
+// Forced colours: the system draws native boxes and carets that respect the user's palette.
+@media (forced-colors: active) {
+  .checkbox,
+  .radio,
+  .select {
+    appearance: auto;
+  }
+
+  .select {
+    background-image: none;
+  }
+
+  .checkbox::before,
+  .radio::before,
+  .checkbox::after,
+  .radio::after {
+    content: none;
+  }
+}
+
+// ── Labels, pills, links and the danger zone. ──
+
+.control-label {
+  display: grid;
+  gap: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+}
+
+// A label line with room for a status at its end.
+.control-label__row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+// Slice 75: the state of the write a field just started, beside its label. Saving is quiet,
+// Saved fades out with opacity once settled, and a failure stays until the next attempt.
+.field-status {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+}
+
+.field-status--failed {
+  color: var(--control-danger-ink);
+}
+
+// Saved stays legible for two seconds, then fades; reduced motion caps the fade itself.
+.field-status--saved {
+  color: var(--color-success);
+  animation: field-status-settle var(--duration-slow) var(--ease-out) var(--feedback-saved-hold) forwards;
+}
+
+@keyframes field-status-settle {
+  to { opacity: 0; }
+}
+
+// Slice 78: one pattern for loading and failed states. `FailureMessage` renders the failed form:
+// the region weight replaces a section body, page or widget; the inline weight keeps slice 75's
+// row, field and card placement and takes `field-status--failed` on its sentence. The raw reason
+// waits in a collapsed Details beside the sentence.
+.state-message {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+}
+
+.state-message__sentence {
+  flex: 1 1 auto;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.state-message__details {
+  flex: 1 0 100%;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+
+  // A list item keeps the native disclosure marker, which says open or closed.
+  summary {
+    inline-size: fit-content;
+    min-block-size: var(--control-height-sm);
+    display: list-item;
+    align-content: center;
+    cursor: pointer;
+  }
+
+  p {
+    margin: var(--space-1) 0 0;
+    overflow-wrap: anywhere;
+    color: var(--color-text);
+  }
+}
+
+.state-message--region.state-message--failed {
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-hairline) solid var(--color-danger);
+  border-radius: var(--radius-md);
+  background: var(--color-danger-surface);
+  color: var(--color-danger);
+}
+
+.state-message--inline {
+  gap: var(--space-1) var(--space-2);
+  margin-block-start: var(--space-1);
+}
+
+.state-message--loading {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+// Slice 79: the empty variant is a muted sentence with at most one action beside it; the archived
+// variant is a quiet band sized for a banner, room for a sentence and the shared restore choice.
+// Neither is a failure, so neither is coloured.
+.state-message--empty {
+  color: var(--color-text-muted);
+
+  > .state-message__sentence {
+    flex-grow: 0;
+  }
+}
+
+.state-message--archived {
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-hairline) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+  color: var(--color-text);
+}
+
+@media (hover: none), (any-pointer: coarse) {
+  .state-message__details summary {
+    min-block-size: var(--size-hit-target);
+  }
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-block-size: var(--control-pill-height);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background-color: var(--pill-neutral-fill);
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.pill--accent {
+  background-color: var(--color-accent-surface);
+  color: var(--color-accent);
+}
+
+.pill--success {
+  background-color: var(--color-success-surface);
+  color: var(--color-success);
+}
+
+.pill--warning {
+  background-color: var(--color-warning-surface);
+  color: var(--color-warning);
+}
+
+.pill--danger {
+  background-color: var(--color-danger-surface);
+  color: var(--color-danger);
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--size-target-min);
+  color: var(--color-accent);
+  text-decoration: underline;
+  text-decoration-thickness: from-font;
+  text-underline-offset: var(--link-underline-offset);
+  cursor: pointer;
+}
+
+// A button that reads as a link inside running text (an action, not a navigation).
+button.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+}
+
+// After the base rule, so it wins at equal specificity.
+@media (hover: none), (any-pointer: coarse) {
+  .link {
+    min-block-size: var(--size-hit-target);
+  }
+}
+
+// Slice 81, Q14 (a): a link in running text (the breadcrumb's inline variant, Archive's origin path)
+// stays a run of words on touch, inline under WCAG 2.5.8's exception, with a named census exception.
+.link--inline {
+  display: inline;
+}
+
+@media (hover: hover) {
+  .link:hover {
+    text-decoration-thickness: var(--border-focus);
+  }
+}
+
+.danger-zone {
+  display: grid;
+  gap: var(--space-2);
+  margin-block-start: var(--space-2);
+  padding-block-start: var(--space-3);
+  border-block-start: var(--control-line) solid var(--color-border);
+}
+
+// ── Navigation tree rows (Slice 81): one row for every destination, root, page and workstream,
+// and one current marker. Global, so the sidebar and its recursive rows share one copy. ──
+
+.tree-link {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  text-decoration: none;
+
+  &:hover,
+  &:focus-visible {
+    background: var(--color-surface-raised);
+    color: var(--color-text);
+  }
+
+  // The current item (L5-008, L2-012): a bar and weight, not only hue, from tokens, so it reads the
+  // same in both themes. A border, unlike a background or a shadow, survives forced colours.
+  &[aria-current] {
+    padding-inline-start: calc(var(--space-2) - var(--border-focus));
+    border-inline-start: var(--border-focus) solid var(--color-accent);
+    color: var(--color-text);
+  }
+
+  &[aria-current='page'] {
+    background: var(--color-surface-raised);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  // Long names wrap (R3, deep trees): the breadcrumb carries the path, the row the whole name.
+  .name {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+// Q11 (a): an archived row stays muted, in a token colour that passes 4.5:1 on the sidebar in both
+// themes (never opacity, which failed axe), and says "Archived".
+.tree-link--archived.tree-link {
+  color: var(--color-text-muted);
+}
+
+// The "Archived" mark sits inside the name's text, so it wraps with the name's words (step 15).
+.tree-mark {
+  margin-inline-start: var(--space-1);
+}
+
+// A workstream's link and its disclosure (Q4 (a)) on one row.
+.tree-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+
+  > .tree-link {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+  }
+}
+
+.tree-disclosure {
+  flex: none;
+  color: var(--color-text-muted);
+
+  &[aria-expanded='false'] app-icon {
+    rotate: -90deg;
+  }
+}
+
+.tree-children {
+  margin: 0;
+  // The one indent that makes §23's hierarchy readable, in token steps so the Design
+  // Lab's spacing density (§22) moves it with everything else.
+  padding-inline-start: var(--space-4);
+  list-style: none;
+}
+
+// Indentation stops growing after four levels (R3); deeper rows keep the fourth indent. The root's
+// work list is the first indent, so the fifth nested list and below add none.
+.tree-children .tree-children .tree-children .tree-children .tree-children {
+  padding-inline-start: 0;
+}
+
+@media (hover: none), (any-pointer: coarse) {
+  .tree-link {
+    min-height: var(--size-hit-target);
+  }
+}
+
+// The phone drawer's top row (Slice 81, decision 4): the chevron and the pencil, where Close was,
+// are 44 px at drawer width with any pointer, as the coarse-pointer rule makes them everywhere.
+@media (max-width: bp.$shell-narrow) {
+  [data-nav-actions] .icon-button--sm {
+    inline-size: var(--size-hit-target);
+    block-size: var(--size-hit-target);
+  }
+}
+
+@media (forced-colors: active) {
+  .tree-link[aria-current] {
+    border-inline-start-color: Highlight;
+  }
+
+  // Step 2's finding: once link colour goes, a borderless action reads as plain text.
+  .nav-action,
+  .tree-disclosure {
+    border-color: ButtonBorder;
+  }
+}
+
+// Slice 82.2 R3.2: forced colours drop the selected ring and fill, and the row edges' hue. Pressed,
+// checked and open-row buttons paint the system selection; an overdue or high-priority row draws
+// its inline-start edge double (two lines need more than the 2px focus width); the text cues stay.
+@media (forced-colors: active) {
+  :is(.button, .icon-button, .tool):is([aria-pressed='true'], [aria-checked='true']),
+  .button--row[aria-expanded='true'] {
+    forced-color-adjust: none;
+    background-color: SelectedItem;
+    color: SelectedItemText;
+  }
+
+  .object-row--overdue:not(.object-row--finished),
+  .object-row--high-priority:not(.object-row--finished) {
+    border-inline-start-style: double;
+    border-inline-start-width: var(--space-1);
+  }
+}
+
+// ── Tooltip (Slice 81, decision 3): a `data-tooltip` control's accessible name (`aria-label`), drawn
+// on hover and on keyboard focus; Escape sets `data-tooltip-hidden`. Part of
+// the control's box, so the pointer can move onto it (WCAG 1.4.13). ──
+
+[data-tooltip] {
+  position: relative;
+}
+
+// So the pointer leaving the control, not moving onto its icon, is what clears a dismissal.
+[data-tooltip] > * {
+  pointer-events: none;
+}
+
+[data-tooltip]::after {
+  content: attr(aria-label);
+  position: absolute;
+  // Flush with the control: a gap would lose `:hover` on the way onto it (WCAG 1.4.13).
+  inset-block-start: 100%;
+  inset-inline-start: 0;
+  z-index: var(--z-lift);
+  display: none;
+  padding: var(--space-1) var(--space-2);
+  border: var(--border-hairline) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--plane-lift-solid);
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  white-space: nowrap;
+}
+
+[data-tooltip-end]::after {
+  inset-inline: auto 0;
+}
+
+[data-tooltip]:focus-visible:not([data-tooltip-hidden])::after {
+  display: block;
+}
+
+@media (hover: hover) {
+  [data-tooltip]:hover:not([data-tooltip-hidden])::after {
+    display: block;
+  }
+}

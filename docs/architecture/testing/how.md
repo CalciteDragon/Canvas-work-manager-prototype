@@ -8,6 +8,145 @@ a current read, so a race is verified against the canonical write refusal too.
 
 ## Runtime flow
 
+Slice 82.1 uses `ux/slice82-1.config.ts` on Slices 80 and 81's ports (web 4257, host 4357; never with another
+rig), `.prototype/ux-slice82-1.json` (copied from `prototype/seeds/empty.json` before the run) and the `f162eba`
+baseline in `apps/e2e/ux-output/slice82-1-baseline-web/browser` under `UX_BEFORE=f162eba`; its host runs through
+`tsx` directly. `ux/comb-fixes-verification.ts` captures the four runtime contexts (`task-arrival`,
+`task-arrival-missing`, `task-arrival-read-only`, `due-date-partial`; light at 1440 and dark at 375, viewport
+screenshots, since where the row lands against the fold is the evidence) into `comb-fixes-contexts.json`, and runs
+the core tasks. `UX_FIX` selects `contexts` or `tasks`, `UX_FIX_MATCH` reruns a subset. The rig sets
+`UX_BEFORE_TREE=1`: `ux/capture.ts` and `ux/tasks.ts` otherwise read any `UX_BEFORE` as Slice 81's pre-tree
+navigation, and the `f162eba` baseline already has the tree. The matrix runs through `capture.ts` (`-g "capture
+matrix"`) under the same config.
+Slice 82.2 uses `ux/slice82-2.config.ts` on the same ports and rules, `.prototype/ux-slice82-2.json` and the `4c40ff2` baseline in `apps/e2e/ux-output/slice82-2-baseline-web/browser` under `UX_BEFORE=4c40ff2`. `ux/comb-fixes-2-verification.ts` captures six runtime contexts (`skip-link-focused`, `progress-focused`, `row-failure`, `task-list-partial`, `history-pending`, `archive-confirm-changed`; light at 1440 and dark at 375) into `comb-fixes-2-contexts.json` and runs the core tasks into `comb-fixes-2-verification.json`, with the same `UX_FIX` and `UX_FIX_MATCH` switches. Its journeys are `apps/e2e/comb-fixes-2.spec.ts` (J1–J18; J3 and J7 measure the skip link's opacity and selected against focus, forced colours included).
+Slice 82.3 uses `ux/slice82-3.config.ts` on the same ports and rules, `.prototype/ux-slice82-3.json` and the `a131e37` baseline in `apps/e2e/ux-output/slice82-3-baseline-web/browser` under `UX_BEFORE=a131e37`. `ux/comb-fixes-3-verification.ts` captures nine runtime contexts (`shortcut-source-off`, `undo-refusal-details`, `settings-restore-toast`, `cascade-restore-toast`, `marked-banner`, `archived-todos`, `late-refusal`, `legacy-attic-tree` at 1440 only, `workstream-archive-url`; light at 1440 and dark at 375) into `comb-fixes-3-contexts.json` and runs the core tasks into `comb-fixes-3-verification.json`, with the same `UX_FIX` and `UX_FIX_MATCH` switches. Its journeys are `apps/e2e/comb-fixes-3.spec.ts` (J1–J3: Archive origins, a switched-off shortcut source and the fallback notice, the root's one name; J4–J8: the Undo refusal, restore toasts, status casing and the banner, archived Todos and the count, the late refusal; J12–J14: a finished row's edge, Home's gutter, the phone header; J10: the current item's own workstreams and Legacy shelving coming back with its attic; J11: Archive and Settings' cross-links; J15: the shortcut choice); J9 is in `mcp.spec.ts`. The `nested-projects` seed's Legacy shelving is archived with Legacy attic since Slice 82.3, so J4 and the Slice 79 journeys create the workstream that blocks Undo through the host API.
+Slice 83 uses `ux/slice83.config.ts` on its own ports (web 4259, host 4359; never 4200 or 4310, never beside another rig), `.prototype/ux-slice83.json` (copied from `prototype/seeds/empty.json` before the run) and the `ca5af95` baseline in `apps/e2e/ux-output/slice83-baseline-web/browser` under `UX_BEFORE=ca5af95`. `ux/agent-connections-verification.ts` captures the agents page's runtime contexts (`settings-agents`, `agent-connect-dialog` and `agent-setup` after only, `agent-revoke-confirm`, `agent-revoked-card`, `agent-saved`, `agents-empty-alex` as Alex; light at 1440 and dark at 375) into `agent-connections-contexts.json`, with each card's box, grant, Revoke style and status lines, and runs the core tasks into `agent-connections-verification.json` (T10 may be blocked at the baseline only), with the same `UX_FIX` and `UX_FIX_MATCH` switches. In the cloud, a local untracked config that spreads it and sets `launchOptions.executablePath` runs it. Its journeys are `apps/e2e/agent-connections.spec.ts` (J1: Demo connects, copies the setup, and the token calls `list_projects` and `create_task` on `/mcp`; J2: the keyboard path, the blank and taken names; J3: Alex at 375 touch, whose token reads only Alex's projects). T10 in `ux/tasks.ts` now connects "Zed" (named by `T10_SCRIPT`) and checks that the token answers `initialize` on the host's `/mcp`.
+Slice 84 uses `ux/slice84.config.ts` on its own ports (web 4260, host 4360; never 4200 or 4310, never beside another rig), `.prototype/ux-slice84.json` (copied from `prototype/seeds/empty.json` before the run) and the `417912b` baseline in `apps/e2e/ux-output/slice84-baseline-web/browser` under `UX_BEFORE=417912b`. `ux/vocabulary-verification.ts` captures the vocabulary runtime contexts (`vocab-timeline-kitchen`, `vocab-activity-added` after adding a Task List named Lighting jobs, `vocab-progress`, `vocab-drawer-alex` as Alex on a Task List and overdue task the host API adds, `vocab-task-archive-action` with the row's removal action focused, `agent-revoked-once`; light at 1440 and dark at 375) into `vocabulary-contexts.json`, with the words each record names (Timeline rows, activity lines, Progress controls, the drawer's text and priority options, the revoked card's sentences, and whether `main` prints an ISO date), and runs the core tasks into `vocabulary-verification.json`, with the same `UX_FIX` and `UX_FIX_MATCH` switches. Its journeys are `apps/e2e/vocabulary.spec.ts`.
+Slice 81.1 uses `ux/slice81-1.config.ts` on its own ports (web 4261, host 4361; never 4200 or 4310, never beside another rig), `.prototype/ux-slice81-1.json` (copied from `prototype/seeds/empty.json` before the run) and the `48fc14f` baseline (Slice 84's last UI commit, before PR #14's stacked rows) in `apps/e2e/ux-output/slice81-1-baseline-web/browser` under `UX_BEFORE=48fc14f8a182a6e2bb263d2ed690a8dcded73dca`, whose matrix is Slice 84's after capture. `ux/layouts-verification.ts` writes `layouts-contexts.json`: `record-rows` (no screenshot; for each routed record's own row, at its seed and width, the breaks inside a word that `apps/e2e/text-breaks.ts` counts and the title's narrowest share of its row), `archive-320` and `dashboard-320` (light 320×640), `markdown-edit-short` (Kitchen, dark 375×600, after tapping Edit) and `archive-1440-restore-focused` (light 1440, the Markdown row's Restore focused), each with the rows' boxes, the gutters, the editor's reach and sideways overflow; and it runs the core tasks into `layouts-verification.json`, with the same `UX_FIX` and `UX_FIX_MATCH` switches. Its journeys are `apps/e2e/narrow-layouts.spec.ts` (J1: the dashboard records' rows and every Home row whole at 375, 1024 and 1440; J2: one gutter on Home and Archive; J3: Archive rows at 320 to 1440 and T09's Restore; J4: no sideways scroll at 320; J5: the Markdown editor in view at 375×600, 375×812 and 1440; J6: the project header's name on its own row, whole, at 320 and 375), with the counter's three controls (a 40-letter word counts, a break after a hyphen does not, and the sweep counts a break under a `display: contents` box but not in a 1 px box); profile `81.1` in `build-sheet.mjs` reads the evidence. Since Gate 2, `ux/capture.ts` writes `wordBreaks` into every cell's `layout.json`: `collectWordBreaks()` in `text-breaks.ts` walks every visible text node (not inputs, text areas or boxes under 2 px; a `display: contents` box, which has no box of its own, is looked through since Step 7's real use, so a Task List row's title is swept) and lists each element whose text breaks inside a word, with its owner; `UX_WIDTH=320` re-captures the light 375 cells at 320×640 into `ux-output/<commit>-w320`. Profile `81.1` fails a cell with any hit or with no sweep, in the after matrix and in that 320 run, and fails a missing 320 run.
+Its functional proof is two Playwright specs: `apps/e2e/date-entry.spec.ts` (D1–D6) counts the task writes a typed
+date sends, and `apps/e2e/task-arrival.spec.ts` (A1–A9) follows every task-link site to its row, including stale,
+failed-read and read-only arrivals. Both pin `locale: 'en-US'` and `timezoneId: 'UTC'`.
+
+Slice 82 (the protocol §8 comb) uses `ux/slice82.config.ts` on its own ports (web 4258, host 4358) and
+`.prototype/ux-slice82.json` (copied from `prototype/seeds/empty.json` before the run), one build and no
+`UX_BEFORE`; its host runs through `tsx` directly so stopping the run releases 4358. `testMatch` is `capture.ts`
+(the matrix, run in four `UX_MATCH` ranges) and `ux/comb-verification.ts`, which `UX_COMB` selects: `tasks` runs
+the core tasks (only T10's known dead end is allowed), `surfaces` (or `surfaces:<group>`, one of `feedback`,
+`placement`, `states`, `archive`, `navigation`) captures the post-Gate 1 runtime surfaces (`SURFACES`, light at 1440
+and dark at 375) into `ux-output/<HEAD>/comb/` with a screenshot, an axe JSON (violations and `incomplete`) and an
+ARIA snapshot per frame, merged into `comb/surfaces.json` so a group can be rerun alone.
+
+Slice 81 uses `ux/slice81.config.ts` on the same ports (web 4257, host 4357; never with another rig),
+`.prototype/ux-slice81.json` and the `1a0fb0d` baseline in `apps/e2e/ux-output/slice81-baseline-web/browser`,
+built in a temporary worktree. Its `testMatch` is `capture.ts` and `ux/navigation-tree-verification.ts`, which
+runs the core tasks under `UX_OBJECTS=1`. The navigation controls the tasks and states name come from
+`navLocators` in `ux/tasks.ts`, keyed on `UX_BEFORE` itself, since `legacyBefore` is always false under
+`UX_OBJECTS=1`; T02 skips choosing Kitchen as parent when the dialog already shows it. The "after" page-settings name
+("Pages of Home renovation…") is the tree's pencil-menu item, drawn in the app since Slice 81's step 6
+registered the project shell's handlers; the "before" name is the deleted column's gear.
+The same file holds the Capture scope's runtime contexts (`CONTEXTS`, light at 1440 and dark at 375;
+`afterOnly` ones skip the baseline) into `navigation-tree-contexts.json`; `UX_NAV_MATCH` reruns a subset.
+`build-sheet.mjs <before> <after> <sheet> --profile 81` is the gate: it reads each cell's ARIA snapshot,
+requires the navigation region (where rendered) and every project header to change, compares the content
+below the header as a census of roles, names and text with the plan's listed differences (`NAV81_EXPECTED`),
+checks each context, and holds the core tasks to step 0's counts with T08's accepted +1.
+
+Slice 80 uses `ux/slice80.config.ts` on Slice 79's ports (web 4257, host 4357; the two rigs never run
+together), `.prototype/ux-slice80.json` and the `bfff1c6` baseline in
+`apps/e2e/ux-output/slice80-baseline-web/browser`. `ux/cascading-archive-verification.ts` holds its
+runtime contexts; one marked `afterOnly` cannot exist at the baseline and the before run skips it.
+`build-sheet.mjs <before> <after> <sheet> <after> --profile 80` is its gate. Its journeys are
+`apps/e2e/cascading-archive.spec.ts`, on the ordinary suite's servers: all with a mouse, and Acceptance
+item 4's named ones again by touch at 375 and by keyboard alone.
+
+Slice 79 uses `ux/slice79.config.ts` on web 4257, host 4357 and `.prototype/ux-slice79.json`,
+with the `44e7e9e` baseline in `apps/e2e/ux-output/slice79-baseline-web/browser`; `UX_MATCH`,
+`UX_STATES_MATCH` and `UX_STATES_SKIP_TASKS` work as for slice 78. `build-sheet.mjs <before> <after> <sheet> <after> --profile 79` reads `empty-archived-verification.json` from both builds.
+The gate holds the plan's tables itself: the context rows (the rig owns only each row's region),
+each context's views, the write-control list with the source tokens that pin it (`UX_WEB_SRC`
+points the pin at another tree, for its tests), the visual pairs, the digest's overdue counts and
+the slice-78 after costs for T01–T09, T11 and T12. A row dropped from the rig, a renamed hook or a
+missing `hiddenItemCount` fails rather than passing. Both evidence files must carry the commits the matrix's `index.json`
+files name. The matrix keeps profile 78's general rules
+(the full census with only the breadcrumb exception, new axe nodes, 1 px on must-not-change cells,
+the panel-relative Lab gate with `state-messages` and `section-frame` changing). Its one allowance
+outside the seven named changing cells is a control whose text gains exactly one "N tasks" count,
+with its geometry still compared. Rules read only the after evidence, so a before-against-before run
+fails every after-only rule and nothing in the matrix: that is how its wiring is proved.
+
+Slice 79's journeys are `apps/e2e/empty-archived-editing.spec.ts`, on the ordinary suite's
+servers and fixtures made through the host API: first run on `empty` at 1440 and 375 touch, then
+archiving that project to reach the archived-only sidebar; Legacy attic, Legacy shelving and
+Home renovation archived with nothing live (canvas, Todos, Reflections, Kitchen) read only, each by the rig's
+`WRITE_CONTROLS` list, the banner sentence and Edit details still in More; a banner restore with
+focus on the heading, Undo refused as `history_conflict`: a toast saying only "Couldn’t undo." whose View details opens
+the reason naming the workstream added since the restore, focus on Close, Escape and Close returning it (Slice 79 Q9), an ancestor's
+restore toast, an archived-twice page whose next owner's choice takes focus (keyboard only), the
+header's Undo bringing the banner back and an injected 500 shown inside the banner; Kitchen's
+blocked confirmation and its Cabinets link, an injected late `rule_violation`, one restore control
+on Archive and Settings; the digest's overdue link landing on its section; a Markdown draft
+through Preview, Cancel and Back, then Discard draft by Shift+Tab; and the Task List count and a
+drag start that moves no row. The drag grabs Kitchen's open task by its title: grabbed the same
+way, the completed row showed no drag preview (observed in Slice 79's step 12, not explained).
+
+Slice 78 uses `ux/slice78.config.ts` on web 4256, host 4356 and `.prototype/ux-slice78.json`, with
+the `0c19170` baseline in `apps/e2e/ux-output/slice78-baseline-web/browser` (`UX_BEFORE` for the
+before). `UX_STATES_MATCH` selects `context|theme|width` entries of `states-verification.ts` and
+merges them into the current commit's file, and `UX_STATES_SKIP_TASKS` reuses recorded tasks; run
+one theme and width per foreground command, the last without the skip. `UX_MATCH` does the same
+for the matrix. The rig waits for a failure through `failureProbe`, which also counts the shared
+`[data-failure-sentence]` and a reason under a closed Details. The trap: a summary under the
+phone menu cannot take a pointer click, so the rig opens it from the DOM and records
+`detailsForced`. A `settled` row is a correct non-failure answer ("No tasks to measure"): it
+declares no recovery and no Details and is not held to the empty rule. Each region records
+`emptyHookFrames`, the section or shortcut frame holding each shown empty hook, so a canvas row
+ignores a truly empty section that has a row of its own, and nothing else. The one movement the
+matrix gate accepts in a gated cell is the reflection body's "Reflection" label: it measures the
+label as the growth of the prompt-to-body gap, which must equal the "Prompt" label's own gap.
+Boxes at or below the body may move by exactly that height. A box holding the body may grow by it,
+and a control centred in that box moves by half. On the 375 toast-open screen, the workspace's
+scroll height may also gain Q5's 64 px of toast clearance. Any other movement still fails.
+
+Slice 77 uses `ux/slice77.config.ts` on web 4254, host 4354 and
+`.prototype/ux-slice77.json`. Its genuine `e0e1467` baseline source is exported outside
+`apps/e2e/`; the output is `apps/e2e/ux-output/slice77-baseline-web/browser`. Set
+`UX_BEFORE=e0e1467` for before and unset it for after. The config enables `UX_OBJECTS`,
+which keeps Slice 76's current Add a section labels on the baseline and leaves frozen
+earlier runtime journeys alone. `objects-verification.ts` records Timeline/Todos title
+columns, unchanged chrome relative to each frame, all named visual pairs, the dashboard
+seeds/personas/widths, and T01–T09/T11. `UX_OBJECTS_MATCH` optionally selects
+`row|theme|width` contexts while preserving earlier entries; a partial run is incomplete.
+
+For Slice 77 only, shell-plane coordinates include ancestor scroll offsets, so opening a
+picker after scrolling does not confuse a scroll change with a geometry change. Frame
+headers/tools remain relative to their frame; drawers, dialog chrome and toasts retain
+viewport/local coordinates. Matrix layouts carry `immutable` boxes for those open surfaces
+and for every section/shortcut frame header and its tools, and every runtime context carries the same control census and axe violations/incomplete
+results as the matrix. Passing axe-node trees are not duplicated in runtime records.
+
+`build-sheet.mjs <before> <after> <sheet> <after> --profile 77` requires complete
+`objects-verification.json` from both builds and every visual pair. It gates task costs,
+Timeline/Todos alignment within 1 px, unchanged regions within 1 px, every new axe node
+except reported-only contrast, and the full control census. Axe nodes match by the
+structural `axeNodeIdentity`; a bare selector stands in only for a baseline node recorded
+without one. Each named screenshot target's recorded box must lie 95% inside the viewport. Only the breadcrumb census
+exception remains; Task List and widget title exceptions end here. Lab cards/object rows
+and the live task-row, widget-frame and activity panels change; other controls retain
+their geometry. The sheet is evidence for Gate 2, not an automatic visual acceptance.
+
+Slice 76 uses `apps/e2e/ux/slice76.config.ts` for before/after capture and
+`slice76-behavior.config.ts` for browser journeys, on web 4253, host 4353 and
+`.prototype/ux-slice76.json`. Its `e4ec0cb` baseline is exported to
+`apps/e2e/ux-output/slice76-baseline-web/browser`. `ux/chrome-verification.ts` records plus
+hit maps, per-section Tab walks, names, effective opacity/contrast, header/content alignment,
+resize midlines and delayed collapse timings. `section-chrome.spec.ts` asserts those paths;
+WebKit remains unverified.
+
+Sheet profile 76 runs the control census (including `[role=slider]`) without insertion/title
+exceptions, keeps the remaining slice-72 exceptions, gates content left edge/width within
+1 px and new canvas axe nodes matched by stable anchors, reports contrast, and requires
+complete `chrome-verification.json`. Earlier slices' runtime scripts remain frozen.
+
 1. `pnpm test` first runs `node --test scripts/roadmap.test.mjs scripts/check-docs.test.mjs` for roadmap and documentation guards,
    then `pnpm -r --if-present test`: `vitest run` in each package and the
    host, `ng test --no-watch` in the web app. No browser or external network is needed;
@@ -24,8 +163,17 @@ a current read, so a race is verified against the canonical write refusal too.
    keeps project routes eager and uses conditional Angular `@defer` boundaries for the canvas
    dialogs, recovery notice (the Undo notice until Slice 41) and Archive list; the production initial bundle measured 994.27 kB at Slice 33
    against the original 1 MB error ceiling; Slice 36's contracts moved the measured initial bundle
-   to 1.01 MB, so the watched hard ceiling is 1050 kB while the 850 kB warning remains reported.
+   to 1.01 MB, so the watched hard ceiling became 1050 kB while the 850 kB warning remains reported.
    Slice 41's eager header controls measured 1024.97 kB.
+   After Slice 73 closed at 1,049,943 bytes, the user raised the hard ceiling to 1100 kB.
+   Slice 77 raises it to 1150 kB; its production initial bundle measures 1101.98 kB. Slice 79
+   makes Calendar and Settings › Agents lazy routes and defers its archived banner and first-run
+   block, measuring 1,149.35 kB at its review. Slice 80 makes Settings › Archived projects lazy too
+   (every other feature route stays eager), measuring 1,138.63 kB before its own additions.
+   Slice 81's bundle audit (2026-11-13) found every Zod locale in the initial bundle through
+   `import { z } from 'zod'`; the namespace import, guarded by `scripts/check-zod-imports.mjs` in
+   the contracts and web lints, took it from 1,149.73 kB to 917.04 kB
+   ([audit](../../roadmap/70-ui-ux/bundle-audit-2026-11.md)).
 4. `pnpm --filter @cwm/prototype-host <acceptance|agent-acceptance|mcp-acceptance|live-acceptance>`
    starts a second host on a temp file and walks a slice's *done when*. Since Slice 30,
    `acceptance` removes `personal-workspace`'s first Home placement, undoes it through
@@ -102,16 +250,19 @@ a current read, so a race is verified against the canonical write refusal too.
    archive that stays on its project, pending state through a held write, a gated second tab refused
    `history_revision_stale`, an agent's conflicting edit, and expiry after a clock move. The older
    journeys that clicked the notice's Undo now go through `history-controls.ts`.
-   `work-navigation.spec.ts` checks gear and plus behavior in both themes, live parent loss,
+   `work-navigation.spec.ts` checks the pencil's page settings and Add workstream in both themes, live parent loss,
    create refusal, archived-root blocking and a second tab's Work/Todos refresh. The touch
    path and dialog containment are in `phone-layout.spec.ts`. Slice 67 adds the literal six-type
    picker in `canvas-editing.spec.ts` and Markdown rendering, exact touch source save, code scrolling
    and containment at 375 px and desktop span-4 Grid in both themes.
-   Slice 42's `project-creation-history.spec.ts` creates from the sidebar and Work plus,
+   Slice 42's `project-creation-history.spec.ts` creates from the sidebar and Add workstream,
    Undoes and Redoes the same ids, reloads the creator's recovery route, and confirms another actor
-   sees *Project unavailable*. A nested-project journey checks the root Work tree, Todos, Archive
-   and the parent's Work column after create, Undo and Redo, then verifies the expired
+   sees *This project isn’t available*. A nested-project journey checks the root Work tree, Todos, Archive
+   and the parent's workstreams in the tree after create, Undo and Redo, then verifies the expired
    creation route has no stale recovery offer.
+   Slice 81's `navigation-tree.spec.ts` drives the one tree: journeys J1–J12 at 1440 by mouse,
+   J1 and J4–J8 at 375 by touch, and J3, J5, J6 and J9 by keyboard. It asserts no "Show project
+   navigation" control exists.
 6. `pnpm storybook` serves the story sets with the theme toolbar; `pnpm storybook:build`
    produces a static build the 25.x closeouts used as a check.
 7. After every slice, §77: seed, use, try it through MCP, write the friction down.
@@ -199,9 +350,9 @@ pnpm storybook                                        # :6006
   persona's unavailable route and a same-workspace MCP agent's separate summary. The component
   specs cover task and unit-of-work rows, all four Archive item kinds and root-owned omission.
 - **Task Delete recovery feedback** lives in `row-history.spec.ts` and `todos.spec.ts`:
-  a Task List and the root chronology retain a polite status after the row leaves; the
-  journeys check header Undo, guarded Archive opening and Restore, keyboard/touch activation,
-  failure and 375 px themes. The focused web component specs drive pending, refusal, final-row
+  a Task List and the root chronology raise the shared toast after the row leaves; the
+  journeys check its local Undo and the "Undone:" morph, Open archive and Restore,
+  keyboard/touch activation, failure and 375 px themes. The focused web component specs drive pending, refusal, final-row
   and route-generation boundaries before those browser journeys.
 - **Task interaction** lives in `task-interaction.spec.ts`: isolated `nested-projects` scratch
   roots exercise both task checkbox surfaces, reload, progress and reflection projections, exact
@@ -212,13 +363,12 @@ pnpm storybook                                        # :6006
   `contract.test.ts` were proved sensitive by temporarily preserving `completedAt`, then
   immediately restoring the domain line and rerunning green.
 - **Phone layout** lives in `phone-layout.spec.ts`. Isolated `nested-projects` data, 375 × 812
-  with `hasTouch`/`isMobile` in both `colorScheme` values (the persona's `data-theme` is set with
-  the toggle), plus a separate non-mobile context for resize, because `isMobile` emulation does
+  with `hasTouch`/`isMobile` in both `colorScheme` values (the browser theme follows the device
+  until explicitly chosen with the toggle), plus a separate non-mobile context for resize, because `isMobile` emulation does
   not resize faithfully. Overflow is asserted on the document, on `main.workspace` and on the
   project main track: the shell's `100vh` `<main>` scrolls internally, so a document check alone
-  misses content that overflows inside it. Every journey waits for the persona before toggling
-  the theme: the identity's arrival re-seeds `data-theme`, and a create sent before it finds no
-  workspace. `row-history.spec.ts` taps Delete with the details drawer open. Title taps open
+  misses content that overflows inside it. Every journey waits for the persona before creating
+  workspace data; identity loading does not change the theme. `row-history.spec.ts` taps Delete with the details drawer open. Title taps open
   the stacked Task List drawer, Close returns focus to that title, and a done task reopens by
   touch with API and reload evidence. Tap slop is proved in TaskRow's unit test, because
   Playwright's `tap()` has no movement. Opening intentionally does not scroll the drawer into view.
@@ -244,10 +394,9 @@ pnpm storybook                                        # :6006
   reverted after those source assertions failed.
 - **Optional-page history** lives in `page-history.spec.ts`: a first enable through the page
   manager, undone to an absent record and redone to the same page id with a second tab watching the
-  live frames and a reload proving persistence; Open archive from More recording one action while
-  re-opening an already-enabled page records none, a toggle from a nested work route still belonging
-  to the root's history, and a viewer of the displayed Archive page returning to Home — without the
-  re-enable offer — when the enable that created it is undone; and an agent's Reflections container
+  live frames and a reload proving persistence; Open archive from More navigating without a write,
+  a toggle from a nested work route still belonging to the root's history, and a viewer of the
+  displayed Archive page staying there when Undo removes its first-enable record; and an agent's Reflections container
   and row blocking the first-enable Undo, with the root's whole business and history state read back
   unchanged after the refusal.
 - **Duplication, Restore and placement history** live in `canvas-history.spec.ts`: a shortcut
@@ -256,7 +405,7 @@ pnpm storybook                                        # :6006
   action, is undone back into Archive and redone, with the removal beneath it still its own step;
   and duplication, which stays an HTTP action because the frame has no Duplicate control yet.
 - **Untitled shortcut names (Slice 69)** are checked in `canvas-editing.spec.ts` with
-  `toHaveAccessibleName` on `[data-shortcut-frame]`: Kitchen's local `Rename Markdown` control
+  `toHaveAccessibleName` on `[data-shortcut-frame]`: Kitchen's local `Rename Markdown` tool
   sits beside `Markdown (Garden)`, and the seeded Home distinguishes `Reflections (Kitchen)`
   from `Reflections (Home renovation)`. `project-history.spec.ts` checks the qualified Progress
   shortcut's captured labels. Both MCP transports check the untitled Work Manager source's
@@ -283,6 +432,11 @@ pnpm storybook                                        # :6006
   reflection Delete or section Duplicate control, so those families' browser evidence is HTTP or
   MCP driven. A size check is not a reachability check: at 375 px assert that a control lies inside
   its container and the viewport, then tap it.
+- **Stdio timeouts grow with child processes (Slice 72.1).** Each `stdio.test.ts` case passes
+  `budget(children)`, `CASE_BASE + children × CHILD_BUDGET` (15 s each), for the `tsx` children it
+  starts. A timeout there guards against a hang; a new case counts its children, never a flat
+  number. `packages/domain/src/import-lint.test.ts`, which starts a Node scanner per check, allows
+  15 s for the same reason: one case exceeded vitest's 5 s default under a full `pnpm test`.
 - **MCP transport failure evidence (Slice 52)** lives in `mcp/handler.test.ts` and
   `mcp/stdio.test.ts`. Each SDK case owns a temporary `agent-heavy` JSON file. Warm the
   authenticated connection, prove a second authentication leaves bytes unchanged, then fail one
@@ -315,3 +469,177 @@ pnpm storybook                                        # :6006
 
 The Compodoc fragment regression runs when generated API output exists; otherwise Node
 reports it skipped. Run `pnpm docs:api` before `pnpm test` to exercise it.
+
+## Opt-in UI evidence (Slice 70)
+
+Slice 71's standalone `node apps/e2e/ux/spike/blur-spike.mjs` measures injected glass
+variants against the static production build on 4201 and one scratch-data host on 4321.
+Build with `pnpm --filter web build` first. Never run the spike alongside `ux:capture`.
+It owns its servers and runs one Chromium browser at a time; no developer data is read.
+Results are written to `docs/roadmap/70-ui-ux/blur-spike.json`; traces and paired captures
+stay in git-ignored `apps/e2e/ux-output/spike/`. This is a measurement outside every test
+command, with a baseline sanity gate and explicit emulation limits.
+
+`pnpm --filter @cwm/e2e ux:capture` runs the selected matrix and ten scripted core-task
+paths outside `pnpm test` and `pnpm e2e`. It reuses the e2e server definitions and
+ownership-guarded `prepare-data.ts`, with a static production web build at 4201 and a scratch host at 4321. Build with `pnpm --filter web build` first. Browser routing
+preserves the app's original origin for CORS while forwarding every request to those
+servers; it never reuses the developer's host. `seed.ts` accepts `CWM_E2E_HOST` only for
+this test process; normal e2e retains 4310.
+
+Outputs live in git-ignored `apps/e2e/ux-output/<HEAD>/`: index/contact sheet, PNGs, axe
+JSON, console errors, ARIA snapshots and layout measurements. Plane-container boxes carry selector/index keys alongside controls and scroll regions, so paint-only slices can compare geometry. The index discloses the
+working-tree capture and coverage gaps. `SEED_NOW` fixes host/browser time; animation is
+disabled. A held loading read is explicitly exempt from network-idle waiting. Partial
+artifact failures remain incomplete and fail the capture assertion. Task completion and
+blocked outcomes are recorded separately from novice discoverability, which requires
+independent walkthroughs. Run `node --test apps/e2e/ux/harness.test.mjs` and
+`pnpm --filter @cwm/e2e exec node --import tsx --test ux/tasks.test.ts ux/matrix.test.ts ux/coverage.test.ts` for the helper checks.
+
+This harness is an evidence collector, not an accessibility or performance certification.
+Its selected matrix and unresolved coverage are recorded in the
+[umbrella](../../roadmap/active/70-ui-ux-overhaul.md).
+
+### Interactive audit rig (Slice 70 Phase 1)
+
+Independent walkthrough and lens auditors need a browser that persists between their single
+narrated steps, and each needs its own host. `apps/e2e/ux/walk/` provides that, outside every
+test command:
+
+- `static.mjs <dist> 4201` serves a production web build.
+- `env.sh <name> <hostPort> <ctlPort> [--touch] [--theme light]` starts a host on its own port with
+  its own data file, copied from the empty seed. It also starts `walkd.mjs`, a headless Chromium
+  page that forwards `localhost:4200` to 4201 and `:4310` to that host. It runs on Linux as well
+  as Git Bash (`pwd -W` falls back to `pwd`); `env.sh --print-paths <name> …` prints the data and
+  log paths, all under `apps/e2e/ux-output/walk-env/`, and exits (a `harness.test.mjs` case).
+- `walk.mjs <ctlPort> seed|goto|run|shot|aria|axe|console|quit` drives the page.
+
+Data, logs and screenshots go to git-ignored `apps/e2e/ux-output/walk*`. Use ports 4320 and
+up, so no auditor shares a host with another or touches the developer's 4200/4310.
+
+A session whose commands must all run in the foreground starts the static server and each `env.sh`
+detached, recording the process group from inside, and stops each with `quit` plus a group kill
+(Slice 82 step 0a proved two daemons side by side this way, and every port released):
+
+```bash
+setsid bash -c 'echo $$ > w1.pgid; exec bash apps/e2e/ux/walk/env.sh w1 4322 5322' >w1.log 2>&1 </dev/null &
+node apps/e2e/ux/walk/walk.mjs 5322 seed nested-projects   # … goto, shot, axe, run -f
+node apps/e2e/ux/walk/walk.mjs 5322 quit; kill -TERM -- -"$(cat w1.pgid)"
+ss -ltnH 'sport = :4322 or sport = :5322'                 # prints nothing once released
+```
+
+Two traps, both met there. `$!` after `setsid … &` is not the group to kill, because `setsid` may
+fork; record `$$` before `exec`, as above. And `env.sh` starts the host through `tsx` directly,
+not `pnpm --filter … start`: pnpm does not pass a kill on to its child, so a host started that way
+outlived the script and kept its port.
+
+The trap: a `page.route` handler must call `route.fallback()`, never `route.continue()`.
+`continue()` bypasses the forwarding route, and a handler that delays and then falls back
+loses the host override, so delayed writes fail. Observe pending states during the delay
+only. `repro/r1–r10.js` are the orchestrator's reproduction scripts. Run them with
+`walk.mjs <ctl> run -f`.
+
+After a capture, run the report generator with node --import tsx ux/report.ts ux-output/&lt;HEAD&gt; from apps/e2e. It creates the contact sheet, a raw axe summary and the explicit inventory denominator. UX_MATCH selects a subset for recapture and merges its cells into an existing index. Scroll frames expose nested scroll regions on long canvases; their presence is recorded per cell.
+
+Slice 71 capture preparation uses its own ownership-guarded `.prototype/ux-data.json` (`prepare-data.ts --capture`), independent of an existing e2e host. The opt-in `UX_DEPTH=1` verification collects forced-color, reduced-transparency and simulated unsupported-filter captures, built CSS fallback equality, keyboard focus rings, live Lab controls and device-theme reload evidence. `docs/roadmap/70-ui-ux/tooling/build-sheet.mjs` compares commit-keyed boxes and reports axe violations and incomplete counts plus composite contrast.
+
+Slice 72 moves the control collector into `ux/layout.mjs` as `collectControls`, where `harness.test.mjs` exercises it (`node --test apps/e2e/ux/harness.test.mjs`; `pnpm test` does not run it). Each control record carries tag, type, role, class, computed border and a `scope`: `prototype` on a `/prototype/` route or inside the dev panel, `prose` inside rendered Markdown, otherwise `product`, the only scope the census gates. A checkbox or radio also records `target`, the larger of its own box and its label's, as WCAG 2.5.8 measures it. The capture enables axe's `target-size` rule, which axe-core 4.13 ships disabled. The opt-in `UX_PRIMITIVES=1` run (`ux/primitives-verification.ts`) captures Kitchen and Settings in both themes under forced colours and writes `primitives-verification.json`, keyed by surface and theme. The same run captures the Design Lab's Controls panel at 1440 in both themes and at 375 on touch (`primitives-lab.json`), releasing the shell's scroll region so the whole panel paints and, at 375 only, stacking the Lab's fixed rail, which has no phone layout. `-g "Lab Controls checkpoint"` runs just those. Build the web app first: the capture serves `apps/web/dist/web/browser`.
+
+### Lifts and focus (Slice 73)
+
+`lifts.spec.ts` drives the native top layer with keyboard and touch, including route landings,
+focus return, dirty dialog dismissal, one-lift ownership and the phone task sheet. The component
+specs stub `showPopover`, `hidePopover`, `showModal` and `close`; they prove application state and
+permission/failure rules rather than browser inertness, light dismiss or native restoration.
+
+The matrix includes Project details, archive confirmation and a task opened after scrolling the
+overdue list. `UX_BEFORE=<commit>` labels baseline output. Only Slice 73's baseline,
+`e56c7d7`, maps the details/confirmation states to their former inline More surface; later
+baselines already have the native lifts and open them normally. The baseline web build must match that commit;
+the environment variable does not check out or build it. `UX_MATCH` still selects and merges cells.
+
+`UX_LIFTS=1` enables `ux/lifts-verification.ts`: six lift kinds in both themes, closed/open
+persistent blur counts, at most one transient blur, forced-colour and reduced-transparency
+fallback captures, focus logs and a reported muted-text composite ratio over sheet/text backings.
+Run it with the capture config after building the web app. `ux/slice73.config.ts` provides separate
+ports 4241/4341 and `.prototype/ux-slice73.json` when the usual capture file is owned. Initialize
+that new scratch file from `prototype/seeds/empty.json` before its first run. Its baseline mode
+serves the preserved `ux-output/slice73-baseline-web` build; normal mode serves the current dist.
+`UX_STATIC_ORIGIN` is the browser forwarding override, defaulting to the ordinary 4201 server.
+After the ordinary capture run releases those ports, run
+`UX_BEFORE=<commit> pnpm --filter @cwm/e2e exec playwright test --config ux/slice73.config.ts -g 'Genuine before lift layer budget'`
+against the preserved baseline build. This supplemental collector writes `lift-baseline.json`
+without overwriting the matrix; profile 73 compares both after counts with that genuine-before
+budget and requires matching baseline provenance. In PowerShell, set the environment variable
+with `$env:UX_BEFORE='<commit>'` before the command and remove it for after runs.
+
+`node docs/roadmap/70-ui-ux/tooling/build-sheet.mjs <before> <after> <sheet> --profile 73`
+gates closed-state boxes at 1 px, required lift roles/names and nested-interactive axe rules,
+phone document overflow and product scroll-region overflow, complete lift/focus/fallback evidence
+and the T03/T04/T08 baseline budgets. Only the known Design Lab `main.workspace` phone overflow
+is listed as an exception, with the baseline client width (375 px) and a scroll width no wider
+than the baseline's (625 px); new or increased overflow, including on `/prototype/state`, fails.
+Open-lift and Lab geometry is listed as intended movement. Contrast stays reported-only. Run
+`node --test docs/roadmap/70-ui-ux/tooling/build-sheet.test.mjs` for its fixture-based gates.
+
+The Slice 82 comb has its own validator, `docs/roadmap/70-ui-ux/tooling/build-comb.mjs`, over
+`docs/roadmap/70-ui-ux/comb-82/` (findings, walkthroughs, verdicts, the Gate 1 ledger, the comb
+list, themes); it also generates `comb-82/tally.json`, the stop-rule tally, once `themes.json`
+exists (`--check` validates only; `--evidence` lists cited evidence paths that do not resolve on this
+machine, resolving a bare file name in the auditor's `ux-output/walk/<name>/`, since `ux-output/` is
+git-ignored and no test can see it). `node --test docs/roadmap/70-ui-ux/tooling/comb.test.mjs` runs
+every check against `comb-fixtures.mjs` (one good set, one bad file per check) and then over the
+real folder, skipping a check while its inputs are not written. Like `build-sheet.test.mjs` it is
+run by hand at each comb step, never by `pnpm test`.
+
+### Feedback toast (Slice 74)
+
+`feedback.spec.ts` drives the shared toast at 1440 with the keyboard and at 375 on touch:
+removal Undo first, the "Undone:" morph and restored-heading focus, the paused timer,
+replacement by a newer write, closing on navigation, an Open archive visit that writes
+nothing, hidden-Archive direct routes for Alex and Sam, a stale cross-owner receipt refused
+without replacing the displayed history, and a long task title that keeps Undo and Dismiss
+inside the phone toast. It runs in the ordinary suite, and against the production build with
+`--config ux/slice74-behavior.config.ts`. The ordinary config ignores `ux-output/`, which
+can hold an archived baseline checkout with its own test files.
+
+`UX_PLACEMENT=1` enables `ux/placement-verification.ts` (Slice 75), which writes
+`placement-verification.json`. It records the keydown-to-pending time over five held POSTs, the
+drawer's Saving… and row times, focus and rect after a section or shortcut create, the long-list
+row and field, the held list's top across two completions, and the failure and refusal
+placements, each with a screenshot. It runs unchanged on the before build and records what it
+observed instead of asserting. `ux/slice75.config.ts` owns ports 4252/4352 and
+`.prototype/ux-slice75.json`. `UX_BEFORE` serves `ux-output/slice75-baseline-web`, and `UX_PRE73`
+serves `ux-output/slice73-baseline-web` for the slice-73 pair. Labels come from `UX_BEFORE` or HEAD.
+`build-sheet.mjs --profile 75 [--pre73 <dir>]` gates those facts and T03 (≤10 clicks, ≤38
+keystrokes). It reports, without gating, the task drawer, creation dialog and Lab cells, gates every
+other cell at 1 px, and lists each visual pair's status. Its one listed closed-state change is an
+exact 24 px rise below the canvas live region, which now leaves the grid. `ux/slice75-behavior.config.ts` runs
+`placement.spec.ts` on the same rig.
+
+`UX_FEEDBACK=1` enables `ux/feedback-verification.ts`, which writes
+`feedback-verification.json`: content-track clearance, focus logs for each starred row,
+whether the toast covers the acted region (reported), blur counts with the toast alone and with
+the task drawer, More or a dialog open (at most one transient layer), forced-colour and
+reduced-transparency fallbacks, phone drawer suppression and a reported muted-text contrast
+ratio, in both themes at 1440 and 375. `ux/slice74.config.ts` owns ports
+4242/4342 and `.prototype/ux-slice74.json`; with `UX_BEFORE` it serves the archived
+`ux-output/slice74-baseline-source` build. Build the web app first.
+`build-sheet.mjs --profile 74` gates that file, closed-state geometry, phone overflow and the
+T05/T09 task costs, and fails when the verification is missing or incomplete.
+The profile-74 HTML includes the runtime screenshot gallery, an explicit mapping of all twenty
+findings and a visual-pair inventory separate from its mechanical gates. Supplemental baseline
+screenshots use `feedback-verification.json` in the before directory with `visualFocus` entries keyed
+by `row`, `theme` and `width`, matching the runtime collector. The sheet copies each supplied image
+and labels after-only evidence; missing visual pairs remain visible even when all gates pass.
+Run `node apps/e2e/ux/feedback-visual-pairs.mjs` from the repository root against the isolated
+Slice 74 servers to supplement the after evidence, then serve the preserved baseline build on
+the same web port and run it with `--before`. This opt-in script reseeds the scratch host for each
+case; run it only after other captures release that host. `--host`, `--web-origin`, `--build-dir`
+and `--output` override the server and evidence paths. It records the served build's index hash
+and prepares the same Kitchen task for both Restore captures. Rebuild the profile-74 sheet after
+both runs; these screenshots supplement rather than replace the runtime measurement gates.
+The supplemental records and `feedback-visual-*` images remain separate from the original
+runtime `focus` records and images; the gallery identifies each source and pairs only matching
+supplemental fixtures when both sources exist. Earlier baseline visual-only `focus` records
+are also supported.

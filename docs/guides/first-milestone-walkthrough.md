@@ -44,11 +44,11 @@ Seeds used below: `empty`, `personal-workspace`, `nested-projects`, `busy-week`,
 
 1. **Fake account / persona.** The top bar's right-hand side shows an avatar and **Demo
    User** — no sign-in screen ever appeared. Open the development panel and switch **Persona**
-   to *Alex*: the name changes, and so does the theme, because Alex's stored preference is
-   light. Switch back to Demo User.
+   to *Alex*: the name changes while the theme keeps following this device or your saved browser
+   choice. Switch back to Demo User. Settings → Appearance and the panel offer **Match device**.
 2. **Sidebar.** The left column lists Home, Projects, Calendar, Search and Settings, with the
-   workspace's projects nested under Projects. Click **Projects** — the group collapses and
-   expands; it is a group header, not a link, because there is no `/projects` page.
+   workspace's live projects listed under Projects. **Projects** is a group label, not a link or a
+   toggle, because there is no `/projects` page; its **+** is New project.
 3. **Dashboard.** Click **Home**. The centre column is the dashboard: today's date, then the
    persona's widgets. Its detail is section 6.
 
@@ -59,32 +59,38 @@ Seeds used below: `empty`, `personal-workspace`, `nested-projects`, `busy-week`,
 *Seeds: `empty`, then `nested-projects`.*
 
 4. **Create a root workspace.** Switch to the `empty` seed. The sidebar reads **No projects
-   yet**. Click the **+** beside *Projects*, type `Prototype review`, and press **Create**. The
+   yet**, and Home opens with a sentence on what projects are for and a **New project** button
+   above the widgets. Press it (or the **+** beside *Projects*), type `Prototype review`, and press **Create**. The
    new root opens with exactly one page: required **Home**. The other page kinds are not merely
-   empty tabs — they have not been enabled yet.
-5. **Open the showcase.** Switch to `nested-projects` and open **Home renovation**. Its project
-   column shows Home, Todos, Archive and Reflections, followed by a three-level work tree:
-   **Kitchen → Cabinets**, plus **Garden**. Home contains the six seeded section kinds and
+   empty pages — they have not been enabled yet.
+5. **Open the showcase.** Switch to `nested-projects` and open **Home renovation**. The navigation
+   tree now shows the root's level: the **Home renovation** row (which opens its first page; there is
+   no separate Home row), Todos, Archive and Reflections, followed by a
+   three-level work tree, **Kitchen → Cabinets** (open Kitchen's disclosure), plus **Garden**. Home contains the six seeded section kinds and
    four seeded shortcut frames, so this is the useful starting point for the rest of the pass.
-6. **Page settings and work creation.** Open the gear beside the root name in the project column. Home is checked and disabled;
+6. **Page settings and work creation.** Open the pencil (**Pages and workstreams**) at the top of the tree and choose **Pages of Home renovation…** (the header's **⋯** offers the same item). Home is checked and disabled;
    Todos, Archive and Reflections are ordinary persisted toggles. Disable Todos, visit its old
-   URL, and use **Enable Todos** in the Home fallback; the tab and route return only after the
+   URL, and use **Enable Todos** in the fallback notice on the first page; the tree row and route return only after the
    setting has been saved and fresh page context has arrived. Reload to confirm the setting.
-   Use the plus beside **Work** to add a workstream; choose Parent and check the "Inside …"
-   line before Create. The route stays put, and the header's Open link reaches its own history.
-7. **Root context on a workstream.** Open **Kitchen**, then **Cabinets**. The root's project
-   column and manager remain visible, but there is no Work toggle and no `/pages/work` tab. The
+   Choose **Add workstream** from the same pencil menu (or **⋯**); choose Parent and check the "Inside …"
+   line before Create. The new workstream opens with focus on its heading, and the toast says
+   "Created … under …" with Undo, which returns to the parent.
+7. **Root context on a workstream.** Open **Kitchen**, then **Cabinets**. The tree keeps the root's
+   level, with the current workstream marked, and the pencil's page settings remain the root's: there is no Work toggle and no `/pages/work` page. The
    main area is the workstream's one canvas, and its breadcrumbs lead back through Home renovation
    and Kitchen.
 8. **Edit work metadata.** Open **⋯** in a root or workstream header. Set a name, description,
    status or target/due date, reload, and confirm the stored value. Archive is a deliberate
-   action with confirmation; archiving Home renovation while live children remain is refused.
+   action with confirmation; archiving Home renovation lists the workstreams that would come down with
+   it, nested with their statuses, and restoring it brings them back as they were.
 9. **Recover archived work.** On the showcase's **Archive** page, inspect the independently
    archived permit task and notes section, then the archived **Legacy attic**. Its live
    **Legacy shelving** descendant is omitted until the owner returns. Restore the ready rows,
    then restore Legacy attic with an explicit status; the child returns, while independently
-   archived rows remain archived. For an archived root, open **Settings → Archived projects**,
-   choose a non-archived status and Restore. This works with the optional Archive tab disabled.
+   archived rows remain archived. Each Restore sits beside **Restore as**, with Active preselected.
+   An archived project's own pages are read-only, with a banner whose Restore brings it back in
+   place. For an archived root, open **Settings → Archived projects** and Restore, or use the
+   root's banner. This works with the optional Archive page disabled.
 
 ---
 
@@ -104,15 +110,17 @@ Seeds used below: `empty`, `personal-workspace`, `nested-projects`, `busy-week`,
     undone the same way, from the header, and the history survives a reload. Disposable views are
     absent from Archive; retained content such as nonempty notes or cascaded rows can be restored
     from Archive. To see the two recoveries disagree on purpose, remove a nonempty notes section that
-    sits between two placements — the canvas says "Undo is in the header" and offers **Open
-    Archive** — and choose the header's **Undo**: it returns between them. Remove it again, choose
-    **Open Archive** and **Restore saved content**: it returns at the **end** of the page. That
+    sits between two placements — its toast offers **Undo** and **Open archive** — and choose
+    the toast's **Undo**: it returns between them. Remove it again, choose **Open archive**
+    (which records nothing) and **Restore saved content**: it returns at the **end** of the page. That
     Restore is itself one of your actions now — undoing it puts the section back in Archive rather
     than re-running the removal, and the removal is still there underneath it.
 12. **Collapse and rename.** Click the collapse control to hide a section's body while leaving
     its heading visible. Click the title to rename it; Enter or blur saves, and Escape restores
     the previous name. Following a Todos owner link can open a collapsed target for that visit,
-    but it does not persist the expansion.
+    but it does not persist the expansion. A task's link lands on the task itself: its row is
+    marked **Linked** and its title focused, with details still closed. If the task has since
+    moved or been archived, the list says so instead.
 13. **Switch Flow/Grid mode.** Use the development panel's **project layout** control, or
     `/prototype/state`. The choice is per project: Home renovation and Kitchen can be inspected
     independently in Flow and Grid. In Grid, a half-width section sits beside its neighbour.
@@ -125,19 +133,20 @@ Seeds used below: `empty`, `personal-workspace`, `nested-projects`, `busy-week`,
     to see its source, then **Cancel**. Add a Markdown section, choose **Edit**, and type a heading,
     a list, a link and fenced code.
     Choose **Preview**, then **Save**; reload and confirm the rendered notes survive. Edit a
-    second draft and **Cancel**: the saved source stays. Edit and Save without a change: nothing
+    second draft and **Cancel**: the saved source stays, and the next **Edit** brings the draft
+    back with "Your unsaved draft is back."; **Discard draft** returns to the saved source. Edit and Save without a change: nothing
     is written. Save a real change, then use the header's **Undo: Edited Markdown in the Markdown
     section** and **Redo** to restore and reapply it. Non-blank Markdown removed from the canvas
     appears in Archive; Restore returns the same source.
-15. **Shortcuts are placements.** On Home, choose an insertion plus, then **Add shortcut** in
-    the creation popup to choose an eligible nested Task List or a section on another root page.
+15. **Shortcuts are placements.** On Home, choose an insertion plus, then **Shortcut** under
+    "What to add" in the creation popup to choose an eligible nested Task List or a section on another root page.
     The frame identifies its source and has **Open source**; its embedded content is read-only.
     Remove the placement and confirm the source section and its rows remain unchanged. Every
     placement write — add, resize, collapse, move, remove — is undoable, and each one belongs to
     this root project's history rather than the workstream the source lives in.
     Add Markdown notes on Kitchen's work canvas, then place a shortcut to them on Home. It
     renders the notes with no **Edit** control; **Open source** reaches the editable original.
-    Then open Kitchen's work canvas and **Add shortcut** to Garden's brief there: the action is
+    Then open Kitchen's work canvas and add a **Shortcut** to Garden's brief there: the action is
     Kitchen's, so Kitchen's header offers **Undo: Added the Markdown (Garden) shortcut**.
     Its frame reads **Markdown (Garden)** beside Kitchen's own **Markdown** brief, and the
     shortcut's controls use that same name. A titled source keeps its chosen title alone.
@@ -152,15 +161,15 @@ Seeds used below: `empty`, `personal-workspace`, `nested-projects`, `busy-week`,
     work canvas each have their own canonical list; a shortcut never copies either list.
 17. **Markdown and progress.** The Markdown brief shows its prose rendered and grows with its
     wrapped content; **Edit** opens the source and **Save** writes it. Progress shows the percentage and its formula explanation; its settings control exposes
-    count, weighted and manual settings without changing modes.
-18. **Workstreams and timeline.** The project column's Work list shows and links the work hierarchy;
-    **Add workstream** creates nested work with an explicit parent. Timeline shows the project's
+    **Tasks done**, **Estimate points** and a **Percentage** with **Use percentage**, without changing modes.
+18. **Workstreams and timeline.** The navigation tree shows and links the work hierarchy;
+    **Add workstream**, from the pencil or **⋯**, creates nested work with an explicit parent. Timeline shows the project's
     dated records in order.
-19. **Todos.** Open the root's Todos tab. It is one chronological projection across root tasks,
+19. **Todos.** Open the root's Todos page in the tree. It is one chronological projection across root tasks,
     nested workstreams and their tasks: due dates first, equal instants by kind then ID, completed
     and cancelled rows retained, and undated work last. Follow **Choose appliance finishes** to
     its canonical Kitchen Task List; the link opens the owning container rather than copying it.
-20. **Reflections.** Open the root's Reflections tab. The journal combines general entries with
+20. **Reflections.** Open the root's Reflections page in the tree. The journal combines general entries with
     entries about the completed Garden workstream and lighting task. Complete **Confirm
     renovation budget**, choose it in the completed-work picker, and add a reflection. Uncheck
     the task on Todos or its Task List; it leaves the picker, while the reflection stays in the
@@ -191,7 +200,9 @@ Seeds used below: `empty`, `personal-workspace`, `nested-projects`, `busy-week`,
     message. Escape discards a dirty draft; Close or another Escape closes and returns focus to
     the row title. Enter and Space on the title also select the task.
 26. **Due date and priority.** In the drawer set **Due date** and then **Priority** to *high*.
-    The row shows the date and priority; a past due date reads overdue.
+    The row shows the date and priority; a past due date reads overdue. A date picked from the
+    calendar saves at once; a date typed part by part saves once, when you leave the field or press
+    Enter, and a half-typed year is refused beside the field rather than saved.
 27. **Failure path.** Set the development panel's failure rate to 100%, try a completion, and
     verify the row rolls back with the host message. Restore the rate to 0% before continuing.
 
@@ -210,8 +221,11 @@ Seeds used below: `empty`, `personal-workspace`, `nested-projects`, `busy-week`,
 30. **Projects.** The **Active Projects** widget lists projects with their progress. Clicking one
     opens it.
 31. **AI digest.** The **Daily Digest** widget shows the generated lines and says which provider
-    produced them. Switch **AI provider** in the development panel and reload: the source
-    changes.
+    produced them. Under the overdue line it links up to five overdue tasks to their sections,
+    then "and N more overdue". Switch **AI provider** in the development panel to **real** and reload: the
+    real provider is a stub that fails, so the digest's place says "Couldn’t write today’s
+    digest." with Try again while the other widgets stay, and the host's console logs why.
+    Switch back to **mock** and press Try again.
 32. **Fun fact.** The **Fun Fact** widget shows one fact. Move the date in the development panel
     and reload — the fact changes with the day, because it is keyed to the clock.
 33. **The date arithmetic is real.** With `overdue-chaos`, set the development panel's date
@@ -267,8 +281,10 @@ standalone connection matrix. Both processes still running. Full setup in
     missing grant returns an MCP error with no partial structured content. Restore it.
 42. **Agent activity history.** The same page shows each connection's recent activity, and the
     dashboard's **Recent Agent Activity** widget shows it across the workspace. Revoke a
-    connection and its token stops working; the seed's `prototype-user-a-revoked` token is
-    always refused.
+    connection, confirm it in the dialog that says it can’t be undone, and its token stops
+    working; the seed's `prototype-user-a-revoked` token is always refused. **Connect agent** in
+    the page's header makes a new connection and shows its token and client settings, as
+    [MCP setup](mcp-setup.md#connect-an-agent-in-settings--ai--agents) describes.
 
 ---
 
@@ -286,10 +302,11 @@ standalone connection matrix. Both processes still running. Full setup in
     makes calls fail, which is how §63's optimistic writes and their revert-on-failure become
     visible.
 46. **Persona switcher.** The **Persona** control changes who you are. The sidebar, dashboard
-    widgets and theme all change with it, because they come from the persona's own record.
+    widgets change with it, because they come from the persona's own record. Theme stays with
+    the device or the explicit browser choice.
 47. **Feature flags.** The **Flags** control lists §47's flags. Turn **nestedProjects** off on
-    the `nested-projects` seed: the sidebar flattens to a single level, with **no reload**, and
-    turning it back on restores the tree. Turn **gridProjectLayout** off and a grid project
+    the `nested-projects` seed: open Home renovation and its workstreams leave the tree (except
+    the path to one you have open), with **no reload**, and turning it back on restores them. Turn **gridProjectLayout** off and a grid project
     renders as flow without its stored choice being touched.
 48. **Notes (§79).** The panel's note field writes to `.prototype/notes.json`. Use it while
     doing this walkthrough — that is what it is for.
@@ -304,7 +321,7 @@ Not §81, but this is the slice that added them.
     **Elevation** and watch the catalogue *and the surrounding shell* change together. Move
     **Accent** and navigate to `/app` — the change follows you. **Surface contrast** reduces
     only, and says so. **Reset** returns every token to the stylesheet's value; a full page
-    reload does the same, because the values are session-only like the theme. Switch the theme
+    reload does the same, because these knobs are session-only. Switch the theme
     after a reset and the rail shows that theme's own accent.
 50. **Storybook.** With the web and host processes stopped, or on its own:
 

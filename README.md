@@ -89,8 +89,7 @@ process owns a separate store, and is refused while the host owns the file.
 live design tokens — radius, spacing density, surface contrast, accent, font scale, elevation,
 sidebar width — as inline custom properties on the document element, so they change the
 catalogue *and the surrounding shell*, in both themes. Navigate away and the values follow
-you; **Reset** or a page reload returns them to the stylesheet, because they are session-only
-like the theme.
+you; **Reset** or a page reload returns them to the stylesheet, because they are session-only.
 
 Two things the rail states about itself rather than leaving you to discover: **surface
 contrast reduces only** (`color-mix()` clamps at 100%, where the default sits), and the
@@ -121,7 +120,9 @@ Two things are worth knowing while using it:
   is cheaper and clearer than a fan-out of refreshes, and a persona switch is a new session
   rather than a data change. Other open tabs refresh themselves through §62's stream. Network
   delay, failure rate and the feature flags are kept in `sessionStorage` so that reload does
-  not wipe them; the theme is not, because it comes from the persona.
+  not wipe them. The theme follows the device live until explicitly chosen; that choice persists
+  in this browser across reloads and persona changes. **Match device** in Settings → Appearance
+  or the panel clears it and resumes device matching.
 - **Failure Rate applies to the app's gateway, not to the panel** — so you can always turn
   it back off. The exception is Layout Mode, which writes a real project field.
 
@@ -143,7 +144,7 @@ The host endpoints behind it, should you want them from `curl`:
 |---|---|---|
 | `CWM_HOST_PORT` | `4310` | Which port the host listens on. Deliberately **not** `PORT`: the host ignores `PORT` entirely so that a tool exporting `PORT=4200` for `ng serve` cannot hand the host the web port. An unusable value fails the start with a message rather than silently falling back to 4310. |
 | `CWM_DATA_FILE` | `.prototype/data.json` | Which file the host reads and writes. Resolved against the process's cwd; this is what lets the acceptance scripts run against a temp file. |
-| `PROTOTYPE_AI_PROVIDER` | `mock` | `mock` composes the dashboard's AI text locally, with no API key and no network (§43). `real` selects the developer-only adapter, which is a stub: the host starts and every other route works, but `GET /api/dashboard` returns `500 {"error":"internal_error"}` and `/app` shows an error instead of any widget — the digest is part of the same read. The explanation is printed on the host's console, not in the response. Real AI is never required (§44). |
+| `PROTOTYPE_AI_PROVIDER` | `mock` | `mock` composes the dashboard's AI text locally, with no API key and no network (§43). `real` selects the developer-only adapter, which is a stub: the host starts and every other route works, and `GET /api/dashboard` answers 200 with `dailyDigest: null` beside every other widget's content — only the digest fails. The explanation is printed on the host's console (`console.error`, under HTTP and stdio alike), not in the response. Real AI is never required (§44). |
 | `CWM_MCP_TOKEN` | — | Stdio only: the fixture bearer token the `pnpm mcp:stdio` process acts as. |
 
 One Ctrl+C per terminal. Health check: `curl localhost:4310/prototype/health`.
@@ -157,7 +158,7 @@ pnpm storybook
 ```
 
 <http://localhost:6006> — `TaskRow`'s six §4 variants, `ProjectSectionFrame`'s, and the
-story sets the 25.x slices added for the canvas, navigation column, pages, shortcuts and
+story sets the 25.x slices added for the canvas, pages, shortcuts and
 the archive list, with a dark/light toolbar switch and live controls. `pnpm storybook:build`
 produces a static build.
 
@@ -228,3 +229,7 @@ the click-path for every item in §81's First Prototype Milestone — fifty numb
 across eight groups, each naming the seed it needs and what you should see. That document
 is what "demonstrable" means here. What comes next is in
 [docs/roadmap/goals.md](docs/roadmap/goals.md).
+
+## UI/UX audit captures
+
+Run pnpm --filter @cwm/e2e ux:capture explicitly to generate the selected baseline and task ledger in git-ignored apps/e2e/ux-output, using isolated servers on ports 4201/4311. It is separate from test and e2e. See [capture operation](docs/architecture/testing/how.md#opt-in-ui-evidence-slice-70) and the [overhaul umbrella](docs/roadmap/active/70-ui-ux-overhaul.md).

@@ -1,19 +1,33 @@
-<main class="dashboard">
+<section class="dashboard" aria-labelledby="dashboard-heading">
   <header class="dashboard__header">
-    <h1 class="dashboard__heading">Home</h1>
+    <h1 id="dashboard-heading" class="dashboard__heading" tabindex="-1" data-route-focus data-recovery-focus>Home</h1>
     <!-- Gated on `!loading` as well as on the data: during a reload the previous day's
          date would otherwise sit above a body that says "Loading…". -->
     @if (!store.loading() && store.dashboard(); as dashboard) {
       <p data-dashboard-date class="dashboard__date">
-        <time [attr.datetime]="dashboard.today.date">{{ dashboard.today.date }}</time>
+        <time [attr.datetime]="dashboard.today.date">{{ dashboard.today.date | calendarDate }}</time>
       </p>
     }
   </header>
 
-  @if (store.loading()) {
+  <!-- Slice 79: first run, above the widgets (Q3 (a)), its chunk loaded only for an empty
+       workspace (Q6 (a)). -->
+  @defer (when shell?.workspaceEmpty(); prefetch on idle) {
+    <app-first-run-block />
+  }
+
+  <!-- The failure first: Try again keeps it on screen, busy, until the read answers. -->
+  @if (store.error(); as failure) {
+    <app-failure-message
+      data-dashboard-error
+      [failure]="failure"
+      live="alert"
+      recovery="try-again"
+      [pending]="store.loading()"
+      (retry)="retry()"
+    />
+  } @else if (store.loading()) {
     <p data-dashboard-loading class="dashboard__muted">Loading your dashboard…</p>
-  } @else if (store.error(); as error) {
-    <p data-dashboard-error class="dashboard__error" role="alert">{{ error }}</p>
   } @else if (store.dashboard(); as dashboard) {
     @if (store.tiles().length === 0) {
       <p data-dashboard-empty class="dashboard__muted">
@@ -33,6 +47,8 @@
                 [widget]="tile.widget"
                 [definition]="definition"
                 [dashboard]="dashboard"
+                [pending]="store.digestPending()"
+                (retry)="store.retryDigest()"
               />
             } @else {
               <!-- §24 names nine widgets; this slice builds six. A persona carrying one of
@@ -46,4 +62,4 @@
       </div>
     }
   }
-</main>
+</section>

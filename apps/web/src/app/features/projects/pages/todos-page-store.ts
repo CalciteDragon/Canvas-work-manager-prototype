@@ -1,14 +1,20 @@
 import { DestroyRef, Injectable, PendingTasks, inject, signal } from '@angular/core';
 import { isProjectRecordEvent, type LiveEvent, type ProjectId, type ProjectTodoItem } from '@cwm/contracts';
 import { WORK_MANAGER_GATEWAY } from '../../../core/gateway/work-manager-gateway';
-import { OPERATION_HISTORY_REPORTER, reportedWrite } from '../../../core/history/operation-history-reporter';
+import { OPERATION_HISTORY_REPORTER, reportedWrite, type OperationWriteReport } from '../../../core/history/operation-history-reporter';
 import { LIVE_UPDATES } from '../../../core/live/live-updates';
+import { readFailure, writeFailure, type Failure } from '../../../shared/feedback/failure';
 
-const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+/** A failed re-read over a list still on screen: polite, never "Couldn’t load" (Slice 78). */
+const staleFailure = (error: unknown): Failure => ({ ...readFailure(error, 'this list'), sentence: 'This list may be out of date.' });
 
 /** The id a row is addressed by, whichever kind it is. */
 export const todoIdOf = (item: ProjectTodoItem): string =>
   item.kind === 'task' ? item.task.id : item.project.id;
+
+/** What a row is called, whichever kind it is. */
+export const todoTitleOf = (item: ProjectTodoItem): string =>
+  item.kind === 'task' ? item.task.title : item.project.name;
 
 /** §34's finished rows: still on the list, and with nothing left to complete. */
 export const isTodoFinished = (item: ProjectTodoItem): boolean =>
@@ -49,6 +55,8 @@ const taskSubtreeIds = (items: readonly ProjectTodoItem[], rootId: string): Set<
  */
 @Injectable()
 export class TodosPageStore {
+  /** Last committed Delete or workstream Complete, for the page's own receipt toast. */
+  readonly lastFeedbackReport = signal<OperationWriteReport | null>(null);
   private readonly gateway = inject(WORK_MANAGER_GATEWAY);
   private readonly pendingTasks = inject(PendingTasks);
   /**
@@ -59,12 +67,15 @@ export class TodosPageStore {
   private readonly reporter = inject(OPERATION_HISTORY_REPORTER);
 
   private readonly itemsState = signal<readonly ProjectTodoItem[]>([]);
+  private readonly hiddenCountState = signal(0);
   // Starts true for the reason `ProjectPageStore` states: before the first read resolves the
   // page matches none of the template's branches and paints blank.
   private readonly loadingState = signal(true);
-  private readonly errorState = signal<string | null>(null);
-  private readonly refreshErrorState = signal<string | null>(null);
-  private readonly writeErrorState = signal<string | null>(null);
+  private readonly errorState = signal<Failure | null>(null);
+  private readonly refreshErrorState = signal<Failure | null>(null);
+  private readonly refreshPendingState = signal(false);
+  private readonly writeErrorState = signal<Failure | null>(null);
+  private readonly rowErrorsState = signal<ReadonlyMap<string, Failure>>(new Map());
   private readonly completingState = signal<string | null>(null);
   private readonly deletingState = signal<string | null>(null);
 
@@ -83,12 +94,23 @@ export class TodosPageStore {
   private destroyed = false;
 
   readonly items = this.itemsState.asReadonly();
+  /**
+   * How many rows a restore would bring back: the result's `hiddenItemCount`, which the domain
+   * sets only for an archived root (Slice 79, Q7), and 0 when it is absent. Cleared with the rows
+   * on a new root and on a failed load, so a count is never left over a failure.
+   */
+  readonly hiddenCount = this.hiddenCountState.asReadonly();
   readonly loading = this.loadingState.asReadonly();
   /** A first read that failed: the page has nothing to show and offers a retry. */
   readonly error = this.errorState.asReadonly();
   /** A **re-read** that failed: what is on screen is still the better answer than a blank page. */
   readonly refreshError = this.refreshErrorState.asReadonly();
+  /** True while `retryRefresh` runs: the stale notice's Try again is busy. */
+  readonly refreshPending = this.refreshPendingState.asReadonly();
+  /** A failed Delete. Completion failures are said on their row instead (Slice 75). */
   readonly writeError = this.writeErrorState.asReadonly();
+  /** A failed complete or reopen, by row id, beside the control that moved back (Slice 75, L4-005). */
+  readonly rowErrors = this.rowErrorsState.asReadonly();
   /** The row whose completion toggle is in flight. Non-null freezes every row's control. */
   readonly completing = this.completingState.asReadonly();
   /** The task whose reversible Delete is in flight. */
@@ -110,13 +132,17 @@ export class TodosPageStore {
   /** The chronology of one root. Called again when the shell routes to another one. */
   load(projectId: ProjectId): Promise<void> {
     const generation = ++this.generation;
+    // A re-read of the same root keeps its failure on screen until it answers (Slice 78).
+    if (this.requestedProjectId !== projectId) this.errorState.set(null);
     this.requestedProjectId = projectId;
     // Cleared immediately: another root's chronology on screen under this root's heading would
     // be worse than an empty page for the length of a read.
     this.itemsState.set([]);
-    this.errorState.set(null);
+    this.hiddenCountState.set(0);
     this.refreshErrorState.set(null);
+    this.refreshPendingState.set(false);
     this.writeErrorState.set(null);
+    this.rowErrorsState.set(new Map());
     this.completingState.set(null);
     this.deletingState.set(null);
     this.readQueued = false;
@@ -129,6 +155,18 @@ export class TodosPageStore {
     const projectId = this.requestedProjectId;
     if (projectId === undefined) return Promise.resolve();
     return this.load(projectId);
+  }
+
+  /** The stale notice's Try again: a quiet read, so the list stays and a failure leaves it stale. */
+  async retryRefresh(): Promise<void> {
+    if (this.requestedProjectId === undefined || this.refreshPendingState()) return;
+    const generation = this.generation;
+    this.refreshPendingState.set(true);
+    try {
+      await this.refresh();
+    } finally {
+      if (generation === this.generation) this.refreshPendingState.set(false);
+    }
   }
 
   /**
@@ -145,7 +183,9 @@ export class TodosPageStore {
     if (projectId === undefined) return false;
     // Serialized, deliberately: a bounded first implementation (§71). A second click on the
     // same row, and a click on another row, are both refused while one write is in flight.
-    if (this.completingState() !== null || this.deletingState() !== null || isTodoFinished(item)) return false;
+    // A cancelled task is finished but can still be completed from its checkbox (Slice 82.2 R6.3).
+    const completable = !isTodoFinished(item) || (item.kind === 'task' && item.task.status === 'cancelled');
+    if (this.completingState() !== null || this.deletingState() !== null || !completable) return false;
 
     const generation = this.generation;
     const id = todoIdOf(item);
@@ -154,6 +194,7 @@ export class TodosPageStore {
     const current = () => this.current(generation, projectId);
 
     this.writeErrorState.set(null);
+    this.setRowError(id, null);
     this.completingState.set(id);
     this.writing = true;
     this.writeEpoch += 1;
@@ -174,12 +215,14 @@ export class TodosPageStore {
         this.replace(id, { ...item, project: { ...item.project, status: 'completed' } });
         // §26's completion of a unit of work is an ordinary status update, so it goes through
         // the same call the header uses — and it does **not** complete anything beneath it.
-        const { project: record } = await this.track(() => reportedWrite(
+        const result = await this.track(() => reportedWrite(
           this.reporter,
           () => this.gateway.projects.update(item.project.id, { status: 'completed' }),
-          ({ project, operation }) => ({ projectId: project.id, projectName: project.name, receipt: operation }),
+          ({ project, operation }) => ({ projectId: project.id, projectName: project.name, receipt: operation, feedback: 'own' }),
         ));
         if (!current()) return false;
+        const record = result.project;
+        this.lastFeedbackReport.set({ projectId: record.id, projectName: record.name, receipt: result.operation, feedback: 'own' });
         // A root coming back here would mean the id named something else entirely; keep the
         // optimistic row rather than putting a shape this page cannot render into the list.
         if (record.kind !== 'subproject') return false;
@@ -191,7 +234,7 @@ export class TodosPageStore {
       // The **exact** prior record, not a guessed `todo`: the row may have been in progress or
       // blocked, and the canvas it lives on still says so.
       this.replace(id, item);
-      this.writeErrorState.set(messageOf(error));
+      this.setRowError(id, writeFailure(error, `Couldn’t complete “${todoTitleOf(item)}”. Try again.`));
       return false;
     } finally {
       if (current()) {
@@ -205,6 +248,16 @@ export class TodosPageStore {
         }
       }
     }
+  }
+
+  private setRowError(id: string, failure: Failure | null): void {
+    if (failure === null && !this.rowErrorsState().has(id)) return;
+    this.rowErrorsState.update((errors) => {
+      const next = new Map(errors);
+      if (failure === null) next.delete(id);
+      else next.set(id, failure);
+      return next;
+    });
   }
 
   /**
@@ -222,6 +275,7 @@ export class TodosPageStore {
     const current = () => this.current(generation, projectId);
 
     this.writeErrorState.set(null);
+    this.setRowError(id, null);
     this.completingState.set(id);
     this.writing = true;
     this.writeEpoch += 1;
@@ -241,7 +295,7 @@ export class TodosPageStore {
     } catch (error) {
       if (!current()) return false;
       this.replace(id, item);
-      this.writeErrorState.set(messageOf(error));
+      this.setRowError(id, writeFailure(error, `Couldn’t reopen “${item.task.title}”. Try again.`));
       return false;
     } finally {
       if (current()) {
@@ -280,17 +334,18 @@ export class TodosPageStore {
     this.itemsState.set(before.filter((candidate) => candidate.kind !== 'task' || !removedIds.has(candidate.task.id)));
 
     try {
-      await this.track(() => reportedWrite(
+      const result = await this.track(() => reportedWrite(
         this.reporter,
         () => this.gateway.tasks.archive(id),
-        ({ task, operation }) => ({ projectId: task.projectId, receipt: operation }),
+        ({ task, operation }) => ({ projectId: task.projectId, receipt: operation, feedback: 'own' }),
       ));
       if (!current()) return false;
+      this.lastFeedbackReport.set({ projectId: result.task.projectId, receipt: result.operation, feedback: 'own' });
       return true;
     } catch (error) {
       if (!current()) return false;
       this.itemsState.set(before);
-      this.writeErrorState.set(messageOf(error));
+      this.writeErrorState.set(writeFailure(error, `Couldn’t remove “${todoTitleOf(item)}”. Try again.`));
       return false;
     } finally {
       if (current()) {
@@ -369,14 +424,21 @@ export class TodosPageStore {
           return;
         }
         this.itemsState.set(result.items);
+        this.hiddenCountState.set(result.hiddenItemCount ?? 0);
+        // A row error for a row that has left the chronology has nothing left to describe.
+        if ([...this.rowErrorsState().keys()].some((id) => !result.items.some((item) => todoIdOf(item) === id))) {
+          this.rowErrorsState.update((errors) => new Map([...errors].filter(([id]) => result.items.some((item) => todoIdOf(item) === id))));
+        }
         this.errorState.set(null);
         this.refreshErrorState.set(null);
       } catch (error) {
         if (!this.current(generation, projectId)) return;
-        if (quiet) this.refreshErrorState.set(messageOf(error));
+        // Stale only over a list: a held load failure already says the page didn't load.
+        if (quiet) { if (this.errorState() === null) this.refreshErrorState.set(staleFailure(error)); }
         else {
           this.itemsState.set([]);
-          this.errorState.set(messageOf(error));
+          this.hiddenCountState.set(0);
+          this.errorState.set(readFailure(error, 'this list'));
         }
       } finally {
         if (!quiet && this.current(generation, projectId)) this.loadingState.set(false);

@@ -8,13 +8,6 @@
   background: var(--color-surface);
 }
 
-.archived-region__title {
-  margin: 0;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-  text-transform: uppercase;
-}
-
 .archived-region__note,
 .archived-region__meta {
   margin: 0;
@@ -30,12 +23,6 @@
   font-size: var(--font-size-sm);
 }
 
-.archived-region__error {
-  margin: 0;
-  color: var(--color-danger);
-  font-size: var(--font-size-sm);
-}
-
 .archived-region__list {
   display: grid;
   gap: var(--space-2);
@@ -44,54 +31,35 @@
   list-style: none;
 }
 
-.archived-region__entry {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-3);
-}
-
 .archived-region__identity {
   display: grid;
-  flex: 1;
-  min-width: 0;
   gap: var(--space-1);
 }
+.archived-region__name { overflow-wrap: anywhere; }
 
-.archived-region__name {
-  min-width: 0;
-  overflow: hidden;
-  color: var(--color-text);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+// Slice 81.1 R1 (Open question 1 (a); C82-L1-002, C82-W2-001): an item is one column at every width, as
+// Home's widget rows are. The name takes row 1 across the row, the facts row 2, the restore control row 3 at
+// the row's start, whichever primitive class it carries (`object-row__meta` for a workstream's choice,
+// `object-row__tools` for Restore). Beside the control's one-line `auto` column the name was left 1 px at
+// 375 ("Markdown" one letter per line), and the primitive's empty control column stood before it. Scoped to
+// this row's children, so the shared `.object-row` and every other row are unchanged; the screen order is
+// now the DOM's, and so the Tab order.
+.archived-region__entry {
+  grid-template-columns: minmax(0, 1fr);
 }
 
-.archived-region__status {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
+.archived-region__entry > .object-row__title,
+.archived-region__entry > .object-row__context,
+.archived-region__entry > .object-row__meta,
+.archived-region__entry > .object-row__tools {
+  grid-column: 1;
 }
 
-.archived-region__status select {
-  border: var(--border-hairline) solid var(--color-border);
-  border-radius: var(--radius-sm);
-  padding: var(--space-1) var(--space-2);
-  background: var(--color-surface);
-  color: var(--color-text);
-  font: inherit;
-}
+.archived-region__entry > .object-row__title { grid-row: 1; }
+.archived-region__entry > .object-row__context { grid-row: 2; }
 
-.archived-region__entry button {
-  border: 0;
-  padding: 0;
-  background: transparent;
-  color: var(--color-accent);
-  font-size: var(--font-size-sm);
-  cursor: pointer;
-}
-
-.archived-region__entry button:disabled {
-  color: var(--color-text-muted);
-  cursor: not-allowed;
+.archived-region__entry > .object-row__meta,
+.archived-region__entry > .object-row__tools {
+  grid-row: 3;
+  justify-self: start;
 }

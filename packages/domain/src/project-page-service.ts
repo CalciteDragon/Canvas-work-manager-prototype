@@ -19,7 +19,7 @@ import type { Clock } from './clock';
 import { DomainRuleError, EntityNotFoundError } from './errors';
 import type { IdGenerator } from './ids';
 import type { OperationRecorder } from './operation-recorder';
-import { capturePageAdd, capturePageUpdate } from './page-history';
+import { capturePageAdd, capturePageUpdate, pageWord } from './page-history';
 
 /**
  * §26's pages as a surface: which a root has, and which of the optional three are on.
@@ -186,9 +186,9 @@ export class ProjectPageService {
     return ProjectPageWriteResultSchema.parse({ page, operation });
   }
 
-  /** What the receipt and the summary call this toggle — the kind, and which way it went. */
+  /** What the receipt and the summary call this toggle — the page's name, and which way it went. */
   private labelFor(page: ProjectPage): string {
-    return `${page.enabled ? 'Enabled' : 'Disabled'} the ${page.kind} page`;
+    return `${page.enabled ? 'Enabled' : 'Disabled'} the ${pageWord(page.kind)} page`;
   }
 
   /**
@@ -215,7 +215,7 @@ export class ProjectPageService {
       entityType: 'project',
       entityId: page.projectId,
       projectId: page.projectId,
-      summary: `${page.enabled ? 'Enabled' : 'Disabled'} the ${page.kind} page`,
+      summary: this.labelFor(page),
     });
   }
 }

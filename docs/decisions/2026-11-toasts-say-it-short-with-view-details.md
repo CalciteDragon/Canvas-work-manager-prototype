@@ -1,0 +1,73 @@
+# A toast says one short message; a longer reason opens from "View details"
+
+**Question**
+
+Slice 79's after sheet found the undo-refusal toast taller than its cap: the sentence ("Could not
+undo “Reactivated “Legacy attic””: something it changed has changed since.") and its repair line
+each scrolled on their own with nothing focusable in them (axe `scrollable-region-focusable`).
+Slice 79 Open question 9 offered (a) focusable overflow, (b) one scrolling toast with sticky
+actions, (c) a shorter line or a taller cap. Scrolling the toast as one broke
+`feedback.spec.ts`'s pinned "Undo and Dismiss stay inside the phone toast" and was reverted.
+§26, §31.
+
+**Options tested**
+
+- *(a) Focusable overflow*: fixes the axe rule but keeps a paragraph-sized toast to read and scroll.
+- *(b) The toast scrolls as one*: tried in `baa78a2`, reverted in `f1eb835`.
+- *(c) Make this toast fit*: fixes one case; any longer reason fails again.
+- *The user's own answer (2026-11-04), chosen over all four*: "i think it would be more user
+  friendly to show a simple undo failure on the toast, with a clickable view details option to
+  open a view with the full reason. i think toasts should only contain short simple messages".
+
+**What we learned**
+
+A toast is glanced at, not read. The refusal's useful content (who changed what, and the repair)
+is a list a person may want to keep open while acting, which a timed, capped popover is the wrong
+place for.
+
+**Current decision**
+
+**Toasts carry only short, simple messages.** When there is a longer reason, the toast offers a
+**View details** action that opens a view with the full text.
+
+- The shared `Toast` takes the short `message`, and optionally a full `reason` sentence, `lines`
+  (one per repair) and a failure's raw `detail`. With any of the three, the toast shows only the
+  message, its owner's actions, **View details** and Dismiss; the three render in a modal
+  `<dialog class="lift lift--dialog">` headed by the message, with a Close button. Focus moves
+  to Close on open and returns to View details on close; Escape closes the view only, never the
+  toast or anything under it. The toast holds open while its view is open, and closing the toast
+  closes the view.
+- The toast's live region still announces the message, the reason and the lines, so nothing is
+  lost to a screen reader; the raw `detail` is still never announced (Slice 78).
+- Undo and Redo refusals over conflicts say "Couldn’t undo." / "Couldn’t redo."; the reason
+  ("“Label” can’t be undone: something it changed has changed since.") and each conflict's
+  repair line are in the view.
+- A failed write's raw reason, which Slice 78 put under a collapsed Details inside the toast, now
+  opens from View details too, so no toast grows past its message.
+- Auto-dismiss is unchanged: alerts (every refusal and failure) wait for Dismiss; a status
+  toast keeps the eight-second timer, held by hover, focus and the open view.
+
+**Confidence**
+
+Medium-high: the user's rule, applied to every toast that has a longer reason today. Whether other
+long messages (a status naming a long user title) should be shortened is left to the §8 comb.
+
+**Revisit when**
+
+A toast message itself (not its reason) needs more than a line or two, or Gate 2 finds the extra
+step in the way of a refusal's repair.
+
+**Amended, 2026-12-02 (Slice 82.3, R3.1; C82-CL-02, C82-CL-07, C82-CL-08).** Refusal details quote a label once
+and name no record ids. The label comes first as a sentence of its own, since some labels are quoted and some are
+not: "Restored “Legacy attic”. It can’t be undone: something it changed has changed since." A conflict line names
+its entity by title, an untitled one by its kind ("Untitled section") and a missing one as "A section that no
+longer exists". A take-down (an Undo of a restore, a Redo of an archive) refused by a live workstream added since
+says the repair that works: "Legacy shelving is live inside it, so it can’t go back to archived. Archive or move
+Legacy shelving, then try Undo again." A retired or expired step now keeps a one-sentence message ("Couldn’t
+undo.") with its labelled sentence behind View details.
+
+**Amended, 2026-12-02 (Slice 82.3, R3.4; C82-CL-04, C82-CL-08).** A project restore's toast says the headline
+alone, "Restored Kitchen as Active.", and the count, "1 workstream came back as it was.", opens from View
+details. A refusal for want of a page keeps its first sentence ("No page can currently receive this section.")
+and puts the repair and the Archive hint behind View details. A removal's Undo that lands elsewhere names no page
+id: "It landed on another page." or "It is on a page that is switched off. Turn that page on to see it."

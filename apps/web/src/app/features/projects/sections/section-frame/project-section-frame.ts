@@ -10,13 +10,20 @@ import {
   effect,
   inject,
   input,
+  linkedSignal,
   output,
   signal,
+  untracked,
 } from '@angular/core';
 import { nameOf, type ProjectSection, type SectionConfig, type SectionId } from '@cwm/contracts';
-import type { SectionContentInputs } from '../section-contract';
+import { SECTION_FRAME_NAME } from '../section-frame-name';
+import { READ_ONLY_CONFIG, type ArrivalOutcome, type SectionContentInputs, type TaskArrival } from '../section-contract';
 import type { SectionDefinition } from '../registry';
 import { Icon } from '../../../../shared/components/icon/icon';
+import { FailureMessage } from '../../../../shared/feedback/failure-message';
+import type { Failure } from '../../../../shared/feedback/failure';
+import { PinnedFailureDirective } from '../../../../shared/feedback/pinned-failure.directive';
+import { toolbarKeydown, toolbarFocusin } from '../../canvas-chrome/toolbar-keys';
 import { moveDirectionFor } from '../../canvas-chrome/move-keys';
 
 /**
@@ -26,13 +33,20 @@ import { moveDirectionFor } from '../../canvas-chrome/move-keys';
 @Component({
   selector: 'app-project-section-frame',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CdkDragHandle, NgComponentOutlet, Icon],
+  imports: [CdkDragHandle, NgComponentOutlet, Icon, FailureMessage, PinnedFailureDirective],
   templateUrl: './project-section-frame.html',
   styleUrl: './project-section-frame.scss',
+  // Content names itself from what this frame displays (slice 72, L5-004).
+  providers: [{ provide: SECTION_FRAME_NAME, useFactory: () => inject(ProjectSectionFrame).name }],
 })
 export class ProjectSectionFrame {
   readonly section = input.required<ProjectSection>();
   readonly definition = input.required<SectionDefinition>();
+  readonly collapsePending = input(false);
+  readonly collapseError = input<Failure | null>(null);
+  readonly toolbarKeydown = toolbarKeydown;
+  readonly toolbarFocusin = toolbarFocusin;
+  private titlePointerType = '';
   readonly movePending = input(false);
   readonly moveAllowed = input(true);
   readonly removalPending = input(false);
@@ -43,6 +57,17 @@ export class ProjectSectionFrame {
    * links land on a section that may be collapsed).
    */
   readonly transientlyExpanded = input<boolean>(false);
+  /**
+   * The project or an ancestor is archived (Slice 79): no rename, settings, remove or drag,
+   * and collapse toggles a local view that is never saved (Open question 4 (a)).
+   */
+  readonly readOnly = input(false);
+  /** A task link's arrival, passed only to an `arrival: true` type (Slice 82.1, R2.2). */
+  readonly arrival = input<TaskArrival | null>(null);
+  readonly reportArrival = input<((key: string, outcome: ArrivalOutcome, fromDestroy?: true) => void) | null>(null);
+  readonly arrivalMayMove = input<(() => boolean) | null>(null);
+  /** "The task this link points at isn’t in this list any more.", under the header (Slice 82.1). */
+  readonly arrivalNote = input<string | null>(null);
   /** The promise result lets the frame retain its draft when a rename is refused. */
   readonly rename = input.required<(id: SectionId, title: string | null) => Promise<boolean>>();
 
@@ -50,7 +75,8 @@ export class ProjectSectionFrame {
   readonly moveRequested = output<'previous' | 'next'>();
   readonly removeRequested = output<SectionId>();
   /** Awaited content writes retain a draft on refusal. */
-  readonly saveConfig = input.required<(id: SectionId, config: SectionConfig) => Promise<boolean>>();
+  readonly saveConfig = input.required<(id: SectionId, config: SectionConfig) => Promise<Failure | null>>();
+  readonly onOpenArchive = input<(returnTo: HTMLElement) => void>(() => {});
   readonly projectDataChanged = output<void>();
 
   readonly configOpen = signal(false);
@@ -58,14 +84,34 @@ export class ProjectSectionFrame {
   readonly nameDraft = signal('');
   readonly renamePending = signal(false);
   readonly name = computed(() => nameOf(this.section()));
-  readonly effectiveCollapsed = computed(() => this.section().collapsed && !this.transientlyExpanded());
+  /** What a `summary: true` content reported for the header, such as "12 tasks" (Slice 79). */
+  readonly summary = signal<string | null>(null);
+  /** A collapsed section's content is not mounted, so nothing keeps its count current. */
+  readonly shownSummary = computed(() => (this.effectiveCollapsed() ? null : this.summary()));
+  /**
+   * The read-only toggle's view. Another section, a changed stored state or `readOnly` changing
+   * either way resets it to the stored state; a quiet re-read of the same state keeps it.
+   */
+  private readonly localCollapsed = linkedSignal<string, boolean | null>({
+    // A computed, so an equal key stops here: `linkedSignal` reruns on any change to its source's reads.
+    source: computed(() => `${this.section().id}|${this.section().collapsed}|${this.readOnly()}`),
+    computation: () => null,
+  });
+  readonly effectiveCollapsed = computed(
+    () => {
+      // Read even when live, so the key sees the live phase and a later read-only view starts fresh.
+      const local = this.localCollapsed();
+      return (this.readOnly() ? local : null) ?? (this.section().collapsed && !this.transientlyExpanded());
+    },
+  );
   readonly override = computed(() => this.section().title?.trim() ?? '');
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
 
-  private readonly emitConfig = (config: SectionConfig): Promise<boolean> =>
-    this.saveConfig()(this.section().id, config);
+  private readonly emitConfig = (config: SectionConfig): Promise<Failure | null> =>
+    this.readOnly() ? Promise.resolve(READ_ONLY_CONFIG) : this.saveConfig()(this.section().id, config);
   private readonly emitProjectDataChange = (): void => this.projectDataChanged.emit();
+  private readonly reportSummary = (text: string | null): void => this.summary.set(text);
 
   readonly contentInputs = computed<SectionContentInputs>(() => ({
     section: this.section(),
@@ -73,7 +119,13 @@ export class ProjectSectionFrame {
     onProjectDataChange: this.emitProjectDataChange,
     projectDataRevision: this.projectDataRevision(),
     projectHierarchyRevision: this.projectHierarchyRevision(),
-    readOnly: false,
+    readOnly: this.readOnly(),
+    sourceLink: null,
+    ...(this.section().type === 'task-list' ? { onOpenArchive: this.onOpenArchive() } : {}),
+    ...(this.definition().summary ? { reportSummary: this.reportSummary } : {}),
+    ...(this.definition().arrival
+      ? { arrival: this.arrival(), reportArrival: this.reportArrival() ?? noReport, arrivalMayMove: this.arrivalMayMove() ?? neverMove }
+      : {}),
   }));
 
   constructor() {
@@ -81,9 +133,22 @@ export class ProjectSectionFrame {
       const current = this.override();
       if (!this.editingName()) this.nameDraft.set(current);
     });
+    // Archiving underneath an open panel or rename takes its write surface away (Slice 79).
+    // A rename already saving closes once its answer arrives.
+    effect(() => {
+      if (!this.readOnly() || this.renamePending()) return;
+      untracked(() => {
+        this.configOpen.set(false);
+        this.editingName.set(false);
+      });
+    });
   }
 
   toggleCollapsed(): void {
+    if (this.readOnly()) {
+      this.localCollapsed.set(!this.effectiveCollapsed());
+      return;
+    }
     this.collapseToggled.emit({ id: this.section().id, collapsed: !this.effectiveCollapsed() });
   }
 
@@ -95,9 +160,23 @@ export class ProjectSectionFrame {
     this.configOpen.update((open) => !open);
   }
 
+  titlePointerdown(event: PointerEvent): void {
+    this.titlePointerType = event.pointerType;
+  }
+
+  titleClick(event: MouseEvent): void {
+    const pointer = this.titlePointerType;
+    this.titlePointerType = '';
+    if (event.button === 0 && (pointer === 'mouse' || pointer === 'pen') && !this.readOnly()) this.beginRename();
+  }
+
   beginRename(): void {
     if (this.renamePending()) return;
-    this.nameDraft.set(this.override());
+    if (this.editingName()) {
+      this.host.nativeElement.querySelector<HTMLInputElement>('[data-section-name]')?.focus();
+      return;
+    }
+    this.nameDraft.set(this.name());
     this.editingName.set(true);
     afterNextRender(() => {
       const input = this.host.nativeElement.querySelector<HTMLInputElement>('[data-section-name]');
@@ -117,9 +196,9 @@ export class ProjectSectionFrame {
     if (this.renamePending() || !this.editingName()) return;
     const trimmed = input.value.trim();
     const next = trimmed === '' ? null : trimmed;
-    // Enter keeps the keyboard user on the title; a blur already moved focus where it belongs.
+    // Enter keeps the keyboard user on Rename; a blur already moved focus where it belongs.
     const returnFocus = event.type === 'keydown';
-    if ((next ?? '') === this.override()) {
+    if ((next ?? '') === this.override() || next === this.name()) {
       this.nameDraft.set(this.override());
       this.finishRename(returnFocus);
       return;
@@ -165,3 +244,6 @@ export class ProjectSectionFrame {
     this.moveRequested.emit(direction);
   }
 }
+
+const noReport = (): void => undefined;
+const neverMove = (): boolean => false;

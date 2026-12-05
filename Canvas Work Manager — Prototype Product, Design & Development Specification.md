@@ -895,6 +895,18 @@ Example categories:
 
 Do not scatter literal styling values throughout components.
 
+*Slice 76.* Canvas chrome uses `--canvas-chrome-rest-opacity`, adjustable in the Design Lab,
+plus tokens for the resting insertion mark and asymmetric end resize hit width. Tools and
+marks are quiet but visible on pointer and touch, and interaction raises their emphasis.
+
+*Corrected at Slice 70 Gate 1 (2026-10-14).* The redesign adds token families for the frosted-glass **Depth** direction: plane tints and alphas (ground, pane, sheet, lift), blur radii, lift elevation, focus ring, durations and easings, plus the z-index, breakpoint and font-weight values that escape tokens today. Design values live in `_tokens.scss`; CSS-free breakpoint constants live beside it in `_breakpoints.scss`, with TS query agreement checked by the token lint. Contrast over the worst backing is measured and reported in both themes under the user contrast amendment; it does not gate the chosen demo tints. They fall back to solid token surfaces under reduced transparency, without `backdrop-filter`, and in forced colours ([decision](docs/decisions/2026-10-frosted-glass-depth-direction.md), [direction](docs/roadmap/70-ui-ux/direction.md)).
+
+*Corrected at slice 72 (2026-10-15).* Control primitives are global classes in `_controls.scss` over native elements, applied in templates: buttons in four ranks (primary, secondary, ghost, danger) and two heights, where ghost is unfilled but keeps a faint edge at rest (amended at slice 72.1), icon buttons, tools, one field and select treatment, checkbox and radio, pill, link, a visible control label and a separated danger zone. Every interactive primitive is at least 24 px with a pointer and 44 px on touch, and heights follow the density knob while targets never do. Components position a primitive and never paint one. App-owned marks are one monochrome SVG set; user-chosen project emoji stay content ([decision](docs/decisions/2026-10-control-primitives-are-global-classes.md), [decision](docs/decisions/2026-10-app-icons-are-one-svg-set.md)).
+
+*Slice 78.* Failure, loading and stale states share one form, `.state-message`, in two weights: a *region* replaces a section body, page or widget, and an *inline* message keeps a row's, field's or card's place. A failure is a sentence in product words with its recovery control (Try again, Retry refresh, Go to Home or Reload page); the host's raw reason sits only under a collapsed native Details beside it (in a toast, behind View details since Slice 79). A loading line is muted, with `aria-busy` on its region. A write failure whose sentence is scrolled out of the workspace is pinned to the scroll port's edge with an arrow toward it, and only pressing it scrolls ([decision](docs/decisions/2026-10-failures-speak-product-words.md), [decision](docs/decisions/2026-10-feedback-stays-on-the-object.md)).
+
+*Slice 79.* `.state-message` gains two variants that are not failures and are not coloured: *empty*, a muted sentence with at most one action beside it, and *archived*, a quiet band on the sunken surface with a hairline border, sized for a banner. A shared restore choice, “Restore as [status] · Restore”, offers the restore statuses in one casing with Active preselected and shown; the Design Lab shows it inside the archived band ([decision](docs/decisions/2026-10-failures-speak-product-words.md)).
+
 ---
 
 # 22. Prototype Themes
@@ -935,6 +947,8 @@ sidebar width
 
 This allows broad visual experiments without rewriting component CSS.
 
+*Corrected at Slice 70 Gate 1 (2026-10-14).* With no explicit choice, the theme follows `prefers-color-scheme`. An explicit choice persists in the browser, and the persona preference no longer sets it ([decision](docs/decisions/2026-10-theme-follows-device-and-persists.md)). Dark keeps an orange accent and light a blue one ([decision](docs/decisions/2026-10-accents-stay-split-per-theme.md)). The Design Lab gains knobs for the glass and motion tokens.
+
 ---
 
 # 23. Application Shell
@@ -974,15 +988,51 @@ Settings
 
 Project hierarchy should optionally expand inline.
 
+*Slice 79.* The sidebar lists live projects only. With none, it says "No projects yet" only when the workspace has no projects at all; when only archived projects exist it says "No active projects." with the link "View archives" to Settings › Archived projects ([decision](docs/decisions/2026-11-empty-workspace-offers-the-first-project.md)).
+
 ## The project navigation column
 
+*Superseded in Slice 81 (2026-11-16): there is no project navigation column; the sidebar's tree is
+the navigation.* The column this subsection describes, its gear, its Work plus and its narrow
+"Show project navigation" toggle are deleted; the notes below record how it stood until then, and
+the Slice 81 notes at the end of §23 are current. The sidebar draws **one tree in two levels**
+(alternative B, picked by the user; [decision](docs/decisions/2026-10-one-navigation-tree.md) and its
+2026-11-10 amendment). The **top level** lists Home, Projects (a label, not a toggle, with New project
+and the live roots as links), Calendar, Search, and Settings with its children. Inside a project the
+tree shows that **root's level**: the root's own row, which opens its first page (there is no "Home"
+row; [decision](docs/decisions/2026-11-a-root-first-page-is-named-by-its-project.md)); its other
+enabled pages this build can render, Archive also while current; then its workstreams, each parent
+followed by a "Show/Hide Kitchen’s workstreams" disclosure button, with the indent capped. Exactly one
+item is `aria-current="page"`. A row of icon actions tops the root level: a chevron ("All projects")
+goes up a level without navigating and keeps focus on the root's row there, which is
+`aria-current="location"` until the next navigation; a pencil ("Pages and workstreams"; "Edit project" before Slice 82.2) opens a menu with
+"Pages of Home renovation…" and "Add workstream", the two items the header's More also offers after
+Open archive. Page settings and the Add workstream dialog keep their content; Parent defaults to the
+open workstream ([decision](docs/decisions/2026-10-creation-defaults-follow-the-open-work.md)).
+Creating a workstream opens it and focuses its heading; the toast says "Created Pantry under
+Kitchen." and its Undo returns to the parent
+([decision](docs/decisions/2026-11-undoing-a-new-workstream-returns-to-its-parent.md)). The tree
+reads the root's pages and work from a `NavigationContext` the project route publishes, so
+`ShellStore` still loads no pages (§20;
+[decision](docs/decisions/2026-11-navigation-reads-project-place-from-a-context.md)). The workspace
+is one track: the header, with the breadcrumb above its `h1` (§26), then any notice, then the page.
+
 *Corrected in Slice 60 (2026-09-30).* The gear beside the root name opens the same root-scoped
-page settings from every route. It is a disclosure with fixed Home, optional Todos/Archive/
-Reflections, pending/refusal/retry states and Escape focus return. The plus beside **Work** opens
+page settings from every route. Since Slice 73 it is a native auto popover with fixed Home,
+optional Todos/Archive/Reflections, pending/refusal/retry states and Escape focus return. Opening
+focuses its first enabled toggle; pending toggles retain focus with aria-disabled, and outside
+dismissal preserves the clicked control. The plus beside **Work** opens
 **Add workstream**, with Name and explicit Parent, root by default. Completed parents are marked;
 archived ancestry is unavailable. Creation is awaited, keeps the current route, refreshes the
 tree and uses the header's existing child's-history feedback and Open link. An archived root's
 plus stays focusable with its reason. No Work page toggle is added.
+
+After a later navigation preceded by trusted pointer or keyboard input, Slice 73 recovers focus
+only if it was lost to body. It waits for the new page/header heading, bounded to two seconds,
+then falls back to main; initial loads and input-free redirects move nothing. Existing history,
+column and phone navigation hand-offs take precedence. Open archive explicitly lands on its
+heading across both reused and replaced project shells, returning to its caller on failure
+([decision](docs/decisions/2026-10-route-focus-lands-lost-focus.md)).
 
 A root project is a workspace with pages (§26), so opening one adds a **second navigation
 column** between the sidebar and the main workspace:
@@ -1018,13 +1068,31 @@ column is sticky, so a long canvas scrolls beneath it rather than taking it alon
 collapses behind a labelled button and its links leave the tab order with it.
 
 Today the column lists Home, any enabled optional page this build can render, and the work
-hierarchy. Archive and Reflections are both registered renderers; Archive also remains reachable
-through the project controls when its tab is disabled.
+hierarchy. Archive is also listed while it is current, even when hidden. Its page-settings toggle
+reads **Archive** and controls navigation visibility. Root Archive is always visitable, including without a page
+record; Open archive navigates and records no write (*Slice 74*).
+
+*Slice 82.3 (2026-12-02), correcting lines 1071-1072.* Archive's toggle is named **Show Archive in navigation**,
+with a quiet "Archive stays open from More › Open archive." under it; the other toggles keep "Show &lt;page&gt; page".
+The required row names the root ("Home renovation", "Home renovation is required"), not "Home" (C82-L7-004,
+C82-L2-002, C82-L6-006, C82-L7-003).
 
 Workspace **Settings → Archived projects** is a separate recovery route. It lists archived roots
 and subprojects whose ancestors are live across the actor's workspace, even if a root's optional
 Archive page is disabled. Restore requires a deliberate non-archived status and uses the existing
-project write; Open project goes to the canonical project route.
+project write; Open project goes to the canonical project route. *Slice 80:* a row whose restore
+brings workstreams back says "Comes back with N workstreams", as root Archive's does, and the toast
+counts them from the response: "Restored X as Active. N workstreams came back as they were."
+
+*Slice 79.* "Deliberate" means visible and changeable, not unchosen: Settings and Archive restore a project through one shared choice, "Restore as [status] · Restore", with the restore statuses in one casing (Planning, Active, On hold, Completed) and **Active** preselected and shown before the press, so Restore is enabled at once. After a restore from Settings, focus moves to the toast's Open it; dismissing the toast moves it to the restore choice of the row that took the restored row's place, else the heading ([decision](docs/decisions/2026-09-actionable-archive-and-archived-projects.md)).
+
+*Slice 82.3 (2026-12-02), correcting lines 1085 and 1087.* Every restore toast is one toast: "Restored X as S."
+with **Go to it** and **Undo**, from Archive, from Settings (which reads the restored project's history for its
+Undo) and from an archived banner that restores another project than the page's own. The workstream count
+("N workstreams came back as they were.") opens from View details. Focus after a keyboard restore from
+Settings moves to Go to it. The page's own project restored from its banner still adds no toast: focus goes to
+the heading and the header's Undo is there. The banner's button names the project it restores, "Restore Home
+renovation", when that is not the page's project ([decision](docs/decisions/2026-11-toasts-say-it-short-with-view-details.md)).
 
 *Landed in Slice 27.* The column fills the available workspace height below the top bar and
 keeps its own long navigation list scrollable while the canvas scrolls independently. The
@@ -1047,6 +1115,26 @@ a resize resets it. While the project column is collapsible (≤ 60rem), choosin
 collapses it again and focuses its toggle, so the chosen canvas is not pushed under an open list.
 A 768 px tablet keeps the inline sidebar
 ([why](docs/decisions/2026-09-phone-navigation-drawer.md)).
+
+*Corrected in Slice 81 (2026-11-16).* The drawer holds the one tree and has **no visible Close**:
+its top row is the tree's chevron and pencil, 44 px at drawer width. It is dismissed by Escape, the
+backdrop (a button named "Close navigation"), choosing a destination, a resize, or a "Close
+navigation" button that is its last Tab stop and becomes visible on focus; each returns focus to
+Menu. The pencil's items close the drawer, focus Menu and open their lift with Menu as its return.
+The drawer takes the lift's plane, blur, shadow and entrance motion. With no project column there is
+no re-collapse hand-off. The 768 px sentence above was wrong: the query is `max-width: 48rem`, so a
+768 px viewport gets the drawer ([why](docs/decisions/2026-09-phone-navigation-drawer.md)).
+
+*Corrected at Slice 70 Gate 1 (2026-10-14): one navigation tree.* The global sidebar and the project column condense into one hierarchy. Each root expands to its enabled pages and its workstreams, exactly one current item is marked, and phones get one pattern. The two-column layout above remained the implemented state until Slice 81 landed the tree (see the start of this subsection) ([decision](docs/decisions/2026-10-one-navigation-tree.md)).
+
+*Slice 78.* The sidebar says "Loading projects…" until its first read answers, and "No projects yet" only when a read has answered with none. A failed read says "Couldn’t load your projects." with Try again in a polite status region, so an outage that also fails Home is announced once ([decision](docs/decisions/2026-10-failures-speak-product-words.md)).
+
+*Slice 81 (step 11).* The first Tab stop on every route is **Skip to content**, visible once focused, which moves focus to the one `main`; no page draws a `main` of its own. The document title names the place most specific first: "Todos · Home renovation · Canvas Work Manager", "Cabinets · Home renovation · Canvas Work Manager", "AI & Agents · Settings · Canvas Work Manager"; a root's first page is "Home renovation · Canvas Work Manager" ([decision](docs/decisions/2026-11-document-titles-and-skip-link.md)). In-content mentions of a root's first page use the project's name ("Showing Home renovation instead"), never "Home" ([decision](docs/decisions/2026-11-a-root-first-page-is-named-by-its-project.md)).
+
+*Slice 82.2 (2026-12-01).* The focused skip link is solid: the lifted plane's opaque fill and shadow, so nothing behind it shows through (C82-L1-004, C82-L5-001).
+
+
+*Slice 82.2 (2026-12-01), continued.* On touch the drawer shows its Close navigation button, and its backdrop is hidden from assistive technology. When the tree flips from the top level into a root and a tree link held focus, focus follows to the current item; the top level, reached with the chevron from inside a project, starts with "Back to &lt;root&gt;", which returns without navigating. The pencil and its menu are named "Pages and workstreams", which is what they open (C82-L6-014); the tooltip follows and the four-click T08 path is unchanged.
 
 ---
 
@@ -1092,7 +1180,25 @@ Low-priority optional daily content.
 
 Changes made by connected AI agents.
 
+
+*Slice 82.2 (2026-12-01).* When Home's Try again succeeds it also asks the shell for a quiet re-read of the sidebar, so one recovery reaches both regions; a sidebar failure still clears only when its own read succeeds (C82-L4-002).
+
 ---
+
+*Slice 77 (§24).* Today, Upcoming and Recent Progress task titles open the canonical owner
+section, with the same transient expansion and heading focus as Todos. Rows carry page/section
+origin identity under workspace.read and omit tasks whose container cannot resolve. Active Projects
+shows ancestor names. Task metadata shares status, high priority, date and Overdue ordering.
+
+*Slice 78 (§24, §44).* A failed dashboard read is one alert, "Couldn’t load Home.", with Try again. The Daily Digest can fail alone: the dashboard context's `dailyDigest` is `null` when the AI provider fails, the other widgets render, and the digest's place says "Couldn’t write today’s digest." with Try again and no Details. The provider's reason stays on the host's console; MCP's `get_dashboard_context` returns the same `null` ([decision](docs/decisions/2026-10-failures-speak-product-words.md)).
+
+*Slice 79 (§24).* A workspace with no projects at all, live or archived, opens on a first run: above the widgets, which stay below with their own empty sentences, Home says what projects are for and offers **New project**, which opens the sidebar's one creation form (the Menu first on a phone). It is said only after the project read answered, never while loading or after a failure, and it goes when the first project arrives ([decision](docs/decisions/2026-11-empty-workspace-offers-the-first-project.md)).
+
+*Slice 79 (§24).* The Daily Digest's overdue line leads to the tasks: under its prose it lists up to five overdue tasks from the same dashboard context, each linking to its owner section as Today's rows do, then a muted "and N more overdue" with no link. A failed digest shows only its failure ([decision](docs/decisions/2026-11-digest-overdue-line-leads-to-the-tasks.md)).
+
+*Amended 2026-11-30, Slice 82.1 (§24).* Today, Upcoming, Recent Progress and the Daily Digest's overdue rows link to the task, not only its section: the link carries `?task=<id>`, and the owner Task List marks the row "Linked", brings it into view and focuses its title, with task details closed. If the task has left that list, the section says "The task this link points at isn’t in this list any more." and focuses its heading; nothing searches for it ([decision](docs/decisions/2026-10-rows-open-their-canonical-owner.md)).
+
+*Amended 2026-12-04, Slice 81.1 (§23, §24).* Home adds no gutter of its own: the workspace's padding is the page's one gutter, so on a phone the tiles take the workspace's width, and Home's heading starts where a project page's header does ([decision](docs/decisions/2026-12-pages-keep-one-gutter.md)).
 
 # 25. Dashboard Widget Model
 
@@ -1158,25 +1264,47 @@ More
 open one creation dialog at the selected location; they do not use a Quick Add header or controls
 row. A canonical canvas's dialog — a root's Home or a workstream's Work canvas (*Slice 65*) — also
 offers **Add shortcut**. The project **More** menu keeps the
-project-level actions, including **Open archive** when the Archive page is disabled
+project-level actions, including **Open archive** regardless of its navigation visibility
 ([why](docs/decisions/2026-09-canvas-chrome-is-revealed-not-moded.md)).
+
+*Slice 82.3 (2026-12-02), correcting line 1264.* The dialog offers the shortcut as its **Shortcut** choice (§27).
 
 *Landed in Slice 27.* The former Quick Add and Edit Layout controls are removed; the canvas
 owns section and shortcut creation at the point where each will appear.
 
-The header itself is rendered **once per project** — at the top of the workspace track, beside
-§23's full-height navigation column and above whichever page is showing. It describes the
+*Slice 76.* A labelled ghost “Add a section” follows a populated canvas whenever its combined
+placement order is complete. It is a sibling after the drop list; the empty canvas keeps its
+primary add action. Small insertion marks remain visible before placements and in grid gaps.
+
+The header itself is rendered **once per project** — at the top of the workspace track, above
+whichever page is showing (*Slice 81:* there is no navigation column beside it; §23). It describes the
 project, not the page, and a header living inside Home would vanish the moment another page
 rendered.
 
-*Landed in Slice 41.* **Undo** and **Redo** are two always-present icons in the header, before More,
-and they are the only browser surface that offers Undo. They act on the **displayed project's**
+*Corrected in Slice 81 (Q6 (i), 2026-11-10).* The header's `h1` names the **current page**: the
+project's name on a root's first page and on a workstream; on a root's Todos, Archive and
+Reflections the page's name ("Todos"), with the project's name as the breadcrumb's first step above
+it. The header still carries the project's facts, history and More; the pages draw no heading of
+their own, so a page is named once and the heading equals the navigation tree's current item
+([decision](docs/decisions/2026-11-document-titles-and-skip-link.md)).
+
+*Slice 81.* The structure above has no navigation row: a root's pages and its work are in §23's
+navigation tree. The header begins with a **breadcrumb**, the path to the place, above the `h1`: on
+a workstream its ancestors as links and its own name as text ("Home renovation › Kitchen ›
+Cabinets"); on a root's other pages the project as a link and the page as text; none on a root's
+first page. Its links are themed pills, 44 px on touch; Archive's origin sentence uses the same
+component's inline variant ([decision](docs/decisions/2026-10-one-navigation-tree.md)).
+
+*Landed in Slice 41, amended in Slice 74.* **Undo** and **Redo** are two always-present icons in the header, before More.
+A committed write's toast also offers Undo of its exact receipt. Header controls act on the **displayed project's**
 history (§31): a root's on every root page, a sub-project's on its work page. Each is enabled only
 when the server summary offers a step in that direction and that step is not blocked; otherwise it
 stays focusable and says why — "Nothing to undo", "Saving a change…", "Undo unavailable while
-Legacy attic is archived". One polite feedback line under the facts says what a transition did or
-why it was refused, and a write recorded in another project's history names that project with an
-Open link. Archiving from More no longer leaves the page: the archived project stays on screen with
+Legacy attic is archived". Results and refusals appear in one toast docked at the bottom of the
+content track. A cross-owner write whose writer has no toast of its own offers Undo and Open owner
+there; receipt Undo checks the owner's current next step without replacing the header's summary.
+Header and toast transitions exclude each other. Archiving from More closes its confirmation,
+then opens “Archived {name}.” with Undo. The archived project stays on screen with
 its Undo enabled. Below 40rem the header's actions move to their own row under the identity, so the
 name keeps its width ([why](docs/decisions/2026-09-project-header-history-controls.md)). *Repaired in
 Slice 45:* that row and the Undo/Redo pair wrap, so the controls stay inside the header and can be
@@ -1187,13 +1315,70 @@ tapped at 375 px even though the global sidebar keeps its width.
 the group after the owner loads, including on reload. The link offers the current owner's history,
 not a guaranteed Undo of that row; a root-owned row adds no link.
 
-*Since Slice 57,* a committed task Delete from a Task List or root Todos leaves a polite
-status outside the removed rows. It names the archived task, root Archive as durable
-recovery when the owner is ready, and the owning project's header Undo when that step is
-available. Todos names and links a descendant owner to these existing controls; a root
-task refers to the displayed header. The status is not another Undo action and does not
-promise Delete remains the next step after opening a disabled Archive page, which can
-record its own enable action ([why](docs/decisions/2026-09-task-delete-recovery-feedback.md)).
+*Since Slice 74,* a committed task Delete from a Task List or root Todos opens `Archived “{title}”.`
+(*since Slice 84,* the action is Remove task and the toast `Removed “{title}”.`, §34)
+with receipt Undo and Open archive. Undo stays present but aria-disabled while its owed summary
+read settles; it disappears when that receipt is no longer the enabled next step. Opening Archive
+records no write, so it does not replace Delete as the latest action
+([why](docs/decisions/2026-10-feedback-is-one-toast-with-undo.md)).
+
+*Since Slice 79,* every page of a project that is archived, or under an archived ancestor, shows a
+banner under the header that names the outermost archived owner and restores it in place. Its
+canvas is read-only: no insertion marks, Add a section, drag, resize, section rename, settings or
+remove, and the sections' own write controls are absent, not disabled. Task List rows are static,
+with no drawer; an empty archived canvas says "This page has no sections." Collapse stays and
+toggles locally, unsaved, from the stored state. An archived root's Todos has no task checkbox,
+Complete or Delete, and its Reflections page no composer; their empty sentences say "Restore to
+view N hidden todos." (or reflections) when work is hidden (§31). The header's Rename, status,
+Undo/Redo and More stay ([why](docs/decisions/2026-11-archived-pages-are-read-only.md)); on a
+workstream archived with its owner More has no status buttons, because only the owner's restore can
+bring it back (*Slice 80*).
+
+*Slice 80's archive confirmation.* With live workstreams beneath the project, More's Archive asks
+"Archive “X” and its N workstreams?", says they leave the sidebar together and that restoring “X”
+brings them back, and lists each one with its status, nested by depth, as static text in a region
+that scrolls by itself. Its button says **Archive all**, and a press names exactly the list on
+screen. With none, the confirmation is the one it always was. If the list was stale the dialog
+closes and the header says "The workstreams under “X” changed. Choose Archive again to confirm the
+current list.", with the reason under Details, and the page re-reads; on a project under an archived
+owner it says "Restore “Owner” first." The toast counts what the response moved:
+"Archived X and N workstreams." ([why](docs/decisions/2026-11-cascading-project-archive.md)).
+
+*Slice 82.3 (2026-12-02), correcting line 1334.* The late refusal says "Nothing was archived: the workstreams
+under “X” changed since the list was shown. Choose Archive again to see the current list." (C82-CL-10). History
+labels say **Restored**, as the toasts do (`Restored "X" and N workstreams`; C82-CL-14), and a project status has
+one casing everywhere, "On hold" included (C82-CL-15). Undo refusal details quote a label once, name no record ids
+and, for a take-down refused by a live workstream, say "Archive or move it" (C82-CL-02, C82-CL-07).
+
+*Slice 74 feedback.* One toast owns the confirmation, actions and transition result. It follows
+the acted region in Tab order and is docked at the content track's bottom, with a matching reserve.
+Status feedback closes after eight unattended seconds. Hover, focus and modal suppression pause
+that timer and restart eight seconds when the pause ends; alerts and pending Undo never time out.
+Header Undo remains the untimed equivalent path. Escape inside a toast closes only that toast.
+Navigation, a newer write and prototype reload close it; an explicit Retry remove is exempt from
+the newer-write rule. Under a modal lift the toast is hidden without being discarded, and it is
+solid whenever another lift is open. Focus moves to it only from body or the removed control;
+dismissal falls back to a surviving action or heading. Receipt Undo morphs the same toast, focuses
+Dismiss, and may hand focus to a restored section heading with a bounded wait. Restore toasts name
+the actual title, breadcrumb and page and offer Go to it when that origin page is enabled.
+Settings project recovery instead names the resulting status and offers Open it without Undo.
+
+*Slice 82.3 (2026-12-02), correcting line 1361.* Settings' project recovery offers Go to it and Undo, as
+Archive does. A removal's Undo that lands elsewhere says "It landed on another page." or "It is on a page that is
+switched off. Turn that page on to see it.", with no page id; a refusal for want of a page says its first sentence
+in the toast and the repair under View details.
+
+*Slice 79 (Open question 9, user decision).* A toast says one short message. A longer reason, a
+refusal's repair lines or a failure's raw reason open from **View details** in a modal view titled by
+the message: focus goes to its Close and back to View details, Escape closes only the view, and the
+toast stays open while the view is. An undo refused by a conflict says "Couldn’t undo." (or
+"Couldn’t redo.") with the full sentence in the view. The live region still announces the message,
+reason and lines ([decision](docs/decisions/2026-11-toasts-say-it-short-with-view-details.md)).
+
+*Slice 75 placement.* A section or shortcut created from the canvas dialog is scrolled to its top
+and its heading (`tabindex="-1"`) takes focus, for every type, instead of focus returning to the
+insertion point. A cancel, or a create that landed after the page changed, returns focus as
+before ([why](docs/decisions/2026-10-feedback-stays-on-the-object.md)).
 
 *Since Slice 55,* a newly recorded section update's header label names a lone rename (including
 the resulting default after a title clear), Markdown edit (`Edited Markdown in …`), collapse or expand, or resize to
@@ -1207,6 +1392,24 @@ content, children, references, field changes or another actor's history depend o
 project and its canonical page return with their original ids on Redo. The parent header does not
 gain the child action; it names the child's history and links to it
 ([why](docs/decisions/2026-09-project-creation-history.md)).
+
+*Slice 73.* More is a top-layer menu: Edit details, a group of four status radios, a separator,
+Open archive, a separator and Archive project/workstream (absent while archived). Arrow keys wrap, Home/End
+jump, and Tab or Escape close it. Edit details opens a modal draft for Name, Description and
+Target date (Due date for a workstream), with Clear, one primary Save and Cancel. One Save sends
+one PATCH containing only changed fields, and records one history step. Unchanged Save writes
+nothing; a blank name is refused. Clean fields follow live refreshes while dirty fields retain
+their base. Dirty Cancel, Escape or backdrop dismissal asks Discard changes; failure retains
+the draft and owns one dialog error. Archive opens a separate modal danger confirmation; it
+still stays on the project with Undo. Closing returns focus to More, while Open archive
+lands on its heading. These replace the former inline More forms
+([decision](docs/decisions/2026-10-more-is-a-menu-with-a-details-dialog.md)).
+
+*Amended 2026-11-30, Slice 82.1:* Save reads the date field itself. A half-typed date (a year of 0202, or a part
+left empty) is refused under the field with "Enter a full date, such as 2026-09-04.", focus goes to it and nothing
+is saved; Clear empties the field even after a partial entry ([decision](docs/decisions/2026-11-a-typed-date-saves-once.md)).
+*Amended 2026-12-04, Slice 84:* the sentence's example reads "such as 4 Sep 2026.", the product's one form for a date
+([decision](docs/decisions/2026-12-dates-read-one-way.md)).
 
 ## Two kinds of project
 
@@ -1299,10 +1502,11 @@ pages are listed and toggled through `ProjectPageService`, `GET`/`PATCH
 "Defaulting to Home only" is the literal stored state: an optional page's record is created by
 its first enable, and disabling one writes a single boolean and keeps everything on it
 ([why](docs/decisions/2026-09-optional-pages-are-created-on-first-enable.md)). Slice 25.3 added the
-**navigation**: §23's second column, §68's two routes, and the renderer behind Home and a
-sub-project's work canvas. Slice 25.5 added Todos (§34), Slice 25.6 added Archive (§31), and
-Slice 25.7 added Reflections (§36). A page kind without a renderer is still not advertised in the
-column and a URL pointing at it falls back to Home saying it is not built yet. A sub-project's
+**navigation**: §23's second column (since Slice 81, the one navigation tree), §68's two routes,
+and the renderer behind Home and a sub-project's work canvas. Slice 25.5 added Todos (§34), Slice
+25.6 added Archive (§31), and Slice 25.7 added Reflections (§36). A page kind without a renderer is
+still not advertised in the navigation tree and a URL pointing at it falls back to Home saying it is
+not built yet. A sub-project's
 `/pages/…` URL is refused the same way, because it has no pages to name.
 
 Slice 25.5 adds a **fragment** to both project routes — `#section-<id>` — so §34's Todos rows can
@@ -1315,7 +1519,7 @@ writes nothing — a collapsed target is opened for that visit only.*
 
 *Slice 25.8 completed the person-facing optional-page path. The project navigation manager shows
 the root's actual page records, updates navigation only after the page write and fresh context read
-settle, and preserves the confirmed state on refusal. A URL for a disabled optional page falls back
+settle, and preserves the confirmed state on refusal. A URL for a disabled optional page other than Archive falls back
 to Home with an exact re-enable action for that kind; unknown, unbuilt, Home, work and subproject
 page requests do not acquire an enable action.*
 
@@ -1334,10 +1538,21 @@ cleaned up on its behalf, because a page toggle must never destroy content. Redo
 id and `createdAt` back. Undoing a later toggle writes the switch back and nothing else, so sections,
 their layout, their rows and every reference survive both directions.
 
-Enabling a page is still allowed while the project is archived, so §31's Open archive stays
-reachable. Reversing one through history is **not**: a page transition is blocked on an archived
+Enabling a page is still allowed while the project is archived: its navigation visibility can be
+adjusted without changing content. Open archive itself requires no enable write (*Slice 74*).
+Reversing a page toggle through history is **not** allowed: a page transition is blocked on an archived
 root in either direction, like every other family, so history is not a way around the freeze
 ([why](docs/decisions/2026-09-optional-page-operation-history.md)).
+
+*Corrected at Slice 70 Gate 1 (2026-10-14).* The decisions below change the project page.
+
+- Add workstream proposes the open workstream as Parent, and the root only on root pages.
+- Adding a task keeps focus in the add field and does not open its details ([decision](docs/decisions/2026-10-creation-defaults-follow-the-open-work.md)).
+- Section tools stay visible at low emphasis at rest, and adding a section is a persistent affordance.
+- Confirmation and Undo for a removal appear beside the change ([decision](docs/decisions/2026-10-frosted-glass-depth-direction.md)).
+
+
+*Slice 82.2 (2026-12-01).* Available Undo and Redo draw the secondary edge; a control's own transition is `aria-busy` and pulses; at 48rem and up the word shows beside the icon. The header's Retry is "Retry history", and history re-reads by itself when the canvas's read recovers, with no write (C82-CL-06). Every dialog's buttons end with the commit: Cancel, then Save, Create or Archive all, `--space-3` apart ([decision](docs/decisions/2026-11-dialog-actions-end-with-the-commit.md)). The archive confirmation says "This list changed while it was open. It now has N workstreams." when a live frame changes its list (C82-CL-16).
 
 ---
 
@@ -1404,7 +1619,19 @@ Example:
 
 This gives substantial flexibility without prematurely creating an infinite-canvas system.
 
+*Slice 75.* The canvas holds the working placement (the one holding focus, or the last one
+pressed) still while placements above it change height. A scroll since the last layout change,
+the person's or a reveal's, stands as the new baseline. Nothing is held at offset 0, off screen
+or during a drag, and native scroll anchoring is off for the canvas so the two never correct the
+same growth twice ([why](docs/decisions/2026-10-feedback-stays-on-the-object.md)).
+
 ---
+
+*Slice 77 (§27).* Read-only shortcut task rows open their source section through the title.
+The frame says “Read-only here. Open the source to change it.” The picker groups sections by
+owner/page and offers an on-demand read-only Preview through the viewer’s content grants.
+Discovery carries the canonical section record including config, but never task/reflection rows.
+Preview stays inside the dialog and passes no navigation source link.
 
 ## Who owns what
 
@@ -1423,7 +1650,7 @@ Sections reorder within their page. Reordering one page never renumbers another,
 duplicating a section leaves the copy on the page that owned the original.
 
 Subprojects are not sections and do not live on a page: they belong to the parent's work
-hierarchy. The project column's **Work** list shows it and **Add workstream** creates nested work.
+hierarchy. §23's navigation tree shows it and **Add workstream** creates nested work.
 The former Sub-Projects section is retired in Slice 66; no hierarchy view remains on the canvas
 ([decision](docs/decisions/2026-10-retiring-the-sub-projects-section.md)).
 
@@ -1475,8 +1702,10 @@ on leaving the canvas or reloading, and does not depend on Archive being enabled
 remove response is uncertain, the canvas exposes an explicit retry with the original action
 after the section has disappeared from a live refresh. A live refresh never repeats a write
 ([decision](docs/decisions/2026-09-disposable-removal-and-immediate-undo.md)). *Amended in
-Slice 41:* the removal's receipt goes to the project header's history instead, and its Undo is the
-header's; the canvas keeps only Open Archive and the explicit retries ([why](docs/decisions/2026-09-project-header-history-controls.md)).
+Slice 74:* the removal's receipt is reported to the project history store and retained by the
+acting toast. “Removed the {name} section.” offers receipt Undo for listed and unlisted removals,
+plus Open archive when listed. Explicit Retry remove and read-only Retry refresh stay in that
+same toast ([why](docs/decisions/2026-10-feedback-is-one-toast-with-undo.md)).
 
 *Landed in Slice 32.* Explicit section creation, movement and editable settings writes use the
 same page-local receipt surface. A completed contextual add records `section.add`; a completed
@@ -1540,6 +1769,12 @@ write time. Local section names and existing historical text are unchanged
 
 The control that creates one is labelled **Add shortcut**.
 
+*Slice 82.3 (2026-12-02), correcting line 1765.* Where shortcuts are allowed, **Add a section** opens with a
+choice named "What to add": two pressed buttons, **Section** and **Shortcut**, the current one pressed, and one
+line under it, "A shortcut shows a section from elsewhere in [root] here, without copying it." Pressing one keeps
+focus on it; the shortcut footer's Back returns to the section form's type select
+([decision](docs/decisions/2026-12-add-a-section-offers-a-shortcut-choice.md)).
+
 *Landed in Slice 37.* Every placement write is undoable. Adding, resizing, collapsing, moving and
 removing a shortcut each return an operation receipt and record one action in the **destination**
 root project's history, never the source sub-project's — a placement belongs to the canvas it sits
@@ -1575,7 +1810,12 @@ that embedded shortcuts are yet an MVP requirement.*
 *Slice 66 removes the retired Sub-Projects view from those seeds; Home now has six registered
 section kinds with the same four shortcut placements.*
 
+
+*Slice 82.2 (2026-12-01).* On touch, insertion points say "Add section" and their names begin "Add section before" or "Add section after"; section tools show their words at full opacity. After a removal paints, removal controls ignore the pointer until it moves 8 px or 700 ms pass, so nothing destructive lands under it.
+
 ---
+
+
 
 # 28. Layout Experiment Flag
 
@@ -1640,6 +1880,12 @@ stale or hand-edited `type` — has *unknown* recovery, never "nothing to recove
 every caller. Only Markdown declares one; a type without one stays opaque
 ([decision](docs/decisions/2026-10-section-config-validated-on-write.md)).
 
+*Amended in Slice 79:* a definition may also say `summary: true`. Only such a type is given
+`reportSummary(text: string | null)`, through which it reports a short summary its frame shows
+after the name; Task List is the one type that does. The marker exists because the frame renders
+content through `NgComponentOutlet`, which sets every key it is given, and an input the component
+does not declare is an error (NG0303) ([decision](docs/decisions/2026-11-task-list-shows-its-count.md)).
+
 ---
 
 # 30. Initial Section Types
@@ -1671,6 +1917,9 @@ Recent Activity
 *Slice 66 retires Sub-Projects from the historical Prototype list above; the current registered
 types are the six listed below.*
 
+*Slice 75.* A Recent Activity row that arrives after the feed's first render fades in with
+opacity only. Its growth no longer moves a section below it that is being worked in (§27).
+
 Adding a new section type should require minimal changes outside its own feature folder.
 
 ## Which pages accept sections
@@ -1688,7 +1937,13 @@ Sub-Projects is retired too, with workstream creation under the project as its r
 The retired-type record supplies each type's replacement guidance, while unreadable local files
 are reset or reseeded. Schema version stays 6
 ([decision](docs/decisions/2026-10-retiring-the-sub-projects-section.md)). The type stays an open
-string; retired types are the narrow exception.
+string; retired types are the narrow exception. *Amended in Slice 79:* Cancel and navigation keep
+a changed draft for the app session (never across a reload, reseed or persona switch); the next Edit
+offers it back with "Your unsaved draft is back." and Discard draft, keeping the source it started
+from so the replacement notice still shows. Preview is captioned "Unsaved preview"
+([decision](docs/decisions/2026-10-markdown-source-and-rendering.md)). *Amended in Slice 81.1:* opening the editor brings
+the whole editor, its Save included, into view by the least scroll, and moves nothing when it is already in view
+([decision](docs/decisions/2026-10-markdown-source-and-rendering.md)).
 
 | Page | Sections |
 |---|---|
@@ -1737,12 +1992,17 @@ remove
 
 The content component handles only its feature.
 
-*Landed in Slice 27.* The title itself opens rename. Resize handles snap the section or
+*Landed in Slice 27, amended in Slice 76.* A plain level-2 heading names the section and its
+region, with the type icon at the content's left edge. A separate Rename tool opens the current
+name, prefilled and selected. A primary mouse or pen title click also opens rename; a touch tap
+or click without a preceding pointerdown does not. Resize handles snap the section or
 shortcut placement to 4, 6, 8 or 12 columns. The frame has no Size dropdown or Duplicate
 button; settings remain available through a compact icon only when the registered type declares
 an inspector. Enter or blur saves the name; Escape restores the previous value, and clearing it
 restores the type's default. Clicking the title does not drag or collapse the frame. A failed
-rename keeps the entered text available to correct or retry
+rename keeps the entered text available to correct or retry. Unchanged saves, including an
+untitled section's exact derived default, write nothing. Enter or Escape returns focus to
+Rename; blur leaves focus where it went. The tool remains present while editing
 ([why](docs/decisions/2026-09-canvas-chrome-is-revealed-not-moded.md)).
 
 **Remove preserves what the person can lose and deletes only an unreferenced disposable.**
@@ -1760,10 +2020,10 @@ Creation, movement and settings edits are also explicit writes. The contextual c
 returns a `section.add` receipt after the combined placement is committed. Drag and keyboard
 movement returns one `section.move` receipt only after the final placement is committed. Inline
 title, inspector configuration, collapse and supported width writes return a `section.update`
-receipt containing only the normalized fields that changed. *Amended in Slice 41:* every one of
-these is undone and redone from the project header (§26), not from the canvas; the canvas-local
-notice offers only recovery the header cannot — Archive after a removal Archive will list, Retry
-remove and Retry refresh ([why](docs/decisions/2026-09-project-header-history-controls.md)).
+receipt containing only the normalized fields that changed. Header Undo and Redo cover every
+recorded family (§26); since Slice 74 a removal toast also offers its exact receipt's Undo,
+Open archive when listed, Retry remove for an uncertain response or read-only Retry refresh
+([why](docs/decisions/2026-10-feedback-is-one-toast-with-undo.md)).
 
 ## Where archived work is found
 
@@ -1781,21 +2041,42 @@ Live content merely hidden by an archived project and archived descendants whose
 structure blocks their own Restore do not appear as rows. Archived roots are recovered from
 workspace **Settings → Archived projects**, not from their own root Archive. That Settings list
 also includes archived subprojects whose ancestors are live. Project reactivation requires an
-explicit non-archived status; the prototype does not guess a prior status.
+explicit non-archived status for the project restored; the prototype does not guess a prior status,
+though workstreams archived with it return to the status they recorded (below). *Slice 79:* the status
+is explicit because it is shown: Archive and Settings preselect **Active**, visibly, in one shared
+restore choice, and the person can change it before Restore (§23). *Slice 79:* an archived root
+is also restored in place, from the archived banner over each of its pages, so its root Archive
+says "Restore “X” above to bring its archived work back." rather than pointing at Settings, which
+stays a recovery route ([decision](docs/decisions/2026-09-root-archive-recovery-guidance.md)).
 
-None of this adds a cascade. Archiving a project with **live child subprojects is still
-refused**, exactly as it is today, and archiving a project never archives anything beneath it —
-an implicit cascade would archive work the caller never named. A whole-tree Archive page makes
-archived work *findable*; it does not make archiving *contagious*.
+**A project archive takes down only what the caller named** (*Slice 80*, reversing Slice 25.0's
+no-cascade rule; [decision](docs/decisions/2026-11-cascading-project-archive.md)). An implicit cascade
+would archive work the caller never named, so a project with live workstreams refuses unless the
+caller names its **whole live subtree**, at any depth and with a Completed workstream counted as
+live, compared as an exact set. A refusal lists each one's name and id. The walk stops at an archived
+node: work archived separately is not named and keeps its state, along with anything beneath it. Each
+workstream that comes down records its owner and what it was, and every restore of the owner, from any
+entry point, returns exactly those to their recorded status and completion time; the status the
+restore names is the owner's alone. The banner, the Archive row and the Settings row say what comes
+back before the restore, and Archive's and Settings' toasts count it after. A workstream that came down cannot change status or move until
+its owner returns. It is one action in the owner's history and one Activity line on the owner. A
+whole-tree Archive page makes archived work *findable*; it does not make archiving *contagious*.
 
-Because undo must never be behind a toggle, disabling the Archive page leaves **Open archive**
-in the project **More** menu, which enables and opens it. The control is available from root and
-nested work routes, and it navigates only after the root page context has reconciled successfully.
-If reconciliation fails after enabling, the current location is preserved and a read-only retry
-is offered.
+*Amended 2026-12-04, Slice 81.1.* An Archive item reads in one column at every width: its name across the row,
+then its facts, then its restore control at the row's start, so no control squeezes the name and the order on
+screen is the order of focus ([decision](docs/decisions/2026-12-widget-rows-put-the-title-above-the-meta.md)).
 
-*Landed in Slice 27.* The secondary navigation column has no Open archive button; the project's
-More menu is the single recovery entry point from root and nested work routes.
+*Amended 2026-12-04, Slice 81.1.* The Archive page adds no gutter of its own: the project track's padding is its one gutter, as on Todos and
+the canvas ([decision](docs/decisions/2026-12-pages-keep-one-gutter.md)).
+
+*Slice 74.* Archive is always visitable for a root, whether its record is missing, hidden or
+shown. **Open archive** in More and recovery toasts navigates directly and writes nothing. Its
+page-settings switch controls navigation visibility only; a hidden Archive remains listed while
+it is current. A workstream's page URL still redirects to that workstream's canonical canvas.
+
+*Landed in Slice 27.* The navigation (the secondary column then, the one tree since Slice 81) has no
+Open archive button; the project's More menu is the single recovery entry point from root and nested
+work routes.
 
 *Landed in Slice 29, amended in Slice 43: Archive lists **recoverable content**, not every section tombstone.* A
 removed or hidden section is listed only when something in it remains to recover: a Task List
@@ -1871,8 +2152,9 @@ exemption; the transition does not
 ([why](docs/decisions/2026-09-optional-page-operation-history.md)).
 
 *Landed in Slice 39.* An existing project's update, archive and reactivation join the same history as
-a sixth operation family. Archiving still never cascades, and a history step may not acquire a
-cascade: redoing an archive, or undoing a reactivation, refuses while any child is live. The freeze
+a sixth operation family. A history step moves exactly its recorded group (*Slice 80*) and never
+sweeps in new work: redoing an archive, or undoing a reactivation, refuses while any live workstream
+is not recorded, and undoing an archive or redoing a reactivation refuses if the group has changed. The freeze
 keeps one narrow exception, for the project's **own** status only: an archive's Undo, a
 reactivation's Redo and an edit made while the project was already archived may run while that same
 project is archived, because the ordinary write allowed them and refusing would wedge the stack on
@@ -1893,13 +2175,13 @@ section-cascaded rows report the section as the single repair, while an independ
 reports the task and, when needed, the section. Leaving `done` remains allowed on an archived task
 in a live section ([why](docs/decisions/2026-09-archived-task-completion-history.md)).
 
-*Amended in Slice 41.* The browser offers **Undo** and **Redo** in the project header (§26), driven by
-the server's history summary rather than by a receipt the page holds. Every browser write reports
-its receipt to the header's history store; a write the store cannot place in the displayed
-project's history is named with an Open link to the project that owns it. After a removal that
-Archive will list, the canvas shows "Removed the Notes section. Undo is in the header." with **Open
-Archive**; a removal Archive will not list, and every forward write, shows no notice unless its
-follow-up read failed ([why](docs/decisions/2026-09-project-header-history-controls.md)).
+*Amended in Slice 74.* Header **Undo** and **Redo** remain driven by the displayed project's
+server summary (§26). Every write reports its receipt to that store. A removal toast confirms
+listed and unlisted removals, offers receipt Undo, and includes Open archive only when listed.
+A writer that shows no toast of its own receives cross-owner feedback with Undo and Open owner;
+the owner's current next step and revision are checked on press. A toast transition returns its
+result in place and never opens a second shell toast
+([why](docs/decisions/2026-10-feedback-is-one-toast-with-undo.md)).
 The server action remains independently scoped to the exact actor for 24 hours. If a removal
 response is lost, repeating it remains a refusal; while that removal is still the actor's applied,
 unexpired action, the exact actor receives its receipt in HTTP `details` or MCP error text, without a
@@ -1914,11 +2196,19 @@ page, delegating every restore to the existing canonical domain operation. Slice
 rows to currently restorable archived items; blocked cascade members and effectively hidden live
 work wait behind their owner. Disabling the page does not block Settings recovery.*
 
+*Since Slice 79,* an archived root's Todos and Reflections reads still answer no rows, but they
+carry `hiddenItemCount`: how many rows a restore would bring back, never which. Work archived in
+its own right, which a restore leaves archived, is not counted. A live root's answer has no such
+field. The pages say "Restore to view N hidden todos." (or reflections) when the count is above
+zero and keep their ordinary empty sentence when it is zero; the count reveals no more than the
+archived project's own page already renders
+([why](docs/decisions/2026-11-archived-pages-are-read-only.md)).
+
 *The same slice made the rest of this section's visibility promise real, and the two halves of
 it are not the same rule. **Archived owners** are excluded by the `status` filter each aggregate
 read already had — the dashboard, workspace search and upcoming work — and by the unscoped task
 list, which had none. **Live work beneath an archived ancestor** is excluded by all of those and
-by the project list too, which still returns a project archived in its own right so that
+by the project list too, which still returns a project that is itself archived so that
 `status: ['archived']` keeps working. Archived descendants are reached through root Archive
 and workspace Settings recovery (Slices 44 and 47). A read that names a project or a section always answers, because an
 archived project's own page keeps rendering.*
@@ -1927,6 +2217,17 @@ archived project's own page keeps rendering.*
 that could produce that state — reparenting under an archived project, and reactivating beneath
 one — are refused too, so the rule cannot strand the work it has just hidden
 ([why](docs/decisions/2026-09-reactivating-under-an-archived-ancestor.md)).*
+
+*Note, 2026-12-02 (Slice 82.3): since Slice 80's group archive no write produces live work beneath
+an archived ancestor, and a document that still holds it is repaired when it is loaded: each such
+workstream is archived with its nearest archived, unmarked ancestor, marked to come back as it was
+when that ancestor is restored. The exclusions and refusals above still guard every write
+([why](docs/decisions/2026-12-invalid-states-are-repaired-on-load.md)).*
+
+*Note, 2026-12-03 (Slice 82.4): the state is now an integrity failure at commit as well, so work
+beneath an archived ancestor is always archived itself. The exclusions above are each read's own
+`status` filter, a write to such work is refused naming its owner (or itself, when archived on its
+own), and the create, reparent and reactivation refusals check the parent alone.*
 
 *Slice 25.4 applies the same visibility distinction to Home shortcuts: an archived source
 section is unavailable in place, and live content whose project or ancestor is archived is
@@ -1946,6 +2247,9 @@ ProjectSectionFrame
         └── TaskListSection
 ```
 
+
+*Slice 82.2 (2026-12-01).* Markdown's Preview says "Unsaved preview" only while the draft differs from the saved source (C82-CL-03). A selected Task List row draws the selected edge, apart from focus, and forced colours keep selected, pressed, overdue and high-priority states.
+
 ---
 
 *Landed in Slice 42.* The creating actor's first history action is `project.add`. Undo preflights the
@@ -1962,11 +2266,13 @@ tombstone; section content is preserved by refusing while any remains
 Canvas organization uses contextual controls rather than a separate layout-editing mode.
 Sections and shortcut placements share the page's ordered layout. Their drag handles,
 collapse controls, rename affordance, resize handles and removal controls are reserved in the
-frame but revealed on hover or keyboard focus. Controls remain visible on hoverless or coarse-
-pointer devices. Revealing them does not shift content, and the overlays are inert while a drag
-is in progress.
+frame and visible at low emphasis at rest, rising to full on hover or keyboard focus on pointer
+and touch alike. Canvas Remove ink is muted until its hover, focus or press. The header toolbar
+has one Tab stop: Left/Right wrap, Home/End jump, and any focus entry updates its active tool.
+The Move grip uses Up/Down in Flow and Grid. Revealing controls does not shift content, and
+insertion overlays and the sibling add action are hidden and inert while a drag is in progress.
 
-The canvas provides insertion points before placements and at the end; Grid also exposes
+The canvas provides insertion points before placements and a labelled add action at the end; Grid also exposes
 insertion targets in available gaps, but only when a supported width fits. A gap is an
 opportunity in the existing ordered layout, not a reserved cell. Selecting one opens the
 creation dialog at that location. The dialog provides section types permitted on the current
@@ -1975,7 +2281,13 @@ creates nothing, and a pending submission cannot create duplicates. A failed wri
 the entered values and displays an error. A canonical canvas — a root's Home or a workstream's
 Work canvas — additionally offers the eligible-source picker for **Add shortcut**; a root's optional
 pages do not (*amended in Slice 65*, which reversed "subproject work canvases do not"). A shortcut's source remains
-read-only and is edited through **Open source** (§27).
+read-only and is edited through **Open source** (§27). Its source line explicitly says Read-only;
+its toolbar contains Collapse, Move and unlink Remove, with no Rename.
+
+*Slice 82.3 (2026-12-02), correcting line 2257.* The picker opens from the dialog's **Shortcut** choice (§27).
+
+*Slice 76.* Insertion marks are small pluses at rest, with the line and full-size plus shown
+on the target's hover or focus. The button covers the entire painted plus in both states.
 
 Widths snap to the supported 4, 6, 8 or 12 column spans in Flow and Grid. Dragging previews the
 new arrangement and releasing saves it; Escape cancels. Order remains stable through resize, and
@@ -1985,6 +2297,10 @@ are optimistic: a failure restores only the previous column span, preserving unr
 changes. On narrow screens that render placements full-width, resize handles are hidden while
 the saved desktop spans remain unchanged.
 
+*Slice 76.* The end resize handle is visible at rest, reaching half `--space-4` outward into
+the gap and one `--space-4` inward over padding. Start keeps its original straddle and appears
+on item hover/focus, including on coarse-pointer tablets. Narrow layouts hide grid gap marks too.
+
 *Landed in Slice 27.* The separate Edit Layout Mode and its toggle are removed. Canvas controls
 are available in place, and accessible keyboard and touch interactions cover the same movement,
 resize, creation and removal operations. Rename and dialog callbacks return write results so the
@@ -1993,7 +2309,7 @@ visible control can preserve input and report an error rather than losing a fail
 
 The **Archive** page is *not* canvas chrome and stays reachable: it is content. Archive Restore
 remains the durable recovery path for retained content; the removal's Undo is also available,
-from the project header (§26, *since Slice 41*). *Since Slice 37* a section Restore is itself one of
+from the project header and the acting removal toast (§26, *since Slice 74*). *Since Slice 37* a section Restore is itself one of
 the actor's actions, reversible from the same history — durability and reversibility are not in
 tension, because Restore still needs no receipt to invoke and still survives every expiry. The canvas's **Open Archive** action lets a
 person check saved content without promising that a deleted disposable view will appear there.
@@ -2096,20 +2412,50 @@ Archived rows are reached through §31's Archive page.
 
 The task-row action is labelled **Delete** in Task Lists and Todos. It uses this same reversible
 archive operation, including for finished tasks; there is no hard-delete task action.
+*Corrected 2026-12-04 (Slice 84, R6.1):* the action is labelled **Remove task**, as a section's is,
+and its toast says `Removed “{title}”.`; the activity feed, a failed removal ("Couldn’t remove “X”.") and
+the header's Undo and Redo ("Undone: Removed “X”.") say Remove too. The operation, its stored
+action (`task.archived`), its stored history label (`Archived "X"`) and Archive recovery are unchanged
+([decision](docs/decisions/2026-09-one-step-section-removal-and-task-delete.md)).
 After commit, both surfaces announce the archived task and existing recovery routes outside
 the row list, including when its last row disappears. An optimistic Todos removal does not
 announce success before commit; a refused write restores the row and leaves the failure
 visible. New attempts and navigation clear stale success.
 
-Prefer a side drawer over a modal for detailed task editing so workspace context remains visible.
+Detailed task editing uses a non-modal side lift on desktop, with workspace width reserved.
+Below 48rem it uses a viewport-filling modal sheet. Both escape section containment through the
+browser top layer; the desktop lift stays fixed below the top bar. Crossing the breakpoint
+closes details and clears selection. A shell-scoped coordinator permits one selected list, and
+the shared lift stack closes details when another lift opens
+([decision](docs/decisions/2026-10-lifts-use-the-top-layer.md)).
 
 *Amended 2026-10-01, Slice 61:* Clicking a Task List row background or its title selects the task
-and opens the drawer; the title button supports Enter and Space. Selection is idempotent and the
+and opens details; the title button supports Enter and Space. Since Slice 73, opening focuses
+the drawer heading and the next Tab reaches Title. Selection is idempotent and the
 separate Details button is removed. A mouse/pen drag or a background text-selection gesture does
 not select. Checkbox and Delete retain their own intents. A done task's checkbox reopens it to
 `todo`, and the domain clears `completedAt`; completion time is never invented in the browser.
 Title editing lives in the drawer, where a blank draft is refused and Escape discards a dirty draft
-before it closes the drawer. Close and closing Escape return focus to the selected row title.
+before it closes the drawer. Close and closing Escape return focus to the selected row title,
+or quick-add if the row vanished, while preserving focus moved outside. Quick-add preserves any
+existing selection and keeps keyboard focus in the add field; it never opens details.
+
+*Amended 2026-10-20, Slice 75:* Quick-add paints an "Adding…" row (`aria-busy`) synchronously,
+clears the field and keeps focus there, and refuses a second submit while one is pending, keeping
+its draft. The add button reads "Adding…" with `aria-disabled`. No toast confirms a create: the
+real row replaces the pending one, a polite region says "Added “X”.", and on a long list the
+row scrolls into view under the add form, which is sticky while its list is on screen. A failed
+add owes one read (§63). If the task is absent, its title returns to an empty field with "Couldn’t
+add “X”. Try again." and the reason beside the form; if the read fails too, it says the add could
+not be confirmed. An empty title is refused beside the field with "Enter a task title.". Complete,
+reopen and Delete failures are said on their row, linked from the control; the section banner
+is for load and drag-receive failures. On Todos, complete and reopen failures sit on the row and
+Delete failures stay page-level. The drawer says "Changes save automatically." and shows Saving…,
+Saved or "Not saved. Try again." beside each field ([why](docs/decisions/2026-10-feedback-stays-on-the-object.md)).
+
+*Amended 2026-10-30, Slice 78:* the sentences keep their place, and the reason a failed add, row write or field save carried beside them moves under a collapsed Details. A section's task-list read failure replaces its empty line with "Couldn’t load this task list." and Try again; a successful write after a failed read re-reads the whole list ([decision](docs/decisions/2026-10-failures-speak-product-words.md), [why](docs/decisions/2026-10-feedback-stays-on-the-object.md)).
+
+*Amended 2026-11-30, Slice 82.1:* a typed Due date saves once. A picker choice still saves at once; a date typed part by part saves when the person leaves the field, presses Enter, or the drawer closes or changes task, so one gesture is one write and one Undo step (§26, §31, §63). A partial entry or a year outside 1000–9999 is not sent: the field says "Enter a full date, such as 2026-09-04." until the next keystroke, and Escape restores the saved date and keeps the drawer open ([decision](docs/decisions/2026-11-a-typed-date-saves-once.md)).
 
 ## The Todos page
 
@@ -2138,7 +2484,9 @@ and links to its canonical owner; completing one there and completing it here ar
 operation on the same row. A task row also offers **Delete**, including when finished; this archives
 the canonical task and removes it from the projection until it is restored.
 For a descendant-owned task or unit of work, a separate named link opens that owner's
-existing header history (§26); it does not change the canonical row link or add Undo here.
+existing header history (§26); it does not change the canonical row link. Since Slice 74 a
+committed Delete or workstream Complete also opens a toast with its own receipt Undo. Workstream
+Complete offers Open owner; Delete offers Open archive.
 
 There is no drag ordering on Todos. The order is the chronology.
 
@@ -2154,14 +2502,34 @@ task completion is reversible through a checkbox on Todos as well as the Task Li
 can be unchecked to reopen to `todo`; cancelled tasks have no toggle. Workstream completion
 remains one-way on Todos and reopening uses its header. Rows still link to their canonical canvas,
 at the owning container for a task
-([entry](docs/decisions/2026-09-todos-chronology-and-canonical-navigation.md)).
+([entry](docs/decisions/2026-09-todos-chronology-and-canonical-navigation.md)). *Amended
+2026-11-04, Slice 79:* for an archived root the query answers `items: []` plus `hiddenItemCount`,
+the number of rows it would list once the root is restored, counted by the same derivation over an
+in-memory view in which the root is live (§31).
 
 *The 25.8 showcase deliberately inserted a dated work/task tie, completed and cancelled rows, and
 an undated work unit in scrambled order. The browser and MCP journeys observed the deterministic
 chronology, retained finished states, and followed a nested row to its canonical work container;
 the source rows remained singly owned.*
 
+
+*Slice 82.2 (2026-12-01).* The drawer speaks "Saving &lt;field&gt;…" and "Not saved yet" for a typed date before its commit point. A row's failed write keeps its own Try again, which repeats that write. A cancelled task is finished in a Task List as in Todos, and both keep a "Complete &lt;title&gt;" checkbox. A list whose read failed but holds new rows says "Your new tasks are saved. The rest of this list didn’t load."
+
 ---
+
+*Slice 77 (§34).* Task List, Todos and dashboard rows share one object-row anatomy, with
+independent checkbox, title, metadata, context and tools. Todos retains its own write behavior;
+its title opens the owner while a Task List title selects. Sorting within a Task List is disabled
+and the drag hint explains cross-list movement; reordering remains Slice 20.
+
+*Slice 79 (§34).* A Task List's frame header says how many tasks it holds, "12 tasks", open and
+done, as muted text after the name, on canonical and shortcut frames alike. It says nothing while
+loading, after a failed read, at zero or while collapsed; the list's own sentence speaks there. A
+long name truncates before the header wraps. The drag hint covers the quick-add row while a drag
+lasts, instead of taking a line above the list, so the rows do not move
+([decision](docs/decisions/2026-11-task-list-shows-its-count.md)).
+
+*Amended 2026-11-30, Slice 82.1 (§34).* A Todos, Timeline, shortcut or dashboard title that opens the owner now lands on the task's own row in the owner Task List: the row is marked "Linked" and its title focused, and the mark clears on the next click, Tab out of the row or selection. The drawer does not open. A failed read focuses the heading, and the row is marked when a retry or live refresh finds it; if the person has scrolled or moved focus meanwhile, nothing moves ([decision](docs/decisions/2026-10-rows-open-their-canonical-owner.md)).
 
 # 35. Milestones
 
@@ -2250,7 +2618,9 @@ whole-tree subject read.
 
 *Landed in Slice 25.7. The page, root journal projection and completed-work picker are backed by
 the same contracts and domain read rules over HTTP; the root journal is also available through
-MCP.*
+MCP.* *Amended 2026-11-04, Slice 79:* an archived root's journal answers no entries and
+`hiddenItemCount`, how many a restore would bring back (§31); the completed-work picker still
+answers no candidates.
 
 *The 25.8 showcase combined general, task-linked and subproject-linked entries, then reopened one
 subject. The root feed retained the entry and displayed the subject's current state, while the
@@ -2262,6 +2632,9 @@ may restore a historical task or subproject subject that is now reopened or arch
 refuses a missing or foreign-workspace subject. This preserves history without weakening eligibility
 for a fresh assignment
 ([decision](docs/decisions/2026-09-reflection-subjects-and-the-journal-feed.md)).
+
+
+*Slice 82.2 (2026-12-01).* On the Reflections page the Subject select is part of the "Write a reflection" form, above Add reflection, rather than a card of its own (C82-L1-005).
 
 ---
 
@@ -2319,6 +2692,16 @@ Not advanced scheduling.
 
 ---
 
+*Slice 77 (§38).* Timeline uses shared columns. Task titles link to their owner section and
+workstream titles to their project. Project and milestone rows are static. Selection and expanded
+detail are removed; a reversed-range warning appears inline.
+
+*Amended 2026-11-30, Slice 82.1 (§38).* Timeline's task titles land on the task's row, marked and focused, rather than on the section heading ([decision](docs/decisions/2026-10-rows-open-their-canonical-owner.md)).
+
+*Amended 2026-12-04, Slice 84 (§38).* Each row's status is a word in its kind's set (a task "In progress", a
+project or workstream "Active", a milestone "Upcoming"); a workstream's own Timeline calls it Workstream; dates read
+"1 Sep → 5 Sep 2026" ([decision](docs/decisions/2026-12-dates-read-one-way.md)).
+
 # 39. Progress
 
 Prototype several formulas behind a feature setting.
@@ -2345,6 +2728,10 @@ leave the manual formula without a value refuses rather than invent one
 ([why](docs/decisions/2026-09-project-update-operation-history.md)).
 
 ---
+
+*Amended 2026-12-04, Slice 84 (§39).* The formula controls say what each measures: **Tasks done** (count),
+**Estimate points** (weighted), a **Percentage** field with "%" and **Use percentage** (manual). The stored formula
+values are unchanged.
 
 # 40. Search
 
@@ -2494,6 +2881,8 @@ PROTOTYPE_AI_PROVIDER=real
 ```
 
 Real AI must never be required to run the prototype.
+
+*Slice 78.* When the real provider fails, only the digest is lost: the dashboard answers with `dailyDigest: null` and logs the provider's reason on the host's console, never in an API or MCP response (§24; [decision](docs/decisions/2026-10-failures-speak-product-words.md)).
 
 ---
 
@@ -2723,6 +3112,8 @@ These tokens have no production security value.
 
 They must only function on localhost.
 
+*Amended in Slice 83 (2026-12-03).* The three tokens above stay as written. A connection made in Settings › AI & Agents has the token `prototype-` followed by its id (`prototype-agent-1a2b3c4d`): still a pointer to the live record, readable by its owner on the product API's setup answer and on `/prototype/state` ([decision](docs/decisions/2026-08-agent-tokens-are-fixtures-not-records.md)).
+
 ---
 
 # 52. Prototype Agent Connections
@@ -2780,11 +3171,25 @@ Last used: 4 minutes ago
 
 Changes should immediately affect subsequent MCP tool calls.
 
+*Corrected at Slice 70 Gate 1 (2026-10-14).* AI & Agents also lets a person connect a new agent: name it, choose its permissions, and see how to point an MCP client at the prototype. It stays inside the prototype fake auth, with no production OAuth (§80) ([decision](docs/decisions/2026-10-agent-connections-are-a-product-surface.md)).
+
+*Landed in Slice 83 (2026-12-03).* The page header's **Connect agent** opens a dialog: a name and the permission groups, with the four reads preset. Connect turns it into a setup step with the token, the HTTP settings and the stdio line, each with Copy. Each live card's **Connection setup** shows the same step again.
+Revoke asks first and says it can’t be undone; a revoked card says it can’t make calls and draws no grant. The grants are drawn as four groups (Projects, Tasks, Reflections, Workspace overview), and a change says “Saving…”, then “Saved”, in its own card, while other cards stay usable.
+
 ---
+
+*Slice 77 (§53).* workspace.read includes aggregate task/project content and each returned
+task’s canonical page/section identity and root-first breadcrumb for dashboard and upcoming work.
+It does not newly require projects.read or tasks.read.
 
 # 54. Initial MCP Tools
 
 Start intentionally small.
+
+*Slice 82.3 (2026-12-02).* Refusal messages, which callers read verbatim, say "restore it first" for an archived
+project, "still has live workstreams" for an archive that does not name its whole live subtree (a Completed
+workstream is live), and name both projects by name and id when a marked workstream's restore is refused
+(C82-CL-12, C82-CL-13). History labels say `Restored "X"`; the operation type stays `project.reactivate`.
 
 ## Projects
 
@@ -2967,6 +3372,13 @@ changed (archiving an archived project included). All three are reversed through
 under `projects.write` alone, and the grant map discovery publishes gains a sixth family, `project`.
 Names, inputs and permissions are unchanged
 ([why](docs/decisions/2026-09-project-update-operation-history.md)).*
+
+*Amended in Slice 80:* `archive_project` and `update_project` take an optional `archiveWorkstreamIds`,
+which must name a project's whole live subtree; without it a project with live workstreams refuses,
+naming each one and its id. `archive_project`, `update_project` and `restore_project` answer `cascaded`, the workstreams that moved, absent when none.
+`list_archived_projects` and `get_project_archive` carry `cascadeCount`. Permissions and the tool count
+are unchanged. Naming ids is an API precondition, not §58's confirmation, which stays Slice 22's
+([why](docs/decisions/2026-11-cascading-project-archive.md)).
 
 *Amended in Slice 42:* `create_project` now returns `{ project, operation }` with its always-present
 `project.add` receipt. Creation is the first action in the created project's own history; its Undo
@@ -3153,6 +3565,10 @@ separate anchor for the history record. A refusal or permanent retirement record
 
 ---
 
+*Amended 2026-12-04, Slice 84 (§57).* A section, page-toggle or shortcut event's line is its write-time summary
+("Added the Lighting jobs section", "Enabled the Reflections page"), not the project quoted as its target; a task removal says Removed, and its Undo and Redo "Task removal undone" and "redone"; the time reads "24 Aug 2026, 15:32"
+([feed decision](docs/decisions/2026-08-activity-feed-composes-from-parts.md)).
+
 # 58. Agent Confirmation Experiments
 
 Introduce an optional confirmation layer.
@@ -3323,6 +3739,11 @@ under `projects.read`. A project is restored through the existing `PATCH /api/pr
 an explicit non-archived status; the route rechecks current ancestry and refuses a blocker
 without a partial write.
 
+*Landed in Slice 83.* `POST /api/agent-connections` makes a connection for the person and answers
+`AgentConnectionSetup`: the connection, its token and the host's own `mcpUrl`. An agent bearer is
+refused with 403. `GET /api/agent-connections/:id/setup` answers the same for one of the person's
+live connections, and 409 for a revoked one.
+
 ---
 
 # 62. Live Updates
@@ -3444,6 +3865,15 @@ show error
 
 The development panel's failure injection should test these flows.
 
+*Slice 76.* Section and shortcut collapse paint immediately. The frame carries `aria-busy`
+while saving, without an extra pending cue. The last toggle wins; pending collapse and width
+fields are reapplied on every whole-record replace. A refusal restores only the last confirmed
+field and shows “Couldn't collapse [or expand] “{name}”. Try again.” with its reason under the
+frame header, as an alert describing Collapse. Gateway codes `unreachable`, `internal_error`
+and `invalid_response` may have committed and owe one quiet read after rollback. The read's
+answer wins; an error clears only when the read confirms the requested value, on a new toggle,
+navigation or generation change. History reporting stays unchanged.
+
 Settings recovery keeps a selected non-archived status and disables repeat Restore while its
 write is pending. A successful project write remains acknowledged even if the following list read
 fails; Retry repeats only the read. A concurrent archive blocker refuses the write and refreshes
@@ -3473,16 +3903,17 @@ them where it already inserted, replaced or optimistically resized a placement: 
 pending-write counting, the complete-combined-order guard, resize rollback and the read-only refresh
 retry are all unchanged. Archive Restore still reports success when the write committed and only the
 follow-up projection read failed. *Since Slice 41* these receipts are reported to the header's
-history like every other, and the canvas notice offers no Undo.
+history like every other. *Since Slice 74* the removal toast also offers Undo of its own receipt.
 
 *Landed in Slice 38.* The optional-page toggle answers a receipt, and the page manager deliberately
 ignores it: §26's confirmed page is still painted only after the write and a fresh context read both
 settle, and the write/read separation, the project and generation guards and the read-only retry are
 unchanged. A page action or transition frame is an ordinary project frame, so it reaches project
-context and page resolution with no new case — undoing the enable that created the displayed page, or
-disabling it, returns to Home with the existing explanation and, because there is no record left to
+context and page resolution with no new case — undoing the enable that created a displayed page
+other than Archive, or disabling it, returns to Home with the existing explanation and, because there is no record left to
 switch on, without the re-enable offer, while enabling or recreating one restores its tab and forces
-no navigation. *Since Slice 41* the toggle reports its receipt to the header's history, which is
+no navigation. Since Slice 74 Archive keeps rendering regardless of the toggle or page record.
+*Since Slice 41* the toggle reports its receipt to the header's history, which is
 where its Undo lives.
 
 *Landed in Slice 39.* Project writes answer a receipt, and every browser caller — the header's
@@ -3499,6 +3930,16 @@ the creation recovery controls. The route reloads project context once per histo
 creation transition response lands without its live frame, without reloading the summary that proved
 which transition completed. A cold recovery URL does not retry itself, and ordinary not-found
 routes remain unavailable ([decision](docs/decisions/2026-09-project-creation-history.md)).
+
+*Slice 75.* Task drawer field edits are optimistic. The field and its row paint at call time, and
+a failure restores the last value the server confirmed, never an older optimistic one, so the
+row and the drawer never disagree while a write is pending. A failed quick-add's owed read counts
+the write as committed only for a same-title task whose id was absent at submit.
+
+*Slice 78.* A store keeps its read failure apart from its write failures: a write failure never replaces the read's, and a failed read never clears a write's. Try again repeats only the failed read and keeps the failure on screen, busy, until it answers. A failed quiet re-read over content still on screen is the polite "may be out of date" notice rather than an alert; a committed write whose follow-up read failed says Retry refresh ([decision](docs/decisions/2026-10-failures-speak-product-words.md)).
+
+
+*Slice 82.2 (2026-12-01).* Only invalid input sets `aria-invalid`: a connection failure is a failure, not a wrong value (`invalidInput()` in `shared/feedback`).
 
 ---
 
@@ -3658,6 +4099,21 @@ errors
 
 This supplements Storybook with a full-app design environment.
 
+*Slice 76.* The Lab has a live section-chrome rest-opacity knob and section-frame specimens
+at rest and focus. Frame stories also cover hover, renaming, collapse pending and refused;
+canvas stories show the persistent add and resting insertion marks in both themes.
+
+*Corrected through Slice 73 (2026-10-16).* The Lab shows the three planes and real lift-class
+specimens (side drawer, dialog, menu and page-settings popover) over a busy backing, in contained
+mode. Its live Drawer panel renders the real TaskDetailDrawer without fixed positioning or
+the top layer. Four Storybook lift stories exercise native opening, Escape and opener return.
+*Slice 74* adds the real toast specimen over the busy backing in both themes. *Slice 75* adds the
+failed and Adding task-row specimens to the live task-row panel, and a `.field-status` specimen
+(saving, saved, failed) to the primitive panels. The Lab has live knobs for tints, blur and motion, and a Solid planes toggle covering both reduced transparency and the identical no-filter fallback, plus a Reduced motion toggle ([decision](docs/decisions/2026-10-frosted-glass-depth-direction.md)).
+
+*Corrected at slice 72 (2026-10-15).* Buttons and inputs are the shared primitives, rendered as they are, and a Controls panel shows every primitive in every variant, size and state over a pane and a sheet. Its forced hover, focus and pressed specimens include the same state mixins the real states use. Cards, project cards, the primitive-panel menu examples and states remain representative markup
+labelled not yet a shared component; the plane panel uses the real lift/menu classes.
+
 ---
 
 # 68. Prototype Route Map
@@ -3727,14 +4183,19 @@ seed/state inspector
 re-uses the instance across a parameter change, so moving between a root's pages keeps its
 context loaded once. `/projects/:projectId` **stays valid** rather than redirecting: it is what
 the sidebar and project creation link to. Resolution is a positive
-rule — the project is a root, the kind is navigable, the root has it enabled, and this build can
+rule — the project is a root, the kind is navigable, the root has it enabled except for Archive, and this build can
 render it — so `/pages/work` on a root falls back like any other kind that is not a tab. A
 fallback replaces the URL and carries its reason in navigation state, which is what lets the
 explanation survive the sub-project case, where the redirect crosses route configurations and
 destroys the component.*
 
+*Slice 82.3 (2026-12-02).* Every fallback says why, including one that lands on the page already shown: the
+notice is read once per navigation that carries one, and a focus the redirect drops to the page body lands on the
+heading. A workstream's `/pages/archive` still redirects to its canvas, and its notice adds "Archive is
+&lt;root&gt;’s: choose Open archive under More." (`note-2026-11-26-001`).
+
 *The 25.8 page-manager path now makes the disabled-page re-enable promise executable: a disabled
-optional route carries its exact kind to an **Enable …** action, and navigation waits for persisted
+optional route other than Archive carries its exact kind to an **Enable …** action, and navigation waits for persisted
 state plus fresh page context. The manager is root-scoped and remains visible from descendant work
 routes; `/pages/work` and subproject page requests carry no enable action.*
 
@@ -3744,6 +4205,8 @@ shows a recovery state with the normal Undo/Redo controls and captured project l
 creator's history summary may name the absent project; another actor still receives not-found.
 Landing an Undo or Redo live update causes the workspace context to reload once for that history
 revision, so a root tree reflects restored descendants without a page reload.*
+
+*Slice 78: a project that is missing or not shared, and an unknown address, share one layout.* `/projects/:projectId` for such a project says "This project isn’t available" (no id) and `**` says "This page doesn’t exist"; both offer Go to Home and land focus on their heading. Any other project read failure is headed "Couldn’t load this project" with Try again ([decision](docs/decisions/2026-10-failures-speak-product-words.md)).
 
 ---
 
@@ -3842,7 +4305,7 @@ open browser aggregate
 
 *Slice 42 adds a creation-history journey: create a root in the sidebar, Undo it, reload at its
 same URL into creator-only recovery, Redo the same project and Home page ids, then create a child
-through **Add workstream** in the Work column and repeat Undo, cross-owner not-found and recovery
+through **Add workstream** and repeat Undo, cross-owner not-found and recovery
 (the original Sub-Projects creation surface was retired in Slice 66). The parent tree
 receives the child's committed Undo/Redo frames. Domain and HTTP/MCP checks also refuse Undo when
 the project gained content, children, references, changed fields or another actor's history, with

@@ -80,3 +80,15 @@ captured target label as `projectName` only when the event's own `projectId` is 
 task event that happened inside an absent project does not borrow that label. The Activity
 lifecycle anchor establishes when the project may be absent; composition still uses structured
 context rather than `summary` ([project creation history](2026-09-project-creation-history.md)).
+
+**Amended, 2026-12-04 (Slice 84, R5.1; Open question 3 (a)).** One exception: an event whose action starts
+`project.section_` renders its stored `summary` ("Added the Lighting jobs section"), with the project after it. Such
+events record against their project ([section activity](2026-08-section-activity-targets-the-project.md)), so the
+composed line quoted the project's name as if it were the target. The summary is the section's name at write time,
+which is honest history for a section that may since be removed or renamed, as history labels already are. Every other
+action keeps its composed line. No contract changed; an agent reads the same summary it always did.
+At the slice's review (Step 6), the exception widened to the two other kinds of event that record against their project
+for the same reason: a page toggle (`project.page_`, "Enabled the Reflections page", not "Page enabled “Kitchen”") and a
+shortcut (`project.shortcut_`, "Added a shortcut to Markdown (Garden)").
+
+**Amended, 2026-12-04 (Slice 84 Gate 2 and real use).** The user passed Gate 2, which confirms the summary rule for section, page-toggle and shortcut events. Real use added one composed-verb exception: a task removal's Undo and Redo (`task.task_archive_undone`, `_redone`) read "Task removal undone" and "Task removal redone", as their toasts say Removed ([Slice 84](../roadmap/completed/84-vocabulary.md), `a8253dc`).

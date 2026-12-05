@@ -2,7 +2,8 @@
 
 Workspace Settings now links to `/settings/archived-projects`. Its page reads the actor's
 archived roots and currently restorable subprojects through `projects.archived()` and restores
-with an explicit status through the existing project gateway write. Root Archive shows the
+through the shared `RestoreStatusChoice` (Active preselected and shown) with the existing project
+gateway write. Root Archive shows the
 domain's ready-only, parent-first list.
 
 `apps/web` is the Angular 22 application on `http://localhost:4200` (§4, §19): the shell
@@ -13,9 +14,9 @@ properties, and it depends on the host **only** through gateway interfaces and o
 `fetch`-holding adapter (§8).
 
 **Code:** `apps/web/src/app` · **Styles:** `apps/web/src/styles/_tokens.scss`,
-`_base.scss` · **Tests:** `*.spec.ts` beside each file, run by `ng test` (vitest under
+`_base.scss`, `_controls.scss`, `_lifts.scss` · **Tests:** `*.spec.ts` beside each file, run by `ng test` (vitest under
 `@angular/build:unit-test`); `*.stories.ts` for Storybook · **Package:** `web` ·
-**Depends on:** `@angular/*`, `@angular/cdk`, `@cwm/contracts`, `zod`, lazy `markdown-it`
+**Depends on:** `@angular/*`, `@angular/cdk`, `@cwm/contracts`, `zod`, lazy `markdown-it`. Within the app, `core` imports only `shared/components/icon`, `shared/feedback` and `shared/lifts/menu-keys` (the tree's pencil menu, Slice 81) from outside itself.
 
 ## Responsibilities
 
@@ -26,11 +27,15 @@ properties, and it depends on the host **only** through gateway interfaces and o
   Gateway`, never a global store.
 - Paint optimistic writes and revert them visibly on failure (§63).
 - Validate write envelopes at the gateway boundary; feature stores unwrap the returned entity and
-  report the operation receipt to the project header's history, whose Undo and Redo are the one
-  browser surface for history (Slice 41).
+  report the operation receipt to the project history store. Header Undo/Redo cover the displayed
+  project; a write's toast also offers receipt-specific Undo, including a descendant owner.
 - Re-read the affected stores when the host announces a change (§62), quietly.
 - Use design tokens for every colour, spacing and radius (§21); switch themes by one
   attribute (§22).
+- Coordinate native top-layer lifts through shared opener/fallback focus and one-open-lift
+  ownership; recover lost focus after user navigation through core's `RouteFocus`.
+- Present confirmations in one toast slot docked in the content track and suppressed beneath
+  modal lifts. Archive is always visitable for a root, independently of its navigation toggle.
 
 ## Not responsible for
 
@@ -43,7 +48,7 @@ properties, and it depends on the host **only** through gateway interfaces and o
 
 - [core](core/overview.md) — the boundary and the shell: gateway interfaces and the
   prototype adapter, identity, live updates, settings and flags, theme, `AppShell`.
-- [projects](projects/overview.md) — the project workspace: shell, navigation column,
+- [projects](projects/overview.md) — the project workspace: shell, page settings and Add workstream,
   pages, the section canvas, section types, shortcuts, archive.
 - [dashboard](dashboard/overview.md) — `/app`: the widget registry over one derived read.
 - [tasks](tasks/overview.md) — `TaskRow`, the detail drawer and the per-section task
@@ -58,15 +63,48 @@ Smaller features that do not earn a folder of their own:
   structured parts, including the host's captured label when a task or reflection has since been
   removed ([decision](../../decisions/2026-08-activity-feed-composes-from-parts.md)).
 - `features/settings` — `SettingsPage` is a way in; `settings/agents` is §53's
-  permission grid and revoke (`AgentConnectionsPage`, `AgentConnectionsStore`).
+  permission grid and revoke (`AgentConnectionsPage`, `AgentConnectionsStore`). Both children open
+  with the breadcrumb "Settings › …" (Slice 81, L7-010).
 - `features/calendar`, `features/search` — placeholders until Slices 18 and 21.
-- `shared/components/placeholder-page` — `PlaceholderPage`, `NotFoundPage`.
+- `shared/components/placeholder-page` — `PlaceholderPage`, `NotFoundPage` (which renders
+  `UnavailablePage`).
+- `shared/components/unavailable-page` — `UnavailablePage`, the way back from an unavailable
+  project or an unknown address: heading, one sentence, Go to Home.
 - `shared/components/markdown-renderer` — safe source presentation, lazy with the Markdown body.
-- `shared/components/icon` — `Icon`, the decorative SVG marks used by canvas chrome, history
-  controls and the task Delete buttons in `TaskRow` and Todos.
+- `shared/components/breadcrumb` — `Breadcrumb` (Slice 81): the path to a place, above the project
+  header's name and on Settings children, its links themed pills (44 px on touch); its `inline`
+  variant writes Archive's origin path as content links inside the sentence.
+- `shared/components/icon` — `Icon`, the one monochrome SVG set for app-owned marks (chrome glyphs,
+  page kinds, section types, widgets, activity actors), listed in `ICON_NAMES`. User-chosen
+  project emoji are content and never pass through it.
+- `shared/controls/date-entry.ts` — `committableDate` (Slice 82.1): what a typed `<input type="date">`
+  may commit, read from the live element; the drawer's Due date and Project details share it.
+- `shared/feedback` — `Toast` (one short message; a longer reason opens from its View details,
+  slice 79) and `ToastSlot`; slice 78's `Failure` (`failure.ts`, the one
+  translation from an error to a product sentence, its raw reason kept apart) and `FailureMessage`,
+  which renders it with an optional Try again and the reason under a collapsed Details.
+- `shared/projects/task-link.ts` — `taskOwnerLink` and `OwnerLink` (Slice 82.1): the one link to a task's
+  owner, route, section fragment and `?task=`, used by every task title shown outside its Task List.
+- `shared/projects` — slice 79's `RestoreStatusChoice`, the one "Restore as [status] · Restore"
+  control: options from `ProjectRestoreStatusSchema` in one casing, Active preselected and shown,
+  presentational (it emits the status; the caller writes). It imports only contracts. Archive's
+  workstream rows and Settings › Archived projects render it.
+- `shared/lifts` — `LiftFocus`, `LiftStack` and `menuKeys`; top-layer behavior stays in the
+  owning component. `_lifts.scss` paints side lifts, sheets, popovers, dialogs and menus.
+- `styles/_controls.scss` — slice 72's control primitives as global classes over native elements
+  (`.button` in four ranks, `.icon-button`, `.tool`, `.field`, `.select`, `.checkbox`, `.radio`,
+  `.pill`, `.link`, `.control-label`, `.danger-zone`, and slice 75's `.field-status` — saving,
+  saved or failed beside a label, the saved one fading after 2 s — and slice 78's `.state-message`,
+  the loading line and the failed region or inline form `FailureMessage` renders). `_base.scss` has the
+  `.visually-hidden` utility for live regions, fixed to the viewport corner so a hidden region never
+  stretches the document. Ghost buttons keep a faint edge at rest;
+  icon buttons and tools stay borderless. Components position a primitive and never paint one.
 
 ## Read next
 
 - [Why it exists and is shaped this way](why.md)
 - [What it is made of](what.md)
 - [How it works and how to change it](how.md)
+
+
+Depth paints ground, pane and sheet containers from shared tokens. Fallbacks resolve in the token layer, and focus, weight, opacity, z-index and breakpoint constants are centralized.

@@ -1,11 +1,11 @@
 import { DestroyRef, Injectable, PendingTasks, computed, inject, signal } from '@angular/core';
-import { ProjectStatusSchema, type Identity, type LiveEvent, type Project, type ProjectId } from '@cwm/contracts';
+import { type Identity, type LiveEvent, type Project, type ProjectId } from '@cwm/contracts';
 import { PrototypeSettings } from '../config/prototype-settings';
-import { GatewayError } from '../gateway/gateway-error';
 import { WORK_MANAGER_GATEWAY } from '../gateway/work-manager-gateway';
 import { OPERATION_HISTORY_REPORTER, reportedWrite } from '../history/operation-history-reporter';
 import { IDENTITY_PROVIDER } from '../identity/identity-provider';
 import { LIVE_UPDATES } from '../live/live-updates';
+import { readFailure, writeFailure, type Failure } from '../../shared/feedback/failure';
 
 /**
  * A project and the projects under it. **Derived view state, not an entity** — it has no
@@ -17,17 +17,13 @@ export interface ProjectTreeNode {
   children: ProjectTreeNode[];
 }
 
-/** The sidebar is navigation, so archived projects have no business in it. */
-const SIDEBAR_STATUSES = ProjectStatusSchema.options.filter((status) => status !== 'archived');
-const messageOf = (error: unknown): string =>
-  error instanceof Error ? error.message : String(error);
-
 interface QueuedRead { quiet: boolean; promise: Promise<void>; resolve: () => void; reject: (error: unknown) => void; }
 
 /**
  * The shell's own store (§19, §20). It holds the shell's state and no one else's: the
  * dashboard, the project page and the rest bring their own, so any of them can be deleted
- * without unpicking a shared one.
+ * without unpicking a shared one. Home reads one fact from it, `workspaceEmpty`, and only through
+ * `SHELL_COMMANDS`, which `AppShell` provides (Slice 79).
  */
 @Injectable()
 export class ShellStore {
@@ -42,18 +38,42 @@ export class ShellStore {
   private queuedRead: QueuedRead | null = null;
 
   private readonly identityState = signal<Identity | null>(null);
+  /**
+   * Every project the read returned, archived ones included (Slice 79): one unfiltered read
+   * answers both the tree and whether anything archived exists. No live project sits under an
+   * archived one (Slice 82.4's invariant), so an archived row here is archived itself, alone or with
+   * its owner (Slice 80).
+   */
   private readonly projectsState = signal<Project[]>([]);
+  /** A project read has answered. `projectsState` starts as `[]`, so emptiness alone proves nothing. */
+  private readonly answeredState = signal(false);
+  /** True while a non-quiet read runs: the sidebar says "Loading projects…" until one answers. */
   private readonly loadingState = signal(false);
-  private readonly errorState = signal<string | null>(null);
+  /**
+   * The tree's read failure, in the product's words (Slice 78). A retry keeps it until the read
+   * answers, so the Try again that was pressed stays on screen, busy, rather than vanishing.
+   */
+  private readonly errorState = signal<Failure | null>(null);
   /**
    * Deliberately **not** `errorState`. `sidebar.html` renders that notice *instead of* the
    * project tree, so routing a failed creation onto it would empty navigation because one
    * write failed. This one renders beside the create form and leaves the tree alone.
    */
-  private readonly createErrorState = signal<string | null>(null);
+  private readonly createErrorState = signal<Failure | null>(null);
 
   readonly identity = this.identityState.asReadonly();
-  readonly projects = this.projectsState.asReadonly();
+  /** The sidebar is navigation, so archived projects have no business in it. */
+  readonly projects = computed(() => this.projectsState().filter((project) => project.status !== 'archived'));
+  readonly answered = this.answeredState.asReadonly();
+  /** Something is archived: an empty tree then says "No active projects.", not "No projects yet". */
+  readonly hasArchived = computed(() => this.projectsState().length > this.projects().length);
+  /**
+   * No projects at all, live or archived, said only by a read that answered (W1-001): never while
+   * loading, never after a failure. Home's first-run block reads it through `ShellCommands`.
+   */
+  readonly workspaceEmpty = computed(
+    () => this.answeredState() && !this.loadingState() && this.errorState() === null && this.projectsState().length === 0,
+  );
   readonly loading = this.loadingState.asReadonly();
   readonly error = this.errorState.asReadonly();
   readonly createError = this.createErrorState.asReadonly();
@@ -62,12 +82,14 @@ export class ShellStore {
    * presentational and injects nothing, and a flag check in it would be the first crack in
    * that. Because the flag is a signal and this is a `computed`, turning it re-derives the
    * tree with no reload and no second fetch.
+   *
+   * Off, the roots keep no work under them (Slice 81): with one navigation tree a workstream
+   * appears only under its root, so the flag hides the work hierarchy rather than flattening it.
    */
-  readonly projectTree = computed(() =>
-    this.settings.flags().nestedProjects
-      ? toTree(this.projectsState())
-      : this.projectsState().map((project) => ({ project, children: [] })),
-  );
+  readonly projectTree = computed(() => {
+    const tree = toTree(this.projects());
+    return this.settings.flags().nestedProjects ? tree : tree.map(({ project }) => ({ project, children: [] }));
+  });
 
   /**
    * Registered with `PendingTasks` so `ApplicationRef.isStable` — and therefore
@@ -95,7 +117,7 @@ export class ShellStore {
     if (workspaceId === undefined) {
       // Through `null`, as below, so an identical second refusal still reads as a new failure.
       this.createErrorState.set(null);
-      this.createErrorState.set('No workspace is loaded yet, so there is nowhere to put a new project.');
+      this.createErrorState.set({ sentence: 'No workspace is loaded yet, so there is nowhere to put a new project.', reason: null });
       return null;
     }
 
@@ -111,7 +133,7 @@ export class ShellStore {
       await this.refresh();
       return created.project.id;
     } catch (error) {
-      this.createErrorState.set(messageOf(error));
+      this.createErrorState.set(writeFailure(error, `Couldn’t create “${name}”. Try again.`));
       return null;
     } finally {
       settled();
@@ -139,8 +161,10 @@ export class ShellStore {
    * A quiet re-read of the tree: no `loading`, and the rendered sidebar survives a failure.
    * Navigation flickering because an agent renamed something is worse than a stale label,
    * and an error banner over the sidebar for a write the user did not make is worse again.
+   * Public for `ShellCommands.refreshProjects` (Slice 81): a new workstream's row exists before
+   * focus lands on it. Never rejects.
    */
-  private async refresh(): Promise<void> {
+  async refresh(): Promise<void> {
     return this.read(true);
   }
 
@@ -158,27 +182,30 @@ export class ShellStore {
     } else if (!quiet) {
       this.queuedRead.quiet = false;
     }
+    // A loud read queued behind a quiet one is busy from now, so Try again visibly took.
+    if (!quiet) this.loadingState.set(true);
     return this.queuedRead.promise;
   }
 
   private startRead(quiet: boolean): Promise<void> {
     const settled = this.pendingTasks.add();
-    if (!quiet) { this.loadingState.set(true); this.errorState.set(null); }
+    if (!quiet) this.loadingState.set(true);
     const operation = (async () => {
       const [identity, projects] = await Promise.allSettled([
         this.identityProvider.getCurrentIdentity(),
-        this.gateway.projects.list({ status: SIDEBAR_STATUSES }),
+        this.gateway.projects.list({}),
       ]);
       if (identity.status === 'fulfilled') this.identityState.set(identity.value);
       if (projects.status === 'fulfilled' && (quiet || identity.status === 'fulfilled')) {
         this.projectsState.set(projects.value);
+        this.answeredState.set(true);
       }
       if (identity.status === 'fulfilled' && projects.status === 'fulfilled') {
         this.errorState.set(null);
       } else if (!quiet) {
         this.projectsState.set([]);
         const error = identity.status === 'rejected' ? identity.reason : projects.status === 'rejected' ? projects.reason : undefined;
-        this.errorState.set(error instanceof GatewayError || error instanceof Error ? error.message : String(error));
+        this.errorState.set(readFailure(error, 'your projects'));
       }
     })().finally(() => {
       settled();

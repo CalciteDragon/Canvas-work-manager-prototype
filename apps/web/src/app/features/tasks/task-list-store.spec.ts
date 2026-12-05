@@ -7,6 +7,7 @@ import {
   type ProjectSection,
   type Task,
   type TaskId,
+  type TaskAddResult,
   type TaskWriteResult,
   OperationReceiptSchema,
   type UpdateTaskInput,
@@ -74,6 +75,22 @@ const resultOf = (value: Task) => ({
   }),
 });
 
+it('keeps each archived task receipt when concurrent replies arrive out of order', async () => {
+  const first = task();
+  const second = task({ id: 'task-b' });
+  const a = deferred<TaskWriteResult>(), b = deferred<TaskWriteResult>();
+  const { store } = setup({ tasks: [first, second], archive: id => id === first.id ? a.promise : b.promise });
+  await store.load(section());
+  const earlier = store.archive(first.id), later = store.archive(second.id);
+  const secondResult = { ...resultOf(second), operation: OperationReceiptSchema.parse({ ...resultOf(second).operation, actionId: 'action-second' }) };
+  b.resolve(secondResult);
+  await later;
+  a.resolve(resultOf(first));
+  await earlier;
+  expect(store.archiveReport(second.id)?.receipt?.actionId).toBe('action-second');
+  expect(store.archiveReport(first.id)?.receipt?.actionId).toBe('action-test');
+});
+
 const deferred = <T>() => {
   let resolve!: (value: T) => void;
   let reject!: (reason: unknown) => void;
@@ -98,7 +115,7 @@ const setup = (options: {
     // Slice 11 added `dashboard` to the boundary; nothing on the project page reads it.
     dashboard: { get: vi.fn(async () => emptyDashboard()) },
     // Slice 13 added these two for the same reason.
-    agents: { list: vi.fn(async () => []), setPermissions: vi.fn(), revoke: vi.fn() },
+    agents: { list: vi.fn(async () => []), connect: vi.fn(), setup: vi.fn(), setPermissions: vi.fn(), revoke: vi.fn() },
     // Slice 25.2 added `pages`; nothing here reads it until the workspace shell lands (25.3).
     pages: { list: vi.fn(async () => []), setEnabled: vi.fn() },
     activity: { list: vi.fn(async () => []) },
@@ -166,11 +183,11 @@ describe('TaskListStore', () => {
     expect(gateway.tasks.list).toHaveBeenCalledWith({ sectionId: 'section-project-b-tasks', includeArchived: false });
   });
 
-  it('creates a trimmed task in the loaded project and selects the server result', async () => {
+  it('creates a trimmed task in the loaded project without selecting the server result', async () => {
     const { store, gateway } = setup();
     await store.load(section('project-b'));
 
-    expect(await store.create('  New task  ')).toBe(true);
+    expect(await store.create('  New task  ')).toBe('added');
 
     // The container is named, not resolved: the domain would otherwise send the row to the
     // project's *first* task list, which may be a different one on the same canvas.
@@ -180,7 +197,38 @@ describe('TaskListStore', () => {
       sectionId: 'section-project-b-tasks',
     });
     expect(store.tasks().at(-1)?.id).toBe('task-created');
-    expect(store.selectedTask()?.id).toBe('task-created');
+    expect(store.selectedTaskId()).toBeNull();
+    store.selectTask(store.tasks()[0]!.id);
+    const selected = store.selectedTaskId();
+    expect(await store.create('Another task')).toBe('added');
+    expect(store.selectedTaskId()).toBe(selected);
+  });
+
+  it('readAnswer is null before the first load, counts every answered load and refresh with ok, and resets on a section change (Slice 82.1, R2.3)', async () => {
+    const { store, gateway } = setup();
+    expect(store.readAnswer()).toBeNull();
+    await store.load(section());
+    expect(store.readAnswer()).toEqual({ count: 1, ok: true });
+    await store.refresh();
+    expect(store.readAnswer()).toEqual({ count: 2, ok: true });
+    gateway.tasks.list = vi.fn(async () => { throw new Error('offline'); });
+    await store.refresh();
+    expect(store.readAnswer()).toEqual({ count: 3, ok: false });
+    await store.load(section());
+    expect(store.readAnswer()).toEqual({ count: 4, ok: false });
+    const pending = store.load(section('project-b'));
+    expect(store.readAnswer()).toBeNull();
+    await pending;
+    expect(store.readAnswer()).toEqual({ count: 1, ok: false });
+  });
+
+  it('clears a vanished selection on a quiet refresh', async () => {
+    const { store, gateway } = setup();
+    await store.load(section());
+    store.selectTask(store.tasks()[0]!.id);
+    gateway.tasks.list = vi.fn(async () => []);
+    await store.refresh();
+    expect(store.selectedTaskId()).toBeNull();
   });
 
   it('updates and clears an estimate through the shared task update path', async () => {
@@ -194,19 +242,20 @@ describe('TaskListStore', () => {
   it('refuses to create before its container has loaded', async () => {
     const { store, gateway } = setup();
 
-    expect(await store.create('New task')).toBe(false);
+    expect(await store.create('New task')).toBe('refused');
     expect(gateway.tasks.create).not.toHaveBeenCalled();
     // A task cannot exist without a container to render it, so there is nowhere to put one.
-    expect(store.error()).toContain('section');
+    expect(store.createError()?.sentence).toContain('section');
   });
 
   it('rejects a blank quick-create title without calling the gateway', async () => {
     const { store, gateway } = setup();
     await store.load(section());
 
-    expect(await store.create('   ')).toBe(false);
+    expect(await store.create('   ')).toBe('refused');
     expect(gateway.tasks.create).not.toHaveBeenCalled();
-    expect(store.error()).toContain('title');
+    expect(store.createError()).toEqual({ sentence: 'Enter a task title.', reason: null, invalid: true });
+    expect(store.error()).toBeNull();
   });
 
   it('updates title, priority, and date-only dueAt from the gateway results', async () => {
@@ -269,7 +318,8 @@ describe('TaskListStore', () => {
     await completion;
 
     expect(store.tasks()[0]).toEqual(before);
-    expect(store.error()).toContain('could not reach the prototype host');
+    expect(store.error()).toBeNull();
+    expect(store.rowErrors().get(before.id)?.reason).toContain('could not reach the prototype host');
   });
 
   it('does not let an older failed completion overwrite a newer title mutation', async () => {
@@ -323,7 +373,7 @@ describe('TaskListStore', () => {
     expect(callsWhileOlderPending).toBe(1);
     expect(callsAfterOlderSettled).toBe(2);
     expect(store.tasks()[0]?.title).toBe('Persisted title');
-    expect(store.error()).toContain('newer edit failed');
+    expect(store.fieldSave(task().id, 'title')).toEqual({ state: 'failed', failure: { sentence: 'Not saved. Try again.', reason: expect.stringContaining('newer edit failed') } });
   });
 });
 
@@ -348,7 +398,7 @@ describe('TaskListStore under the panel’s failure injection (§63)', () => {
 
     expect(store.tasks()[0]?.status).toBe('todo');
     expect(store.tasks()[0]?.completedAt).toBeUndefined();
-    expect(store.error()).toContain('prototype failure injection');
+    expect(store.rowErrors().get('task-a' as TaskId)?.reason).toContain('prototype failure injection');
   });
 });
 
@@ -383,7 +433,7 @@ describe('TaskListStore.reopen (§34, §62, §63)', () => {
     gate.reject(new GatewayError('conflict', 409, 'the task is archived'));
     expect(await reopening).toBe(false);
     expect(store.tasks()[0]).toEqual(before);
-    expect(store.error()).toContain('the task is archived');
+    expect(store.rowErrors().get(before.id)?.reason).toContain('the task is archived');
     expect(store.completingIds().has(before.id)).toBe(false);
   });
 
@@ -517,7 +567,119 @@ describe('TaskListStore.refresh (§62)', () => {
 
     expect(store.tasks().map(({ title }) => title)).toEqual(['Write the first draft']);
     expect(store.error()).toBeNull();
-    expect(store.loadFailed()).toBe(false);
+  });
+
+  it('says a failed read in product words and keeps it through Try again until it answers (Slice 78)', async () => {
+    const { store, gateway } = setup();
+    const list = gateway.tasks.list as ReturnType<typeof vi.fn>;
+    list.mockRejectedValueOnce(new GatewayError('not_found', 404, 'Section section-project-a-tasks was not found'));
+    await store.load(section());
+    expect(store.error()).toEqual({ sentence: 'This task list isn’t available.', reason: 'Section section-project-a-tasks was not found' });
+    expect(store.tasks()).toEqual([]);
+
+    const again = deferred<Task[]>();
+    list.mockImplementationOnce(() => again.promise);
+    const retrying = store.retry();
+    expect(store.loading()).toBe(true);
+    expect(store.error()?.sentence).toBe('This task list isn’t available.');
+    again.resolve([task()]);
+    await retrying;
+
+    expect(store.error()).toBeNull();
+    expect(store.tasks()).toHaveLength(1);
+  });
+
+  it('a Try again on the same section never clears a failed add (Slice 78)', async () => {
+    const create = vi.fn(async () => { throw new GatewayError('unreachable', 0, 'offline'); });
+    const { store, gateway } = setup({ create });
+    const list = gateway.tasks.list as ReturnType<typeof vi.fn>;
+    list.mockRejectedValueOnce(new GatewayError('unreachable', 0, 'down'));
+    await store.load(section());
+    await store.create('Buy milk');
+    expect(store.createError()?.sentence).toBe('Couldn’t add “Buy milk”. Try again.');
+
+    list.mockRejectedValueOnce(new GatewayError('unreachable', 0, 'still down'));
+    const retrying = store.retry();
+    expect(store.createError()?.sentence).toBe('Couldn’t add “Buy milk”. Try again.');
+    await retrying;
+    expect(store.createError()?.sentence).toBe('Couldn’t add “Buy milk”. Try again.');
+
+    await store.load(section('project-b'));
+    expect(store.createError()).toBeNull();
+  });
+
+  it('clears a read failure when another section loads', async () => {
+    const { store, gateway } = setup();
+    (gateway.tasks.list as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new GatewayError('internal_error', 500, 'boom'));
+    await store.load(section());
+    expect(store.error()?.sentence).toBe('Couldn’t load this task list.');
+    const other = store.load(section('project-b'));
+    expect(store.error()).toBeNull();
+    await other;
+  });
+
+  it('keeps a drag-receive failure apart from the read, and a successful write after a failed read re-reads in full (Slice 78)', async () => {
+    const update = vi.fn(async () => { throw new GatewayError('internal_error', 500, 'move refused'); });
+    const { store, gateway } = setup({ update });
+    const list = gateway.tasks.list as ReturnType<typeof vi.fn>;
+    list.mockRejectedValueOnce(new GatewayError('unreachable', 0, 'down'));
+    await store.load(section());
+
+    expect(await store.receive('task-elsewhere' as TaskId, section().id)).toBe(false);
+    expect(store.receiveError()?.reason).toContain('move refused');
+    expect(store.error()?.sentence).toBe('Couldn’t reach your workspace, so this task list didn’t load.');
+
+    const reads = list.mock.calls.length;
+    expect(await store.create('Added anyway')).toBe('added');
+    await Promise.resolve(); await Promise.resolve();
+    expect(list.mock.calls.length).toBe(reads + 1);
+    expect(store.error()).toBeNull();
+  });
+
+  it('a failed Try again never clears a drag-receive failure (§19)', async () => {
+    const update = vi.fn(async () => { throw new GatewayError('internal_error', 500, 'move refused'); });
+    const { store, gateway } = setup({ update });
+    const list = gateway.tasks.list as ReturnType<typeof vi.fn>;
+    list.mockRejectedValueOnce(new GatewayError('unreachable', 0, 'down'));
+    await store.load(section());
+    await store.receive('task-elsewhere' as TaskId, section().id);
+    list.mockRejectedValueOnce(new GatewayError('unreachable', 0, 'still down'));
+
+    await store.retry();
+
+    expect(store.receiveError()?.reason).toContain('move refused');
+    expect(store.error()?.reason).toBe('still down');
+  });
+
+  it('the full read after a write never drops another write in flight (Slice 78)', async () => {
+    const add = deferred<TaskAddResult>();
+    const { store, gateway } = setup({ create: vi.fn(() => add.promise) });
+    const list = gateway.tasks.list as ReturnType<typeof vi.fn>;
+    list.mockRejectedValueOnce(new GatewayError('unreachable', 0, 'down'));
+    await store.load(section());
+    const adding = store.create('Pending add');
+    expect(store.pendingCreate()?.title).toBe('Pending add');
+
+    expect(await store.receive('task-elsewhere' as TaskId, section().id)).toBe(true);
+    expect(store.pendingCreate()?.title).toBe('Pending add');
+
+    add.resolve(resultOf(task({ id: 'task-added', title: 'Pending add' })) as TaskAddResult);
+    expect(await adding).toBe('added');
+    for (let index = 0; index < 8; index += 1) await Promise.resolve();
+    expect(store.error()).toBeNull();
+  });
+
+  it('a failed read never clears a drag-receive failure', async () => {
+    const update = vi.fn(async () => { throw new GatewayError('internal_error', 500, 'move refused'); });
+    const { store, gateway } = setup({ update });
+    await store.load(section());
+    await store.receive('task-elsewhere' as TaskId, section().id);
+    (gateway.tasks.list as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new GatewayError('unreachable', 0, 'down'));
+
+    await store.refresh();
+
+    expect(store.receiveError()?.reason).toContain('move refused');
+    expect(store.tasks()).toHaveLength(1);
   });
 
   it('defers while an optimistic completion is in flight, and lands once it settles', async () => {
@@ -626,7 +788,7 @@ describe('TaskListStore.archive (§34)', () => {
 
     // The write was never optimistic, so there is nothing to revert — the row simply stayed.
     expect(store.tasks()).toEqual([before]);
-    expect(store.error()).toContain('could not reach the prototype host');
+    expect(store.rowErrors().get(before.id)?.reason).toContain('could not reach the prototype host');
   });
 });
 
@@ -675,7 +837,7 @@ describe('TaskListStore.archive', () => {
     expect(await store.archive(task().id)).toBe(false);
 
     expect(store.tasks().map(({ id }) => id)).toEqual([task().id]);
-    expect(store.error()).toContain('cannot be archived');
+    expect(store.rowErrors().get(task().id)?.reason).toContain('cannot be archived');
     expect(store.archivingIds().has(task().id)).toBe(false);
   });
 });
@@ -698,6 +860,8 @@ describe('TaskListStore reports every write to the header’s history (Slice 41)
     await store.updateTitle(owned.id, 'Renamed');
     await store.complete(owned.id);
     await store.archive(owned.id);
+    expect(reporter.reports()[3]).toMatchObject({ projectId: 'project-b', feedback: 'own' });
+    expect(store.archiveReport(owned.id)).toEqual(reporter.reports()[3]);
     await store.receive('task-elsewhere' as TaskId, 'section-project-b-tasks' as ProjectSection['id']);
 
     expect(reporter.events.filter((event) => event === 'begin')).toHaveLength(5);
@@ -713,5 +877,339 @@ describe('TaskListStore reports every write to the header’s history (Slice 41)
 
     expect(await store.complete('task-a' as TaskId)).toBe(false);
     expect(reporter.events).toEqual(['begin', 'end']);
+  });
+});
+
+describe('TaskListStore quick-add pending row (Slice 75, §34, §63)', () => {
+  it('shows the pending title synchronously, then replaces it with the server row in place', async () => {
+    const created = deferred<TaskAddResult>();
+    const { store } = setup({ create: vi.fn<WorkManagerGateway['tasks']['create']>(() => created.promise) });
+    await store.load(section());
+
+    const adding = store.create('  Order tiles  ');
+    expect(store.pendingCreate()).toMatchObject({ title: 'Order tiles' });
+    expect(store.tasks()).toHaveLength(1);
+
+    created.resolve(resultOf(task({ id: 'task-tiles', title: 'Order tiles' })));
+    expect(await adding).toBe('added');
+    expect(store.pendingCreate()).toBeNull();
+    expect(store.tasks().map(({ id }) => id)).toEqual(['task-a', 'task-tiles']);
+    expect(store.createError()).toBeNull();
+  });
+
+  it('refuses a second submit while one is pending, without a request', async () => {
+    const created = deferred<TaskAddResult>();
+    const create = vi.fn<WorkManagerGateway['tasks']['create']>(() => created.promise);
+    const { store } = setup({ create });
+    await store.load(section());
+
+    const first = store.create('Order tiles');
+    expect(await store.create('Second')).toBe('refused');
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(store.pendingCreate()?.title).toBe('Order tiles');
+    created.resolve(resultOf(task({ id: 'task-tiles', title: 'Order tiles' })));
+    await first;
+  });
+
+  it('owes a read after a failed add, and names the title when the task is absent', async () => {
+    const { store, gateway } = setup({
+      create: vi.fn(async () => { throw new GatewayError('unreachable', 0, 'could not reach the prototype host'); }),
+    });
+    await store.load(section());
+    const reads = vi.mocked(gateway.tasks.list).mock.calls.length;
+
+    expect(await store.create('Order tiles')).toBe('failed');
+    expect(vi.mocked(gateway.tasks.list).mock.calls.length).toBe(reads + 1);
+    expect(store.pendingCreate()).toBeNull();
+    expect(store.tasks().map(({ id }) => id)).toEqual(['task-a']);
+    expect(store.createError()).toEqual({ sentence: 'Couldn’t add “Order tiles”. Try again.', reason: 'could not reach the prototype host' });
+    expect(store.error()).toBeNull();
+  });
+
+  it('keeps a task that committed behind a failed response, so a retry cannot duplicate it', async () => {
+    const committed = task({ id: 'task-tiles', title: 'Order tiles' });
+    const { store, gateway } = setup({
+      create: vi.fn(async () => { throw new GatewayError('internal_error', 500, 'the response was lost'); }),
+    });
+    await store.load(section());
+    gateway.tasks.list = vi.fn(async () => [task(), committed]);
+
+    expect(await store.create('Order tiles')).toBe('added');
+    expect(store.tasks().map(({ id }) => id)).toEqual(['task-a', 'task-tiles']);
+    expect(store.createError()).toBeNull();
+  });
+
+  it('does not count a same-title task that was already in the list as the committed add', async () => {
+    const existing = task({ id: 'task-milk', title: 'Buy milk' });
+    const { store } = setup({
+      tasks: [existing],
+      create: vi.fn(async () => { throw new GatewayError('internal_error', 500, 'refused'); }),
+    });
+    await store.load(section());
+
+    expect(await store.create('Buy milk')).toBe('failed');
+    expect(store.createError()?.sentence).toBe('Couldn’t add “Buy milk”. Try again.');
+  });
+
+  it('says the add could not be confirmed when the owed read also fails', async () => {
+    const { store, gateway } = setup({
+      create: vi.fn(async () => { throw new GatewayError('unreachable', 0, 'offline'); }),
+    });
+    await store.load(section());
+    gateway.tasks.list = vi.fn(async () => { throw new GatewayError('unreachable', 0, 'offline'); });
+
+    expect(await store.create('Order tiles')).toBe('unconfirmed');
+    expect(store.pendingCreate()).toBeNull();
+    expect(store.createError()).toEqual({ sentence: 'Couldn’t confirm “Order tiles” was added. Check the list before adding it again.', reason: 'offline' });
+  });
+
+  it('drops a pending add when the store loads another section, and its late answer paints nothing', async () => {
+    const created = deferred<TaskAddResult>();
+    const { store } = setup({ create: vi.fn<WorkManagerGateway['tasks']['create']>(() => created.promise) });
+    await store.load(section());
+    const adding = store.create('Order tiles');
+
+    await store.load(section('project-b'));
+    expect(store.pendingCreate()).toBeNull();
+    created.resolve(resultOf(task({ id: 'task-tiles', title: 'Order tiles' })));
+    expect(await adding).toBe('stale');
+    expect(store.tasks().some(({ id }) => id === 'task-tiles')).toBe(false);
+  });
+
+  it('defers a live re-read behind a pending add and lands one row, not two', async () => {
+    const created = deferred<TaskAddResult>();
+    const added = task({ id: 'task-tiles', title: 'Order tiles' });
+    const { store, gateway } = setup({ create: vi.fn<WorkManagerGateway['tasks']['create']>(() => created.promise) });
+    await store.load(section());
+    const adding = store.create('Order tiles');
+    const list = vi.fn(async () => [task(), added]);
+    gateway.tasks.list = list;
+
+    await store.refresh();
+    expect(list).not.toHaveBeenCalled();
+    expect(store.pendingCreate()?.title).toBe('Order tiles');
+    created.resolve(resultOf(added));
+    await adding;
+    await vi.waitFor(() => expect(list).toHaveBeenCalled());
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(store.tasks().filter(({ id }) => id === 'task-tiles')).toHaveLength(1);
+  });
+
+  it('clears the add message on the next successful add', async () => {
+    const create = vi.fn<WorkManagerGateway['tasks']['create']>()
+      .mockImplementationOnce(async () => { throw new GatewayError('unreachable', 0, 'offline'); })
+      .mockImplementationOnce(async (input) => resultOf(task({ id: 'task-later', ...input })));
+    const { store } = setup({ create });
+    await store.load(section());
+    await store.create('First');
+    expect(store.createError()).not.toBeNull();
+    expect(await store.create('Second')).toBe('added');
+    expect(store.createError()).toBeNull();
+  });
+});
+
+describe('TaskListStore failures stay on their row (Slice 75, L4-005)', () => {
+  it('keeps one message per failed row, and clears it on a new attempt or success', async () => {
+    const a = task(), b = task({ id: 'task-b', title: 'Verify analytics events' });
+    const complete = vi.fn<WorkManagerGateway['tasks']['complete']>(async () => {
+      throw new GatewayError('unreachable', 0, 'offline');
+    });
+    const { store } = setup({ tasks: [a, b], complete });
+    await store.load(section());
+
+    await store.complete(a.id);
+    await store.complete(b.id);
+    expect(store.rowErrors().get(a.id)).toEqual({ sentence: 'Couldn’t complete “Write the first draft”.', reason: 'offline' });
+    expect(store.rowErrors().get(b.id)).toEqual({ sentence: 'Couldn’t complete “Verify analytics events”.', reason: 'offline' });
+    expect(store.error()).toBeNull();
+
+    complete.mockImplementationOnce(async (id) => resultOf(task({ id, status: 'done', completedAt: AT })));
+    const attempt = store.complete(a.id);
+    expect(store.rowErrors().has(a.id)).toBe(false);
+    await attempt;
+    expect(store.rowErrors().has(a.id)).toBe(false);
+    expect(store.rowErrors().has(b.id)).toBe(true);
+  });
+
+  it('names a failed reopen and a failed Delete on their rows', async () => {
+    const done = task({ status: 'done', completedAt: AT });
+    const { store } = setup({
+      tasks: [done],
+      update: vi.fn(async () => { throw new GatewayError('conflict', 409, 'Reopen refused'); }),
+      archive: vi.fn(async () => { throw new GatewayError('unreachable', 0, 'offline'); }),
+    });
+    await store.load(section());
+    await store.reopen(done.id);
+    expect(store.rowErrors().get(done.id)).toEqual({ sentence: 'Couldn’t reopen “Write the first draft”.', reason: 'Reopen refused' });
+    await store.archive(done.id);
+    expect(store.rowErrors().get(done.id)).toEqual({ sentence: 'Couldn’t remove “Write the first draft”.', reason: 'offline' });
+  });
+
+  // Slice 82.2 R5.1.
+  it('keeps the failed verb for the row, repeats it once on retryRow, and clears both on success', async () => {
+    const a = task();
+    const complete = vi.fn<WorkManagerGateway['tasks']['complete']>()
+      .mockRejectedValueOnce(new GatewayError('unreachable', 0, 'offline'))
+      .mockImplementationOnce(async (id) => resultOf(task({ id, status: 'done', completedAt: AT })));
+    const { store } = setup({ tasks: [a], complete });
+    await store.load(section());
+    await store.complete(a.id);
+    expect(store.rowRetryVerbs().get(a.id)).toBe('complete');
+    expect(await store.retryRow(a.id)).toBe(true);
+    expect(complete).toHaveBeenCalledTimes(2);
+    expect(store.rowErrors().has(a.id)).toBe(false);
+    expect(store.rowRetryVerbs().has(a.id)).toBe(false);
+  });
+
+  it('keeps the verb when the repeat fails again, and names reopen and delete', async () => {
+    const done = task({ status: 'done', completedAt: AT });
+    const update = vi.fn(async () => { throw new GatewayError('unreachable', 0, 'offline'); });
+    const archive = vi.fn(async () => { throw new GatewayError('unreachable', 0, 'offline'); });
+    const { store } = setup({ tasks: [done], update, archive });
+    await store.load(section());
+    await store.reopen(done.id);
+    expect(store.rowRetryVerbs().get(done.id)).toBe('reopen');
+    expect(await store.retryRow(done.id)).toBe(false);
+    expect(update).toHaveBeenCalledTimes(2);
+    expect(store.rowRetryVerbs().get(done.id)).toBe('reopen');
+    await store.archive(done.id);
+    expect(store.rowRetryVerbs().get(done.id)).toBe('delete');
+  });
+
+  it('marks only the empty title invalid; a section that has not loaded is a plain refusal (Slice 82.2 R4.3)', async () => {
+    const { store } = setup();
+    expect((await store.create('Too early'), store.createError())).toMatchObject({ sentence: 'Tasks cannot be created before the section loads.' });
+    expect(store.createError()?.invalid).toBeUndefined();
+    await store.load(section());
+    await store.create('   ');
+    expect(store.createError()?.invalid).toBe(true);
+  });
+
+  it('keeps a blank drawer title on its field, not the section', async () => {
+    const { store, gateway } = setup();
+    await store.load(section());
+    expect(await store.updateTitle(task().id, '   ')).toBe(false);
+    expect(gateway.tasks.update).not.toHaveBeenCalled();
+    expect(store.error()).toBeNull();
+    expect(store.fieldSave(task().id, 'title')).toEqual({ state: 'failed', failure: { sentence: 'Enter a task title.', reason: null, invalid: true } });
+  });
+});
+
+describe('TaskListStore optimistic field edits (Slice 75, §63, L3-008)', () => {
+  it('paints the edit at call time and moves from saving to saved', async () => {
+    const answer = deferred<TaskWriteResult>();
+    const { store } = setup({ update: vi.fn(() => answer.promise) });
+    await store.load(section());
+
+    const editing = store.updatePriority(task().id, 'high');
+    expect(store.tasks()[0]?.priority).toBe('high');
+    expect(store.fieldSave(task().id, 'priority')).toEqual({ state: 'saving' });
+
+    answer.resolve(resultOf(task({ priority: 'high' })));
+    expect(await editing).toBe(true);
+    expect(store.fieldSave(task().id, 'priority')).toEqual({ state: 'saved' });
+  });
+
+  it('restores the last confirmed value when an edit fails', async () => {
+    const { store } = setup({ update: vi.fn(async () => { throw new GatewayError('unreachable', 0, 'offline'); }) });
+    await store.load(section());
+
+    const editing = store.updateDueDate(task().id, '2026-09-03');
+    expect(store.tasks()[0]?.dueAt).toBe('2026-09-03T23:59:59.999Z');
+    expect(await editing).toBe(false);
+    expect(store.tasks()[0]?.dueAt).toBeUndefined();
+    expect(store.fieldSave(task().id, 'dueAt')).toEqual({ state: 'failed', failure: { sentence: 'Not saved. Try again.', reason: 'offline' } });
+    expect(store.error()).toBeNull();
+  });
+
+  it('restores the server value, not the first edit, when two same-field edits both fail', async () => {
+    const first = deferred<TaskWriteResult>(), second = deferred<TaskWriteResult>();
+    const update = vi.fn<WorkManagerGateway['tasks']['update']>()
+      .mockImplementationOnce(() => first.promise)
+      .mockImplementationOnce(() => second.promise);
+    const { store } = setup({ update });
+    await store.load(section());
+
+    const older = store.updatePriority(task().id, 'high');
+    const newer = store.updatePriority(task().id, 'low');
+    expect(store.tasks()[0]?.priority).toBe('low');
+    first.reject(new GatewayError('unreachable', 0, 'offline'));
+    await older;
+    expect(store.tasks()[0]?.priority).toBe('low');
+    await vi.waitFor(() => expect(update).toHaveBeenCalledTimes(2));
+    second.reject(new GatewayError('unreachable', 0, 'offline'));
+    await newer;
+    expect(store.tasks()[0]?.priority).toBe('medium');
+  });
+
+  it('defers a live re-read behind a queued edit, so the old value never repaints', async () => {
+    const answer = deferred<TaskWriteResult>();
+    const { store, gateway } = setup({ update: vi.fn(() => answer.promise) });
+    await store.load(section());
+    const editing = store.updatePriority(task().id, 'high');
+    gateway.tasks.list = vi.fn(async () => [task({ priority: 'medium' })]);
+
+    await store.refresh();
+    expect(store.tasks()[0]?.priority).toBe('high');
+    answer.resolve(resultOf(task({ priority: 'high' })));
+    await editing;
+  });
+});
+
+describe('TaskListStore after review (Slice 75)', () => {
+  it('orders field saves by recency, so the drawer announces the latest field', async () => {
+    const { store } = setup({ update: vi.fn(async (_id, input) => resultOf(task(input as Partial<Task>))) });
+    await store.load(section());
+    store.selectTask(task().id);
+
+    await store.updatePriority(task().id, 'high');
+    await store.updateDueDate(task().id, '2026-09-03');
+    await store.updatePriority(task().id, 'low');
+
+    expect(Object.keys(store.selectedFieldSaves()).at(-1)).toBe('priority');
+  });
+
+  it('a failed add’s owed read never repaints rows with edits in flight', async () => {
+    const answer = deferred<TaskWriteResult>();
+    const { store } = setup({
+      update: vi.fn(() => answer.promise),
+      create: vi.fn(async () => { throw new GatewayError('unreachable', 0, 'offline'); }),
+    });
+    await store.load(section());
+
+    const editing = store.updatePriority(task().id, 'high');
+    expect(await store.create('Order tiles')).toBe('failed');
+    expect(store.tasks()[0]?.priority).toBe('high');
+
+    answer.resolve(resultOf(task({ priority: 'high' })));
+    await editing;
+  });
+
+  it('forgets a row error once its task has left the list', async () => {
+    const tasks = [task(), task({ id: 'task-b', title: 'B' })];
+    const { store, gateway } = setup({ tasks, complete: vi.fn(async () => { throw new GatewayError('unreachable', 0, 'offline'); }) });
+    await store.load(section());
+    await store.complete('task-b' as TaskId);
+    expect(store.rowErrors().has('task-b' as TaskId)).toBe(true);
+
+    vi.mocked(gateway.tasks.list).mockResolvedValue([task()]);
+    await store.refresh();
+    expect(store.rowErrors().has('task-b' as TaskId)).toBe(false);
+  });
+
+  it('drops a settled Saved when another task is selected, keeping a failure', async () => {
+    const tasks = [task(), task({ id: 'task-b', title: 'B' })];
+    const update = vi.fn<WorkManagerGateway['tasks']['update']>()
+      .mockImplementationOnce(async () => resultOf(task({ priority: 'high' })))
+      .mockImplementationOnce(async () => { throw new GatewayError('unreachable', 0, 'offline'); });
+    const { store } = setup({ tasks, update });
+    await store.load(section());
+    await store.updatePriority(task().id, 'high');
+    await store.updateDueDate(task().id, '2026-09-03');
+
+    store.selectTask('task-b' as TaskId);
+    store.selectTask(task().id);
+    expect(store.fieldSave(task().id, 'priority')).toBeNull();
+    expect(store.fieldSave(task().id, 'dueAt')?.state).toBe('failed');
   });
 });

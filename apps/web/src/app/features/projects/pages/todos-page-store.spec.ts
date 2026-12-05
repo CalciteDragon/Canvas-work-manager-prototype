@@ -179,13 +179,44 @@ describe('TodosPageStore — reading (§34, §62)', () => {
     });
 
     await store.load(ROOT);
-    expect(store.error()).toContain('not answering');
+    expect(store.error()).toEqual({ sentence: 'Couldn’t reach your workspace, so this list didn’t load.', reason: 'the host is not answering' });
     expect(store.items()).toEqual([]);
 
-    await store.retry();
+    // Slice 78: Try again keeps the failure on screen, busy, until the read answers.
+    const retrying = store.retry();
+    expect(store.loading()).toBe(true);
+    expect(store.error()?.reason).toBe('the host is not answering');
+    await retrying;
 
     expect(store.error()).toBeNull();
     expect(store.items()).toHaveLength(1);
+  });
+
+  // Slice 79, Q7: an archived root answers no rows and how many a restore would bring back.
+  it('follows the result’s hiddenItemCount, 0 when absent, and never keeps a count over a failure', async () => {
+    let answer: () => Promise<{ projectId: ProjectId; items: ProjectTodoItem[]; hiddenItemCount?: number }> =
+      async () => ({ projectId: ROOT, items: [], hiddenItemCount: 6 });
+    const { store } = setup({ todosGet: () => answer() });
+
+    expect(store.hiddenCount()).toBe(0);
+    await store.load(ROOT);
+    expect(store.hiddenCount()).toBe(6);
+
+    // After a restore the live answer carries rows and no count.
+    answer = async () => ({ projectId: ROOT, items: [taskItem('task-1')] });
+    await store.retry();
+    expect(store.hiddenCount()).toBe(0);
+    expect(store.items()).toHaveLength(1);
+
+    answer = async () => ({ projectId: ROOT, items: [], hiddenItemCount: 3 });
+    await store.retry();
+    expect(store.hiddenCount()).toBe(3);
+    answer = async () => {
+      throw new GatewayError('unreachable', 0, 'the host is not answering');
+    };
+    await store.retry();
+    expect(store.error()).not.toBeNull();
+    expect(store.hiddenCount()).toBe(0);
   });
 
   it('keeps terminal rows exactly as the chronology answers them', async () => {
@@ -237,8 +268,29 @@ describe('TodosPageStore — completing (§34, §63)', () => {
     expect(await write).toBe(false);
     // The *precise* prior status, not a guess at `todo`.
     expect(statusOf(store, 'task-1')).toBe('in_progress');
-    expect(store.writeError()).toContain('archived');
+    // Slice 75: a completion failure belongs to its row, not the page.
+    expect(store.writeError()).toBeNull();
+    expect(store.rowErrors().get('task-1')).toEqual({ sentence: expect.stringMatching(/^Couldn’t complete “.+”. Try again.$/), reason: 'the task is archived' });
     expect(store.completing()).toBeNull();
+  });
+
+  it('keeps one row error per row, cleared by that row’s next attempt and by a load (Slice 75)', async () => {
+    const complete = vi.fn()
+      .mockRejectedValueOnce(new GatewayError('unreachable', 0, 'offline'))
+      .mockRejectedValueOnce(new GatewayError('unreachable', 0, 'offline'))
+      .mockImplementation(() => new Promise<TaskWriteResult>(() => undefined));
+    const { store } = setup({ items: [taskItem('task-1'), taskItem('task-2')], completeTask: complete });
+    await store.load(ROOT);
+
+    await store.complete(store.items()[0]!);
+    await store.complete(store.items()[1]!);
+    expect([...store.rowErrors().keys()]).toEqual(['task-1', 'task-2']);
+
+    void store.complete(store.items()[0]!);
+    expect([...store.rowErrors().keys()]).toEqual(['task-2']);
+
+    await store.load(ROOT);
+    expect(store.rowErrors().size).toBe(0);
   });
 
   it('gates a second click on the same row and a click on another while one is in flight', async () => {
@@ -295,7 +347,8 @@ describe('TodosPageStore — deleting tasks (§34)', () => {
     write.resolve({ task: task('task-parent', { projectId: 'project-kitchen', archivedAt: AT }), operation: action });
     expect(await deleting).toBe(true);
     expect(store.deleting()).toBeNull();
-    expect(reporter.events).toEqual(['begin', { projectId: 'project-kitchen', receipt: action }, 'end']);
+    expect(reporter.events).toEqual(['begin', { projectId: 'project-kitchen', receipt: action, feedback: 'own' }, 'end']);
+    expect(store.lastFeedbackReport()).toEqual({ projectId: 'project-kitchen', receipt: action, feedback: 'own' });
   });
 
   it('rejects Delete while Complete is pending', async () => {
@@ -322,7 +375,7 @@ describe('TodosPageStore — deleting tasks (§34)', () => {
     expect(await failed.store.delete(parent)).toBe(false);
     expect(failed.store.items()).toEqual(original);
     expect(failed.store.deleting()).toBeNull();
-    expect(failed.store.writeError()).toContain('cannot be archived');
+    expect(failed.store.writeError()).toEqual({ sentence: expect.stringMatching(/^Couldn’t remove “.+”. Try again.$/), reason: 'the task cannot be archived' });
   });
 });
 
@@ -361,7 +414,8 @@ describe('TodosPageStore — reopening tasks (§34, §62, §63)', () => {
     gate.reject(new GatewayError('conflict', 409, 'the task is archived'));
     expect(await reopening).toBe(false);
     expect(store.items()).toEqual([before]);
-    expect(store.writeError()).toContain('the task is archived');
+    expect(store.writeError()).toBeNull();
+    expect(store.rowErrors().get('task-done')).toEqual({ sentence: expect.stringMatching(/^Couldn’t reopen “.+”. Try again.$/), reason: 'the task is archived' });
     expect(store.completing()).toBeNull();
   });
 
@@ -382,6 +436,7 @@ describe('TodosPageStore — reopening tasks (§34, §62, §63)', () => {
     expect(await reopening).toBe(false);
     expect(store.items()).toEqual([current]);
     expect(store.writeError()).toBeNull();
+    expect(store.rowErrors().size).toBe(0);
     expect(store.completing()).toBeNull();
   });
 
@@ -631,7 +686,36 @@ describe('TodosPageStore — races and lifetime (§62, §63)', () => {
 
     expect(statusOf(store, 'task-1')).toBe('done');
     expect(store.error()).toBeNull();
-    expect(store.refreshError()).toContain('not answering');
+    expect(store.refreshError()).toEqual({ sentence: 'This list may be out of date.', reason: 'the host is not answering' });
+  });
+
+  it('runs a quiet read for the stale notice’s Try again: failing again it stays stale and keeps the list (Slice 78)', async () => {
+    let reads = 0;
+    let failing = true;
+    const { store, live } = setup({
+      todosGet: async (projectId) => {
+        reads += 1;
+        if (reads > 1 && failing) throw new GatewayError('unreachable', 0, 'the host is not answering');
+        return { projectId, items: [taskItem('task-1'), taskItem('task-2')] };
+      },
+    });
+    await store.load(ROOT);
+    live.emit({ type: 'task.updated', entityId: 'task-1', projectId: ROOT, rootProjectId: ROOT });
+    await settleLive();
+    expect(store.refreshError()?.sentence).toBe('This list may be out of date.');
+
+    const retrying = store.retryRefresh();
+    expect(store.refreshPending()).toBe(true);
+    expect(store.loading()).toBe(false);
+    await retrying;
+    expect(store.refreshPending()).toBe(false);
+    expect(store.refreshError()?.sentence).toBe('This list may be out of date.');
+    expect(store.error()).toBeNull();
+    expect(store.items()).toHaveLength(2);
+
+    failing = false;
+    await store.retryRefresh();
+    expect(store.refreshError()).toBeNull();
   });
 
   it('refreshes on a descendant’s event and ignores an unrelated root', async () => {
@@ -798,7 +882,7 @@ describe('TodosPageStore reports completions to the header’s history (Slice 41
 
     expect(reporter.events).toEqual([
       'begin', { projectId: 'project-kitchen', receipt: null }, 'end',
-      'begin', expect.objectContaining({ projectId: 'project-kitchen', projectName: expect.any(String), receipt: null }), 'end',
+      'begin', expect.objectContaining({ projectId: 'project-kitchen', projectName: expect.any(String), receipt: null, feedback: 'own' }), 'end',
     ]);
   });
 });

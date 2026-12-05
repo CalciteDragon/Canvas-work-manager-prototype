@@ -1,59 +1,88 @@
 <section
   data-shortcut-frame
   class="shortcut-frame"
+  [attr.aria-busy]="collapsePending()"
   [attr.data-shortcut-availability]="shortcut().availability"
-  [class.shortcut-frame--collapsed]="shortcut().collapsed"
+  [class.shortcut-frame--collapsed]="effectiveCollapsed()"
   [attr.aria-labelledby]="'shortcut-title-' + shortcut().id"
+  [appPinnedFailure]="collapseError()"
+  [pinnedFailureSubject]="name()"
+  [pinnedFailureSentence]="'shortcut-collapse-error-' + shortcut().id"
 >
   <header class="shortcut-frame__header">
+    <div class="shortcut-frame__heading">
+      <div class="shortcut-frame__title-row">
+        <h2 data-shortcut-title data-recovery-focus tabindex="-1" [id]="'shortcut-title-' + shortcut().id" class="shortcut-frame__title">
+          <span class="shortcut-frame__icon" aria-hidden="true"><app-icon name="open" /></span>
+          <span class="shortcut-frame__name">{{ name() }}</span>
+        </h2>
+        @if (shownSummary(); as text) {
+          <span data-shortcut-summary class="shortcut-frame__summary">{{ text }}</span>
+        }
+      </div>
+      <p data-shortcut-source class="shortcut-frame__source">
+        <span class="shortcut-frame__origin">{{ sourceLocation() }}</span>
+      </p>
+    </div>
+
+    <div class="shortcut-frame__controls" role="toolbar" [attr.aria-label]="name() + ' tools'"
+      (keydown)="toolbarKeydown($event)" (focusin)="toolbarFocusin($event)">
+    <button
+      data-shortcut-collapse
+      class="tool shortcut-frame__collapse"
+      type="button"
+      tabindex="0"
+      [attr.aria-busy]="collapsePending()"
+      [attr.aria-describedby]="collapseError() ? 'shortcut-collapse-error-' + shortcut().id : null"
+      [attr.aria-expanded]="!effectiveCollapsed()"
+      [attr.aria-label]="(effectiveCollapsed() ? 'Expand ' : 'Collapse ') + name()"
+      (click)="toggleCollapsed()"
+    >
+      <span [class.shortcut-frame__chevron--collapsed]="effectiveCollapsed()">
+        <app-icon name="chevron" />
+      </span>
+      <span class="tool__word" aria-hidden="true">{{ effectiveCollapsed() ? 'Expand' : 'Collapse' }}</span>
+    </button>
+
+    @if (!readOnly()) {
     <button
       data-shortcut-drag-handle
       cdkDragHandle
-      class="shortcut-frame__handle"
+      class="tool shortcut-frame__handle"
       type="button"
+      tabindex="-1"
       [attr.aria-label]="'Move shortcut to ' + name()"
       [attr.aria-disabled]="movePending() || !moveAllowed()"
       (keydown)="moveKeydown($event)"
     >
-      <app-icon name="grip" />
+      <app-icon name="grip" /><span class="tool__word" aria-hidden="true">Move</span>
     </button>
 
-    <button
-      data-shortcut-collapse
-      class="shortcut-frame__collapse"
-      type="button"
-      [attr.aria-expanded]="!shortcut().collapsed"
-      [attr.aria-label]="(shortcut().collapsed ? 'Expand ' : 'Collapse ') + name()"
-      (click)="toggleCollapsed()"
-    >
-      <span [class.shortcut-frame__chevron--collapsed]="shortcut().collapsed">
-        <app-icon name="chevron" />
-      </span>
-    </button>
 
-    <div class="shortcut-frame__heading">
-      <h2 [id]="'shortcut-title-' + shortcut().id" class="shortcut-frame__title">
-        <span class="shortcut-frame__icon" aria-hidden="true">↗</span>
-        {{ name() }}
-      </h2>
-      <p data-shortcut-source class="shortcut-frame__source">
-        {{ shortcut().breadcrumb.join(' / ') }} · {{ pageLabel() }}
-      </p>
-    </div>
-
-    <div class="shortcut-frame__controls">
       <button
         data-shortcut-remove
-        class="shortcut-frame__remove"
+        class="tool"
         type="button"
+        tabindex="-1"
         title="Remove shortcut"
         [attr.aria-label]="'Remove shortcut to ' + name()"
         (click)="removeRequested.emit(shortcut().id)"
       >
-        <app-icon name="remove" />
+        <app-icon name="unlink" /><span class="tool__word" aria-hidden="true">Remove</span>
       </button>
+    }
     </div>
   </header>
+
+  @if (sourcePageOff(); as page) {
+    <p data-shortcut-source-off class="shortcut-frame__read-only" role="status">The {{ page }} page is switched off, so its source can’t be opened. Turn it on from Pages of {{ rootName() }}.</p>
+  } @else {
+    <p data-shortcut-read-only class="shortcut-frame__read-only">Read-only here. Open the source to change it.</p>
+  }
+
+  @if (collapseError(); as error) {
+    <app-failure-message weight="inline" [failure]="error" live="alert" [sentenceId]="'shortcut-collapse-error-' + shortcut().id" />
+  }
 
   @if (shortcut().availability !== 'available') {
     <p data-shortcut-unavailable class="shortcut-frame__unavailable" role="status">
@@ -64,7 +93,7 @@
       }
     </p>
   } @else if (sourceDefinition(); as definition) {
-    @if (!shortcut().collapsed) {
+    @if (!effectiveCollapsed()) {
       <div data-shortcut-content class="shortcut-frame__content">
         <ng-container
           [ngComponentOutlet]="definition.component"
@@ -78,7 +107,9 @@
     </p>
   }
 
-  <footer class="shortcut-frame__footer">
-    <a data-shortcut-open-source [routerLink]="sourceRoute()">Open source</a>
-  </footer>
+  @if (sourcePageOff() === null) {
+    <footer class="shortcut-frame__footer">
+      <a class="link" data-shortcut-open-source [routerLink]="sourceRoute()" [fragment]="sourceLink().fragment">Open source</a>
+    </footer>
+  }
 </section>

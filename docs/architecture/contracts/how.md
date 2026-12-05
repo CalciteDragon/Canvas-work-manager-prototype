@@ -145,7 +145,11 @@ a type with no schema, registered or not, is never checked
 
 **Depends on**
 
-- `zod` (v4). Nothing else, and nothing from this workspace.
+- `zod` (v4). Nothing else, and nothing from this workspace. Imported as a namespace,
+  `import * as z from 'zod'`, never `import { z }` or the default: the web app bundles these
+  schemas, and the bound `z` object kept every Zod locale in its initial bundle (the fix saved 232.69 kB).
+  `scripts/check-zod-imports.mjs`, part of this package's and the web app's `lint`, refuses the
+  other forms ([decision](../../decisions/2026-11-on-demand-loading-and-prefetch.md)).
 
 **Depended on by**
 
@@ -214,13 +218,15 @@ directional results report an absent page on Undo Add and a present one everywhe
 the **changed** fields with exact before/after values, `null` standing for absence. `status` and
 `completedAt` are recorded independently, exactly as the commit moved them, because the service's own
 normalization does not always move them together; `parentProjectId` never clears; the kind follows the status crossing
-the archive boundary; and only an update carries `archivedThroughout`, the flag the history
-executor's narrow archived-subject exception reads. `project.add` captures the project and canonical
+the archive boundary; only an update carries `archivedThroughout`, the flag the history
+executor's narrow archived-subject exception reads; and an archive or reactivation may carry
+`workstreams`, the `ProjectStateRecord` of each project that moved with it, omitted when none (Slice 80).
+The same record is the `archivedWithProject` marker, naming the owner there instead of the workstream. `project.add` captures the project and canonical
 page together; Undo reports the removed id and Redo returns both records with their original ids.
 Creation Undo is permitted only for an unchanged project with no canonical dependents, and an
 absent project is valid only with its Activity lifecycle anchor and the creator's undone history
 action ([decision](../../decisions/2026-09-project-creation-history.md)). `project-write-result.ts`
-holds the strict `{ project, operation }` envelope, apart from the payloads for the same bundling
+holds the strict `{ project, operation, cascaded? }` envelope, apart from the payloads for the same bundling
 reason. Creation always carries a receipt; existing-project no-ops may return `null`. Transition results identify the subject and affected
 rows, report absence on Undo Add, and include implicit-container placement when needed.
 `history-placement.ts` owns shared placement shapes without an import cycle. `tool-permissions.ts`
@@ -233,3 +239,6 @@ writes and transitions emit exactly this list.
 
 `ActivityHistoricalContextSchema` captures target kind, id and label plus owning project/root.
 Event identity must agree with that context. Activity contains no executable inverse payload.
+
+
+DashboardTaskSchema requires origin and DashboardProjectSchema requires breadcrumb. TimelineItemSchema permits sectionId only on a task link. ShortcutSourceSchema requires section; unknown row collections are stripped. These are read-model additions, with no persistence schema change.

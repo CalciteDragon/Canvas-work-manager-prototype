@@ -1,95 +1,66 @@
-<section class="todos" aria-labelledby="todos-heading">
+<!-- Slice 81, Q6 (i): the shell header's h1 names this page; it draws no heading of its own. -->
+<section class="todos" aria-label="Todos" data-todos-page tabindex="-1">
   <header class="todos__header">
-    <h2 id="todos-heading" class="todos__heading" tabindex="-1">What is coming up</h2>
+    <!-- Slice 82.3 R3.6: no invitation to open a row while there is none. -->
     <p class="todos__hint">
-      Everything under this project, in due-date order. Open a row to work on it where it lives.
+      Everything under this project, in due-date order.@if (store.items().length > 0) { Open a row to work on it where it lives.}
     </p>
   </header>
 
-  @if (store.writeError(); as writeError) {
-    <p data-todo-write-error class="todos__error" role="alert">{{ writeError }}</p>
+  @if (store.writeError(); as failure) {
+    <app-failure-message data-todo-write-error [failure]="failure" live="alert" />
   }
-  @if (deleteRecovery(); as recovery) {
-    <div data-todo-delete-recovery class="todos__recovery" role="status" aria-live="polite">
-      <span>{{ recovery.title }} was archived.</span>
-      <span>
-        Open root <button data-todo-open-archive type="button" class="todos__recovery-link" (click)="onOpenArchive()()">Archive</button>
-        to recover it when its owner is ready.
-      </span>
-      @if (recovery.owner; as owner) {
-        <span>
-          <a data-todo-recovery-owner [routerLink]="owner.route" fragment="history-controls">{{ owner.name }}'s header Undo</a>
-          may reverse the latest step when available.
-        </span>
-      } @else {
-        <span>This project's header Undo may reverse the latest step when available.</span>
-      }
-    </div>
-  }
-  @if (store.refreshError(); as refreshError) {
-    <!-- The list on screen is still the better answer than a blank page, so this says the
-       chronology may be behind rather than replacing it. -->
-    <p data-todos-refresh-error class="todos__notice" role="status">
-      This list may be out of date — {{ refreshError }}
-    </p>
-  }
+  <!-- The list on screen is still the better answer than a blank page, so this says the
+     chronology may be behind rather than replacing it. Mounted always, so it is announced. -->
+  <div data-todos-status class="todos__status" role="status">
+    @if (store.refreshError(); as refreshError) {
+      <app-failure-message data-todos-refresh-error [failure]="refreshError" recovery="try-again" [pending]="store.refreshPending()" (retry)="store.retryRefresh()" />
+    }
+  </div>
 
-  @if (store.loading()) {
+  <!-- The failure first: Try again keeps it on screen, busy, until the read answers (Slice 78). -->
+  @if (store.error(); as failure) {
+    <app-failure-message data-todos-error [failure]="failure" live="alert" recovery="try-again" [pending]="store.loading()" (retry)="store.retry()" />
+  } @else if (store.loading()) {
     <p data-todos-loading class="todos__muted">Loading todos…</p>
-  } @else if (store.error(); as error) {
-    <p data-todos-error class="todos__error" role="alert">{{ error }}</p>
-    <button data-todos-retry type="button" class="todos__retry" (click)="store.retry()">Try again</button>
   } @else if (store.items().length === 0) {
-    <p data-todos-empty class="todos__muted">
-      There is no work under this project yet — no tasks, and no workstreams.
-    </p>
+    <!-- Slice 79, Q7: an archived root answers no rows; say how many a restore brings back. -->
+    <p data-todos-empty class="todos__muted state-message--empty">{{ emptySentence() }}</p>
   } @else {
     <ol data-todos-list class="todos__list">
       @for (item of store.items(); track idOf(item)) {
         <li
           data-todo-row
-          class="todos__row"
+          class="todos__row object-row"
+          [class.object-row--finished]="finished(item)"
+          [class.object-row--high-priority]="item.kind === 'task' && item.task.priority === 'high'"
           [attr.data-todo-id]="idOf(item)"
           [attr.data-todo-kind]="item.kind"
           [class.todos__row--finished]="finished(item)"
+          [appPinnedFailure]="store.rowErrors().get(idOf(item)) ?? null"
+          [pinnedFailureSubject]="titleOf(item)"
+          [pinnedFailureSentence]="'todo-error-' + idOf(item)"
         >
-          <span class="todos__kind">{{ kindLabel(item) }}</span>
-
-          <a data-todo-link class="todos__title" [routerLink]="linkOf(item)" [fragment]="fragmentOf(item)">
-            {{ titleOf(item) }}
-          </a>
-
-          <span data-todo-due class="todos__due">{{ dueOf(item) ?? 'No due date' }}</span>
-          <span data-todo-status class="todos__status">{{ statusOf(item) }}</span>
-
-          <ol data-todo-origin class="todos__origin">
-            @for (step of breadcrumbOf(item); track $index) {
-              <li>{{ step }}</li>
-            }
-          </ol>
-
-          @if (historyOwner(item); as owner) {
-            <a data-todo-history-link [routerLink]="owner.route" fragment="history-controls">
-              Open {{ owner.name }} history
-            </a>
-          }
-
-          @if (item.kind === 'task' && item.task.status !== 'cancelled') {
+          <!-- Slice 79, §31: an archived root writes nothing, so no checkbox, Complete or Delete.
+               A cancelled task keeps its checkbox, which completes it (Slice 82.2 R6.3). -->
+          @if (!readOnly() && item.kind === 'task') {
             <input
               data-todo-toggle
               type="checkbox"
-              class="todos__toggle"
+              class="checkbox todos__toggle object-row__control"
               [checked]="item.task.status === 'done'"
+              [attr.aria-describedby]="store.rowErrors().has(idOf(item)) ? 'todo-error-' + idOf(item) : null"
               [attr.aria-disabled]="writesBlocked() ? 'true' : null"
               [attr.aria-label]="(item.task.status === 'done' ? 'Reopen task ' : 'Complete ') + item.task.title"
               (change)="toggle(item, $event)"
             />
-          } @else if (item.kind === 'subproject' && !finished(item)) {
+          } @else if (!readOnly() && item.kind === 'subproject' && !finished(item)) {
             <button
               data-todo-complete
               type="button"
-              class="todos__complete"
-              [disabled]="writesBlocked()"
+              class="button button--sm todos__complete object-row__tools"
+              [attr.aria-disabled]="writesBlocked() ? 'true' : null"
+              [attr.aria-describedby]="store.rowErrors().has(idOf(item)) ? 'todo-error-' + idOf(item) : null"
               [attr.aria-label]="'Complete ' + titleOf(item)"
               (click)="complete(item)"
             >
@@ -97,21 +68,70 @@
             </button>
           }
 
-          @if (item.kind === 'task') {
+
+
+          <a data-todo-link class="link todos__title object-row__title" [routerLink]="linkOf(item)" [fragment]="fragmentOf(item)" [queryParams]="queryOf(item)">
+            {{ titleOf(item) }}
+          </a>
+
+          <div class="object-row__meta">
+            <span class="todos__kind">{{ kindLabel(item) }}</span>
+            @if (item.kind === 'task') {
+              @for (meta of taskMeta(item.task, { alwaysStatus: true }); track meta.kind) {
+                @if (meta.kind === 'status') { <span data-todo-status>{{ meta.text }}</span> }
+                @else if (meta.kind === 'due') { <span data-todo-due>{{ dueOf(item) }}</span> }
+                @else { <span>{{ meta.text }}</span> }
+              }
+              @if (!item.task.dueAt) { <span data-todo-due>No due date</span> }
+            } @else {
+              <span data-todo-status>{{ statusOf(item) }}</span>
+              <span data-todo-due>{{ dueOf(item) ?? 'No due date' }}</span>
+            }
+          </div>
+
+          <ol data-todo-origin class="todos__origin object-row__context">
+            @for (step of breadcrumbOf(item); track $index) {
+              <li>{{ step }}</li>
+            }
+          </ol>
+
+          @if (historyOwner(item); as owner) {
+            <a class="link object-row__context" data-todo-history-link [routerLink]="owner.route" fragment="history-controls">
+              Open {{ owner.name }} history
+            </a>
+          }
+
+          @if (item.kind === 'task' && !readOnly()) {
             <button
               data-todo-delete
               type="button"
-              class="todos__delete"
-              [disabled]="writesBlocked()"
-              [attr.aria-label]="'Delete task ' + item.task.title"
-              [attr.title]="'Delete task ' + item.task.title"
+              class="tool todos__delete object-row__tools"
+              [attr.aria-disabled]="writesBlocked() ? 'true' : null"
+              [attr.aria-label]="'Remove task ' + item.task.title"
+              [attr.title]="'Remove task ' + item.task.title"
               (click)="delete(item)"
             >
               <app-icon name="remove" />
             </button>
+          }
+
+          @if (store.rowErrors().get(idOf(item)); as rowError) {
+            <app-failure-message data-todo-row-error class="todos__row-error" weight="inline" [failure]="rowError" live="alert" [sentenceId]="'todo-error-' + idOf(item)" />
           }
         </li>
       }
     </ol>
   }
 </section>
+
+<app-toast [open]="toast.state() !== null" [tone]="toast.state()?.tone ?? 'status'" [message]="toast.state()?.message ?? ''" [reason]="toast.state()?.reason ?? null" [lines]="toast.state()?.lines ?? []"
+    [suppressed]="toast.slot.suppressed()" [pendingUndo]="toast.pendingUndo()" (dismissed)="toast.close()">
+    @if (toast.report() !== null && toast.offer() !== 'unavailable') {
+      <button data-toast-undo class="button" type="button" [attr.aria-disabled]="toast.offer() !== 'ready' || toast.pendingUndo() ? 'true' : null" (click)="undoFeedback()">{{ toast.pendingUndo() ? 'Undoing…' : toast.offer() === 'saving' ? 'Undo (saving…)' : 'Undo' }}</button>
+    }
+    @if (toast.state()?.link; as link) {
+      <a data-toast-open-owner class="button button--ghost" [routerLink]="['/projects', link.projectId]">{{ link.label }}</a>
+    } @else if (toast.report() !== null) {
+      <button #archiveOpener data-toast-open-archive class="button button--ghost" type="button" (click)="onOpenArchive()(archiveOpener)">Open archive</button>
+    }
+</app-toast>

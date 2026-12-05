@@ -2,7 +2,7 @@
 
 `apps/web/src/app/prototype` is the development-only surface (§22, §46, §67): the
 Ctrl/Cmd+Shift+D development panel and the `/prototype/state` page that share one set of
-controls; the Design Lab at `/prototype/design` with its seven live token knobs and its
+controls; the Design Lab at `/prototype/design` with its nineteen live token knobs and its
 catalogue of real components; and `PrototypeControlPort`, the interface behind which the
 panel reaches the host's rig routes. It changes the rig — persona, seed, date, theme,
 layout mode, AI provider, delay, failure rate, flags, notes — never the workspace.
@@ -22,10 +22,20 @@ layout mode, AI provider, delay, failure rate, flags, notes — never the worksp
 - `PrototypeControlPort` / `PrototypeHttpControl`: `/prototype/state`, `seed`, `reset`,
   `clock`, `ai-provider`, `notes` — an interface behind `PROTOTYPE_CONTROL`, separate
   from the work-manager gateway so the panel works at 100 % injected failure.
-- `DesignLabPage` / `DesignLabStore`: seven inline custom properties on the document
+- `DesignLabPage` / `DesignLabStore`: nineteen controls writing inline custom properties on the document
   element — radius, spacing density, surface contrast, accent, font scale, elevation,
-  sidebar width — session-only; a **Copy CSS** export; live panels of real components
-  and primitive panels marked *not yet a shared component*.
+  sidebar width, section-chrome rest emphasis, plane tints/alphas/blurs, ground art strength and motion scale — session-only;
+  solid-planes and reduced-motion simulations; a **Copy CSS** export; live panels of real components
+  and primitive panels — Buttons and Inputs render the shared primitives and a Controls panel shows
+  every primitive and state; Object rows renders link-title, static, high-priority, overdue,
+  finished and read-only specimens on the shared `.object-row` anatomy; the Empty, loading and
+  failed panel renders the shared `.state-message` loading line and `FailureMessage` (read, stale
+  and inline write forms, reasons under Details, and the digest's own failure from the `null`-digest
+  fixture through `dailyDigestFailure`), and the stub section's error case uses it too; the live
+  Navigation panel shows the sidebar loaded, loading ("Loading projects…") and failed;
+  cards and menus stay marked *not yet a shared component* — plus
+  real lift-class specimens over a busy backing and a motion specimen. The live Drawer panel
+  renders `TaskDetailDrawer` in contained mode, with neither fixed positioning nor the top layer.
 
 ## Not responsible for
 

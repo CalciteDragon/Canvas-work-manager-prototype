@@ -4,7 +4,8 @@
  */
 import type { OperationHistorySummary, ProjectPage, ProjectSection, Task } from '@cwm/contracts';
 import { expect, test, type Page } from '@playwright/test';
-import { historyControl, historyFeedback, redoFromHeader, stepFromHeader, undoFromHeader } from './history-controls';
+import { historyControl, historyFeedback, redoFromHeader, toastDetails, stepFromHeader, undoFromHeader } from './history-controls';
+import { fromPencil, treePage } from './project-tree';
 import { api, connectMcp, seed, setClock, setPageEnabled } from './seed';
 
 const NOW = '2026-09-15T12:00:00.000Z';
@@ -87,7 +88,7 @@ test('1. both controls render on every project page, are reachable, and fit a ph
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
 });
 
-test('2–3, 8. every family is undone and redone from the header, survives reload, and the notice offers no Undo', async ({ page }) => {
+test('2–3, 8. every family is undone and redone from the header, survives reload, and the acting toast also offers Undo', async ({ page }) => {
   test.setTimeout(240_000);
   await page.goto(`/projects/${ROOT}`);
   await expectEmptyControls(page, 'seeded Home');
@@ -107,7 +108,8 @@ test('2–3, 8. every family is undone and redone from the header, survives relo
   await renamedRow.locator('[data-task-complete]').click();
   await expect(undoLabel).toHaveAttribute('aria-label', 'Undo: Completed "Order tile grout"');
   await renamedRow.locator('[data-task-delete]').click();
-  await expect(undoLabel).toHaveAttribute('aria-label', 'Undo: Archived "Order tile grout"');
+  // Slice 84 R6.1 (Open question 2 (b)): the header says a task's removal as Removed; the stored label stays Archived.
+  await expect(undoLabel).toHaveAttribute('aria-label', 'Undo: Removed "Order tile grout"');
 
   // Sections: resize, move, and remove a Markdown section with prose.
   const progress = page.locator('[data-section-item][data-section-id="section-project-renovation-progress"]');
@@ -122,16 +124,18 @@ test('2–3, 8. every family is undone and redone from the header, survives relo
   await brief.locator('[data-section-remove]').click();
   await expect(brief).toHaveCount(0);
   await expect(undoLabel).toHaveAttribute('aria-label', 'Undo: Removed the Markdown section');
-  // 8. The recovery notice keeps Archive and says where Undo lives; it has no Undo of its own.
-  await expect(page.locator('[data-recovery-message]')).toHaveText('Removed the Markdown section. Undo is in the header.');
-  await expect(page.locator('[data-recovery-notice] [data-open-archive]')).toBeVisible();
-  await page.locator('[data-dismiss-recovery-notice]').click();
+  // 8. One acting toast carries the confirmation, Undo and durable Archive recovery.
+  await expect(page.locator('[data-toast]:popover-open .toast__message')).toHaveText('Removed the Markdown section.');
+  await expect(page.locator('[data-toast]:popover-open [data-open-archive]')).toBeVisible();
+  await expect(page.locator('[data-toast]:popover-open [data-toast-undo]')).toBeVisible();
+  await page.locator('[data-toast]:popover-open [data-toast-dismiss]').click();
 
   // A Home shortcut: add through the contextual dialog, collapse, remove.
   await page.locator('app-insertion-point[data-insertion-point="end"] [data-insertion-point-button]').click();
   await page.locator('[data-create-shortcut-mode]').click();
   // The seed already places Kitchen's Task List on Home; Kitchen's Progress view is still free.
-  const option = page.locator('[data-shortcut-source-option]').filter({ hasText: 'Kitchen' }).filter({ hasText: 'Progress' }).first();
+  const group = page.locator('[data-shortcut-source-group]').filter({ has: page.locator('[data-shortcut-location]', { hasText: 'Kitchen' }) });
+  const option = group.locator('[data-shortcut-source-option]').filter({ hasText: 'Progress' }).first();
   const created = page.waitForResponse((response) => response.request().method() === 'POST' && response.url().endsWith(`/api/projects/${ROOT}/shortcuts`));
   await option.locator('[data-shortcut-add]').click();
   const shortcutId = ((await (await created).json()) as { shortcut: { id: string } }).shortcut.id;
@@ -143,12 +147,13 @@ test('2–3, 8. every family is undone and redone from the header, survives relo
   await shortcut.locator('[data-shortcut-remove]').click();
   await expect(undoLabel).toHaveAttribute('aria-label', 'Undo: Removed the Progress (Kitchen) shortcut');
   // A shortcut removal leaves nothing for Archive, so there is no notice at all.
-  await expect(page.locator('[data-recovery-notice]')).toHaveCount(0);
+  await expect(page.locator('[data-toast]:popover-open')).toHaveCount(0);
 
   // The project itself, through the header's More menu.
   await page.locator('[data-project-more]').click();
+  await page.locator('[data-project-edit-details]').click();
   await page.locator('[data-project-rename-input]').fill('House renovation');
-  await page.locator('[data-project-rename-submit]').click();
+  await page.locator('[data-project-details-save]').click();
   await expect(page.locator('[data-project-name]')).toHaveText('House renovation');
   await expect(undoLabel).toHaveAttribute('aria-label', 'Undo: Renamed "Home renovation" to "House renovation"');
   await expect(page.locator('[data-undo-action]')).toHaveCount(0);
@@ -193,7 +198,7 @@ test('2–3, 8. every family is undone and redone from the header, survives relo
         await expect(progress).toHaveClass(/section-canvas__item--span-8/);
         expect(await progressSpan()).toBe(8);
       } },
-    { label: 'Archived "Order tile grout"',
+    { label: 'Removed "Order tile grout"',
       undone: () => expect(list.locator('[data-task-row]', { hasText: 'Order tile grout' })).toBeVisible(),
       redone: () => expect(list.locator('[data-task-row]', { hasText: 'Order tile grout' })).toHaveCount(0) },
     { label: 'Completed "Order tile grout"',
@@ -252,15 +257,15 @@ test('2. an optional page toggle is undone and redone from the header', async ({
   const pages = await api.get<ProjectPage[]>('/api/projects/project-personal/pages');
   expect(pages.map(({ kind }) => kind)).toEqual(['home']);
   await page.goto('/projects/project-personal');
-  await page.locator('[data-project-settings-toggle]').click();
+  await fromPencil(page, 'pages');
   await page.locator('[data-page-toggle-kind="reflections"] input').click();
-  const tab = page.locator('[data-project-page-tab][data-page-kind="reflections"]');
+  const tab = treePage(page, 'reflections');
   await expect(tab).toBeVisible();
   const before = (await summaryOf('project-personal')).revision;
-  const undone = await undoFromHeader(page, 'Enabled the reflections page');
+  const undone = await undoFromHeader(page, 'Enabled the Reflections page');
   expect(undone.body.summary.revision).toBe(before + 1);
   await expect(tab).toHaveCount(0);
-  const redone = await redoFromHeader(page, 'Enabled the reflections page');
+  const redone = await redoFromHeader(page, 'Enabled the Reflections page');
   expect(redone.body.summary.revision).toBe(before + 2);
   await expect(tab).toBeVisible();
 });
@@ -270,10 +275,10 @@ test('4. a write recorded in another project’s history says so, and its link l
   await expectEmptyControls(page, 'Todos');
   const row = page.locator('[data-todo-row][data-todo-id="task-kitchen-appliances"]');
   await row.locator('[data-todo-toggle]').click();
-  await expect(historyFeedback(page)).toHaveText('Completed "Choose appliance finishes" was recorded in Kitchen’s history.');
+  await expect(historyFeedback(page)).toHaveText('Completed “Choose appliance finishes”.');
   await expectEmptyControls(page, 'Todos after a cross-owner write');
 
-  await page.locator('[data-history-open]').click();
+  await page.locator('[data-toast]:popover-open [data-toast-open]').click();
   await expect(page).toHaveURL(/\/projects\/project-kitchen$/);
   await undoFromHeader(page, 'Completed "Choose appliance finishes"');
   await expect.poll(async () => (await api.get<Task>('/api/tasks/task-kitchen-appliances')).status).toBe('todo');
@@ -286,7 +291,7 @@ test('5. archiving from the header stays on the project with its Undo, and an ar
   await page.locator('[data-project-archive-confirm-yes]').click();
   await expect(page).toHaveURL(/\/projects\/project-garden$/);
   await expect(page.locator('[data-project-status]')).toHaveText(/archived/i);
-  await expect(historyFeedback(page)).toHaveText('Garden is archived. Undo is available here.');
+  await expect(historyFeedback(page)).toHaveText('Archived Garden.');
   await page.locator('[data-project-more]').click();
   await expect(page.locator('[data-project-archive]')).toHaveCount(0);
   await page.locator('[data-project-more]').click();
@@ -298,7 +303,7 @@ test('5. archiving from the header stays on the project with its Undo, and an ar
     status: 'completed', completedAt: '2026-08-22T17:00:00.000Z',
   });
 
-  // A rename checks no ancestry, so it records under the archived Legacy attic — and is blocked by it.
+  // A rename stays allowed on a marked workstream, so it records under the archived Legacy attic — and is blocked by it.
   await api.patch('/api/projects/project-legacy-child', { name: 'Legacy shelving, renamed' });
   await page.goto('/projects/project-legacy-child');
   await expect(historyControl(page, 'undo')).toHaveAttribute('aria-label', 'Undo unavailable while Legacy attic is archived');
@@ -359,7 +364,7 @@ test('6. controls are pending through a write and its re-read, and a stale tab i
     const refused = await stepFromHeader(tabB, 'undo', 'Collapsed the Progress section');
     expect(refused.response.status()).toBe(409);
     expect((refused.body as unknown as { details: { reason: string } }).details.reason).toBe('history_revision_stale');
-    await expect(historyFeedback(tabB)).toContainText('history changed elsewhere');
+    await expect(historyFeedback(tabB)).toContainText('Someone changed this project since');
     open();
     for (const direction of ['undo', 'redo'] as const) {
       await expect(historyControl(tabB, direction)).toHaveAttribute('aria-label', (await historyControl(page, direction).getAttribute('aria-label'))!);
@@ -404,9 +409,11 @@ test('7. a conflicting later edit refuses with its subject and next step, and ex
   await expect(list.locator('[data-task-row]', { hasText: 'Call the yard (agent)' })).toBeVisible();
 
   await undoFromHeader(page, label);
-  await expect(page.locator('[data-history-conflict]')).toHaveCount(1);
-  await expect(page.locator('[data-history-conflict]')).toContainText('Call the yard (agent)');
-  await expect(page.locator('[data-history-conflict]')).toContainText('Make the change again by hand.');
+  const details = await toastDetails(page);
+  await expect(details.locator('li')).toHaveCount(1);
+  await expect(details.locator('li')).toContainText('Call the yard (agent)');
+  await expect(details.locator('li')).toContainText('Make the change again by hand.');
+  await details.getByRole('button', { name: 'Close' }).click();
 
   // Twenty-five hours on: the clock change reloads the host, and nothing is offered any more.
   await setClock('2026-09-16T13:00:00.000Z');
@@ -466,14 +473,16 @@ test('Slice 45 · 1. the controls work with Archive disabled, populated off Home
       await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme);
     };
 
-    // Archive is disabled, and its URL falls back to Home; no page, populated or not, loses the controls.
+    // A hidden Archive remains visitable; no page, populated or not, loses the controls.
     for (const url of [`/projects/${ROOT}`, `/projects/${ROOT}/pages/todos`, `/projects/${ROOT}/pages/reflections`, `/projects/${ROOT}/pages/archive`]) {
       await visit(url);
       await expect(historyControl(page, 'undo'), `${colorScheme} ${url}`).toHaveAttribute('aria-label', 'Undo: Created "Populated root"');
       await expect(historyControl(page, 'undo'), `${colorScheme} ${url}`).not.toHaveAttribute('aria-disabled', 'true');
       await expect(historyControl(page, 'redo'), `${colorScheme} ${url}`).toHaveAttribute('aria-label', 'Nothing to redo');
     }
-    await expect(page.locator('[data-project-page-tab][data-page-kind="archive"]')).toHaveCount(0);
+    await expect(treePage(page, 'archive')).toHaveAttribute('aria-current', 'page');
+    await visit(`/projects/${ROOT}`);
+    await expect(treePage(page, 'archive')).toHaveCount(0);
     await visit('/projects/project-kitchen');
     await expect(historyControl(page, 'undo'), `${colorScheme} sub-project`).toHaveAttribute('aria-label', 'Undo: Created "Populated kitchen"');
 
@@ -518,7 +527,7 @@ test('Slice 45 · 1. the controls work with Archive disabled, populated off Home
   const outsider = await outsiderContext.newPage();
   await outsider.goto(`/projects/${ROOT}`);
   await expect(outsider.locator('[data-identity-name]')).toHaveText('Alex');
-  await expect(outsider.locator('[data-project-error]')).toContainText('not found');
+  await expect(outsider.locator('[data-project-unavailable] h1')).toHaveText('This project isn’t available');
   await outsider.goto('/app');
   await outsider.locator('[data-new-project]').click();
   await outsider.locator('[data-create-project-name]').fill('Alex root');
@@ -553,11 +562,11 @@ test('Slice 45 · 2. add → complete → rename → Delete undo and redo with t
   states.push(businessOf(await taskOrNull(id)));
   await setClock(at(3));
   await list.locator('[data-task-row]', { hasText: 'Seal the bathtub' }).locator('[data-task-delete]').click();
-  await expect(historyControl(page, 'undo')).toHaveAttribute('aria-label', 'Undo: Archived "Seal the bathtub"');
+  await expect(historyControl(page, 'undo')).toHaveAttribute('aria-label', 'Undo: Removed "Seal the bathtub"');
   states.push(businessOf(await taskOrNull(id)));
   expect(await archiveTaskIds()).toContain(id);
 
-  const labels = ['Created "Seal the tub"', 'Completed "Seal the tub"', 'Updated "Seal the bathtub"', 'Archived "Seal the bathtub"'];
+  const labels = ['Created "Seal the tub"', 'Completed "Seal the tub"', 'Updated "Seal the bathtub"', 'Removed "Seal the bathtub"'];
   let minute = 10;
   for (let index = 3; index >= 0; index--) {
     await setClock(at(++minute));
@@ -598,7 +607,7 @@ test('Slice 45 · 3. layout, progress and shortcut moves undo and redo from the 
 
   // Progress formula, from the Progress section.
   const progress = page.locator('[data-section-item][data-section-id="section-project-renovation-progress"]');
-  const formula = initial.progressFormula === 'weighted' ? 'Count' : 'Weighted';
+  const formula = initial.progressFormula === 'weighted' ? 'Tasks done' : 'Estimate points';
   await progress.getByRole('button', { name: formula }).click();
   await expect(historyControl(page, 'undo')).toHaveAttribute('aria-label', /^Undo: Changed progress for /);
   const changedFormula = (await projectOf()).progressFormula;

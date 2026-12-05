@@ -12,26 +12,33 @@ export interface InsertionIntent {
   columnSpan: SectionColumnSpan;
 }
 
-/** A keyboard and pointer accessible line-and-plus overlay that only reports placement intent. */
+/** A placement affordance: a line-and-plus overlay or a static host for a labelled end action. */
 @Component({
   selector: 'app-insertion-point',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Icon],
   template: `
+    @if (persistent()) {
+      <ng-content />
+    } @else {
     <button
       type="button"
       data-insertion-point-button
+      [disabled]="disabled()"
       [attr.aria-label]="label()"
       (click)="select()"
     >
       <app-icon name="plus" />
+      <span class="insertion-point__word" data-insertion-word aria-hidden="true">Add section</span>
     </button>
+    }
   `,
   styleUrl: './insertion-point.scss',
   host: {
     '[attr.data-insertion-point]': 'kind()',
     '[attr.data-before-id]': 'beforeId()',
     '[style.--span]': 'columnSpan()',
+    '[attr.data-persistent-insertion]': 'persistent() ? "" : null',
   },
 })
 export class InsertionPoint {
@@ -43,12 +50,17 @@ export class InsertionPoint {
   readonly columnSpan = input.required<SectionColumnSpan>();
   /** Accessible action label shown to keyboard and assistive-technology users. */
   readonly label = input.required<string>();
+  /** Sorting suspends insertion, including programmatic activation. */
+  readonly disabled = input(false);
+  /** Project a labelled action in normal flow instead of painting an insertion overlay. */
+  readonly persistent = input(false);
 
   /** Placement intent; the owning canvas resolves the anchor against its current order. */
   readonly selected = output<InsertionIntent>();
 
   /** Emit the stable anchor rather than an index that live placement reads could change. */
   select(): void {
+    if (this.disabled()) return;
     this.selected.emit({
       kind: this.kind(),
       beforeId: this.beforeId(),

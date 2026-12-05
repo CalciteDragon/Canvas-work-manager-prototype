@@ -1,8 +1,8 @@
 /**
- * Slice 58's phone layout: the global navigation drawer, the project column's re-collapse and
+ * Slice 58's phone layout: the global navigation drawer, its tree's links and pencil menu (Slice 81) and
  * the Task List details drawer at 375 px, by touch and keyboard, in both themes, and across a
  * resize. Everything here is what jsdom cannot show — a real focus trap, `inert` actually
- * blocking the workspace, container-query stacking, horizontal overflow and `matchMedia`.
+ * blocking the workspace, modal task sheets, horizontal overflow and `matchMedia`.
  */
 import { expect, test, type Browser, type BrowserContext, type Locator, type Page } from '@playwright/test';
 import type { ProjectSection } from '@cwm/contracts';
@@ -49,12 +49,18 @@ const expectDrawerOpen = async (page: Page) => {
   await expect(menu(page)).toHaveAttribute('aria-expanded', 'true');
   await expect(page.locator('app-top-bar')).toHaveAttribute('inert', '');
   await expect(page.locator('main.workspace')).toHaveAttribute('inert', '');
-  await expect(sidebarLink(page, 'Home')).toBeVisible();
+  // Slice 81: either level of the tree; inside a project the drawer opens on the root level.
+  await expect(drawer(page).locator('app-sidebar a').first()).toBeVisible();
 };
+
+/** The drawer's entrance (a lift's slide) has ended, so boxes measure where they rest. */
+const settled = (page: Page) =>
+  page.locator('.side').evaluate((side) => Promise.all(side.getAnimations().map((animation) => animation.finished)).then(() => undefined));
 
 const openByTap = async (page: Page) => {
   await menu(page).tap();
   await expectDrawerOpen(page);
+  await settled(page);
   await expectFocus(page, '#shell-navigation');
 };
 
@@ -149,7 +155,7 @@ for (const theme of THEMES) {
     }
   });
 
-  test(`${theme}: the drawer opens by tap, Enter and Space, traps focus, and closes by Escape, backdrop and Close`, async ({ browser }) => {
+  test(`${theme}: the drawer opens by tap, Enter and Space, traps focus, and closes by Escape, backdrop and Close navigation`, async ({ browser }) => {
     const context = await phoneContext(browser, theme);
     const page = await context.newPage();
     await page.goto('/app');
@@ -166,7 +172,9 @@ for (const theme of THEMES) {
     expect((await page.locator('[data-identity-name]').boundingBox())!.width).toBeLessThanOrEqual(1);
 
     await openByTap(page);
-    for (const control of ['[data-shell-drawer-close]', 'a[data-nav-item]', '[data-new-project]', 'a[data-project]']) {
+    // Slice 81 (decision 4): no visible Close; nothing in the drawer is named "Close".
+    await expect(drawer(page).getByRole('button', { name: 'Close', exact: true })).toHaveCount(0);
+    for (const control of ['a[data-nav-item]', '[data-new-project]', 'a[data-project]']) {
       expect((await page.locator(control).first().boundingBox())!.height, `${control} touch target`).toBeGreaterThanOrEqual(44);
     }
     for (const key of ['Tab', 'Shift+Tab'] as const) {
@@ -190,9 +198,17 @@ for (const theme of THEMES) {
     await expectDrawerClosed(page);
     await expectFocus(page, '[data-shell-menu]');
 
+    // The last Tab stop, "Close navigation": on touch always shown, a 44 px button (Slice 82.2 R2.2;
+    // a fine pointer keeps it out of sight until focused, comb-fixes-2.spec.ts J4).
     await menu(page).press('Space');
     await expectDrawerOpen(page);
-    await page.locator('[data-shell-drawer-close]').tap();
+    const dismiss = drawer(page).locator('[data-shell-drawer-dismiss]');
+    expect((await dismiss.boundingBox())!.height, 'shown on touch').toBeGreaterThanOrEqual(44);
+    await page.keyboard.press('Shift+Tab');
+    await expectFocus(page, '[data-shell-drawer-dismiss]');
+    await expect(dismiss).toHaveAccessibleName('Close navigation');
+    expect((await dismiss.boundingBox())!.height, 'focused touch target').toBeGreaterThanOrEqual(44);
+    await page.keyboard.press('Enter');
     await expectDrawerClosed(page);
     await expectFocus(page, '[data-shell-menu]');
 
@@ -209,7 +225,7 @@ for (const theme of THEMES) {
 
     for (const [label, path, ready] of [
       ['project canvas', '/projects/project-renovation', '[data-section-canvas]'],
-      ['Todos', '/projects/project-renovation/pages/todos', '#todos-heading'],
+      ['Todos', '/projects/project-renovation/pages/todos', 'h1[data-page-heading]'],
       ['Archive', '/projects/project-renovation/pages/archive', '[data-archive-count]'],
       ['Settings', '/settings', 'main.workspace h1'],
     ] as const) {
@@ -225,29 +241,40 @@ for (const theme of THEMES) {
 for (const theme of THEMES) test.describe(`at phone width, ${theme}`, () => {
   test.use({ ...PHONE, colorScheme: theme });
 
-  test('gear page settings and Work creation stay tappable and fit the viewport', async ({ page }) => {
+  // Slice 81: the drawer's pencil menu replaces the column's gear and plus. A chosen item closes
+  // the drawer, opens its lift as a sheet, and returns focus to Menu.
+  test('the drawer’s pencil menu opens page settings and Add workstream, tappable and inside the viewport', async ({ page }) => {
     await page.goto('/projects/project-renovation');
     await useTheme(page, theme);
-    await page.locator('[data-project-nav-toggle]').tap();
-    const gear = page.locator('[data-project-settings-toggle]');
-    await gear.tap();
-    await expect(page.locator('[data-project-page-manager]')).toBeVisible();
-    const toggle = page.locator('[data-page-toggle-kind="reflections"] input');
-    await toggle.tap();
-    await expect(toggle).not.toBeChecked();
-    await expect(page.locator('[data-project-page-tab][data-page-kind="reflections"]')).toHaveCount(0);
-    await toggle.press('Escape');
-    await expect(gear).toBeFocused();
-    await expect(page.locator('[data-project-page-manager]')).toBeHidden();
-    const plus = page.locator('[data-work-create]');
-    for (const control of [gear, plus]) {
+    await openByTap(page);
+    const pencil = drawer(page).locator('[data-edit-project]');
+    for (const control of [drawer(page).locator('[data-nav-up]'), pencil]) {
       const box = (await control.boundingBox())!;
       expect(box.height, 'coarse-pointer target height').toBeGreaterThanOrEqual(44);
       expect(box.width, 'coarse-pointer target width').toBeGreaterThanOrEqual(44);
       expect(box.x).toBeGreaterThanOrEqual(0);
       expect(box.x + box.width).toBeLessThanOrEqual(375);
     }
-    await plus.tap();
+    await pencil.tap();
+    await drawer(page).locator('[data-edit-project-pages]').tap();
+    await expectDrawerClosed(page);
+    const manager = page.locator('[data-project-page-manager]');
+    await expect(manager).toBeVisible();
+    const sheet = (await manager.boundingBox())!;
+    expect(sheet.x).toBeGreaterThanOrEqual(0);
+    expect(sheet.x + sheet.width).toBeLessThanOrEqual(375);
+    const toggle = page.locator('[data-page-toggle-kind="reflections"] input');
+    await toggle.tap();
+    await expect(toggle).not.toBeChecked();
+    await expect(page.locator('app-sidebar [data-nav-page="reflections"]')).toHaveCount(0);
+    await toggle.press('Escape');
+    await expect(manager).toBeHidden();
+    await expectFocus(page, '[data-shell-menu]');
+
+    await openByTap(page);
+    await pencil.tap();
+    await drawer(page).locator('[data-edit-project-add]').tap();
+    await expectDrawerClosed(page);
     const dialog = page.getByRole('dialog', { name: 'Add workstream' });
     await expect(dialog).toBeVisible();
     const box = (await dialog.boundingBox())!;
@@ -260,14 +287,15 @@ for (const theme of THEMES) test.describe(`at phone width, ${theme}`, () => {
     await dialog.getByRole('textbox', { name: 'Name', exact: true }).fill(name);
     await expect(dialog.getByRole('combobox', { name: 'Parent', exact: true })).toHaveValue('project-renovation');
     await expect(dialog).toContainText('Inside Home renovation');
-    const url = page.url();
     await dialog.getByRole('button', { name: 'Create', exact: true }).tap();
     await expect(dialog).toHaveCount(0);
-    expect(page.url()).toBe(url);
-    await expect(plus).toBeFocused();
     const child = (await api.get<Array<{ id: string; name: string; parentProjectId?: string }>>('/api/projects')).find((project) => project.name === name)!;
     expect(child.parentProjectId).toBe('project-renovation');
-    await expect(page.locator(`[data-work-project-id="${child.id}"]`)).toBeVisible();
+    // Slice 81 (Q13 (b)): the create opens the new workstream and focuses its heading.
+    await expect(page).toHaveURL(new RegExp(`/projects/${child.id}$`));
+    await expectFocus(page, 'h1[data-project-name]');
+    await openByTap(page);
+    await expect(drawer(page).locator(`li[data-nav-work-id="${child.id}"]`)).toBeVisible();
     await expectNoHorizontalOverflow(page, 'Created workstream');
   });
 
@@ -283,16 +311,17 @@ for (const theme of THEMES) test.describe(`at phone width, ${theme}`, () => {
     await expectFocus(page, 'main.workspace');
 
     await openByTap(page);
-    await page.locator('[data-project-id="project-cabinets"] > a').tap();
-    await expectDrawerClosed(page);
-    await expect(page).toHaveURL(/\/projects\/project-cabinets$/);
-    await expect(page.locator('[data-project-name]')).toContainText('Cabinets');
-    await expectFocus(page, 'main.workspace');
-
-    await openByTap(page);
     await sidebarLink(page, 'Settings').tap();
     await expectDrawerClosed(page);
     await expect(page).toHaveURL(/\/settings$/);
+    await expectFocus(page, 'main.workspace');
+
+    // Slice 81: the drawer's top level lists the roots; a root opens by navigating to it.
+    await openByTap(page);
+    await page.locator('[data-project-id="project-renovation"] > a').tap();
+    await expectDrawerClosed(page);
+    await expect(page).toHaveURL(/\/projects\/project-renovation$/);
+    await expect(page.locator('[data-project-name]')).toContainText('Home renovation');
     await expectFocus(page, 'main.workspace');
   });
 
@@ -320,51 +349,49 @@ for (const theme of THEMES) test.describe(`at phone width, ${theme}`, () => {
     await expectFocus(page, 'main.workspace');
   });
 
-  test('a chosen project page or unit of work re-collapses the column and focuses its toggle', async ({ page }) => {
-    const toggle = page.locator('[data-project-nav-toggle]');
-    const panel = page.locator('#project-nav-panel');
-    const choose = async (link: string, url: RegExp, project: string) => {
-      await toggle.tap();
-      await expect(panel).toBeVisible();
-      await page.locator(link).tap();
+  // Slice 81: the project column is gone; its pages and workstreams are links in the drawer's tree.
+  test('a chosen tree link closes the drawer, navigates and focuses the workspace', async ({ page }) => {
+    // Q6 (i): the header's h1 names the current page ("Todos" on a root's other page).
+    const choose = async (link: string, url: RegExp, heading: string) => {
+      await openByTap(page);
+      await drawer(page).locator(link).tap();
       await expect(page).toHaveURL(url);
-      await expect(page.locator('[data-project-name]')).toContainText(project);
-      await expect(panel).toBeHidden();
-      await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-      await expectFocus(page, '[data-project-nav-toggle]');
+      await expect(page.locator('h1[data-page-heading]')).toHaveText(heading);
+      await expectDrawerClosed(page);
+      await expectFocus(page, 'main.workspace');
     };
 
     await page.goto('/projects/project-renovation/pages/home');
     await useTheme(page, theme);
-    await expect(panel).toBeHidden();
     // Todos on the same root: no project reload.
-    await choose('[data-project-page-tab][data-page-kind="todos"]', /\/pages\/todos$/, 'Home renovation');
-    // A unit of work: the project reloads and the toggle is a new one.
-    await choose('[data-work-project-id="project-kitchen"] > a', /\/projects\/project-kitchen$/, 'Kitchen');
-    // A root page tab from that unit of work reloads back to the root.
-    await choose('[data-project-page-tab][data-page-kind="home"]', /\/projects\/project-renovation\/pages\/home$/, 'Home renovation');
+    await choose('[data-nav-page="todos"]', /\/pages\/todos$/, 'Todos');
+    // A workstream: the project reloads.
+    await choose('li[data-nav-work-id="project-kitchen"] > .tree-row > a', /\/projects\/project-kitchen$/, 'Kitchen');
+    // The root's row from that workstream goes back to the root.
+    await choose('[data-nav-root]', /\/projects\/project-renovation(\/pages\/home)?$/, 'Home renovation');
   });
 
-  test('a Task List row’s Delete stays tappable while its details drawer is open', async ({ page }) => {
+  test('quick-add keeps the task list usable and Delete stays tappable after closing its sheet', async ({ page }) => {
     const root = await createRoot('Phone Task List');
     await addSection(root.id, { type: 'task-list' });
     await page.goto(`/projects/${root.id}`);
     await useTheme(page, theme);
     await page.locator('[data-quick-task-title]').fill('Phone delete task');
     await page.locator('[data-quick-create] button[type="submit"]').tap();
+    await expect(page.locator('[data-task-drawer]')).toHaveCount(0);
+    await page.locator('button[data-task-title]').tap();
     await expect(page.locator('[data-task-drawer]')).toBeVisible();
-
-    // Stacked below the rows, not a second track laid over them.
-    const row = (await page.locator('[data-task-row]').boundingBox())!;
+    await expect(page.locator('[data-task-drawer]')).toHaveCSS('transform', 'none');
     const details = (await page.locator('[data-task-drawer]').boundingBox())!;
-    expect(details.y).toBeGreaterThanOrEqual(row.y + row.height);
-
+    expect(details.y).toBe(0);
+    expect(details.height).toBe(812);
+    await page.locator('[data-close-drawer]').tap();
     await page.locator('[data-task-delete]').tap();
     await expect(page.locator('[data-task-row]')).toHaveCount(0);
-    await expect(page.locator('[data-task-delete-recovery]')).toContainText('Phone delete task');
+    await expect(page.locator('[data-toast]:popover-open')).toContainText('Phone delete task');
   });
 
-  test('a title tap opens the stacked task drawer, Close returns focus, and a done checkbox reopens by touch', async ({ page }) => {
+  test('a title tap opens the task sheet, Close returns focus, and a done checkbox reopens by touch', async ({ page }) => {
     await page.goto('/projects/project-kitchen');
     await useTheme(page, theme);
     const row = page.locator('[data-task-row][data-task-id="task-kitchen-completed"]');
@@ -373,9 +400,12 @@ for (const theme of THEMES) test.describe(`at phone width, ${theme}`, () => {
     const details = page.locator('[data-task-drawer]');
     await expect(details).toBeVisible();
     await expect(title).toHaveAttribute('aria-current', 'true');
-    const rowBox = (await row.boundingBox())!;
+    await expect(details).toHaveCSS('transform', 'none');
     const drawerBox = (await details.boundingBox())!;
-    expect(drawerBox.y).toBeGreaterThanOrEqual(rowBox.y + rowBox.height);
+    expect(drawerBox.y).toBe(0);
+    expect(drawerBox.height).toBe(812);
+    await expect(details).toHaveAttribute('aria-modal', 'true');
+    await expect(details.locator('h2')).toBeFocused();
     await details.getByRole('button', { name: 'Close task details' }).tap();
     await expect(details).toHaveCount(0);
     await expect(title).toBeFocused();
@@ -423,7 +453,7 @@ test.describe('across a resize', () => {
     await expectDrawerClosed(page);
     await menu(page).click();
     await expectDrawerOpen(page);
-    await page.locator('[data-shell-drawer-close]').focus();
+    await page.locator('[data-shell-drawer-dismiss]').focus();
     await page.setViewportSize({ width: 1280, height: 800 });
     await expectInlineSidebar(page);
     await expectFocus(page, 'a[data-nav-item][href="/app"]');
@@ -438,4 +468,19 @@ test.describe('across a resize', () => {
     await expectInlineSidebar(page);
     await expectFocus(page, 'a[data-nav-item][href="/app"]');
   });
+});
+
+test('the open drawer enters as a lift: a sideways fade, only the fade under reduced motion', async ({ browser }) => {
+  for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+    const context = await browser.newContext({ ...PHONE, reducedMotion });
+    const page = await context.newPage();
+    await page.goto('/app');
+    await menu(page).tap();
+    await expectDrawerOpen(page);
+    const keyframes = await page.locator('.side').evaluate((side) => side.getAnimations().map((animation) => (animation.effect as KeyframeEffect).getKeyframes()[0]));
+    expect(keyframes, reducedMotion).toHaveLength(1);
+    expect(keyframes[0]!['opacity'], reducedMotion).toBe('0');
+    expect(String(keyframes[0]!['transform']), reducedMotion).toMatch(reducedMotion === 'reduce' ? /translateX\((0|calc\(0)/ : /translateX\((-|calc\(-)/);
+    await context.close();
+  }
 });

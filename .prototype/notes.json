@@ -1044,11 +1044,11 @@
     },
     {
       "id": "note-2026-10-03-001",
-      "resolvedAt": "2026-10-10T09:58:05.000Z",
-      "resolution": "Closed by Slice 69 (docs/decisions/2026-10-untitled-shortcut-sources-name-their-owner.md). Live use on a disposable nested-projects copy placed Garden's untitled brief directly below Kitchen's local brief: the frames read Markdown and Markdown (Garden), the controls use Markdown (Garden), and Kitchen's header reads Undo: Added the Markdown (Garden) shortcut. Collapse and header Undo worked with the qualified label, and reload preserved the distinction. Home displays Reflections (Kitchen) and Reflections (Home renovation) apart. A real HTTP MCP SDK add on Cabinets' Work page returned Added the Markdown (Garden) shortcut, and get_operation_history returned the same label. No new naming friction found in this run; same-owner/page collisions remain the decision's revisit trigger.",
       "createdAt": "2026-10-03T07:36:27.058Z",
       "route": "/projects/project-kitchen",
       "projectId": "project-kitchen",
+      "resolvedAt": "2026-10-10T09:58:05.000Z",
+      "resolution": "Closed by Slice 69 (docs/decisions/2026-10-untitled-shortcut-sources-name-their-owner.md). Live use on a disposable nested-projects copy placed Garden's untitled brief directly below Kitchen's local brief: the frames read Markdown and Markdown (Garden), the controls use Markdown (Garden), and Kitchen's header reads Undo: Added the Markdown (Garden) shortcut. Collapse and header Undo worked with the qualified label, and reload preserved the distinction. Home displays Reflections (Kitchen) and Reflections (Home renovation) apart. A real HTTP MCP SDK add on Cabinets' Work page returned Added the Markdown (Garden) shortcut, and get_operation_history returned the same label. No new naming friction found in this run; same-owner/page collisions remain the decision's revisit trigger.",
       "slice": 65,
       "note": "Slice 65 real use on a scratch nested-projects copy. Kitchen's Work canvas took a shortcut to Garden's brief at a chosen insertion point. The header offered 'Undo: Added the Markdown shortcut' on Kitchen with no cross-owner notice, and an API edit of the brief appeared live on Kitchen's canvas. Friction: Garden's brief has no title, so the shortcut frame and the label both read only 'Markdown'. It sits directly under Kitchen's own untitled 'Markdown' brief, and the two are told apart only by the small breadcrumb line. Untitled sources make shortcut names ambiguous wherever a canvas has a section of the same type."
     },
@@ -1057,10 +1057,10 @@
       "createdAt": "2026-10-03T07:36:27.110Z",
       "route": "/mcp",
       "projectId": "project-cabinets",
-      "slice": 65,
-      "note": "Slice 65 real use through HTTP MCP. An agent placed Garden's brief on Cabinets' Work canvas, and update_project moving Cabinets to a new root was refused with 'shortcut \"shortcut-…\" would cross root trees; remove that placement first'. Undo of the add then made the move succeed. Friction: the refusal names only the placement id, not which canvas holds it or which section it points at. With Work destinations the placement can be on the mover's own canvas or elsewhere in the tree, so an agent has to list shortcuts project by project to find it. Naming the destination project and source section in the message would make the repair one step.",
       "resolvedAt": "2026-10-09T23:45:00.000Z",
-      "resolution": "Closed by Slice 68 (docs/decisions/2026-09-forward-reparent-refuses-cross-root-shortcut.md, amended). Verified live on a scratch nested-projects copy over HTTP MCP: the refusal now reads `project \"project-cabinets\" cannot move to another root: shortcut \"shortcut-…\" (on the Work page of \"Cabinets\", placing \"Markdown\" from \"Garden\") would cross root trees; remove it from that page, then retry`. The agent removed the placement with remove_section_shortcut using the id parsed from that text, with no list_section_shortcuts call, and the retried move succeeded. A refused Undo of the move gives the same placement sentence after its own history_conflict opener."
+      "resolution": "Closed by Slice 68 (docs/decisions/2026-09-forward-reparent-refuses-cross-root-shortcut.md, amended). Verified live on a scratch nested-projects copy over HTTP MCP: the refusal now reads `project \"project-cabinets\" cannot move to another root: shortcut \"shortcut-…\" (on the Work page of \"Cabinets\", placing \"Markdown\" from \"Garden\") would cross root trees; remove it from that page, then retry`. The agent removed the placement with remove_section_shortcut using the id parsed from that text, with no list_section_shortcuts call, and the retried move succeeded. A refused Undo of the move gives the same placement sentence after its own history_conflict opener.",
+      "slice": 65,
+      "note": "Slice 65 real use through HTTP MCP. An agent placed Garden's brief on Cabinets' Work canvas, and update_project moving Cabinets to a new root was refused with 'shortcut \"shortcut-…\" would cross root trees; remove that placement first'. Undo of the add then made the move succeed. Friction: the refusal names only the placement id, not which canvas holds it or which section it points at. With Work destinations the placement can be on the mover's own canvas or elsewhere in the tree, so an agent has to list shortcuts project by project to find it. Naming the destination project and source section in the message would make the repair one step."
     },
     {
       "id": "note-2026-10-09-001",
@@ -1117,6 +1117,614 @@
       "projectId": "project-cabinets",
       "slice": 68,
       "note": "Slice 68 real use through HTTP MCP on nested-projects. The described refusal made the repair one step: the id, the page (\"the Work page of Cabinets\") and the source (\"Markdown\" from \"Garden\") were enough to act without listing shortcuts, and the person-placed section showed up on the refused Undo as \"Bench notes\" from \"Workshop\". Residual friction: an untitled source reads by its type, \"Markdown\"; the owning project is what tells it apart here, but two untitled briefs in one project would read the same, and the remove receipt label says \"Removed the Markdown shortcut\". That is Slice 69 (how a shortcut is named), not this sentence."
+    },
+    {
+      "id": "note-2026-10-14-001",
+      "createdAt": "2026-10-14T15:17:00.000Z",
+      "route": "/projects/project-launch",
+      "projectId": "project-launch",
+      "slice": 71,
+      "note": "Slice 71 real use on busy-week, dark. The Depth ground and panes read as intended: the warm glow under the sidebar and the cool one behind the canvas give the shell depth without competing with the sheets. The Grid layout prototype notice now reads as a near-black band, heavier than the sheets around it, so the eye stops on scaffolding first. TH12 owns it; the repaint alone does not fix its weight."
+    },
+    {
+      "id": "note-2026-10-14-002",
+      "createdAt": "2026-10-14T16:24:00.000Z",
+      "route": "/projects/project-launch",
+      "projectId": "project-launch",
+      "slice": 71,
+      "note": "Slice 71 real use on busy-week. Opening Run launch QA puts task details beside the list as another sheet, the same plane as the list it came from. With translucent sheets the two compete; the detail does not feel lifted above the work. Slice 3 (lifts) owns this. The single focus ring did help here: the selected row and the More button carry the same accent ring, and keyboard focus on More was obvious."
+    },
+    {
+      "id": "note-2026-10-14-003",
+      "createdAt": "2026-10-14T16:31:00.000Z",
+      "route": "/projects/project-launch",
+      "projectId": "project-launch",
+      "slice": 71,
+      "note": "Slice 71: the More panel opens inline inside the project header sheet as a nested translucent box. Fields and buttons there are still browser-default shaped (slice 2), and next to the frosted header they look unfinished. Expected for this slice, but the contrast between new planes and old primitives is the strongest impression on this page."
+    },
+    {
+      "id": "note-2026-10-14-004",
+      "createdAt": "2026-10-14T17:38:00.000Z",
+      "route": "/projects/project-kitchen",
+      "projectId": "project-kitchen",
+      "slice": 71,
+      "note": "Slice 71 on nested-projects at 375, light. Pale sheets over the light ground art look clean, but the insertion line and its plus sit across the top edge of every section sheet, so each card looks clipped by a blue rule. Layout belongs to slices 5 to 7; the new sheet edge makes it more visible than before."
+    },
+    {
+      "id": "note-2026-10-14-005",
+      "createdAt": "2026-10-14T23:30:00.000Z",
+      "route": null,
+      "projectId": null,
+      "slice": 71,
+      "note": "For a later slice (user request, 2026-10-14): try adjusting the muted text colour, and present the user with these options to choose from. Measured after Slice 71: against the real pane backings (pane tint over the ground and over each ground-art glow at its peak), muted text is already at least 5.6:1 in both themes (dark #b4bccc, light #4c5464). The 1.82:1 (dark) and 2.22:1 (light) on the Gate 2 sheet come from the Gate 1 model treating text-coloured content as a backing behind panes, which panes never have. Labels such as the sidebar PROJECTS read weak mainly because they are small and uppercase. Options: (A) keep the colour, and correct the sheet composite to use the real ground-art peaks so reports stop flagging it; (B) a small step toward text, 25 % mix: dark #c4cad8, light #3e4553, worst over pane 6.5:1 / 7.2:1; (C) a larger step, 40 % mix: dark #cdd2de, light #353b49, 7.1:1 / 8.3:1, which narrows the gap between muted and body text; (D) keep the colour, and give small uppercase labels more weight, size or tracking through the type tokens (slice 2 or 7). A and D combine. A temporary Lab knob for muted text would let the user compare B and C live before choosing."
+    },
+    {
+      "id": "note-2026-10-14-006",
+      "createdAt": "2026-10-14T23:55:00.000Z",
+      "route": null,
+      "projectId": null,
+      "slice": 71,
+      "note": "Resolves note-2026-10-14-005: the user chose option A. The muted colour stays; the before/after sheet now measures panes and sheets over the ground and its art glows instead of text-coloured content. Muted text is at least 5.64:1 (dark) and 5.62:1 (light) on panes. The remaining weak spot is muted text on lifts (3.52:1 dark, 4.29:1 light), which is for slice 3 to look at when the drawer, dialogs and menus become lifts."
+    },
+    {
+      "id": "note-2026-10-15-001",
+      "createdAt": "2026-10-15T12:00:00.000Z",
+      "route": "/projects/project-launch",
+      "projectId": null,
+      "slice": 72,
+      "note": "Slice 72 use (busy-week, 1440 dark): ghost buttons read as plain text at rest. The Markdown section's \"Edit\", and More's \"Clear\" and \"Open archive\", have no boundary until hovered, so they look like labels. Principle 2 removed borders where no boundary is needed; these may need one, or a quieter secondary. For slice 5 (section chrome) or a primitives follow-up."
+    },
+    {
+      "id": "note-2026-10-15-002",
+      "createdAt": "2026-10-15T12:00:00.000Z",
+      "route": "/projects/project-kitchen",
+      "projectId": null,
+      "slice": 72,
+      "note": "Slice 72 use (nested-projects, 1440 dark): Timeline titles do not share a column. Each row is its own grid, so a row with a date range widens its first column and its title starts further right. This predates slice 72; row shape is slice 6's."
+    },
+    {
+      "id": "note-2026-10-15-003",
+      "createdAt": "2026-10-15T12:00:00.000Z",
+      "route": "/projects/project-kitchen",
+      "projectId": null,
+      "slice": 72,
+      "note": "Slice 72 use: in Progress, \"Use manual\" is the one primary and stays the loudest control even while Count or Weighted is the active formula. That follows the action hierarchy, but the active choice should read first. Worth a look when slice 6 designs object states."
+    },
+    {
+      "id": "note-2026-10-15-004",
+      "createdAt": "2026-10-15T12:00:00.000Z",
+      "route": "/projects/project-renovation/pages/archive",
+      "projectId": null,
+      "slice": 72,
+      "note": "Slice 72 use (nested-projects, 375 touch light): inline links inside the Archive origin breadcrumb (\"Home\", \"Work canvas\") grow to 44 px on touch, which breaks the sentence across lines. Inline links in running text are a WCAG 2.5.8 exception, so .link may need an inline variant without the touch minimum. Found while fixing the Archive overflow; slice 7 owns breadcrumbs."
+    },
+    {
+      "id": "note-2026-10-15-005",
+      "createdAt": "2026-10-15T12:00:00.000Z",
+      "route": "/projects/project-launch",
+      "projectId": null,
+      "slice": 72,
+      "note": "Slice 72 use: adding a task still opens its drawer straight away (TH15, owned by slice 4). With the primary Add task now prominent, it happens more often."
+    },
+    {
+      "id": "note-2026-10-15-006",
+      "createdAt": "2026-10-15T12:00:00.000Z",
+      "route": "/projects/project-launch",
+      "projectId": null,
+      "slice": 72.1,
+      "note": "Answers note-2026-10-15-001: ghost text buttons now keep a faint edge at rest (decision 2026-10-ghost-buttons-have-a-faint-resting-edge). In use at 1440, Edit, Clear and Open archive read as buttons in both themes; the 375 project-navigation toggle shows its edge. Measured edge contrast is 1.33-1.36:1 dark and 1.23-1.24:1 light, reported, not gated."
+    },
+    {
+      "id": "note-2026-10-17-001",
+      "createdAt": "2026-10-17T10:04:33.037Z",
+      "route": "/projects/project-launch",
+      "projectId": "project-launch",
+      "slice": 73,
+      "note": "Slice73 live use (busy-week,1440 dark): opened the last task after scrolling, edited and closed it, then quick-added three without a drawer. Reserved drawer width narrows the canvas while reviewing. Project rename/status and keyboard Reflections toggle worked. Injected failed Save stayed inside the dialog with its draft; panel needed configuring before opening the modal."
+    },
+    {
+      "id": "note-2026-10-17-002",
+      "createdAt": "2026-10-17T10:04:39.990Z",
+      "route": "/projects/project-launch",
+      "projectId": "project-launch",
+      "slice": 73,
+      "note": "Slice73 live use (busy-week,375 touch light): task sheet takes focus and covers the list; reviewing another task requires Close first. Three keyboard quick-adds kept focus without opening details. Details failure retained the draft and Discard returned to More. Keyboard Reflections toggle retained focus. The full-screen sheet tradeoff is deliberate; batch review remains worth watching."
+    },
+    {
+      "id": "note-2026-10-17-003",
+      "createdAt": "2026-10-17T10:04:47.669Z",
+      "route": "/projects/project-client-migration",
+      "projectId": "project-client-migration",
+      "slice": 73,
+      "note": "Slice73 live use (overdue-chaos,1440 dark): opened the last task after scrolling, edited and closed it, then quick-added three without a drawer. Reserved drawer width narrows the canvas while reviewing. Project rename/status and keyboard Reflections toggle worked. Injected failed Save stayed inside the dialog with its draft; panel needed configuring before opening the modal."
+    },
+    {
+      "id": "note-2026-10-17-004",
+      "createdAt": "2026-10-17T10:04:53.324Z",
+      "route": "/projects/project-client-migration",
+      "projectId": "project-client-migration",
+      "slice": 73,
+      "note": "Slice73 live use (overdue-chaos,375 touch light): task sheet takes focus and covers the list; reviewing another task requires Close first. Three keyboard quick-adds kept focus without opening details. Details failure retained the draft and Discard returned to More. Keyboard Reflections toggle retained focus. The full-screen sheet tradeoff is deliberate; batch review remains worth watching."
+    },
+    {
+      "id": "note-2026-10-18-001",
+      "createdAt": "2026-10-18T11:24:51.985Z",
+      "route": "/projects/project-launch/pages/archive",
+      "projectId": "project-launch",
+      "slice": 74,
+      "note": "Slice 74 live use (busy-week, 1440 keyboard dark): removed a section and used toast Undo; focus returned to its heading. Deleted three tasks consecutively and restored two archived items; each confirmation stayed in the same dock and Restore focused its first action. The dock makes recovery predictable; at phone size it occupies a sizeable bottom band, so the reserved scroll space matters. No new blocking friction observed in this pass."
+    },
+    {
+      "id": "note-2026-10-18-002",
+      "createdAt": "2026-10-18T11:24:54.950Z",
+      "route": "/projects/project-launch/pages/archive",
+      "projectId": "project-launch",
+      "slice": 74,
+      "note": "Slice 74 live use (busy-week, 375 touch light): removed a section and used toast Undo; focus returned to its heading. Deleted three tasks consecutively and restored two archived items; each confirmation stayed in the same dock and Restore focused its first action. The dock makes recovery predictable; at phone size it occupies a sizeable bottom band, so the reserved scroll space matters. No new blocking friction observed in this pass."
+    },
+    {
+      "id": "note-2026-10-18-005",
+      "createdAt": "2026-10-18T11:26:14.350Z",
+      "route": "/projects/project-renovation/pages/todos",
+      "projectId": "project-renovation",
+      "slice": 74,
+      "note": "Slice 74 live use (nested-projects, 1440 keyboard dark): removed a section and used toast Undo; focus returned to its heading. Deleted three tasks consecutively and restored two archived items; each confirmation stayed in the same dock and Restore focused its first action. Created Lighting under Kitchen and undid it; completed Kitchen in Todos and undid it from the toast. The dock makes recovery predictable; at phone size it occupies a sizeable bottom band, so the reserved scroll space matters. No new blocking friction observed in this pass."
+    },
+    {
+      "id": "note-2026-10-18-006",
+      "createdAt": "2026-10-18T11:27:06.138Z",
+      "route": "/projects/project-renovation/pages/todos",
+      "projectId": "project-renovation",
+      "slice": 74,
+      "note": "Slice 74 live use (nested-projects, 375 touch light): removed a section and used toast Undo; focus returned to its heading. Deleted three tasks consecutively and restored two archived items; each confirmation stayed in the same dock and Restore focused its first action. Created Lighting under Kitchen and undid it; completed Kitchen in Todos and undid it from the toast. The dock makes recovery predictable; at phone size it occupies a sizeable bottom band, so the reserved scroll space matters. No new blocking friction observed in this pass."
+    },
+    {
+      "id": "note-2026-10-21-001",
+      "createdAt": "2026-10-21T04:19:32.500Z",
+      "route": "/projects/project-kitchen",
+      "projectId": "project-kitchen",
+      "slice": 75,
+      "note": "Slice 75 live use (busy-week and nested-projects, 1440 keyboard dark and 375 touch light): three quick-adds typed back to back each landed in place, with focus kept in the field and \"Added �Order grout�.\" announced; no submit was refused because each add settled first. Drawer Priority edits showed Saved beside the field and the row agreed at once. A dialog-created Task List took focus on its heading; at the end of the page it lands lower on screen because the page cannot scroll further. No blocking friction."
+    },
+    {
+      "id": "note-2026-10-21-002",
+      "createdAt": "2026-10-21T04:19:32.586Z",
+      "route": "/projects/project-launch",
+      "projectId": "project-launch",
+      "slice": 75,
+      "note": "Slice 75 live use (busy-week, 1440 dark): a refused completion on the last visible row grows that row downward, and the hold keeps the row top still, so the message \"Couldn�t complete �Order grout�. Try again.\" falls partly below the fold. The failure is announced (role=alert), but sighted users near the bottom edge may not see it without scrolling. Candidate: bring a row error into view when it would land off screen."
+    },
+    {
+      "id": "note-2026-10-21-003",
+      "createdAt": "2026-10-21T04:19:32.667Z",
+      "route": "/projects/project-kitchen",
+      "projectId": "project-kitchen",
+      "slice": 75,
+      "note": "Slice 75 live use: the task drawer still prints Status as the raw value (todo) and Project as an id (project-kitchen). Not this slice; raised again for the drawer redesign slice."
+    },
+    {
+      "id": "note-2026-10-21-004",
+      "createdAt": "2026-10-21T11:02:48.103Z",
+      "route": "/projects/project-kitchen",
+      "projectId": "project-kitchen",
+      "slice": 76,
+      "note": "Slice 76 live use (nested-projects and busy-week, 1440 keyboard dark and 375 touch light): Rename opened with the current name selected; Escape returned to Rename, and Right reached Collapse. Collapse hid content immediately and Expand restored it. A touch title tap left editing closed. Persistent Add a section created Snag list and focused its heading; the next Tab reached Rename. The phone toolbar uses its own row, keeping the title readable. Quiet insertion marks remain faint against the glass; the labelled Add at the bottom is much easier to identify. No blocking friction in these four walkthroughs."
+    },
+    {
+      "id": "note-2026-10-22-001",
+      "createdAt": "2026-10-22T00:17:52.110Z",
+      "route": "/projects/project-kitchen",
+      "projectId": "project-kitchen",
+      "slice": 77,
+      "note": "Slice 77 live use (nested-projects and overdue-chaos, 1440 keyboard dark and 375 touch light): overdue dashboard, Todos, Timeline and shortcut titles reached the canonical owner section; its heading took focus and no task drawer opened. Preview showed the source content in place and Add closed the picker. This makes the owning location clear; opening task details still takes a second activation in that section, as intended. No blocking friction observed in these navigation and Preview journeys. Evidence: apps/e2e/ux-output/slice77-real-use/results.json and matching screenshots/ARIA snapshots."
+    },
+    {
+      "id": "note-2026-10-22-002",
+      "createdAt": "2026-10-22T00:17:52.110Z",
+      "route": "/projects/project-kitchen",
+      "projectId": "project-kitchen",
+      "slice": 77,
+      "note": "Slice 77 live use (nested-projects Kitchen, 1440 mouse dark): added adjacent Friday errands and Weekend errands lists, dragged within Friday and then moved Collect paint samples to Weekend. The explanation appeared during drag, the in-list order stayed fixed, and the cross-list move persisted. Minor friction: inserting the two-line explanation above the list pushes the rows downward as dragging starts, so the source row moves beneath the lifted preview. No task was lost or unexpectedly reordered. Evidence: apps/e2e/ux-output/slice77-real-use/mouse-mid-drag.png, mouse-cross-list-moved.png and drag-results.json."
+    },
+    {
+      "id": "note-2026-11-01-001",
+      "createdAt": "2026-11-01T22:38:43.772Z",
+      "route": "/projects/project-launch",
+      "projectId": "project-launch",
+      "slice": 78,
+      "note": "Slice 78 real use (busy-week and nested-projects; 1440 mouse dark, 1440 keyboard only dark, 375 touch light): the failure rate went to 100 %, then 0 %, on Home, the project home, Todos, Archive and Reflections pages, Settings, Settings › AI & Agents and Settings › Archived projects. Every surface showed one failure form in product words (\"Couldn’t reach your workspace, so Home didn’t load.\" and so on) with Try again and Details, never an empty sentence, and each recovered with Try again and no reload. Keyboard: the sidebar's Try again was 5 Tabs from the top and the page's 8 more. Calendar and Search are still stubs, so only the sidebar fails there. Minor: the project read failure card is about 410 px wide under its h1 at 1440, while Home's spans the content width. Evidence: apps/e2e/ux-output/realuse78/ (report-*.json, shots/)."
+    },
+    {
+      "id": "note-2026-11-01-002",
+      "createdAt": "2026-11-01T22:38:43.852Z",
+      "route": "/projects/project-renovation",
+      "projectId": "project-renovation",
+      "slice": 78,
+      "note": "Slice 78 real use, fixed: with every read failing, the project read and the history read both failed. The project's Try again re-read only the project, so the recovered header kept a bare \"Retry\" beside Undo/Redo, with no sentence. Seen at 1440 and 375, on both seeds. Fixed in 2ba1a4b: the project failure's Try again also re-reads a failed history read. Re-checked in the real app: no header Retry after recovery."
+    },
+    {
+      "id": "note-2026-11-01-003",
+      "createdAt": "2026-11-01T22:38:43.932Z",
+      "route": "/projects/project-renovation",
+      "projectId": "project-renovation",
+      "slice": 78,
+      "note": "Slice 78 real use: a write that fails while the workspace is unreachable (completing \"Confirm renovation budget\" at 100 %) also fails the history re-read it owes. The header then shows a bare \"Retry\" with no sentence beside Undo/Redo. It stays after the connection is back, until it is pressed. The row's own message is clear. Not changed: the header Retry is the user's 2026-10-29 choice, so this is a candidate for the §8 comb (one reload vocabulary, and whether the history re-reads itself on the next successful read)."
+    },
+    {
+      "id": "note-2026-11-01-004",
+      "createdAt": "2026-11-01T22:38:44.012Z",
+      "route": "/app",
+      "projectId": null,
+      "slice": 78,
+      "note": "Slice 78 real use (1440 keyboard): after a successful Try again on Home's failure and on the sidebar's, the failure message (and its button) leaves the page, and focus falls to <body>. The next Tab starts again from the top of the page. Where focus should land after recovery (the region's heading, or its first item) is not settled by the plan: raised as an open question."
+    },
+    {
+      "id": "note-2026-11-01-005",
+      "createdAt": "2026-11-01T22:38:44.092Z",
+      "route": "/projects/project-launch",
+      "projectId": "project-launch",
+      "slice": 78,
+      "note": "Slice 78 real use (375 touch light): when every read fails, the sidebar's \"your projects didn’t load\" failure sits inside the closed Menu. The Menu button gives no sign of it. After the page's Try again recovered the project, the project list stayed failed until Menu was opened and its own Try again tapped. Candidate: the Menu button could show that its content failed, or a page recovery could also retry the sidebar. This is a design call, not changed."
+    },
+    {
+      "id": "note-2026-11-01-006",
+      "createdAt": "2026-11-01T22:38:44.172Z",
+      "route": "/app",
+      "projectId": null,
+      "slice": 78,
+      "note": "Slice 78 real use (busy-week, 1440 mouse dark): the AI provider was switched to real in the dev panel. Home showed six widgets and the Daily Digest alone said \"Couldn’t write today’s digest.\" with Try again. No Details and no provider text appeared. Try again kept focus and failed again, honestly. The host console logged \"prototype-host AI provider failed — PROTOTYPE_AI_PROVIDER=real is selected but RealAIProvider.generateDailyDigest is not implemented …\" once per read. The dev panel's hint still said the dashboard \"errors as a whole\"; it was fixed in 2ba1a4b. Switching back to mock restored the digest."
+    },
+    {
+      "id": "note-2026-11-01-007",
+      "createdAt": "2026-11-01T22:38:44.252Z",
+      "route": "/no/such/place",
+      "projectId": null,
+      "slice": 78,
+      "note": "Slice 78 real use (nested-projects as Alex, 1440 mouse dark and 375 touch light): Demo's /projects/project-renovation and /projects/project-kitchen/pages/todos both read \"This project isn’t available / It may have been removed, or it isn’t shared with you.\" with Go to Home, and no id, Details or Try again. /no/such/place read \"This page doesn’t exist / Check the address, or go to Home.\". Go to Home landed on /app with Alex's Home. No friction."
+    },
+    {
+      "id": "note-2026-11-05-001",
+      "createdAt": "2026-11-05T23:40:00.000Z",
+      "route": "/app",
+      "projectId": null,
+      "slice": 79,
+      "note": "Slice 79 real use (empty, 1440 mouse dark, 1440 keyboard dark, 375 touch light): Home showed the first-run sentence \"Projects hold your tasks, notes and reflections, for you and the agents you connect. Start with your first.\" with New project above the widgets. New project opened the sidebar's creation form with focus in Project name (keyboard: 8 Tabs from the top; touch: in the Menu drawer). Typing a name and Enter landed on the new project. Archiving it through More › Archive project… › Archive it showed \"“Garage clear-out” is archived.\" with Restore as Active. The sidebar then read \"No active projects.\" and \"View archives\", and Home lost the first-run block. View archives opened Settings › Archived projects, and Restore there said \"Restored Garage clear-out as Active.\" with Open it focused. No friction."
+    },
+    {
+      "id": "note-2026-11-05-002",
+      "createdAt": "2026-11-05T23:40:01.000Z",
+      "route": "/projects/project-renovation",
+      "projectId": "project-renovation",
+      "slice": 79,
+      "note": "Slice 79 real use (nested-projects, all three modes): with Home renovation archived and all its workstreams archived first, its project navigation reads \"WORK\" with a disabled Add workstream and \"No workstreams yet\", over five archived workstreams. That is a false empty state on an archived page: \"yet\" says there never were any. Not in Slice 79's change list; raised as a follow-up in the plan."
+    },
+    {
+      "id": "note-2026-11-05-003",
+      "createdAt": "2026-11-05T23:40:02.000Z",
+      "route": "/projects/project-legacy",
+      "projectId": "project-legacy",
+      "slice": 79,
+      "note": "Slice 79 real use (nested-projects, all three modes): restoring Legacy attic from its banner, then pressing the header's Undo, gave \"Couldn’t undo.\" with View details and Dismiss. View details read \"“Reactivated “Legacy attic”” can’t be undone: something it changed has changed since.\" and \"Legacy shelving [project-legacy-child]: Restore or move the new dependent, then try Undo again.\" Legacy shelving is neither new nor archived: it was always there, live. So \"Restore\" doesn't apply to it and \"new dependent\" is wrong, and the reader is left to work out that the attic can't go back to archived while the shelving inside it is live. Close returned focus to View details, Escape too. The nested quotes and the [id] are already left for the §8 comb; the repair sentence is a follow-up."
+    },
+    {
+      "id": "note-2026-11-05-004",
+      "createdAt": "2026-11-05T23:40:03.000Z",
+      "route": "/projects/project-kitchen",
+      "projectId": "project-kitchen",
+      "slice": 79,
+      "note": "Slice 79 real use (nested-projects, all three modes): Kitchen's Markdown. A typed draft showed \"Unsaved preview\" on Preview; Cancel, then Edit, brought it back with \"Your unsaved draft is back.\" and Discard draft. Moving to Cabinets and back to Kitchen through the sidebar kept it too. Discard draft restored the saved text with focus in the source (keyboard: 1 Shift+Tab from the source). Friction: Preview after Discard still says \"Unsaved preview\" over the saved text, with nothing unsaved."
+    },
+    {
+      "id": "note-2026-11-05-005",
+      "createdAt": "2026-11-05T23:40:04.000Z",
+      "route": "/projects/project-renovation/pages/archive",
+      "projectId": "project-renovation",
+      "slice": 79,
+      "note": "Slice 79 real use (nested-projects, all three modes): restoring Legacy attic gives two different toasts depending on where. From Home renovation › Archive: \"Restored Legacy attic as Active.\" with Go to it, Undo and Dismiss. From Settings › Archived projects: \"Restored Legacy attic as On hold.\" with Open it and Dismiss, and no Undo. Both choices started on Active and kept the status picked (On hold checked through the API). The two names for the same link, and Undo on only one of them, read as two features."
+    },
+    {
+      "id": "note-2026-11-05-006",
+      "createdAt": "2026-11-05T23:40:05.000Z",
+      "route": "/projects/project-legacy-child",
+      "projectId": "project-legacy-child",
+      "slice": 79,
+      "note": "Slice 79 real use (nested-projects): Legacy attic and Legacy shelving are empty canvases in the seed (\"This page has no sections.\"), so \"try to edit\" on them only exercises the header: zero write controls, More still offers the details. Read-only sections could only be felt on the archived root (Home renovation: Markdown and the 6-task list without controls; clicks did nothing). The banner's sentences were right: \"“Legacy shelving” is inside “Legacy attic”, which is archived.\" Seed friction: the archived workstream holds nothing to try to edit."
+    },
+    {
+      "id": "note-2026-11-05-007",
+      "createdAt": "2026-11-05T23:40:06.000Z",
+      "route": "/app",
+      "projectId": null,
+      "slice": 79,
+      "note": "Slice 79 real use (overdue-chaos, all three modes): the Daily Digest listed 5 overdue tasks under its prose (\"5 tasks are overdue.\"), each as a row with status, priority, due date, Overdue and its project. Following the first, \"Export legacy records\" (keyboard: 15 Tabs from the top), landed on Client migration's Task List (#section-…-tasks) with focus on the section's heading and the task visible in it, at 1440 and 375. No friction."
+    },
+    {
+      "id": "note-2026-11-05-008",
+      "createdAt": "2026-11-05T23:40:07.000Z",
+      "route": "/projects/project-kitchen",
+      "projectId": "project-kitchen",
+      "slice": 79,
+      "note": "Slice 79 real use (nested-projects): Kitchen's Task List header says \"2 tasks\" for its 2 rows. Starting a drag on the open task (mouse, and a CDP touch hold-and-move at 375) showed the preview and \"Drop on another Task List to move it. Order within a list can't be changed yet.\" over quick-add, with no row jump. Keyboard only: a row's Tab stops are Complete, the title's open details and Delete, so there is no way to start a drag. No task row or details view has a move control (none in the markup), so a keyboard user cannot move a task between lists. That predates Slice 79 and is outside it. Archiving Home renovation by hand took six archive confirmations, leaves first; cascading archive is the next slice, already decided."
+    },
+    {
+      "id": "note-2026-11-09-001",
+      "createdAt": "2026-11-09T21:00:00.000Z",
+      "route": "/projects/project-renovation",
+      "projectId": "project-renovation",
+      "slice": 80,
+      "note": "Slice 80 real use (nested-projects, 1440 mouse, 1440 keyboard, 375 touch): archiving Home renovation asked once, \"Archive “Home renovation” and its 3 workstreams?\", listed Kitchen · Active, Cabinets · Active (indented) and Garden · Completed, and not the Legacy pair. Archive all toasted \"Archived Home renovation and 3 workstreams.\", kept the page with its banner (\"Restoring it brings back 3 workstreams as they were.\") and returned focus to More in all three modes. Undo (toast, and the header) and Redo (header) moved exactly the group; Garden kept its completedAt; Legacy attic stayed archived. Restoring from the banner as On hold left the root On hold and the three as they were, with no toast and focus on the h1. Slice 79's six confirmations are now one. No friction in the flow itself."
+    },
+    {
+      "id": "note-2026-11-09-002",
+      "createdAt": "2026-11-09T21:01:00.000Z",
+      "route": "/projects/project-renovation",
+      "projectId": "project-renovation",
+      "slice": 80,
+      "note": "Slice 80 real use: the same status reads \"On Hold\" in More's menu and the status chip, and \"On hold\" in the banner's, Archive's and Settings' \"Restore as\" selects. Nothing is broken; one of the two casings is wrong. For the §8 comb."
+    },
+    {
+      "id": "note-2026-11-09-003",
+      "createdAt": "2026-11-09T21:02:00.000Z",
+      "route": "/projects/project-kitchen",
+      "projectId": "project-kitchen",
+      "slice": 80,
+      "note": "Slice 80 real use, live frames on: with Kitchen's confirmation open, a workstream added through the API arrived as a live frame and the open dialog rewrote itself in place to \"its 2 workstreams\", adding \"Late drawers · Planning\" to the list, with nothing announced. So with the event stream connected the late refusal is rare (it took adding and committing in the same tick to see it), which is good, but the list a person is reading can change under the pointer just before Archive all. Worth a look at the §8 comb: a short \"The list changed.\" note in the dialog, or announcing the new count."
+    },
+    {
+      "id": "note-2026-11-09-004",
+      "createdAt": "2026-11-09T21:03:00.000Z",
+      "route": "/projects/project-kitchen",
+      "projectId": "project-kitchen",
+      "slice": 80,
+      "note": "Slice 80 real use: the late refusal itself (workstream added and Archive all pressed before the frame landed, at 1440 by mouse and keyboard and at 375 by touch) closed the dialog, returned focus to More, showed \"The workstreams under “Kitchen” changed. Choose Archive again to confirm the current list.\" under the header with Details and no Try again, and archived nothing; the next confirmation listed the new workstream, and a successful archive cleared the sentence. Wording already on the comb list (umbrella item 10). Details says \"still has active workstreams\" — see the MCP note on the word \"active\"."
+    },
+    {
+      "id": "note-2026-11-09-005",
+      "createdAt": "2026-11-09T21:04:00.000Z",
+      "route": "/projects/project-cabinets",
+      "projectId": "project-cabinets",
+      "slice": 80,
+      "note": "Slice 80 real use: Cabinets while marked says \"“Cabinets” was archived with “Kitchen”. Restoring “Kitchen” brings it back.\" and More offers only Edit details… and Open archive, as designed. But the banner's control under that sentence is \"Restore as [Active] Restore\": the status chosen there is Kitchen's, and the button restores Kitchen, from Cabinets' page. The sentence says so; the control does not. \"Restore Kitchen\" on the button would carry it."
+    },
+    {
+      "id": "note-2026-11-09-006",
+      "createdAt": "2026-11-09T21:05:00.000Z",
+      "route": "/projects/project-renovation/pages/archive",
+      "projectId": "project-renovation",
+      "slice": 80,
+      "note": "Slice 80 real use: Kitchen restored from root Archive (\"Comes back with 1 workstream\", later \"…with 2 workstreams\" and \"…with 3 workstreams\" as API-added ones came down with it) and from Settings › Archived projects (same line), each time toasting \"Restored Kitchen as Active. N workstream(s) came back as it was / as they were.\" with every workstream back. Focus after a row restore lands on the toast's link (\"Go to it\" in Archive, \"Open it\" in Settings) — two names for the same move. Archive's Kitchen row still reads \"Origin: Home renovation / Kitchen / Work canvas\", which names the workstream inside its own path; predates Slice 80."
+    },
+    {
+      "id": "note-2026-11-09-007",
+      "createdAt": "2026-11-09T21:06:00.000Z",
+      "route": "/projects/project-renovation",
+      "projectId": "project-renovation",
+      "slice": 80,
+      "note": "Slice 80 real use, keyboard alone at 1440: More is 24–27 Tabs from the top; inside its menu the Archive item, last, took 6 to 11 ArrowDowns depending on where the menu opened (Up or End is the short way, but nothing says so). The confirmation opens on Cancel, the safe default; Archive all is one Shift+Tab, but three Tabs forward. The toast's Undo was 17 Tabs away from More. None blocks the journey; all of it predates Slice 80."
+    },
+    {
+      "id": "note-2026-11-09-008",
+      "createdAt": "2026-11-09T21:07:00.000Z",
+      "route": "/mcp",
+      "projectId": null,
+      "slice": 80,
+      "note": "Slice 80 real MCP use (Streamable HTTP, prototype-user-a-readwrite, nested-projects): archive_project without ids, and with a partial list, both refuse with 'project \"project-renovation\" still has active workstreams: \"Kitchen\" [project-kitchen], \"Cabinets\" [project-cabinets], \"Garden\" [project-garden]', so one retry naming all three succeeds; it answered cascaded with the three and a \"Archived \\\"Home renovation\\\" and 3 workstreams\" receipt. list_archived_projects showed Home renovation alone with cascadeCount 3 (Legacy attic hidden beneath it, by design). undo_operation (outcome restored, Garden completed with its completedAt), redo_operation (reapplied, same markers) and restore_project as on_hold all moved exactly the group, and afterwards Legacy attic was the one listed, without cascadeCount. Two things read wrong: (1) \"active workstreams\" names Garden, which is Completed; the rule is about live (not archived) workstreams, and the same text reaches the web's Details. (2) restore_project on the marked Cabinets refuses with 'project \"project-cabinets\" was archived with \"project-renovation\"; restore \"project-renovation\" to bring it back' — ids only, where the archive refusal gives names and ids. Also: the history label says \"Reactivated \\\"Home renovation\\\" and 3 workstreams\" where the web's toasts say \"Restored\". For the §8 comb."
+    },
+    {
+      "id": "note-2026-11-09-009",
+      "createdAt": "2026-11-09T21:08:00.000Z",
+      "route": "/projects/project-kitchen",
+      "projectId": "project-kitchen",
+      "slice": 80,
+      "note": "Slice 80 real use, seen in passing: a workstream created through the API with no icon (\"Late drawers\" under Kitchen) is drawn in the main sidebar with no icon and its name at 52 px, left of its parent Kitchen's name (65 px) and its sibling Cabinets' (81 px), so it reads as a sibling of Kitchen, not its child. The project navigation gives the same row a 🧩 fallback and the right indent. Predates Slice 80; the web cannot create an icon-less workstream, so only API and MCP callers meet it."
+    },
+    {
+      "id": "note-2026-11-24-001",
+      "createdAt": "2026-11-24T17:01:00.000Z",
+      "route": "/projects/project-legacy-child",
+      "projectId": "project-legacy-child",
+      "slice": 81,
+      "note": "Slice 81 real use (375 touch, nested-projects, drawer open on Legacy shelving or Legacy attic): the archived Legacy attic row broke its name inside a word, \"Lega / cy / attic\", because the rigid \"Archived\" mark and the 44 px disclosure squeezed the name below its longest word (overflow-wrap: anywhere). Fixed in 18efc35: the mark sits inside the name's text, so the row reads \"Legacy attic / Archived\"; J8 now checks that no word of the row is split across lines."
+    },
+    {
+      "id": "note-2026-11-24-002",
+      "createdAt": "2026-11-24T17:02:00.000Z",
+      "route": "/projects/project-kitchen",
+      "projectId": "project-kitchen",
+      "slice": 81,
+      "note": "Slice 81 real use (1440 and 375, nested-projects): on Kitchen, Kitchen's own workstreams are collapsed (only the current item's ancestors open, Q4 (a)), so Cabinets is one click away and a workstream an agent adds under Kitchen by MCP create_project arrives in the tree from the live frame (~30 ms, no reload) but stays hidden until Show Kitchen's workstreams is pressed. Worth a look in the comb: should the current item open its own children?"
+    },
+    {
+      "id": "note-2026-11-24-003",
+      "createdAt": "2026-11-24T17:03:00.000Z",
+      "route": "/projects/project-legacy",
+      "projectId": "project-legacy",
+      "slice": 81,
+      "note": "Slice 81 real use (nested-projects): Legacy shelving, live under the archived Legacy attic, cannot be reached from the tree or from Legacy attic's page (its row has no children while the attic is current); it was reached only by URL. Expected under Q11 (a) and the domain read, which drops live work under an archived ancestor, but it reads like a lost workstream. For the comb list."
+    },
+    {
+      "id": "note-2026-11-24-004",
+      "createdAt": "2026-11-24T17:04:00.000Z",
+      "route": "/projects/project-cabinets",
+      "projectId": null,
+      "slice": 81,
+      "note": "Slice 81 real use (1440 keyboard, nested-projects): after header Undo of a creation (\"Creation undone\") and after header Redo there, focus falls to <body>; the next Tab starts at Skip to content. The same happens on the pre-slice build (slice81-baseline-web), so it predates Slice 81. For the comb list (route-focus-lands-lost-focus territory)."
+    },
+    {
+      "id": "note-2026-11-24-005",
+      "createdAt": "2026-11-24T17:05:00.000Z",
+      "route": "/projects/project-course/pages/archive",
+      "projectId": "project-course",
+      "slice": 81,
+      "note": "Slice 81 real use (busy-week, all three modes): the project Archive page counts one entry as \"1 items\" (archive-page.html). Predates Slice 81. For the comb list."
+    },
+    {
+      "id": "note-2026-11-24-006",
+      "createdAt": "2026-11-24T17:06:00.000Z",
+      "route": "/projects/project-cabinets",
+      "projectId": "project-cabinets",
+      "slice": 81,
+      "note": "Slice 81 real use (375 touch, iPhone 13 emulation at 375x812): header.project-header measured 202 px tall on Cabinets (top 72, bottom 274), Kitchen and root Todos 178 (bottom 250), the root 136 (bottom 208). Open question 20 was answered (a), height check; the end edges recorded at step 12 (Cabinets ~290, Todos ~267, root ~225) came from a different measurement of the header's start (89 px) and are the figures in the Outcome. No action; recorded so the comb measures one way."
+    },
+    {
+      "id": "note-2026-11-26-001",
+      "createdAt": "2026-11-26T18:00:00.000Z",
+      "route": "/projects/project-garden/pages/archive",
+      "projectId": "project-garden",
+      "slice": 82,
+      "note": "Slice 82 step 4b reproduction (C82 build, nested-projects): a workstream's own Archive address (/projects/project-garden/pages/archive, likewise project-kitchen) silently shows that workstream's canvas instead, with no notice, while its More › Open archive goes to the root's Archive (/projects/project-renovation/pages/archive). A typed or shared archive link for a workstream lands somewhere else without saying so. The Archive belongs to the root. Not filed as a comb finding, because no auditor reported it. Recorded for step 5 and Gate 3."
+    },
+    {
+      "id": "note-2026-12-01-001",
+      "createdAt": "2026-12-01T04:40:00.000Z",
+      "route": "/projects/project-client-migration/pages/home",
+      "projectId": "project-client-migration",
+      "slice": 82.1,
+      "note": "Slice 82.1 real use (overdue-chaos, 1440 keyboard): after a half-typed year is refused, the Due date label still showed \"Saved\" from the previous save beside \"Enter a full date, such as 2026-09-04.\", two contradictory cues on one field. Fixed in this slice: the field status hides while the refusal shows."
+    },
+    {
+      "id": "note-2026-12-01-002",
+      "createdAt": "2026-12-01T04:41:00.000Z",
+      "route": "/projects/project-client-migration/pages/home",
+      "projectId": "project-client-migration",
+      "slice": 82.1,
+      "note": "Slice 82.1 real use (1440 mouse and 375 touch): typing a due date and pressing Tab once moves focus to Chromium's calendar button inside the same field, so nothing saves and no cue appears until a second Tab or Enter. Correct by the commit rule (the person has not left the field), but a person who Tabs once and closes the laptop has not saved. Candidate for 82.2: show a quiet \"Not saved yet\" or commit when focus reaches the calendar button."
+    },
+    {
+      "id": "note-2026-12-01-003",
+      "createdAt": "2026-12-01T04:42:00.000Z",
+      "route": "/projects/project-renovation/pages/home",
+      "projectId": "project-renovation",
+      "slice": 82.1,
+      "note": "Slice 82.1 real use (nested-projects, 1440 mouse): following a Todos or Today link with the mouse lands focus on the row title, but Chromium shows no focus ring for script focus after a pointer click, so only the \"Linked\" pill marks where you landed. By keyboard the ring shows. Acceptable: the pill is the cue, and the next Tab shows the ring. Noted in case Gate review wants the ring always."
+    },
+    {
+      "id": "note-2026-12-02-001",
+      "createdAt": "2026-12-02T02:45:00.000Z",
+      "route": "/projects/project-kitchen",
+      "projectId": "project-kitchen",
+      "slice": 82.2,
+      "note": "Slice 82.2 real use (nested-projects, 375 touch): the drawer's Close navigation sat below the sidebar's painted plane, so it floated over the page behind with the task rows showing through its fill. The sheet's phone-menu cells show it too. Fixed in this slice: the open drawer paints the plane and the sidebar inside it is transparent, so Close sits on the drawer."
+    },
+    {
+      "id": "note-2026-12-02-002",
+      "createdAt": "2026-12-02T02:46:00.000Z",
+      "route": "/projects/project-kitchen",
+      "projectId": "project-kitchen",
+      "slice": 82.2,
+      "note": "Slice 82.2 real use (nested-projects, 1440 keyboard): the canvas has no Undo shortcut; Ctrl/Cmd+Z after a rename does nothing unless focus is in a text field, so a keyboard user Tabs back to the header's Undo. Not a regression (no shortcut has existed); candidate for a later slice."
+    },
+    {
+      "id": "note-2026-12-02-003",
+      "createdAt": "2026-12-02T02:47:00.000Z",
+      "route": "/projects/project-kitchen",
+      "projectId": "project-kitchen",
+      "slice": 82.2,
+      "note": "Slice 82.2 real use (nested-projects and busy-week, 1440 mouse): the new tool order (Collapse, Move, Rename, Settings, Remove) reads well; Collapse, Rename, one-step Remove with its Undo notice, a double click on Remove (second click lands on nothing), quick add, completion, the drawer and Progress all worked with no console error. Keys typed in the same instant as the Rename click can be lost before the field appears (seen only at script speed, with either tool order)."
+    },
+    {
+      "id": "note-2026-12-02-004",
+      "createdAt": "2026-12-02T23:50:00.000Z",
+      "route": "/projects/project-kitchen",
+      "projectId": "project-kitchen",
+      "slice": 82.3,
+      "note": "Slice 82.3 real use (nested-projects, 375 touch and 1440 mouse): in Add a section, pressing Shortcut squeezed R6's help line to 0 px and the source list covered its second line (\"A shortcut shows a section from elsewhere in\" was all that showed). The dialog's three grid rows predate the help line, so the shrinking row went to the help line instead of the list. Fixed in this slice: in shortcut mode the dialog is a column where only the list shrinks; J15 asserts the help line is not clipped or covered at 1440 and 375."
+    },
+    {
+      "id": "note-2026-12-02-005",
+      "createdAt": "2026-12-02T23:51:00.000Z",
+      "route": "/projects/project-legacy",
+      "projectId": "project-legacy",
+      "slice": 82.3,
+      "note": "Slice 82.3 real use (MCP, prototype-user-a-readwrite): archive_project with no ids names the live workstreams, and restore_project on a cascaded workstream names both projects (R3.8 reads well); the undo_operation description says \"restore it first\". Restoring Legacy attic, creating Old boxes under it, then undo_operation is refused with \"history_conflict: … new-dependent: project \\\"Old boxes\\\" [project-…] — restore or move the dependent, then retry\". Old boxes is live, so the repair is archive or move, as the web's R3.1 details now say. R3.1 changed only the web's wording (no domain change, by plan); the domain's conflict sentence for a take-down is a candidate for redesign slice 9 (vocabulary) or a later slice."
+    },
+    {
+      "id": "note-2026-12-02-006",
+      "createdAt": "2026-12-02T23:52:00.000Z",
+      "route": "/projects/project-renovation/pages/archive",
+      "projectId": "project-renovation",
+      "slice": 82.3,
+      "note": "Slice 82.3 real use (nested-projects and busy-week; 1440 mouse, 1440 keyboard, 375 touch): page settings name the root \"Home renovation\" and the Archive toggle changes the tree; the Section/Shortcut choice, a Reflections-page shortcut that says it is switched off (and gets Open source back when switched on), archiving Kitchen with Cabinets, restoring it from Archive (\"Restored Kitchen as Active.\" with Go to it, which opens Kitchen with Cabinets in the tree), Legacy attic restored with Legacy shelving and its header Undo, Archive and Settings › Archived projects linking each other, Garden archived and restored by keyboard (focus on Go to it, then on Garden's heading), the phone header's Details on the path row and removing a section on TypeScript course (\"1 item\") all worked with no console error. The only failed requests came from reseeding under an open page. At 375 the Archive cards keep an empty start column (C82-W2-001, C82-W4-009; the Archive layout queued for Slice 81.1)."
+    },
+    {
+      "id": "note-2026-12-04-001",
+      "createdAt": "2026-12-04T01:20:00.000Z",
+      "route": "/settings/agents",
+      "projectId": null,
+      "slice": 83,
+      "note": "Slice 83 real use (agent-heavy as Demo, host on 4310 and the web build on 4200, 1440 mouse): Connect agent, \"Notebook agent\" with Modify tasks ticked, Connect; the setup step's Copy settings and Copy command put the mcpServers JSON and the stdio line on the clipboard, and those copies configured two real MCP clients (@modelcontextprotocol/client 2.0.0, unpinned, so it negotiated the legacy protocol era). HTTP: initialize, 38 tools, list_projects answered Demo's two root projects, create_task succeeded, create_project was refused for the missing projects.write. Revoke in the product (the dialog says it can't be undone), then the same open HTTP session's next call and a fresh connect both got 401 \"the bearer token is not a usable agent connection\". Stdio: the copied line, with the host still running, was refused on every call, reads included (data_file_in_use, as the one-writer decision says), while the setup step's note said only \"Stop the host before an agent writes over stdio\". Fixed in this slice (the note now says to stop the host, or use the HTTP settings beside it). With the host stopped, the same stdio session's list_projects and create_task succeeded; after the revoke, its next call was refused with the same sentence. No restart of either client was needed between connect, the host restart and revoke."
+    },
+    {
+      "id": "note-2026-12-04-002",
+      "createdAt": "2026-12-04T01:21:00.000Z",
+      "route": "/settings/agents",
+      "projectId": null,
+      "slice": 83,
+      "note": "Slice 83 real use: right after Revoke, the card says \"Revoked. It can’t make calls, and none of its permissions apply.\" and, in its status line, \"Revoked. Notebook agent can’t make calls any more.\" Two near-identical sentences one above the other until the page is reloaded (R3.2's status and R4's card sentence). Not a defect; a candidate for redesign slice 9 (vocabulary). Also, focus reaches the new card's heading one frame after Done, not on the click itself (a script that reads document.activeElement at once sees Connect agent); J1's retrying assertion is right to wait."
+    },
+    {
+      "id": "note-2026-12-04-003",
+      "createdAt": "2026-12-04T12:00:00.000Z",
+      "route": "/projects/project-kitchen",
+      "projectId": "project-kitchen",
+      "slice": 84,
+      "note": "Slice 84 real use (nested-projects as Demo, host on 4310 with a scratch data file and the web build on 4200, 1440 mouse, driven by Playwright): Kitchen's drawer for Choose appliance finishes says \"To do · Overdue\", Priority Low/Medium/High (choosing High reads High), \"Workstream · Kitchen\", and \"Estimate (points)\" described by \"Progress by Estimate points adds these up. A task without one counts as 1.\"; no id, underscore or lowercase todo in the drawer. Kitchen's Timeline: \"Kitchen Workstream Active 4 Sep 2026\", \"Choose appliance finishes Task To do 8 Sep → 18 Sep 2026\", \"Cabinet order placed Milestone Upcoming 2 Oct 2026\", \"Cabinets Workstream Active 15 Oct 2026\". Progress: Tasks done (1 of 2 tasks complete), Estimate points (1 of 2 estimate points complete), Percentage % with Use percentage (40% entered manually). Adding the Lighting jobs Task List, a shortcut to Markdown (Garden) and removing Markdown read \"Added the Lighting jobs section\", \"Added a shortcut to Markdown (Garden)\", \"Removed the Markdown section\", each with Kitchen after it; disabling Home renovation's Reflections page read \"Disabled the Reflections page\" in its feed and \"Undo: Disabled the Reflections page\" in the header. Remove task: the row's name and title \"Remove task Choose appliance finishes\", the toast \"Removed “Choose appliance finishes”.\", the feed \"Removed “…”\", the header \"Undo: Removed \\\"…\\\"\", then \"Undone: Removed “…”.\" and \"Redone: Removed “…”.\". But Recent Activity then said \"Task archive undone “Choose appliance finishes”\" and \"Task archive redone …\", the only Archived a person saw after Removed. Fixed in this slice (a8253dc: \"Task removal undone\" / \"redone\"; the stored actions unchanged). Workstream details refuses a blank name with \"A workstream name is required.\". The date refusal: \"Enter a full date, such as 4 Sep 2026.\". Home renovation's canvas, Todos (Remove task rows; To do, Done, Cancelled), Reflections (\"24 Aug 2026, 17:00\"), Archive (the new intro, \"Archived on its own\") and the dashboard (\"24 Aug 2026\") print no ISO date or instant. No console error."
+    },
+    {
+      "id": "note-2026-12-04-004",
+      "createdAt": "2026-12-04T12:01:00.000Z",
+      "route": "/app",
+      "projectId": null,
+      "slice": 84,
+      "note": "Slice 84 real use, other modes and seeds: 1440 keyboard on Kitchen, Enter on Remove task toasts Removed and moves focus to the toast's Undo, whose Enter says \"Undone: Removed “…”.\" and brings the row back; Space on Estimate points presses it. busy-week: the digest says \"The Launch communications workstream has the closest deadline — due in 3 days, on 27 Aug 2026.\", Active Projects \"Workstream in Website launch\", Today rows \"Due 23 Aug 2026\" and \"Due 22:00\" for today; Website launch's Timeline \"Run launch QA Task In progress 24 Aug → 25 Aug 2026\" and its header \"Target date 28 Aug 2026\". overdue-chaos at 375 touch: the drawer says \"In progress · Overdue\" and \"Project · Client migration\", the estimate field is in view and the page has no horizontal overflow; Remove task Export legacy records toasts Removed. agent-heavy: revoking Cursor leaves one sentence, \"Revoked. It can’t make calls, and none of its permissions apply.\", before and after a reload. MCP (Claude's fixture token on nested-projects, @modelcontextprotocol/client pinned as the e2e does): list_tasks says todo/medium as stored; archive_task's receipt and get_operation_history's undo say \"Archived \\\"Choose appliance finishes\\\"\" (task.archive), and undo_operation's redo the same, so an agent still reads Archived; get_dashboard_context's digest says \"The Kitchen workstream has the closest deadline — due in 11 days, on 4 Sep 2026.\". The person's Kitchen feed shows the agent's removal as \"Removed “…”\" and its undo as \"Task removal undone “…”\". No console error."
+    },
+    {
+      "id": "note-2026-12-04-005",
+      "createdAt": "2026-12-04T12:02:00.000Z",
+      "route": "/app",
+      "projectId": null,
+      "slice": 84,
+      "note": "The user, at Slice 84's Gate 2 (outside the slice's scope): at 1024 px the Home dashboard's Today rows squeeze the task title into a narrow column beside the meta line, so titles wrap badly (\"Export legacy record s\"). Reproduced on overdue-chaos at 1024×768: the title's box is 50 px wide and four lines tall beside \"In progress High priority Due 18 Aug 2026 Overdue\". Backlogged as its own follow-up after Slice 84 and before Slice 81.1: a clean fix, probably the title above the meta line."
+    },
+    {
+      "id": "note-2026-12-04-006",
+      "createdAt": "2026-12-04T13:00:00.000Z",
+      "route": "/app",
+      "projectId": null,
+      "slice": 84,
+      "note": "Fixed note-2026-12-04-005 (the user's request at Slice 84's Gate 2), before Slice 81.1: Home's widget rows (Today, Upcoming, Recent Progress, Active Projects, the digest's overdue list) put the title on its own line, the meta under it and the project under that, at every width; the activity feed (Recent Agent Activity, a project's Recent activity) puts the event's words above its badge and time. Measured on the five populated seeds at 375, 1024 and 1440: before, Today's \"Export legacy records\" was 50 px wide over four lines at 1024 on overdue-chaos, Recent Progress's \"Configure deployment\" (agent-heavy) and \"Approve homepage copy\" (busy-week) 0 px, and agent-heavy's activity words 42 px at 375; after, every widget and activity title is at least half its row and above its meta. Task List, Todos and Timeline rows on project pages already kept a one-line title at every width and are unchanged; the Calendar is still a placeholder with no rows. This also answers 81.1's C82-L1-001, the six Recent Progress records and the Recent Agent Activity records, for the next comb to confirm. Decision: docs/decisions/2026-12-widget-rows-put-the-title-above-the-meta.md."
+    },
+    {
+      "id": "note-2026-12-05-001",
+      "createdAt": "2026-12-05T01:00:00.000Z",
+      "route": "/projects/project-renovation/pages/archive",
+      "projectId": "project-renovation",
+      "slice": 81.1,
+      "note": "Slice 81.1 real use (host on 4320 with a scratch data file and the production web build of the head's web code (7c9b4df's, initial 966.56 kB) on 4220, driven by Playwright; nested-projects). Archive at 320×640, 375×812, 1024×768 and 1440×900: Legacy attic, Markdown and Old permit copy each read on one line (211, 266, 675 and 1091 px wide), the facts below the name and the restore control below the facts at the name's left edge; the card starts at the gutter (x=24 on a phone, x=264 beside the sidebar); no sideways scroll and no break inside a word on the page. Restore by mouse at 320 (Old permit copy) and by tap at 375 (\"Restore saved content\" for Markdown): the row leaves, the toast says \"Restored “…” to Home renovation.\" with Go to it, Undo and Dismiss, and focus is on Go to it. By keyboard at 1024 and 1440: one Tab from the item's history link reaches its Restore (the order on screen is the Tab order), and Enter restores the same way. Legacy attic's control reads \"Restore as\" with Planning, Active, On hold, Completed, then Restore. No console error."
+    },
+    {
+      "id": "note-2026-12-05-002",
+      "createdAt": "2026-12-05T01:01:00.000Z",
+      "route": "/app",
+      "projectId": null,
+      "slice": 81.1,
+      "note": "Slice 81.1 real use, Home and the editor: Home on busy-week, agent-heavy, overdue-chaos and nested-projects at 320×640 and 1440×900 has one gutter (the grid starts at the workspace's content edge, x=24 at 320 and x=264 at 1440, and takes its whole width; the heading starts there too), no sideways scroll and no break inside a word; a Today or Active Projects title opens its task or project by tap and by mouse. Kitchen's Markdown editor on a short phone (375×600 dark, 320×568 light, touch): Edit sits at y=498, and after the tap the source is focused with its top at 316 (284) and Save ending at 600 (568), the viewport's bottom; typing a paragraph and tapping Save saved it and closed the editor."
+    },
+    {
+      "id": "note-2026-12-05-003",
+      "createdAt": "2026-12-05T01:02:00.000Z",
+      "route": "/projects/project-kitchen",
+      "projectId": "project-kitchen",
+      "slice": 81.1,
+      "note": "Slice 81.1 real use, the phone header at 320×640 touch: Home renovation, Kitchen, Cabinets, Legacy attic, Launch communications, TypeScript course, Website launch, Client migration, Agent operations and Work Manager each put the name on its own row under the icon, Undo, Redo and More (More ends at x=279), whole (no break inside a word), with no sideways scroll. Renaming Kitchen and Client migration to \"Comprehensive neighbourhood accessibility improvements\" through More › Edit details… (tapped from the actions row) gave a three-line name, whole, under the actions (Kitchen's header 320 px tall with its path); the header's Undo (\"Undo: Renamed \\\"Kitchen\\\" to …\") brought the old name back with \"Undone: Renamed “Kitchen” to “…”.\" and Redo the new one with \"Redone: …\". More offers Edit details…, the four statuses, Open archive, Pages of …, Add workstream and Archive …. Found: at 320 Kitchen's Task List row \"Approve the cabinet measurements\" breaks \"measurement|s\" (its title is 107 px beside the checkbox and Remove task); the sheet's sweep missed it because the title sits under a display: contents box, which collectWordBreaks took as hidden (fixed in 2558d25). A sweep with the fix over 29 routes on five seeds at 320, 375, 1024 and 1440 (116 page loads) found only that row and the Design Lab's static specimens at 1024 (TH12, open by decision)."
+    },
+    {
+      "id": "note-2026-12-05-004",
+      "createdAt": "2026-12-05T03:00:00.000Z",
+      "route": "/projects/project-kitchen",
+      "projectId": "project-kitchen",
+      "slice": 81.1,
+      "note": "Slice 81.1, after Gate 2 (the user asked that no word break mid-word): below 40rem a row's title now takes the row's width after its control and the tools sit under it at the row's end, beside the meta (a62c4e3). At 320 on Kitchen \"Approve the cabinet measurements\" is 159 px wide on two lines (was 107 px on four, \"measurement|s\"), the rows are 114 and 134 px tall (were 137 and 159), and the checkbox and Remove task stay 44 px; completing and removing by tap work. Todos at 320 reads the same way (Kitchen's Complete under its title at the end). The 29-route sweep at 320, 375, 1024 and 1440 finds no product break now; only the Design Lab's static specimens at 1024 (TH12)."
     }
   ]
 }

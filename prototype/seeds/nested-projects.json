@@ -227,14 +227,18 @@
       "workspaceId": "workspace-demo",
       "name": "Legacy shelving",
       "icon": "🪵",
-      "status": "active",
+      "status": "archived",
       "targetDate": "2026-10-01",
       "projectLayoutMode": "flow",
       "progressFormula": "count",
       "createdAt": "2026-08-01T16:00:00.000Z",
       "updatedAt": "2026-08-21T20:00:00.000Z",
       "kind": "subproject",
-      "parentProjectId": "project-legacy"
+      "parentProjectId": "project-legacy",
+      "archivedWithProject": {
+        "projectId": "project-legacy",
+        "status": "active"
+      }
     },
     {
       "id": "project-alex-private",

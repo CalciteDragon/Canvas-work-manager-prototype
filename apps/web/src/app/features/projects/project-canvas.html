@@ -1,59 +1,48 @@
-<section class="project-controls" aria-label="Project layout">
-  <div>
-    <strong data-layout-name>{{ layoutMode() === 'flow' ? 'Flow layout' : 'Grid layout' }}</strong>
-    <span class="project-controls__hint">
-      Switch layout in the development panel — Ctrl/Cmd+Shift+D — or at /prototype/state.
-    </span>
-  </div>
-</section>
-
-<!-- Recovery only: Undo and Redo live in the project header (Slice 41). -->
-@defer (when store.recoveryNotice() !== null || store.failedRemoval() !== null) {
-  @if (store.recoveryNotice() !== null || store.failedRemoval() !== null) {
-    <app-section-recovery-notice
-      [state]="store.recoveryNotice()"
-      [failedRemoval]="store.failedRemoval()"
-      [busy]="store.recoveryBusy()"
-      (retryRemove)="retryFailedRemoval()"
-      (retryRefresh)="retryRefresh()"
-      (openArchive)="openArchiveFromNotice()"
-      (dismissNotice)="dismissRecoveryNotice()"
-      (dismissFailure)="dismissFailedRemoval()"
-      (ready)="focusAfterRemoval()"
-    />
-  }
-}
-
 <div data-canvas-live-region class="visually-hidden" aria-live="polite" aria-atomic="true">
   {{ liveAnnouncement() }}
 </div>
 
 @if (targetMissing()) {
   <p data-section-target-missing class="project-canvas__muted" role="status">
-    The container this link points at is not on this page any more.
+    The section this link points at isn’t on this page any more.
   </p>
 }
 
-@if (store.sectionError(); as sectionError) {
-  <p data-section-error class="project-canvas__error" role="alert">{{ sectionError }}</p>
+@if (store.sectionError(); as failure) {
+  <app-failure-message data-section-error [failure]="failure" live="alert" />
 }
 
-@if (!store.orderComplete()) {
-  <p data-placement-order-incomplete class="project-canvas__error" role="status">
-    Some placements could not be loaded. Add and move operations are unavailable until the full order can be loaded.
-  </p>
+@if (store.shortcutsError(); as failure) {
+  @if (store.error() === null) {
+    <app-failure-message
+      data-shortcuts-error
+      [failure]="failure"
+      live="alert"
+      recovery="try-again"
+      [pending]="store.shortcutsRetryPending()"
+      (retry)="store.retryShortcuts()"
+    />
+  }
 }
 
-@if (store.loading()) {
-  <p data-canvas-loading class="project-canvas__muted">Loading canvas…</p>
-} @else if (store.error(); as error) {
-  <p data-canvas-error class="project-canvas__error" role="alert">{{ error }}</p>
+<!-- The failure first: Try again keeps it on screen, busy, until the read answers (Slice 78). -->
+@if (store.error(); as failure) {
+  <app-failure-message
+    data-canvas-error
+    [failure]="failure"
+    live="alert"
+    recovery="try-again"
+    [pending]="store.loading()"
+    (retry)="store.retry()"
+  />
+} @else if (store.loading()) {
+  <p data-canvas-loading class="state-message state-message--loading" aria-busy="true">Loading canvas…</p>
 } @else if (canvasMounted()) {
   <div
     data-section-canvas
     tabindex="-1"
     cdkDropList
-    [cdkDropListDisabled]="!store.orderComplete()"
+    [cdkDropListDisabled]="!layoutEditable()"
     class="section-canvas"
     [class.section-canvas--flow]="layoutMode() === 'flow'"
     [class.section-canvas--grid]="layoutMode() === 'grid'"
@@ -62,11 +51,16 @@
   >
     @if (store.placements().length === 0) {
       <div data-empty-canvas class="project-canvas__empty">
-        <p class="project-canvas__muted">This canvas is empty.</p>
-        @if (store.orderComplete()) {
+        @if (readOnly()) {
+          <p class="project-canvas__muted">This page has no sections.</p>
+        } @else {
+          <p class="project-canvas__muted">This canvas is empty.</p>
+        }
+        @if (layoutEditable()) {
           <button
             data-empty-canvas-add
             type="button"
+            class="button button--primary"
             (click)="openCreate({ kind: 'end', beforeId: null, columnSpan: 12 })"
           >
             <app-icon name="plus" /> Add a section
@@ -77,30 +71,33 @@
       @for (
         placement of store.placements();
         track store.canvasRevision() + ':' + placementId(placement);
-        let index = $index;
-        let last = $last
+        let index = $index
       ) {
         <div
           [attr.id]="placement.kind === 'section' ? 'section-' + placement.section.id : null"
           [attr.data-section-item]="placement.kind === 'section' ? '' : null"
           [attr.data-shortcut-item]="placement.kind === 'shortcut' ? '' : null"
           cdkDrag
-          [cdkDragDisabled]="!store.orderComplete()"
+          [cdkDragDisabled]="!layoutEditable()"
           class="section-canvas__item"
           [attr.data-section-id]="placement.kind === 'section' ? placement.section.id : null"
           [attr.data-shortcut-id]="placement.kind === 'shortcut' ? placement.shortcut.id : null"
           [cdkDragData]="{ kind: placement.kind, id: placementId(placement) }"
+          (cdkDragStarted)="sorting.set(true)"
+          (cdkDragEnded)="sorting.set(false)"
           [class.section-canvas__item--span-12]="displayedSpan(placement) === 12"
           [class.section-canvas__item--span-8]="displayedSpan(placement) === 8"
           [class.section-canvas__item--span-6]="displayedSpan(placement) === 6"
           [class.section-canvas__item--span-4]="displayedSpan(placement) === 4"
         >
-          @if (store.orderComplete()) {
+          @if (layoutEditable()) {
             <app-insertion-point
               kind="before"
               [beforeId]="placementId(placement)"
               [columnSpan]="12"
-              [label]="'Insert before ' + placementName(placement)"
+              [disabled]="sorting()"
+              [attr.inert]="sorting() ? '' : null"
+              [label]="'Add section before ' + placementName(placement)"
               (selected)="openCreate($event)"
             />
           }
@@ -110,8 +107,12 @@
               [shortcut]="placement.shortcut"
               [movePending]="keyboardMovePending().has(placement.shortcut.id)"
               [moveAllowed]="store.orderComplete()"
+              [collapsePending]="store.collapsePending().has(placement.shortcut.id)"
+              [collapseError]="store.collapseErrors()[placement.shortcut.id] ?? null"
               [projectDataRevision]="store.projectDataRevision()"
               [projectHierarchyRevision]="store.projectHierarchyRevision()"
+              [readOnly]="readOnly()"
+              [sourcePageOff]="sourcePageOff(placement.shortcut)"
               (collapseToggled)="collapseShortcut($event)"
               (moveRequested)="moveWithKeyboard(placement.shortcut.id, $event)"
               (removeRequested)="removeShortcut($event)"
@@ -124,42 +125,60 @@
                 [rename]="renameSection"
                 [movePending]="keyboardMovePending().has(placement.section.id)"
                 [moveAllowed]="store.orderComplete()"
+                [collapsePending]="store.collapsePending().has(placement.section.id)"
+                [collapseError]="store.collapseErrors()[placement.section.id] ?? null"
                 [removalPending]="store.removalPending()"
                 [transientlyExpanded]="transientTargetId() === placement.section.id"
+                [arrival]="arrivalFor(placement.section.id)"
+                [reportArrival]="reportArrival"
+                [arrivalMayMove]="arrivalMayMove"
+                [arrivalNote]="arrivalNoteFor(placement.section.id)"
+                [readOnly]="readOnly()"
                 [projectDataRevision]="store.projectDataRevision()"
                 [projectHierarchyRevision]="store.projectHierarchyRevision()"
                 (collapseToggled)="collapse($event)"
                 (moveRequested)="moveWithKeyboard(placement.section.id, $event)"
                 [saveConfig]="saveSectionConfig"
+                [onOpenArchive]="onOpenArchive()"
                 (projectDataChanged)="projectDataChanged()"
                 (removeRequested)="removeSectionFromCanvas($event)"
               />
             } @else {
               <section data-unknown-section class="unknown-section">
                 <header>
+                  <h2>Unrecognised section</h2>
+                  @if (!readOnly()) {
+                  <div role="toolbar" [attr.aria-label]="'Unrecognised section ' + placement.section.type + ' tools'"
+                    (keydown)="toolbarKeydown($event)" (focusin)="toolbarFocusin($event)">
                   <button
                     data-unknown-section-drag-handle
                     cdkDragHandle
                     type="button"
+                    class="tool unknown-section__handle"
+                    tabindex="0"
                     [attr.aria-disabled]="keyboardMovePending().has(placement.section.id) || !store.orderComplete()"
                     [attr.aria-label]="'Move unrecognised section ' + placement.section.type"
                     (keydown)="unknownMoveKeydown($event, placement.section.id)"
-                  ><app-icon name="grip" /></button>
-                  <h2>Unrecognised section</h2>
+                  ><app-icon name="grip" /><span class="tool__word" aria-hidden="true">Move</span></button>
                   <button
                     data-unknown-section-remove
                     type="button"
+                    class="tool tool--danger"
+                    tabindex="-1"
                     [attr.aria-disabled]="store.removalPending()"
                     title="Remove section"
                     [attr.aria-label]="'Remove unrecognised section ' + placement.section.type"
                     (click)="removeSectionFromCanvas(placement.section.id)"
-                  ><app-icon name="remove" /></button>
+                  ><app-icon name="remove-section" /><span class="tool__word" aria-hidden="true">Remove</span></button>
+                  </div>
+                  }
                 </header>
                 <p>Nothing in this build knows how to render a “{{ placement.section.type }}” section.</p>
               </section>
             }
           }
 
+          @if (!readOnly()) {
           <app-section-resize-handle
             edge="start"
             [mode]="layoutMode()"
@@ -180,15 +199,6 @@
             (commit)="commitResize(placement, $event)"
             (cancel)="cancelResize(placement)"
           />
-
-          @if (last && store.orderComplete()) {
-            <app-insertion-point
-              kind="end"
-              [beforeId]="null"
-              [columnSpan]="12"
-              label="Insert at the end"
-              (selected)="openCreate($event)"
-            />
           }
 
           @for (gap of gapTargetsAfter(placement); track gap.index) {
@@ -196,7 +206,9 @@
               kind="gap"
               [beforeId]="gap.beforeId"
               [columnSpan]="gap.columnSpan"
-              [label]="'Insert in grid space after ' + placementName(placement)"
+              [disabled]="sorting()"
+              [attr.inert]="sorting() ? '' : null"
+              [label]="'Add section after ' + placementName(placement)"
               [style.--gap-columns]="'var(--space-4)'"
               [style.--gap-width]="gapWidth(gap)"
               (selected)="openCreate($event)"
@@ -206,15 +218,43 @@
       }
     }
   </div>
+  @if (store.placements().length > 0 && layoutEditable()) {
+    <app-insertion-point kind="end" [beforeId]="null" [columnSpan]="12" label="Add a section"
+      [persistent]="true" [disabled]="sorting()" [attr.inert]="sorting() ? '' : null">
+      <button data-canvas-add data-insertion-point-button type="button" class="button button--ghost"
+        [attr.inert]="sorting() ? '' : null" [class.project-canvas__add--sorting]="sorting()"
+        (click)="openCreate({ kind: 'end', beforeId: null, columnSpan: 12 })">
+        <app-icon name="plus" /> Add a section
+      </button>
+    </app-insertion-point>
+  }
 }
 
-@defer (when createDialogOpen()) {
+<app-toast [open]="toast.state() !== null" [tone]="toast.state()?.tone ?? 'status'"
+  [message]="toast.state()?.message ?? ''" [reason]="toast.state()?.reason ?? null" [lines]="toast.state()?.lines ?? []" [detail]="toast.state()?.detail ?? null"
+  [suppressed]="toast.slot.suppressed()" [pendingUndo]="toast.pendingUndo()"
+  (dismissed)="dismissToast()">
+  @if (toast.offer() !== 'unavailable') {
+    <button data-toast-undo type="button" class="button" [attr.aria-disabled]="toast.offer() !== 'ready' || toast.pendingUndo() ? 'true' : null"
+      [attr.aria-label]="toast.offer() === 'saving' ? 'Undo (saving…)' : 'Undo'" (click)="undoRemoval()">Undo</button>
+  }
+  @if (toast.state() !== null && store.failedRemoval() !== null && !readOnly()) {
+    <button data-retry-remove type="button" class="button" [attr.aria-disabled]="store.recoveryBusy()" (click)="retryFailedRemoval()">Retry remove</button>
+  } @else if (toast.state() !== null && store.recoveryNotice()?.refreshFailed) {
+    <button data-retry-refresh type="button" class="button" [attr.aria-disabled]="store.recoveryBusy()" (click)="retryRefresh()">Retry refresh</button>
+  } @else if (toast.report() !== null && store.recoveryNotice()?.removal && store.recoveryNotice()?.removal?.archiveListed !== false) {
+    <button #archiveOpener data-open-archive type="button" class="button" (click)="onOpenArchive()(archiveOpener)">Open archive</button>
+  }
+</app-toast>
+
+@defer (when createDialogOpen(); prefetch on idle) {
   @if (createDialogOpen()) {
     <app-section-create-dialog
       [types]="registry"
       [projectId]="projectId()"
       [pageId]="pageId()"
       [shortcutsAllowed]="shortcutsAllowed()"
+      [rootName]="rootName()"
       [create]="createSectionFromDialog"
       [createShortcut]="createShortcutFromDialog"
       (closed)="closeCreate()"

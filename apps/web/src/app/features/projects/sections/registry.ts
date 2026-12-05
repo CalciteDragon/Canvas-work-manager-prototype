@@ -1,4 +1,5 @@
 import type { Type } from '@angular/core';
+import type { IconName } from '../../../shared/components/icon/icon';
 import { sectionKindOf, type SectionKind } from '@cwm/contracts';
 import type { SectionContentComponent } from './section-contract';
 import { MarkdownSection } from './markdown/markdown-section';
@@ -17,7 +18,8 @@ import { RecentActivitySection } from './activity/recent-activity-section';
 export interface SectionDefinition {
   type: string;
   displayName: string;
-  icon: string;
+  /** A mark from the shared SVG set (slice 72). */
+  icon: IconName;
 
   /**
    * Whether this type **owns** the rows it renders. Read from `SECTION_OWNERSHIP` in
@@ -37,6 +39,19 @@ export interface SectionDefinition {
   component: Type<SectionContentComponent>;
 
   inspectorComponent?: Type<SectionContentComponent>;
+
+  /**
+   * The type reports a short summary for its frame's header (Slice 79: Task List's "12 tasks").
+   * Only a marked type is given `reportSummary`, because `NgComponentOutlet` sets every key of
+   * its inputs record and an input the component does not declare raises NG0303.
+   */
+  summary?: true;
+
+  /**
+   * The type can mark and focus a task a link names (Slice 82.1: Task List). Only a marked type is
+   * given `arrival`, `reportArrival` and `arrivalMayMove`, for the same NG0303 reason as `summary`.
+   */
+  arrival?: true;
 }
 
 /**
@@ -59,7 +74,7 @@ export const SECTION_REGISTRY: readonly SectionDefinition[] = [
   {
     type: 'markdown',
     displayName: 'Markdown',
-    icon: '📄',
+    icon: 'markdown',
     kind: sectionKindOf('markdown'),
     createDefaultConfig: markdownDefaultConfig,
     component: MarkdownSection,
@@ -67,15 +82,17 @@ export const SECTION_REGISTRY: readonly SectionDefinition[] = [
   {
     type: 'task-list',
     displayName: 'Task List',
-    icon: '✅',
+    icon: 'task-list',
     kind: sectionKindOf('task-list'),
     createDefaultConfig: () => ({}),
     component: TaskListSection,
+    summary: true,
+    arrival: true,
   },
-  { type: 'progress', kind: sectionKindOf('progress'), displayName: 'Progress', icon: '📈', createDefaultConfig: () => ({}), component: ProgressSection },
-  { type: 'reflections', kind: sectionKindOf('reflections'), displayName: 'Reflections', icon: '💭', createDefaultConfig: () => ({}), component: ReflectionsSection },
-  { type: 'timeline', kind: sectionKindOf('timeline'), displayName: 'Timeline', icon: '🗓️', createDefaultConfig: () => ({}), component: TimelineSection },
-  { type: 'recent-activity', kind: sectionKindOf('recent-activity'), displayName: 'Recent Activity', icon: '📜', createDefaultConfig: () => ({}), component: RecentActivitySection },
+  { type: 'progress', kind: sectionKindOf('progress'), displayName: 'Progress', icon: 'progress', createDefaultConfig: () => ({}), component: ProgressSection },
+  { type: 'reflections', kind: sectionKindOf('reflections'), displayName: 'Reflections', icon: 'reflections', createDefaultConfig: () => ({}), component: ReflectionsSection },
+  { type: 'timeline', kind: sectionKindOf('timeline'), displayName: 'Timeline', icon: 'timeline', createDefaultConfig: () => ({}), component: TimelineSection },
+  { type: 'recent-activity', kind: sectionKindOf('recent-activity'), displayName: 'Recent Activity', icon: 'activity', createDefaultConfig: () => ({}), component: RecentActivitySection },
 ];
 
 /**

@@ -112,3 +112,30 @@ export const DirectCanvasEditing: Story = {
 export const Empty: Story = {
   decorators: canvas([]),
 };
+
+/** Quiet insertion marks and the persistent add affordance, with no hovered or focused tool. */
+export const AtRestDark: Story = {
+  decorators: canvas(GRID),
+  args: { projectLayoutMode: 'grid' },
+  globals: { theme: 'dark' },
+};
+
+export const AtRestLight: Story = {
+  ...AtRestDark,
+  globals: { theme: 'light' },
+};
+
+/**
+ * Slice 79: the project or an ancestor is archived. Sections show, read-only: no insertion,
+ * add, drag, resize, rename, settings or remove; task rows are static; collapse toggles locally.
+ */
+export const ReadOnly: Story = {
+  args: { projectLayoutMode: 'grid', readOnly: true },
+  decorators: canvas(GRID),
+};
+
+/** An archived page with no sections says so, and offers nothing to add. */
+export const ReadOnlyEmpty: Story = {
+  args: { readOnly: true },
+  decorators: canvas([]),
+};

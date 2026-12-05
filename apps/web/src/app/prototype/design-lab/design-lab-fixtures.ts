@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, input } from '@angular/core';
 import {
   ActivityFeedEntrySchema,
   DashboardWidgetSchema,
@@ -9,11 +9,15 @@ import {
   type DashboardResult,
   type DashboardWidget,
   type Project,
+  type ProjectId,
   type ProjectSection,
   type SectionConfig,
   type Task,
 } from '@cwm/contracts';
+import type { ProjectPlace } from '../../core/shell/navigation-context';
 import type { ProjectTreeNode } from '../../core/shell/shell-store';
+import type { Failure } from '../../shared/feedback/failure';
+import { FailureMessage } from '../../shared/feedback/failure-message';
 import type { SectionDefinition } from '../../features/projects/sections/registry';
 
 /**
@@ -133,6 +137,20 @@ export const labProjectTree = (): ProjectTreeNode[] => [
   },
 ];
 
+/**
+ * The navigation tree's root level (Slice 81): Website launch with a workstream, its child current,
+ * an archived sibling drawn in while current would be; the pencil shows (`projectActions`).
+ */
+export const labProjectPlace = (): ProjectPlace => {
+  const root = { id: 'project-lab' as ProjectId, name: 'Website launch', status: 'active' as const };
+  const child = { id: 'project-lab-child' as ProjectId, name: 'Copy review', status: 'active' as const };
+  const current = { id: 'project-lab-legal' as ProjectId, name: 'Legal sign-off', status: 'archived' as const };
+  return {
+    projectId: current.id, status: 'ready', root, ancestors: [root, child], current,
+    pages: [{ kind: 'todos', label: 'Todos' }, { kind: 'reflections', label: 'Reflections' }], currentKind: null, addBlockedReason: null,
+  };
+};
+
 export const labDashboard = (): DashboardResult => ({
   generatedAt: AT,
   today: { date: '2026-08-27', overdue: [], dueToday: [], inProgress: [] },
@@ -144,6 +162,9 @@ export const labDashboard = (): DashboardResult => ({
   recentAgentActivity: [],
 });
 
+/** What the host answers when the AI provider failed: the lists, and a `null` digest (Slice 78). */
+export const labDashboardWithoutDigest = (): DashboardResult => ({ ...labDashboard(), dailyDigest: null });
+
 /** The three states every live panel is asked to show (§67). */
 export type StubSectionState = 'content' | 'empty' | 'loading' | 'error';
 
@@ -153,10 +174,12 @@ export type StubSectionState = 'content' | 'empty' | 'loading' | 'error';
  * A *real* registry definition's content component injects a store which injects the
  * gateway, so rendering one here would make "the Design Lab injects no gateway" false. This
  * stub declares the seven members `SectionContentComponent` requires and injects nothing.
+ * Under a `summary: true` definition it reports its config's `summary` (Slice 79's header count).
  */
 @Component({
   selector: 'app-design-lab-stub-section',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [FailureMessage],
   styles: `
     .stub {
       display: grid;
@@ -177,7 +200,7 @@ export type StubSectionState = 'content' | 'empty' | 'loading' | 'error';
           <p>Loading…</p>
         }
         @case ('error') {
-          <p role="alert">The prototype host is not running.</p>
+          <app-failure-message [failure]="failure" live="alert" recovery="try-again" />
         }
         @default {
           <p class="stub__body">Real content sits here in a real section.</p>
@@ -193,6 +216,16 @@ export class StubSectionContent {
   readonly projectDataRevision = input(0);
   readonly projectHierarchyRevision = input(0);
   readonly readOnly = input(false);
+  readonly sourceLink = input(null);
+  readonly reportSummary = input<((text: string | null) => void) | null>(null);
+  protected readonly failure: Failure = { sentence: 'Couldn’t load this section.', reason: 'the prototype host is not running' };
+
+  constructor() {
+    effect(() => {
+      const summary = (this.section().config as { summary?: string }).summary ?? null;
+      this.reportSummary()?.(summary);
+    });
+  }
 
   protected state(): StubSectionState {
     const config = this.section().config as { state?: StubSectionState };
@@ -201,12 +234,13 @@ export class StubSectionContent {
 }
 
 /** The definition the frame is handed. Shared by the Design Lab panel and the story set. */
-export const stubSectionDefinition = (): SectionDefinition => ({
+export const stubSectionDefinition = (overrides: Partial<SectionDefinition> = {}): SectionDefinition => ({
   type: 'design-lab-stub',
   // Unregistered in `SECTION_OWNERSHIP`, so a view — a stub owns nothing.
   kind: 'view',
   displayName: 'Section',
-  icon: '🧱',
+  icon: 'markdown',
   createDefaultConfig: () => ({ state: 'content' }),
   component: StubSectionContent,
+  ...overrides,
 });

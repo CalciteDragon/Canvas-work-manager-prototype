@@ -1,8 +1,9 @@
 import { PrototypeDocumentSchema, type ProjectId, type SectionId } from '@cwm/contracts';
 import { describe, expect, it } from 'vitest';
-import { agentActorFor, buildHarness, MINE, THEIRS } from '../test/test-support';
+import { agentActorFor, archiveWithLiveWork, buildHarness, MINE, THEIRS } from '../test/test-support';
 import { EntityNotFoundError, PermissionDeniedError } from './errors';
 import { ProjectTodosService } from './project-todos-service';
+import { liveSubtree } from './project-visibility';
 
 const AT = '2026-08-01T16:00:00.000Z';
 
@@ -94,9 +95,9 @@ const scenario = async (harness: Harness, order: 'as-written' | 'reversed' = 'as
     }),
     project('project-bathroom', { kind: 'subproject', parentProjectId: MINE }),
     project('project-attic', { kind: 'subproject', parentProjectId: MINE, status: 'archived', targetDate: '2026-08-29' }),
-    // Live, and underneath something archived: §31's hidden-content rule, which `isHidden`
-    // alone does not answer.
-    project('project-attic-loft', { kind: 'subproject', parentProjectId: 'project-attic', targetDate: '2026-08-30' }),
+    // Underneath something archived, so archived itself (a live project there is an integrity
+    // failure since Slice 82.4): archived in its own right, before its parent was.
+    project('project-attic-loft', { kind: 'subproject', parentProjectId: 'project-attic', status: 'archived', targetDate: '2026-08-30' }),
     project('project-sibling', { kind: 'root' }),
   ];
 
@@ -339,16 +340,67 @@ describe('ProjectTodosService.derive — scope (§31, §34)', () => {
     expect(sequence).toContainEqual(['task', 'task-b-midday']);
   });
 
-  it('answers an archived root with no content at all', async () => {
+  // Slice 79, Q7: no rows (§31 hides them), but how many a restore would bring back, so the
+  // page can say "Restore to view N hidden todos." rather than a false empty sentence.
+  it('answers an archived root with no rows, only the count a restore would show', async () => {
     const harness = buildHarness();
     await scenario(harness);
-    for (const id of ['project-tiling', 'project-kitchen', 'project-bathroom', MINE]) {
+    const service = todosServiceFor(harness);
+    // No group here (§31): the children go first, each in its own right.
+    for (const id of ['project-tiling', 'project-kitchen', 'project-bathroom']) {
       await harness.projectService.update(harness.actor, id as ProjectId, { status: 'archived' });
     }
+    const live = await service.derive(harness.actor, MINE);
+    expect(live).not.toHaveProperty('hiddenItemCount');
+    await harness.projectService.update(harness.actor, MINE, { status: 'archived' });
 
-    const result = await todosServiceFor(harness).derive(harness.actor, MINE);
+    const result = await service.derive(harness.actor, MINE);
 
-    expect(result).toEqual({ projectId: MINE, items: [] });
+    // Work archived in its own right (the three workstreams and what they hold) is not counted:
+    // restoring the root does not bring it back.
+    expect(result).toEqual({ projectId: MINE, items: [], hiddenItemCount: live.items.length });
+    expect(live.items.length).toBeGreaterThan(0);
+    expect(positionOf(sequenceOf(live), 'project-kitchen')).toBe(-1);
+    // Restoring answers exactly the rows the count promised, and no count.
+    await harness.projectService.update(harness.actor, MINE, { status: 'active' });
+    expect(await service.derive(harness.actor, MINE)).toEqual(live);
+  });
+
+  // Slice 80, R8: what came down with the root comes back with it, so the count includes its rows,
+  // and work archived in its own right beforehand stays out, as a restore would leave it.
+  it('counts rows under a group archived with the root, and excludes a separately archived workstream', async () => {
+    const harness = buildHarness();
+    await scenario(harness);
+    const service = todosServiceFor(harness);
+    await harness.projectService.update(harness.actor, 'project-bathroom' as ProjectId, { status: 'archived' });
+    const live = await service.derive(harness.actor, MINE);
+    expect(positionOf(sequenceOf(live), 'project-kitchen')).toBeGreaterThanOrEqual(0);
+    expect(positionOf(sequenceOf(live), 'project-bathroom')).toBe(-1);
+    const ids = liveSubtree(await harness.projects.list({ workspaceId: harness.actor.workspaceId }), MINE).map(({ id }) => id);
+    expect(ids.length).toBeGreaterThan(0);
+
+    await harness.projectWriteService.archive(harness.actor, MINE, { archiveWorkstreamIds: ids });
+    const result = await service.derive(harness.actor, MINE);
+
+    expect(result).toEqual({ projectId: MINE, items: [], hiddenItemCount: live.items.length });
+    await harness.projectService.update(harness.actor, MINE, { status: 'active' });
+    expect(sequenceOf(await service.derive(harness.actor, MINE))).toEqual(sequenceOf(live));
+  });
+
+  it('answers a zero count for an archived root with nothing live beneath it', async () => {
+    const harness = buildHarness();
+    const empty = await harness.projectService.create(harness.actor, {
+      kind: 'root',
+      workspaceId: harness.actor.workspaceId,
+      name: 'Nothing here',
+    });
+    await harness.projectService.update(harness.actor, empty.id, { status: 'archived' });
+
+    expect(await todosServiceFor(harness).derive(harness.actor, empty.id)).toEqual({
+      projectId: empty.id,
+      items: [],
+      hiddenItemCount: 0,
+    });
   });
 
   it('counts a shortcut placement as layout, never as work', async () => {
@@ -434,6 +486,14 @@ describe('ProjectTodosService.derive — permission and addressing (§53, §54)'
     await expect(service.derive(agentActorFor(0, ['tasks.read']), MINE)).rejects.toBeInstanceOf(PermissionDeniedError);
     await expect(service.derive(agentActorFor(0, ['projects.read']), MINE)).rejects.toBeInstanceOf(PermissionDeniedError);
     expect(taskReads).toBe(0);
+
+    // The same before-any-read refusal on an archived root, whose answer is only a count.
+    await archiveWithLiveWork(harness, MINE);
+    await expect(service.derive(agentActorFor(0, ['tasks.read']), MINE)).rejects.toBeInstanceOf(PermissionDeniedError);
+    await expect(service.derive(agentActorFor(0, ['projects.read']), MINE)).rejects.toBeInstanceOf(PermissionDeniedError);
+    expect(taskReads).toBe(0);
+    // The restore brings the group back as it was.
+    await harness.projectService.update(harness.actor, MINE, { status: 'active' });
 
     expect(sequenceOf(await service.derive(agentActorFor(0, ['projects.read', 'tasks.read']), MINE))).toEqual(EXPECTED);
   });

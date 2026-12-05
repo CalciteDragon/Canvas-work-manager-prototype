@@ -2,7 +2,7 @@ import { DeferBlockState, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { CdkDrag } from '@angular/cdk/drag-drop';
 import { By } from '@angular/platform-browser';
-import { ActivatedRoute, provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import {
   ProjectSchema,
   ProjectSectionSchema,
@@ -17,14 +17,19 @@ import {
   type ShortcutSource,
   type Task,
 } from '@cwm/contracts';
-import { BehaviorSubject } from 'rxjs';
-import { describe, expect, it, vi } from 'vitest';
+import { BehaviorSubject, map } from 'rxjs';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PrototypeSettings } from '../../core/config/prototype-settings';
 import { GatewayError } from '../../core/gateway/gateway-error';
 import { WORK_MANAGER_GATEWAY } from '../../core/gateway/work-manager-gateway';
 import { FakeWorkManagerGateway } from '../../core/gateway/testing/fake-gateway';
+import { LiftStack } from '../../shared/lifts/lift-stack';
+import { RECEIPT_UNDO } from '../../core/history/receipt-undo';
+import { ProjectHistoryStore } from './history/project-history-store';
+import { ProjectWorkspaceStore } from './project-workspace-store';
 import { ProjectCanvas } from './project-canvas';
 import { ProjectSectionFrame } from './sections/section-frame/project-section-frame';
+import { ShortcutFrame } from './shortcuts/shortcut-frame';
 import { ProjectPageStore } from './project-page-store';
 import { SECTION_REGISTRY } from './sections/registry';
 
@@ -97,6 +102,7 @@ const shortcut = (id: string, position: number, sourceSectionId = 'section-sourc
   });
 
 const shortcutSource: ShortcutSource = {
+  section: section('section-source', 'task-list', 0, { pageId: 'page-source' }),
   sourceSectionId: 'section-source' as SectionId,
   type: 'task-list',
   name: 'Source list',
@@ -125,6 +131,8 @@ const render = async (
     shortcutsAllowed?: boolean;
     rootProjectId?: ProjectId;
     restoreBlocked?: boolean;
+    /** The shell's `readOnly`: the project or an ancestor is archived (Slice 79). */
+    readOnly?: boolean;
     sections?: ProjectSection[];
     shortcuts?: ResolvedSectionShortcut[];
     shortcutSources?: ShortcutSource[];
@@ -133,6 +141,8 @@ const render = async (
     failOn?: Record<string, GatewayError>;
     /** The route fragment this canvas was opened with, driveable during the test. */
     fragment?: BehaviorSubject<string | null>;
+    /** The `?task=` a link carries beside the fragment (Slice 82.1), driveable during the test. */
+    task?: BehaviorSubject<string | null>;
     /** Holds the section read open, so "the target has not loaded yet" is a real state. */
     sectionsGate?: ReturnType<typeof deferred<void>>;
   } = {},
@@ -166,7 +176,10 @@ const render = async (
       // empty one a router with no navigation reports.
       ...(options.fragment === undefined
         ? []
-        : [{ provide: ActivatedRoute, useValue: { fragment: options.fragment.asObservable() } }]),
+        : [{ provide: ActivatedRoute, useValue: {
+          fragment: options.fragment.asObservable(),
+          queryParamMap: (options.task ?? new BehaviorSubject<string | null>(null)).pipe(map((task) => convertToParamMap(task === null ? {} : { task }))),
+        } }]),
     ],
   });
   const fixture = TestBed.createComponent(ProjectCanvas);
@@ -177,6 +190,7 @@ const render = async (
   fixture.componentRef.setInput('shortcutsAllowed', options.shortcutsAllowed ?? false);
   fixture.componentRef.setInput('rootProjectId', options.rootProjectId ?? renderedProject.id);
   fixture.componentRef.setInput('restoreBlocked', options.restoreBlocked ?? false);
+  if (options.readOnly !== undefined) fixture.componentRef.setInput('readOnly', options.readOnly);
   fixture.detectChanges();
   // A gated read is deliberately still in flight, so waiting for stability here would hang:
   // that test resolves the gate itself and waits then.
@@ -188,10 +202,10 @@ const render = async (
 };
 
 const query = (fixture: Awaited<ReturnType<typeof render>>['fixture'], selector: string) =>
-  fixture.nativeElement.querySelector(selector) as HTMLElement | null;
+  fixture.nativeElement.querySelector(selector.startsWith('[data-toast') ? `:scope > app-toast ${selector}` : selector) as HTMLElement | null;
 
 const queryAll = (fixture: Awaited<ReturnType<typeof render>>['fixture'], selector: string) =>
-  [...fixture.nativeElement.querySelectorAll(selector)] as HTMLElement[];
+  [...fixture.nativeElement.querySelectorAll(selector.startsWith('[data-toast') ? `:scope > app-toast ${selector}` : selector)] as HTMLElement[];
 
 const completeDeferredBlocks = async (fixture: Awaited<ReturnType<typeof render>>['fixture']): Promise<void> => {
   const blocks = await fixture.getDeferBlocks();
@@ -200,6 +214,74 @@ const completeDeferredBlocks = async (fixture: Awaited<ReturnType<typeof render>
 };
 
 describe('ProjectCanvas (§27, §31, §32)', () => {
+  it('keeps the end insertion host for existing journeys while offering the labelled add', async () => {
+    const { fixture } = await render();
+    const host = query(fixture, 'app-insertion-point[data-insertion-point="end"]');
+    expect(host).not.toBeNull();
+    expect(host?.querySelector('[data-insertion-point-button]')).not.toBeNull();
+    expect(host?.querySelector('[data-canvas-add]')?.textContent).toContain('Add a section');
+    expect(host?.previousElementSibling).toBe(query(fixture, '[data-section-canvas]'));
+  });
+
+  it('offers Add a section after, and outside, the populated drop list', async () => {
+    const { fixture } = await render();
+    const add = query(fixture, '[data-canvas-add]')!;
+    expect(add).not.toBeNull();
+    expect(add.textContent).toContain('Add a section');
+    expect(add.parentElement?.previousElementSibling).toBe(query(fixture, '[data-section-canvas]'));
+    expect(add.closest('[data-section-canvas]')).toBeNull();
+    add.click();
+    expect(fixture.componentInstance.resolvePosition({ kind: 'end', beforeId: null, columnSpan: 12 })).toBe(2);
+    expect(fixture.componentInstance.createDialogOpen()).toBe(true);
+  });
+
+  it('keeps the empty primary add and withholds the populated add for an incomplete order', async () => {
+    const empty = await render({ sections: [] });
+    expect(query(empty.fixture, '[data-empty-canvas-add]')).not.toBeNull();
+    expect(query(empty.fixture, '[data-canvas-add]')).toBeNull();
+    empty.fixture.destroy();
+    TestBed.resetTestingModule();
+    const incomplete = await render({ shortcutsAllowed: true, failOn: {
+      'shortcuts.list': new GatewayError('unreachable', 0, 'Shortcut read failed'),
+    } });
+    expect(query(incomplete.fixture, '[data-canvas-add]')).toBeNull();
+  });
+
+  it('makes insertion and the sibling add inert while sorting', async () => {
+    const { fixture } = await render();
+    const item = fixture.debugElement.query(By.directive(CdkDrag));
+    item.triggerEventHandler('cdkDragStarted', {});
+    fixture.detectChanges();
+    expect(query(fixture, '[data-canvas-add]')?.hasAttribute('inert')).toBe(true);
+    expect(queryAll(fixture, 'app-insertion-point').every(mark => mark.hasAttribute('inert'))).toBe(true);
+    fixture.componentInstance.openCreate({ kind: 'end', beforeId: null, columnSpan: 12 });
+    expect(fixture.componentInstance.createDialogOpen()).toBe(false);
+    item.triggerEventHandler('cdkDragEnded', {});
+    fixture.detectChanges();
+    expect(query(fixture, '[data-canvas-add]')?.hasAttribute('inert')).toBe(false);
+  });
+
+  it('releases section creation on destruction without invoking a dead canvas when another lift opens', async () => {
+    const { fixture } = await render();
+    fixture.componentInstance.openCreate({ kind: 'end', beforeId: null, columnSpan: 12 });
+    const close = vi.spyOn(fixture.componentInstance, 'closeCreate');
+    fixture.destroy();
+    expect(() => TestBed.inject(LiftStack).open(vi.fn())).not.toThrow();
+    expect(close).not.toHaveBeenCalled();
+  });
+
+  it('releases section creation on a page change without restoring its old opener', async () => {
+    const { fixture } = await render();
+    fixture.componentInstance.openCreate({ kind: 'end', beforeId: null, columnSpan: 12 });
+    const close = vi.spyOn(fixture.componentInstance, 'closeCreate');
+    fixture.componentRef.setInput('pageId', 'page-next');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(fixture.componentInstance.createDialogOpen()).toBe(false);
+    TestBed.inject(LiftStack).open(vi.fn());
+    expect(close).not.toHaveBeenCalled();
+  });
+
   it('reloads for page inputs without tracking signals read inside the store load', async () => {
     const internalState = signal(0);
     const load = vi.spyOn(ProjectPageStore.prototype, 'load').mockImplementation(async () => {
@@ -291,7 +373,9 @@ describe('ProjectCanvas (§27, §31, §32)', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
-    expect(query(fixture, '[data-section-error]')?.textContent).toContain('the host is not running');
+    expect(query(fixture, '[data-section-frame] [role="alert"]')?.textContent?.trim()).toMatch(/^Couldn’t collapse “.+”\. Try again\.$/);
+    expect(query(fixture, '[data-section-frame] app-failure-message details')?.textContent).toContain('the host is not running');
+    expect(query(fixture, '[data-section-error]')).toBeNull();
     // Still expanded: the write never landed, so nothing on the canvas moved.
     expect(query(fixture, '[data-section-collapse]')?.getAttribute('aria-expanded')).toBe('true');
   });
@@ -350,6 +434,9 @@ describe('ProjectCanvas (§27, §31, §32)', () => {
     });
     const gap = query(fixture, 'app-insertion-point[data-insertion-point="gap"] button');
     expect(gap).not.toBeNull();
+    // Slice 82.2 R1.1: the visible words begin the name; the position stays in it.
+    expect(gap!.getAttribute('aria-label')).toBe('Add section after Markdown');
+    expect(query(fixture, 'app-insertion-point[data-insertion-point="before"] button')?.getAttribute('aria-label')).toMatch(/^Add section before /);
     gap!.click();
     fixture.detectChanges();
     query(fixture, '[data-create-section-submit]')!.click();
@@ -428,7 +515,7 @@ describe('ProjectCanvas (§27, §31, §32)', () => {
         failOn: { 'shortcuts.list': new GatewayError('unreachable', 0, 'shortcut placements unavailable') },
       });
 
-      expect(query(fixture, '[data-placement-order-incomplete]')).not.toBeNull();
+      expect(query(fixture, '[data-shortcuts-error] [data-failure-sentence]')?.textContent?.trim()).toBe('Couldn’t load all of this page’s sections, so adding and moving are paused.');
       expect(queryAll(fixture, 'app-insertion-point')).toHaveLength(0);
       expect(query(fixture, '[data-section-drag-handle]')?.getAttribute('aria-disabled')).toBe('true');
     });
@@ -460,9 +547,152 @@ describe('ProjectCanvas (§27, §31, §32)', () => {
       failOn: { 'shortcuts.list': new GatewayError('unreachable', 0, 'shortcut placements unavailable') },
     });
 
-    expect(query(fixture, '[data-placement-order-incomplete]')).not.toBeNull();
+    expect(query(fixture, '[data-shortcuts-error] [data-failure-sentence]')?.textContent?.trim()).toBe('Couldn’t load all of this page’s sections, so adding and moving are paused.');
     expect(queryAll(fixture, 'app-insertion-point')).toHaveLength(0);
     expect(query(fixture, '[data-section-drag-handle]')?.getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('a shortcuts read failure is one message with Try again and Details, and Try again re-reads (Slice 78, §19)', async () => {
+    const { fixture, gateway } = await render({
+      shortcutsAllowed: true,
+      failOn: { 'shortcuts.list': new GatewayError('unreachable', 0, 'shortcut placements unavailable') },
+    });
+
+    const failure = query(fixture, '[data-shortcuts-error]');
+    expect(queryAll(fixture, 'app-failure-message')).toHaveLength(1);
+    expect(failure?.querySelector('details')?.textContent).toContain('shortcut placements unavailable');
+    expect(failure?.querySelector('[data-failure-sentence]')?.textContent).not.toContain('unavailable');
+    expect(query(fixture, '[data-section-error]')).toBeNull();
+
+    gateway.options.failOn = undefined;
+    (failure?.querySelector('[data-recovery="try-again"]') as HTMLButtonElement).click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(query(fixture, '[data-shortcuts-error]')).toBeNull();
+    expect(queryAll(fixture, 'app-insertion-point').length).toBeGreaterThan(0);
+  });
+
+  // Slice 82.3 R1.2 (C82-L4-001): a source on a switched-off optional page cannot be opened.
+  describe('sourcePageOff', () => {
+    const page = (kind: string, enabled: boolean) => ({ id: `page-${kind}`, projectId: 'project-a', kind, enabled });
+    const provideWorkspace = (pages: ReturnType<typeof page>[], loaded = true) => {
+      const workspace = { project: signal(loaded ? project() : null), pages: signal(pages) };
+      TestBed.configureTestingModule({ providers: [{ provide: ProjectWorkspaceStore, useValue: workspace }] });
+      return workspace;
+    };
+    const onPage = (id: string, kind: string) => ({ ...shortcut(id, 0, `section-${id}`), sourcePageKind: kind }) as ResolvedSectionShortcut;
+    const frames = (fixture: Awaited<ReturnType<typeof render>>['fixture']) =>
+      Object.fromEntries(fixture.debugElement.queryAll(By.directive(ShortcutFrame))
+        .map((frame) => [(frame.componentInstance as ShortcutFrame).shortcut().id, (frame.componentInstance as ShortcutFrame).sourcePageOff()]));
+    const shortcuts = [onPage('on-reflections', 'reflections'), onPage('on-work', 'work'), onPage('on-home', 'home')];
+
+    it('names the page for a shortcut whose optional source page is disabled, and null for the rest; toggling updates it', async () => {
+      const workspace = provideWorkspace([page('home', true), page('reflections', false)]);
+      const { fixture } = await render({ shortcutsAllowed: true, shortcuts });
+      expect(frames(fixture)).toEqual({ 'on-reflections': 'Reflections', 'on-work': null, 'on-home': null });
+
+      workspace.pages.set([page('home', true), page('reflections', true)]);
+      fixture.detectChanges();
+      expect(frames(fixture)['on-reflections']).toBeNull();
+    });
+
+    it('treats an absent optional page record as off', async () => {
+      provideWorkspace([page('home', true)]);
+      const { fixture } = await render({ shortcutsAllowed: true, shortcuts });
+      expect(frames(fixture)['on-reflections']).toBe('Reflections');
+    });
+
+    it('gives no shortcut sourcePageOff before the workspace context loads', async () => {
+      provideWorkspace([], false);
+      const { fixture } = await render({ shortcutsAllowed: true, shortcuts });
+      expect(frames(fixture)).toEqual({ 'on-reflections': null, 'on-work': null, 'on-home': null });
+    });
+
+    it('gives null on a canvas with no workspace store', async () => {
+      const { fixture } = await render({ shortcutsAllowed: true, shortcuts });
+      expect(frames(fixture)['on-reflections']).toBeNull();
+    });
+  });
+
+  // Slice 82.2 R5.4 (C82-CL-06): history re-reads after the workspace answers, with no write.
+  describe('history recovery', () => {
+    const provideHistory = (readState: 'loading' | 'ready' | 'unavailable') => {
+      const history = { readState: signal(readState), retry: vi.fn() };
+      TestBed.configureTestingModule({ providers: [{ provide: ProjectHistoryStore, useValue: history }] });
+      return history;
+    };
+    const recover = async (fixture: Awaited<ReturnType<typeof render>>['fixture'], gateway: FakeWorkManagerGateway) => {
+      gateway.options.failOn = undefined;
+      (query(fixture, '[data-canvas-error] [data-recovery="try-again"]') as HTMLButtonElement).click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(query(fixture, '[data-canvas-error]')).toBeNull();
+    };
+
+    it('retries history once when the canvas read recovers while history is unavailable', async () => {
+      const history = provideHistory('unavailable');
+      const { fixture, gateway } = await render({ failOn: { 'sections.list': new GatewayError('unreachable', 0, 'host down') } });
+      expect(history.retry).not.toHaveBeenCalled();
+
+      await recover(fixture, gateway);
+
+      expect(history.retry).toHaveBeenCalledTimes(1);
+    });
+
+    it('leaves history alone when it is ready', async () => {
+      const history = provideHistory('ready');
+      const { fixture, gateway } = await render({ failOn: { 'sections.list': new GatewayError('unreachable', 0, 'host down') } });
+
+      await recover(fixture, gateway);
+
+      expect(history.retry).not.toHaveBeenCalled();
+    });
+
+    it('recovers with no history store at all', async () => {
+      const { fixture, gateway } = await render({ failOn: { 'sections.list': new GatewayError('unreachable', 0, 'host down') } });
+
+      await recover(fixture, gateway);
+
+      expect(query(fixture, '[data-section-canvas]')).not.toBeNull();
+    });
+  });
+
+  it('a failed sections read shows Try again, no empty sentence, and Try again re-reads (Slice 78, L4-002, L4-003)', async () => {
+    const { fixture, gateway } = await render({
+      failOn: { 'sections.list': new GatewayError('internal_error', 500, 'disk on fire') },
+    });
+
+    const failure = query(fixture, '[data-canvas-error]');
+    expect(failure?.querySelector('[data-failure-sentence]')?.textContent?.trim()).toBe('Couldn’t load this page.');
+    expect(failure?.querySelector('[data-failure-sentence]')?.getAttribute('role')).toBe('alert');
+    expect(failure?.querySelector('details')?.textContent).toContain('disk on fire');
+    expect(query(fixture, '[data-empty-canvas]')).toBeNull();
+
+    gateway.options.failOn = undefined;
+    (failure?.querySelector('[data-recovery="try-again"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(query(fixture, '[data-canvas-error] [data-recovery]')?.getAttribute('aria-disabled')).toBe('true');
+    expect(query(fixture, '[data-canvas-loading]')).toBeNull();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(query(fixture, '[data-canvas-error]')).toBeNull();
+    expect(queryAll(fixture, '[data-section-frame]').length).toBeGreaterThan(0);
+  });
+
+  it('while the first load is pending says Loading canvas…, busy, and no failure text (Slice 78)', async () => {
+    const sectionsGate = deferred<void>();
+    const { fixture } = await render({ shortcutsAllowed: true, sectionsGate });
+
+    const loading = query(fixture, '[data-canvas-loading]');
+    expect(loading?.textContent).toContain('Loading canvas…');
+    expect(loading?.classList).toContain('state-message--loading');
+    expect(loading?.getAttribute('aria-busy')).toBe('true');
+    expect(query(fixture, 'app-failure-message')).toBeNull();
+    expect(fixture.nativeElement.textContent).not.toContain('could not be loaded');
+    sectionsGate.resolve();
+    await fixture.whenStable();
   });
 
   it('adds a Home shortcut through the same popup and remembers its insertion position', async () => {
@@ -486,6 +716,82 @@ describe('ProjectCanvas (§27, §31, §32)', () => {
     });
     expect(queryAll(fixture, '[data-shortcut-frame]')).toHaveLength(1);
     expect(query(fixture, '[data-section-create-dialog]')).toBeNull();
+  });
+
+  describe('bringing a created placement into view (Slice 75, W1-024, W3-016)', () => {
+    let scrolled: Element[];
+    beforeEach(() => {
+      scrolled = [];
+      // jsdom has no layout, so the reveal's scroll is observed rather than measured.
+      HTMLElement.prototype.scrollIntoView = vi.fn(function (this: HTMLElement) { scrolled.push(this); });
+    });
+    afterEach(() => {
+      delete (HTMLElement.prototype as Partial<HTMLElement>).scrollIntoView;
+    });
+
+    const openBeforeTasks = (fixture: Awaited<ReturnType<typeof render>>['fixture']): HTMLButtonElement => {
+      const opener = fixture.nativeElement.querySelector(
+        'app-insertion-point[data-insertion-point="before"][data-before-id="section-tasks"] button',
+      ) as HTMLButtonElement;
+      opener.focus();
+      opener.click();
+      fixture.detectChanges();
+      return opener;
+    };
+
+    it('scrolls to the new section and focuses its heading, not the opener', async () => {
+      const { fixture } = await render();
+      const opener = openBeforeTasks(fixture);
+      query(fixture, '[data-create-section-submit]')!.click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      const created = queryAll(fixture, '[data-section-item]')[1]!;
+      expect(created.dataset['sectionId']).not.toBe('section-tasks');
+      expect(scrolled).toEqual([created]);
+      expect(document.activeElement).toBe(created.querySelector('[data-section-title]'));
+      expect(document.activeElement).not.toBe(opener);
+    });
+
+    it('scrolls to a new shortcut and focuses its heading through data-shortcut-id', async () => {
+      const { fixture } = await render({ shortcutsAllowed: true, shortcutSources: [shortcutSource] });
+      query(fixture, '[data-insertion-point-button]')!.click();
+      fixture.detectChanges();
+      query(fixture, '[data-create-shortcut-mode]')!.click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      query(fixture, '[data-shortcut-add]')!.click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      const wrapper = query(fixture, '[data-shortcut-id]')!;
+      expect(scrolled).toEqual([wrapper]);
+      expect(document.activeElement).toBe(wrapper.querySelector('[data-shortcut-title]'));
+    });
+
+    it('returns focus to the opener when the create has nothing on this canvas to name', async () => {
+      const { fixture } = await render();
+      // A write that landed after its page changed resolves ok with no placement.
+      vi.spyOn(fixture.componentInstance.store, 'addSection').mockResolvedValue({ ok: true });
+      const opener = openBeforeTasks(fixture);
+      query(fixture, '[data-create-section-submit]')!.click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(scrolled).toEqual([]);
+      expect(document.activeElement).toBe(opener);
+    });
+
+    it('a cancelled dialog returns focus to the opener as before', async () => {
+      const { fixture } = await render();
+      const opener = openBeforeTasks(fixture);
+      query(fixture, '[data-create-section-cancel]')!.click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(scrolled).toEqual([]);
+      expect(document.activeElement).toBe(opener);
+    });
   });
 
   it.each(['flow', 'grid'] as const)('previews and commits a snapped width in %s without moving its position', async (mode) => {
@@ -520,7 +826,11 @@ describe('ProjectCanvas (§27, §31, §32)', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     expect(target.classList).toContain('section-canvas__item--span-12');
-    expect(query(fixture, '[data-section-error]')?.textContent).toContain('resize could not be saved');
+    // A canvas write says what failed in product words, the reason under a closed Details (Slice 78).
+    expect(query(fixture, '[data-section-error] [data-failure-sentence]')?.textContent?.trim()).toMatch(/^Couldn’t resize “.+”\. Try again\.$/);
+    expect(query(fixture, '[data-section-error] [data-failure-sentence]')?.getAttribute('role')).toBe('alert');
+    expect((query(fixture, '[data-section-error] details') as HTMLDetailsElement | null)?.open).toBe(false);
+    expect(query(fixture, '[data-section-error] details')?.textContent).toContain('resize could not be saved');
   });
 
   it('moves a section by keyboard, announces its position, and restores focus', async () => {
@@ -537,6 +847,8 @@ describe('ProjectCanvas (§27, §31, §32)', () => {
     ]);
     expect(query(fixture, '[data-canvas-live-region]')?.textContent).toContain('Moved Markdown to position 2 of 2');
     expect(document.activeElement).toBe(query(fixture, '[data-section-item][data-section-id="section-text"] [data-section-drag-handle]'));
+    expect((document.activeElement as HTMLElement).tabIndex).toBe(0);
+    expect(queryAll(fixture, '[data-section-id="section-text"] [role="toolbar"] button').filter(button => button.tabIndex === 0)).toHaveLength(1);
   });
 
   it('qualifies shortcut resize, insertion and keyboard move names with the source owner', async () => {
@@ -548,7 +860,7 @@ describe('ProjectCanvas (§27, §31, §32)', () => {
     const item = '[data-shortcut-id="shortcut-a"]';
 
     expect(query(fixture, `${item} app-section-resize-handle[data-edge="end"] [data-resize-handle]`)?.getAttribute('aria-label')).toBe('Resize Task List (Website launch)');
-    expect(query(fixture, `${item} [data-insertion-point="before"] button`)?.getAttribute('aria-label')).toBe('Insert before Task List (Website launch)');
+    expect(query(fixture, `${item} [data-insertion-point="before"] button`)?.getAttribute('aria-label')).toBe('Add section before Task List (Website launch)');
     expect(query(fixture, '[data-section-id="section-text"] app-section-resize-handle[data-edge="end"] [data-resize-handle]')?.getAttribute('aria-label')).toBe('Resize Markdown');
 
     const grip = query(fixture, `${item} [data-shortcut-drag-handle]`)!;
@@ -561,7 +873,10 @@ describe('ProjectCanvas (§27, §31, §32)', () => {
     expect(document.activeElement).toBe(query(fixture, `${item} [data-shortcut-drag-handle]`));
   });
 
-  it('moves focus from the removed section to the recovery notice’s Open Archive, and offers no Undo here', async () => {
+  it('moves focus from a removed section to the toast Undo before Open archive', async () => {
+    TestBed.configureTestingModule({ providers: [{ provide: RECEIPT_UNDO, useValue: {
+      writeSequence: signal(0), generation: signal(0), offer: () => 'ready', undo: vi.fn(),
+    } }] });
     const { fixture } = await render();
     const remove = query(fixture, '[data-section-id="section-text"] [data-section-remove]') as HTMLButtonElement;
     remove.focus();
@@ -572,12 +887,52 @@ describe('ProjectCanvas (§27, §31, §32)', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
-    // Slice 41: Undo is the header's; the notice keeps only recovery the header cannot offer.
-    expect(query(fixture, '[data-undo-action]')).toBeNull();
-    expect(query(fixture, '[data-recovery-message]')?.textContent).toBe('Removed the Markdown section. Undo is in the header.');
+    expect(query(fixture, '[data-toast]')?.textContent).toContain('Removed the Markdown section.');
     const archive = query(fixture, '[data-open-archive]') as HTMLButtonElement;
     expect(archive).not.toBeNull();
-    expect(document.activeElement).toBe(archive);
+    expect(document.activeElement).toBe(query(fixture, '[data-toast-undo]'));
+  });
+
+  describe('removal settling (Slice 82.2 R1.3)', () => {
+    const pointer = (target: HTMLElement, type: string, x: number, y: number) =>
+      target.dispatchEvent(new MouseEvent(type, { bubbles: true, clientX: x, clientY: y }));
+    const removeByPointer = async (fixture: Awaited<ReturnType<typeof render>>['fixture']) => {
+      const remove = query(fixture, '[data-section-id="section-text"] [data-section-remove]') as HTMLButtonElement;
+      pointer(remove, 'pointerdown', 100, 100);
+      remove.click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+    };
+
+    it('settles after a painted removal and clears on a move of 8 px or more, not a smaller one', async () => {
+      const { fixture } = await render();
+      const host = fixture.nativeElement as HTMLElement;
+      expect(host.hasAttribute('data-removal-settling')).toBe(false);
+      await removeByPointer(fixture);
+      expect(host.hasAttribute('data-removal-settling')).toBe(true);
+      pointer(host, 'pointermove', 104, 104);
+      fixture.detectChanges();
+      expect(host.hasAttribute('data-removal-settling')).toBe(true);
+      pointer(host, 'pointermove', 108, 100);
+      fixture.detectChanges();
+      expect(host.hasAttribute('data-removal-settling')).toBe(false);
+    });
+
+    it('clears 700 ms after the paint without a move', async () => {
+      const { fixture } = await render();
+      const host = fixture.nativeElement as HTMLElement;
+      await removeByPointer(fixture);
+      expect(host.hasAttribute('data-removal-settling')).toBe(true);
+      await new Promise((resolve) => setTimeout(resolve, 760));
+      fixture.detectChanges();
+      expect(host.hasAttribute('data-removal-settling')).toBe(false);
+    });
+
+    it('does not settle when a removal is refused', async () => {
+      const { fixture } = await render({ failOn: { 'sections.remove': new GatewayError('unreachable', 0, 'lost') } });
+      await removeByPointer(fixture);
+      expect((fixture.nativeElement as HTMLElement).hasAttribute('data-removal-settling')).toBe(false);
+    });
   });
 
   it('does not steal focus when a removal was started outside its section frame', async () => {
@@ -587,7 +942,7 @@ describe('ProjectCanvas (§27, §31, §32)', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
-    expect(query(fixture, '[data-recovery-notice]')).not.toBeNull();
+    expect(query(fixture, '[data-toast]')?.textContent).toContain('Removed the Markdown section.');
     expect(document.activeElement).not.toBe(query(fixture, '[data-open-archive]'));
   });
 
@@ -598,15 +953,16 @@ describe('ProjectCanvas (§27, §31, §32)', () => {
     remove.click();
     await fixture.whenStable();
     fixture.detectChanges();
-    query(fixture, '[data-dismiss-recovery-notice]')!.click();
+    query(fixture, '[data-toast-dismiss]')!.focus();
+    query(fixture, '[data-toast-dismiss]')!.click();
     await fixture.whenStable();
     fixture.detectChanges();
 
-    expect(query(fixture, '[data-recovery-notice]')).toBeNull();
+    expect(fixture.componentInstance.toast.state()).toBeNull();
     expect(document.activeElement).toBe(query(fixture, '[data-section-title]'));
   });
 
-  it('dismisses the recovery notice and remove failures independently and focuses the remaining action', async () => {
+  it('replaces a previous confirmation with one retry toast after a failed removal', async () => {
     const { fixture, gateway } = await render();
     const removeSection = gateway.sections.remove.bind(gateway.sections);
     gateway.sections.remove = async (id) => {
@@ -620,24 +976,21 @@ describe('ProjectCanvas (§27, §31, §32)', () => {
     query(fixture, '[data-section-id="section-tasks"] [data-section-remove]')!.click();
     await fixture.whenStable();
     fixture.detectChanges();
-    expect(query(fixture, '[data-open-archive]')).not.toBeNull();
+    expect(query(fixture, '[data-open-archive]')).toBeNull();
     expect(query(fixture, '[data-retry-remove]')).not.toBeNull();
-
-    query(fixture, '[data-dismiss-removal-error]')!.click();
+    expect(queryAll(fixture, '[data-toast]')).toHaveLength(1);
+    // Slice 78: the sentence alone; Slice 79 Q9: the reason opens from View details, not inside the toast.
+    expect(query(fixture, '[data-toast]')?.textContent).not.toContain('response was lost');
+    expect(query(fixture, '[data-toast] .toast__message')?.textContent).toMatch(/^Couldn’t remove the .+ section\. Try again\.$/);
+    expect(query(fixture, '[data-toast] details')).toBeNull();
+    expect(query(fixture, '[data-toast] [data-toast-details-open]')?.textContent?.trim()).toBe('View details');
+    expect(query(fixture, 'app-toast [data-toast-details]')?.textContent).toContain('Task removal response was lost');
+    query(fixture, '[data-toast-dismiss]')!.focus();
+    query(fixture, '[data-toast-dismiss]')!.click();
     await fixture.whenStable();
     fixture.detectChanges();
-    expect(query(fixture, '[data-open-archive]')).not.toBeNull();
-    expect(document.activeElement).toBe(query(fixture, '[data-open-archive]'));
-
-    query(fixture, '[data-section-id="section-tasks"] [data-section-remove]')!.click();
-    await fixture.whenStable();
-    fixture.detectChanges();
-    query(fixture, '[data-dismiss-recovery-notice]')!.click();
-    await fixture.whenStable();
-    fixture.detectChanges();
-    expect(query(fixture, '[data-recovery-notice]')).toBeNull();
-    expect(query(fixture, '[data-retry-remove]')).not.toBeNull();
-    expect(document.activeElement).toBe(query(fixture, '[data-retry-remove]'));
+    expect(fixture.componentInstance.toast.state()).toBeNull();
+    expect(document.activeElement).toBe(query(fixture, '[data-section-title]'));
   });
 
   it('shows no notice after a forward write whose read succeeded: the header label is its confirmation', async () => {
@@ -823,7 +1176,7 @@ describe('ProjectCanvas (§27, §31, §32)', () => {
     const progressSections = queryAll(fixture, '[data-section-frame][data-section-type="progress"]');
 
     const weighted = [...progressSections[0]!.querySelectorAll<HTMLButtonElement>('button')]
-      .find((button) => button.textContent?.trim() === 'Weighted');
+      .find((button) => button.textContent?.trim() === 'Estimate points');
     expect(weighted).toBeDefined();
     weighted!.click();
     await fixture.whenStable();
@@ -835,7 +1188,7 @@ describe('ProjectCanvas (§27, §31, §32)', () => {
     expect(after - before).toBe(3);
     expect(progressSections.map((region) =>
       [...region.querySelectorAll<HTMLButtonElement>('button')]
-        .find((button) => button.textContent?.trim() === 'Weighted')
+        .find((button) => button.textContent?.trim() === 'Estimate points')
         ?.getAttribute('aria-pressed'),
     )).toEqual(['true', 'true']);
     expect(progressSections.map((region) => region.textContent)).toEqual([
@@ -958,6 +1311,7 @@ describe('ProjectCanvas (§27, §31, §32)', () => {
       queryAll(fixture, '[data-section-item]').map((item) => item.dataset['sectionId']),
     ).toEqual(['section-text', 'section-tasks']);
     expect(query(fixture, '[data-section-error]')?.textContent).toContain('move did not persist');
+    expect(query(fixture, '[data-canvas-add]')?.closest('[data-section-canvas]')).toBeNull();
   });
 
   it('does not remount the new canvas when the page left behind rejects a move', async () => {
@@ -1009,7 +1363,6 @@ describe('ProjectCanvas — the gridProjectLayout flag (§47)', () => {
     const { fixture } = await render({ project: project({ projectLayoutMode: 'grid' }) });
 
     expect(query(fixture, '[data-section-canvas]')?.classList).toContain('section-canvas--grid');
-    expect(query(fixture, '[data-layout-name]')?.textContent).toContain('Grid layout');
   });
 
   it('renders the same project as flow when the flag is off', async () => {
@@ -1023,7 +1376,99 @@ describe('ProjectCanvas — the gridProjectLayout flag (§47)', () => {
     const canvas = query(fixture, '[data-section-canvas]');
     expect(canvas?.classList).toContain('section-canvas--flow');
     expect(canvas?.classList).not.toContain('section-canvas--grid');
-    expect(query(fixture, '[data-layout-name]')?.textContent).toContain('Flow layout');
+  });
+});
+
+describe('ProjectCanvas — no layout card', () => {
+  it('shows no flow or grid layout card above the sections', async () => {
+    const { fixture } = await render({ project: project({ projectLayoutMode: 'grid' }) });
+    const text = fixture.nativeElement.textContent as string;
+
+    expect(query(fixture, '[data-layout-name]')).toBeNull();
+    expect(text).not.toContain('Grid layout');
+    expect(text).not.toContain('Switch layout');
+  });
+});
+
+describe('ProjectCanvas — read-only (Slice 79, §26, §31)', () => {
+  it('renders no insertion points, end add, drag or resize, and passes readOnly to every frame', async () => {
+    const { fixture } = await render({
+      readOnly: true,
+      project: project({ projectLayoutMode: 'grid' }),
+      shortcutsAllowed: true,
+      shortcuts: [shortcut('shortcut-a', 2)],
+      sections: [
+        section('section-text', 'markdown', 0, { columnSpan: 6 }),
+        section('section-tasks', 'task-list', 1),
+        section('section-unknown', 'unknown-future-type', 3),
+      ],
+    });
+    await completeDeferredBlocks(fixture);
+
+    expect(queryAll(fixture, '[data-section-frame]')).toHaveLength(2);
+    expect(queryAll(fixture, '[data-shortcut-frame]')).toHaveLength(1);
+    expect(queryAll(fixture, 'app-insertion-point')).toHaveLength(0);
+    expect(query(fixture, '[data-canvas-add]')).toBeNull();
+    expect(queryAll(fixture, 'app-section-resize-handle')).toHaveLength(0);
+    expect(fixture.debugElement.queryAll(By.directive(CdkDrag)).every((drag) => drag.injector.get(CdkDrag).disabled)).toBe(true);
+    for (const hook of ['[data-section-drag-handle]', '[data-section-remove]', '[data-section-title-edit]', '[data-section-config]', '[data-shortcut-drag-handle]', '[data-shortcut-remove]', '[data-unknown-section-drag-handle]', '[data-unknown-section-remove]']) {
+      expect(queryAll(fixture, hook), hook).toHaveLength(0);
+    }
+    expect(fixture.debugElement.queryAll(By.directive(ProjectSectionFrame)).every((frame) => frame.componentInstance.readOnly())).toBe(true);
+    expect(fixture.debugElement.query(By.directive(ShortcutFrame)).componentInstance.readOnly()).toBe(true);
+    // The unknown section still says what it is.
+    expect(query(fixture, '[data-unknown-section]')?.textContent).toContain('unknown-future-type');
+    // Inside sections, the content's own readOnly hides quick-add.
+    expect(query(fixture, '[data-quick-create]')).toBeNull();
+  });
+
+  it('makes no move and opens no creation from the keyboard paths', async () => {
+    const { fixture, gateway } = await render({ readOnly: true });
+    const before = gateway.calls.length;
+
+    await fixture.componentInstance.moveWithKeyboard('section-text', 'next');
+    fixture.componentInstance.openCreate({ kind: 'end', beforeId: null, columnSpan: 12 });
+    fixture.detectChanges();
+
+    expect(gateway.calls.slice(before)).toEqual([]);
+    expect(fixture.componentInstance.createDialogOpen()).toBe(false);
+  });
+
+  it('withdraws a failed removal’s Retry remove when the page turns read-only, and retrying writes nothing', async () => {
+    const { fixture, gateway } = await render();
+    gateway.sections.remove = async () => { throw new GatewayError('unreachable', 0, 'Task removal response was lost'); };
+    query(fixture, '[data-section-id="section-tasks"] [data-section-remove]')!.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(query(fixture, '[data-retry-remove]')).not.toBeNull();
+
+    // Archived elsewhere: the shell turns the page read-only while the toast is still open.
+    fixture.componentRef.setInput('readOnly', true);
+    fixture.detectChanges();
+    const before = gateway.calls.length;
+    expect(query(fixture, '[data-retry-remove]')).toBeNull();
+    fixture.componentInstance.retryFailedRemoval();
+    await fixture.whenStable();
+    expect(gateway.calls.slice(before)).toEqual([]);
+  });
+
+  it('says "This page has no sections." on an archived empty canvas, with no add action', async () => {
+    const { fixture } = await render({ readOnly: true, sections: [] });
+
+    expect(query(fixture, '[data-empty-canvas]')?.textContent?.trim()).toBe('This page has no sections.');
+    expect(query(fixture, '[data-empty-canvas-add]')).toBeNull();
+    expect(query(fixture, '[data-canvas-add]')).toBeNull();
+  });
+
+  it('keeps every write affordance when live', async () => {
+    const { fixture } = await render({ readOnly: false });
+    await completeDeferredBlocks(fixture);
+
+    expect(queryAll(fixture, 'app-insertion-point').length).toBeGreaterThan(0);
+    expect(query(fixture, '[data-canvas-add]')).not.toBeNull();
+    expect(queryAll(fixture, 'app-section-resize-handle').length).toBeGreaterThan(0);
+    expect(fixture.debugElement.queryAll(By.directive(CdkDrag)).some((drag) => drag.injector.get(CdkDrag).disabled)).toBe(false);
+    expect(queryAll(fixture, '[data-section-drag-handle]')).toHaveLength(2);
   });
 });
 
@@ -1112,14 +1557,147 @@ describe('ProjectCanvas — arriving at a container (§27, §34)', () => {
   });
 });
 
-it('section config save resolves false and shows the error on refusal', async () => {
+/**
+ * Slice 82.1, R2.2–R2.3: a task link (`?task=`) hands its task to the section's list, which marks and
+ * focuses the row; the canvas only expands the section, and takes the heading on `missing` or
+ * `unavailable`.
+ */
+describe('ProjectCanvas — arriving at a task (Slice 82.1)', () => {
+  const frameFor = (fixture: Awaited<ReturnType<typeof render>>['fixture'], id: string) =>
+    queryAll(fixture, '[data-section-item]').find((item) => item.dataset['sectionId'] === id)!;
+  const settle = async (fixture: Awaited<ReturnType<typeof render>>['fixture']) => {
+    for (let i = 0; i < 3; i += 1) { await fixture.whenStable(); fixture.detectChanges(); }
+  };
+  const arrive = async (taskId: string, options: Parameters<typeof render>[0] = {}) => {
+    const task$ = new BehaviorSubject<string | null>(taskId);
+    const fragment = new BehaviorSubject<string | null>('section-section-tasks');
+    const result = await render({ fragment, task: task$, ...options });
+    await settle(result.fixture);
+    return { ...result, task$, fragment };
+  };
+
+  it('found: expands without focusing the heading, and the list marks and focuses the row', async () => {
+    const { fixture } = await arrive('task-2', {
+      sections: [section('section-text', 'markdown', 0), section('section-tasks', 'task-list', 1, { collapsed: true })],
+    });
+    const frame = frameFor(fixture, 'section-tasks');
+    const row = frame.querySelector('[data-task-row][data-task-id="task-2"]')!;
+    expect(frame.querySelector('[data-section-content]')).not.toBeNull();
+    expect(row.hasAttribute('data-task-arrived')).toBe(true);
+    expect(document.activeElement).toBe(row.querySelector('[data-task-title]'));
+    expect(frame.querySelector('[data-section-arrival-note]')).toBeNull();
+    // Arrival never selects or opens the drawer (Open question 2 (a)).
+    expect(frame.querySelector('[data-task-drawer]')).toBeNull();
+  });
+
+  it('missing: the heading takes focus and the frame says the task is not in this list', async () => {
+    const { fixture } = await arrive('task-gone');
+    const frame = frameFor(fixture, 'section-tasks');
+    const heading = frame.querySelector<HTMLElement>('[data-section-title]')!;
+    const note = frame.querySelector<HTMLElement>('[data-section-arrival-note]')!;
+    expect(note.textContent?.trim()).toBe('The task this link points at isn’t in this list any more.');
+    expect(note.getAttribute('role')).toBe('status');
+    expect(heading.getAttribute('aria-describedby')).toBe(note.id);
+    expect(document.activeElement).toBe(heading);
+    expect(frame.querySelector('[data-task-arrived]')).toBeNull();
+  });
+
+  it('unavailable: the heading takes focus and no task sentence is added', async () => {
+    const { fixture } = await arrive('task-1', { failOn: { 'tasks.list': new GatewayError('unreachable', 0, 'offline') } });
+    const frame = frameFor(fixture, 'section-tasks');
+    expect(document.activeElement).toBe(frame.querySelector('[data-section-title]'));
+    expect(frame.querySelector('[data-section-arrival-note]')).toBeNull();
+  });
+
+  it('a stale key and a report after destroy are ignored', async () => {
+    const { fixture } = await arrive('task-1');
+    const canvas = fixture.componentInstance;
+    const before = document.activeElement;
+    canvas.reportArrival('page-project-a:section-tasks:task-other', 'missing');
+    await settle(fixture);
+    expect(query(fixture, '[data-section-arrival-note]')).toBeNull();
+    expect(document.activeElement).toBe(before);
+    fixture.destroy();
+    expect(() => canvas.reportArrival('page-project-a:section-tasks:task-1', 'missing')).not.toThrow();
+  });
+
+  it('a second link to another task in the same section re-runs arrival; the same key does not', async () => {
+    const { fixture, task$ } = await arrive('task-1');
+    const frame = () => frameFor(fixture, 'section-tasks');
+    expect(frame().querySelector('[data-task-id="task-1"]')!.hasAttribute('data-task-arrived')).toBe(true);
+    task$.next('task-2');
+    await settle(fixture);
+    expect(frame().querySelector('[data-task-id="task-1"]')!.hasAttribute('data-task-arrived')).toBe(false);
+    expect(frame().querySelector('[data-task-id="task-2"]')!.hasAttribute('data-task-arrived')).toBe(true);
+    (document.activeElement as HTMLElement).blur();
+    task$.next('task-2');
+    await settle(fixture);
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it('a target that goes and comes back under the same link does not replay the arrival', async () => {
+    const { fixture, fragment } = await arrive('task-1');
+    const frame = () => frameFor(fixture, 'section-tasks');
+    (document.activeElement as HTMLElement).blur();
+    fragment.next(null);
+    await settle(fixture);
+    fragment.next('section-section-tasks');
+    await settle(fixture);
+    expect(frame().querySelector('[data-task-arrived]')).toBeNull();
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it('after found, a collapse then expand does not mark, focus or scroll again', async () => {
+    const { fixture } = await arrive('task-1');
+    const toggle = () => (frameFor(fixture, 'section-tasks').querySelector('[data-section-collapse]') as HTMLElement).click();
+    toggle(); await settle(fixture);
+    toggle(); await settle(fixture);
+    expect(frameFor(fixture, 'section-tasks').querySelector('[data-task-arrived]')).toBeNull();
+    expect(document.activeElement?.hasAttribute('data-task-title')).toBe(false);
+    expect(document.activeElement?.hasAttribute('data-section-title')).toBe(false);
+  });
+
+  it('a Markdown target with a task behaves as today: heading focus, no sentence', async () => {
+    const task$ = new BehaviorSubject<string | null>('task-1');
+    const { fixture } = await render({ fragment: new BehaviorSubject<string | null>('section-section-text'), task: task$ });
+    await settle(fixture);
+    const frame = frameFor(fixture, 'section-text');
+    expect(document.activeElement).toBe(frame.querySelector('[data-section-title]'));
+    expect(frame.querySelector('[data-section-arrival-note]')).toBeNull();
+  });
+
+  it('a missing section with a task shows only the container sentence', async () => {
+    const { fixture } = await render({ fragment: new BehaviorSubject<string | null>('section-section-gone'), task: new BehaviorSubject<string | null>('task-1') });
+    await settle(fixture);
+    expect(query(fixture, '[data-section-target-missing]')?.textContent?.trim()).toBe('The section this link points at isn’t on this page any more.');
+    expect(query(fixture, '[data-section-arrival-note]')).toBeNull();
+  });
+
+  it('on missing, focus the person moved elsewhere meanwhile is kept, and the sentence still shows', async () => {
+    const outside = document.body.appendChild(document.createElement('button'));
+    const task$ = new BehaviorSubject<string | null>('task-gone');
+    const result = await render({ fragment: new BehaviorSubject<string | null>('section-section-tasks'), task: task$ });
+    outside.focus();
+    await settle(result.fixture);
+    // The list answered after focus moved to a control the arrival did not start from.
+    expect(document.activeElement).toBe(outside);
+    expect(frameFor(result.fixture, 'section-tasks').querySelector('[data-section-arrival-note]')).not.toBeNull();
+    outside.remove();
+  });
+});
+
+// Slice 78 (L4-018): the failure is returned to the section's editor, never a second canvas alert.
+it('section config save resolves its failure and leaves the canvas alert alone', async () => {
   const { fixture } = await render({
     sections: [section('section-text', 'markdown', 0)],
     failOn: { 'sections.update': new GatewayError('unreachable', 0, 'source could not be saved') },
   });
   const frame = fixture.debugElement.query(By.directive(ProjectSectionFrame)).componentInstance as ProjectSectionFrame;
-  expect(await frame.contentInputs().onConfigChange({ markdown: 'kept draft' })).toBe(false);
+  expect(await frame.contentInputs().onConfigChange({ markdown: 'kept draft' })).toEqual({
+    sentence: expect.stringMatching(/^Couldn’t save .+\. Try again\.$/),
+    reason: 'source could not be saved',
+  });
   await fixture.whenStable();
   fixture.detectChanges();
-  expect(query(fixture, '[data-section-error]')?.textContent).toContain('source could not be saved');
+  expect(query(fixture, '[data-section-error]')).toBeNull();
 });

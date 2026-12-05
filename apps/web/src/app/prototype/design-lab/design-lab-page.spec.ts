@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { afterEach, describe, expect, it } from 'vitest';
+import { PinnedFailures } from '../../shared/feedback/pinned-failures';
 import { DesignLabPage } from './design-lab-page';
 import { DESIGN_LAB_TOKENS } from './design-lab-tokens';
 
@@ -21,9 +22,24 @@ const render = async () => {
 
 afterEach(() => {
   for (const token of DESIGN_LAB_TOKENS) document.documentElement.style.removeProperty(token.property);
+  for (const plane of ['ground', 'pane', 'sheet', 'lift']) {
+    document.documentElement.style.removeProperty(`--plane-${plane}-background`);
+    document.documentElement.style.removeProperty(`--plane-${plane}-filter`);
+  }
+  document.documentElement.style.removeProperty('--motion-duration-cap');
+  document.documentElement.style.removeProperty('--lab-sheet-filter');
 });
 
 describe('DesignLabPage (§22, §67)', () => {
+  it('keeps its failing specimens out of the shell’s pinned-failure slot (Slice 78, §24)', async () => {
+    const { fixture } = await render();
+    const root = TestBed.inject(PinnedFailures);
+    const lab = fixture.debugElement.injector.get(PinnedFailures);
+
+    expect(lab).not.toBe(root);
+    expect(fixture.nativeElement.querySelector('[data-panel="task-row"] [data-task-error]')).not.toBeNull();
+  });
+
   it('renders every catalogue panel with no gateway provided', async () => {
     const { element } = await render();
 
@@ -36,14 +52,19 @@ describe('DesignLabPage (§22, §67)', () => {
       'section-states',
       'widget-frame',
       'navigation',
+      'breadcrumb',
       'drawer',
       'activity',
       'buttons',
       'inputs',
+      'field-status',
+      'object-rows',
       'cards',
       'project-cards',
       'menus',
-      'states',
+      'state-messages',
+      'controls',
+      'planes',
     ]);
     // The real components, not a screenshot of them.
     expect(element.querySelector('app-task-row')).not.toBeNull();
@@ -54,25 +75,101 @@ describe('DesignLabPage (§22, §67)', () => {
     expect(element.querySelector('app-activity-feed')).not.toBeNull();
   });
 
-  it('offers §22’s seven controls', async () => {
+  it('offers §22’s controls and the Depth plane and motion controls', async () => {
     const { element } = await render();
 
     expect([...element.querySelectorAll('[data-design-lab-control]')].map((control) =>
       control.getAttribute('data-design-lab-control'),
-    )).toEqual(['radius', 'spacing', 'surfaceContrast', 'accent', 'fontScale', 'elevation', 'sidebarWidth']);
+    )).toEqual(['radius', 'spacing', 'surfaceContrast', 'accent', 'fontScale', 'elevation', 'sidebarWidth', 'canvasChromeRestOpacity',
+      'paneTint', 'paneAlpha', 'paneBlur', 'sheetTint', 'sheetAlpha', 'sheetBlur',
+      'liftTint', 'liftAlpha', 'liftBlur', 'groundArtStrength', 'motionScale']);
   });
 
-  it('labels each primitive panel as not yet a shared component', async () => {
+  // §77: the catalogue distinguishes adopted primitives from representative feature markup.
+  it('labels controls and object rows as shared and the other primitives as not yet', async () => {
     const { element } = await render();
 
-    const primitives = [...element.querySelectorAll('[data-panel-kind="primitive"]')];
-    expect(primitives.length).toBeGreaterThan(0);
-    for (const panel of primitives) {
-      expect(panel.querySelector('.panel__badge')?.textContent).toContain('not yet a shared component');
+    const badge = (name: string) => element.querySelector(`[data-panel="${name}"] .panel__badge`)?.textContent ?? '';
+    for (const name of ['buttons', 'inputs', 'controls', 'object-rows', 'state-messages']) {
+      expect(badge(name), name).toContain('shared');
+      expect(badge(name), name).not.toContain('not yet');
+    }
+    expect(element.querySelector('[data-panel="buttons"] button.button.button--primary')).not.toBeNull();
+    expect(element.querySelector('[data-panel="inputs"] input.field')).not.toBeNull();
+    expect(element.querySelector('[data-panel="inputs"] select.select')).not.toBeNull();
+    expect(element.querySelector('.lab-button, .lab-input')).toBeNull();
+    for (const name of ['cards', 'project-cards', 'menus']) {
+      expect(badge(name), name).toContain('not yet a shared component');
     }
     for (const panel of element.querySelectorAll('[data-panel-kind="live"]')) {
       expect(panel.querySelector('.panel__badge')?.textContent).toContain('live component');
     }
+  });
+
+  // Slice 78: the state specimens are the shared FailureMessage and `.state-message` pattern.
+  it('shows loading and failure specimens through the shared state message, reasons under Details', async () => {
+    const { element } = await render();
+
+    const panel = element.querySelector<HTMLElement>('[data-panel="state-messages"]')!;
+    const loading = panel.querySelector<HTMLElement>('.state-message--loading')!;
+    expect(loading.getAttribute('aria-busy')).toBe('true');
+    expect(loading.textContent).toContain('Loading projects…');
+    const failures = [...panel.querySelectorAll<HTMLElement>('app-failure-message:not([data-lab-digest-failure])')];
+    expect(failures.map(failure => failure.classList.contains('state-message--inline') ? 'inline' : 'region')).toEqual(['region', 'region', 'inline']);
+    // The digest's failure has no reason to show: none crosses the wire.
+    const digest = panel.querySelector<HTMLElement>('[data-lab-digest-failure]')!;
+    expect(digest.querySelector('[data-failure-sentence]')?.textContent?.trim()).toBe('Couldn’t write today’s digest.');
+    expect(digest.querySelector('[data-recovery="try-again"]')).not.toBeNull();
+    expect(digest.querySelector('details')).toBeNull();
+    for (const failure of failures) {
+      const sentence = failure.querySelector<HTMLElement>('[data-failure-sentence]')!;
+      const details = failure.querySelector<HTMLDetailsElement>('details')!;
+      expect(details.open).toBe(false);
+      expect(sentence.textContent).not.toContain(details.querySelector('p')!.textContent!);
+    }
+    expect(failures[1]!.querySelector('[data-failure-sentence]')!.getAttribute('role')).toBe('status');
+    expect(panel.querySelector('.lab-state--error')).toBeNull();
+    expect(panel.querySelector('.lab-state')).toBeNull();
+
+    const stub = element.querySelector<HTMLElement>('[data-panel="section-states"] [data-stub-state="error"]')!;
+    expect(stub.querySelector('app-failure-message [data-failure-sentence]')?.textContent?.trim()).toBe('Couldn’t load this section.');
+    expect(stub.querySelector('details')?.textContent).toContain('the prototype host is not running');
+  });
+
+  // Slice 79 (§21, §23, §31): the empty and archived variants, the shared restore choice inside the banner specimen.
+  it('shows the empty and archived specimens, the archived one with the shared restore choice', async () => {
+    const { element } = await render();
+
+    const panel = element.querySelector<HTMLElement>('[data-panel="state-messages"]')!;
+    const empties = [...panel.querySelectorAll<HTMLElement>('.state-message.state-message--empty')];
+    expect(empties.map((empty) => empty.querySelector('.state-message__sentence')?.textContent?.trim())).toEqual([
+      'No projects yet.',
+      'No projects yet.',
+    ]);
+    // A sentence alone, and a sentence with its one action.
+    expect(empties[0]!.querySelector('button, a')).toBeNull();
+    expect(empties[1]!.querySelector('button')?.textContent?.trim()).toBe('New project');
+
+    const archived = panel.querySelector<HTMLElement>('.state-message.state-message--archived')!;
+    expect(archived.querySelector('.state-message__sentence')?.textContent?.trim()).toBe('“Legacy attic” is archived.');
+    const choice = archived.querySelector<HTMLElement>('app-restore-status-choice')!;
+    expect(choice.querySelector('select')?.value).toBe('active');
+    expect(choice.querySelector('button')?.getAttribute('aria-label')).toBe('Restore Legacy attic');
+  });
+
+  it('shows the header count beside a short and a truncating name (Slice 79, L4-023)', async () => {
+    const { element } = await render();
+
+    const panel = element.querySelector<HTMLElement>('[data-panel="section-frame"]')!;
+    const counted = [...panel.querySelectorAll<HTMLElement>('app-project-section-frame')]
+      .filter((frame) => frame.querySelector('[data-section-summary]') !== null);
+    expect(counted.map((frame) => [
+      frame.querySelector('[data-section-title]')?.textContent?.trim(),
+      frame.querySelector('[data-section-summary]')?.textContent?.trim(),
+    ])).toEqual([
+      ['Launch checklist', '12 tasks'],
+      ['Everything the venue, the caterer and the AV crew still need from us', '1 task'],
+    ]);
   });
 
   it('writes a moved control through to the document element', async () => {
@@ -88,6 +185,25 @@ describe('DesignLabPage (§22, §67)', () => {
     element.querySelector<HTMLElement>('[data-design-lab-reset]')!.click();
     await fixture.whenStable();
     expect(document.documentElement.style.getPropertyValue('--knob-radius-scale')).toBe('');
+  });
+
+  it('previews solid planes and reduced motion, and resets both checked states', async () => {
+    const { fixture, element } = await render();
+    for (const id of ['solid-planes', 'reduced-motion']) {
+      const input = element.querySelector<HTMLInputElement>(`#design-lab-${id}`)!;
+      input.checked = true;
+      input.dispatchEvent(new Event('change'));
+    }
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(document.documentElement.style.getPropertyValue('--plane-pane-filter')).toBe('none');
+    expect(document.documentElement.style.getPropertyValue('--motion-duration-cap')).toBe('80ms');
+    element.querySelector<HTMLElement>('[data-design-lab-reset]')!.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(element.querySelector<HTMLInputElement>('#design-lab-solid-planes')!.checked).toBe(false);
+    expect(element.querySelector<HTMLInputElement>('#design-lab-reduced-motion')!.checked).toBe(false);
+    expect(document.documentElement.style.getPropertyValue('--motion-duration-cap')).toBe('');
   });
 
   /**

@@ -37,9 +37,20 @@ the whole document and checks references, uniqueness and workspace scope, and �
 archive phase — the ownership invariants: every row's section exists, belongs to its
 project and holds its kind; a live row is never in an archived section or under an
 archived parent; a parent and child share a section; every archive marker names an
-archive still in progress. Rejected: leaving invariants to the write path — the document
+archive still in progress; and, since Slice 80, a project's `archivedWithProject` marker names an
+archived, unmarked ancestor through a chain carrying the same marker. Rejected: leaving invariants to the write path — the document
 that produced friction note `note-2026-09-01-002` was written by a correct write path and
 was still wrong.
+
+**Repair on load, never at commit (Slice 82.3).** Some states the product can no longer produce
+still arrive in a document, and a few have exactly one valid form the product's own decisions
+describe. `repairDocument` runs a list of pure, idempotent rules over a loaded document before the
+integrity check, so such a document is read as the product would have written it. Only load paths
+repair: a commit that produced an invalid state is a bug to surface, not to fix silently, so the
+integrity check refuses every state a rule repairs (Slice 82.4). That pairing is the point: the
+domain and the web can treat the state as impossible and carry no code for it. Rejected: a
+read in every layer that finds the state and shows it, which builds API around work every write still
+refuses ([decision](../../decisions/2026-12-invalid-states-are-repaired-on-load.md)).
 
 **Query semantics are defined once, in the interface's contract.** Filters combine with
 AND, an empty array matches nothing, `includeArchived` is opt-in, and archived rows are
@@ -128,6 +139,7 @@ domain, tool and host test runs on.
 - [Optional pages are created on first enable](../../decisions/2026-09-optional-pages-are-created-on-first-enable.md) (amended in Slice 38) — the one page removal seam
 - [Undoing a first enable deletes the page it created; undoing a toggle moves one boolean](../../decisions/2026-09-optional-page-operation-history.md) — `ProjectPageRepository.remove`, used only after first-enable Undo's preflight
 - [Project creation belongs to the created project's history and can be recovered at its URL](../../decisions/2026-09-project-creation-history.md) — `ProjectRepository.remove`, independent anchors bound to the exact creator identity
+- [A document is repaired on load where an invalid state has one right valid form](../../decisions/2026-12-invalid-states-are-repaired-on-load.md) — `repairDocument`'s rules run before the integrity check on load paths, never at commit
 
 ## Spec sections
 

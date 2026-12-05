@@ -185,7 +185,7 @@ test('completed work can receive retained reflections across the root journal, H
   await api('PATCH', `/api/projects/${grandchild.id}`, { status: 'active' });
   const taskEntry = page.locator('[data-reflections-entry]', { hasText: 'The task is complete.' });
   const projectEntry = page.locator('[data-reflections-entry]', { hasText: 'The release unit is complete.' });
-  await expect(taskEntry).toContainText('Todo');
+  await expect(taskEntry).toContainText('To do');
   await expect(projectEntry).toContainText('Active');
   await api('POST', `/api/tasks/${firstTask.id}/archive`);
   await expect(taskEntry).toContainText('Archived');

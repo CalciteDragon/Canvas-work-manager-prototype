@@ -19,6 +19,21 @@ pnpm prototype:seed agent-heavy
 Run the seed with the host stopped — it is refused with `data_file_in_use:` while a host owns the
 file — or use the development panel's Seed control instead.
 
+### Connect an agent in Settings › AI & Agents
+
+With the host and the web app running, open **Settings › AI & Agents** and press **Connect agent**.
+Name the agent, choose what it may do (the four reads are preset), and press **Connect**. The setup
+step shows the agent's token, an HTTP `mcpServers` entry with this host's own `/mcp` and the
+`Authorization` header, and the stdio command; each has a Copy button. Paste the one your client
+takes. The stdio command works only with the host stopped (every stdio call is refused while the host
+owns the data file, reads included), so beside the running web app use the HTTP entry. A token made here is `prototype-` followed by the connection's id; like the fixtures below,
+it only points at the connection, so permission changes and Revoke apply on the agent's next call.
+Each live connection's **Connection setup** button shows the same step again, the fixture
+connections below included; Revoke asks first, and a revoked connection's token stops working for good.
+The sections below use a fixture token; a token from the setup step works in the same places.
+
+### Fixture tokens
+
 Useful fixture tokens:
 
 | Token | Connection | Grants |
@@ -239,11 +254,12 @@ Undoing a `page.add` **removes** the page it created — the same id, and only w
 unchanged and nothing on it refers to it; a section on the page, live or archived, or a shortcut
 placement, refuses the whole call and tells you to remove that reference first. Redo brings the same
 page id back. Undoing a `page.update` writes the switch back and touches nothing else, so sections,
-rows and layout survive both directions. A toggle still works while the project is archived, because
-§31 keeps Open archive reachable; undoing one does not — the transition answers
-`history_blocked:` until the project is reactivated.
+rows and layout survive both directions. A toggle still works while the project is archived as
+a navigation preference. Root Archive is visitable independently of that preference; undoing
+a page step still does not work while archived — the transition answers
+`history_blocked:` until the project is restored.
 
-`update_project`, `archive_project` and `restore_project` answer `{ project, operation }` too. The
+`update_project`, `archive_project` and `restore_project` answer `{ project, operation }` too, with `cascaded` when a group moved. The
 receipt says how the status moved, and it belongs to **that project's** own history — a
 workstream's, not its root's, even when the call moved it to another root:
 
@@ -268,8 +284,12 @@ workstream's, not its root's, even when the call moved it to another root:
 Undo writes back exactly the fields that call changed, completion time included, and leaves any other
 field someone changed since alone; a later change to one of the same fields refuses. Reversing a move
 re-checks the destination the way a new move would: it must still exist, must not sit beneath the
-project, and must not be under anything archived. Redoing an archive — or undoing a reactivation —
-refuses while the project has a live workstream, because archiving never cascades. One narrow
+project, and must not be under anything archived. `archive_project` refuses while the project has a
+live workstream at any depth, naming each one and its id; a second call with `archiveWorkstreamIds`
+naming them all archives them together, as one step, and `restore_project` on that project brings them
+back at the statuses they recorded, answering them as `cascaded` (a person's confirmation for this is still Slice 22's). `list_archived_projects` and `get_project_archive` carry `cascadeCount` on such a project, and do not list its group while it is archived. A history
+step moves exactly its recorded group: redoing an archive — or undoing a reactivation — refuses while a
+live workstream is not recorded, and undoing an archive refuses if the group has changed. One narrow
 exception to the archive freeze applies here and nowhere else: a project's **own** archive can be
 undone, its reactivation redone, and an edit made while it was archived undone or redone, while that
 same project is archived — but an archived **ancestor** still answers `history_blocked:`.
@@ -293,6 +313,10 @@ archived containers and anything beneath an archived project are excluded. Each 
 canonical project, page and container that owns it, so an agent can complete what it finds with
 `complete_task` or `update_project` — the same operation a person uses on the canvas. Reading the
 chronology neither creates the Todos page nor depends on it being switched on.
+
+For an archived root, Slice 79's `get_project_todos` answers `items: []` and `hiddenItemCount`: how
+many rows restoring the root would bring back, never the rows. Work archived in its own right is
+not counted. A live root's answer has no `hiddenItemCount`.
 
 ### Archive
 
@@ -385,7 +409,7 @@ Refusals are MCP errors whose text starts with a reason token:
 | `history_revision_stale:` | The history moved since you read it (or your earlier identical call landed) | Read the summary again, then retry if still needed |
 | `history_expired:` | Older than 24 hours | For a removal, `restore_section`, which appends |
 | `history_conflict:` | Someone else changed what the action touched; each displayed problem names titles, ids and its repair in words | Follow the stated repair and retry when the text says to, or make the change by hand |
-| `history_blocked:` | The project or an ancestor is archived | Reactivate the named project, then retry |
+| `history_blocked:` | The project or an ancestor is archived | Restore the named project, then retry |
 | `history_unavailable:` | No page can take the section back | Make a compatible page available and retry; Archive may contain retained content |
 | `history_retired:` | The action can never succeed again; listed blockers describe current state without retry advice | Read the refreshed history for the next action; repair current content separately if needed |
 
@@ -419,6 +443,10 @@ workstream ID in the write; the journal resolves the current name, status, archi
 breadcrumb when the caller has the declared read grants. A subject can therefore remain visible
 after its work is reopened or archived. The separate completed-work picker is a page/API read,
 not another MCP tool, and the journal does not require the Reflections tab to be enabled.
+
+For an archived root the journal answers `items: []` and `hiddenItemCount`, how many entries a
+restore would bring back (reflections under work archived in its own right are not counted); a
+live root's answer has no `hiddenItemCount`.
 
 ### Shortcuts
 

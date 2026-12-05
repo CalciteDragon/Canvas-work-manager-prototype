@@ -15,19 +15,24 @@ import {
   type ElementRef,
 } from '@angular/core';
 import { Router, RouterOutlet } from '@angular/router';
-import { ThemeService } from '../theme/theme-service';
+import { SHELL_NARROW_BREAKPOINT } from '../layout/breakpoints';
+import { SHELL_COMMANDS, type ShellCommands } from './shell-commands';
+import { NavigationContext, type ProjectPlaceHandlers } from './navigation-context';
 import { ShellStore } from './shell-store';
+import { PinnedFailureSlot } from '../../shared/feedback/pinned-failure-slot';
+import { ToastSlot } from '../../shared/feedback/toast-slot';
 import { Sidebar } from './sidebar/sidebar';
 import { TopBar } from './top-bar/top-bar';
 
 /**
- * Slice 58's phone breakpoint, below which the sidebar becomes a drawer. The canvas's existing
- * single-column breakpoint, so a 768 px tablet keeps the inline sidebar.
+ * Slice 58's phone breakpoint, at and below which the sidebar becomes a drawer. The canvas's
+ * existing single-column breakpoint; `max-width` includes it, so a 768 px viewport gets the drawer
+ * too (Slice 81).
  *
- * Mirrors the `48rem` media queries in `app-shell.scss` and `top-bar.scss`. A custom property
- * cannot appear in a query condition, so the three carry the literal and point at each other.
+ * The token lint checks the shared TS value against the CSS-free Sass breakpoint partial
+ * used by `app-shell.scss` and `top-bar.scss`.
  */
-export const SHELL_NARROW_QUERY = '(max-width: 48rem)';
+export const SHELL_NARROW_QUERY = `(max-width: ${SHELL_NARROW_BREAKPOINT})`;
 
 /**
  * A plain primary activation of a link inside `within`: what a tap, a click or Enter on a link
@@ -45,9 +50,11 @@ const isPlainLinkActivation = (event: MouseEvent, within: HTMLElement): boolean 
  * `SHELL_NARROW_QUERY`, the same single sidebar as a modal navigation drawer behind a Menu
  * (Slice 58, docs/decisions/2026-09-phone-navigation-drawer.md).
  *
- * It owns `ShellStore` and hands the pieces down as inputs, so §19's
+ * It owns `ShellStore`, reads the project place from `NavigationContext` (Slice 81), and hands
+ * the pieces down as inputs, so §19's
  * `Page → Store → Gateway` holds and the sidebar and top bar stay presentational. Whether the
- * drawer is open is this component's own UI state, not the store's (§20).
+ * drawer is open is this component's own UI state, not the store's (§20). Routed pages reach the
+ * shell only through `SHELL_COMMANDS`, which it provides as itself (Slice 79).
  *
  * Every focus move runs after the render that follows its state change. This app is zoneless:
  * the Menu, the `inert` attributes and the reopened create form only exist once that render has
@@ -57,14 +64,15 @@ const isPlainLinkActivation = (event: MouseEvent, within: HTMLElement): boolean 
 @Component({
   selector: 'app-shell',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CdkTrapFocus, RouterOutlet, Sidebar, TopBar],
-  providers: [ShellStore],
+  imports: [CdkTrapFocus, RouterOutlet, Sidebar, TopBar, PinnedFailureSlot],
+  providers: [ShellStore, { provide: SHELL_COMMANDS, useExisting: AppShell }],
   styleUrl: './app-shell.scss',
   templateUrl: './app-shell.html',
 })
-export class AppShell {
+export class AppShell implements ShellCommands {
   protected readonly store = inject(ShellStore);
-  private readonly theme = inject(ThemeService);
+  /** Where the person is inside a project (Slice 81, R2), handed to the presentational tree. */
+  protected readonly navigation = inject(NavigationContext);
   private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
   private readonly injector = inject(Injector);
@@ -79,6 +87,8 @@ export class AppShell {
   protected readonly narrow = signal(false);
   /** The drawer is a dialog only while narrow *and* open; at desktop width it does not exist. */
   protected readonly drawerOpen = computed(() => this.narrow() && this.drawerOpenState());
+  /** `ShellCommands.workspaceEmpty`, for Home's first run. */
+  readonly workspaceEmpty = this.store.workspaceEmpty;
 
   /**
    * §19: the store decided, the page navigates. A failure has already been recorded on
@@ -92,15 +102,20 @@ export class AppShell {
     if (this.drawerOpen()) this.closeDrawerThen(() => this.main().nativeElement.focus());
   }
 
-  constructor() {
-    // The one place the persona's theme preference reaches the DOM. An effect rather than
-    // a call inside load(), so the store stays ignorant of anything to do with rendering.
-    effect(() => {
-      const identity = this.store.identity();
-      if (identity !== null) this.theme.seedFrom(identity);
-    });
+  /** The skip link (Slice 81, L5-014): focus to `main`, without the fragment reaching the router. */
+  protected skipToContent(event: Event): void {
+    event.preventDefault();
+    this.main().nativeElement.focus();
+  }
 
+  constructor() {
     void this.store.load();
+    const toastSlot = inject(ToastSlot);
+    effect((onCleanup) => {
+      if (this.drawerOpen()) toastSlot.suppress(this);
+      else toastSlot.release(this);
+      onCleanup(() => toastSlot.release(this));
+    });
 
     // A create that fails after the drawer was dismissed would report, and reopen its form, inside
     // a hidden, inert drawer. Reopened without taking focus: the sidebar puts it in the name input.
@@ -128,10 +143,48 @@ export class AppShell {
     this.drawerOpenState.set(true);
     // Explicitly, as `DevPanel` does: `cdkTrapFocusAutoCapture` resolves on zone stability and
     // never fires zoneless. The trap still keeps Tab inside once focus is there.
-    this.afterRender(() => this.drawer()?.nativeElement.focus());
+    // The current item is brought into the drawer's scroll port (Slice 81): a deep tree can
+    // start below the fold, and the person opened the drawer from where they are.
+    this.afterRender(() => {
+      const drawer = this.drawer()?.nativeElement;
+      drawer?.focus();
+      drawer?.querySelector('[aria-current]')?.scrollIntoView?.({ block: 'nearest' });
+    });
   }
 
-  /** Escape, Close and the backdrop: the drawer goes and focus returns to the Menu that opened it. */
+  /**
+   * `ShellCommands.requestCreate`, a page's New project (Slice 79): the sidebar's one form, with
+   * the Menu opened first when narrow. The form reopens only after the drawer's own focus move,
+   * so the name field, not the dialog container, ends with focus.
+   */
+  requestCreate(): void {
+    if (!this.narrow() || this.drawerOpen()) return this.sidebar()?.reopenCreate();
+    this.openDrawer();
+    this.afterRender(() => this.sidebar()?.reopenCreate());
+  }
+
+  /** `ShellCommands.refreshProjects`: the store's quiet re-read (Slice 81). */
+  refreshProjects(): Promise<void> { return this.store.refresh(); }
+
+  /**
+   * The pencil's two items (Slice 81, R2). At desktop width the pencil is the lift's anchor and
+   * focus return. In the drawer the drawer closes first — it is hidden and inert behind a lift,
+   * and its pencil cannot take focus back — and the lift opens with no source, returning to Menu.
+   */
+  protected toPlace(pencil: HTMLElement, command: keyof ProjectPlaceHandlers): void {
+    if (!this.drawerOpen()) {
+      this.navigation[command]({ source: pencil, returnFocus: pencil });
+      return;
+    }
+    this.closeDrawerThen(() => {
+      const menu = this.topBar().menuElement();
+      if (menu === null) return;
+      menu.focus();
+      this.navigation[command]({ source: null, returnFocus: menu });
+    });
+  }
+
+  /** Escape, Close navigation and the backdrop: the drawer goes and focus returns to the Menu that opened it. */
   protected dismissDrawer(): void {
     if (!this.drawerOpen()) return;
     this.closeDrawerThen(() => this.topBar().focusMenu());
@@ -170,7 +223,7 @@ export class AppShell {
     const inDrawer = active !== null && drawer.contains(active);
     const onPhoneChrome =
       active === drawer ||
-      (active?.hasAttribute('data-shell-drawer-close') ?? false) ||
+      (active?.hasAttribute('data-shell-drawer-dismiss') ?? false) ||
       (active?.hasAttribute('data-shell-menu') ?? false);
     this.drawerOpenState.set(false);
     this.narrow.set(narrow);
@@ -178,7 +231,7 @@ export class AppShell {
       // The inline sidebar is about to become a hidden, inert drawer.
       this.afterRender(() => this.topBar().focusMenu());
     } else if (!narrow && onPhoneChrome) {
-      // Menu, Close and the dialog container do not exist at desktop width — Menu holds focus
+      // Menu, Close navigation and the dialog container do not exist at desktop width — Menu holds focus
       // after every dismissal — but the sidebar they stood for does.
       this.afterRender(() => drawer.querySelector<HTMLElement>('[data-nav-item]')?.focus());
     }

@@ -1,15 +1,17 @@
-import type { AgentConnection, AgentConnectionId, AgentPermission } from '@cwm/contracts';
+import type { AgentConnection, AgentConnectionId, AgentPermission, CreateAgentConnectionInput, UserId } from '@cwm/contracts';
 import { AgentConnectionSchema } from '@cwm/contracts';
 import type { AgentConnectionRepository, UnitOfWork } from '@cwm/repositories';
 import type { ActivityService } from './activity-service';
 import { assertUserActor, type ActorContext } from './actor';
 import type { Clock } from './clock';
 import { DomainRuleError, EntityNotFoundError } from './errors';
+import type { IdGenerator } from './ids';
 
 export interface AgentConnectionServiceDependencies {
   agents: AgentConnectionRepository;
   activity: ActivityService;
   clock: Clock;
+  ids: IdGenerator;
   unitOfWork: UnitOfWork;
 }
 
@@ -51,6 +53,53 @@ export class AgentConnectionService {
   async get(actor: ActorContext, id: AgentConnectionId): Promise<AgentConnection> {
     assertUserActor(actor);
     return this.require(actor, id);
+  }
+
+  /**
+   * Slice 83 (§53): a person connects a new agent by naming it and choosing its grant. The
+   * name is trimmed; a blank one is refused, and so is one that matches (ignoring case) one
+   * of this person's **live** connections, so a card heading and "Revoke X" always name one
+   * connection — the refusal carries `{ field: 'name', existingName }` for the form. A
+   * revoked connection's name is free again, since connecting anew is how one comes back.
+   *
+   * The domain knows nothing about tokens: the token that points at the new connection is
+   * prototype data the host derives from its id (§51).
+   */
+  async create(actor: ActorContext, input: CreateAgentConnectionInput): Promise<AgentConnection> {
+    assertUserActor(actor);
+    const name = input.name.trim();
+    if (name === '') throw new DomainRuleError('a connection needs a name', { field: 'name' });
+
+    return this.dependencies.unitOfWork.run(async () => {
+      const existing = (await this.dependencies.agents.list()).find(
+        (connection) =>
+          connection.userId === actor.userId && !connection.revoked && connection.name.toLowerCase() === name.toLowerCase(),
+      );
+      if (existing !== undefined) {
+        throw new DomainRuleError(`a connection called "${existing.name}" already exists`, {
+          field: 'name',
+          existingName: existing.name,
+        });
+      }
+
+      const connection = AgentConnectionSchema.parse({
+        id: this.dependencies.ids.next('agent'),
+        userId: actor.userId as UserId,
+        name,
+        permissions: input.permissions,
+        revoked: false,
+        createdAt: this.dependencies.clock.now().toISOString(),
+      });
+      // Inserted first, so the event's identity capture can read the connection's name.
+      await this.dependencies.agents.insert(connection);
+      await this.dependencies.activity.record(actor, {
+        action: 'agent_connection.created',
+        entityType: 'agent_connection',
+        entityId: connection.id,
+        summary: `Connected "${connection.name}"`,
+      });
+      return connection;
+    });
   }
 
   /**

@@ -1,0 +1,81 @@
+<dialog #dialog class="lift lift--dialog agent-connect" closedby="none" aria-labelledby="agent-connect-title" data-agent-connect-dialog
+  (keydown)="keydown($event)" (cancel)="$event.preventDefault()">
+  @if (setup(); as made) {
+    <h2 id="agent-connect-title">Set up {{ made.connection.name }}</h2>
+    <p class="agent-connect__lede">This token only works on this computer, while the prototype runs.</p>
+
+    <div class="agent-connect__part">
+      <label class="control-label" for="agent-setup-token">Token</label>
+      <div class="agent-connect__row">
+        <input id="agent-setup-token" class="field agent-connect__token" data-agent-setup-token type="text" readonly [value]="made.token" />
+        <button type="button" class="button" data-agent-setup-copy="token" (click)="copy('token', made.token)">Copy token</button>
+        <span class="field-status" data-agent-setup-copied="token" role="status">{{ copied() === 'token' ? 'Copied' : '' }}</span>
+      </div>
+    </div>
+
+    @if (settings(); as snippets) {
+      <div class="agent-connect__part">
+        <h3 class="control-label" id="agent-setup-http-title">HTTP clients</h3>
+        <pre class="agent-connect__code" data-agent-setup-http tabindex="0" aria-labelledby="agent-setup-http-title">{{ snippets.http }}</pre>
+        <div class="agent-connect__row">
+          <button type="button" class="button" data-agent-setup-copy="http" (click)="copy('http', snippets.http)">Copy settings</button>
+          <span class="field-status" data-agent-setup-copied="http" role="status">{{ copied() === 'http' ? 'Copied' : '' }}</span>
+        </div>
+      </div>
+
+      <div class="agent-connect__part">
+        <h3 class="control-label" id="agent-setup-stdio-title">Stdio clients</h3>
+        <pre class="agent-connect__code" data-agent-setup-stdio tabindex="0" aria-labelledby="agent-setup-stdio-title">{{ snippets.stdio }}</pre>
+        <p class="agent-connect__note">Run it from this checkout, with the host stopped: while the host runs, every stdio call is refused, so use the HTTP settings beside it.</p>
+        <div class="agent-connect__row">
+          <button type="button" class="button" data-agent-setup-copy="stdio" (click)="copy('stdio', snippets.stdio)">Copy command</button>
+          <span class="field-status" data-agent-setup-copied="stdio" role="status">{{ copied() === 'stdio' ? 'Copied' : '' }}</span>
+        </div>
+      </div>
+    }
+
+    <div class="lift__actions">
+      <button type="button" class="button button--primary" data-agent-setup-done (click)="done()">Done</button>
+    </div>
+  } @else if (reopen(); as reopened) {
+    <h2 id="agent-connect-title">Set up {{ reopened.name }}</h2>
+    @if (loadError(); as failure) {
+      <app-failure-message data-agent-setup-error weight="inline" [failure]="failure" live="alert" recovery="try-again" recoveryFocus="self"
+        [pending]="loading()" (retry)="load()" />
+    } @else {
+      <p data-agent-setup-pending role="status">Loading the setup…</p>
+    }
+    <div class="lift__actions">
+      <button type="button" class="button" data-agent-setup-cancel (click)="finish(null)">Cancel</button>
+    </div>
+  } @else {
+    <h2 id="agent-connect-title">Connect an agent</h2>
+    <form class="agent-connect__form" novalidate (submit)="$event.preventDefault(); submit()">
+      <div class="agent-connect__part">
+        <label class="control-label" for="agent-connect-name">Name</label>
+        <input id="agent-connect-name" class="field" data-agent-connect-name type="text" autocomplete="off" maxlength="60"
+          [value]="name()" [readOnly]="pending()" (input)="setName($event)"
+          [attr.aria-invalid]="nameError() ? 'true' : null"
+          [attr.aria-describedby]="nameError() ? 'agent-connect-name-error' : null" />
+        @if (nameError(); as message) {
+          <span id="agent-connect-name-error" class="field-status field-status--failed" data-agent-connect-name-error role="alert">{{ message }}</span>
+        }
+      </div>
+
+      <app-agent-permission-groups legend="What it may do" idPrefix="agent-connect" [granted]="permissions()" [busy]="pending()"
+        (toggled)="toggle($event)" />
+
+      @if (error(); as failure) {
+        <app-failure-message data-agent-connect-error weight="inline" [failure]="failure" live="alert" sentenceId="agent-connect-error" />
+      }
+
+      <!-- Cancel, then the commit last (dialog actions end with the commit). -->
+      <div class="lift__actions">
+        <button type="button" class="button" data-agent-connect-cancel [attr.aria-disabled]="pending() ? 'true' : null" (click)="cancel()">Cancel</button>
+        <button type="submit" class="button button--primary" data-agent-connect-submit [attr.aria-disabled]="pending() ? 'true' : null">
+          {{ pending() ? 'Connecting…' : 'Connect' }}
+        </button>
+      </div>
+    </form>
+  }
+</dialog>

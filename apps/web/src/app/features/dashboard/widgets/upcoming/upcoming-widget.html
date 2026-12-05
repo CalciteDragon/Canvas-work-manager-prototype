@@ -1,6 +1,6 @@
 <p class="widget-group__label">
   Next {{ dashboard().upcoming.days }} days · through
-  <time [attr.datetime]="dashboard().upcoming.throughDate">{{ dashboard().upcoming.throughDate }}</time>
+  <time [attr.datetime]="dashboard().upcoming.throughDate">{{ dashboard().upcoming.throughDate | calendarDate }}</time>
 </p>
 
 @if (dashboard().upcoming.tasks.length === 0) {
@@ -8,14 +8,16 @@
 } @else {
   <ul class="widget-list">
     @for (task of dashboard().upcoming.tasks; track task.id) {
-      <li data-widget-task class="widget-row">
-        <span class="widget-row__title">{{ task.title }}</span>
-        <span class="widget-row__meta">
-          {{ task.projectIcon ?? '📁' }} {{ task.projectName }}
-          @if (task.dueAt; as dueAt) {
-            · <time [attr.datetime]="dueAt">{{ dueAt.slice(0, 10) }}</time>
+      <li data-widget-task class="widget-row object-row object-row--no-control" [class.widget-row--overdue]="task.overdue" [class.object-row--overdue]="task.overdue" [class.object-row--high-priority]="task.priority === 'high'" [class.object-row--finished]="task.status === 'done'">
+        @let owner = ownerLink(task.origin, task.id);
+        <a class="link object-row__title" [routerLink]="owner.route" [fragment]="owner.fragment" [queryParams]="owner.queryParams">{{ task.title }}</a>
+        <span class="object-row__meta">
+          @for (item of taskMeta(task, { overdue: task.overdue }); track item.kind) {
+            @if (item.datetime) { <time [attr.datetime]="item.datetime">{{ item.text }}</time> }
+            @else { <span>{{ item.text }}</span> }
           }
         </span>
+        <span class="object-row__context"><span data-project-icon aria-hidden="true">{{ task.projectIcon ?? '📁' }}</span> {{ task.projectName }}</span>
       </li>
     }
   </ul>

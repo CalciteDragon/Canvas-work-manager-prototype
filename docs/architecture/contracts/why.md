@@ -190,6 +190,7 @@ list while `type` stays open for new types
 - [An existing project's writes are one action family](../../decisions/2026-09-project-update-operation-history.md) — `project-history.ts`, `project-write-result.ts`, the `project` conflict entity kind and the sixth operation family
 - [Project creation belongs to the created project's history and can be recovered at its URL](../../decisions/2026-09-project-creation-history.md) — `project.add`, its canonical page and absence anchors
 - [The project header offers Undo and Redo of the displayed project's history](../../decisions/2026-09-project-header-history-controls.md) — each summary entry carries its own `blockedBy`
+- [On-demand loading: what may leave the initial bundle, and how it is prefetched](../../decisions/2026-11-on-demand-loading-and-prefetch.md) — the schemas import Zod as a namespace, so the web bundle drops its locales
 
 ## Spec sections
 
@@ -210,3 +211,8 @@ on every section entry. Stored sections and `SCHEMA_VERSION` are untouched
 **New removal requests do not choose a row policy.** A strict empty input prevents callers from silently sending retired fields; the stored version-1 union keeps its policy field only to execute already-recorded reassign actions ([decision](../../decisions/2026-09-one-step-section-removal-and-task-delete.md)).
 
 **A conflict only ever describes a change outside the caller's history.** Under a cursor the caller's own later change is reached by undoing it first (`history_not_next`), so Slice 35 removed the `superseded` problem, `supersededBy` and the "use the later receipt" steps; a changed value someone else wrote gets `change-by-hand` or `change-by-hand-or-archive`, and a permanently unsatisfiable action retires ([decision](../../decisions/2026-09-operation-history-retired-actions.md)).
+
+
+Slice 77 keeps navigation identity in contracts and routes in the web, following [rows open their canonical owner](../../decisions/2026-10-rows-open-their-canonical-owner.md).
+
+Slice 78 makes the dashboard context's `dailyDigest` nullable, so a failed provider loses only the digest and carries no reason over the wire, following [a failure speaks product words](../../decisions/2026-10-failures-speak-product-words.md).

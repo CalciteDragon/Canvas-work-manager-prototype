@@ -1,93 +1,23 @@
-<div data-project-more-menu class="more-menu">
-  <form class="more-menu__row" data-project-rename-form (submit)="submitRename($event, renameName)">
-    <label for="project-rename">Name</label>
-    <input
-      id="project-rename"
-      #renameName
-      data-project-rename-input
-      type="text"
-      autocomplete="off"
-      [value]="project().name"
-    />
-    <button type="submit" data-project-rename-submit>Rename</button>
-  </form>
-
-  <form
-    class="more-menu__row"
-    data-project-description-form
-    (submit)="submitDescription($event, descriptionInput)"
-  >
-    <label for="project-description">Description</label>
-    <input
-      id="project-description"
-      #descriptionInput
-      data-project-description-input
-      type="text"
-      autocomplete="off"
-      [value]="project().description ?? ''"
-    />
-    <button type="submit" data-project-description-submit>Save</button>
-  </form>
-
-  <div class="more-menu__row" role="group" aria-label="Status">
-    <span class="more-menu__label">Status</span>
+<button type="button" class="menu__item" role="menuitem" tabindex="-1" data-project-edit-details (click)="editDetailsRequested.emit()">Edit details…</button>
+@if (project().archivedWithProject === undefined) {
+  <div role="group" aria-label="Status">
+    <span class="control-label">Status</span>
     @for (status of statuses; track status) {
-      <button
-        type="button"
-        data-project-status-option
-        [attr.data-status]="status"
-        [attr.aria-pressed]="project().status === status"
-        (click)="statusRequested.emit(status)"
-      >
-        {{ status.replace('_', ' ') }}
-      </button>
+      <button type="button" class="menu__item more-menu__status" role="menuitemradio" tabindex="-1"
+        data-project-status-option [attr.data-status]="status" [attr.aria-checked]="project().status === status"
+        (click)="statusRequested.emit(status)">{{ statusLabel(status) }}</button>
     }
   </div>
-
-  <form
-    class="more-menu__row"
-    data-project-target-date-form
-    (submit)="submitTargetDate($event, targetDateInput)"
-  >
-    <label for="project-target-date">{{ isWorkUnit() ? 'Due date' : 'Target date' }}</label>
-    <input
-      id="project-target-date"
-      #targetDateInput
-      data-project-target-date-input
-      type="date"
-      [value]="project().targetDate ?? ''"
-    />
-    <button type="submit" data-project-target-date-submit>Set</button>
-    <button type="button" data-project-target-date-clear (click)="targetDateRequested.emit(null)">
-      Clear
-    </button>
-  </form>
-
-  <div class="more-menu__row">
-    <button type="button" data-project-open-archive (click)="openArchiveRequested.emit()">
-      Open archive
-    </button>
-  </div>
-
-  <!-- Not offered on a project that is already archived: that PATCH is a no-op, and it would
-       still earn the "is archived. Undo is available here." feedback (Slice 41). -->
-  @if (project().status !== 'archived') {
-    <div class="more-menu__row">
-      <button type="button" data-project-archive class="more-menu__danger" (click)="confirming.set(true)">
-        {{ isWorkUnit() ? 'Archive workstream' : 'Archive project' }}
-      </button>
-    </div>
-  }
-
-  <!-- The one destructive control on the page. The page stays, and the header's Undo reverses
-       it (Slice 41). Cancelling writes nothing and navigates nowhere. -->
-  @if (confirming() && project().status !== 'archived') {
-    <div data-project-archive-confirm class="more-menu__confirm" role="group">
-      <p>Archive “{{ project().name }}”? It leaves the sidebar; you can undo it from the header.</p>
-      <button type="button" data-project-archive-confirm-yes (click)="archiveRequested.emit()">
-        Archive it
-      </button>
-      <button type="button" data-project-archive-cancel (click)="confirming.set(false)">Cancel</button>
-    </div>
-  }
-</div>
+}
+<div class="menu__separator" role="separator"></div>
+<button type="button" class="menu__item" role="menuitem" tabindex="-1" data-project-open-archive (click)="openArchiveRequested.emit()">Open archive</button>
+<!-- Slice 81, decision 3: the tree's pencil menu, mirrored here; root-scoped on any page. -->
+<button type="button" class="menu__item" role="menuitem" tabindex="-1" data-project-pages (click)="treeActionRequested.emit('openPageSettings')">Pages of {{ place()?.root?.name }}…</button>
+<button type="button" class="menu__item" role="menuitem" tabindex="-1" data-project-add-workstream
+  [attr.aria-disabled]="place()?.addBlockedReason && 'true'" aria-describedby="project-more-add-reason"
+  (click)="addWorkstream()">Add workstream</button>
+<span hidden id="project-more-add-reason">{{ place()?.addBlockedReason ?? 'in ' + place()?.root?.name }}</span>
+@if (project().status !== 'archived') {
+  <div class="menu__separator" role="separator"></div>
+  <button type="button" class="menu__item menu__item--danger" role="menuitem" tabindex="-1" data-project-archive (click)="archiveRequested.emit()">{{ isWorkUnit() ? 'Archive workstream…' : 'Archive project…' }}</button>
+}

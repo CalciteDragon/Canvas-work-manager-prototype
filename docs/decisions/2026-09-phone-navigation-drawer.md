@@ -97,3 +97,41 @@ defaults, not measured preferences.
 A tablet-specific layout is wanted, a phone surface needs a persistent drawer preference, or
 real use shows the stacked details drawer is missed below the fold, which would argue for
 scrolling it into view after quick create.
+
+**Amended, 2026-10-14 (Slice 70 Gate 1).** Reopened by [one navigation tree](2026-10-one-navigation-tree.md): phones get one navigation pattern instead of the drawer plus the separate project-column toggle (L7-006). The focus rules here (trap, Escape, focus to what was opened) remain the bar for the replacement.
+
+**Amended, 2026-10-16 — Slice 73.** The task-details stacking rule above is replaced by a
+non-modal desktop side lift and a modal phone sheet, using the shell's 48rem breakpoint rather
+than the Task List's width. Selection takes focus into details; quick-add no longer selects.
+Resizing across the breakpoint closes details and clears selection. The global navigation drawer
+and project-column hand-offs retain their existing behavior. Root creation from phone navigation
+still lands on main; the new route-focus fallback preserves that hand-off. Spec §§23 and 34
+reflect these distinctions ([lifts](2026-10-lifts-use-the-top-layer.md),
+[route focus](2026-10-route-focus-lands-lost-focus.md)). The one-tree redesign remains pending.
+
+**Amended, 2026-10-20 (Slice 75).** After a quick create on a long list, the new row is now
+scrolled into view under a sticky add form, with focus kept in the field. The stacked drawer is
+still not scrolled into view: quick-add no longer selects. The sidebar's New project refuses a
+blank name beside the field with "Enter a name.". See [feedback stays on the object](2026-10-feedback-stays-on-the-object.md).
+
+**Amended, 2026-11-13 (Slice 81, step 6).** The project column is deleted, and with it the
+Project column rule above: no narrow re-collapse, no toggle focus hand-off, no
+`ProjectColumnFocusRequest` (the Archive landing it also held is now `ArchiveFocusRequest`). A
+§68 redirect of a tree link leaves focus on the pressed link. The drawer's pencil opens page
+settings and Add workstream by closing the drawer, focusing Menu and opening the lift with Menu as
+its return ([plan](../roadmap/completed/81-one-navigation-tree.md)).
+
+**Amended, 2026-11-14 (Slice 81, step 9).** The drawer has **no visible Close** (the user's
+decision 4 at the pick, 2026-11-10). Its top row is the tree's action row — the chevron at the
+start, the pencil at the end where Close was — 44 px at drawer width with any pointer; outside a
+project the row is not drawn. Dismissal is Escape, the backdrop (a button named "Close
+navigation", which also covers Menu's spot), choosing a destination, a resize, and a **"Close
+navigation" button that is the drawer's last Tab stop**, visually hidden until it has focus, so a
+keyboard user sees it and a screen reader, kept inside by `aria-modal`, can reach it. Every
+dismissal still returns focus to Menu; widening from that button moves focus to the first
+navigation item, as from Close. The drawer opens with its current item scrolled into view, and
+answers Slice 73's deferral, "the navigation drawer as a lift": it takes the lift's plane, blur,
+shadow and entrance motion, and keeps its own focus rules and its `--z-navigation` layer above
+`--z-lift`. The "768 px tablet keeps the inline sidebar" sentence above was always wrong: the
+query is `max-width: 48rem`, which includes 768 px, so a 768 px viewport gets the drawer. The
+rules of this entry otherwise stand ([plan](../roadmap/completed/81-one-navigation-tree.md)).
