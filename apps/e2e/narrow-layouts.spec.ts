@@ -317,3 +317,39 @@ test('J6: at 1024 the project header keeps the name beside the actions', async (
   expect(nameBox.y).toBeLessThan(actions.y + actions.height);
   await context.close();
 });
+
+// J7 (Step 7 real use, after Gate 2): a row with a control gives its title the row's width on a phone, so no
+// Task List or Todos title breaks inside a word. At 320 Kitchen's "Approve the cabinet measurements" had 107 px
+// between its checkbox and Remove task and broke "measurement|s"; the sheet's sweep could not see it (2558d25).
+for (const width of [320, 375] as const) {
+  test(`J7: at ${width} Task List and Todos titles take the row's width and break no word; the controls stay usable`, async ({ browser }) => {
+    const { context, page } = await open(browser, width);
+    await page.goto('/projects/project-kitchen');
+    const title = page.locator('[data-task-title]', { hasText: 'Approve the cabinet measurements' });
+    await expect(title).toBeVisible();
+    expect(await wordBreaks(title)).toEqual([0]);
+    for (const row of await page.locator('[data-task-row]').all()) {
+      const [content, name, check, tools] = await Promise.all([
+        contentBox(row), box(row.locator('[data-task-title]')), box(row.locator('[data-task-complete]')), box(row.locator('.object-row__tools')),
+      ]);
+      expect(Math.abs(name.x + name.width - (content.left + content.width)), 'the title reaches the row\'s end').toBeLessThanOrEqual(1);
+      expect(check.width).toBeGreaterThanOrEqual(44);
+      expect(tools.width).toBeGreaterThanOrEqual(44);
+      expect(tools.y, 'Remove task is under the title, not beside it').toBeGreaterThanOrEqual(name.y + name.height - 1);
+    }
+    expect(await page.evaluate(collectWordBreaks)).toEqual([]);
+    await page.locator('[data-task-row]', { hasText: 'Choose appliance finishes' }).locator('[data-task-complete]').tap();
+    await expect(page.locator('[data-task-row]', { hasText: 'Choose appliance finishes' }).locator('[data-task-complete]')).toBeChecked();
+    await page.getByRole('button', { name: 'Remove task Choose appliance finishes' }).tap();
+    await expect(page.locator('[data-task-row]', { hasText: 'Choose appliance finishes' })).toHaveCount(0);
+
+    await page.goto('/projects/project-renovation/pages/todos');
+    await expect(page.locator('[data-todo-row]').first()).toBeVisible();
+    for (const row of await page.locator('[data-todo-row]').all()) {
+      const [content, name] = await Promise.all([contentBox(row), box(row.locator('[data-todo-link]'))]);
+      expect(Math.abs(name.x + name.width - (content.left + content.width)), 'the title reaches the row\'s end').toBeLessThanOrEqual(1);
+    }
+    expect(await page.evaluate(collectWordBreaks)).toEqual([]);
+    await context.close();
+  });
+}

@@ -196,7 +196,7 @@ tick another, watch it revert with the error and no `completedAt` in `data.json`
   can paint stale status onto a settled box.
 
 
-Slice 77 adds [taskMeta](../../../api/miscellaneous/variables.html#taskMeta), the pure status/priority/date/overdue formatter shared by TaskRow, Todos and dashboard widgets. TaskRow's optional link input renders its title as a RouterLink and refuses selection. Its two-level editable title ancestry, toggle reset and Remove behavior remain intact. The row body uses display: contents to retain the DOM hooks on the global object-row grid.
+Slice 77 adds [taskMeta](../../../api/miscellaneous/variables.html#taskMeta), the pure status/priority/date/overdue formatter shared by TaskRow, Todos and dashboard widgets. TaskRow's optional link input renders its title as a RouterLink and refuses selection. Its two-level editable title ancestry, toggle reset and Remove behavior remain intact. The row body uses display: contents to retain the DOM hooks on the global object-row grid. Since Slice 81.1's real use, below 40rem the title spans the row after the checkbox and Remove task sits under it beside the metadata (at 320 "Approve the cabinet measurements" had 107 px and broke inside its last word; it now has 159 px and wraps only at spaces).
 
 **Slice 82.2.** The drawer's region also says "Saving &lt;field&gt;…" while the latest save is pending. A
 typed date's status reads "Not saved yet" while `dueDirtyFor` (a signal) is set, and the first Tab of
