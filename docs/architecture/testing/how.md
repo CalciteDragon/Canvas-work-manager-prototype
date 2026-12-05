@@ -36,6 +36,13 @@ the core tasks (only T10's known dead end is allowed), `surfaces` (or `surfaces:
 and dark at 375) into `ux-output/<HEAD>/comb/` with a screenshot, an axe JSON (violations and `incomplete`) and an
 ARIA snapshot per frame, merged into `comb/surfaces.json` so a group can be rerun alone.
 
+Slice 85 (the second §8 comb) uses `ux/slice85.config.ts` on its own ports (web 4262, host 4362) and
+`.prototype/ux-slice85.json` (copied from `prototype/seeds/empty.json` before the run), the same `testMatch`, one
+build and no `UX_BEFORE`; in a container without Playwright's pinned headless shell it runs through a git-ignored
+`ux/.local-slice85.config.ts` (above). `comb-verification.ts` adds the `agents` group: Slice 83's connect setup
+step with its token (`agent-setup`) and the Revoke confirmation (`agent-revoke-confirm`). Its comb-82 surfaces ran
+unchanged after Slice 84's vocabulary. Each capture command runs under `timeout -k 20 590`.
+
 Slice 81 uses `ux/slice81.config.ts` on the same ports (web 4257, host 4357; never with another rig),
 `.prototype/ux-slice81.json` and the `1a0fb0d` baseline in `apps/e2e/ux-output/slice81-baseline-web/browser`,
 built in a temporary worktree. Its `testMatch` is `capture.ts` and `ux/navigation-tree-verification.ts`, which

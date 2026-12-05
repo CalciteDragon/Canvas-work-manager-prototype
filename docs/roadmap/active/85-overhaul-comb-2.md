@@ -34,7 +34,17 @@ or in `walk/*.mjs` and `env.sh`) was written now rather than at 0c, at the sessi
 task list." with Try again). `testing/how.md` replaces `ss` with `lsof` (and the `node` probe), and documents
 `UX_CHROMIUM`, the `.local-` wrapper and `--comb`. `CURRENT_SLICE = 85` (`dev-panel-store.spec.ts` 11/11). **Trap
 met:** in a one-shot shell, `cd … && export … && setsid … &` backgrounds the whole `&&` chain, so the variables and
-the `cd` never reach the next line; start daemons from a script file. **Next: step 0b** (recapture). The owner asked for this pass on 2026-12-05 ("start the overhaul review sweep").
+the `cd` never reach the next line; start daemons from a script file.
+
+**Step 0b in progress (2026-12-05).** Dry run on the uncommitted rig at `01caea1` (output in
+`ux-output/01caea10…/`, not evidence), all green with `UX_CHROMIUM`/the `.local-slice85.config.ts` wrapper on
+4262/4362: `UX_SMOKE=1` capture 3/3 cells; `UX_COMB=tasks` T01–T12 all completed (T01 2/16, T02 3/19, T03 10/38,
+T04 1, T05 2, T06 2/16, T07 3, T08 4, T09 1, T10 3/3, T11 1, T12 1: Slice 81.1's step 0 counts exactly);
+`UX_COMB=surfaces` all eight comb-82 surfaces captured **unchanged** (no control renamed by Slice 84 broke one, so
+`comb-verification.ts` keeps every comb-82 selector), and the new `UX_COMB=surfaces:agents` (`agent-setup`,
+`agent-revoke-confirm`, borrowed from `agent-connections-verification.ts`) captured, axe clean. `C85` is the
+`test(slice 85): step 0b rig …` commit that adds `slice85.config.ts` and the `agents` group; nothing is committed
+from it to the last capture command. The owner asked for this pass on 2026-12-05 ("start the overhaul review sweep").
 It is the fresh comb the [umbrella](70-ui-ux-overhaul.md) names as **Next**. Its model is
 [Slice 82](../completed/82-overhaul-comb.md), and it reuses that slice's rig, briefs and tooling.
 

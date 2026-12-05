@@ -9,9 +9,9 @@ import { SEED_NOW } from './matrix';
 import { runCoreTasks, waitForFailure } from './tasks';
 
 /**
- * Slice 82's comb evidence at `C82` beyond the matrix: the core tasks T01–T12 (`UX_COMB=tasks`) and the
- * post-Gate 1 runtime surfaces the matrix does not reach (`UX_COMB=surfaces`, or `surfaces:<group>` for
- * one group), each light at 1440 and dark at 375. Every surface borrows the steps of the slice
+ * The §8 combs' evidence beyond the matrix (Slice 82 at `C82`, Slice 85 at `C85`): the core tasks T01–T12
+ * (`UX_COMB=tasks`) and the post-Gate 1 runtime surfaces the matrix does not reach (`UX_COMB=surfaces`, or
+ * `surfaces:<group>` for one group), each light at 1440 and dark at 375. Slice 85 adds the `agents` group. Every surface borrows the steps of the slice
  * verification file its group names; fixtures come from the app, a routed failure or the host API,
  * never from editing seeds. Surfaces merge into `comb/surfaces.json`, so a group can be rerun alone.
  */
@@ -20,7 +20,7 @@ const out = resolve('ux-output', commit);
 const combDir = resolve(out, 'comb');
 const [mode, only] = (process.env['UX_COMB'] ?? '').split(':');
 
-type Group = 'feedback' | 'placement' | 'states' | 'archive' | 'navigation';
+type Group = 'feedback' | 'placement' | 'states' | 'archive' | 'navigation' | 'agents';
 type Surface = {
   id: string; group: Group; seed: string; route: string;
   /** Fake the page clock at the seed date (default true). Slice 75's delayed saves ran on the real clock. */
@@ -45,6 +45,8 @@ const toast = (page: Page) => page.locator('[data-toast]:popover-open');
 /** At 375 the tree is in the drawer behind Menu (Slice 81). */
 const openMenu = async (page: Page) => { await page.getByRole('button', { name: 'Menu', exact: true }).click(); await expect(page.locator('#shell-navigation')).toBeVisible(); };
 const TASKS_R = '[data-section-id="section-project-kitchen-tasks"]';
+const AGENTS = '/settings/agents';
+const agentCard = (page: Page, id: string) => page.locator(`[data-agent-connection][data-connection-id="${id}"]`);
 
 export const SURFACES: Surface[] = [
   // Slice 74 (`feedback-verification.ts`, remove-listed): the toast with Undo after a section removal.
@@ -99,6 +101,21 @@ export const SURFACES: Surface[] = [
     act: async (page, width) => { if (phone(width)) await openMenu(page); await expect(page.locator('#shell-navigation [aria-current="page"]')).toBeVisible(); } },
   { id: 'skip-link-focused', group: 'navigation', seed: 'nested-projects', route: CABINETS,
     act: async page => { await page.keyboard.press('Tab'); await expect(page.locator('[data-skip-link]')).toBeFocused(); } },
+  // Slice 83 (`agent-connections-verification.ts`, agent-setup): the connect setup step with its token.
+  { id: 'agent-setup', group: 'agents', seed: 'agent-heavy', route: AGENTS,
+    act: async page => {
+      await page.getByRole('button', { name: 'Connect agent', exact: true }).click();
+      await page.getByLabel('Name', { exact: true }).fill('Zed');
+      await page.getByRole('button', { name: 'Connect', exact: true }).click();
+      await page.getByRole('dialog', { name: 'Set up Zed' }).waitFor();
+    } },
+  // Slice 83 (`agent-connections-verification.ts`, agent-revoke-confirm): the Revoke confirmation.
+  { id: 'agent-revoke-confirm', group: 'agents', seed: 'agent-heavy', route: AGENTS,
+    act: async page => {
+      await page.locator('[data-agent-connection]').first().waitFor();
+      await agentCard(page, 'agent-cursor').locator('[data-agent-revoke]').click();
+      await page.getByRole('dialog', { name: 'Revoke “Cursor”?' }).waitFor();
+    } },
 ];
 
 /** Where focus is and what lift is open, for the auditors' reading of a frame. */
