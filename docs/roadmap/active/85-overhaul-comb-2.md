@@ -1,8 +1,8 @@
 <!-- plan id="85" status="active" summary="Fresh protocol §8 pass after slices 82.1–84 and 81.1: full re-capture and core tasks at one commit, a fresh cold comb with new auditors, verified findings, a ledger of every earlier record, the stop-rule tally, and Gate 3" -->
 # Slice 85 — Protocol §8 comb, second pass
 
-**State (2026-12-05):** plan written, self-reviewed in two rounds, then given one cold subagent review round (round 3,
-eleven findings, all fixed; see Revisions); **waiting on the owner's answers to Open questions 1–9**. No implementation, no capture, no auditor has run. `CURRENT_SLICE` is still 81.1; step 0a sets it
+**State (2026-12-05):** plan written, self-reviewed in two rounds, then given two cold subagent review rounds (round 3,
+eleven findings; round 4, eight; all fixed; see Revisions); **waiting on the owner's answers to Open questions 1–9**. No implementation, no capture, no auditor has run. `CURRENT_SLICE` is still 81.1; step 0a sets it
 to 85. The owner asked for this pass on 2026-12-05 ("start the overhaul review sweep"). It is the fresh comb the
 [umbrella](70-ui-ux-overhaul.md) names as **Next**. Its model is [Slice 82](../completed/82-overhaul-comb.md), and it
 reuses that slice's rig, briefs and tooling.
@@ -50,7 +50,8 @@ What this pass reuses unchanged:
 - the walk rig (`walk/env.sh`, `walkd.mjs`, `walk.mjs`, `static.mjs`), including its Linux path fix and the
   detached lifecycle proven at Slice 82's 0a, with one change (below: the browser binary);
 - `capture.ts`, `matrix.ts` (194 cells, three known gaps) and `tasks.ts`, and `report.ts` with the same one change;
-- `comb-82/briefs/` as the template for every brief, and `t12-setup.js` unchanged (it has no paths);
+- `comb-82/briefs/` as the template for every brief, and `t12-setup.js` with one change: its usage comment names
+  its own path, so the copy names `comb-85/briefs/t12-setup.js` (Acceptance 4's grep reads the file);
 - `build-comb.mjs`, `comb.test.mjs` and `comb-fixtures.mjs`, generalised (not copied) so one validator serves both
   combs.
 
@@ -85,7 +86,11 @@ What is new:
   `.prototype/ux-slice85.json` and `UX_OBJECTS=1`, through the git-ignored `.local-slice85.config.ts`. Before `C85`
   is committed, a dry run on the uncommitted rig (`UX_SMOKE=1` capture, `UX_COMB=tasks`, `UX_COMB=surfaces`) must
   be green, because a rig fix after `C85` would force a new commit and a full re-capture; the dry run's output
-  folder (the pre-`C85` HEAD) is not evidence. It captures:
+  folder (the pre-`C85` HEAD) is not evidence. From `C85` to the last capture command nothing is committed, not even
+  a State header handoff: `capture.ts` and `comb-verification.ts` both name their folder by `git rev-parse HEAD`, and
+  `UX_BEFORE` is no override (it switches `capture.ts` to its pre-tree path). A session that must hand off inside
+  that window leaves its State edit uncommitted; the next one confirms HEAD is still `C85` and finishes, or else
+  re-captures everything at a new `C85`. It captures:
   - all 194 cells at `C85`, the commit that adds the rig files (nothing else is committed between the first
     capture command and the last);
   - the `UX_WIDTH=320` run of the light 375 cells;
@@ -108,8 +113,11 @@ What is new:
 
   The sources are the Outcomes and Gate 2 answers of 82.1–82.4, 83, 84 and 81.1. The records PR #14 answered
   close on 81.1's Gate 2 answer, which accepted them. Under Open question 4 (b), the orchestrator also re-verifies live, at `C85`, every
-  prior S1/S2 record whose status changed since `C82`, and the 12 open by decision. A record that no longer holds
-  becomes `open-unrouted`, with the evidence as its source.
+  prior S1/S2 record whose status changed since `C82`, and the 12 open by decision. Each re-checked entry gets
+  `reverified: { verdict, method, evidence }`, where `verdict` is `holds` (the status stands), `regressed` (a
+  `closed` or `partly-closed` record's defect is back) or `gone` (an open record's defect no longer reproduces). A
+  `regressed` record becomes `open-unrouted`, with the evidence as its source. A `gone` record keeps its status, and
+  so its count, because `closed` must cite an Outcome or an answer; `gate3.md` lists it for the owner to close.
 - **Admission (4b).** The orchestrator reproduces every filed finding, on a fresh seed or from the captures, and
   gives it a verdict in Gate 1's vocabulary. It also confirms or attaches the decision a finding would reopen.
 - **The §8 comb list (4a).** The orchestrator re-verifies the two items on the umbrella's list at `C85` and files
@@ -128,7 +136,8 @@ What is new:
     in `gate3.md` as a regression for the owner to route;
   - serious and critical axe results per colour theme, over the 194 matrix cells, the 320 run and the ten runtime
     surfaces, each set reported on its own line (C82's `axe.json` counted the matrix only). The criterion holds
-    only if all three are zero;
+    only if all three are zero. `axe.json` counts each set from its raw artifacts: the cells' `*.axe.json` in
+    `<C85>/` and in `<C85>-w320/`, and every frame's `axe` in `<C85>/comb/surfaces.json`;
   - axe's `color-contrast` incomplete count and L5's measured contrast, both **outside the stop rule** (Slice 82
     Q8 (a), unchanged);
   - "mostly S3" by Open question 6's measure.
@@ -174,7 +183,8 @@ What is new:
 - Raise the bundle ceiling, claim the stop rule holds before Gate 3, or pass Gate 3 for the owner.
 - Let an auditor save a friction note: the host writes to the real `.prototype/notes.json`.
 - Commit `.local-slice85.config.ts` (it is git-ignored, as `.local-*.config.ts` are), or hard-code the browser path in
-  a tracked file.
+  tracked rig code (`walkd.mjs`, `report.ts`, `slice85.config.ts`). The briefs, this plan and `testing/how.md` name it
+  only as this container's value for `UX_CHROMIUM`.
 
 ## Scope check
 
@@ -195,6 +205,10 @@ Commands run from the repository root unless they say `(in apps/e2e)`.
   owner; answers recorded"). The State header records its hash.
 - `C85` is the commit that adds the rig files at step 0b.
 
+0. **Plan acceptance.** If Q5 or Q6 is answered other than (a), the `<plan-accept>` commit adds a dated amendment
+   to `docs/decisions/2026-11-overhaul-s2-stop-threshold.md` saying how this comb counts, and a dated note under
+   protocol §8 beside the Slice 70 and Slice 83 ones, linking it. `computeTally`'s Q5 and Q6 rules cite that
+   amendment.
 1. **Rig (0a).**
    - `node --test apps/e2e/ux/harness.test.mjs` passes.
    - The orchestrator starts `static.mjs apps/web/dist/web/browser 4201` and two probes,
@@ -230,25 +244,30 @@ Commands run from the repository root unless they say `(in apps/e2e)`.
      alone, exits 0 and writes `index.html`, `contact-sheet.html`, `contact-sheet.png`, `axe-summary.json` and
      `coverage.json`; the same command over `ux-output/<C85>-w320` writes that run's `index.html`.
 4. **Briefs (0c).**
-   - `comb-85/briefs/` holds `common.md`, `inventory.md`, `decisions.md` (150 entry titles: every entry but the
-     three about the overhaul's own process, § Auditor isolation), `t12-setup.js` and the auditor briefs.
+   - `comb-85/briefs/` holds `common.md`, `inventory.md`, `decisions.md` (every entry title but those about the
+     overhaul's own process, 150 of 153 today, § Auditor isolation), `t12-setup.js` and the auditor briefs.
    - `grep -rEn '(^|[^-0-9A-Z])([WL][0-9]-[0-9]{3}|TH[0-9]{2})|C82|[Ss]lice 82|note-20[0-9-]+|37dd16e|comb-82|comb-routes|stop-threshold|archive-fallback'
-     docs/roadmap/70-ui-ux/comb-85/briefs` finds nothing. This checks for no Gate 1 id, no C82 id or name, no note
-     id, no pointer to the earlier comb's captures or folder, and none of the three process entries.
-   - Every start command in the briefs exports `UX_CHROMIUM`, and `common.md` forbids the memory tools.
+     docs/roadmap/70-ui-ux/comb-85/briefs apps/e2e/ux/walk/*.mjs apps/e2e/ux/walk/env.sh` finds nothing. This checks
+     for no Gate 1 id, no C82 id or name, no note id, no pointer to the earlier comb's captures or folder, and none
+     of the three process entries, in the briefs (`t12-setup.js` included) and in the rig files an auditor may read,
+     which 0a edits.
+   - Every start command in the briefs exports `UX_CHROMIUM`, and `common.md` forbids the memory tools and tells the
+     auditor to set aside any memory content already in its context.
 5. **Comb filed (1–3).**
    - `comb-85/findings/` holds one file per auditor, and `comb-85/walkthroughs/` one per walker.
    - All pass `build-comb.mjs --comb 85 --check` and `comb.test.mjs`.
    - Each walkthrough names T01–T12 for each persona. W2 says `375x812` and `touch`, W3 says `keyboard`.
    - L5's file has a `contrastTable` measured in both themes.
-   - Every attestation says the auditor read no forbidden file and called no memory tool.
+   - Every attestation says the auditor read no forbidden file, called no memory tool, and whether any memory
+     content was already in its context (and that it was set aside).
    - `wc -l .prototype/notes.json` is the same before and after each auditor step.
 6. **Admission (4).**
    - `comb-85/ledger.json` has a status and a source for every prior record (296 + 145 + 21 ids).
    - `comb-85/comb-list.json` has a status for items 1–2.
    - `comb-85/reproduction.json` has a verdict for every filed id and no other.
-   - Under Open question 4 (b), every re-verified ledger entry carries a `reverified` field (verdict, method,
-     evidence).
+   - Under Open question 4 (b), every re-verified ledger entry carries `reverified` (`verdict`: `holds`, `regressed`
+     or `gone`; `method`; `evidence`), no `regressed` entry is `closed` or `partly-closed`, and `gate3.md` lists every
+     `gone` entry.
 7. **Synthesis (5).**
    - Every admitted verdict has a `classification`, and a `matches` field unless it is *new* or *introduced*.
    - `node docs/roadmap/70-ui-ux/tooling/build-comb.mjs --comb 85` regenerates `comb-85/tally.json` with no diff.
@@ -282,6 +301,11 @@ Commands run from the repository root unless they say `(in apps/e2e)`.
   `launchOptions.executablePath: '/opt/pw-browsers/chromium'`, as Slices 83, 84 and 81.1 did. Every step runs here,
   on the same Chromium the walkers, lenses and reproduction use; each 0b command is under ten minutes (C82's ranges
   took 1.6–2.2 minutes).
+- **One machine.** `ux-output/` is git-ignored, so the captures exist only in this container, and steps 0b to 5 all
+  read them. Every one of those steps runs in this container, which has kept `ux-output/` across sessions since
+  2026-12-01. This departs from the owner's standing choice to send matrix captures to the Mac mini over Remote
+  Control: captures there would not reach the auditors here, and would be taken on a different Chromium. If the
+  captures are lost before step 5, step 0b runs again at a new `C85`, and every step after it reruns.
 - **`comb-verification.ts`** is reused. Step 0b first runs it unchanged. Any surface whose control was renamed
   since `C82` (Slice 84's words) is updated to today's accessible name, borrowing from that slice's verification
   file, and the change is named in the State header. Two surfaces are added under `UX_COMB=surfaces:agents`,
@@ -313,7 +337,7 @@ There are no before/after pairs. At Gate 3 the owner looks at:
   - the stop-rule tally, criterion by criterion, with holds or fails;
   - the re-prioritised themes;
   - each open S1 and S2 with its proposed route;
-  - the comb-list and ledger changes since `C82`, including any re-verified record that no longer holds;
+  - the comb-list and ledger changes since `C82`, including every re-verified record found `regressed` or `gone`;
   - the core-task table;
   - any direction amendment;
   - each decision, with options and a recommendation.
@@ -335,8 +359,9 @@ green untouched.
   - `C85` replaces `C82`;
   - ids are `C85-…`, and daemon names `c85-…`;
   - the portable port check replaces `ss`;
-  - `decisions.md` is regenerated from today's 153 entries (their first headings carry no id), less three about
-    the overhaul's own process, whose titles name the earlier comb, its gate or its follow-on slice and which no
+  - `decisions.md` is regenerated at 0c from the entries then in `docs/decisions/` (153 today; their first headings
+    carry no id), less those about the overhaul's own process (three today, so 150 titles; any added by then, such
+    as a new entry recording an answer to this plan, is left out the same way), whose titles name the earlier comb, its gate or its follow-on slice and which no
     finding could reopen: `2026-11-comb-routes-and-priority.md`, `2026-11-overhaul-s2-stop-threshold.md` and
     `2026-11-check-workstream-archive-fallback.md`. The stop threshold also tells an auditor that its S2 count
     decides whether the work ends, which could bias severity. T08's and T10's baseline entries stay, because a
@@ -359,9 +384,16 @@ green untouched.
   - source comments: `apps/web/src/**/*.ts` and `.html`;
   - the session's memory folders (the memory tools). Subagents here can read the project's memory, which holds
     notes on earlier defects and slices. The brief forbids the tools, and the attestation says none was called.
+    Memory can also arrive without a call, as a snapshot placed in a subagent's context at start, which no brief
+    can prevent: the brief tells the auditor to set any such content aside, and the attestation says whether any
+    was there. The orchestrator's spot check is the remaining guard, and `gate3.md` names any auditor that saw
+    some.
 
-  Every brief opens by overriding AGENTS.md's start-up reading. Each findings file carries an `attestation`. The
-  orchestrator spot-checks any finding that echoes an earlier record's wording.
+  The briefs word this list by what is allowed and by kind ("every other folder under `docs/roadmap/`"), never by
+  the earlier comb's folder, commit, ids or entry names, so they say nothing an auditor could follow and Acceptance
+  4's grep stays clean. `decisions.md`'s header gives only the count of titles listed. Every brief opens by
+  overriding AGENTS.md's start-up reading. Each findings file carries an `attestation`. The orchestrator
+  spot-checks any finding that echoes an earlier record's wording.
 - **Walkthroughs (W1–W4)** use C82's task table, T01–T12 unchanged, so the walk counts compare. T10 now completes,
   and the walker narrates it as any other task. T12 starts from `t12-setup.js`. W4 walks Alex and Sam with
   `Tnn-equiv` tasks on their own content. Walkers checkpoint their two files after every task, and are launched
@@ -406,7 +438,7 @@ proposals follow C82's rule:
 
 | File | Change | Responsibility |
 |---|---|---|
-| `tooling/build-comb.mjs` | modify (0a, 5) | Takes `--comb 82\|85`, with a per-comb description (folder, prefix, comb-list size, prior record sets). Builds the multi-source ledger and classification, the open-by-decision counting rule (Q5), the "mostly S3" line (Q6), the T08 and T10 task rules, and a `stopRule` verdict line. With no flag it means 82, and its output is unchanged. |
+| `tooling/build-comb.mjs` | modify (0a, 5) | Takes `--comb 82\|85`, with a per-comb description (folder, prefix, comb-list size, prior record sets, capture commit for `--evidence`). Builds the multi-source ledger and classification, the open-by-decision counting rule (Q5), the "mostly S3" line (Q6), the T08 and T10 task rules, and a `stopRule` verdict line. With no flag it means 82, and its output is unchanged. |
 | `tooling/comb.test.mjs` | modify (0a, test first) | Runs the fixture checks for both comb shapes, and the real-folder checks over `comb-82/` and `comb-85/` |
 | `tooling/comb-fixtures.mjs` | modify (0a) | A C85 good set (prior records from Gate 1, C82 and C82-CL; a still-open match to an open-by-decision record), with one bad file per new check |
 | `comb-85/core-tasks.json` | create (0b) | T01–T12 at `C85`, against the baseline and 81.1's step 0 counts |
@@ -415,7 +447,7 @@ proposals follow C82's rule:
 | `comb-85/ledger.json` | create (4a) | Every prior record's status at `C85`, with its source, and `reverified` where re-checked live |
 | `comb-85/comb-list.json` | create (4a) | Items 1–2 and their `C85-CL` records |
 | `comb-85/reproduction.json` | create (4b; classification at 5) | One verdict per filed id |
-| `comb-85/themes.json`, `axe.json`, `tally.json` (generated), `gate3.md` | create (5) | Themes, the axe digest, the tally, and the Gate 3 digest |
+| `comb-85/themes.json`, `axe.json`, `tally.json` (generated), `gate3.md` | create (5) | Themes; the axe digest, with `matrix`, `w320` and `surfaces` sets, each counted per colour theme from its raw artifacts; the tally; and the Gate 3 digest |
 
 ### Documentation
 
@@ -429,7 +461,7 @@ proposals follow C82's rule:
 | `docs/decisions/*.md`, `docs/decisions/README.md` | create / amend (7) | One entry per Gate 3 answer, plus amendments |
 | `docs/roadmap/planned/85.1-*.md`, `planned/README.md` | create / modify (7, if routed) | The follow-on candidate, and the README's file count |
 | `docs/architecture/testing/how.md`, `what.md` | modify (0a, 0b) | The portable port check, `UX_CHROMIUM` and the `.local-` wrapper, the slice 85 ports, and `build-comb.mjs --comb` |
-| `docs/guides/ui-ux-overhaul-protocol.md` | modify only if Gate 3 changes a protocol rule | — |
+| `docs/guides/ui-ux-overhaul-protocol.md` | modify (`<plan-accept>`, only under Q5 (b) or (c), or Q6 (b) or (c); 7, if Gate 3 changes a protocol rule) | A dated note under §8 linking the stop-threshold amendment, as Slice 70's and Slice 83's notes do |
 | `.prototype/notes.json` | append (4) | Friction the orchestrator meets (§79) |
 
 ## Implementation sequence
@@ -478,12 +510,12 @@ fixtures:
 | `comb.test.mjs`: `build-comb.mjs` with no flag reproduces `comb-82/tally.json` exactly | C82's tally is untouched |
 | `comb.test.mjs`: under `--comb 85`, ids must be `C85-<AUDITOR>-nnn` or `C85-CL-0[12]`, and a `C82-` id is rejected | Prefixes cannot cross combs |
 | `comb.test.mjs`: the C85 ledger holds every Gate 1 admitted id, every C82 admitted id and C82-CL-02…22 exactly once, and nothing else | The reconciliation covers both earlier record sets |
-| `comb.test.mjs`: a ledger entry with `reverified.status: "regressed"` must not be `closed` | A live re-check outranks a record line |
+| `comb.test.mjs`: a ledger entry with `reverified.verdict: "regressed"` must not be `closed` or `partly-closed`; a `gone` entry keeps an open status; any other `verdict` is rejected | A live re-check outranks a record line, and never closes a record on its own |
 | `comb.test.mjs`: `matches` may name a Gate 1, C82 or C82-CL id. *Still open* must match a ledger-open id, and *regression* a closed one. | The classification agrees with the multi-source ledger |
 | `comb.test.mjs`: every ledger-open prior id is in exactly one theme's `openPriorIds` | Clustering is total |
 | `comb.test.mjs`: under Q5 (b), a *still open* C85 S2 whose `matches` the ledger marks `open-by-decision` does not add to `openS2` (fixture); any other S2 does. The rule reads the ledger status, not the theme (the 12 are not all TH12 by id). | The counting rule is the one the owner chose |
 | `comb.test.mjs`: the tally's `mostlyS3` is the measure Q6 picks, and `stopRule` reports holds or fails per criterion | The four §8 conditions are each computed, not judged by hand |
-| `comb.test.mjs`: T08 at 4 against 3 is listed as the accepted exception and not as over baseline; T10 is judged against 3; T11 or T12 above its Slice 81.1 count is listed as a regression and does not fail the baseline criterion; a dead end in any task fails it | The task rules match the two decisions and the no-baseline rule |
+| `comb.test.mjs`: T08 at 4 against 3 is listed as the accepted exception and not as over baseline; T10 is judged against 3; T11 or T12 above its Slice 81.1 count is listed as a regression and does not fail the baseline criterion; a dead end, or a status other than `completed`, in any task fails it | The task rules match the two decisions and the no-baseline rule |
 | `comb.test.mjs`: the axe criterion fails on one serious result in the matrix, the 320 run or a runtime surface, and `contrastIncomplete` and `measuredContrast` never change a `stopRule` verdict | The axe criterion covers all three sets, and contrast stays outside the rule |
 | `comb.test.mjs`: `--comb 84` (an unknown comb) exits non-zero with a message | The flag cannot silently fall back to 82 |
 | `comb.test.mjs`: the comb list has items 1–2, and an open item has its `C85-CL` record | The §8 comb list is accounted for |
@@ -573,7 +605,8 @@ Questions 1–7 must be answered before step 0a. Questions 8 and 9 block nothing
    *Recommendation:* (b). The owner has already accepted those defects by decision, and re-finding them is not new
    evidence against the stop rule. Every other count keeps C82's method. The digest shows the (a) number beside
    it, so nothing is hidden. (b) and (c) change how the stop-threshold decision counts, so either becomes a dated
-   amendment to that entry in the `<plan-accept>` commit, not only a line in this plan.
+   amendment to that entry in the `<plan-accept>` commit, with a dated note under protocol §8, not only a line in
+   this plan.
 6. **Tally: what "mostly S3" means.** *Context:* §8 asks that "a fresh comb produces mostly S3". C82 read it as more
    than half of the admitted comb findings: 60 of 145 (41.4%), so it failed.
    *Options:*
@@ -688,3 +721,43 @@ Questions 1–7 must be answered before step 0a. Questions 8 and 9 block nothing
   `decisions.md` (a walk can contradict them; T10's title names Slice 83); `index.html` in `<C85>/` showing the Gate 0
   task table to lenses, as at C82; and the plan's choice to run step 0b in the cloud, since each command is under
   ten minutes and the walkers use the same Chromium.
+- **Round 4 (2026-12-05), a cold subagent review** (fresh context; read AGENTS.md §3, protocol §7, §8 and the
+  Appendix, the umbrella, Slice 82's record, `git diff 849be04 5a9a5af`, the `comb-82/` briefs and tooling, `walkd.mjs`,
+  `walk.mjs`, `env.sh`, `report.ts`, `capture.ts`, `comb-verification.ts` and the existing `.local-*.config.ts`
+  wrappers). It ran round 3's isolation grep over today's 153 decision titles (only the three process entries hit)
+  and over `comb-82/briefs/`, and checked `/opt/pw-browsers`, `lsof`, the `ux-output/` folders and the repro scripts
+  (none launches Chromium itself). It confirmed the round 3 changes it was asked about: the `.local-` wrapper matches
+  Slices 83 and 84 (81.1's was `.local-rig.config.ts`) and keeps `slice85.config.ts`'s env side effects; the lens
+  pairs never overlap (L3 and L4 in the first batch, L5 and L7 in the second); T11 and T12 have no Gate 0 entry and
+  81.1 record line 85 gives 1 and 1; the dry run's output lands in the pre-`C85` folder as stated. It found 8
+  substantive problems, all fixed:
+  - *Cannot work as written:* `t12-setup.js` is not path-free. Its usage comment names
+    `comb-82/briefs/t12-setup.js`, so an unchanged copy fails Acceptance 4's grep. The copy now names its own path.
+  - *Isolation:* the plan's forbidden-reading list names `comb-82/`; a brief that copied it would fail the grep and
+    point the auditor at the earlier comb. The briefs now word the list by what is allowed and by kind, and
+    `decisions.md`'s header gives only a count. The grep also covers `walk/*.mjs` and `env.sh`, which auditors may
+    read and step 0a edits.
+  - *Isolation:* forbidding the memory tools does not stop memory placed in a subagent's context at start (the
+    project's memory index mentions an earlier wrapping defect). The brief now tells the auditor to set such content
+    aside, the attestation says whether any was there, and this is disclosed as a limit the spot check guards.
+  - *Contradiction:* the Do-not line forbade the browser path in any tracked file, while the briefs, this plan and
+    `testing/how.md` must name it. It now covers tracked rig code only.
+  - *Wrong rule:* "a record that no longer holds becomes `open-unrouted`" would reopen an open-by-decision record
+    whose defect had gone, and Acceptance 6 (`verdict`) and the test (`reverified.status`) disagreed on the field.
+    `reverified.verdict` is now `holds`, `regressed` or `gone`: only `regressed` reopens; `gone` keeps the status,
+    since `closed` must cite an Outcome or answer, and goes to `gate3.md`. The test row and Acceptance 6 match.
+  - *Sequencing:* the step protocol hands off with a commit, but any commit between `C85` and the last capture moves
+    the output folder (`git rev-parse HEAD` in `capture.ts` and `comb-verification.ts`; `UX_BEFORE` is not a safe
+    override, because it switches `capture.ts` to its pre-tree path). A 0b handoff now commits nothing in that window.
+  - *Unstated dependency:* `ux-output/` is git-ignored and local, and steps 0b–5 read it. The plan now says every
+    one of those steps runs in this container, why that departs from the owner's standing choice to send matrix
+    captures to the Mac mini, and what happens if the captures are lost.
+  - *Decision log:* the stop rule's earlier amendments (Slice 70 Gate 3, Slice 83 Gate 2) each added a dated note
+    under protocol §8, but a Q5 or Q6 amendment changed only the decision entry. The `<plan-accept>` commit now adds
+    the note too, and a new Acceptance 0 checks both.
+
+  Minor, also fixed: `decisions.md` is generated from the entries present at 0c, so a process entry added by then is
+  left out the same way; `axe.json`'s three sets name their raw sources (`comb/surfaces.json` frames for the
+  surfaces); `build-comb.mjs`'s per-comb description carries the capture commit `--evidence` needs; and a task that
+  does not complete fails the core-task criterion, in the test row. **Open questions:** lettering and
+  recommendations unchanged; Q5 now names the §8 note beside the amendment.
