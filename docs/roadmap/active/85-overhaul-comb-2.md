@@ -66,7 +66,48 @@ records `commit`, but `runCoreTasks` writes a bare array (as at C82); its commit
 4320–4327, 5320–5327) were free at the end. **Next: step 0c** (briefs), from HEAD at or after this commit, with the
 product tree equal to `C85` (`git diff --quiet 7488a64 -- apps/web packages apps/prototype-host prototype`) and
 `apps/web/dist/web/browser` the `C85` build (never rebuilt); `comb-85/briefs/t12-setup.js` already exists and is
-proven (step 0a). The owner asked for this pass on 2026-12-05 ("start the overhaul review sweep").
+proven (step 0a).
+
+**Step 0c done (2026-12-05): briefs** (the `docs(slice 85): step 0c …` commit that records this paragraph). At the
+start, HEAD `4bc8ea6`, `git diff --quiet 7488a64 -- apps/web packages apps/prototype-host prototype` exited 0, and
+`apps/web/dist/web/browser/index.html` was the build written at 21:44:27Z, ten seconds after `C85` (not rebuilt).
+`comb-85/briefs/` now holds `common.md`, `inventory.md`, `decisions.md`, `w1.md`–`w4.md`, `l1.md`–`l7.md` and the
+step 0a `t12-setup.js`, re-issued from the earlier comb's briefs with § Auditor isolation's changes: `C85` and its
+capture folders (`<C85>/` and `<C85>-w320/`, `tasks/` and both `index.html` forbidden); ids `C85-…`; daemon names
+`c85-…` on the plan's ports (W1–W4 4322–4325/5322–5325, L3 and L5 4326/5326, L4 and L7 4327/5327); the `lsof`
+check, with the `node` probe as fallback, in place of `ss`; `UX_CHROMIUM=/opt/pw-browsers/chromium` exported by
+`common.md` § 4's start command, the only start command in the briefs; `--comb 85 --check`; the ten runtime
+surfaces; and the traps (absolute paths or `shot`, never `unrouteAll`, `out` is a parameter, walk files written
+after every task, and a resized desktop page is no touch daemon). **Forbidden reading** is worded by kind and by
+what is allowed (every other `docs/roadmap/` folder and file, the rest of `comb-85/`, `docs/decisions/` entries,
+`docs/architecture/`, `docs/guides/`, `.prototype/`, git history, `apps/e2e/` but `ux/walk/*.mjs` and `env.sh`
+(not `repro/`), `ux-output/` but the two capture folders and the auditor's own `walk/c85-<name>/` and
+`walk-env/c85-<name>*`, source comments, and the memory folders); `common.md` § 0 forbids the memory tools and tells
+the auditor to set aside memory content already in its context, and § 8's attestation names both. `decisions.md` is
+regenerated from the 153 entries in `docs/decisions/`, less the three process entries (no new one since `<plan-accept>`):
+**150 titles**, its header giving only that count; `parseDecisions` reads all 150. `inventory.md` is the umbrella's
+Surface inventory, byte for byte, under the same preamble with `C85`. **Two corrections beyond a rename**, both
+checked against `<C85>/index.json`: `common.md` no longer says every cell id reads `<seed>-<view>-…` (`archive-…`,
+`kitchen-more-…` carry no seed), and L5's contrast cells are named by their real ids (`kitchen-task-drawer`,
+`kitchen-more`, `archive`, `settings-agents`, `prototype-design`, `phone-menu`); evidence must be full paths, since
+`--evidence` resolves bare names in `walk/<file>/`, not `walk/c85-<file>/`. The lens briefs add the 320 run to every
+lens's scope (L5's target sizes at 375 and 320), and drop the old "being settled separately" line: a lens holds a
+browser only when its launch message says so. **Acceptance 4 passed:** the grep over `comb-85/briefs`,
+`apps/e2e/ux/walk/*.mjs` and `apps/e2e/ux/walk/env.sh` finds nothing (exit 1); the one start command exports
+`UX_CHROMIUM`; `common.md` forbids the memory tools and says to set memory content aside. **Proof of the briefs'
+commands** (not a walk): with 4201 served from the `C85` dist, `common.md` § 4's start block verbatim as `c85-probe`
+on 4322/5322 came up in 3 s; § 10's T12 start (`seed busy-week`, `goto /projects/project-launch`, `run -f
+comb-85/briefs/t12-setup.js`) replied `ready: true` with one Task List frame reading "Couldn't load this task list."
+with Try again; § 4's stop block printed "ports 4322 5322 released", and after 4201 stopped the port check and the
+`node` probe found nothing on 4200, 4201, 4310, 4262, 4362, 4320–4329 or 5320–5329, and no rig process was left.
+`.prototype/notes.json` 1730 lines before and after. `build-comb.mjs --comb 85 --check` valid; `comb.test.mjs`
+130/130; `build-comb.mjs` with no flag leaves `comb-82/` unchanged. **The launch sheet for steps 1–3** is
+[`comb-85/launch.md`](../70-ui-ux/comb-85/launch.md) (the orchestrator's; outside `briefs/`, so forbidden to every
+auditor): the batch order (1: W1 ∥ W2; 2: W3 ∥ W4; 3A: L1 ∥ L2 ∥ L3 ∥ L4; 3B: L5 ∥ L6 ∥ L7; two browsers at
+most), each auditor's daemon and ports, its prompt text, and the checks before and after each step. **Next: step 1**
+(W1 and W2), from that sheet, in a fresh usage window.
+
+The owner asked for this pass on 2026-12-05 ("start the overhaul review sweep").
 It is the fresh comb the [umbrella](70-ui-ux-overhaul.md) names as **Next**. Its model is
 [Slice 82](../completed/82-overhaul-comb.md), and it reuses that slice's rig, briefs and tooling.
 
@@ -522,6 +563,7 @@ proposals follow C82's rule:
 | `tooling/comb-fixtures.mjs` | modify (0a) | A C85 good set (prior records from Gate 1, C82 and C82-CL; a still-open match to an open-by-decision record), with one bad file per new check |
 | `comb-85/core-tasks.json` | create (0b) | T01–T12 at `C85`, against the baseline and 81.1's step 0 counts |
 | `comb-85/briefs/*.md`, `briefs/t12-setup.js` | create (0c) | Slice 82's briefs re-issued for `C85` |
+| `comb-85/launch.md` | create (0c) | The orchestrator's launch sheet for steps 1–3: batch order, daemons and ports, prompt text, checks around each step; no auditor reads it |
 | `comb-85/findings/*.json`, `comb-85/walkthroughs/*.json` | create (1–3) | Filed findings and task runs |
 | `comb-85/ledger.json` | create (4a) | Every prior record's status at `C85`, with its source, and `reverified` where re-checked live |
 | `comb-85/comb-list.json` | create (4a) | Items 1–2 and their `C85-CL` records |
