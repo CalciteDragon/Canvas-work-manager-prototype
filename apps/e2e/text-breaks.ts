@@ -42,7 +42,9 @@ export interface WordBreakHit { element: string; owner: string; text: string; br
 /**
  * Every visible text on the page that breaks inside a word (Slice 81.1, Gate 2): each text node's breaks, as
  * `countWordBreaks` counts them, grouped by its parent element. Text inside a visually hidden box (1 px wide or
- * tall, as `.visually-hidden` is) and inside a field is skipped. Self-contained, so `page.evaluate` can carry it.
+ * tall, as `.visually-hidden` is) and inside a field is skipped. A `display: contents` box draws no box of its own
+ * (its rectangle is 0×0), so it is looked through, not taken as hidden: a Task List row's title sits under one
+ * (Slice 81.1 real use). Self-contained, so `page.evaluate` can carry it.
  */
 export function collectWordBreaks(): WordBreakHit[] {
   const letter = /[\p{L}\p{N}]/u;
@@ -54,6 +56,7 @@ export function collectWordBreaks(): WordBreakHit[] {
   };
   const hidden = (e: Element) => {
     for (let at: Element | null = e; at && at !== document.body; at = at.parentElement) {
+      if (getComputedStyle(at).display === 'contents') continue;
       const r = at.getBoundingClientRect();
       if (r.width <= 2 || r.height <= 2) return true;
       if (['TEXTAREA', 'INPUT', 'SELECT', 'OPTION'].includes(at.tagName)) return true;

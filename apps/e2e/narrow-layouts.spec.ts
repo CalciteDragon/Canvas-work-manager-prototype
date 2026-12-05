@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type Locator, type Page } from '@playwright/test';
 import { api, seed, setClock } from './seed';
-import { wordBreaks } from './text-breaks';
+import { collectWordBreaks, wordBreaks } from './text-breaks';
 
 /**
  * Slice 81.1's journeys (Acceptance item 4): on Home and the Archive page every row's title reads as whole
@@ -246,6 +246,16 @@ test('text-breaks: an archived name that wraps after its hyphens at 320 counts n
   expect(afterHyphen, 'the name wraps after a hyphen').toBeGreaterThan(0);
   expect(await wordBreaks(name)).toEqual([0]);
   await context.close();
+});
+
+// Slice 81.1 real use: a Task List row's title sits under `.task-row__body`, a `display: contents` box whose own
+// rectangle is 0×0. The sheet's sweep must look through such a box, not count its text as hidden.
+test('text-breaks: the sweep counts a break under a display: contents wrapper and still skips a 1 px box', async ({ page }) => {
+  await page.setContent(`<div style="display: contents"><button style="inline-size: 60px; font: 16px sans-serif; overflow-wrap: anywhere">measurements</button></div>
+    <span style="position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; overflow-wrap: anywhere">hiddenwords</span>`);
+  const hits = await page.evaluate(collectWordBreaks);
+  expect(hits.map(hit => hit.text)).toEqual(['measurements']);
+  expect(hits[0]!.breaks).toBeGreaterThan(0);
 });
 
 // J4 (R5, L5-018): nothing scrolls sideways at 320, and the header's More and Archive's count stay in view.
