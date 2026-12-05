@@ -1,0 +1,264 @@
+{
+  "auditor": "w3",
+  "attestation": "I read AGENTS.md section 1 for orientation and, beyond it, only this folder's w3.md, common.md, inventory.md, decisions.md and t12-setup.js, the walk-rig scripts env.sh and walk.mjs (header lines), my own walk folder and my own two output files; I did not open the C85 captures, other auditors' files, docs/decisions entries, architecture or roadmap files, app source, .prototype/ or git history. By accident: my first read of AGENTS.md used a range that printed past section 1 into its Stack and Boundaries lists, and a tool hook then injected the whole of AGENTS.md into my context once; I did not use anything beyond section 1. Listing the output folders to create them showed that w1.json and w2.json already exist there; I did not open them. I met no earlier audit's id or wording. I called no memory tool, and no memory content (snapshot, recalled note or summary of earlier work) was in my context when I started: none. I saved no friction note and never called the notes endpoint. I drove the app by keyboard only (page.keyboard.press/type) after each setup goto; DOM and accessibility-tree reads were used only to confirm what was announced. I stopped my daemon with walk.mjs quit and a kill of its process group, and lsof reported 'ports 4324 5324 released'.",
+  "findings": [
+    {
+      "id": "C85-W3-001",
+      "auditor": "w3",
+      "surface": "project workspace \u203a Work canvas \u203a Task List \u203a completed task row \u203a meta",
+      "inventoryRow": "Task row",
+      "seed": "nested-projects",
+      "theme": "dark",
+      "viewport": "1440x900",
+      "state": "populated, completed task",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c85-w3/021-t03-08-done2.png (both new rows and the seeded row read 'Done  Completed 24 Aug 2026' / 'Done  Completed 22 Aug 2026' at the right)",
+        "apps/e2e/ux-output/walk/c85-w3/006-t02-00-start.png (dashboard Recent Progress rows read 'Done Completed 23 Aug 2026')"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. open /projects/project-kitchen",
+        "3. read the meta of the completed row 'Approve the cabinet measurements'",
+        "4. open /app and read the Recent Progress widget's rows"
+      ],
+      "expected": "A completed task says once that it is done and when.",
+      "actual": "Each completed row shows two adjacent words saying the same thing: 'Done' followed by 'Completed <date>', on the canvas row and in the dashboard's Recent Progress widget.",
+      "lens": "copy",
+      "heuristic": "Nielsen #8 Aesthetic and minimalist design",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-W3-002",
+      "auditor": "w3",
+      "surface": "project workspace \u203a Work canvas \u203a new Task List \u203a frame heading",
+      "inventoryRow": "Section creation dialog",
+      "seed": "nested-projects",
+      "theme": "dark",
+      "viewport": "1440x900",
+      "state": "after creating a second Task List with the optional name left empty",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c85-w3/019-t03-06-task1.png (two frames both headed 'Task List', each '2 tasks')",
+        "apps/e2e/ux-output/walk/c85-w3/018-t03-05b-created.png (the new frame's heading 'Task List' takes focus, the existing frame below is also 'Task List')"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. open /projects/project-kitchen",
+        "3. Tab to 'Add section before Task List', Enter",
+        "4. choose Task List, leave Name (optional) empty, submit"
+      ],
+      "expected": "Two lists on one canvas can be told apart, by their headings and by what a screen reader announces ('Collapse Task List', 'Remove section Task List').",
+      "actual": "Both lists are headed 'Task List' and their controls carry identical names ('Collapse Task List', 'Add section before Task List'), so headings and control names cannot tell the two apart.",
+      "lens": "task:T03",
+      "heuristic": "WCAG 2.2 SC 2.4.6 Headings and Labels",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-W3-003",
+      "auditor": "w3",
+      "surface": "project workspace \u203a Task detail drawer \u203a Due date field",
+      "inventoryRow": "Task detail drawer",
+      "seed": "overdue-chaos",
+      "theme": "dark",
+      "viewport": "1440x900",
+      "state": "task-drawer",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c85-w3/024-t04-02-drawer.png (Due date field reads '08/20/2026' while the row behind it reads 'Due 20 Aug 2026')",
+        "apps/e2e/ux-output/walk/c85-w3/029-t04-07-after.png (field '08/30/2026', row 'Due 30 Aug 2026')"
+      ],
+      "repro": [
+        "1. seed overdue-chaos as Demo",
+        "2. open /app, Tab to the Today widget's 'Review rejected rows', Enter",
+        "3. Enter on the focused row to open its details",
+        "4. compare the Due date field with the row's due text"
+      ],
+      "expected": "The date being edited reads the same way as the date shown on the row and everywhere else (day, short month, year).",
+      "actual": "The drawer's Due date field shows a numeric month-first '08/20/2026', next to the row's '20 Aug 2026'; a typed date has to be entered month first.",
+      "lens": "consistency",
+      "heuristic": "Internal consistency: task row due text vs. task detail drawer Due date field",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": "Dates read one way: day, short month and year"
+    },
+    {
+      "id": "C85-W3-004",
+      "auditor": "w3",
+      "surface": "project workspace \u203a Work canvas \u203a Task List \u203a row \u203a 'Linked' chip",
+      "inventoryRow": "Task row",
+      "seed": "overdue-chaos",
+      "theme": "dark",
+      "viewport": "1440x900",
+      "state": "arrived from the dashboard (?task= in the URL)",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c85-w3/023-t04-01-open.png (row 'Review rejected rows' carries an orange 'Linked' chip beside its due date; no other row has it)",
+        "apps/e2e/ux-output/walk/c85-w3/024-t04-02-drawer.png (after opening details the chip is gone)",
+        "apps/e2e/ux-output/walk/c85-w3/061-t11-01-open.png (T11: the same 'Linked' chip on 'Export legacy records' after arriving from the dashboard; markup is a plain span 'Linked' in the row's text)"
+      ],
+      "repro": [
+        "1. seed overdue-chaos as Demo",
+        "2. open /app",
+        "3. Tab to 'Review rejected rows' in the Today widget, Enter",
+        "4. read the row the page lands on"
+      ],
+      "expected": "A label on a task row says something about the task in words a user knows.",
+      "actual": "The task the user arrived at shows a chip reading 'Linked', a word used nowhere else; it does not say what is linked to what, and it disappears once the drawer is opened.",
+      "lens": "copy",
+      "heuristic": "Nielsen #2 Match between system and the real world",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-W3-005",
+      "auditor": "w3",
+      "surface": "project workspace \u203a Work canvas \u203a Markdown section \u203a Edit button and source editor",
+      "inventoryRow": "Markdown section and source editor",
+      "seed": "nested-projects",
+      "theme": "dark",
+      "viewport": "1440x900",
+      "state": "populated; edit mode",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c85-w3/036-t06-01-edit.png (focused textarea; document.activeElement aria-label 'Markdown source for Markdown')",
+        "walk step T06: Tab focus report on the Edit button reads aria-label 'Edit Markdown for Markdown'"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. open /projects/project-kitchen",
+        "3. Tab to the Markdown section's Edit button and read its accessible name",
+        "4. press Enter and read the textarea's accessible name"
+      ],
+      "expected": "A control is announced once by what it does and which section it belongs to (e.g. an edit button named after the section).",
+      "actual": "With the section keeping its default name 'Markdown', the controls are announced 'Edit Markdown for Markdown' and 'Markdown source for Markdown', doubling the word.",
+      "lens": "accessibility",
+      "heuristic": "WCAG 2.2 SC 2.4.6 Headings and Labels",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-W3-006",
+      "auditor": "w3",
+      "surface": "project workspace \u203a Add a section dialog \u203a Shortcut mode \u203a source list \u203a Preview disclosure",
+      "inventoryRow": "Shortcut picker",
+      "seed": "nested-projects",
+      "theme": "dark",
+      "viewport": "1440x900",
+      "state": "Add a shortcut dialog open",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c85-w3/041-t07-02-shortcut.png (Shortcut mode: a list of sources, each with Add and a 'Preview' disclosure; Back and Cancel at the foot)",
+        "apps/e2e/ux-output/walk/c85-w3/044-t07-05-shifttab.png (after Shift+Tab from 'Preview Markdown, Home renovation' focus is on Cancel)",
+        "focus trail (keyboard): Shortcut \u2192 'Add Markdown, Home renovation' \u2192 'Preview Markdown, Home renovation' \u2192 Tab lands on 'Section' at the top; Shift+Tab from the same Preview lands on 'Cancel'",
+        "focus trail: from Back, Shift+Tab \u2192 'Preview Task List, Home renovation / Garden \u00b7 Work canvas' (the last Preview) \u2192 Tab lands on 'Section', skipping Back and Cancel",
+        "the dialog holds 16 Add/Preview controls, all tabindex 0 (DOM listing through run)"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. open /projects/project-kitchen",
+        "3. Tab to 'Add section before Markdown', Enter",
+        "4. Shift+Tab to 'Shortcut', Enter",
+        "5. Tab to 'Add Markdown, Home renovation', Tab to its 'Preview'",
+        "6. press Tab, note focus; return, press Shift+Tab, note focus"
+      ],
+      "expected": "Tab moves from one source's Preview to the next source's Add, and Shift+Tab moves back to the Add just above, so any source in the list can be reached and added from the keyboard.",
+      "actual": "From any 'Preview' disclosure Tab jumps back to the dialog's first control ('Section') and Shift+Tab jumps to 'Cancel'. By Tab alone only the first source's Add and the last Preview can be reached; the other sources (Progress, Recent Activity, Reflections, Task List, Timeline, the Reflections page, Garden's sections) cannot be added. My first Shift+Tab followed by Enter pressed Cancel and closed the dialog.",
+      "lens": "task:T07",
+      "heuristic": "WCAG 2.2 SC 2.1.1 Keyboard; SC 2.4.3 Focus Order",
+      "severity": "S2",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-W3-007",
+      "auditor": "w3",
+      "surface": "project workspace \u203a Work canvas \u203a section frame after creation (focus scroll)",
+      "inventoryRow": "Home and workstream Work canvases",
+      "seed": "nested-projects",
+      "theme": "dark",
+      "viewport": "1440x900",
+      "state": "after a section or shortcut is created",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c85-w3/046-t07-07-after.png (new shortcut frame's top edge hidden under the top bar; the H2 ring at y\u224860 sits flush against the bar)",
+        "apps/e2e/ux-output/walk/c85-w3/018-t03-05b-created.png (new Task List frame: the same, top border cut off by the top bar)"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. open /projects/project-kitchen",
+        "3. Tab to 'Add section before Markdown', Enter",
+        "4. create any section (or add a shortcut)",
+        "5. look at the new frame's top edge"
+      ],
+      "expected": "When focus moves to a newly created section, the whole frame top, including its rounded border, is visible below the top bar.",
+      "actual": "The page scrolls just far enough to show the focused heading: the frame's top border and padding are tucked under the sticky top bar, so the new section appears cut off at the top.",
+      "lens": "hierarchy",
+      "heuristic": "Nielsen #8 Aesthetic and minimalist design (visual integrity of the focused object)",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-W3-008",
+      "auditor": "w3",
+      "surface": "settings \u203a AI & Agents \u203a Set up <agent> dialog \u203a Stdio clients note",
+      "inventoryRow": "`/settings/agents`",
+      "seed": "agent-heavy",
+      "theme": "dark",
+      "viewport": "1440x900",
+      "state": "connection setup step after Connect",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c85-w3/059-t10-03-connected.png (note under 'Stdio clients': '\u2026so use the HTTP settings beside it.'; the HTTP settings block is above it, not beside it)"
+      ],
+      "repro": [
+        "1. seed agent-heavy as Demo",
+        "2. open /settings/agents",
+        "3. Connect agent, type a name, Connect",
+        "4. read the note under Stdio clients"
+      ],
+      "expected": "Directions in the text match the layout: the note points to where the HTTP settings actually are.",
+      "actual": "The note says 'use the HTTP settings beside it', but at 1440 the HTTP clients block is stacked above the Stdio block, not beside it.",
+      "lens": "copy",
+      "heuristic": "Nielsen #2 Match between system and the real world",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-W3-009",
+      "auditor": "w3",
+      "surface": "project workspace \u203a Work canvas \u203a Task List \u203a read failure state \u203a add-task field",
+      "inventoryRow": "Task List section",
+      "seed": "busy-week",
+      "theme": "dark",
+      "viewport": "1440x900",
+      "state": "error (task list read failed)",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c85-w3/062-t12-00-start.png ('Couldn\u2019t load this task list.' with Try again and Details, while 'Task title' / 'Add a task' and the orange 'Add task' button above it look and behave as usual)",
+        "focus trail T12: Tab reaches the 'Task title' field and 'Add task' button (both enabled) before 'Try again'; the frame header shows no task count"
+      ],
+      "repro": [
+        "1. seed busy-week as Demo",
+        "2. open /projects/project-launch",
+        "3. run briefs/t12-setup.js (task list read fails once)",
+        "4. look at the Task List frame; Tab into it"
+      ],
+      "expected": "While a list cannot be shown, the frame makes clear whether new tasks can still be added to it, or the add controls are not offered as if nothing were wrong.",
+      "actual": "The add-task field and its primary 'Add task' button stay fully enabled and are the first stops in the frame, above the failure message, with nothing saying where a task added now would go or whether it would show.",
+      "lens": "states",
+      "heuristic": "Nielsen #1 Visibility of system status",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    }
+  ]
+}

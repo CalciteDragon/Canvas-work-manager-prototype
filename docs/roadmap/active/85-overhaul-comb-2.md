@@ -116,6 +116,16 @@ needed (no memory content present). After the step: ports 4200/4201/4310/4320–
 process; `.prototype/notes.json` 1730 lines (unchanged); `git status` lists only `comb-85/findings/` and
 `comb-85/walkthroughs/`; `--check` valid, `--evidence` 58 paths, 0 missing; `comb.test.mjs` 130/130; Acceptance 4's
 grep still empty; the product tree still equals `C85`. **Next: step 2** (W3 and W4).
+**Step 2 done (2026-12-05): W3 and W4.** **W3** (`c85-w3`, keyboard only, 1440 dark): 9 findings, S1 0 · S2 1 ·
+S3 8; T01–T12 all completed; **T07 records one dead end** (Tab from a Preview disclosure in Add a shortcut wraps to
+the dialog's first control and Shift+Tab reaches Cancel, which closed the dialog; C85-W3-006, S2), which the step 5
+no-dead-ends tally must weigh. **W4** (`c85-w4`, Alex and Sam, light): 11 findings, all S3; 24 task runs (T01 as
+written, T02–T12 `-equiv`), all completed, no dead ends; no cross-persona leakage. Attestations as at step 1 (a tool
+showed the whole AGENTS.md, used §1 only; listings showed sibling file names, none opened; no memory content, no
+memory tool, no friction note; daemons stopped, ports released). Memory spot check: not needed. After the step:
+ports free, no rig process; notes 1730 (unchanged); `git status` lists only the step's comb-85 files; `--check`
+valid, `--evidence` 100 paths, 0 missing; `comb.test.mjs` 130/130; Acceptance 4's grep empty; product tree equals
+`C85`. Walks total: 49 findings (S1 0 · S2 4 · S3 45). **Next: step 3A** (L1–L4).
 
 The owner asked for this pass on 2026-12-05 ("start the overhaul review sweep").
 It is the fresh comb the [umbrella](70-ui-ux-overhaul.md) names as **Next**. Its model is
