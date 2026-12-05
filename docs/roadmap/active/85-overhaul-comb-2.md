@@ -10,8 +10,31 @@ nothing before step 5. The owner was also told that the re-capture runs in this 
 decision and adds a dated note under protocol §8 in the same commit (Acceptance 0). **`<plan-accept>` = the acceptance
 commit, subject "docs(slice 85): plan taken up by the owner; answers recorded (§8, §77, §78)"; its hash:
 `31a8229`** (`31a8229f64cdb2c7cc7bac6b46f4644dbe4313b6`, recorded by the follow-up docs commit, since a commit
-cannot name its own hash). No implementation, no capture, no auditor has run. `CURRENT_SLICE` is still 81.1; step 0a sets it to 85.
-Next: **step 0a** (rig and tooling). The owner asked for this pass on 2026-12-05 ("start the overhaul review sweep").
+cannot name its own hash).
+
+**Step 0a done (2026-12-05): rig, tooling and tests** (the `test(slice 85): step 0a …` commit that records this
+paragraph). Tests first, each seen failing for its own reason before the code: 49 new `comb.test.mjs` cases and one
+`harness.test.mjs` case. `build-comb.mjs` takes `--comb 82|85` (no flag means 82; `--comb 84` exits 2 with "unknown
+comb 84"), with a per-comb description in `COMBS` (folder, prefix, comb-list size, prior sets, capture commit; C85's
+is read from `core-tasks.json`'s `commit`). C85's prior sets are Gate 1, C82's admitted verdicts and C82's comb-list
+records; ledger entries may carry `reverified` (`holds` | `regressed` → `open-unrouted` | `gone` never on a closed
+entry); themes hold `openPriorIds`; the tally adds `openS2` (Q5 (b), its `rule` naming the stop-threshold
+amendment, with `withoutQ5Rule` and `goneOnRecheck` beside it), `mostlyS3` (Q6 (a), (b) reported), the T08/T10/T11–T12
+task rules, three axe sets and `stopRule`. **Acceptance 1 passed:** `harness.test.mjs` 11/11 (the new case proves
+`walkd.mjs` and `report.ts` launch the binary `UX_CHROMIUM` names; unset, both launch as before); `comb.test.mjs`
+130 tests, 129 pass and 1 skipped (`comb-85/` checks, no files yet), every one of the 81 earlier tests still passing,
+every `comb-82:` check included; `build-comb.mjs` with no flag left `git diff -- docs/roadmap/70-ui-ux/comb-82`
+empty; the detached lifecycle (Q3 (a)) with `UX_CHROMIUM=/opt/pw-browsers/chromium` exported: `static.mjs` on 4201,
+probes `c85-probe` (4322/5322) and `c85-probe2` (4323/5323); `seed nested-projects`, `goto
+/projects/project-kitchen`, `shot kitchen` and `axe kitchen` succeeded on both (0 violations); after probe 1's `quit`
+and group kill probe 2 still answered; afterwards `lsof` and the `node` probe showed nothing on 4201, 4322, 4323, 5322
+or 5323. `comb-85/briefs/t12-setup.js` (its usage comment names its own path; Acceptance 4's grep finds nothing in it
+or in `walk/*.mjs` and `env.sh`) was written now rather than at 0c, at the session's instruction, and proven once on
+`c85-probe2` (busy-week, `/projects/project-launch`: `ready: true`, one Task List frame showing "Couldn't load this
+task list." with Try again). `testing/how.md` replaces `ss` with `lsof` (and the `node` probe), and documents
+`UX_CHROMIUM`, the `.local-` wrapper and `--comb`. `CURRENT_SLICE = 85` (`dev-panel-store.spec.ts` 11/11). **Trap
+met:** in a one-shot shell, `cd … && export … && setsid … &` backgrounds the whole `&&` chain, so the variables and
+the `cd` never reach the next line; start daemons from a script file. **Next: step 0b** (recapture). The owner asked for this pass on 2026-12-05 ("start the overhaul review sweep").
 It is the fresh comb the [umbrella](70-ui-ux-overhaul.md) names as **Next**. Its model is
 [Slice 82](../completed/82-overhaul-comb.md), and it reuses that slice's rig, briefs and tooling.
 

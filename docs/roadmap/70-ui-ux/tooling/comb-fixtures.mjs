@@ -156,3 +156,142 @@ export const badFiles = {
     { break: f => { f['tally.json'].axe = null; }, expect: /no axe line/ },
   ],
 };
+
+// ── C85 (Slice 85, step 0a) ──────────────────────────────────────────────────────────────────────
+// The second comb's good set: prior records come from Gate 1 (`gate1/reproduction.json`), C82's
+// verdicts (`c82/reproduction.json`) and C82's comb list (`c82/comb-list.json`). It holds a
+// still-open S2 that matches a record the ledger marks open by decision (Q5 (b): it joins that
+// record and is not counted again), and live re-checks (`reverified`) in all three verdicts.
+
+const slice811 = { T01: 2, T02: 3, T03: 10, T04: 1, T05: 2, T06: 2, T07: 2, T08: 4, T09: 2, T10: 3, T11: 1, T12: 1 };
+const axeSet = cells => ({
+  cells: cells * 2, perTheme: {
+    light: { cells, serious: 0, critical: 0, colorContrastIncomplete: cells },
+    dark: { cells, serious: 0, critical: 0, colorContrastIncomplete: 1 },
+  },
+  cellsWithSeriousOrCritical: [], colorContrastIncomplete: cells + 1,
+});
+
+export function goodFiles85() {
+  return {
+    'briefs/decisions.md': '# Decisions\n\n- Section chrome is quiet at rest on every device — `docs/decisions/2026-10-section-chrome-is-quiet-at-rest.md`\n',
+    'gate1/reproduction.json': {
+      method: 'fixture', verdicts: {
+        'W1-001': { status: 'reproduced', severity: 'S1' },
+        'L2-003': { status: 'reproduced-partly', severity: 'S2' },
+        'L3-004': { status: 'not-reproduced', severity: 'S3' },
+      },
+    },
+    'c82/reproduction.json': {
+      method: 'fixture', verdicts: {
+        'C82-W2-001': { status: 'reproduced', severity: 'S2', classification: 'new' },
+        'C82-L5-001': { status: 'reproduced', severity: 'S2', classification: 'new' },
+        'C82-W2-002': { status: 'not-reproduced', severity: 'S3' },
+      },
+    },
+    'c82/comb-list.json': {
+      items: [{ item: 1, status: 'closed', note: '', record: null }, { item: 2, status: 'open', note: '', record: 'C82-CL-02' }, { item: 3, status: 'open', note: '', record: 'C82-CL-03' }],
+      records: [finding('C82-CL-02', 'orchestrator', { lens: 'copy', severity: 'S3' }), finding('C82-CL-03', 'orchestrator', { lens: 'copy', severity: 'S2' })],
+    },
+    'findings/w1.json': {
+      auditor: 'w1', attestation: 'I read only my brief files; no memory tool was called; no memory content was in my context.',
+      findings: [
+        finding('C85-W1-001', 'w1'),
+        finding('C85-W1-002', 'w1', { severity: 'S3', lens: 'task:T05' }),
+        finding('C85-W1-003', 'w1', { severity: 'S3', lens: 'copy', decisionReopened: 'Section chrome is quiet at rest on every device' }),
+      ],
+    },
+    'findings/l5.json': {
+      auditor: 'l5', attestation: 'I read only my brief files and the C85 captures; no memory tool was called.',
+      contrastTable: [
+        { element: 'Body text', theme: 'light', fg: '#111111', bg: '#ffffff', ratio: 18.9, required: '4.5:1' },
+        { element: 'Muted text', theme: 'dark', fg: '#777777', bg: '#222222', ratio: 3.1, required: '4.5:1' },
+      ],
+      findings: [
+        finding('C85-L5-001', 'l5', { lens: 'accessibility', severity: 'S3', viewport: '1440x900' }),
+        finding('C85-L5-002', 'l5', { lens: 'accessibility', severity: 'S2', viewport: '1440x900' }),
+      ],
+    },
+    'walkthroughs/w1.json': walkthrough('w1', 'mouse', '1440x900', ['user-demo']),
+    'reproduction.json': {
+      method: 'fixture', verdicts: {
+        'C85-W1-001': { status: 'reproduced', severity: 'S2', classification: 'still-open', matches: 'C82-L5-001' },
+        'C85-W1-002': { status: 'reproduced', severity: 'S3', classification: 'regression', matches: 'W1-001' },
+        'C85-W1-003': { status: 'not-reproduced', severity: 'S3' },
+        'C85-L5-001': { status: 'reproduced', severity: 'S3', classification: 'new' },
+        'C85-L5-002': { status: 'reproduced-partly', severity: 'S2', note: 'only in dark', classification: 'still-open', matches: 'L2-003' },
+      },
+    },
+    'ledger.json': {
+      entries: [
+        { id: 'W1-001', status: 'closed', basis: 'outcome', source: 'docs/roadmap/completed/81-one-navigation-tree.md:1870', reverified: { verdict: 'holds', method: 'fixture script', evidence: 'r.png' } },
+        { id: 'L2-003', status: 'open-unrouted', source: 'docs/roadmap/70-ui-ux/themes.json (TH03; no record names it)' },
+        { id: 'C82-W2-001', status: 'open-unrouted', source: 'fixture re-check', reverified: { verdict: 'regressed', method: 'fixture script', evidence: 'w2.png' } },
+        { id: 'C82-L5-001', status: 'open-by-decision', source: 'docs/decisions/2026-10-prototype-scaffolding-stays-for-now.md', reverified: { verdict: 'gone', method: 'fixture script', evidence: 'l5.png' } },
+        { id: 'C82-CL-02', status: 'closed', basis: 'outcome', source: 'docs/roadmap/completed/81-one-navigation-tree.md:1870' },
+        { id: 'C82-CL-03', status: 'open-routed', source: 'fixture route' },
+      ],
+    },
+    'comb-list.json': {
+      items: [{ item: 1, status: 'open', note: 'item 1 at C85', record: 'C85-CL-01' }, { item: 2, status: 'closed', note: 'item 2 at C85', record: null }],
+      records: [finding('C85-CL-01', 'orchestrator', { lens: 'consistency', severity: 'S2' })],
+    },
+    'themes.json': {
+      themes: Array.from({ length: 16 }, (_, i) => {
+        const id = `TH${String(i + 1).padStart(2, '0')}`;
+        const open = { TH03: ['L2-003', 'C82-W2-001'], TH04: ['C82-CL-03'], TH12: ['C82-L5-001'] }[id] ?? [];
+        const comb = { TH03: ['C85-L5-002'], TH05: ['C85-W1-002'], TH12: ['C85-W1-001'], TH16: ['C85-L5-001'] }[id] ?? [];
+        return { id, title: `Theme ${i + 1}`, status: 'open', priority: i + 1, openPriorIds: open, combIds: comb };
+      }),
+    },
+    'core-tasks.json': {
+      commit: '0123456789abcdef0123456789abcdef01234567',
+      tasks: TASKS.map(id => ({
+        id, status: 'completed', clicks: slice811[id], keystrokes: 0, deadEnds: 0,
+        baselineClicks: id === 'T11' || id === 'T12' ? null : id === 'T10' ? 0 : id === 'T08' ? 3 : slice811[id], slice811Clicks: slice811[id],
+      })),
+    },
+    'axe.json': { matrix: axeSet(97), w320: axeSet(40), surfaces: axeSet(10) },
+    // tally.json is added by the test from computeTally().
+  };
+}
+
+/** The C85 rules' bad files: one change each, run under `--comb 85`. */
+export const badFiles85 = {
+  'findings-id': [
+    { break: f => { f['findings/w1.json'].findings[0].id = 'C82-W1-001'; }, expect: /id should match/ },
+    { break: f => { f['comb-list.json'].records[0].id = 'C82-CL-01'; }, expect: /id should match/ },
+  ],
+  'classification': [
+    { break: f => { f['reproduction.json'].verdicts['C85-W1-001'].matches = 'C85-L5-001'; }, expect: /must name a prior id/ },
+  ],
+  'classification-ledger': [
+    { break: f => { f['reproduction.json'].verdicts['C85-W1-002'].matches = 'C82-CL-03'; }, expect: /regression matches C82-CL-03, which the ledger marks open-routed/ },
+  ],
+  'ledger-complete': [
+    { break: f => { f['ledger.json'].entries = f['ledger.json'].entries.filter(e => e.id !== 'C82-W2-001'); }, expect: /C82-W2-001: appears 0 times/ },
+    { break: f => { f['ledger.json'].entries = f['ledger.json'].entries.filter(e => e.id !== 'C82-CL-03'); }, expect: /C82-CL-03: appears 0 times/ },
+    { break: f => { f['ledger.json'].entries.push({ id: 'L3-004', status: 'open-unrouted', source: 'x' }); }, expect: /L3-004: in the ledger but not a prior record/ },
+    { break: f => { f['ledger.json'].entries.push({ ...f['ledger.json'].entries[1] }); }, expect: /L2-003: appears 2 times/ },
+  ],
+  'ledger-vocabulary': [
+    { break: f => { f['ledger.json'].entries[2].status = 'open-routed'; }, expect: /regressed must be open-unrouted/ },
+    { break: f => { Object.assign(f['ledger.json'].entries[0], { reverified: { verdict: 'gone', method: 'm', evidence: 'e' } }); }, expect: /gone on a closed entry/ },
+    { break: f => { f['ledger.json'].entries[0].reverified.verdict = 'fine'; }, expect: /reverified verdict fine/ },
+    { break: f => { f['ledger.json'].entries[0].reverified.evidence = ''; }, expect: /reverified needs evidence/ },
+  ],
+  'themes': [
+    { break: f => { f['themes.json'].themes[3].openPriorIds = []; }, expect: /C82-CL-03: open in the ledger but in 0 themes' openPriorIds/ },
+    { break: f => { f['themes.json'].themes[15].openPriorIds = ['C82-CL-02']; }, expect: /C82-CL-02: listed as open in a theme but the ledger does not mark it open/ },
+  ],
+  'comb-list': [
+    { break: f => { f['comb-list.json'].items.pop(); }, expect: /comb item 2: 0 entries/ },
+    { break: f => { f['comb-list.json'].records = []; }, expect: /comb item 1: open but no C85-CL-01 record/ },
+    { break: f => { f['comb-list.json'].items.push({ item: 3, status: 'closed', note: '', record: null }); }, expect: /comb item 3: outside 1–2/ },
+  ],
+  'tally': [{ break: f => { f['tally.json'].stopRule.openS2 = 'holds?'; }, expect: /stopRule differs/ }],
+  'tally-criteria': [
+    { break: f => { delete f['tally.json'].stopRule; }, expect: /no stopRule line/ },
+    { break: f => { delete f['tally.json'].mostlyS3; }, expect: /no mostlyS3 line/ },
+  ],
+};

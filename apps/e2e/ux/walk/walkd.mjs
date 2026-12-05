@@ -19,7 +19,8 @@ const [w, h] = String(args.viewport ?? (args.touch ? '375x812' : '1440x900')).sp
 const out = resolve(import.meta.dirname, '..', '..', 'ux-output', 'walk', String(args.name));
 mkdirSync(out, { recursive: true });
 process.on('unhandledRejection', e => console.error('unhandled', e?.message));
-const browser = await chromium.launch();
+// UX_CHROMIUM names the browser binary where Playwright's pinned headless shell is missing (Slice 85).
+const browser = await chromium.launch(process.env.UX_CHROMIUM ? { executablePath: process.env.UX_CHROMIUM } : {});
 const context = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: !!args.touch, isMobile: !!args.touch, colorScheme: args.theme ?? 'dark', timezoneId: 'UTC', locale: 'en-US' });
 await context.route('http://localhost:4200/**', r => r.fallback({ url: r.request().url().replace('http://localhost:4200', 'http://localhost:4201') }));
 await context.route(/^http:\/\/(localhost|127\.0\.0\.1):4310\//, r => r.fallback({ url: r.request().url().replace(/^http:\/\/(localhost|127\.0\.0\.1):4310/, `http://127.0.0.1:${hostPort}`) }));

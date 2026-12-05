@@ -1,11 +1,18 @@
-// Validates the Slice 82 comb files and generates the stop-rule tally (docs/roadmap/70-ui-ux/comb-82/).
-// Disposable comb tooling (plan § File-level change list); comb.test.mjs runs every check below
-// against fixtures and against the real folder, by hand (plan Q7 (a)).
+// Validates a protocol §8 comb's files and generates its stop-rule tally: Slice 82's comb-82/ and
+// Slice 85's comb-85/ (docs/roadmap/70-ui-ux/). Disposable comb tooling (each plan's § File-level change
+// list); comb.test.mjs runs every check below against fixtures and against the real folders, by hand
+// (Slice 82 plan Q7 (a)).
 //
-//   node docs/roadmap/70-ui-ux/tooling/build-comb.mjs           validate; write tally.json once themes.json exists
-//   node docs/roadmap/70-ui-ux/tooling/build-comb.mjs --check   validate only
-//   node docs/roadmap/70-ui-ux/tooling/build-comb.mjs --evidence  list evidence paths that do not resolve on this
-//                                                                 machine (ux-output/ is git-ignored; step 4a, not the test)
+//   node docs/roadmap/70-ui-ux/tooling/build-comb.mjs [--comb 82|85]           validate; write tally.json once
+//                                                                               themes.json exists (no flag: 82)
+//   node docs/roadmap/70-ui-ux/tooling/build-comb.mjs [--comb 82|85] --check   validate only
+//   node docs/roadmap/70-ui-ux/tooling/build-comb.mjs [--comb 82|85] --evidence  list evidence paths that do not
+//                                       resolve on this machine (ux-output/ is git-ignored; step 4a, not the test)
+//
+// Each comb is described in COMBS: its folder, id prefix, comb-list size, prior record sets and capture commit.
+// C82's prior set is Gate 1; C85's are Gate 1, C82's admitted verdicts and C82's comb-list records. C85's tally
+// adds Slice 85's rules: Q5 (b) (a still-open match to an open-by-decision record joins it), Q6 (a) ("mostly S3"),
+// the T08, T10 and T11/T12 task rules, three axe sets, and a stopRule verdict per criterion.
 //
 // Files it reads (each optional until the step that writes it):
 //   findings/{w1..w4,l1..l7}.json  { auditor, attestation, findings: [record], contrastTable? (l5) }
@@ -13,9 +20,12 @@
 //   reproduction.json              { method, verdicts: { <id>: { status, severity, note?, classification?, matches? } } }
 //   ledger.json                    { entries: [{ id, status, source, basis? }] }  (basis: outcome | answer)
 //   comb-list.json                 { items: [{ item, status, note, record }], records: [record] }
-//   themes.json                    { themes: [{ id, title, status, priority, openGate1Ids, combIds }] }
+//   themes.json                    { themes: [{ id, title, status, priority, openGate1Ids (C82) | openPriorIds (C85), combIds }] }
 //   core-tasks.json                { tasks: [{ id, clicks, keystrokes, deadEnds, baselineClicks, slice81Clicks }] }
+//                                  (C85: { commit, tasks: [{ id, status, clicks, deadEnds, baselineClicks, slice811Clicks }] })
 //   axe.json                       C82 matrix counts from raw axe JSON, with per-theme counts and any serious/critical cells
+//                                  (C85: { matrix, w320, surfaces }, each that shape)
+//   ledger entries may carry       reverified: { verdict: holds | regressed | gone, method, evidence } (C85, Q4 (b))
 //   briefs/decisions.md            the stripped decision list; one decision per line, `- <title> — `<path>``.
 //                                  A `decisionReopened` must equal one title or one path exactly.
 // and the Gate 1 verdicts (`../reproduction.json`) for the ledger and the classification. Extra keys are allowed and
@@ -34,17 +44,46 @@ export const LEDGER_STATUSES = ['closed', 'partly-closed', 'advanced', 'open-rou
 export const LEDGER_OPEN = ['advanced', 'open-routed', 'open-by-decision', 'open-unrouted'];
 export const COMB_LIST_STATUSES = ['closed', 'partly-closed', 'open'];
 export const TALLY_CRITERIA = ['openS1', 'openS2ByTheme', 'coreTasks', 'axe', 'contrastIncomplete', 'measuredContrast', 'combSeverity'];
+export const TALLY_CRITERIA_85 = [...TALLY_CRITERIA, 'openS2', 'mostlyS3', 'stopRule'];
 const TASKS = Array.from({ length: 12 }, (_, i) => `T${String(i + 1).padStart(2, '0')}`);
 const FIX_KEY = /^(fix|fixes|proposedFix|suggestion|suggestions|recommendation|recommendations)$/i;
+
+/**
+ * The combs this tool knows. `priors` names the record sets a comb's ledger reconciles; `themeOpen` is the
+ * themes.json field holding ledger-open prior ids; `rules` switches on Slice 85's tally rules.
+ */
+export const COMBS = {
+  82: { id: '82', folder: 'comb-82', prefix: 'C82', combListSize: 22, priors: ['gate1'], themeOpen: 'openGate1Ids', captureCommit: '37dd16e2303e7d8968905de74767710d6b02b85c', rules: null },
+  85: {
+    id: '85', folder: 'comb-85', prefix: 'C85', combListSize: 2, priors: ['gate1', 'c82', 'c82CombList'], themeOpen: 'openPriorIds',
+    captureCommit: null, // C85: read from core-tasks.json's `commit` (it cannot name itself)
+    rules: {
+      s2Limit: 15,
+      q5: 'Q5 (b): a still-open match to a record the ledger marks open-by-decision joins it and is not counted again (docs/decisions/2026-11-overhaul-s2-stop-threshold.md, Amended, 2026-12-05)',
+      q6: 'Q6 (a): more than half of admitted comb findings are S3, comb-list records excluded',
+      t08: { accepted: 4, decision: 'docs/decisions/2026-11-t08-baseline-exception.md' },
+      t10: { baseline: 3, decision: 'docs/decisions/2026-12-t10-baseline-is-the-connect-path.md' },
+    },
+  },
+};
+export const REVERIFIED = ['holds', 'regressed', 'gone'];
+const PRIOR_NAMES = { gate1: 'Gate 1', c82: 'C82', c82CombList: 'C82-CL' };
 
 const readJson = path => (existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : null);
 const readFolder = dir => (existsSync(dir) ? Object.fromEntries(readdirSync(dir).filter(f => f.endsWith('.json')).sort().map(f => [f.replace(/\.json$/, ''), readJson(join(dir, f))])) : {});
 
-/** Reads a comb folder. `gate1` is the Gate 1 reproduction file; `repo` resolves ledger sources. */
-export function loadComb(dir, { gate1, repo }) {
+/**
+ * Reads a comb folder. `gate1` is the Gate 1 reproduction file; `repo` resolves ledger sources; `comb` picks the
+ * description (default 82); `priors` overrides the C82 prior files (default `../comb-82/` beside the folder).
+ */
+export function loadComb(dir, { gate1, repo, comb = '82', priors = {} }) {
   const decisions = join(dir, 'briefs', 'decisions.md');
+  const desc = COMBS[comb];
+  if (!desc) throw new Error(`unknown comb ${comb} (known: ${Object.keys(COMBS).join(', ')})`);
+  const c82 = resolve(dir, '..', 'comb-82');
   return {
-    dir, repo,
+    dir, repo, comb: desc,
+    ...(desc.priors.includes('c82') ? { c82: readJson(priors.c82 ?? join(c82, 'reproduction.json')), c82CombList: readJson(priors.c82CombList ?? join(c82, 'comb-list.json')) } : {}),
     findings: readFolder(join(dir, 'findings')),
     walkthroughs: readFolder(join(dir, 'walkthroughs')),
     reproduction: readJson(join(dir, 'reproduction.json')),
@@ -78,6 +117,18 @@ function records(c, { combList = true } = {}) {
 }
 const filedIds = c => records(c, { combList: false }).map(({ record }) => record.id);
 const admittedIds = c => Object.entries(c.reproduction?.verdicts ?? {}).filter(([, v]) => ADMITTED.includes(v.status)).map(([id]) => id);
+/** Every prior record id a comb's ledger must hold, with its severity. */
+export function priorRecords(c) {
+  const out = new Map();
+  for (const set of c.comb?.priors ?? ['gate1']) {
+    if (set === 'gate1') for (const [id, v] of Object.entries(c.gate1?.verdicts ?? {})) { if (ADMITTED.includes(v.status)) out.set(id, v.severity); }
+    if (set === 'c82') for (const [id, v] of Object.entries(c.c82?.verdicts ?? {})) { if (ADMITTED.includes(v.status)) out.set(id, v.severity); }
+    if (set === 'c82CombList') for (const r of c.c82CombList?.records ?? []) out.set(r.id, r.severity);
+  }
+  return out;
+}
+export const priorIds = c => [...priorRecords(c).keys()];
+const desc = c => c.comb ?? COMBS[82];
 const where = (file, record) => `${file}:${record?.id ?? '(no id)'}`;
 
 function collect(fn) { const errors = []; fn(message => errors.push(message)); return errors; }
@@ -96,7 +147,8 @@ export const CHECKS = {
   })),
   'findings-id': c => (!hasFindings(c) && !c.combList ? null : collect(err => {
     for (const { file, record } of records(c)) {
-      const want = file === 'comb-list' ? /^C82-CL-\d{2}$/ : new RegExp(`^C82-${file.toUpperCase()}-\\d{3}$`);
+      const { prefix } = desc(c);
+      const want = file === 'comb-list' ? new RegExp(`^${prefix}-CL-\\d{2}$`) : new RegExp(`^${prefix}-${file.toUpperCase()}-\\d{3}$`);
       if (!want.test(String(record.id))) err(`${where(file, record)}: id should match ${want}`);
     }
   })),
@@ -158,11 +210,13 @@ export const CHECKS = {
     }
   })),
   'classification': c => (!c.themes || !c.reproduction ? null : collect(err => {
-    const gate1 = new Set(Object.keys(c.gate1?.verdicts ?? {}));
+    const multi = desc(c).priors.length > 1;
+    const prior = new Set(multi ? priorIds(c) : Object.keys(c.gate1?.verdicts ?? {}));
+    const named = multi ? `a prior id (${desc(c).priors.map(p => PRIOR_NAMES[p]).join(', ')})` : 'a Gate 1 id';
     for (const id of admittedIds(c)) {
       const { classification, matches } = c.reproduction.verdicts[id];
       if (!CLASSIFICATIONS.includes(classification)) err(`${id}: classification ${classification}`);
-      else if (!['new', 'introduced'].includes(classification) && !gate1.has(matches)) err(`${id}: ${classification} must name a Gate 1 id in matches (got ${matches})`);
+      else if (!['new', 'introduced'].includes(classification) && !prior.has(matches)) err(`${id}: ${classification} must name ${named} in matches (got ${matches})`);
     }
   })),
   'classification-ledger': c => (!c.themes || !c.reproduction || !c.ledger ? null : collect(err => {
@@ -177,6 +231,14 @@ export const CHECKS = {
     for (const entry of c.ledger.entries ?? []) {
       if (!LEDGER_STATUSES.includes(entry.status)) err(`${entry.id}: ledger status ${entry.status}`);
       if (typeof entry.source !== 'string' || !entry.source.trim()) err(`${entry.id}: no source`);
+      if (entry.reverified !== undefined) {
+        const r = entry.reverified ?? {};
+        if (!REVERIFIED.includes(r.verdict)) err(`${entry.id}: reverified verdict ${r.verdict} is not one of ${REVERIFIED.join(', ')}`);
+        for (const field of ['method', 'evidence']) if (typeof r[field] !== 'string' || !r[field].trim()) err(`${entry.id}: reverified needs ${field}`);
+        if (r.verdict === 'regressed' && entry.status !== 'open-unrouted') err(`${entry.id}: reverified regressed must be open-unrouted, not ${entry.status}`);
+        if (r.verdict === 'gone' && ['closed', 'partly-closed'].includes(entry.status)) err(`${entry.id}: reverified gone on a closed entry (${entry.status}); gone keeps an open status and goes to gate3.md`);
+        if (r.verdict === 'regressed') continue; // its source is the re-check's evidence, not an Outcome line
+      }
       if (!['closed', 'partly-closed'].includes(entry.status)) continue;
       if (!['outcome', 'answer'].includes(entry.basis)) { err(`${entry.id}: ${entry.status} must rest on a record's Outcome or an accepted answer (basis outcome|answer), not ${entry.basis}`); continue; }
       const match = /^(.+\.md):(\d+)$/.exec(String(entry.source));
@@ -191,11 +253,11 @@ export const CHECKS = {
     }
   })),
   'ledger-complete': c => (!c.ledger ? null : collect(err => {
-    const want = Object.entries(c.gate1?.verdicts ?? {}).filter(([, v]) => ADMITTED.includes(v.status)).map(([id]) => id);
+    const want = priorIds(c), multi = desc(c).priors.length > 1;
     const count = new Map();
     for (const entry of c.ledger.entries ?? []) count.set(entry.id, (count.get(entry.id) ?? 0) + 1);
     for (const id of want) if (count.get(id) !== 1) err(`${id}: appears ${count.get(id) ?? 0} times in the ledger (want 1)`);
-    for (const id of count.keys()) if (!want.includes(id)) err(`${id}: in the ledger but not a Gate 1 admitted id`);
+    for (const id of count.keys()) if (!want.includes(id)) err(`${id}: in the ledger but not ${multi ? 'a prior record' : 'a Gate 1 admitted id'}`);
   })),
   'themes': c => (!c.themes || !c.reproduction ? null : collect(err => {
     const themes = c.themes.themes ?? [];
@@ -207,23 +269,25 @@ export const CHECKS = {
       placed.set(id, [...(placed.get(id) ?? []), theme.id]);
     }
     if (c.ledger) {
+      const field = desc(c).themeOpen;
       const open = (c.ledger.entries ?? []).filter(e => LEDGER_OPEN.includes(e.status)).map(e => e.id), held = new Map();
-      for (const theme of themes) for (const id of theme.openGate1Ids ?? []) held.set(id, (held.get(id) ?? 0) + 1);
-      for (const id of open) if (held.get(id) !== 1) err(`${id}: open in the ledger but in ${held.get(id) ?? 0} themes' openGate1Ids (want 1)`);
+      for (const theme of themes) for (const id of theme[field] ?? []) held.set(id, (held.get(id) ?? 0) + 1);
+      for (const id of open) if (held.get(id) !== 1) err(`${id}: open in the ledger but in ${held.get(id) ?? 0} themes' ${field} (want 1)`);
       for (const id of held.keys()) if (!open.includes(id)) err(`${id}: listed as open in a theme but the ledger does not mark it open`);
     }
     for (const id of admitted) if ((placed.get(id) ?? []).length !== 1) err(`${id}: in ${(placed.get(id) ?? []).length} themes (want 1: ${(placed.get(id) ?? []).join(', ') || 'none'})`);
   })),
   'comb-list': c => (!c.combList ? null : collect(err => {
     const items = c.combList.items ?? [], records = new Set((c.combList.records ?? []).map(r => r.id));
-    for (let n = 1; n <= 22; n++) {
+    const { prefix, combListSize: size } = desc(c);
+    for (let n = 1; n <= size; n++) {
       const found = items.filter(item => item.item === n);
       if (found.length !== 1) { err(`comb item ${n}: ${found.length} entries (want 1)`); continue; }
-      const [item] = found, id = `C82-CL-${String(n).padStart(2, '0')}`;
+      const [item] = found, id = `${prefix}-CL-${String(n).padStart(2, '0')}`;
       if (!COMB_LIST_STATUSES.includes(item.status)) err(`comb item ${n}: status ${item.status}`);
       if (item.status !== 'closed' && (item.record !== id || !records.has(id))) err(`comb item ${n}: ${item.status} but no ${id} record`);
     }
-    for (const item of items) if (!(item.item >= 1 && item.item <= 22)) err(`comb item ${item.item}: outside 1–22`);
+    for (const item of items) if (!(item.item >= 1 && item.item <= size)) err(`comb item ${item.item}: outside 1–${size}`);
   })),
   'tally': c => (!c.tally && !c.themes ? null : collect(err => {
     if (!c.tally) return err('themes.json exists but tally.json does not; run build-comb.mjs');
@@ -248,7 +312,7 @@ export const CHECKS = {
   })),
   'tally-criteria': c => (!c.tally && !c.themes ? null : collect(err => {
     if (!c.tally) return err('themes.json exists but tally.json does not; run build-comb.mjs');
-    for (const key of TALLY_CRITERIA) if (c.tally[key] === undefined || c.tally[key] === null) err(`tally.json: no ${key} line (an input file is missing)`);
+    for (const key of desc(c).rules ? TALLY_CRITERIA_85 : TALLY_CRITERIA) if (c.tally[key] === undefined || c.tally[key] === null) err(`tally.json: no ${key} line (an input file is missing)`);
   })),
 };
 
@@ -267,6 +331,7 @@ const ratio = required => Number(String(required).split(':')[0]);
 
 /** The stop-rule tally, one line per protocol §8 criterion, computed only from the comb files. */
 export function computeTally(c) {
+  if (desc(c).rules) return computeTally85(c);
   const verdicts = c.reproduction?.verdicts ?? {}, gate1 = c.gate1?.verdicts ?? {};
   const admitted = admittedIds(c).sort();
   const recordById = new Map(records(c).map(({ record }) => [record.id, record]));
@@ -332,6 +397,117 @@ export function computeTally(c) {
   };
 }
 
+const AXE_SETS = ['matrix', 'w320', 'surfaces'];
+const verdict = ok => (ok === null ? 'not-measured' : ok ? 'holds' : 'fails');
+
+/**
+ * Slice 85's tally. Prior records are Gate 1's, C82's and C82's comb list; each criterion gets a line and a
+ * `stopRule` verdict. Contrast (axe's incomplete count, L5's table) is reported and never moves a verdict
+ * (Slice 82 Q8 (a)).
+ */
+function computeTally85(c) {
+  const rules = desc(c).rules;
+  const verdicts = c.reproduction?.verdicts ?? {}, prior = priorRecords(c);
+  const admitted = admittedIds(c).sort();
+  const recordById = new Map(records(c).map(({ record }) => [record.id, record]));
+  const severity = id => verdicts[id]?.severity ?? recordById.get(id)?.severity;
+  const ledger = new Map((c.ledger?.entries ?? []).map(e => [e.id, e]));
+  const ledgerOpen = new Set([...ledger.values()].filter(e => LEDGER_OPEN.includes(e.status)).map(e => e.id));
+  const gone = id => ledger.get(id)?.reverified?.verdict === 'gone';
+  const joins = id => verdicts[id]?.classification === 'still-open' && ledger.get(verdicts[id].matches)?.status === 'open-by-decision';
+  const combListOpen = (c.combList?.items ?? []).filter(item => item.status !== 'closed').map(item => item.record).filter(Boolean);
+  const combListRecords = combListOpen.map(id => recordById.get(id)).filter(Boolean);
+  const field = desc(c).themeOpen;
+
+  const openS2ByTheme = {};
+  for (const theme of c.themes?.themes ?? []) {
+    const priorS2 = (theme[field] ?? []).filter(id => ledgerOpen.has(id) && prior.get(id) === 'S2');
+    const combS2 = (theme.combIds ?? []).filter(id => admitted.includes(id) && severity(id) === 'S2');
+    const joined = combS2.filter(joins).length;
+    openS2ByTheme[theme.id] = { prior: priorS2.length, comb: combS2.length - joined, joined, total: priorS2.length + combS2.length - joined, gone: priorS2.filter(gone).length };
+  }
+  const listS2 = combListRecords.filter(r => r.severity === 'S2').length;
+  openS2ByTheme['comb-list'] = { prior: 0, comb: listS2, joined: 0, total: listS2, gone: 0 };
+  const themeRows = Object.values(openS2ByTheme);
+  const total = themeRows.reduce((n, row) => n + row.total, 0);
+  const joinedIds = admitted.filter(id => severity(id) === 'S2' && joins(id));
+  const openS2 = c.themes ? {
+    total, withoutQ5Rule: total + joinedIds.length, limit: rules.s2Limit, joinedOpenByDecision: joinedIds,
+    goneOnRecheck: themeRows.reduce((n, row) => n + row.gone, 0), rule: rules.q5,
+  } : null;
+
+  const openS1 = {
+    comb: admitted.filter(id => severity(id) === 'S1'),
+    prior: [...ledgerOpen].filter(id => prior.get(id) === 'S1').sort(),
+    combList: combListOpen.filter(id => recordById.get(id)?.severity === 'S1').sort(),
+  };
+
+  const tasks = c.coreTasks?.tasks ?? null;
+  const baseline = t => (t.id === 'T10' ? rules.t10.baseline : t.baselineClicks);
+  const coreTasks = tasks && (() => {
+    const rows = tasks.map(t => ({ ...t, effectiveBaselineClicks: typeof baseline(t) === 'number' ? baseline(t) : null }));
+    const over = rows.filter(t => t.effectiveBaselineClicks !== null && t.clicks > t.effectiveBaselineClicks);
+    const accepted = over.filter(t => t.id === 'T08' && t.clicks <= rules.t08.accepted).map(t => t.id);
+    return {
+      tasks: rows,
+      overBaseline: over.map(t => t.id).filter(id => !accepted.includes(id)),
+      acceptedException: accepted,
+      noBaselineRegressions: rows.filter(t => t.effectiveBaselineClicks === null && typeof t.slice811Clicks === 'number' && t.clicks > t.slice811Clicks).map(t => t.id),
+      overSlice811: rows.filter(t => typeof t.slice811Clicks === 'number' && t.clicks > t.slice811Clicks).map(t => t.id),
+      withDeadEnds: rows.filter(t => t.deadEnds > 0).map(t => t.id),
+      notCompleted: rows.filter(t => t.status !== 'completed').map(t => t.id),
+      rules: { T08: rules.t08.decision, T10: rules.t10.decision, 'T11/T12': 'no Gate 0 baseline: judged on completion and dead ends; above Slice 81.1 is a regression for Gate 3' },
+    };
+  })();
+
+  const axeSet = set => set && {
+    cells: set.cells,
+    perTheme: Object.fromEntries(Object.entries(set.perTheme ?? {}).map(([theme, { cells, serious, critical }]) => [theme, { cells, serious, critical }])),
+    cellsWithSeriousOrCritical: set.cellsWithSeriousOrCritical,
+  };
+  const axeComplete = c.axe && AXE_SETS.every(set => c.axe[set]);
+  const axe = c.axe && Object.fromEntries(AXE_SETS.map(set => [set, axeSet(c.axe[set])]));
+  const contrastIncomplete = c.axe && {
+    ...Object.fromEntries(AXE_SETS.map(set => [set, c.axe[set] && {
+      cells: c.axe[set].colorContrastIncomplete, of: c.axe[set].cells,
+      perTheme: Object.fromEntries(Object.entries(c.axe[set].perTheme ?? {}).map(([theme, stats]) => [theme, { cells: stats.colorContrastIncomplete, of: stats.cells }])),
+    }])),
+    outsideStopRule: true,
+  };
+  const table = c.findings.l5?.contrastTable ?? null;
+  const belowRequired = row => row.ratio < ratio(row.required);
+  const measuredContrast = table && {
+    rows: table.length,
+    failures: table.filter(belowRequired).map(row => `${row.element} (${row.theme}) ${row.ratio}:1 < ${row.required}`),
+    outsideStopRule: true,
+  };
+
+  const combSeverity = {};
+  for (const s of ['S1', 'S2', 'S3']) {
+    combSeverity[s] = Object.fromEntries([...CLASSIFICATIONS, 'unclassified'].map(k => [k, 0]));
+    combSeverity[s].combListOpen = combListRecords.filter(r => r.severity === s).length;
+    for (const id of admitted.filter(id => severity(id) === s)) combSeverity[s][CLASSIFICATIONS.includes(verdicts[id].classification) ? verdicts[id].classification : 'unclassified']++;
+  }
+  const s3 = ids => ids.filter(id => severity(id) === 'S3').length;
+  const notJoined = admitted.filter(id => !joins(id));
+  const mostlyS3 = c.reproduction ? {
+    measure: rules.q6, s3: s3(admitted), admitted: admitted.length, holds: s3(admitted) * 2 > admitted.length,
+    optionB: { s3: s3(notJoined), admitted: notJoined.length, holds: s3(notJoined) * 2 > notJoined.length, note: 'Q6 (b), reported only' },
+  } : null;
+
+  const stopRule = {
+    openS1: verdict(c.themes ? openS1.comb.length + openS1.prior.length + openS1.combList.length === 0 : null),
+    openS2: verdict(openS2 ? openS2.total < rules.s2Limit : null),
+    coreTasks: verdict(coreTasks ? coreTasks.overBaseline.length + coreTasks.withDeadEnds.length + coreTasks.notCompleted.length === 0 : null),
+    axe: verdict(axeComplete ? AXE_SETS.every(set => Object.values(c.axe[set].perTheme ?? {}).every(t => !t.serious && !t.critical)) : null),
+    mostlyS3: verdict(mostlyS3 ? mostlyS3.holds : null),
+  };
+  return {
+    generatedBy: 'docs/roadmap/70-ui-ux/tooling/build-comb.mjs --comb 85',
+    openS1, openS2ByTheme, openS2, coreTasks, axe, contrastIncomplete, measuredContrast, combSeverity, mostlyS3, stopRule,
+  };
+}
+
 const EVIDENCE_PATH = /(?:apps\/e2e\/ux-output\/[^\s:()'",;]+|(?<![\w/.-])[\w.-]+\.(?:png|json|yml))/g;
 /**
  * Resolves the file paths cited in evidence (free text without a path is allowed, briefs § 6). A repo-relative
@@ -353,28 +529,33 @@ export function checkEvidence(c, repo, { c82 = null } = {}) {
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
+  const at = process.argv.indexOf('--comb');
+  const which = at === -1 ? '82' : process.argv[at + 1];
+  const comb = COMBS[which];
+  if (!comb) { console.error(`unknown comb ${which ?? '(none)'}: --comb takes ${Object.keys(COMBS).join(' or ')}`); process.exit(2); }
+  const here = import.meta.dirname, dir = resolve(here, '..', comb.folder), repo = resolve(here, '..', '..', '..', '..');
+  const load = () => loadComb(dir, { comb: comb.id, gate1: resolve(here, '..', 'reproduction.json'), repo });
   if (process.argv.includes('--evidence')) {
-    const here = import.meta.dirname, dir = resolve(here, '..', 'comb-82'), repo = resolve(here, '..', '..', '..', '..');
-    const c82 = '37dd16e2303e7d8968905de74767710d6b02b85c';
-    const result = checkEvidence(loadComb(dir, { gate1: resolve(here, '..', 'reproduction.json'), repo }), repo, { c82 });
+    const loaded = load();
+    const capture = comb.captureCommit ?? loaded.coreTasks?.commit ?? null;
+    const result = checkEvidence(loaded, repo, { c82: capture });
     for (const { id, path, resolved } of result.bare) console.log(`bare: ${id} ${path} -> ${resolved}`);
     for (const { id, path } of result.missing) console.error(`missing: ${id} ${path}`);
     console.log(`evidence: ${result.checked} paths checked, ${result.bare.length} bare names resolved, ${result.missing.length} missing`);
     process.exit(result.missing.length ? 1 : 0);
   }
-  const here = import.meta.dirname, dir = resolve(here, '..', 'comb-82');
-  const comb = loadComb(dir, { gate1: resolve(here, '..', 'reproduction.json'), repo: resolve(here, '..', '..', '..', '..') });
+  const loaded = load();
   // The tally checks run after regeneration, so a stale tally never blocks its own rewrite.
-  const results = runChecks(comb, Object.keys(CHECKS).filter(name => !name.startsWith('tally')));
+  const results = runChecks(loaded, Object.keys(CHECKS).filter(name => !name.startsWith('tally')));
   const failed = Object.entries(results).filter(([, errors]) => errors?.length);
   for (const [name, errors] of failed) for (const e of errors) console.error(`${name}: ${e}`);
   for (const [name, errors] of Object.entries(results)) if (errors === null) console.log(`${name}: skipped (inputs not written yet)`);
   if (failed.length) process.exit(1);
-  if (!process.argv.includes('--check') && comb.themes) {
-    writeFileSync(join(dir, 'tally.json'), `${JSON.stringify(computeTally(comb), null, 2)}\n`);
-    console.log('wrote comb-82/tally.json');
+  if (!process.argv.includes('--check') && loaded.themes) {
+    writeFileSync(join(dir, 'tally.json'), `${JSON.stringify(computeTally(loaded), null, 2)}\n`);
+    console.log(`wrote ${comb.folder}/tally.json`);
   }
-  const tally = runChecks(loadComb(dir, { gate1: resolve(here, '..', 'reproduction.json'), repo: comb.repo }), ['tally', 'tally-criteria']);
+  const tally = runChecks(load(), ['tally', 'tally-criteria']);
   for (const [name, errors] of Object.entries(tally)) for (const e of errors ?? []) console.error(`${name}: ${e}`);
   if (Object.values(tally).some(errors => errors?.length)) process.exit(1);
   console.log('comb files valid');
