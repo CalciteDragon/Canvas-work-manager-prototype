@@ -59,3 +59,5 @@ stacks on a phone, and a long word or label defeats it). The rules are scoped to
 `.object-row` primitive is unchanged. The thirteen Home records this entry answered (C82-L1-001, the six Recent
 Progress and six Recent Agent Activity records) are confirmed by Slice 81.1's evidence: at `48fc14f`, before this
 entry, each record's row broke a word or left its title under half its row, and at `98c6647` none did.
+
+**Amended, 2026-12-05 (Slice 81.1 Gate 2 and real use).** The user passed Gate 2 on the sheet built on Open question 1 (a), which accepts Archive rows stacked at every width (the question's own card was never answered; the pass on that sheet is the answer) and confirms the thirteen Home records closed. Real use restored by mouse, tap and keyboard at 320 to 1440: one Tab from an item's history link reaches its Restore. Rows with a control stay as they are; real use found one at 320, Kitchen's Task List row "Approve the cabinet measurements" breaking inside its last word beside the checkbox and Remove task, left to the fresh comb ([Slice 81.1](../roadmap/completed/81.1-dashboard-and-archive-layouts.md), `note-2026-12-05-003`).

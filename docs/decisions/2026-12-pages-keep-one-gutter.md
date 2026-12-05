@@ -39,3 +39,5 @@ the user passes or amends it at Slice 81.1's Gate 2.
 
 A page needs a wider inset than the workspace's for its content (a reading width belongs on the content, not as a
 second gutter), or the fresh comb finds the Reflections page's padding squeezing it.
+
+**Amended, 2026-12-05 (Slice 81.1 Gate 2).** The user passed Gate 2, which confirms this decision as built (Open question 2 (a), on its recommendation). Real use on four seeds at 320 and 1440 found Home's grid and heading on the workspace's content edge at its full width ([Slice 81.1](../roadmap/completed/81.1-dashboard-and-archive-layouts.md), `note-2026-12-05-002`).

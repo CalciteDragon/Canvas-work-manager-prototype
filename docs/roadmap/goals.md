@@ -176,8 +176,12 @@ statuses, owners, kinds of work, removals and activity lines read as product wor
 and removing a task is Remove task; it closes Gate 3's 24 TH14 records. The small follow-up the user asked for at that
 gate is done (2026-12-04): Home's Today titles wrapped inside words at 1024 px, and Home's widget and activity rows now put
 the title on its own line above the meta at every width
-([decision](../decisions/2026-12-widget-rows-put-the-title-above-the-meta.md)). Next is Slice 81.1, queued
-with the expanded dashboard and Archive layout scope. The umbrella stays active. The agreed stop rule
+([decision](../decisions/2026-12-widget-rows-put-the-title-above-the-meta.md)). [Slice 81.1 — Dashboard and Archive
+layouts](completed/81.1-dashboard-and-archive-layouts.md) completed on 2026-12-05 (Gate 2 passed): Archive rows put
+the name above the facts and the restore control, Home and the Archive page keep one gutter, the Markdown editor opens
+in view, and the phone project header gives the name its own row; it closes its 25 routed records and was the last
+routed slice. Next is the fresh §8 comb the umbrella names (re-capture, new auditors, Gate 3 if the direction needs
+amending), which judges the stop rule. The umbrella stays active. The agreed stop rule
 is fewer than 15 open S2 records, including the 12 left open by decision. See the umbrella’s
 [handoff](active/70-ui-ux-overhaul.md#next-chat-handoff--phase-3-slice-plan).
 

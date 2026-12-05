@@ -123,3 +123,5 @@ had about 120 px and broke inside its words ("Reflect|ions", "Archiv|e", "Home r
 Gate 2 review saw it. The phone header grows by the name's line (Slice 81's accepted height plus one line);
 the actions, the path row and Details do not move. `overflow-wrap: anywhere` stays only for one word
 longer than the header. Above 48rem nothing changes.
+
+**Amended, 2026-12-05 (Slice 81.1 Gate 2).** The user passed Gate 2, which accepts the phone header's name row and its 27 px of extra height. Real use at 320 on ten projects found every name whole on its own row, and a three-line name after a rename; Undo, Redo and More work from the actions row ([Slice 81.1](../roadmap/completed/81.1-dashboard-and-archive-layouts.md), `note-2026-12-05-003`).

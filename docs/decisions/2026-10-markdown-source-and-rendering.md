@@ -69,3 +69,5 @@ source without the browser's own scroll, then asks the editor's host to `scrollI
 the whole editor (any note, the textarea and its actions) comes into the scrollport by the least movement and nothing
 moves when it is already in view. With no `behavior` the jump is instant, so reduced motion needs nothing more.
 Preview's return to the source only focuses it. An on-screen keyboard's height is not accounted for. §30 notes it.
+
+**Amended, 2026-12-05 (Slice 81.1 Gate 2).** The user passed Gate 2, which confirms the reveal on open and closes Gate 1 W2-022. Real use at 375×600 and 320×568 touch: Save ends on the viewport's bottom edge after the tap, and a typed paragraph saves ([Slice 81.1](../roadmap/completed/81.1-dashboard-and-archive-layouts.md), `note-2026-12-05-002`).
