@@ -9,8 +9,8 @@ nothing before step 5. The owner was also told that the re-capture runs in this 
 (§ Capture scope, *One machine*), and did not object, so that departure is accepted. Q5 (b) amends the stop-threshold
 decision and adds a dated note under protocol §8 in the same commit (Acceptance 0). **`<plan-accept>` = the acceptance
 commit, subject "docs(slice 85): plan taken up by the owner; answers recorded (§8, §77, §78)"; its hash:
-PLAN_ACCEPT_HASH** (filled in by the next commit; until then `git log --grep 'plan taken up by the owner; answers
-recorded'`). No implementation, no capture, no auditor has run. `CURRENT_SLICE` is still 81.1; step 0a sets it to 85.
+`31a8229`** (`31a8229f64cdb2c7cc7bac6b46f4644dbe4313b6`, recorded by the follow-up docs commit, since a commit
+cannot name its own hash). No implementation, no capture, no auditor has run. `CURRENT_SLICE` is still 81.1; step 0a sets it to 85.
 Next: **step 0a** (rig and tooling). The owner asked for this pass on 2026-12-05 ("start the overhaul review sweep").
 It is the fresh comb the [umbrella](70-ui-ux-overhaul.md) names as **Next**. Its model is
 [Slice 82](../completed/82-overhaul-comb.md), and it reuses that slice's rig, briefs and tooling.
