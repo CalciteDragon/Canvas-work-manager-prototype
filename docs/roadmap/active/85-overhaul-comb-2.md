@@ -106,6 +106,16 @@ with Try again; § 4's stop block printed "ports 4322 5322 released", and after 
 auditor): the batch order (1: W1 ∥ W2; 2: W3 ∥ W4; 3A: L1 ∥ L2 ∥ L3 ∥ L4; 3B: L5 ∥ L6 ∥ L7; two browsers at
 most), each auditor's daemon and ports, its prompt text, and the checks before and after each step. **Next: step 1**
 (W1 and W2), from that sheet, in a fresh usage window.
+**Step 1 done (2026-12-05): W1 and W2.** Two cold walkers, launched as new subagents from the launch sheet's prompt
+text, against the `C85` build on 4201. **W1** (`c85-w1`, mouse 1440, T01–T06 light, T07–T12 dark): 17 findings,
+S1 0 · S2 1 · S3 16; T01–T12 all completed, no dead ends. **W2** (`c85-w2`, 375×812 touch, light): 12 findings,
+S1 0 · S2 2 · S3 10; T01–T12 all completed, no dead ends. Attestations: AGENTS.md §1 only (both note a tool showed
+the whole file, unused beyond §1); folder listings showed comb-85 file names, none opened; no memory content
+present, no memory tool called, no friction note; daemons stopped and ports released. Memory spot check: not
+needed (no memory content present). After the step: ports 4200/4201/4310/4320–4327/5320–5327 free, no rig
+process; `.prototype/notes.json` 1730 lines (unchanged); `git status` lists only `comb-85/findings/` and
+`comb-85/walkthroughs/`; `--check` valid, `--evidence` 58 paths, 0 missing; `comb.test.mjs` 130/130; Acceptance 4's
+grep still empty; the product tree still equals `C85`. **Next: step 2** (W3 and W4).
 
 The owner asked for this pass on 2026-12-05 ("start the overhaul review sweep").
 It is the fresh comb the [umbrella](70-ui-ux-overhaul.md) names as **Next**. Its model is
