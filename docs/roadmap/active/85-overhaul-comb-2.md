@@ -36,15 +36,37 @@ task list." with Try again). `testing/how.md` replaces `ss` with `lsof` (and the
 met:** in a one-shot shell, `cd … && export … && setsid … &` backgrounds the whole `&&` chain, so the variables and
 the `cd` never reach the next line; start daemons from a script file.
 
-**Step 0b in progress (2026-12-05).** Dry run on the uncommitted rig at `01caea1` (output in
-`ux-output/01caea10…/`, not evidence), all green with `UX_CHROMIUM`/the `.local-slice85.config.ts` wrapper on
-4262/4362: `UX_SMOKE=1` capture 3/3 cells; `UX_COMB=tasks` T01–T12 all completed (T01 2/16, T02 3/19, T03 10/38,
-T04 1, T05 2, T06 2/16, T07 3, T08 4, T09 1, T10 3/3, T11 1, T12 1: Slice 81.1's step 0 counts exactly);
-`UX_COMB=surfaces` all eight comb-82 surfaces captured **unchanged** (no control renamed by Slice 84 broke one, so
-`comb-verification.ts` keeps every comb-82 selector), and the new `UX_COMB=surfaces:agents` (`agent-setup`,
-`agent-revoke-confirm`, borrowed from `agent-connections-verification.ts`) captured, axe clean. `C85` is the
-`test(slice 85): step 0b rig …` commit that adds `slice85.config.ts` and the `agents` group; nothing is committed
-from it to the last capture command. The owner asked for this pass on 2026-12-05 ("start the overhaul review sweep").
+**Step 0b done (2026-12-05): recapture at `C85` = `7488a64`** (`7488a644c91976dc9d4a0780c28496c2f14cbe09`, "test(slice
+85): step 0b rig: slice85.config.ts on 4262/4362 and the agents surfaces; this commit is C85"). Dry run first, on the
+uncommitted rig at `01caea1` (its output folder is not evidence), all green: `UX_SMOKE=1` capture 3/3; `UX_COMB=tasks`
+T01–T12 completed; the eight comb-82 surfaces captured **unchanged** (no control Slice 84 renamed broke one, so
+`comb-verification.ts` keeps every comb-82 selector); the new `agents` group (`agent-setup`, `agent-revoke-confirm`,
+borrowed from `agent-connections-verification.ts`) captured. At `C85`: `pnpm --filter web build` succeeded, **initial
+bundle 966.68 kB** (unchanged from 81.1's close); 54 GB free before and after. Every command ran through
+`ux/.local-slice85.config.ts` under `timeout -k 20 590`, and before each one `git rev-parse HEAD` was `C85` and `git
+status --porcelain` listed nothing at all (logged per command): ranges `^[a-d]` 93 s, `^[e-k]` 190 s, `^[l-o]` 94 s,
+`^[p-z]` 126 s, the `UX_WIDTH=320` run 104 s, `UX_COMB=tasks` 22 s, `UX_COMB=surfaces` 57 s; none needed splitting,
+nothing was committed or pushed between `C85` and the last of them. **Counts.** `ux-output/<C85>/index.json`: commit
+`C85`, `capturedWorkingTree: true`, **194/194 `captured`**, `gaps` = the three in `matrix.ts`, a `wordBreaks` list in
+all 194 `layout.json` (0 hits). `ux-output/<C85>-w320/`: **42/42 light cells `captured`**, `wordBreaks` in all 42 (0
+hits). `tasks/tasks.json`: T01–T12 all `completed`. `comb/surfaces.json`: commit `C85`, **10 surfaces × light 1440 and
+dark 375 = 20 entries, 24 frames, 0 errors**, each frame with a PNG, ARIA and axe. `report.ts` with `UX_CHROMIUM`
+exited 0 over `<C85>` (194 captures, 38 inventory rows, 12 task results: `index.html`, `contact-sheet.html`,
+`contact-sheet.png`, `axe-summary.json`, `coverage.json`) and over `<C85>-w320` (`index.html`). **Raw axe** (serious or
+critical; the tally is step 5's): matrix light 1 of 97 cells, dark 1 of 97, both `prototype-design-*-375` (the Design
+Lab, `color-contrast`, 26 nodes of `.tool__word` at 3.64:1 and 3.56:1); the 320 run 1 of 42 (`prototype-design-light-320`,
+the same); surfaces 0 of 24 frames; `color-contrast` incomplete on every cell and frame (outside the stop rule). The
+same 26 nodes were already in 81.1's `0928181` capture, so this is not new at `C85`. **Core tasks**
+(`comb-85/core-tasks.json`): every task equals Slice 81.1's step 0 count (T01 2/16, T02 3/19, T03 10/38, T04 1, T05 2,
+T06 2/16, T07 3, T08 4, T09 1, T10 3/3, T11 1, T12 1); none over its baseline but T08's accepted 4 against 3; T10 at
+its decided 3; no dead end; no regression. **Deviation, recorded not fixed:** Acceptance 2 says `tasks/tasks.json`
+records `commit`, but `runCoreTasks` writes a bare array (as at C82); its commit is its folder name, which
+`comb-verification.ts` takes from `git rev-parse HEAD`, and `core-tasks.json` records it. `build-comb.mjs --comb 85
+--check` passes and `comb.test.mjs` is 130/130 with `core-tasks.json` present. All rig ports (4262, 4362, 4201,
+4320–4327, 5320–5327) were free at the end. **Next: step 0c** (briefs), from HEAD at or after this commit, with the
+product tree equal to `C85` (`git diff --quiet 7488a64 -- apps/web packages apps/prototype-host prototype`) and
+`apps/web/dist/web/browser` the `C85` build (never rebuilt); `comb-85/briefs/t12-setup.js` already exists and is
+proven (step 0a). The owner asked for this pass on 2026-12-05 ("start the overhaul review sweep").
 It is the fresh comb the [umbrella](70-ui-ux-overhaul.md) names as **Next**. Its model is
 [Slice 82](../completed/82-overhaul-comb.md), and it reuses that slice's rig, briefs and tooling.
 

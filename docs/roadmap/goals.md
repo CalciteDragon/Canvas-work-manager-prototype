@@ -180,7 +180,7 @@ the title on its own line above the meta at every width
 layouts](completed/81.1-dashboard-and-archive-layouts.md) completed on 2026-12-05 (Gate 2 passed): Archive rows put
 the name above the facts and the restore control, Home and the Archive page keep one gutter, the Markdown editor opens
 in view, and the phone project header gives the name its own row; it closes its 25 routed records and was the last
-routed slice. The fresh §8 comb is now [Slice 85](active/85-overhaul-comb-2.md) (started 2026-12-05; plan accepted by the owner the same day, all recommended; step 0a next): the fresh §8 comb the umbrella names (re-capture, new auditors, Gate 3 if the direction needs
+routed slice. The fresh §8 comb is now [Slice 85](active/85-overhaul-comb-2.md) (started 2026-12-05; plan accepted by the owner the same day, all recommended; the rig and the recapture at one commit are done; the auditor briefs are next): the fresh §8 comb the umbrella names (re-capture, new auditors, Gate 3 if the direction needs
 amending), which judges the stop rule. The umbrella stays active. The agreed stop rule
 is fewer than 15 open S2 records, including the 12 left open by decision. See the umbrella’s
 [handoff](active/70-ui-ux-overhaul.md#next-chat-handoff--phase-3-slice-plan).

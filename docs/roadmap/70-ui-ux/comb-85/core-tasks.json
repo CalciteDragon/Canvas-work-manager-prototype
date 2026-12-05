@@ -1,0 +1,240 @@
+{
+  "commit": "7488a644c91976dc9d4a0780c28496c2f14cbe09",
+  "capturedBy": "UX_COMB=tasks timeout -k 20 590 ./node_modules/.bin/playwright test --config ux/.local-slice85.config.ts comb-verification.ts (in apps/e2e; UX_CHROMIUM wrapper, ports 4262/4362)",
+  "source": "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/tasks/tasks.json",
+  "baseline": "docs/roadmap/70-ui-ux/baseline.json (Gate 0, T01-T10; T11 and T12 have none). T10 is judged against 3 clicks (docs/decisions/2026-12-t10-baseline-is-the-connect-path.md); T08 4 against 3 is the accepted exception (docs/decisions/2026-11-t08-baseline-exception.md).",
+  "slice811": "Slice 81.1 step 0 counts (completed/81.1-dashboard-and-archive-layouts.md line 85)",
+  "counting": "Completed pointer actions and typed characters/chords. Native selects count as one selection; native date physical keystrokes unmeasured. Setup navigation excluded.",
+  "overBaseline": [],
+  "acceptedException": [
+    "T08"
+  ],
+  "deadEnds": [],
+  "notCompleted": [],
+  "regressionsAgainstSlice811": [],
+  "notes": {
+    "T08": "4 clicks against a Gate 0 baseline of 3: the accepted exception, unchanged since Slice 81.",
+    "T10": "Completed in 3 clicks and 3 typed characters, its decided baseline; baseline.json still reads the Gate 0 \"blocked at 0 clicks\".",
+    "T11/T12": "No Gate 0 baseline; judged on completion and dead ends. Both at Slice 81.1's 1 click."
+  },
+  "tasks": [
+    {
+      "id": "T01",
+      "title": "Create a root project",
+      "status": "completed",
+      "clicks": 2,
+      "keystrokes": 16,
+      "deadEnds": 0,
+      "surfaces": [
+        "Home",
+        "Create project"
+      ],
+      "baselineClicks": 3,
+      "baselineKeystrokes": 16,
+      "baselineDeadEnds": 0,
+      "slice811Clicks": 2,
+      "slice811Keystrokes": 16,
+      "slice811DeadEnds": 0
+    },
+    {
+      "id": "T02",
+      "title": "Create a workstream under Kitchen",
+      "status": "completed",
+      "clicks": 3,
+      "keystrokes": 19,
+      "deadEnds": 0,
+      "surfaces": [
+        "Navigation tree",
+        "Pages and workstreams menu",
+        "Workstream dialog"
+      ],
+      "baselineClicks": 3,
+      "baselineKeystrokes": 19,
+      "baselineDeadEnds": 0,
+      "slice811Clicks": 3,
+      "slice811Keystrokes": 19,
+      "slice811DeadEnds": 0
+    },
+    {
+      "id": "T03",
+      "title": "Add a Task List and complete two tasks",
+      "status": "completed",
+      "clicks": 10,
+      "keystrokes": 38,
+      "deadEnds": 0,
+      "surfaces": [
+        "Work canvas",
+        "Section dialog",
+        "Task List"
+      ],
+      "baselineClicks": 10,
+      "baselineKeystrokes": 38,
+      "baselineDeadEnds": 0,
+      "slice811Clicks": 10,
+      "slice811Keystrokes": 38,
+      "slice811DeadEnds": 0
+    },
+    {
+      "id": "T04",
+      "title": "Find an overdue task and reschedule it",
+      "status": "completed",
+      "clicks": 1,
+      "keystrokes": 0,
+      "deadEnds": 0,
+      "surfaces": [
+        "Task List",
+        "Task drawer"
+      ],
+      "baselineClicks": 1,
+      "baselineKeystrokes": 0,
+      "baselineDeadEnds": 0,
+      "slice811Clicks": 1,
+      "slice811Keystrokes": 0,
+      "slice811DeadEnds": 0
+    },
+    {
+      "id": "T05",
+      "title": "Remove a section and undo removal",
+      "status": "completed",
+      "clicks": 2,
+      "keystrokes": 0,
+      "deadEnds": 0,
+      "surfaces": [
+        "Work canvas",
+        "Toast"
+      ],
+      "baselineClicks": 2,
+      "baselineKeystrokes": 0,
+      "baselineDeadEnds": 0,
+      "slice811Clicks": 2,
+      "slice811Keystrokes": 0,
+      "slice811DeadEnds": 0
+    },
+    {
+      "id": "T06",
+      "title": "Edit and save Markdown",
+      "status": "completed",
+      "clicks": 2,
+      "keystrokes": 16,
+      "deadEnds": 0,
+      "surfaces": [
+        "Markdown",
+        "Markdown editor"
+      ],
+      "baselineClicks": 2,
+      "baselineKeystrokes": 16,
+      "baselineDeadEnds": 0,
+      "slice811Clicks": 2,
+      "slice811Keystrokes": 16,
+      "slice811DeadEnds": 0
+    },
+    {
+      "id": "T07",
+      "title": "Place a shortcut on Work",
+      "status": "completed",
+      "clicks": 3,
+      "keystrokes": 0,
+      "deadEnds": 0,
+      "surfaces": [
+        "Work canvas",
+        "Section dialog",
+        "Shortcut picker"
+      ],
+      "baselineClicks": 3,
+      "baselineKeystrokes": 0,
+      "baselineDeadEnds": 0,
+      "slice811Clicks": 3,
+      "slice811Keystrokes": 0,
+      "slice811DeadEnds": 0
+    },
+    {
+      "id": "T08",
+      "title": "Hide and re-enable Reflections",
+      "status": "completed",
+      "clicks": 4,
+      "keystrokes": 0,
+      "deadEnds": 0,
+      "surfaces": [
+        "Navigation tree",
+        "Pages and workstreams menu",
+        "Page settings"
+      ],
+      "baselineClicks": 3,
+      "baselineKeystrokes": 0,
+      "baselineDeadEnds": 0,
+      "slice811Clicks": 4,
+      "slice811Keystrokes": 0,
+      "slice811DeadEnds": 0
+    },
+    {
+      "id": "T09",
+      "title": "Restore an archived item",
+      "status": "completed",
+      "clicks": 1,
+      "keystrokes": 0,
+      "deadEnds": 0,
+      "surfaces": [
+        "Archive"
+      ],
+      "baselineClicks": 1,
+      "baselineKeystrokes": 0,
+      "baselineDeadEnds": 0,
+      "slice811Clicks": 1,
+      "slice811Keystrokes": 0,
+      "slice811DeadEnds": 0
+    },
+    {
+      "id": "T10",
+      "title": "Inspect permissions and connect an agent",
+      "status": "completed",
+      "clicks": 3,
+      "keystrokes": 3,
+      "deadEnds": 0,
+      "surfaces": [
+        "Agent settings",
+        "Connect dialog",
+        "Setup"
+      ],
+      "baselineClicks": 0,
+      "baselineKeystrokes": 0,
+      "baselineDeadEnds": 1,
+      "slice811Clicks": 3,
+      "slice811Keystrokes": 3,
+      "slice811DeadEnds": 0
+    },
+    {
+      "id": "T11",
+      "title": "Open an overdue task from the dashboard",
+      "status": "completed",
+      "clicks": 1,
+      "keystrokes": 0,
+      "deadEnds": 0,
+      "surfaces": [
+        "Dashboard"
+      ],
+      "baselineClicks": null,
+      "baselineKeystrokes": null,
+      "baselineDeadEnds": null,
+      "slice811Clicks": 1,
+      "slice811Keystrokes": 0,
+      "slice811DeadEnds": 0
+    },
+    {
+      "id": "T12",
+      "title": "Recover a section after a failed read",
+      "status": "completed",
+      "clicks": 1,
+      "keystrokes": 0,
+      "deadEnds": 0,
+      "surfaces": [
+        "Task List"
+      ],
+      "baselineClicks": null,
+      "baselineKeystrokes": null,
+      "baselineDeadEnds": null,
+      "slice811Clicks": 1,
+      "slice811Keystrokes": 0,
+      "slice811DeadEnds": 0
+    }
+  ]
+}
