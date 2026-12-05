@@ -25,3 +25,5 @@ The user approved this decision at Gate 3. The comb measurements remain the evid
 **Revisit when**
 
 A later gate explicitly revisits the number, for example if the scaffolding decision changes.
+
+**Amended, 2026-12-05 (Slice 85 plan acceptance, owner decision: Open question 5 (b)).** From the second §8 comb on, a fresh admitted finding whose match is a record already **open by decision** joins that record and is not counted again. Every other admitted S2 counts as before, regression and still-open matches included, and the open-by-decision records themselves still count. The ceiling, fewer than 15 open S2 records, is unchanged. The comb's digest also reports the count without this rule, so nothing is hidden. "Mostly S3" keeps the Slice 82 reading: more than half of the admitted comb findings are S3, comb-list records excluded (Open question 6 (a)). The owner accepted every recommendation of the Slice 85 plan ("all recommended").

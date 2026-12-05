@@ -1,11 +1,19 @@
 <!-- plan id="85" status="active" summary="Fresh protocol §8 pass after slices 82.1–84 and 81.1: full re-capture and core tasks at one commit, a fresh cold comb with new auditors, verified findings, a ledger of every earlier record, the stop-rule tally, and Gate 3" -->
 # Slice 85 — Protocol §8 comb, second pass
 
-**State (2026-12-05):** plan written, self-reviewed in two rounds, then given three cold subagent review rounds (round 3,
-eleven findings; round 4, eight; round 5, four; all fixed; see Revisions); **waiting on the owner's answers to Open questions 1–9**. No implementation, no capture, no auditor has run. `CURRENT_SLICE` is still 81.1; step 0a sets it
-to 85. The owner asked for this pass on 2026-12-05 ("start the overhaul review sweep"). It is the fresh comb the
-[umbrella](70-ui-ux-overhaul.md) names as **Next**. Its model is [Slice 82](../completed/82-overhaul-comb.md), and it
-reuses that slice's rig, briefs and tooling.
+**State (2026-12-05):** **plan accepted by the owner (Tyler, 2026-12-05 21:29Z, "all recommended", owner
+decision)** after two self-review rounds and three cold subagent review rounds (round 3, eleven findings; round 4,
+eight; round 5, four; all fixed; see Revisions). Open questions 1–7 resolved as recommended: Q1 (a), Q2 (a), Q3 (a),
+Q4 (b), Q5 (b), Q6 (a), Q7 (a). Q8 and Q9 stay open: the owner was told they can wait until Gate 3, and they block
+nothing before step 5. The owner was also told that the re-capture runs in this cloud container, not on the Mac mini
+(§ Capture scope, *One machine*), and did not object, so that departure is accepted. Q5 (b) amends the stop-threshold
+decision and adds a dated note under protocol §8 in the same commit (Acceptance 0). **`<plan-accept>` = the acceptance
+commit, subject "docs(slice 85): plan taken up by the owner; answers recorded (§8, §77, §78)"; its hash:
+PLAN_ACCEPT_HASH** (filled in by the next commit; until then `git log --grep 'plan taken up by the owner; answers
+recorded'`). No implementation, no capture, no auditor has run. `CURRENT_SLICE` is still 81.1; step 0a sets it to 85.
+Next: **step 0a** (rig and tooling). The owner asked for this pass on 2026-12-05 ("start the overhaul review sweep").
+It is the fresh comb the [umbrella](70-ui-ux-overhaul.md) names as **Next**. Its model is
+[Slice 82](../completed/82-overhaul-comb.md), and it reuses that slice's rig, briefs and tooling.
 
 ## Goal
 
@@ -39,7 +47,7 @@ to the orchestrator, because protocol §2 never delegates synthesis. Step 6 is G
 
 | Since `C82` (`37dd16e`, 2026-11-24) | What it means for this pass |
 |---|---|
-| 82.1–82.3 comb fixes (canvas, focus, forms, links, archive, names, a visible Shortcut choice) | Their 51 S2 records, and the 21 comb-list records, are *closed by record*. Open question 4 decides whether that is re-checked live. |
+| 82.1–82.3 comb fixes (canvas, focus, forms, links, archive, names, a visible Shortcut choice) | Their 51 S2 records, and the 21 comb-list records, are *closed by record*. Under Q4 (b) step 4a re-checks the S1/S2 among them live. |
 | 82.4 repair-on-load is an integrity invariant | Nothing visible changed, and it closed no comb record. It is a source only if a record cites it. |
 | 83 agent connections (Settings › AI & Agents, a setup step, Revoke confirmed) | T10 now completes. Its baseline is 3 clicks and 3 typed characters. Two new runtime surfaces are added: the setup step and the Revoke confirmation. |
 | 84 vocabulary (product words, "4 Sep 2026" dates, Remove task) | Copy changed on nearly every surface. The rig's runtime surfaces and the walk briefs are checked against today's words at 0b and 0c. |
@@ -66,7 +74,7 @@ What is new:
   when it is not;
 - two runtime surfaces;
 - a ledger that covers Gate 1's records **and** C82's records;
-- a counting rule for records already open by decision (Open question 5);
+- a counting rule for records already open by decision (Q5 (b));
 - the two items on the umbrella's §8 comb list.
 
 **The steps.**
@@ -104,8 +112,8 @@ What is new:
   lists every cell). The bundle is recorded. Nothing here can change it.
 - **A fresh comb (1–3).** Four task walks: W1 mouse 1440, W2 touch 375, W3 keyboard, W4 the personas Alex and Sam.
   Then seven lenses, L1–L7. Each auditor is a new cold subagent, and none has seen any earlier finding, theme,
-  comb list or slice record (§ Auditor isolation). At most two browser jobs run at once. Open question 2 can
-  change the count.
+  comb list or slice record (§ Auditor isolation). At most two browser jobs run at once. Q2 (a)
+  keeps the count at eleven.
 - **Ledger (4a).** `comb-85/ledger.json` gives every prior record a status at `C85`, using C82's six-value
   vocabulary and its rule: a `closed` status cites a record's Outcome or an accepted answer line. The prior records
   are:
@@ -114,7 +122,7 @@ What is new:
   - C82-CL-02…22.
 
   The sources are the Outcomes and Gate 2 answers of 82.1–82.4, 83, 84 and 81.1. The records PR #14 answered
-  close on 81.1's Gate 2 answer, which accepted them. Under Open question 4 (b), the orchestrator also re-verifies live, at `C85`, every
+  close on 81.1's Gate 2 answer, which accepted them. Under Q4 (b), the orchestrator also re-verifies live, at `C85`, every
   prior S1/S2 record whose status changed since `C82`, and the 12 open by decision. Each re-checked entry gets
   `reverified: { verdict, method, evidence }`, where `verdict` is `holds` (the status stands), `regressed` (a
   `closed` or `partly-closed` record's defect is back) or `gone` (an open record's defect no longer reproduces). A
@@ -123,7 +131,7 @@ What is new:
 - **Admission (4b).** The orchestrator reproduces every filed finding, on a fresh seed or from the captures, and
   gives it a verdict in Gate 1's vocabulary. It also confirms or attaches the decision a finding would reopen.
 - **The §8 comb list (4a).** The orchestrator re-verifies the two items on the umbrella's list at `C85` and files
-  them as `C85-CL-01` and `-02` (Open question 7):
+  them as `C85-CL-01` and `-02` (Q7 (a)):
   1. the Reflections page's own padding inside the project track (`reflections-page.scss:11`; no record names it);
   2. phone rows with a tool, whose tools moved under the title after 81.1's gate (`a62c4e3`), at 375 and 320.
 - **Synthesis (5).** Each admitted finding is classified as *new*, *still open*, *regression* or *introduced*. A
@@ -131,7 +139,7 @@ What is new:
   new file, `comb-85/themes.json`. `build-comb.mjs --comb 85` generates `comb-85/tally.json`, with one line per §8
   criterion:
   - open S1;
-  - open S2 by theme, with the open-by-decision records counted under Open question 5's rule, and beside the total
+  - open S2 by theme, with the open-by-decision records counted under Q5 (b)'s rule, and beside the total
     how many of those records a live re-check found `gone` (they still count; Gate 3 may close them);
   - the core tasks against the baseline, with T08's exception named and T10 measured against 3. T11 and T12 have
     no Gate 0 baseline (`baseline.json` holds T01–T10; C82's Gate 3 said so), so their click count cannot fail
@@ -143,7 +151,8 @@ What is new:
     `<C85>/` and in `<C85>-w320/`, and every frame's `axe` in `<C85>/comb/surfaces.json`;
   - axe's `color-contrast` incomplete count and L5's measured contrast, both **outside the stop rule** (Slice 82
     Q8 (a), unchanged);
-  - "mostly S3" by Open question 6's measure.
+  - "mostly S3" by Q6 (a)'s measure: more than half of the admitted C85 findings are S3, comb-list records
+    excluded, as C82 read it; the digest also reports (b)'s number.
 
   It also gives a one-line verdict per criterion: holds or fails.
 - **Gate 3 (6)** is always held after step 5 (Open question 8). The owner routes every open S1 and S2, answers
@@ -155,7 +164,7 @@ What is new:
 
 - The full matrix (194 cells), its 320 run, the ten runtime surfaces and T01–T12 are captured at one recorded
   commit.
-- The auditors Open question 2 settles are cold, and have filed in the protocol format.
+- The eleven auditors (Q2 (a)) are cold, and have filed in the protocol format.
 - Every filed finding has a verdict, and every prior record and both comb-list items have a status at that commit.
 - `comb-85/themes.json` re-prioritises the themes, and `comb-85/tally.json` says, criterion by criterion, whether
   the stop rule holds.
@@ -167,13 +176,13 @@ What is new:
 ## Do not
 
 - Fix anything in the product: no web, domain, contracts, host, seed or MCP change. Every finding, an S1
-  included, is recorded and routed at Gate 3 (Open question 7).
+  included, is recorded and routed at Gate 3 (Q7 (a)).
 - Show an auditor any earlier finding, theme, ledger, comb list, slice record or earlier auditor's output, or
   anything that quotes them (§ Auditor isolation).
 - Reuse a Slice 82 auditor's context, or brief an auditor with anything a Slice 82 auditor wrote.
 - Propose fixes inside findings (protocol §4.3).
 - Use ports 4200 or 4310 as listeners, `route.continue()`, `context.unrouteAll()`, more than two browser jobs, or
-  `run_in_background`. The one exception, if Open question 3 (a) re-approves it, is Slice 82's detached-daemon
+  `run_in_background`. The one exception, re-approved by Q3 (a), is Slice 82's detached-daemon
   lifecycle on its terms:
   - it covers the orchestrator's `static.mjs` on 4201, step 0a's probes, the walkers' and lens browsers' `env.sh`
     daemons, and the reproduction host;
@@ -191,7 +200,7 @@ What is new:
 
 ## Scope check
 
-Under Open question 1 (a), the comb covers every surface the matrix reaches, plus the 320 run and the runtime
+Under Q1 (a), the comb covers every surface the matrix reaches, plus the 320 run and the runtime
 surfaces. The changes since `C82` are cross-cutting. Slice 84 rewrote copy on every route, and PR #14 and 81.1
 moved the dashboard, the Archive and every phone row (81.1's sheet: 110 of 194 cells moved). So "the changed
 surfaces" (§8) is nearly the whole matrix anyway, and only the whole matrix can find a regression on a surface no
@@ -208,11 +217,11 @@ Commands run from the repository root unless they say `(in apps/e2e)`.
   owner; answers recorded"). The State header records its hash.
 - `C85` is the commit that adds the rig files at step 0b.
 
-0. **Plan acceptance.** If Q5 or Q6 is answered other than (a), the `<plan-accept>` commit adds a dated amendment
-   to `docs/decisions/2026-11-overhaul-s2-stop-threshold.md` saying how this comb counts, and a dated note under
+0. **Plan acceptance.** Q5 was answered (b), so the `<plan-accept>` commit adds a dated amendment to
+   `docs/decisions/2026-11-overhaul-s2-stop-threshold.md` saying how this comb counts, and a dated note under
    protocol §8 beside the Slice 70 and Slice 83 ones, linking it; the entry's line in `docs/decisions/README.md`
-   is marked *amended* with the date. (Step 0a's `computeTally` cites that amendment in its Q5 and Q6 rules,
-   checked under Acceptance 1.)
+   is marked *amended* with the date. Q6 was answered (a), so "mostly S3" needs no amendment. (Step 0a's
+   `computeTally` cites that amendment in its Q5 rule, checked under Acceptance 1.)
 1. **Rig (0a).**
    - `node --test apps/e2e/ux/harness.test.mjs` passes.
    - The orchestrator starts `static.mjs apps/web/dist/web/browser 4201` and two probes,
@@ -226,7 +235,7 @@ Commands run from the repository root unless they say `(in apps/e2e)`.
      passes, every `comb-82:` check included.
    - `node docs/roadmap/70-ui-ux/tooling/build-comb.mjs` (no flag) leaves `git diff -- docs/roadmap/70-ui-ux/comb-82`
      empty.
-   - Under Q5 or Q6 other than (a), `computeTally`'s rule for it names the stop-threshold amendment (Acceptance 0).
+   - Under Q5 (b), `computeTally`'s rule for it names the stop-threshold amendment (Acceptance 0).
 2. **Capture (0b).**
    - `pnpm --filter web build` succeeds, and the initial bundle is recorded (966.68 kB at 81.1's close).
    - (in apps/e2e) `UX_MATCH=<range> timeout -k 20 590 ./node_modules/.bin/playwright test --config
@@ -272,7 +281,7 @@ Commands run from the repository root unless they say `(in apps/e2e)`.
    - `comb-85/ledger.json` has a status and a source for every prior record (296 + 145 + 21 ids).
    - `comb-85/comb-list.json` has a status for items 1–2.
    - `comb-85/reproduction.json` has a verdict for every filed id and no other.
-   - Under Open question 4 (b), every re-verified ledger entry carries `reverified` (`verdict`: `holds`, `regressed`
+   - Under Q4 (b), every re-verified ledger entry carries `reverified` (`verdict`: `holds`, `regressed`
      or `gone`; `method`; `evidence`), every `regressed` entry is `open-unrouted`, no `gone` entry is `closed` or
      `partly-closed`, and `gate3.md` lists every `gone` entry.
 7. **Synthesis (5).**
@@ -310,7 +319,8 @@ Commands run from the repository root unless they say `(in apps/e2e)`.
   took 1.6–2.2 minutes).
 - **One machine.** `ux-output/` is git-ignored, so the captures exist only in this container, and steps 0b to 5 all
   read them. Every one of those steps runs in this container, which has kept `ux-output/` across sessions since
-  2026-12-01. This departs from the owner's standing choice to send matrix captures to the Mac mini over Remote
+  2026-12-01. The owner accepted this with the plan (2026-12-05: told the re-capture runs here, he did not object).
+  This departs from the owner's standing choice to send matrix captures to the Mac mini over Remote
   Control: captures there would not reach the auditors here, and would be taken on a different Chromium. If the
   captures are lost before step 5, step 0b runs again at a new `C85`, and every step after it reruns.
 - **Live steps after `C85`.** Steps 0c–4b walk and reproduce on a live build after HEAD has moved past `C85`
@@ -421,7 +431,7 @@ green untouched.
 
 ## Severity and routing rule
 
-This slice fixes nothing (Open question 7). Auditors set severity, and the orchestrator keeps it as filed. Gate 3
+This slice fixes nothing (Q7 (a)). Auditors set severity, and the orchestrator keeps it as filed. Gate 3
 proposals follow C82's rule:
 
 - a new S1 that blocks a core task goes first in any follow-on;
@@ -471,11 +481,11 @@ proposals follow C82's rule:
 | `docs/roadmap/active/70-ui-ux-overhaul.md` | modify | Plan session: **Next** says Slice 85 is active. Step 7: the result, and the routed ids or the umbrella's Outcome. The §8 comb list becomes a pointer to `comb-85/comb-list.json`. |
 | `docs/roadmap/goals.md` | modify | **Now**: Slice 85 active. Step 7: what is next. |
 | `docs/roadmap/70-ui-ux/direction.md` | modify (7, only if Gate 3 amends it) | A dated amendment |
-| `docs/decisions/2026-11-overhaul-s2-stop-threshold.md`, `docs/decisions/README.md` | amend (`<plan-accept>`, only under Q5 (b) or (c), or Q6 (b) or (c)) | A dated amendment saying how this comb counts a re-found open-by-decision record, or what "mostly S3" is measured as; the tally's rule rests on it |
+| `docs/decisions/2026-11-overhaul-s2-stop-threshold.md`, `docs/decisions/README.md` | amend (`<plan-accept>`, under Q5 (b)) | A dated amendment saying how this comb counts a re-found open-by-decision record; the tally's rule rests on it |
 | `docs/decisions/*.md`, `docs/decisions/README.md` | create / amend (7) | One entry per Gate 3 answer, plus amendments |
 | `docs/roadmap/planned/85.1-*.md`, `planned/README.md` | create / modify (7, if routed) | The follow-on candidate, and the README's file count |
 | `docs/architecture/testing/how.md`, `what.md` | modify (0a, 0b) | The portable port check, `UX_CHROMIUM` and the `.local-` wrapper, the slice 85 ports, and `build-comb.mjs --comb` |
-| `docs/guides/ui-ux-overhaul-protocol.md` | modify (`<plan-accept>`, only under Q5 (b) or (c), or Q6 (b) or (c); 7, if Gate 3 changes a protocol rule) | A dated note under §8 linking the stop-threshold amendment, as Slice 70's and Slice 83's notes do |
+| `docs/guides/ui-ux-overhaul-protocol.md` | modify (`<plan-accept>`, under Q5 (b); 7, if Gate 3 changes a protocol rule) | A dated note under §8 linking the stop-threshold amendment, as Slice 70's and Slice 83's notes do |
 | `.prototype/notes.json` | append (4) | Friction the orchestrator meets (§79) |
 
 ## Implementation sequence
@@ -528,7 +538,7 @@ fixtures:
 | `comb.test.mjs`: `matches` may name a Gate 1, C82 or C82-CL id. *Still open* must match a ledger-open id, and *regression* a closed one. | The classification agrees with the multi-source ledger |
 | `comb.test.mjs`: every ledger-open prior id is in exactly one theme's `openPriorIds` | Clustering is total |
 | `comb.test.mjs`: under Q5 (b), a *still open* C85 S2 whose `matches` the ledger marks `open-by-decision` does not add to `openS2` (fixture); any other S2 does. The rule reads the ledger status, not the theme (the 12 are not all TH12 by id). | The counting rule is the one the owner chose |
-| `comb.test.mjs`: the tally's `mostlyS3` is the measure Q6 picks, and `stopRule` reports holds or fails per criterion | The four §8 conditions are each computed, not judged by hand |
+| `comb.test.mjs`: the tally's `mostlyS3` is Q6 (a)'s measure (with (b)'s number reported beside it), and `stopRule` reports holds or fails per criterion | The four §8 conditions are each computed, not judged by hand |
 | `comb.test.mjs`: T08 at 4 against 3 is listed as the accepted exception and not as over baseline; T10 is judged against 3; T11 or T12 above its Slice 81.1 count is listed as a regression and does not fail the baseline criterion; a dead end, or a status other than `completed`, in any task fails it | The task rules match the two decisions and the no-baseline rule |
 | `comb.test.mjs`: the axe criterion fails on one serious result in the matrix, the 320 run or a runtime surface, and `contrastIncomplete` and `measuredContrast` never change a `stopRule` verdict | The axe criterion covers all three sets, and contrast stays outside the rule |
 | `comb.test.mjs`: `--comb 84` (an unknown comb) exits non-zero with a message | The flag cannot silently fall back to 82 |
@@ -556,15 +566,15 @@ fixtures:
 
 ## Open questions
 
-All nine are the owner's. Each has a recommendation, and the plan above is written on the recommendations.
-Questions 1–7 must be answered before step 0a. Questions 8 and 9 block nothing before step 5.
+All nine are the owner's. Questions 1–7 were resolved by the owner on 2026-12-05 ("all recommended"), each as
+recommended; the options are kept as written, each resolved question carries its answer, and the plan above reads the
+answers as settled. Questions 8 and 9 stay open: the owner was told they can wait until Gate 3, and they block
+nothing before step 5.
 
-Accepting the plan also accepts one departure from a standing choice, which the owner should see before saying
-yes: the matrix captures run in this container, not on the Mac mini (§ Capture scope, *One machine*). Each 0b
-command is under ten minutes, but the owner named matrix captures among the runs that go to the Mac. If the owner
-wants them there, the plan needs another round, because the auditors here could not read those captures.
+Accepting the plan also accepted one departure from a standing choice: the matrix captures run in this container,
+not on the Mac mini (§ Capture scope, *One machine*). The owner was told so with the questions and did not object.
 
-1. **Scope: changed surfaces or everything?** *Context:* §8 says "a fresh comb on the changed surfaces". Since `C82`,
+1. **Resolved (owner decision, 2026-12-05): (a).** **Scope: changed surfaces or everything?** *Context:* §8 says "a fresh comb on the changed surfaces". Since `C82`,
    vocabulary changed copy everywhere, and PR #14 and 81.1 moved the dashboard, the Archive and every phone row.
    *Options:*
    - **(a)** The whole matrix (194 cells, six seeds, both themes, three widths), the 320 run, and the ten runtime
@@ -574,7 +584,9 @@ wants them there, the plan needs another round, because the auditors here could 
 
    *Recommendation:* (a). Only (a) can find a regression on a surface no slice listed, and the stop rule needs a
    comb that saw everything. It costs about the same auditor time as C82.
-2. **Auditor count and lenses.** *Context:* C82 used eleven auditors, matching Gate 1. Two walks were cut off by the
+
+   *Answer (owner decision, 2026-12-05, "all recommended"):* **(a)**: the whole matrix (194 cells, six seeds, both themes, three widths), the 320 run and the ten runtime surfaces; `/prototype/*` is reached by the lenses only.
+2. **Resolved (owner decision, 2026-12-05): (a).** **Auditor count and lenses.** *Context:* C82 used eleven auditors, matching Gate 1. Two walks were cut off by the
    5-hour usage limit.
    *Options:*
    - **(a)** Eleven: W1 mouse 1440, W2 touch 375, W3 keyboard, W4 the personas Alex and Sam, and the seven lenses
@@ -586,7 +598,9 @@ wants them there, the plan needs another round, because the auditors here could 
    *Recommendation:* (a). It keeps the severity mix comparable with C82's for "mostly S3", and the 320 run already
    puts 320 in front of every lens. (b) adds one session. (c) halves the cost but merges lenses, and protocol §2
    says an auditor that sees another lens converges on it.
-3. **Re-approve the detached daemons.** *Context:* the exception to the foreground-only rule was approved for Slice
+
+   *Answer (owner decision, 2026-12-05, "all recommended"):* **(a)**: eleven auditors: W1–W4 and the seven lenses L1–L7.
+3. **Resolved (owner decision, 2026-12-05): (a).** **Re-approve the detached daemons.** *Context:* the exception to the foreground-only rule was approved for Slice
    82 (its Q6 (a) and Q9 (a)). It covered the orchestrator's 4201, the walkers', the lens browsers' and the
    reproduction host's `env.sh` daemons. Each starts with `setsid`, stops with `quit` plus a process-group kill, and
    has its ports confirmed released before it reports.
@@ -597,7 +611,9 @@ wants them there, the plan needs another round, because the auditors here could 
 
    *Recommendation:* (a). It is proven, and Acceptance 1 re-proves it here. (b) loses the walker's live page between
    steps.
-4. **Tally: how a prior record's status is established.** *Context:* the C82 tally counted 117 open S2. Since then,
+
+   *Answer (owner decision, 2026-12-05, "all recommended"):* **(a)**: Slice 82's detached-daemon exception, on the same terms, for this slice.
+4. **Resolved (owner decision, 2026-12-05): (b).** **Tally: how a prior record's status is established.** *Context:* the C82 tally counted 117 open S2. Since then,
    slices closed all but the 12 open by decision, each on its Gate 2 sheet. Those closures have not been re-checked
    since, and later slices could have undone one.
    *Options:*
@@ -610,7 +626,9 @@ wants them there, the plan needs another round, because the auditors here could 
    *Recommendation:* (b). This is the comb that may end the overhaul, so the count it rests on should be measured,
    not inherited. It costs about one orchestrator session, like C82's step 4b. (c) roughly doubles that, for
    closures that two combs' worth of auditors have already walked past.
-5. **Tally: does a fresh finding of an already-accepted defect count again?** *Context:* the stop-rule decision
+
+   *Answer (owner decision, 2026-12-05, "all recommended"):* **(b)**: prior records keep their status by record, and the orchestrator also re-verifies live at `C85` every S1/S2 record whose status changed since `C82`, and the 12 open by decision.
+5. **Resolved (owner decision, 2026-12-05): (b).** **Tally: does a fresh finding of an already-accepted defect count again?** *Context:* the stop-rule decision
    counts "records", including the 12 open by decision (the prototype scaffolding, TH12). C82 counted a fresh
    finding and the older record it matched as two records, so a fresh auditor who re-finds the development
    panel's scaffolding adds a record. With 12 already open, three such findings break "fewer than 15" on their
@@ -626,7 +644,9 @@ wants them there, the plan needs another round, because the auditors here could 
    it, so nothing is hidden. (b) and (c) change how the stop-threshold decision counts, so either becomes a dated
    amendment to that entry in the `<plan-accept>` commit, with a dated note under protocol §8, not only a line in
    this plan.
-6. **Tally: what "mostly S3" means.** *Context:* §8 asks that "a fresh comb produces mostly S3". C82 read it as more
+
+   *Answer (owner decision, 2026-12-05, "all recommended"):* **(b)**: a fresh finding whose admitted match is a record open by decision joins that record and is not counted again; every other admitted S2 counts as at C82. Recorded as a dated amendment to the stop-threshold decision and a dated note under protocol §8 in `<plan-accept>`.
+6. **Resolved (owner decision, 2026-12-05): (a).** **Tally: what "mostly S3" means.** *Context:* §8 asks that "a fresh comb produces mostly S3". C82 read it as more
    than half of the admitted comb findings: 60 of 145 (41.4%), so it failed.
    *Options:*
    - **(a)** More than half of admitted C85 findings are S3, comb-list records excluded, as C82 read it.
@@ -635,7 +655,9 @@ wants them there, the plan needs another round, because the auditors here could 
 
    *Recommendation:* (a). It is C82's reading, and it is simple to check. The digest also reports (b)'s number.
    (b) or (c) would be a dated amendment to the stop-threshold entry, as in Q5.
-7. **Fix policy and the comb list.** *Context:* C82 fixed nothing and routed everything at Gate 3 (its Q2 (c) and
+
+   *Answer (owner decision, 2026-12-05, "all recommended"):* **(a)**: more than half of the admitted C85 findings are S3, comb-list records excluded, as C82 read it; the digest also reports (b)'s number.
+7. **Resolved (owner decision, 2026-12-05): (a).** **Fix policy and the comb list.** *Context:* C82 fixed nothing and routed everything at Gate 3 (its Q2 (c) and
    Q3 (b)). The umbrella's §8 comb list holds two items: the Reflections page's padding, and phone rows with a tool
    after `a62c4e3`.
    *Options:*
@@ -647,7 +669,9 @@ wants them there, the plan needs another round, because the auditors here could 
 
    *Recommendation:* (a). The evidence stays at one commit, and Gate 3 orders all the fixes together. Any new S1
    that blocks a core task goes first in 85.1.
-8. **Gate 3: when and in what form.** *Context:* §8 holds Gate 3 "if the direction needs amending". Routing and the
+
+   *Answer (owner decision, 2026-12-05, "all recommended"):* **(a)**: record only; the two comb-list items are re-verified and filed as `C85-CL-01`/`-02`, and Gate 3 routes them with every new S1 and S2 to one follow-on (Slice 85.1).
+8. **Open (may wait until Gate 3).** **Gate 3: when and in what form.** *Context:* §8 holds Gate 3 "if the direction needs amending". Routing and the
    stop-rule verdict need the owner anyway. C82's Gate 3 was local files (`gate3.md` plus a contact sheet under the
    git-ignored `ux-output/`), which this cloud container cannot show the owner directly.
    *Options:*
@@ -658,7 +682,7 @@ wants them there, the plan needs another round, because the auditors here could 
 
    *Recommendation:* (b). The owner can open it from anywhere, and the page stays private. (c) would close the
    overhaul without the owner looking.
-9. **What follows the tally.** It blocks nothing before step 5. *Context:* if the tally holds all four conditions,
+9. **Open (may wait until Gate 3).** **What follows the tally.** It blocks nothing before step 5. *Context:* if the tally holds all four conditions,
    protocol §8 closes the umbrella with an Outcome linking the baseline and final contact sheets. The Gate 0
    baseline is the private ChatGPT Site, which can be linked but only edited from Codex. If the tally fails (likely:
    with 12 open by decision, three new S2s are enough), Gate 3 routes the failures.
@@ -808,3 +832,12 @@ wants them there, the plan needs another round, because the auditors here could 
   auditor whose attestation says memory was in its context; and the Open questions preamble now puts the Mac mini
   departure in front of the owner, since memory records matrix captures among the runs the owner sends to the Mac.
   **Open questions:** lettering and recommendations unchanged; no question added.
+- **Acceptance (2026-12-05):** the owner (Tyler) answered "all recommended" at 21:29Z. Q1 (a), Q2 (a), Q3 (a),
+  Q4 (b), Q5 (b), Q6 (a) and Q7 (a) are resolved; Q8 and Q9 stay open until Gate 3 at the latest; the cloud
+  re-capture is accepted (told, no objection). Places changed: the State header; § Build (what changed, what is
+  new, the ledger, the comb list and the tally lines cite the answers); § Done when; § Do not (Q3 (a)); § Scope
+  check (Q1 (a)); Acceptance 0, 1 and 6 (Q5 (b), Q4 (b)); § Capture scope (*One machine* accepted); § Severity and
+  routing rule (Q7 (a)); the decision and protocol rows of the change list; the test row for Q6. Under Q5 (b) the same
+  commit amends [the stop-threshold decision](../../decisions/2026-11-overhaul-s2-stop-threshold.md), marks it
+  *amended* in the decision index, and adds a dated note under protocol §8. Outside the plan: the umbrella's
+  handoff line and `goals.md`'s "Now" line.

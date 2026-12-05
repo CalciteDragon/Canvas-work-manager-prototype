@@ -18,7 +18,7 @@ corrects part of it. *extended* — later entries add rules on top without contr
 ## Whole prototype
 
 - [Comb routes and priority after Gate 3](2026-11-comb-routes-and-priority.md) — Slice 82 Gate 3, current.
-- [The overhaul stops below 15 open S2 records](2026-11-overhaul-s2-stop-threshold.md) — Slice 82 Gate 3, current.
+- [The overhaul stops below 15 open S2 records](2026-11-overhaul-s2-stop-threshold.md) — Slice 82 Gate 3, *amended* 2026-12-05 (Slice 85 plan acceptance: a fresh finding that matches a record open by decision joins it and is not counted again).
 - [T08 keeps its four-click page-settings path](2026-11-t08-baseline-exception.md) — Slice 82 Gate 3, current.
 - [T10's baseline is Slice 83's connect path: three clicks and three typed characters](2026-12-t10-baseline-is-the-connect-path.md) — Slice 83 Gate 2, current.
 
