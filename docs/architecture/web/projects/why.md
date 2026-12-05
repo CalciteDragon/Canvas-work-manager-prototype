@@ -197,7 +197,7 @@ undo its own receipt after checking that it remains next
 - [The Sub-Projects section is retired; Work is the hierarchy surface](../../../decisions/2026-10-retiring-the-sub-projects-section.md)
 
 - [A Task List shows its count in the frame header](../../../decisions/2026-11-task-list-shows-its-count.md) — "N tasks" after the name from `summary: true` types only; the drag hint covers quick-add (Slice 79).
-- [Markdown source and rendering](../../../decisions/2026-10-markdown-source-and-rendering.md) — source ownership, safe lazy rendering and explicit draft handling; since Slice 79 a changed draft is kept for the app session and offered back with Discard draft.
+- [Markdown source and rendering](../../../decisions/2026-10-markdown-source-and-rendering.md) — source ownership, safe lazy rendering and explicit draft handling; since Slice 79 a changed draft is kept for the app session and offered back with Discard draft; since Slice 81.1 opening the editor brings it into view.
 - [Schema version 6 converts Rich Text to Markdown and retires it](../../../decisions/2026-10-schema-version-6-markdown-conversion.md) — historical cutover; the registry omits Rich Text and Slice 66 removed the converter. Unreadable local files require reset or reseed.
 - [A Markdown section's config is validated on every write](../../../decisions/2026-10-section-config-validated-on-write.md) — the schema comes from contracts; unreadable config shows only the guidance note.
 
@@ -233,11 +233,13 @@ undo its own receipt after checking that it remains next
 - [Undoing a first enable deletes the page it created; undoing a toggle moves one boolean](../../../decisions/2026-09-optional-page-operation-history.md) — the page envelope the store ignores, and a removed page's Home fallback
 - [An existing project's writes are one action family](../../../decisions/2026-09-project-update-operation-history.md) — the project envelope every caller unwraps, and root projections re-reading on project-record frames from any root
 - [Project creation belongs to the created project's history and can be recovered at its URL](../../../decisions/2026-09-project-creation-history.md) — the same-URL recovery state and creator-only summary after Undo
-- [The project header offers Undo and Redo of the displayed project's history, and nothing else does](../../../decisions/2026-09-project-header-history-controls.md) — header controls, per-step blockers, write reporting, archive stays on the project; amended for receipt Undo
+- [The project header offers Undo and Redo of the displayed project's history, and nothing else does](../../../decisions/2026-09-project-header-history-controls.md) — header controls, per-step blockers, write reporting, archive stays on the project; amended for receipt Undo; amended in Slice 81.1: below 48rem the name has its own row under the actions
 - [Below 48rem the global sidebar is a modal drawer](../../../decisions/2026-09-phone-navigation-drawer.md) — the drawer's pencil opens page settings and Add workstream as lifts returning to Menu; the column's narrow re-collapse is gone with the column (Slice 81)
 - [Titles name the place most specific first, the h1 names the current page](../../../decisions/2026-11-document-titles-and-skip-link.md) — the header's `h1` names a root's other pages; Todos, Archive and Reflections draw no heading
 - [A root's first page is named by its project](../../../decisions/2026-11-a-root-first-page-is-named-by-its-project.md) — fallback notices, Archive origins, restore toasts and shortcut sources
 - [Add a section offers Section or Shortcut as a visible choice](../../../decisions/2026-12-add-a-section-offers-a-shortcut-choice.md) — the dialog's "What to add" pair and help line
+- [Home's rows put the title on its own line, above the meta, at every width](../../../decisions/2026-12-widget-rows-put-the-title-above-the-meta.md) — amended in Slice 81.1: an Archive item is one column too
+- [A page keeps one gutter: the workspace's](../../../decisions/2026-12-pages-keep-one-gutter.md) — the Archive page adds no padding inside the project track
 
 ## Spec sections
 

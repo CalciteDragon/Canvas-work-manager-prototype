@@ -649,14 +649,15 @@ test('J6: a page change from another tab reaches the tree through the live frame
 });
 
 // J7 as written: the header's own height. Whether Q10 means its bottom edge instead is Open question 20.
-test('J7: at 375 Cabinets’s breadcrumb shows the path and the header is at most 203 px with the drawer closed', async ({ browser }) => {
+test('J7: at 375 Cabinets’s breadcrumb shows the path and the header is at most 230 px with the drawer closed', async ({ browser }) => {
   await seed('nested-projects');
   const { context, page } = await open(browser, 'phone');
   await page.goto('/projects/project-cabinets');
   await expect(page.getByRole('navigation', { name: 'Breadcrumb' }).locator('li')).toHaveText(['Home renovation', /Kitchen/, /Cabinets/]);
   await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toBeVisible();
   const header = (await page.locator('header.project-header').boundingBox())!;
-  expect(header.height).toBeLessThanOrEqual(203);
+  // Slice 81.1 (Gate 2): 203 plus the name's own 27 px row under the actions.
+  expect(header.height).toBeLessThanOrEqual(203 + 27);
   await context.close();
 });
 

@@ -1693,6 +1693,38 @@
       "projectId": null,
       "slice": 84,
       "note": "Fixed note-2026-12-04-005 (the user's request at Slice 84's Gate 2), before Slice 81.1: Home's widget rows (Today, Upcoming, Recent Progress, Active Projects, the digest's overdue list) put the title on its own line, the meta under it and the project under that, at every width; the activity feed (Recent Agent Activity, a project's Recent activity) puts the event's words above its badge and time. Measured on the five populated seeds at 375, 1024 and 1440: before, Today's \"Export legacy records\" was 50 px wide over four lines at 1024 on overdue-chaos, Recent Progress's \"Configure deployment\" (agent-heavy) and \"Approve homepage copy\" (busy-week) 0 px, and agent-heavy's activity words 42 px at 375; after, every widget and activity title is at least half its row and above its meta. Task List, Todos and Timeline rows on project pages already kept a one-line title at every width and are unchanged; the Calendar is still a placeholder with no rows. This also answers 81.1's C82-L1-001, the six Recent Progress records and the Recent Agent Activity records, for the next comb to confirm. Decision: docs/decisions/2026-12-widget-rows-put-the-title-above-the-meta.md."
+    },
+    {
+      "id": "note-2026-12-05-001",
+      "createdAt": "2026-12-05T01:00:00.000Z",
+      "route": "/projects/project-renovation/pages/archive",
+      "projectId": "project-renovation",
+      "slice": 81.1,
+      "note": "Slice 81.1 real use (host on 4320 with a scratch data file and the production web build of the head's web code (7c9b4df's, initial 966.56 kB) on 4220, driven by Playwright; nested-projects). Archive at 320×640, 375×812, 1024×768 and 1440×900: Legacy attic, Markdown and Old permit copy each read on one line (211, 266, 675 and 1091 px wide), the facts below the name and the restore control below the facts at the name's left edge; the card starts at the gutter (x=24 on a phone, x=264 beside the sidebar); no sideways scroll and no break inside a word on the page. Restore by mouse at 320 (Old permit copy) and by tap at 375 (\"Restore saved content\" for Markdown): the row leaves, the toast says \"Restored “…” to Home renovation.\" with Go to it, Undo and Dismiss, and focus is on Go to it. By keyboard at 1024 and 1440: one Tab from the item's history link reaches its Restore (the order on screen is the Tab order), and Enter restores the same way. Legacy attic's control reads \"Restore as\" with Planning, Active, On hold, Completed, then Restore. No console error."
+    },
+    {
+      "id": "note-2026-12-05-002",
+      "createdAt": "2026-12-05T01:01:00.000Z",
+      "route": "/app",
+      "projectId": null,
+      "slice": 81.1,
+      "note": "Slice 81.1 real use, Home and the editor: Home on busy-week, agent-heavy, overdue-chaos and nested-projects at 320×640 and 1440×900 has one gutter (the grid starts at the workspace's content edge, x=24 at 320 and x=264 at 1440, and takes its whole width; the heading starts there too), no sideways scroll and no break inside a word; a Today or Active Projects title opens its task or project by tap and by mouse. Kitchen's Markdown editor on a short phone (375×600 dark, 320×568 light, touch): Edit sits at y=498, and after the tap the source is focused with its top at 316 (284) and Save ending at 600 (568), the viewport's bottom; typing a paragraph and tapping Save saved it and closed the editor."
+    },
+    {
+      "id": "note-2026-12-05-003",
+      "createdAt": "2026-12-05T01:02:00.000Z",
+      "route": "/projects/project-kitchen",
+      "projectId": "project-kitchen",
+      "slice": 81.1,
+      "note": "Slice 81.1 real use, the phone header at 320×640 touch: Home renovation, Kitchen, Cabinets, Legacy attic, Launch communications, TypeScript course, Website launch, Client migration, Agent operations and Work Manager each put the name on its own row under the icon, Undo, Redo and More (More ends at x=279), whole (no break inside a word), with no sideways scroll. Renaming Kitchen and Client migration to \"Comprehensive neighbourhood accessibility improvements\" through More › Edit details… (tapped from the actions row) gave a three-line name, whole, under the actions (Kitchen's header 320 px tall with its path); the header's Undo (\"Undo: Renamed \\\"Kitchen\\\" to …\") brought the old name back with \"Undone: Renamed “Kitchen” to “…”.\" and Redo the new one with \"Redone: …\". More offers Edit details…, the four statuses, Open archive, Pages of …, Add workstream and Archive …. Found: at 320 Kitchen's Task List row \"Approve the cabinet measurements\" breaks \"measurement|s\" (its title is 107 px beside the checkbox and Remove task); the sheet's sweep missed it because the title sits under a display: contents box, which collectWordBreaks took as hidden (fixed in 2558d25). A sweep with the fix over 29 routes on five seeds at 320, 375, 1024 and 1440 (116 page loads) found only that row and the Design Lab's static specimens at 1024 (TH12, open by decision)."
+    },
+    {
+      "id": "note-2026-12-05-004",
+      "createdAt": "2026-12-05T03:00:00.000Z",
+      "route": "/projects/project-kitchen",
+      "projectId": "project-kitchen",
+      "slice": 81.1,
+      "note": "Slice 81.1, after Gate 2 (the user asked that no word break mid-word): below 40rem a row's title now takes the row's width after its control and the tools sit under it at the row's end, beside the meta (a62c4e3). At 320 on Kitchen \"Approve the cabinet measurements\" is 159 px wide on two lines (was 107 px on four, \"measurement|s\"), the rows are 114 and 134 px tall (were 137 and 159), and the checkbox and Remove task stay 44 px; completing and removing by tap work. Todos at 320 reads the same way (Kitchen's Complete under its title at the end). The 29-route sweep at 320, 375, 1024 and 1440 finds no product break now; only the Design Lab's static specimens at 1024 (TH12)."
     }
   ]
 }

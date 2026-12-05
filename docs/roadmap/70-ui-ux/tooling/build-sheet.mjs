@@ -9,12 +9,12 @@ import { pathToFileURL } from 'node:url';
 const args = process.argv.slice(2);
 const flag = name => { const at = args.indexOf(name); return at === -1 ? null : args[at + 1]; };
 const profile = flag('--profile') ?? '71';
-if (!['71', '72', '73', '74', '75', '76', '77', '78', '79', '80', '81', '82.1', '82.2', '82.3', '83', '84'].includes(profile)) throw new Error(`Unknown profile ${profile}`);
+if (!['71', '72', '73', '74', '75', '76', '77', '78', '79', '80', '81', '82.1', '82.2', '82.3', '83', '84', '81.1'].includes(profile)) throw new Error(`Unknown profile ${profile}`);
 // Profile 75's slice-73 pair has its own "before": the pre-73 build's placement run.
 const pre73Dir = flag('--pre73') === null ? null : resolve(flag('--pre73'));
 const positional = args.filter((arg, index) => !arg.startsWith('--') && !args[index - 1]?.startsWith('--'));
 const [beforeDir, afterDir, output, verificationDir = afterDir] = positional.map(p => resolve(p));
-if (!output) throw new Error('Usage: node build-sheet.mjs <before> <after> <output> [verification] [--profile 71|72|73|74|75|76|77|78|79|80|81|82.1|82.2|82.3|83|84] [--pre73 <dir>]');
+if (!output) throw new Error('Usage: node build-sheet.mjs <before> <after> <output> [verification] [--profile 71|72|73|74|75|76|77|78|79|80|81|82.1|82.2|82.3|83|84|81.1] [--pre73 <dir>]');
 const liftCell = cell => ['more', 'project-details', 'archive-confirm', 'page-settings', 'task-drawer', 'task-drawer-scrolled', 'section-create', 'work-create'].includes(cell.state) || cell.route === '/prototype/design';
 /** Slice 74's one listed closed-state change: the project header exactly 12 px shorter at the same top. */
 const FEEDBACK_ROW = 12;
@@ -63,7 +63,8 @@ const CENSUS_EXCEPTIONS = [
   { owner: 'slice 82.2, C82-L1-001: dashboard row titles squeezed at 1024 (carried from the baseline)', classes: ['object-row__title'], test: c => c.tag === 'a' && /\bobject-row__title\b/.test(c.class ?? '') && c.height > 44 },
 ];
 // Profile 81 retires slice 7's column breadcrumb exception (the column is gone) and activates Q14 (a)'s inline origin links.
-const activeExceptions = ['82.1', '82.2', '82.3', '83', '84'].includes(profile) ? CENSUS_EXCEPTIONS.filter(e => e.classes.includes('link--inline') || e.owner.startsWith('slice 82.2')) : profile === '81' ? CENSUS_EXCEPTIONS.filter(e => e.classes.includes('link--inline')) : ['77', '78', '79', '80'].includes(profile) ? CENSUS_EXCEPTIONS.filter(e => e.classes.includes('project-nav__breadcrumb')) : profile === '76' ? CENSUS_EXCEPTIONS.slice(2).filter(e => !e.owner.startsWith('slice 82.2')) : CENSUS_EXCEPTIONS.filter(e => !e.owner.startsWith('slice 82.2'));
+// Profile 81.1 closes the squeezed Home titles, so only the inline origin links stay excepted.
+const activeExceptions = profile === '81.1' ? CENSUS_EXCEPTIONS.filter(e => e.classes.includes('link--inline')) : ['82.1', '82.2', '82.3', '83', '84'].includes(profile) ? CENSUS_EXCEPTIONS.filter(e => e.classes.includes('link--inline') || e.owner.startsWith('slice 82.2')) : profile === '81' ? CENSUS_EXCEPTIONS.filter(e => e.classes.includes('link--inline')) : ['77', '78', '79', '80'].includes(profile) ? CENSUS_EXCEPTIONS.filter(e => e.classes.includes('project-nav__breadcrumb')) : profile === '76' ? CENSUS_EXCEPTIONS.slice(2).filter(e => !e.owner.startsWith('slice 82.2')) : CENSUS_EXCEPTIONS.filter(e => !e.owner.startsWith('slice 82.2'));
 const exceptionFor = c => activeExceptions.find(e => e.test(c));
 const objectCell = cell => cell.route === '/app' || cell.route?.startsWith('/projects/') || cell.route === '/settings/archived-projects';
 // A selector may stand in for an axe node only when its baseline predates the structural identity (`axeNodeIdentity`).
@@ -125,7 +126,18 @@ const mustChange83 = cell => profile === '83' && ['settings-agents', 'settings']
  */
 const HELD_84 = new Set(['calendar', 'search', 'settings', 'settings-agents', 'settings-archived-projects', 'prototype-state', 'not-a-route']);
 const mustChange84 = cell => profile === '84' && !HELD_84.has(cell.id.replace(/-(light|dark)-\d+$/, ''));
-const mustChange = cell => mustChange822(cell) || mustChange823(cell) || mustChange83(cell) || mustChange84(cell);
+/**
+ * Profile 81.1's cells (Capture scope): every dashboard cell (the gutter, and PR #14's rows on the populated ones)
+ * and the Archive at every width are Must change, and must move; the cells with a Recent activity section, every
+ * Kitchen state, the Lab and the three states over Home are May change. Both are reported; every other cell is held.
+ */
+const MAY_811 = new Set(['nested-projects-project', 'agent-heavy-project', 'prototype-design', 'dev-panel', 'new-project', 'phone-menu']);
+const base811 = cell => cell.id.replace(/-(light|dark)-\d+$/, '');
+const mustMove811 = cell => profile === '81.1' && (/-dashboard$/.test(base811(cell)) || base811(cell) === 'archive');
+// Tyler's Gate 2 feedback: below 48rem the project header gives the name its own row, so a phone project cell may move.
+const header811 = cell => /-375$/.test(cell.id) && (cell.route ?? '').startsWith('/projects/');
+const mustChange811 = cell => profile === '81.1' && (mustMove811(cell) || MAY_811.has(base811(cell)) || base811(cell).startsWith('kitchen-') || header811(cell));
+const mustChange = cell => mustChange822(cell) || mustChange823(cell) || mustChange83(cell) || mustChange84(cell) || mustChange811(cell);
 /** Profile 82.3's renames (R1.5, R2.1, R3.3, R6): reported, not failed, wherever they appear in a held cell. */
 const rename823 = (before, after) => profile === '82.3' && ((before === 'Show Archive page' && after === 'Show Archive in navigation')
   || (before === 'Home is required' && after === 'Home renovation is required')
@@ -149,7 +161,7 @@ const reorder822 = (before, after) => {
 };
 const shift822 = (box, other, field) => profile === '82.2' && ['x', 'width'].includes(field)
   && (/history-control/.test(String(box.class ?? '') + ' ' + String(other.class ?? '')) || Math.abs(box[field] - other[field]) <= 2);
-const anchorOf80 = node => ['78', '79', '80', '81', '82.1', '82.2', '82.3', '83', '84'].includes(profile) && (/\|APP-SIDEBAR:\d+\|NAV:0\|DIV:1\|UL:\d+\|UL\|\|$/.test(node.stableAnchor ?? '') || /^\|data-projects-region=\|DIV\|UL:\d+\|UL\|\|$/.test(node.stableAnchor ?? '')) ? 'sidebar projects list' : node.stableAnchor;
+const anchorOf80 = node => ['78', '79', '80', '81', '82.1', '82.2', '82.3', '83', '84', '81.1'].includes(profile) && (/\|APP-SIDEBAR:\d+\|NAV:0\|DIV:1\|UL:\d+\|UL\|\|$/.test(node.stableAnchor ?? '') || /^\|data-projects-region=\|DIV\|UL:\d+\|UL\|\|$/.test(node.stableAnchor ?? '')) ? 'sidebar projects list' : node.stableAnchor;
 const objectPanels = new Set(['cards', 'object-rows', 'primitives', 'task-row', 'widget-frame', 'activity']);
 const chromeCell = cell => cell.route?.startsWith('/projects/') && !/\/(todos|archive|reflections)(?:$|\?)/.test(cell.route);
 const censusFailures = [], censusExceptions = [], intendedChanges = [], geometryReport = [];
@@ -306,12 +318,21 @@ if (!before.cells.length || !after.cells.length) failures.push({ reason: 'empty 
 for (const side of [before,after]) {
   if (new Set(side.cells.map(c => c.id)).size !== side.cells.length) failures.push({ reason: 'duplicate capture ids', commit:side.commit });
 }
+// Profile 81.1: no visible text breaks inside a word, in any after cell or in the 320 run captured beside the matrix.
+const wordBreaks811 = { cells: 0, after: [], before: [] };
+const sweep811 = (cell, layout, was) => {
+  wordBreaks811.cells++;
+  if (!Array.isArray(layout?.wordBreaks)) return failures.push({ cell: cell.id, reason: 'in-word break sweep missing' });
+  for (const hit of layout.wordBreaks) { wordBreaks811.after.push({ cell: cell.id, ...hit }); failures.push({ cell: cell.id, reason: 'in-word break', hit }); }
+  for (const hit of was?.wordBreaks ?? []) wordBreaks811.before.push({ cell: cell.id, ...hit });
+};
 for (const b of before.cells) if (!after.cells.some(a => a.id === b.id)) failures.push({ cell:b.id, reason:'missing after cell' });
 for (const a of after.cells) {
   const b = before.cells.find(b => b.id === a.id);
   if (!b || a.status !== 'captured' || b.status !== 'captured') { failures.push({ cell: a.id, reason: 'missing or incomplete evidence' }); continue; }
   const [bl, al] = await Promise.all([read(join(beforeDir, b.artifacts.layout)), read(join(afterDir, a.artifacts.layout))]);
-  if((profile==='77' && objectCell(a)) || (profile==='78' && objectCell(a) && !stateExempt(a)) || (profile==='79' && objectCell(a) && !eaExempt(a)) || (profile==='80' && objectCell(a) && !cascadeExempt(a)) || (['82.1','82.2','82.3','83','84'].includes(profile) && objectCell(a))) {
+  if (profile === '81.1') sweep811(a, al, bl);
+  if((profile==='77' && objectCell(a)) || (profile==='78' && objectCell(a) && !stateExempt(a)) || (profile==='79' && objectCell(a) && !eaExempt(a)) || (profile==='80' && objectCell(a) && !cascadeExempt(a)) || (['82.1','82.2','82.3','83','84','81.1'].includes(profile) && objectCell(a))) {
     for(const box of bl.planes??[])if(['app-top-bar','app-sidebar','app-project-page-navigation','app-project-header'].includes(box.selector)) {
       const now=al.planes?.find(e=>e.selector===box.selector && e.index===box.index);
       if(!now || ['x','y','width','height'].some(field=>!Number.isFinite(box[field]) || !Number.isFinite(now[field]) || Math.abs(box[field]-now[field])>1))(mustChange(a)&&now?geometryReport:failures).push({cell:a.id,reason:'objects fixed shell plane missing or moved more than 1 px',before:box,after:now});
@@ -505,11 +526,11 @@ for (const a of after.cells) {
       }
     }
   }
-  if (['72', '76', '77', '78', '79', '80', '81', '82.1', '82.2', '82.3', '83', '84'].includes(profile)) {
+  if (['72', '76', '77', '78', '79', '80', '81', '82.1', '82.2', '82.3', '83', '84', '81.1'].includes(profile)) {
     const touch = (a.viewport?.width ?? Number(a.id.split('-').at(-1))) === 375;
     // Profile 81: the skip link and the drawer's "Close navigation" are visually hidden (1 px) until focused;
     // their focused sizes are the skip-link-focused and drawer-dismiss-focused contexts' (and J3, J7).
-    const product = al.controls.filter(c => c.scope === 'product' && !(['81', '82.1', '82.2', '82.3', '83', '84'].includes(profile) && /\b(skip-link|drawer__dismiss)\b/.test(c.class ?? '') && (c.target ?? c).height <= 1));
+    const product = al.controls.filter(c => c.scope === 'product' && !(['81', '82.1', '82.2', '82.3', '83', '84', '81.1'].includes(profile) && /\b(skip-link|drawer__dismiss)\b/.test(c.class ?? '') && (c.target ?? c).height <= 1));
     for (const c of product) {
       const box = c.target ?? c;
       const small = touch ? box.height < 44 || box.width < 24 : box.height < 24 || box.width < 24;
@@ -548,10 +569,10 @@ for (const a of after.cells) {
     }
     if (!Array.isArray(bl.sectionContents) || !Array.isArray(al.sectionContents)) failures.push({ cell: a.id, reason: 'section content collector missing' });
   }
-  if ((profile === '76' && chromeCell(a)) || ['77', '78', '79', '80', '81', '82.1', '82.2', '82.3', '83', '84'].includes(profile)) {
+  if ((profile === '76' && chromeCell(a)) || ['77', '78', '79', '80', '81', '82.1', '82.2', '82.3', '83', '84', '81.1'].includes(profile)) {
     const [was, now] = await Promise.all([read(join(beforeDir, b.artifacts.axe)), read(join(afterDir, a.artifacts.axe))]);
     const key = (v, n) => v.id + ':' + (anchorOf(n) ?? n.target?.join(' '));
-    const known = new Set((was.violations ?? []).flatMap(v => v.nodes.flatMap(n => [key(v,n), ...(!['77', '78', '79', '80', '81', '82.1', '82.2', '82.3', '83', '84'].includes(profile) || !structuralAnchor(n) ? [v.id + ':' + n.target?.join(' ')] : [])])));
+    const known = new Set((was.violations ?? []).flatMap(v => v.nodes.flatMap(n => [key(v,n), ...(!['77', '78', '79', '80', '81', '82.1', '82.2', '82.3', '83', '84', '81.1'].includes(profile) || !structuralAnchor(n) ? [v.id + ':' + n.target?.join(' ')] : [])])));
     for (const violation of now.violations ?? []) if (violation.id !== 'color-contrast') for (const node of violation.nodes) {
       // Profile 81: the Lab's navigation, drawer and breadcrumb specimens repeat the product's labelled landmarks.
       if (profile === '81' && a.route === '/prototype/design' && violation.id === 'landmark-unique' && /\[aria-label="(Workspace|Breadcrumb)"\]/.test(node.target?.join(' ') ?? '')) { exceptions.push({ cell: a.id, reason: 'Lab specimen repeats a product landmark label', target: node.target }); continue; }
@@ -569,8 +590,20 @@ for (const a of after.cells) {
   }
   pairs.push({ id: a.id, theme: a.theme });
 }
+if (profile === '81.1') {
+  const narrow = afterDir + '-w320';
+  const narrowIndex = await read(join(narrow, 'index.json')).catch(() => null);
+  if (!narrowIndex?.cells?.length) failures.push({ reason: '320 in-word break sweep missing', dir: narrow });
+  const beforeNarrow = await read(join(beforeDir + '-w320', 'index.json')).catch(() => null);
+  for (const cell of narrowIndex?.cells ?? []) {
+    const was = beforeNarrow?.cells?.find(c => c.id === cell.id);
+    sweep811(cell, cell.status === 'captured' ? await read(join(narrow, cell.artifacts.layout)).catch(() => null) : null, was?.status === 'captured' ? await read(join(beforeDir + '-w320', was.artifacts.layout)).catch(() => null) : null);
+  }
+}
+// Profile 81.1: a Must change cell that holds still means the slice's change never reached it.
+if (profile === '81.1') for (const p of pairs) if (mustMove811({ id: p.id }) && !geometryReport.some(r => r.cell === p.id)) failures.push({ cell: p.id, reason: 'Must change cell did not move' });
 // Section chrome owns its runtime evidence; the frozen Depth journey uses retired labels.
-const verification = ['76', '77', '78', '79', '80', '81', '82.1', '82.2', '82.3', '83', '84'].includes(profile) ? { tokens: {} } : await read(join(verificationDir, 'depth-verification.json'));
+const verification = ['76', '77', '78', '79', '80', '81', '82.1', '82.2', '82.3', '83', '84', '81.1'].includes(profile) ? { tokens: {} } : await read(join(verificationDir, 'depth-verification.json'));
 const optional = path => read(path).catch(error => { if (error.code === 'ENOENT') return null; throw error; });
 const lifts = profile === '73' ? await optional(join(verificationDir, 'lifts-verification.json')) : null;
 const liftBaseline = profile === '73' ? await optional(join(beforeDir, 'lift-baseline.json')) : null;
@@ -1377,6 +1410,33 @@ const VOCAB84_CONTEXTS = [
   ['agent-revoked-once', 'one “Revoked.” sentence on the revoked card',
     e => e.revokedCard?.revokedSentences === 1],
 ];
+/**
+ * Profile 81.1's five runtime contexts (Capture scope), each at the theme and size the plan names (the sixth
+ * element), and `record-rows` with no screenshot (the seventh). Each check reads the after evidence; record-rows
+ * also reads the before: every routed record's row shows its defect there (a break inside a word, or a title
+ * under half its row, as C82-L6-018 at `48fc14f`) and none after (R3.2).
+ */
+const near811 = (a, b) => Number.isFinite(a) && Number.isFinite(b) && Math.abs(a - b) <= 1;
+const stacked811 = r => r.breaks === 0 && r.lines === 1 && r.pastRow === 0 && near811(r.nameBox?.left, r.rowContentLeft)
+  && r.facts?.top >= r.nameBox?.bottom - 1 && r.control?.top >= r.facts?.bottom - 1 && near811(r.control?.left, r.nameBox?.left);
+const LAYOUT811_CONTEXTS = [
+  ['record-rows', 'each record’s row: a break or a squeezed title before, whole words at least half the row after',
+    (e, was) => (e.rows ?? []).length === 7 && (was?.rows ?? []).length === 7 && e.rows.every(r => r.rows > 0 && r.breaks === 0 && r.share >= 0.5)
+      && was.rows.every(r => r.rows > 0 && (r.breaks > 0 || r.share < 0.5)), null, false, [['light', 0]], true],
+  ['archive-320', 'whole names, name · facts · restore control at the name’s edge, one gutter, More and the count in view',
+    e => (e.archived ?? []).length === 3 && e.archived.every(stacked811) && e.overflow?.workspace <= 1 && e.header?.more?.right <= e.width && e.header?.count?.right <= e.width
+      && near811(e.gutter?.archivedRegion?.left, e.gutter?.trackContentLeft), null, false, [['light', 320]]],
+  ['dashboard-320', 'no Home row breaks a word or runs past its edge, no sideways scroll, one gutter',
+    e => (e.widgetRows ?? []).length > 0 && e.widgetRows.every(r => r.breaks === 0 && r.pastRow === 0) && e.overflow?.workspace <= 1
+      && near811(e.gutter?.dashboardGrid?.left, e.gutter?.workspaceContentLeft), null, false, [['light', 320]]],
+  ['markdown-edit-short', 'the focused textarea and Save inside the workspace’s visible box; Save the one primary',
+    e => e.editor?.focused === true && e.editor.textarea?.top >= e.editor.visible?.top - 1 && e.editor.save?.bottom <= e.editor.visible?.bottom + 1
+      && (e.editor.primaries ?? []).join('|') === 'Save', null, false, [['dark', 375]]],
+  ['archive-1440-restore-focused', 'the Markdown row’s Restore focused under its facts, at the name’s edge',
+    e => e.focus?.name === 'Restore saved content for Markdown' && (e.archived ?? []).length === 3 && e.archived.every(stacked811), null, false, [['light', 1440]]],
+];
+/** Nodes whose layout this slice changes. */
+const LAYOUT811_OWN = /data-archived|archived-region|archive-page|dashboard__|markdown-source/;
 /** Nodes this slice adds or rewords. */
 const VOCAB84_OWN = /data-task-owner|data-task-estimate-hint|data-progress-percent-unit|progress-section__percentage|timeline__date|data-agent-revoked-sentence|data-agent-status|data-task-delete|data-todo-delete/;
 /** Nodes this slice adds. */
@@ -1391,8 +1451,8 @@ const COMB_STEP0 = { T01: [2, 16], T02: [3, 19], T03: [10, 38], T04: [1, 0], T05
 /** Nodes this slice adds: the row mark, the arrival note and the date refusal. */
 const COMB_OWN = /data-task-arrived|data-task-linked|data-section-arrival-note|data-due-date-error|data-task-due-date/;
 const combChecks = [], combTaskRows = [], combEvidence = [];
-const combStem = profile === '84' ? 'vocabulary' : profile === '83' ? 'agent-connections' : profile === '82.3' ? 'comb-fixes-3' : profile === '82.2' ? 'comb-fixes-2' : 'comb-fixes';
-if (['82.1', '82.2', '82.3', '83', '84'].includes(profile)) {
+const combStem = profile === '81.1' ? 'layouts' : profile === '84' ? 'vocabulary' : profile === '83' ? 'agent-connections' : profile === '82.3' ? 'comb-fixes-3' : profile === '82.2' ? 'comb-fixes-2' : 'comb-fixes';
+if (['82.1', '82.2', '82.3', '83', '84', '81.1'].includes(profile)) {
   const optional821 = file => read(file).catch(e => { if (e.code === 'ENOENT') return null; throw e; });
   const [contexts, contextsBefore, tasks821, tasksBefore] = await Promise.all([optional821(join(verificationDir, combStem + '-contexts.json')), optional821(join(beforeDir, combStem + '-contexts.json')), optional821(join(verificationDir, combStem + '-verification.json')), optional821(join(beforeDir, combStem + '-verification.json'))]);
   combEvidence.push(contexts, contextsBefore);
@@ -1400,16 +1460,16 @@ if (['82.1', '82.2', '82.3', '83', '84'].includes(profile)) {
   if (!tasks821) failures.push({ reason: combStem + '-verification.json missing' });
   if (contexts && tasks821 && contexts.commit !== tasks821.commit) failures.push({ reason: 'runtime contexts and core tasks are from different commits', contexts: contexts.commit, tasks: tasks821.commit });
   if (verificationDir === afterDir && contexts && contexts.commit !== after.commit) failures.push({ reason: 'comb evidence is from another commit', evidence: contexts.commit, matrix: after.commit });
-  const ownNodes = profile === '84' ? VOCAB84_OWN : profile === '83' ? AGENT83_OWN : profile === '82.3' ? COMB3_OWN : profile === '82.2' ? COMB2_OWN : COMB_OWN;
-  for (const [context, shows, check, widths, afterOnly] of profile === '84' ? VOCAB84_CONTEXTS : profile === '83' ? AGENT83_CONTEXTS : profile === '82.3' ? COMB3_CONTEXTS : profile === '82.2' ? COMB2_CONTEXTS : COMB_CONTEXTS) for (const [theme, width] of COMB_P) {
+  const ownNodes = profile === '81.1' ? LAYOUT811_OWN : profile === '84' ? VOCAB84_OWN : profile === '83' ? AGENT83_OWN : profile === '82.3' ? COMB3_OWN : profile === '82.2' ? COMB2_OWN : COMB_OWN;
+  for (const [context, shows, check, widths, afterOnly, panels, noShot] of profile === '81.1' ? LAYOUT811_CONTEXTS : profile === '84' ? VOCAB84_CONTEXTS : profile === '83' ? AGENT83_CONTEXTS : profile === '82.3' ? COMB3_CONTEXTS : profile === '82.2' ? COMB2_CONTEXTS : COMB_CONTEXTS) for (const [theme, width] of panels ?? COMB_P) {
     if (widths && !widths.includes(width)) continue;
     const find = evidence => evidence?.entries?.find(e => e.context === context && e.theme === theme && e.width === width);
     const entry = find(contexts), was = find(contextsBefore), cell = `${context}|${theme}|${width}`;
     const row = { context, theme, width, shows, before: was?.screenshot ?? null, after: entry?.screenshot ?? null, passed: false };
     combChecks.push(row);
-    if (afterOnly ? was : (!was?.screenshot || was.error)) failures.push({ cell, reason: afterOnly ? 'a before for a context the baseline cannot open' : 'before context missing' });
+    if (afterOnly ? was : (!was || was.error || (!noShot && !was.screenshot))) failures.push({ cell, reason: afterOnly ? 'a before for a context the baseline cannot open' : 'before context missing' });
     if (!entry || entry.error) { if (contexts) failures.push({ cell, reason: 'context missing or errored', error: entry?.error }); continue; }
-    if (!check(entry)) { failures.push({ cell, reason: 'context check failed: ' + shows, focus: entry.focus, arrived: entry.arrived, status: entry.status, dueDate: entry.dueDate, failures: entry.failures, confirm: entry.confirm, undo: entry.undo }); continue; }
+    if (!check(entry, was)) { failures.push({ cell, reason: 'context check failed: ' + shows, focus: entry.focus, arrived: entry.arrived, status: entry.status, dueDate: entry.dueDate, failures: entry.failures, confirm: entry.confirm, undo: entry.undo }); continue; }
     if (entry.overflow?.document > entry.overflow?.viewport) { failures.push({ cell, reason: 'scrolls sideways', ...entry.overflow }); continue; }
     // 82.2's row-failure and task-list-partial contexts inject 500s; the browser logs each one. 82.3's
     // Undo and late-archive refusals are the host's own 409s, and late-refusal aborts the live events.
@@ -1428,7 +1488,7 @@ if (['82.1', '82.2', '82.3', '83', '84'].includes(profile)) {
     row.passed = true;
   }
   if (!tasksBefore) failures.push({ reason: 'before comb-fixes-verification.json missing' });
-  for (const [id, [clicks, keystrokes]] of Object.entries(profile === '84' ? { ...COMB_STEP0, T10: AGENT83_T10 } : profile === '83' ? { ...COMB_STEP0, T10: AGENT83_T10 } : COMB_STEP0)) {
+  for (const [id, [clicks, keystrokes]] of Object.entries(['84', '81.1'].includes(profile) ? { ...COMB_STEP0, T10: AGENT83_T10 } : profile === '83' ? { ...COMB_STEP0, T10: AGENT83_T10 } : COMB_STEP0)) {
     if (profile === '83' && id === 'T10') {
       // The baseline's T10 is the known dead end; after R1 it completes within the measured path.
       const was = tasksBefore?.tasks?.find(t => t.id === id), now = tasks821?.tasks?.find(t => t.id === id);
@@ -1447,8 +1507,8 @@ if (['82.1', '82.2', '82.3', '83', '84'].includes(profile)) {
     else if (now.clicks > clicks || now.keystrokes > keystrokes) failures.push({ reason: `${id} is above its baseline`, baseline: [clicks, keystrokes], after: [now.clicks, now.keystrokes] });
   }
   const t10 = tasks821?.tasks?.find(t => t.id === 'T10');
-  // Profile 84's baseline already has Slice 83's connect path, so T10 is held to its step 0 count above.
-  if (!['83', '84'].includes(profile) && tasks821 && (t10?.status !== 'blocked' || t10.steps?.filter(s => s.status === 'blocked').map(s => s.action).join() !== 'Find Connect agent control')) failures.push({ reason: 'T10 differs from its known dead end (slice 8)', status: t10?.status });
+  // Profiles 84's and 81.1's baselines already have Slice 83's connect path, so T10 is held to its step 0 count above.
+  if (!['83', '84', '81.1'].includes(profile) && tasks821 && (t10?.status !== 'blocked' || t10.steps?.filter(s => s.status === 'blocked').map(s => s.action).join() !== 'Find Connect agent control')) failures.push({ reason: 'T10 differs from its known dead end (slice 8)', status: t10?.status });
 }
 const emptyArchivedChecks = [];
 const eaPairs = profile === '79' ? EA_VISUAL_PAIRS.map(([context, theme, width, findings]) => {
@@ -1687,7 +1747,7 @@ const composites = Object.entries(verification.tokens).map(([theme,t]) => {
   }), accentTextOnFill: ratio(rgb(get('color-accent-contrast')),rgb(get('color-accent'))) };
 });
 failures.push(...censusFailures);
-const report = { objects, objectsBefore, objectVisualPairs, chrome, chromeBefore, placement, baselinePlacement, pre73Placement, placementPairs: placementPairs.map(({ before, after, beforeDir: _dir, ...pair }) => ({ ...pair, before: before?.screenshot ?? null, after: after?.screenshot ?? null })), profile, before: before.commit, after: after.commit, recaptures: after.recaptures ?? [], pairs: pairs.length, geometryFailures: failures, censusFailures, censusExceptions, intendedChanges, geometryReport, intentionalLabChanges: exceptions, contrast, composites, verification, baselineVerification, primitives, baselinePrimitives, lifts, liftBaseline, tasks, captureProvenance, finalBuild, feedback, feedbackFindings, feedbackVisualPairs, statesVisualPairs: stateVisualPairs, stateChecks, statesTasks: profile === '78' ? { before: stateBaseline?.tasks ?? null, after: stateEvidence?.tasks ?? null } : null, emptyArchivedPairs: eaPairs, emptyArchivedChecks, emptyArchivedTasks: profile === '79' ? { limits: EA_TASK_LIMITS, before: eaBaseline?.tasks ?? null, after: eaEvidence?.tasks ?? null } : null, navigationTree: profile === '81' ? { regions: nav81Report, census: nav81Census, tasks: nav81TaskRows, contexts: nav81Checks } : null, combFixes: ['82.1', '82.2', '82.3', '83', '84'].includes(profile) ? { tasks: combTaskRows, contexts: combChecks } : null };
+const report = { objects, objectsBefore, objectVisualPairs, chrome, chromeBefore, placement, baselinePlacement, pre73Placement, placementPairs: placementPairs.map(({ before, after, beforeDir: _dir, ...pair }) => ({ ...pair, before: before?.screenshot ?? null, after: after?.screenshot ?? null })), profile, before: before.commit, after: after.commit, recaptures: after.recaptures ?? [], pairs: pairs.length, geometryFailures: failures, censusFailures, censusExceptions, intendedChanges, geometryReport, intentionalLabChanges: exceptions, contrast, composites, verification, baselineVerification, primitives, baselinePrimitives, lifts, liftBaseline, tasks, captureProvenance, finalBuild, feedback, feedbackFindings, feedbackVisualPairs, statesVisualPairs: stateVisualPairs, stateChecks, statesTasks: profile === '78' ? { before: stateBaseline?.tasks ?? null, after: stateEvidence?.tasks ?? null } : null, emptyArchivedPairs: eaPairs, emptyArchivedChecks, emptyArchivedTasks: profile === '79' ? { limits: EA_TASK_LIMITS, before: eaBaseline?.tasks ?? null, after: eaEvidence?.tasks ?? null } : null, navigationTree: profile === '81' ? { regions: nav81Report, census: nav81Census, tasks: nav81TaskRows, contexts: nav81Checks } : null, combFixes: ['82.1', '82.2', '82.3', '83', '84', '81.1'].includes(profile) ? { tasks: combTaskRows, contexts: combChecks } : null };
 await writeFile(join(output, 'report.json'), JSON.stringify(report, null, 2));
 const figure = (file, caption) => `<figure><figcaption>${esc(caption)}</figcaption><a href="${esc(file)}"><img loading="lazy" src="${esc(file)}" alt="${esc(caption)}"></a></figure>`;
 // Profile 73's "Visual acceptance pairs" table: which findings each core cell demonstrates.
@@ -1964,12 +2024,17 @@ if (profile === '81') {
   const exceptionList = '<ul>' + censusExceptions.map(e => `<li>${esc(e.cell)} · ${esc(e.text ?? '')} · ${esc(e.owner)}</li>`).join('') + '</ul>';
   await writeFile(join(output, 'index.html'), '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Slice 81 · One navigation tree · Gate 2</title><style>body{font:16px/1.5 system-ui;margin:24px;background:#11151f;color:#f2f4fa}img{width:100%;max-height:650px;object-fit:contain;object-position:top}.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px}figure{margin:0;min-width:0}table{border-collapse:collapse}td,th{border:1px solid #3a4250;padding:4px 8px;text-align:left;vertical-align:top}pre,code{white-space:pre-wrap;overflow-wrap:anywhere}a{color:#ffad7f}@media(max-width:700px){body{margin:12px}}</style><h1>One navigation tree / Slice 81</h1><p>Gate 2 · awaiting visual acceptance. Matrix: before ' + esc(before.commit) + ' → after ' + esc(after.commit) + (contexts ? ' · runtime contexts ' + esc(contexts.commit) : '') + '.</p><p>' + pairs.length + ' paired matrix cells · ' + failures.length + ' gate failures. Zero gate failures does not mean user acceptance.</p><p><a href="report.json">Full gate report</a></p><h2>Visual acceptance</h2>' + panels.join('') + (gaps81.length ? '<p>Visual pairs without evidence: ' + esc(gaps81.join(', ')) + '</p>' : '') + '<h2>Core tasks (Acceptance item 6)</h2>' + tasks + '<h2>Runtime context checks</h2>' + checks + '<h2>Expected content census differences</h2><p>Every other content line of every cell kept its role, name and text.</p>' + census + '<h2>Census exceptions (reported, not failed)</h2>' + exceptionList + '<h2>All matrix pairs</h2><details><summary>All ' + pairs.length + ' pairs</summary>' + pairs.map(card).join('') + '</details><h2>Gate failures</h2><pre>' + esc(JSON.stringify(failures, null, 2)) + '</pre></html>');
 }
-if (['82.1', '82.2', '82.3', '83', '84'].includes(profile)) {
+if (['82.1', '82.2', '82.3', '83', '84', '81.1'].includes(profile)) {
   const copied = new Set();
   const copy = async (phase, dir, file) => { const name = phase + '-' + file; if (!copied.has(name)) { await copyFile(join(dir, file), join(output, name)); copied.add(name); } return name; };
   const [contexts, contextsBefore] = combEvidence;
   const find = (evidence, context, theme, width) => evidence?.entries?.find(e => e.context === context && e.theme === theme && e.width === width);
-  const VISUAL = profile === '84' ? [
+  const VISUAL = profile === '81.1' ? [
+    ['archive-320', '“Markdown” collapsed, “perm|it”, the empty column, the x=48 inset → whole names; name, facts, then Restore; one gutter (L1-018, W2-028, L5-018)', null, false, [['light', 320]]],
+    ['dashboard-320', 'No sideways scroll before and after; words broken beside the meta → stacked rows in the workspace’s width (L5-018)', null, false, [['light', 320]]],
+    ['markdown-edit-short', 'Save below the fold → the editor and Save in view (W2-022)', null, false, [['dark', 375]]],
+    ['archive-1440-restore-focused', 'Restore at the row’s end, reached after the history link → under the facts, where focus goes next (Open question 1 (a))', null, false, [['light', 1440]]],
+  ] : profile === '84' ? [
     ['vocab-timeline-kitchen', 'Kitchen as “Project”, `active`, `todo`, ISO dates → “Workstream”, Active, To do, “4 Sep 2026”'],
     ['vocab-activity-added', '“Section added “Kitchen” Kitchen” → “Added the Lighting jobs section · Kitchen”, with the year'],
     ['vocab-progress', 'Count, Weighted, Manual, Use manual → Tasks done, Estimate points, Percentage %, Use percentage'],
@@ -2008,7 +2073,7 @@ if (['82.1', '82.2', '82.3', '83', '84'].includes(profile)) {
     ['due-date-partial', 'A saved year 0202 → the field’s refusal'],
   ];
   const panels = [], gaps = [];
-  for (const [context, shows, widths, afterOnly] of VISUAL) for (const [theme, width] of COMB_P) {
+  for (const [context, shows, widths, afterOnly, panelSet] of VISUAL) for (const [theme, width] of panelSet ?? COMB_P) {
     if (widths && !widths.includes(width)) continue;
     const was = find(contextsBefore, context, theme, width), now = find(contexts, context, theme, width);
     const pictures = [];
@@ -2023,14 +2088,37 @@ if (['82.1', '82.2', '82.3', '83', '84'].includes(profile)) {
   const checks = '<table><tr><th>Context</th><th>Shows</th><th>Passed</th></tr>' + combChecks.map(c => `<tr><td>${esc([c.context, c.theme, c.width].join(' · '))}</td><td>${esc(c.shows)}</td><td>${c.passed ? 'yes' : 'no'}</td></tr>`).join('') + '</table>';
   const exceptionList = '<ul>' + censusExceptions.map(e => `<li>${esc(e.cell)} · ${esc(e.text ?? '')} · ${esc(e.owner)}</li>`).join('') + '</ul>';
   await writeFile(join(output, combStem + '-contexts.json'), JSON.stringify({ after: contexts, before: contextsBefore }, null, 2));
-  const sheetTitle = profile === '84' ? 'Slice 84 · Vocabulary · Gate 2' : profile === '83' ? 'Slice 83 · Agent connections · Gate 2' : profile === '82.3' ? 'Slice 82.3 · Comb fixes: links, archive and names · Gate 2' : profile === '82.2' ? 'Slice 82.2 · Comb fixes: canvas, focus and forms · Gate 2' : 'Slice 82.1 · Comb fixes · Gate 2';
-  const sheetHeading = profile === '84' ? 'Vocabulary / Slice 84' : profile === '83' ? 'Agent connections / Slice 83' : profile === '82.3' ? 'Comb fixes: links, archive and names / Slice 82.3' : profile === '82.2' ? 'Comb fixes: canvas, focus and forms / Slice 82.2' : 'Comb fixes: date Undo and exact task arrival / Slice 82.1';
+  // Profile 81.1: the plan's matrix pairs (Visual acceptance), shown first when the run has them, and the record rows.
+  const MATRIX_811 = profile === '81.1' ? [
+    ['overdue-chaos-dashboard-light-1024', '“Export legacy records” in fragments beside its meta → one line above it (C82-L1-001)'],
+    ['busy-week-dashboard-dark-1024', 'Recent Progress titles one letter per line → one line (C82-L2-006, C82-L5-009)'],
+    ['agent-heavy-dashboard-light-1024', 'Recent Progress titles one letter per line → one line (C82-L3-009, C82-L4-005, C82-L7-009)'],
+    ['nested-projects-dashboard-light-1024', '“Approve the lighting plan” squeezed to four lines → one line (C82-L6-018)'],
+    ['agent-heavy-dashboard-dark-375', 'Activity words broken beside the time → above the badge and time; 56 px gutters → 24 (C82-L1-009 group, L1-004)'],
+    ['overdue-chaos-dashboard-light-375', 'Dates past the card edge and 263 px cards → stacked rows in 327 px cards (W2-015)'],
+    ['archive-light-375', '“Markdown” one letter per line beside Restore, the empty column, the double inset → name, facts, then Restore, one gutter (the six Markdown records, C82-W2-001, L1-018, W2-028)'],
+    ['archive-light-1440', 'Restore at the row’s end → under the facts (Open question 1 (a))'],
+  ].filter(([id]) => pairs.some(p => p.id === id)) : [];
+  const matrix811 = MATRIX_811.map(([id, shows]) => `<article><h3>${esc(id)}</h3><p>${esc(shows)}</p><div class="pair">${['before', 'after'].map(phase => figure(`${phase}-${id}.png`, phase)).join('')}</div></article>`).join('');
+  const hitRows = hits => hits.map(h => `<tr><td>${esc(h.cell)}</td><td><code>${esc(h.element)}</code></td><td>${esc(h.owner ?? '')}</td><td>${esc(h.text)}</td><td>${esc(h.breaks)}</td></tr>`).join('');
+  const hitTable = (label, hits) => hits.length ? `<details><summary>${label}: ${hits.length}</summary><table><tr><th>Cell</th><th>Element</th><th>Owner</th><th>Text</th><th>Breaks</th></tr>${hitRows(hits)}</table></details>` : '';
+  const wordBreakSection = profile === '81.1' ? `<h2>In-word breaks</h2><p>Every visible text node in ${wordBreaks811.cells} swept cells (the after matrix and its 320 run) · ${wordBreaks811.after.length} in-word breaks after · ${wordBreaks811.before.length} before.</p>${hitTable('Before', wordBreaks811.before)}${hitTable('After', wordBreaks811.after)}` : '';
+  const recordRows = profile === '81.1' ? (() => {
+    const rows = entries => (entries ?? []).find(e => e.context === 'record-rows')?.rows ?? [];
+    const [was, now] = [rows(contextsBefore?.entries), rows(contexts?.entries)];
+    const cell = r => r ? `${r.breaks} / ${Number(r.share).toFixed(2)}` : '—';
+    return '<h2>Record rows (R3.2)</h2><p>Breaks inside a word / the title’s narrowest share of its row, in each record’s own row at its seed and width.</p><table><tr><th>Records</th><th>Seed · width</th><th>Before</th><th>After</th></tr>'
+      + now.map((r, i) => `<tr><td>${esc((r.records ?? []).join(', '))}</td><td>${esc([r.seed, r.width].filter(Boolean).join(' · '))}</td><td>${cell(was[i])}</td><td>${cell(r)}</td></tr>`).join('') + '</table>';
+  })() : '';
+  const sheetTitle = profile === '81.1' ? 'Slice 81.1 · Dashboard and Archive layouts · Gate 2' : profile === '84' ? 'Slice 84 · Vocabulary · Gate 2' : profile === '83' ? 'Slice 83 · Agent connections · Gate 2' : profile === '82.3' ? 'Slice 82.3 · Comb fixes: links, archive and names · Gate 2' : profile === '82.2' ? 'Slice 82.2 · Comb fixes: canvas, focus and forms · Gate 2' : 'Slice 82.1 · Comb fixes · Gate 2';
+  const sheetHeading = profile === '81.1' ? 'Dashboard and Archive layouts / Slice 81.1' : profile === '84' ? 'Vocabulary / Slice 84' : profile === '83' ? 'Agent connections / Slice 83' : profile === '82.3' ? 'Comb fixes: links, archive and names / Slice 82.3' : profile === '82.2' ? 'Comb fixes: canvas, focus and forms / Slice 82.2' : 'Comb fixes: date Undo and exact task arrival / Slice 82.1';
   const grouped822 = new Map();
   for (const e of exceptions) { const key = (e.reason ?? 'other') + (e.before !== undefined ? ': “' + e.before + '” → “' + e.after + '”' : e.text !== undefined ? ': ' + e.text : ''); grouped822.set(key, (grouped822.get(key) ?? 0) + 1); }
   const expected822 = '<table><tr><th>Difference</th><th>Occurrences</th></tr>' + [...grouped822].map(([key, count]) => `<tr><td>${esc(key)}</td><td>${count}</td></tr>`).join('') + '</table>';
   const mustPairs = pairs.filter(p => mustChange(after.cells.find(c => c.id === p.id) ?? { id: p.id }));
-  const mustProfile = ['82.2', '82.3', '83', '84'].includes(profile);
-  await writeFile(join(output, 'index.html'), '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>' + esc(sheetTitle) + '</title><style>body{font:16px/1.5 system-ui;margin:24px;background:#11151f;color:#f2f4fa}img{width:100%;max-height:650px;object-fit:contain;object-position:top}.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px}figure{margin:0;min-width:0}table{border-collapse:collapse}td,th{border:1px solid #3a4250;padding:4px 8px;text-align:left;vertical-align:top}pre,code{white-space:pre-wrap;overflow-wrap:anywhere}a{color:#ffad7f}@media(max-width:700px){body{margin:12px}}</style><h1>' + esc(sheetHeading) + '</h1><p>Gate 2 · awaiting visual acceptance. Matrix: before ' + esc(before.commit) + ' → after ' + esc(after.commit) + (contexts ? ' · runtime contexts ' + esc(contexts.commit) : '') + '.</p><p>' + pairs.length + ' paired matrix cells' + (mustProfile ? ', ' + mustPairs.length + ' of them Must change cells (movement reported below), the rest held to no change' : ', every one held to no change') + ' · ' + failures.length + ' gate failures. Zero gate failures does not mean user acceptance.</p><p><a href="report.json">Full gate report</a></p><h2>Visual acceptance</h2>' + panels.join('') + (gaps.length ? '<p>Missing evidence: ' + esc(gaps.join(', ')) + '</p>' : '') + (mustProfile ? '<h2>Must change matrix cells</h2>' + mustPairs.map(card).join('') + '<h2>Reported movement in Must change cells</h2><details><summary>' + geometryReport.length + ' entries</summary><pre>' + esc(JSON.stringify(geometryReport, null, 2)) + '</pre></details><h2>Expected differences in held cells (reported, not failed)</h2>' + expected822 + '<details><summary>All ' + exceptions.length + '</summary><pre>' + esc(JSON.stringify(exceptions, null, 2)) + '</pre></details>' : '') + '<h2>Runtime context checks</h2>' + checks + '<h2>Core tasks</h2>' + tasks + '<h2>Census exceptions (reported, not failed)</h2>' + exceptionList + '<h2>All matrix pairs</h2><details><summary>All ' + pairs.length + ' pairs</summary>' + pairs.map(card).join('') + '</details><h2>Gate failures</h2><pre>' + esc(JSON.stringify(failures, null, 2)) + '</pre></html>');
+  const mustProfile = ['82.2', '82.3', '83', '84', '81.1'].includes(profile);
+  const mustHeading = profile === '81.1' ? 'Must change and May change matrix cells' : 'Must change matrix cells';
+  await writeFile(join(output, 'index.html'), '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>' + esc(sheetTitle) + '</title><style>body{font:16px/1.5 system-ui;margin:24px;background:#11151f;color:#f2f4fa}img{width:100%;max-height:650px;object-fit:contain;object-position:top}.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px}figure{margin:0;min-width:0}table{border-collapse:collapse}td,th{border:1px solid #3a4250;padding:4px 8px;text-align:left;vertical-align:top}pre,code{white-space:pre-wrap;overflow-wrap:anywhere}a{color:#ffad7f}@media(max-width:700px){body{margin:12px}}</style><h1>' + esc(sheetHeading) + '</h1><p>Gate 2 · awaiting visual acceptance. Matrix: before ' + esc(before.commit) + ' → after ' + esc(after.commit) + (contexts ? ' · runtime contexts ' + esc(contexts.commit) : '') + '.</p><p>' + pairs.length + ' paired matrix cells' + (mustProfile ? ', ' + mustPairs.length + ' of them ' + (profile === '81.1' ? 'Must or May change' : 'Must change') + ' cells (movement reported below), the rest held to no change' : ', every one held to no change') + ' · ' + failures.length + ' gate failures. Zero gate failures does not mean user acceptance.</p><p><a href="report.json">Full gate report</a></p><h2>Visual acceptance</h2>' + matrix811 + panels.join('') + (gaps.length ? '<p>Missing evidence: ' + esc(gaps.join(', ')) + '</p>' : '') + recordRows + wordBreakSection + (mustProfile ? '<h2>' + mustHeading + '</h2>' + mustPairs.map(card).join('') + '<h2>Reported movement in Must change cells</h2><details><summary>' + geometryReport.length + ' entries</summary><pre>' + esc(JSON.stringify(geometryReport, null, 2)) + '</pre></details><h2>Expected differences in held cells (reported, not failed)</h2>' + expected822 + '<details><summary>All ' + exceptions.length + '</summary><pre>' + esc(JSON.stringify(exceptions, null, 2)) + '</pre></details>' : '') + '<h2>Runtime context checks</h2>' + checks + '<h2>Core tasks</h2>' + tasks + '<h2>Census exceptions (reported, not failed)</h2>' + exceptionList + '<h2>All matrix pairs</h2><details><summary>All ' + pairs.length + ' pairs</summary>' + pairs.map(card).join('') + '</details><h2>Gate failures</h2><pre>' + esc(JSON.stringify(failures, null, 2)) + '</pre></html>');
 }
 if (profile === '79') {
   const copied = new Set();

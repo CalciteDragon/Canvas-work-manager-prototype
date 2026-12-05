@@ -6,6 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { configureContext } from './isolation';
+import { collectWordBreaks } from '../text-breaks';
 import { seed, setClock, setLayout } from '../seed';
 import { MATRIX, SEED_NOW, COVERAGE_GAPS, type CaptureCell } from './matrix';
 // @ts-expect-error Small JS helper is also exercised directly by node:test.
@@ -20,7 +21,12 @@ const legacyBefore = Boolean(process.env['UX_BEFORE']) && !process.env['UX_OBJEC
 const preTree = Boolean(process.env['UX_BEFORE']) && !process.env['UX_BEFORE_TREE'];
 const nav81 = navLocators(preTree);
 const inlineMoreBaseline = process.env['UX_BEFORE'] === 'e56c7d7ca9f442b3d3dd6fd954e25ccee6d3ad78';
-const out = resolve('ux-output', commit);
+/**
+ * Slice 81.1 (Gate 2): `UX_WIDTH=320` captures every light 375 cell again at 320×640 (touch), into
+ * `<commit>-w320`, so the word-break sweep covers the 400% zoom width the matrix does not.
+ */
+const w320 = process.env['UX_WIDTH'] === '320';
+const out = resolve('ux-output', commit + (w320 ? '-w320' : ''));
 const escape = (s: string) => s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
 async function state(page: Page, cell: CaptureCell) {
   const button = (name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' });
@@ -81,11 +87,11 @@ test('capture matrix', async ({ browser }) => {
   validateMatrix();
   await writeFile(resolve(out,'coverage.json'),JSON.stringify(await inventoryCoverage(),null,2));
   const index: Record<string, unknown>[] = process.env['UX_MATCH'] ? await readFile(resolve(out,'index.json'),'utf8').then(s => JSON.parse(s).cells).catch(error => { if (error.code === 'ENOENT') return []; throw error; }) : [];
-  const selected = process.env['UX_SMOKE'] ? MATRIX.filter(c => ['empty-dashboard-dark-1440','nested-projects-project-light-375','kitchen-task-drawer-dark-1440'].includes(c.id)) : MATRIX.filter(c => !process.env['UX_MATCH'] || new RegExp(process.env['UX_MATCH']).test(c.id));
+  const selected = w320 ? MATRIX.filter(c => c.theme === 'light' && c.viewport.width === 375).map(c => ({ ...c, id: c.id.replace(/-375$/, '-320'), viewport: { width: 320, height: 640 } })) : process.env['UX_SMOKE'] ? MATRIX.filter(c => ['empty-dashboard-dark-1440','nested-projects-project-light-375','kitchen-task-drawer-dark-1440'].includes(c.id)) : MATRIX.filter(c => !process.env['UX_MATCH'] || new RegExp(process.env['UX_MATCH']).test(c.id));
   for (const cell of selected) {
     await seed(cell.seed); await setClock(SEED_NOW);
     if (cell.state === 'grid') await setLayout('project-kitchen' as never, 'grid');
-    const context = await browser.newContext({ viewport: cell.viewport, hasTouch: cell.viewport.width === 375, isMobile: cell.viewport.width === 375, colorScheme: cell.theme, timezoneId: 'UTC', locale: 'en-US', reducedMotion: 'reduce' });
+    const context = await browser.newContext({ viewport: cell.viewport, hasTouch: cell.viewport.width <= 375, isMobile: cell.viewport.width <= 375, colorScheme: cell.theme, timezoneId: 'UTC', locale: 'en-US', reducedMotion: 'reduce' });
     await configureContext(context);
     const page = await context.newPage();
     await page.clock.install({ time: new Date(SEED_NOW) });
@@ -164,7 +170,9 @@ test('capture matrix', async ({ browser }) => {
             document.querySelectorAll('[data-insertion-point-button]').forEach((e,i)=>add('insertion:'+i,e,e.parentElement??undefined));
             return boxes;
           }, cell.state==='shortcut-picker');
-          await writeFile(resolve(out,file), JSON.stringify({ ...metrics, controls, planes, immutable },null,2)); return file; },
+          // Slice 81.1 (Gate 2): every visible text that breaks inside a word, for profile 81.1's gate.
+          const wordBreaks = await page.evaluate(collectWordBreaks);
+          await writeFile(resolve(out,file), JSON.stringify({ ...metrics, controls, planes, immutable, wordBreaks },null,2)); return file; },
       }));
     } catch (error) { record['error'] = String(error); }
     finally {

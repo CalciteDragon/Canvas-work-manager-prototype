@@ -12,7 +12,12 @@ paints; `ProjectCanvas` then sets `data-removal-settling`, which takes the point
 control until the pointer moves 8 px from its last `pointerdown` or 700 ms pass.
 
 `ArchivePageStore` passes the root's ready-only projection to `ArchivedRegion`. The component
-words the supplied origin, cause and recovery counts without determining eligibility. Restore
+words the supplied origin, cause and recovery counts without determining eligibility. Each item is an
+`.object-row` that `archived-region.scss` lays out in one column at every width (Slice 81.1 R1): the name on row 1,
+the facts on row 2 and the restore control on row 3 at the row's start, by rules on the row's own children, so the
+shared primitive is untouched and the screen order is the Tab order
+([decision](../../../decisions/2026-12-widget-rows-put-the-title-above-the-meta.md)). `.archive-page` sets no padding: the project
+track's is its one gutter, as on Todos and the canvas ([decision](../../../decisions/2026-12-pages-keep-one-gutter.md)). Restore
 uses the canonical project, section, task or reflection write and then re-reads; independent
 archived children become visible only once their owner has returned. `ArchivePageStore.error()` is
 an `ArchiveError` (a `Failure` with a `kind`), one of four states in precedence: a committed
@@ -347,6 +352,9 @@ and shows only the guidance note. `MarkdownConfigSchema` comes from contracts, w
 enforces it on every write, so only a hand edit, or Undo/Redo replaying state recorded before Slice 64,
 can store an unreadable config
 ([decision](../../../decisions/2026-10-section-config-validated-on-write.md)).
+The editor's `ready` calls `reveal()` (Slice 81.1 R4.1, W2-022): it focuses the source with
+`preventScroll` and asks its host to `scrollIntoView({ block: 'nearest' })`, so the textarea and Save open inside the
+scrollport and nothing moves when the editor already is; Preview's return to the source calls only `focusSource()`.
 Successful Save and Cancel restore focus to Edit. Preview renders only the local draft, with `aria-pressed`, under a
 visible "Unsaved preview" caption while the draft differs from the saved source (Slice 79, W4-031; Slice 82.2, R6.5).
 
@@ -728,3 +736,11 @@ last line, and the header loses the toggle's own row. At 375 a path beside it wr
 about 24 px shorter rather than the 40 the plan hoped for. With no path the toggle keeps its
 row after the name row (R5.3). `.object-row--finished` draws the plain inline-start edge, in forced colours too
 (R5.1).
+
+*Slice 81.1 (Gate 2).* Below 48rem `project-header.scss` puts the icon and the actions on one row
+(`'icon . actions'`, the icon centred on the actions' height) and the name on its own row across the header
+(`'name name name'`), with or without a path, so the name never shares its line with Undo, Redo and More. At 320
+the name had about 120 px beside them and broke inside words; now no header name breaks inside a word at 320 or
+375 on Home renovation, Kitchen, Archive, Reflections and Legacy attic (`narrow-layouts.spec.ts` J6), and the
+phone header is one name line taller. The DOM order is unchanged (icon, name, actions), so the Tab order still
+runs path, actions; only the route focus on the `h1` sits below the actions it precedes in the DOM.

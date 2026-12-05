@@ -12,7 +12,7 @@
     @for (key of [editorKey()]; track 'editor-' + key) {
       <app-markdown-source-editor #editor [initialSource]="base()" [initialDraft]="offered()" [name]="name()"
         [pending]="pending()" [failure]="failure()" [changedElsewhere]="changedElsewhere()" [saveBlocked]="!canEdit()"
-        (ready)="editor.focusSource()" (saveRequested)="saveDraft($event)" (cancelRequested)="cancel($event)"
+        (ready)="editor.reveal()" (saveRequested)="saveDraft($event)" (cancelRequested)="cancel($event)"
         (discardRequested)="discard()" />
     }
   } @else if (content().state !== 'unreadable') {

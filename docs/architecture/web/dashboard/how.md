@@ -108,3 +108,7 @@ or ancestors on row 3. Beside the meta's `auto` column a 1024 px Today title was
 (`note-2026-12-04-005`, C82-L1-001). The digest's own meta rule went with it. Recent Agent Activity's rows come from
 the activity feed, which stacks the same way in `activity-feed.scss`
 ([decision](../../../decisions/2026-12-widget-rows-put-the-title-above-the-meta.md)).
+
+*Slice 81.1 (R2.1).* `.dashboard` sets no padding: the shell's workspace padding is Home's one gutter, so at 375
+the grid is the workspace's content width (327 px from x=24, not 263 px from x=56) and at 1440 Home's heading starts
+where a project page's header card does ([decision](../../../decisions/2026-12-pages-keep-one-gutter.md)).

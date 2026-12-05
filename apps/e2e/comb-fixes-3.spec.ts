@@ -350,9 +350,12 @@ test.describe('J14 at 375 touch', () => {
     await seed('nested-projects');
     // The plan asked for 40 px; with Details beside it the three-step path wraps once more, so the
     // header gives back the toggle's row less that wrap (about 24 px). Reported for Gate 2.
-    expect(await headerHeight(page, '/projects/project-cabinets')).toBeLessThanOrEqual(202 - 20);
-    expect(await headerHeight(page, KITCHEN)).toBeLessThanOrEqual(178 - 20);
-    expect(Math.abs(await headerHeight(page, RENOVATION) - 136)).toBeLessThanOrEqual(2);
+    // Slice 81.1 (Gate 2) gives the name its own 27 px row under the actions, so each header is that much
+    // taller; Home renovation's name, two lines beside the actions before (54 px), is one line now (+17).
+    const NAME_ROW = 27;
+    expect(await headerHeight(page, '/projects/project-cabinets')).toBeLessThanOrEqual(202 - 20 + NAME_ROW);
+    expect(await headerHeight(page, KITCHEN)).toBeLessThanOrEqual(178 - 20 + NAME_ROW);
+    expect(Math.abs(await headerHeight(page, RENOVATION) - 153)).toBeLessThanOrEqual(2);
 
     await page.goto(KITCHEN);
     const header = page.locator('header.project-header');

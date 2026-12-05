@@ -121,15 +121,24 @@
 // row, and the description and facts fold behind Details, so the header ends inside a quarter of
 // a 375 × 812 screen (L1-014). The name takes the narrower type step, so a short name keeps one line.
 @media (max-width: breakpoints.$shell-narrow) {
+  // Slice 81.1 (Gate 2, the user: "i still see word wrap in at least one spot"): the name takes a line of its
+  // own under the icon and the actions, across the header, rather than the track left between them, which at
+  // 320 broke "Reflect|ions", "Archiv|e" and "Home renova|tion" inside the word. The header grows by the
+  // name's line; `overflow-wrap: anywhere` stays only for a single word longer than the header.
   .project-header {
     grid-template-areas:
       'path path path'
-      'icon name actions'
+      'icon . actions'
+      'name name name'
       'toggle toggle toggle'
       'details details details'
       'error error error';
     column-gap: var(--space-2);
     padding-block: var(--space-4);
+  }
+
+  .project-header__icon {
+    align-self: center;
   }
 
   .project-header__icon,
@@ -155,7 +164,8 @@
   .project-header--has-path {
     grid-template-areas:
       'path path path'
-      'icon name actions'
+      'icon . actions'
+      'name name name'
       'details details details'
       'error error error';
   }

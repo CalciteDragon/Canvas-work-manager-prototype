@@ -122,13 +122,18 @@
 .object-row--no-control .object-row__tools { grid-column: 3; }
 .object-row--no-control .object-row__context { grid-column: 1 / -1; }
 
+// Slice 81.1 (Step 7 real use): on a phone the title takes the row's width after the control, and the tools
+// move under it, beside the meta, at the row's end. Beside them a Task List title was left 107 px at 320 and
+// broke inside a word ("measurement|s"). The screen order is now the DOM's: control, title, meta, tools.
 @media (max-width: bp.$compact) {
   .object-row { grid-template-columns: var(--object-row-control-width) minmax(0, 1fr) auto; }
-  .object-row__tools { grid-column: 3; }
-  .object-row__meta { grid-column: 2 / -1; grid-row: 2; }
+  .object-row__title { grid-column: 2 / -1; }
+  .object-row__meta { grid-column: 2; grid-row: 2; }
+  .object-row__tools { grid-column: 3; grid-row: 2; justify-self: end; }
   .object-row--no-control { grid-template-columns: minmax(0, 1fr) auto; }
-  .object-row--no-control .object-row__tools { grid-column: 2; }
-  .object-row--no-control .object-row__meta { grid-column: 1 / -1; grid-row: 2; }
+  .object-row--no-control .object-row__title { grid-column: 1 / -1; }
+  .object-row--no-control .object-row__meta { grid-column: 1; grid-row: 2; }
+  .object-row--no-control .object-row__tools { grid-column: 2; grid-row: 2; }
 }
 
 @media (hover: none), (any-pointer: coarse) {

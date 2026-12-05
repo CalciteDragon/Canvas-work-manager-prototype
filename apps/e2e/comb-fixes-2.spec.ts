@@ -213,6 +213,8 @@ test.describe('J2: nothing destructive lands under the pointer', () => {
       const box = (await first.boundingBox())!;
       const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
       const sent = removals(page);
+      const entries = page.locator('[data-activity-entry]');
+      const entriesBefore = await entries.count();
       await page.mouse.move(at.x, at.y);
       await page.mouse.click(at.x, at.y);
       await expect.poll(() => sent.length).toBe(1);
@@ -226,11 +228,22 @@ test.describe('J2: nothing destructive lands under the pointer', () => {
       await page.mouse.click(at.x, at.y);
       await page.waitForTimeout(150);
       expect(sent).toHaveLength(1);
+      // Since PR #14 the removal's feed row is taller than the empty sentence it replaces, so on Home renovation
+      // the shortcuts move down and "Add section before …" slides under the pointer: the second click opens Add a
+      // section, which removes nothing (only removal controls settle). Close it so the next click reaches the canvas.
+      const opened = page.locator('[data-section-create-dialog]');
+      if (await opened.count()) {
+        await page.keyboard.press('Escape');
+        await expect(opened).toHaveCount(0);
+      }
 
       // A real move (20 px and back) frees the controls, and a click on one then removes.
       await page.mouse.move(at.x + 20, at.y);
       await page.mouse.move(at.x, at.y);
       await expect(page.locator('app-project-canvas[data-removal-settling]')).toHaveCount(0);
+      // The removal's feed row lands above the controls (a stacked row is taller than the empty sentence, since
+      // PR #14), so measure the next control only once it has: otherwise the click can land where it was.
+      await expect(entries).toHaveCount(entriesBefore + 1);
       const next = page.locator(selector).first();
       await next.scrollIntoViewIfNeeded();
       const nextBox = (await next.boundingBox())!;
@@ -252,10 +265,14 @@ test.describe('J2: nothing destructive lands under the pointer', () => {
       const box = (await first.boundingBox())!;
       const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
       const sent = removals(page);
+      const entries = page.locator('[data-activity-entry]');
+      const entriesBefore = await entries.count();
       await page.mouse.move(at.x, at.y);
       await page.mouse.click(at.x, at.y);
       await expect.poll(() => sent.length).toBe(1);
       await expect(page.locator('app-project-canvas[data-removal-settling]')).toHaveCount(0, { timeout: 2000 });
+      // As above: the removal's feed row may move the controls, so read what is under the pointer after it lands.
+      await expect(entries).toHaveCount(entriesBefore + 1);
       // No move: once settling ends, a click removes again. When the next control of the kind slid under the
       // pointer, the click lands there; otherwise (the seed's layout put something else there) it goes to that control.
       const slidUnder = await page.evaluate(({ x, y, selector }) => document.elementFromPoint(x, y)?.closest('button')?.matches(selector) ?? false, { ...at, selector });

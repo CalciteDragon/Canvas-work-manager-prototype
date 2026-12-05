@@ -1,10 +1,11 @@
 @use '../../../styles/breakpoints';
 
+// No padding of its own (Slice 81.1 R2.1, Open question 2 (a)): the workspace's is Home's one gutter, so at
+// 375 the tiles take the workspace's width and Home's heading starts where a project page's header does.
 .dashboard {
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
-  padding: var(--space-6);
 }
 
 .dashboard__header {

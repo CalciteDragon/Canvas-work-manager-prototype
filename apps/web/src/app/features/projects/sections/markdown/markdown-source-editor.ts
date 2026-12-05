@@ -37,6 +37,7 @@ export class MarkdownSourceEditor implements OnInit {
   readonly preview = signal(false);
   private readonly source = viewChild<ElementRef<HTMLTextAreaElement>>('source');
   private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   constructor() {
     afterNextRender(() => this.ready.emit());
@@ -45,8 +46,21 @@ export class MarkdownSourceEditor implements OnInit {
   /** Seed once: a live section update never replaces a draft already being written. */
   ngOnInit(): void { this.draft.set(this.initialDraft() ?? this.initialSource()); }
 
-  /** The owning body invokes this when the new editor reports that its view is ready. */
+  /** Focuses the source where it is; Preview's return uses it, since the editor is already in view. */
   focusSource(): void { this.source()?.nativeElement.focus(); }
+
+  /**
+   * The owning body invokes this when the new editor reports that its view is ready (Slice 81.1 R4.1, W2-022).
+   * Focusing a textarea that is already partly visible scrolls nothing, which left Save below the fold on a
+   * short phone, so this focuses without the browser's own scroll and then brings the whole editor (any note,
+   * the textarea and its actions) into the scrollport by the least movement: nothing moves when it is already
+   * in view, and with no `behavior` the jump is instant, so reduced motion needs nothing more. jsdom has no
+   * `scrollIntoView`, hence the optional call.
+   */
+  reveal(): void {
+    this.source()?.nativeElement.focus({ preventScroll: true });
+    this.host.nativeElement.scrollIntoView?.({ block: 'nearest' });
+  }
 
   setDraft(event: Event): void {
     if (this.pending()) return;

@@ -61,3 +61,13 @@ notice. A successful Save forgets the draft. A reload, reseed or persona switch 
 draft; there is no `sessionStorage`, no autosave and no navigation guard. A read-only change
 mid-session still blocks Save, and its Cancel now keeps the draft. Preview gains a visible
 "Unsaved preview" caption. §30 is corrected to match.
+
+**Amended, 2026-12-04 — Slice 81.1: opening the editor brings it into view (Gate 1 W2-022).** Edit replaces the
+rendered body with the editor in place, and focusing a textarea that is already partly visible scrolls nothing, so
+on a 375×600 phone Save opened below the fold (y=654–698). The editor's `ready` now calls `reveal()`: it focuses the
+source without the browser's own scroll, then asks the editor's host to `scrollIntoView({ block: 'nearest' })`, so
+the whole editor (any note, the textarea and its actions) comes into the scrollport by the least movement and nothing
+moves when it is already in view. With no `behavior` the jump is instant, so reduced motion needs nothing more.
+Preview's return to the source only focuses it. An on-screen keyboard's height is not accounted for. §30 notes it.
+
+**Amended, 2026-12-05 (Slice 81.1 Gate 2).** The user passed Gate 2, which confirms the reveal on open and closes Gate 1 W2-022. Real use at 375×600 and 320×568 touch: Save ends on the viewport's bottom edge after the tap, and a typed paragraph saves ([Slice 81.1](../roadmap/completed/81.1-dashboard-and-archive-layouts.md), `note-2026-12-05-002`).

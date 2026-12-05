@@ -1198,6 +1198,8 @@ shows ancestor names. Task metadata shares status, high priority, date and Overd
 
 *Amended 2026-11-30, Slice 82.1 (§24).* Today, Upcoming, Recent Progress and the Daily Digest's overdue rows link to the task, not only its section: the link carries `?task=<id>`, and the owner Task List marks the row "Linked", brings it into view and focuses its title, with task details closed. If the task has left that list, the section says "The task this link points at isn’t in this list any more." and focuses its heading; nothing searches for it ([decision](docs/decisions/2026-10-rows-open-their-canonical-owner.md)).
 
+*Amended 2026-12-04, Slice 81.1 (§23, §24).* Home adds no gutter of its own: the workspace's padding is the page's one gutter, so on a phone the tiles take the workspace's width, and Home's heading starts where a project page's header does ([decision](docs/decisions/2026-12-pages-keep-one-gutter.md)).
+
 # 25. Dashboard Widget Model
 
 ```ts
@@ -1939,6 +1941,8 @@ string; retired types are the narrow exception. *Amended in Slice 79:* Cancel an
 a changed draft for the app session (never across a reload, reseed or persona switch); the next Edit
 offers it back with "Your unsaved draft is back." and Discard draft, keeping the source it started
 from so the replacement notice still shows. Preview is captioned "Unsaved preview"
+([decision](docs/decisions/2026-10-markdown-source-and-rendering.md)). *Amended in Slice 81.1:* opening the editor brings
+the whole editor, its Save included, into view by the least scroll, and moves nothing when it is already in view
 ([decision](docs/decisions/2026-10-markdown-source-and-rendering.md)).
 
 | Page | Sections |
@@ -2057,6 +2061,13 @@ restore names is the owner's alone. The banner, the Archive row and the Settings
 back before the restore, and Archive's and Settings' toasts count it after. A workstream that came down cannot change status or move until
 its owner returns. It is one action in the owner's history and one Activity line on the owner. A
 whole-tree Archive page makes archived work *findable*; it does not make archiving *contagious*.
+
+*Amended 2026-12-04, Slice 81.1.* An Archive item reads in one column at every width: its name across the row,
+then its facts, then its restore control at the row's start, so no control squeezes the name and the order on
+screen is the order of focus ([decision](docs/decisions/2026-12-widget-rows-put-the-title-above-the-meta.md)).
+
+*Amended 2026-12-04, Slice 81.1.* The Archive page adds no gutter of its own: the project track's padding is its one gutter, as on Todos and
+the canvas ([decision](docs/decisions/2026-12-pages-keep-one-gutter.md)).
 
 *Slice 74.* Archive is always visitable for a root, whether its record is missing, hidden or
 shown. **Open archive** in More and recovery toasts navigates directly and writes nothing. Its

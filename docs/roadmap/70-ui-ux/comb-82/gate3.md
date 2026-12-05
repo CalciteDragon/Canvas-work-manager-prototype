@@ -188,6 +188,8 @@ The product owner passed Gate 3 on 2026-11-26 and accepted all six recommendatio
 
 *Note, 2026-12-04.* [Slice 84](../../completed/84-vocabulary.md) built the routes to redesign slice 9 (TH14) and, by the user's Gate 2 pass, closed its 24 routed S2 records (C82-L2-004, C82-L6-001, C82-L6-003, C82-L6-004, C82-L6-005, C82-L6-010, C82-L6-012, C82-L6-015, C82-L6-017, C82-L6-019, C82-W1-005, C82-W1-006, C82-W2-007, C82-W2-009, C82-W3-004, C82-W4-003; Gate 1 L2-003, L2-004, L6-004, L6-005, L6-007, L6-011, L7-016, W1-025). Slice 81.1's 25 and the 12 open by decision remain. `ledger.json` and `tally.json` are re-marked at the next comb.
 
+*Note, 2026-12-05.* [Slice 81.1](../../completed/81.1-dashboard-and-archive-layouts.md) built the last routes and, by the user's Gate 2 pass, closed its 25 routed S2 records (C82-L1-001, C82-L1-002, C82-L1-009, C82-L2-006, C82-L2-007, C82-L2-008, C82-L3-008, C82-L3-009, C82-L3-010, C82-L4-005, C82-L4-006, C82-L5-009, C82-L5-010, C82-L6-009, C82-L6-018, C82-L6-020, C82-L7-009, C82-L7-010, C82-W2-001; Gate 1 L1-004, L1-018, L5-018, W2-015, W2-022, W2-028), fourteen of them closed before it (thirteen by PR #14, L5-018 by earlier slices) and confirmed by its evidence. Every route in this table is taken; the 12 open by decision remain. `ledger.json` and `tally.json` are re-marked at the next comb.
+
 ## Evidence crops
 
 The crop paths are relative to `apps/e2e`. Each admitted C82 S1/S2 and comb-list S2 has a crop

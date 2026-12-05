@@ -21,5 +21,7 @@ left, completed on 2026-12-02. [Slice 83 — Agent connections](../completed/83-
 completed on 2026-12-04. [Slice 84 — Vocabulary](../completed/84-vocabulary.md) (redesign slice 9) completed on
 2026-12-04. The Home dashboard's Today-title follow-up the user asked for at Slice 84's Gate 2 is done (2026-12-04):
 widget and activity rows put the title above the meta at every width
-([decision](../../decisions/2026-12-widget-rows-put-the-title-above-the-meta.md)). Next is Slice 81.1, which has no plan
-file yet (see the umbrella's [handoff](../active/70-ui-ux-overhaul.md#next-chat-handoff--phase-3-slice-plan)).
+([decision](../../decisions/2026-12-widget-rows-put-the-title-above-the-meta.md)). [Slice 81.1 — Dashboard and
+Archive layouts](../completed/81.1-dashboard-and-archive-layouts.md), the last routed slice, completed on 2026-12-05.
+Next is the fresh §8 comb (a Slice 82-style plan); it has no plan file yet (see the umbrella's
+[handoff](../active/70-ui-ux-overhaul.md#next-chat-handoff--phase-3-slice-plan)).
