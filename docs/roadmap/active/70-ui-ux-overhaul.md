@@ -443,7 +443,8 @@ above the meta at every width, and activity rows put the event's words above the
 ([decision](../../decisions/2026-12-widget-rows-put-the-title-above-the-meta.md), `note-2026-12-04-006`). It was a small fix outside a slice, so it has no plan file. **Completed: [Slice 81.1 — Dashboard and Archive layouts](../completed/81.1-dashboard-and-archive-layouts.md)**
 (Gate 2 passed 2026-12-05): an Archive item reads name, facts, then its restore control at every width; Home and the
 Archive page keep one gutter, the workspace's; the Markdown editor opens with its Save in view; and, from the Gate 2
-feedback, the phone project header gives the name its own row. It closes its 25 routed S2 records (the thirteen PR #14
+feedback, the phone project header gives the name its own row; after the gate, real use moved a phone row's tools
+under its title so no Task List title breaks inside a word. It closes its 25 routed S2 records (the thirteen PR #14
 answered and L5-018 confirmed by evidence and Gate 2). It was the last routed slice: every Gate 3 route is taken.
 **Next** is the fresh §8 comb this umbrella names after each layer group (re-capture, a fresh comb with new auditors,
 and Gate 3 if the direction needs amending; a Slice 82-style plan), which alone can show the stop rule held. It starts
@@ -460,10 +461,8 @@ The re-verified [comb list](../70-ui-ux/comb-82/comb-list.json) records item 1 a
 C82-CL-02 through C82-CL-22 as routed to 82.1.
 
 *Added 2026-12-05 by [Slice 81.1](../completed/81.1-dashboard-and-archive-layouts.md), for the fresh comb to start
-from:* a Task List row's title breaks inside a word at 320 beside its checkbox and Remove task (Kitchen's "Approve
-the cabinet measurements", "measurement|s"; `note-2026-12-05-003`; rows with a control were outside 81.1, and its
-sheet's sweep could not see Task List titles until `2558d25`); the Reflections page's own padding inside the project
-track (no record names it).
+from:* the Reflections page's own padding inside the project track (no record names it); and a look at phone rows
+with a tool, whose tools moved under the title after 81.1's gate (`a62c4e3`).
 
 ### Redesign slice 6b (States) — planning brief
 
