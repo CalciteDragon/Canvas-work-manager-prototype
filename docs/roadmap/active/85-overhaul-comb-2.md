@@ -154,6 +154,11 @@ no memory tool, no friction note; daemons stopped, ports released). L6 again not
 3A); `comb.test.mjs` 130/130; Acceptance 4's grep empty; product tree equals `C85`. **The comb's raw total: 216
 findings from eleven auditors, S1 0 · S2 28 · S3 188**, before deduplication and admission. Memory spot check: not
 needed for any auditor (none had memory content). **Next: step 4a.**
+**Step 4a in progress (2026-12-06), checkpoint.** The live re-verification batches are written and run
+(`apps/e2e/ux/walk/repro/c85-4a-*.js`, run by `c85-4a-run.mjs` on host 4320 / control 5320; evidence under
+`apps/e2e/ux-output/walk/c85-repro/` and `c85-repro-touch/`); `comb-85/ledger.json` and `comb-85/comb-list.json`
+are not written yet. A session resuming here re-runs nothing it does not need, writes those two files, and records
+4a below.
 
 The owner asked for this pass on 2026-12-05 ("start the overhaul review sweep").
 It is the fresh comb the [umbrella](70-ui-ux-overhaul.md) names as **Next**. Its model is
