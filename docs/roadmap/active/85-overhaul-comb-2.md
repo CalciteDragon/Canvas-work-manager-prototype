@@ -231,6 +231,65 @@ nothing listened on 4200, 4201, 4310, 4320–4329 or 5320–5329 and no rig proc
 `C85`. `build-comb.mjs --comb 85 --check` valid; `comb.test.mjs` 130/130. **Next: step 5** (classify each admitted
 verdict against `ledger.json`, cluster into `themes.json`, write `axe.json`, generate `tally.json`, write
 `gate3.md`).
+**Step 5 done (2026-12-06): synthesis and the Gate 3 artifact; awaiting Gate 3** (checkpoint `043f6e6`, then the
+`docs(slice 85): step 5 …` commit that records this paragraph). The product tree equals `C85`.
+
+*Classification.* Each of the 216 admitted verdicts in [`reproduction.json`](../70-ui-ux/comb-85/reproduction.json)
+now has a `classification`, and a `matches` field where the class needs one, set against `ledger.json`: new 106,
+still open 74, regression 11, introduced 25. By severity, S2 is 15/8/3/2 and S3 is 91/66/8/23. *Introduced*
+means a surface or behaviour that did not exist at C82. Each regression carries a `classificationNote`; most of
+them are the part of a closed record that its closing slice left standing.
+
+*Q5 (b).* C85-L6-001 joins C82-L6-016 and C85-L7-004 joins C82-L7-005 (the Calendar and Search placeholders).
+
+*Themes.* [`themes.json`](../70-ui-ux/comb-85/themes.json) holds TH01–TH17. Two themes are new: TH16 (agent
+connection copy) and TH17 (progress says two numbers). TH04 reopens on four S3 primitive inconsistencies. Every
+admitted id and every one of the 135 ledger-open prior ids sits in exactly one theme.
+
+*Axe.* [`axe.json`](../70-ui-ux/comb-85/axe.json) counts three sets from the raw artifacts:
+
+- matrix: 194 cells, 1 serious in light and 1 in dark;
+- the 320 run: 42 cells, 1 serious;
+- surfaces: 24 frames, 0 serious.
+
+Every serious result is a `prototype-design-*` `color-contrast` violation.
+
+*Tooling.* `build-comb.mjs` gained one step-5 rule, written test first (the `comb.test.mjs` case was seen
+failing before the code): a dead end that a walker recorded in `walkthroughs/*.json` is listed under
+`coreTasks.walkDeadEnds`, and it fails "zero dead ends" beside the scripted run.
+
+*Tally.* [`tally.json`](../70-ui-ux/comb-85/tally.json) gives these results:
+
+| Criterion | Result |
+|---|---|
+| open S1 | **holds** (0) |
+| open S2 | **fails**: 38 against fewer than 15. That is 12 open by decision plus 26 C85 S2. Without the Q5 rule it is 40; with the 3 `gone` records closed it would be 35. |
+| core tasks | **fails**. The scripted run equals Slice 81.1's counts, T08 is the accepted exception and T10 is at 3. W3's T07 dead end (C85-W3-006) fails the criterion. |
+| axe | **fails** (the Design Lab) |
+| mostly S3 | **holds**: 188/216, and Q6 (b) gives 178/204 |
+
+The stop rule does not hold.
+
+*Gate 3 file.* [`comb-85/gate3.md`](../70-ui-ux/comb-85/gate3.md) has eight decisions:
+
+1. route 26 S2 records (22 defects) and C85-CL-01 to Slice 85.1, with W3-006 first;
+2. which S3 clusters ride along;
+3. severity alignment where auditors split;
+4. close the gone records L6-001, L7-013 and L6-023;
+5. `note-2026-12-06-001`;
+6. the Design Lab axe;
+7. Q8;
+8. Q9.
+
+Crops for the 28 S2 records are in the git-ignored `ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/gate3-crops/`.
+A self-contained Gate 3 sheet (HTML, light and dark) was built in the session scratchpad for publishing as a
+private page (Q8 (b)).
+
+*Checks.* `build-comb.mjs --comb 85 --check` reports the files valid, and `build-comb.mjs --comb 85` regenerates
+`tally.json` with no diff. `comb.test.mjs` passes 131/131. `build-comb.mjs` with no flag leaves `comb-82/`
+unchanged.
+
+**Next: step 6, Gate 3 (the owner).** CHAIN: STOP.
 
 The owner asked for this pass on 2026-12-05 ("start the overhaul review sweep").
 It is the fresh comb the [umbrella](70-ui-ux-overhaul.md) names as **Next**. Its model is
