@@ -142,6 +142,18 @@ free, no rig process; notes 1730; only the step's findings files untracked; `--c
 paths, 7 bare names resolved, **4 missing** (C85-L2-007, -019, -028, C85-L3-002: partial paths; 4b attaches them);
 `comb.test.mjs` 130/130; Acceptance 4's grep empty; product tree equals `C85`. Running total: 148 findings (S1 0 ·
 S2 19 · S3 129). **Next: step 3B** (L5–L7).
+**Step 3B done (2026-12-06): L5–L7.** **L5** (accessibility, `c85-l5`, restarted once with `--touch`): 12
+findings, S2 1 · S3 11; `contrastTable` 210 rows in both themes; the only failing pairs are section tool icons at
+rest (2.48:1 light 1440) and the Design Lab's specimen words (the known axe violation). **L6** (copy, captures
+only): 38, S2 4 · S3 34. **L7** (IA, `c85-l7`): 18, S2 4 · S3 14; it started its daemon without the brief's
+`rm -rf` of its walk folder, so two earlier crops stayed (no effect on others). Attestations as at 3A (whole
+AGENTS.md shown by a hook, §1 used; L5 listed `findings/` once after writing and opened nothing; no memory content,
+no memory tool, no friction note; daemons stopped, ports released). L6 again notes the `new-project` and
+`kitchen-archive-confirm` first-screen capture gap (for 4a). After the step: ports free, no rig process; notes
+1730; only the step's findings files untracked; `--check` valid; `--evidence` 754 paths, 4 missing (the four from
+3A); `comb.test.mjs` 130/130; Acceptance 4's grep empty; product tree equals `C85`. **The comb's raw total: 216
+findings from eleven auditors, S1 0 · S2 28 · S3 188**, before deduplication and admission. Memory spot check: not
+needed for any auditor (none had memory content). **Next: step 4a.**
 
 The owner asked for this pass on 2026-12-05 ("start the overhaul review sweep").
 It is the fresh comb the [umbrella](70-ui-ux-overhaul.md) names as **Next**. Its model is
