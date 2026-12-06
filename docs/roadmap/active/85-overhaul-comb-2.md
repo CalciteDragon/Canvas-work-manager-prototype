@@ -195,6 +195,42 @@ filed it; step 4b should weigh it with L2's unfiled note. After the step: `build
 (ledger and comb-list checks included); `--evidence` 756 paths, the same 4 missing (4b attaches them);
 `comb.test.mjs` 130/130; the product tree equals `C85`. **Next: step 4b** (reproduce each of the 216 filed
 findings, starting from these scripts' helpers).
+**Step 4b done (2026-12-06): reproduction** (checkpoints `529ea1d` and `34c2663`, then the `docs(slice 85): step 4b …`
+commit that records this paragraph). Before the browser work `git diff --quiet 7488a64 -- apps/web packages
+apps/prototype-host prototype` exited 0 and 4201 served `apps/web/dist/web/browser` as built at `C85` (never
+rebuilt); the reproduction host ran on 4320/5320 only, as `c85-repro4b` (1440×900 light; dark by `emulateMedia` for
+one finding) and then `c85-repro4b-touch` (375×812 touch; 320×640 for one finding), from the scratchpad's start
+scripts with `UX_CHROMIUM` exported. [`reproduction.json`](../70-ui-ux/comb-85/reproduction.json): a verdict for each
+of the **216** filed ids and no other: **reproduced 215, reproduced-partly 1, not-reproduced 0, not-reached 0,
+unverified 0**; severity is the auditor's, unchanged (S2 28, all reproduced; S3 188). The partly reproduced one:
+**C85-W3-007** (after a keyboard creation the new frame scrolls flush to the top bar, frame top 48 = bar bottom 48,
+as W3's own screenshot shows; its border and padding were not hidden under the bar). **Method:** live batches
+[`repro/c85-4b-*.js`](../../../apps/e2e/ux/walk/repro/c85-4b-shell.js) (shell, dash-drawer, work, work2, t12,
+touch) run by 4a's `c85-4a-run.mjs` with `c85-4a-lib.js` prepended, a fresh seed per block and the host clock
+pinned; the one persona switch (Alex, C85-W4-001) is reset at the end; T12's failure from `briefs/t12-setup.js`.
+Screenshots under the git-ignored `ux-output/walk/c85-repro4b/` and `c85-repro4b-touch/`. Capture-backed lens
+findings were checked against `<C85>/` and `<C85>-w320/` (`.aria.yml`, `.layout.json` and `.axe.json` text, and
+full-resolution crops of the PNGs). Notes where the reproduction differs from the wording but the defect holds:
+C85-L3-020's toast was still shown at 28 s (the record says gone by about 27 s); C85-L3-002's counts read 96 and
+108 matrix cells (112 and 136 with `comb/`), not 108 and 126. **The four partial evidence paths** (step 3A) are
+attached in the verdicts' `evidenceAttached`, not in the findings files: C85-L2-007 →
+`prototype-design-light-1440.layout.json`, C85-L2-019 → `not-a-route-light-1440.layout.json`, C85-L2-028 →
+`busy-week-project-light-1440.scroll-0-2.png`, C85-L3-002 → `kitchen-more-light-1440.aria.yml` and
+`kitchen-collapsed-dark-375.aria.yml`, all present; `--evidence` reads the findings only, so it still lists the same
+4 as missing. **Decision citations** (`decisionCitation`): 20 auditor citations **confirmed**; 56 **attached**
+under 20 titles, every value a `briefs/decisions.md` title (e.g. *Feedback is one toast with receipt-specific Undo*
+for the "Undone: Removed…" toast and the silent project creation and status change; *The digest's overdue line leads
+to the tasks* for the Digest's repeated cards; *Task checkboxes reopen, task titles select, and editing lives in the
+drawer* for the plain title, the description and status no one can edit, and the cancelled row's checkbox); 140
+none. **The 320 More menu** (`kitchen-more-light-320`, confirmed live at 4a, unfiled by any auditor) is
+orchestrator-found, so, as C82's `note-2026-11-26-001` was, it is a friction note, **`note-2026-12-06-001`**, for
+step 5 and Gate 3, not a comb record; `.prototype/notes.json` 1730 → 1738 lines. Same facts, several records (for
+step 5's themes): of the 28 S2, five pairs are one defect each (C85-L2-001/-L6-004, -L3-011/-L6-006, -L1-014/-L7-001,
+-L6-001/-L7-004, -W1-014/-W2-007), so 23 distinct S2 defects; W3's T07 dead end (C85-W3-006) reproduces. Afterwards
+nothing listened on 4200, 4201, 4310, 4320–4329 or 5320–5329 and no rig process was left; the product tree equals
+`C85`. `build-comb.mjs --comb 85 --check` valid; `comb.test.mjs` 130/130. **Next: step 5** (classify each admitted
+verdict against `ledger.json`, cluster into `themes.json`, write `axe.json`, generate `tally.json`, write
+`gate3.md`).
 
 The owner asked for this pass on 2026-12-05 ("start the overhaul review sweep").
 It is the fresh comb the [umbrella](70-ui-ux-overhaul.md) names as **Next**. Its model is
