@@ -194,6 +194,14 @@ test('c85 tally: T08 at 4 is the accepted exception, T10 is judged against 3, T1
   assert.equal(blocked.stopRule.coreTasks, 'fails');
 });
 
+test('c85 tally (step 5): a dead end a walker recorded fails the core-task criterion beside the scripted run', () => {
+  assert.deepEqual(tally85().coreTasks.walkDeadEnds, []);
+  const walked = tally85(f => { f['walkthroughs/w1.json'].tasks[6].deadEnds = 1; f['walkthroughs/w1.json'].tasks[6].findings = ['C85-W1-002']; });
+  assert.deepEqual(walked.coreTasks.walkDeadEnds, [{ auditor: 'w1', persona: 'user-demo', task: 'T07', deadEnds: 1, findings: ['C85-W1-002'] }]);
+  assert.deepEqual(walked.coreTasks.withDeadEnds, []);
+  assert.equal(walked.stopRule.coreTasks, 'fails');
+});
+
 test('c85 tally: one serious axe result in any of the three sets fails the axe criterion; contrast never moves a verdict', () => {
   for (const set of ['matrix', 'w320', 'surfaces']) {
     const t = tally85(f => { f['axe.json'][set].perTheme.dark.serious = 1; });

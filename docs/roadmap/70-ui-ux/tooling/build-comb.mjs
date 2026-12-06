@@ -443,6 +443,10 @@ function computeTally85(c) {
   };
 
   const tasks = c.coreTasks?.tasks ?? null;
+  // Step 5: the walkers' own dead ends weigh on "zero dead ends" beside the scripted core-task run.
+  const walkDeadEnds = Object.entries(c.walkthroughs ?? {}).flatMap(([auditor, w]) => (w?.tasks ?? [])
+    .filter(run => run.deadEnds > 0)
+    .map(run => ({ auditor, persona: run.persona, task: run.task, deadEnds: run.deadEnds, findings: run.findings ?? [] })));
   const baseline = t => (t.id === 'T10' ? rules.t10.baseline : t.baselineClicks);
   const coreTasks = tasks && (() => {
     const rows = tasks.map(t => ({ ...t, effectiveBaselineClicks: typeof baseline(t) === 'number' ? baseline(t) : null }));
@@ -455,8 +459,9 @@ function computeTally85(c) {
       noBaselineRegressions: rows.filter(t => t.effectiveBaselineClicks === null && typeof t.slice811Clicks === 'number' && t.clicks > t.slice811Clicks).map(t => t.id),
       overSlice811: rows.filter(t => typeof t.slice811Clicks === 'number' && t.clicks > t.slice811Clicks).map(t => t.id),
       withDeadEnds: rows.filter(t => t.deadEnds > 0).map(t => t.id),
+      walkDeadEnds,
       notCompleted: rows.filter(t => t.status !== 'completed').map(t => t.id),
-      rules: { T08: rules.t08.decision, T10: rules.t10.decision, 'T11/T12': 'no Gate 0 baseline: judged on completion and dead ends; above Slice 81.1 is a regression for Gate 3' },
+      rules: { T08: rules.t08.decision, T10: rules.t10.decision, 'T11/T12': 'no Gate 0 baseline: judged on completion and dead ends; above Slice 81.1 is a regression for Gate 3', walks: 'a dead end a walker recorded (walkthroughs/*.json) fails "zero dead ends" beside the scripted run (Slice 85 step 5)' },
     };
   })();
 
@@ -498,7 +503,7 @@ function computeTally85(c) {
   const stopRule = {
     openS1: verdict(c.themes ? openS1.comb.length + openS1.prior.length + openS1.combList.length === 0 : null),
     openS2: verdict(openS2 ? openS2.total < rules.s2Limit : null),
-    coreTasks: verdict(coreTasks ? coreTasks.overBaseline.length + coreTasks.withDeadEnds.length + coreTasks.notCompleted.length === 0 : null),
+    coreTasks: verdict(coreTasks ? coreTasks.overBaseline.length + coreTasks.withDeadEnds.length + coreTasks.walkDeadEnds.length + coreTasks.notCompleted.length === 0 : null),
     axe: verdict(axeComplete ? AXE_SETS.every(set => Object.values(c.axe[set].perTheme ?? {}).every(t => !t.serious && !t.critical)) : null),
     mostlyS3: verdict(mostlyS3 ? mostlyS3.holds : null),
   };

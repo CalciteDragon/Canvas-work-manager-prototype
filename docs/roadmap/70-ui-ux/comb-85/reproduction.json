@@ -21,7 +21,9 @@
       "auditor": "w1",
       "method": "c85-4b-shell.js (empty): the main column's New project button at x 1012 opens the Project name field in the sidebar at x 20, 992 px to the left; nothing changes near the button",
       "decisionReopened": "An empty workspace offers the first project",
-      "decisionCitation": "attached"
+      "decisionCitation": "attached",
+      "classification": "still-open",
+      "matches": "C82-W1-010"
     },
     "C85-W1-002": {
       "status": "reproduced",
@@ -29,7 +31,9 @@
       "auditor": "w1",
       "method": "c85-4b-shell.js: the sidebar Project name field is 121x40; after typing \"Garage workshop build\" it is scrolled 69 px (95 px visible of 165)",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "still-open",
+      "matches": "C82-W4-012"
     },
     "C85-W1-003": {
       "status": "reproduced",
@@ -37,7 +41,8 @@
       "auditor": "w1",
       "method": "c85-4b-shell.js: after hovering the pencil and clicking it, the \"Pages and workstreams\" tooltip stays drawn beside the open menu, which covers its last letters (c85-4b-pencil-menu.png)",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-W1-004": {
       "status": "reproduced",
@@ -45,7 +50,8 @@
       "auditor": "w1",
       "method": "c85-4b-shell.js and c85-4b-work.js: creating a project from the sidebar shows no toast (only the header Undo); Add workstream shows \"Created Novels under Kitchen. Undo\"",
       "decisionReopened": "Feedback is one toast with receipt-specific Undo",
-      "decisionCitation": "attached"
+      "decisionCitation": "attached",
+      "classification": "new"
     },
     "C85-W1-005": {
       "status": "reproduced",
@@ -53,7 +59,9 @@
       "auditor": "w1",
       "method": "c85-4b-shell.js: Kitchen's main region has no add-workstream control (its only workstream button is \"More workstream actions\"); Add workstream sits in the pencil menu (\"Pages of Home renovation…\", \"Add workstream\") and in More",
       "decisionReopened": "Page settings and work creation live beside their navigation",
-      "decisionCitation": "attached"
+      "decisionCitation": "attached",
+      "classification": "still-open",
+      "matches": "C82-W1-009"
     },
     "C85-W1-006": {
       "status": "reproduced",
@@ -61,7 +69,8 @@
       "auditor": "w1",
       "method": "c85-4b-shell.js: Add a section with Section pressed reads \"A shortcut shows a section from elsewhere in Home renovation here, without copying it.\"",
       "decisionReopened": "Add a section offers Section or Shortcut as a visible choice",
-      "decisionCitation": "attached"
+      "decisionCitation": "attached",
+      "classification": "introduced"
     },
     "C85-W1-007": {
       "status": "reproduced",
@@ -69,7 +78,8 @@
       "auditor": "w1",
       "method": "c85-4b-shell.js, pointer on the top bar: each section shows its resize tab at the card's right edge (x 1400-1424) at rest (c85-4b-kitchen-rest.png, c85-4b-pencil-menu.png)",
       "decisionReopened": "Section chrome is quiet at rest on every device",
-      "decisionCitation": "attached"
+      "decisionCitation": "attached",
+      "classification": "new"
     },
     "C85-W1-008": {
       "status": "reproduced",
@@ -77,7 +87,9 @@
       "auditor": "w1",
       "method": "c85-4b-dash-drawer.js (overdue-chaos): Today reads \"Export legacy records In progress High priority Due 18 Aug 2026 Overdue 🚨 Client migration\", facts separated by single spaces",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "still-open",
+      "matches": "C82-W1-014"
     },
     "C85-W1-009": {
       "status": "reproduced",
@@ -85,7 +97,9 @@
       "auditor": "w1",
       "method": "c85-4b-dash-drawer.js: the drawer's Due date is an input type=date (value 2026-08-18) drawn 08/18/2026 beside the row's \"Due 18 Aug 2026\" (c85-4b-drawer-date.png)",
       "decisionReopened": "Dates read one way: day, short month and year",
-      "decisionCitation": "confirmed"
+      "decisionCitation": "confirmed",
+      "classification": "still-open",
+      "matches": "C82-W1-018"
     },
     "C85-W1-010": {
       "status": "reproduced",
@@ -93,7 +107,8 @@
       "auditor": "w1",
       "method": "c85-4b-work.js (busy-week /projects/project-launch): the high-priority row \"Run launch QA\" has a 2 px rgb(147,55,13) left edge and the overdue \"Verify analytics events\" 2 px rgb(165,31,21); c85-4b-dash-drawer.js: every overdue row in Client migration is rgb(165,31,21)",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-W1-011": {
       "status": "reproduced",
@@ -101,7 +116,9 @@
       "auditor": "w1",
       "method": "c85-4b-shell.js: Remove section Progress, then the toast's Undo; the toast then reads \"Undone: Removed the Progress section.\" with the section back",
       "decisionReopened": "Feedback is one toast with receipt-specific Undo",
-      "decisionCitation": "attached"
+      "decisionCitation": "attached",
+      "classification": "still-open",
+      "matches": "C82-W2-018"
     },
     "C85-W1-012": {
       "status": "reproduced",
@@ -109,7 +126,8 @@
       "auditor": "w1",
       "method": "c85-4b-shell.js: the Markdown editor's buttons read Preview, Save, Cancel; Add a section ends Cancel, Create",
       "decisionReopened": "Dialog actions end with the commit",
-      "decisionCitation": "attached"
+      "decisionCitation": "attached",
+      "classification": "new"
     },
     "C85-W1-013": {
       "status": "reproduced",
@@ -117,7 +135,8 @@
       "auditor": "w1",
       "method": "c85-4b-shell.js (dark): the hovered Reflections row and the current Home renovation row compute the same background (oklab 0.270 0.002 -0.040); the current row alone adds a 2 px orange left border",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-W1-014": {
       "status": "reproduced",
@@ -125,7 +144,9 @@
       "auditor": "w1",
       "method": "c85-4b-shell.js: opening Pages of Home renovation… moves the first section from y 248 to 272; a click on the \"Confirm renovation budget\" row's middle closes the popover, the canvas returns to 248 and the same click opens a task drawer (dialog count 1)",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "still-open",
+      "matches": "C82-W1-011"
     },
     "C85-W1-015": {
       "status": "reproduced",
@@ -133,7 +154,8 @@
       "auditor": "w1",
       "method": "c85-4b-work.js (agent-heavy): in Set up Reader, \"HTTP clients\" is at top 254 and \"Stdio clients\" at 586, both at left 425; the note at 667 ends \"so use the HTTP settings beside it.\"",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "introduced"
     },
     "C85-W1-016": {
       "status": "reproduced",
@@ -141,7 +163,8 @@
       "auditor": "w1",
       "method": "c85-4b-dash-drawer.js: arriving from Today at Export legacy records, the row carries a pill \"Linked\", which is the title button's whole aria-describedby",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "introduced"
     },
     "C85-W1-017": {
       "status": "reproduced",
@@ -149,7 +172,8 @@
       "auditor": "w1",
       "method": "c85-4b-dash-drawer.js: the Digest reads \"The Client migration project has the closest deadline — due 3 days ago, on 21 Aug 2026.\"",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-W2-001": {
       "status": "reproduced",
@@ -157,7 +181,9 @@
       "auditor": "w2",
       "method": "c85-4b-touch.js (touch 375): the drawer is 240 px wide; its Project name field is 121x44 and after \"Wedding planning 2027\" it is scrolled 73 px (95 of 168 visible)",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "still-open",
+      "matches": "C82-W4-012"
     },
     "C85-W2-002": {
       "status": "reproduced",
@@ -165,7 +191,8 @@
       "auditor": "w2",
       "method": "c85-4b-touch.js: the drawer's Projects list holds only \"Home renovation\" with no workstream disclosure; tapping it closes the drawer and opens /projects/project-renovation",
       "decisionReopened": "Navigation condenses into one tree",
-      "decisionCitation": "attached"
+      "decisionCitation": "attached",
+      "classification": "new"
     },
     "C85-W2-003": {
       "status": "reproduced",
@@ -173,7 +200,8 @@
       "auditor": "w2",
       "method": "c85-4b-touch.js: Kitchen's rows are 110, 114 and 110 px tall; the new \"Buy grout\" with no meta is 110 px",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "introduced"
     },
     "C85-W2-004": {
       "status": "reproduced",
@@ -181,7 +209,8 @@
       "auditor": "w2",
       "method": "c85-4b-touch.js: after tapping \"Review rejected rows\" in Today the add-task bar is position: sticky with a transparent background over y 48-116; the first row \"Export legacy records\" spans 54-194 and the point at its checkbox hits the Task title input (c85-4b-touch-sticky.png)",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-W2-005": {
       "status": "reproduced",
@@ -189,7 +218,9 @@
       "auditor": "w2",
       "method": "c85-4b-dash-drawer.js: same facts as C85-W1-008 (one meta string, single spaces); the 375 wrap is the walker's screenshot",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "still-open",
+      "matches": "C82-W1-014"
     },
     "C85-W2-006": {
       "status": "reproduced",
@@ -197,7 +228,9 @@
       "auditor": "w2",
       "method": "c85-4b-dash-drawer.js: same component as C85-W1-009 (input type=date drawn month first, en-US)",
       "decisionReopened": "Dates read one way: day, short month and year",
-      "decisionCitation": "confirmed"
+      "decisionCitation": "confirmed",
+      "classification": "still-open",
+      "matches": "C82-W1-018"
     },
     "C85-W2-007": {
       "status": "reproduced",
@@ -205,7 +238,8 @@
       "auditor": "w2",
       "method": "c85-4b-touch.js: with the Pages popover open (no button inside it), one tap on the \"Add section\" line outside it at y 571 closed the popover and opened the Add a section dialog",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-W2-008": {
       "status": "reproduced",
@@ -213,7 +247,8 @@
       "auditor": "w2",
       "method": "c85-4b-touch.js: the Pages popover (343x368) contains no button: no Close, Done or back control",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-W2-009": {
       "status": "reproduced",
@@ -221,7 +256,8 @@
       "auditor": "w2",
       "method": "c85-4b-touch.js: on the Archive page the Origin links \"Home renovation\" and \"Legacy attic\" are 16 px tall, \"Settings › Archived projects\" 19 px; Restore and \"Open Legacy attic history\" are 44 px",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-W2-010": {
       "status": "reproduced",
@@ -229,7 +265,8 @@
       "auditor": "w2",
       "method": "c85-4b-dash-drawer.js: same pill as C85-W1-016 (\"Linked\", the title's description)",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "introduced"
     },
     "C85-W2-011": {
       "status": "reproduced",
@@ -237,7 +274,8 @@
       "auditor": "w2",
       "method": "c85-4b-touch.js: a tap on \"Move Markdown\" leaves the section order unchanged, opens nothing and only focuses the handle",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "introduced"
     },
     "C85-W2-012": {
       "status": "reproduced",
@@ -245,7 +283,8 @@
       "auditor": "w2",
       "method": "capture <C85>/busy-week-project-light-375.png and kitchen-collapsed-light-375: every section shows Collapse, Move, Rename, Remove with labels and \"+ Add section\" lines between sections at rest; same facts as C85-L1-006",
       "decisionReopened": "Section chrome is quiet at rest on every device",
-      "decisionCitation": "confirmed"
+      "decisionCitation": "confirmed",
+      "classification": "introduced"
     },
     "C85-W3-001": {
       "status": "reproduced",
@@ -253,7 +292,8 @@
       "auditor": "w3",
       "method": "c85-4b-shell.js screenshot c85-4b-pencil-menu.png: \"Approve the cabinet measurements\" reads \"Done  Completed 22 Aug 2026\"; capture <C85>/busy-week-dashboard-light-1440.scroll-0-2.png Recent Progress row \"Done High priority Completed 21 Aug 2026\"",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-W3-002": {
       "status": "reproduced",
@@ -261,7 +301,9 @@
       "auditor": "w3",
       "method": "c85-4b-work2.js: after Add section before Markdown with Task List and no name, Kitchen has two \"Task List\" headings, two \"Collapse Task List\" and two \"Add section before Task List\" buttons",
       "decisionReopened": "A section has a name, and the default is derived rather than stored",
-      "decisionCitation": "attached"
+      "decisionCitation": "attached",
+      "classification": "still-open",
+      "matches": "L6-010"
     },
     "C85-W3-003": {
       "status": "reproduced",
@@ -269,7 +311,9 @@
       "auditor": "w3",
       "method": "c85-4b-dash-drawer.js: same component as C85-W1-009",
       "decisionReopened": "Dates read one way: day, short month and year",
-      "decisionCitation": "confirmed"
+      "decisionCitation": "confirmed",
+      "classification": "still-open",
+      "matches": "C82-W1-018"
     },
     "C85-W3-004": {
       "status": "reproduced",
@@ -277,7 +321,8 @@
       "auditor": "w3",
       "method": "c85-4b-dash-drawer.js: same pill as C85-W1-016",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "introduced"
     },
     "C85-W3-005": {
       "status": "reproduced",
@@ -285,7 +330,9 @@
       "auditor": "w3",
       "method": "c85-4b-shell.js: Kitchen has a button \"Edit Markdown for Markdown\" and, after Edit, a textbox \"Markdown source for Markdown\"",
       "decisionReopened": "A section has a name, and the default is derived rather than stored",
-      "decisionCitation": "attached"
+      "decisionCitation": "attached",
+      "classification": "still-open",
+      "matches": "C82-L6-011"
     },
     "C85-W3-006": {
       "status": "reproduced",
@@ -293,7 +340,8 @@
       "auditor": "w3",
       "method": "c85-4b-work.js: in Shortcut mode (9 Preview disclosures) Tab from the first \"Preview\" goes to the dialog's \"Section\" button and Shift+Tab from it goes to \"Cancel\"",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-W3-007": {
       "status": "reproduced-partly",
@@ -302,7 +350,8 @@
       "method": "c85-4b-work2.js: after creating a Task List by keyboard the focused h2 is at y 68 and the new frame's top at y 48, flush with the top bar's bottom (48)",
       "note": "The new frame scrolls flush to the top bar (frame top 48 = bar bottom 48, heading at 68), with no margin, as W3's 046-t07-07-after.png also shows; its top border and padding were not hidden under the bar in this run.",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-W3-008": {
       "status": "reproduced",
@@ -310,7 +359,8 @@
       "auditor": "w3",
       "method": "c85-4b-work.js: same facts as C85-W1-015",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "introduced"
     },
     "C85-W3-009": {
       "status": "reproduced",
@@ -318,7 +368,9 @@
       "auditor": "w3",
       "method": "briefs/t12-setup.js on busy-week /projects/project-launch, then c85-4b-t12.js: during the read failure the frame's order is the tools, the Task title input and \"Add task\" (enabled), then the alert \"Couldn’t load this task list.\", Try again and Details",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "still-open",
+      "matches": "C82-W3-011"
     },
     "C85-W4-001": {
       "status": "reproduced",
@@ -326,7 +378,9 @@
       "auditor": "w4",
       "method": "c85-4b-work.js as Alex (persona reset after): the new project \"Alex garden shed\" shows 📁 in its header, but its sidebar row has no icon and its name starts at x 20 against 47 for \"🔒 Alex private plan\"",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "still-open",
+      "matches": "C82-W4-004"
     },
     "C85-W4-002": {
       "status": "reproduced",
@@ -334,7 +388,8 @@
       "auditor": "w4",
       "method": "c85-4b-dash-drawer.js: same pill as C85-W1-016 (Demo; the pill is the same component for every persona)",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "introduced"
     },
     "C85-W4-003": {
       "status": "reproduced",
@@ -342,7 +397,9 @@
       "auditor": "w4",
       "method": "c85-4b-shell.js: same toast as C85-W1-011 (\"Undone: Removed the Progress section.\")",
       "decisionReopened": "Feedback is one toast with receipt-specific Undo",
-      "decisionCitation": "attached"
+      "decisionCitation": "attached",
+      "classification": "still-open",
+      "matches": "C82-W2-018"
     },
     "C85-W4-004": {
       "status": "reproduced",
@@ -350,7 +407,9 @@
       "auditor": "w4",
       "method": "c85-4b-shell.js: same names as C85-W3-005 (\"Edit Markdown for Markdown\")",
       "decisionReopened": "A section has a name, and the default is derived rather than stored",
-      "decisionCitation": "attached"
+      "decisionCitation": "attached",
+      "classification": "still-open",
+      "matches": "C82-W4-015"
     },
     "C85-W4-005": {
       "status": "reproduced",
@@ -358,7 +417,8 @@
       "auditor": "w4",
       "method": "c85-4b-work.js (nested-projects /projects/project-renovation): the shortcut \"Reflections (Kitchen)\" carries a second line \"Home renovation / Kitchen · Work canvas\", \"Reflections (Home renovation)\" one reading \"Home renovation · Reflections\"",
       "decisionReopened": "Untitled shortcut sources name their owner",
-      "decisionCitation": "attached"
+      "decisionCitation": "attached",
+      "classification": "new"
     },
     "C85-W4-006": {
       "status": "reproduced",
@@ -366,7 +426,8 @@
       "auditor": "w4",
       "method": "c85-4b-work.js: same facts as C85-W1-015",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "introduced"
     },
     "C85-W4-007": {
       "status": "reproduced",
@@ -374,7 +435,9 @@
       "auditor": "w4",
       "method": "c85-4b-shell.js: same facts as C85-W1-001 (button x 1012, field x 20, field 121 px)",
       "decisionReopened": "An empty workspace offers the first project",
-      "decisionCitation": "attached"
+      "decisionCitation": "attached",
+      "classification": "still-open",
+      "matches": "C82-W1-010"
     },
     "C85-W4-008": {
       "status": "reproduced",
@@ -382,7 +445,8 @@
       "auditor": "w4",
       "method": "c85-4b-dash-drawer.js (overdue-chaos): the Digest reads \"4 tasks are overdue. 1 task arrives in the next 7 days. You completed 0 tasks during the last 7 days.\" and only then lists the overdue task cards",
       "decisionReopened": "The digest's overdue line leads to the tasks",
-      "decisionCitation": "attached"
+      "decisionCitation": "attached",
+      "classification": "new"
     },
     "C85-W4-009": {
       "status": "reproduced",
@@ -390,7 +454,9 @@
       "auditor": "w4",
       "method": "c85-4b-shell.js: same shift as C85-W1-014 (first section 248 → 272 → 248)",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "still-open",
+      "matches": "C82-W1-011"
     },
     "C85-W4-010": {
       "status": "reproduced",
@@ -398,7 +464,9 @@
       "auditor": "w4",
       "method": "c85-4b-work2.js: a new workstream \"Novels\" (status Planning) archived from More; on the root Archive its Restore as is preset to Active, and Restore toasts \"Restored Novels as Active.\"",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "still-open",
+      "matches": "C82-W4-017"
     },
     "C85-W4-011": {
       "status": "reproduced",
@@ -406,7 +474,8 @@
       "auditor": "w4",
       "method": "c85-4b-work.js: on the new connection Reader with Modify tasks checked, unchecking Tasks › Read saves and says \"Saved. Reader’s next call uses it.\" with no other word",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-L1-001": {
       "status": "reproduced",
@@ -414,7 +483,9 @@
       "auditor": "l1",
       "method": "capture <C85>/busy-week-dashboard-light-1440.layout.json planes: widget frames 763, 568, 568, 568, 763, 568, 763 px wide, all from x 264; only two share a row (y 570)",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "still-open",
+      "matches": "L1-001"
     },
     "C85-L1-002": {
       "status": "reproduced",
@@ -422,7 +493,9 @@
       "auditor": "l1",
       "method": "capture <C85>/busy-week-dashboard-light-1440: Fun Fact frame 568x376 holds one paragraph beside Upcoming",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "still-open",
+      "matches": "L1-002"
     },
     "C85-L1-003": {
       "status": "reproduced",
@@ -430,7 +503,8 @@
       "auditor": "l1",
       "method": "capture <C85>/overdue-chaos-dashboard-light-375.aria.yml: Daily Digest lists Export legacy records and the other three overdue cards after its sentences, as Today does",
       "decisionReopened": "The digest's overdue line leads to the tasks",
-      "decisionCitation": "attached"
+      "decisionCitation": "attached",
+      "classification": "new"
     },
     "C85-L1-004": {
       "status": "reproduced",
@@ -438,7 +512,10 @@
       "auditor": "l1",
       "method": "capture <C85>/empty-dashboard-light-1440 (PNG and aria): one sentence and New project, then widgets each saying there is nothing (e.g. \"No agent has done anything yet.\")",
       "decisionReopened": "An empty workspace offers the first project",
-      "decisionCitation": "attached"
+      "decisionCitation": "attached",
+      "classification": "regression",
+      "matches": "L4-020",
+      "classificationNote": "residue of L4-020: Slice 79 added the first-project prompt and closed it; the seven empty widgets below it remain"
     },
     "C85-L1-005": {
       "status": "reproduced",
@@ -446,7 +523,8 @@
       "auditor": "l1",
       "method": "c85-4b-work.js: same edges as C85-W1-010 (147,55,13 vs 165,31,21); c85-4b-dash-drawer.js: Today's \"Overdue\" computes rgb(76,84,100), the meta grey",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-L1-006": {
       "status": "reproduced",
@@ -454,7 +532,8 @@
       "auditor": "l1",
       "method": "capture <C85>/busy-week-project-light-375.png: header, \"+ Add section\", Markdown with a labelled Collapse/Move/Rename/Remove row, \"+ Add section\", Task List chrome; no task on the first screen",
       "decisionReopened": "Section chrome is quiet at rest on every device",
-      "decisionCitation": "confirmed"
+      "decisionCitation": "confirmed",
+      "classification": "introduced"
     },
     "C85-L1-007": {
       "status": "reproduced",
@@ -462,7 +541,10 @@
       "auditor": "l1",
       "method": "capture <C85>/kitchen-more-light-375.png: breadcrumb \"Home renovation\" then \"› Kitchen\" on a second line, the emoji alone with Undo/Redo/More, then the h1; Details holds status and dates",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "regression",
+      "matches": "L1-014",
+      "classificationNote": "L1-014 closed with Slice 81; at C85 the phone header again puts the h1 fourth, after a wrapping breadcrumb and the emoji row (81.1 changed the phone header)"
     },
     "C85-L1-008": {
       "status": "reproduced",
@@ -470,7 +552,9 @@
       "auditor": "l1",
       "method": "c85-4b-shell.js: same tabs as C85-W1-007; c85-4b-work2.js screenshot c85-4b-new-frame-top.png also shows a tab on the frame's left edge",
       "decisionReopened": "Section chrome is quiet at rest on every device",
-      "decisionCitation": "attached"
+      "decisionCitation": "attached",
+      "classification": "still-open",
+      "matches": "C82-W1-012"
     },
     "C85-L1-009": {
       "status": "reproduced",
@@ -478,7 +562,8 @@
       "auditor": "l1",
       "method": "capture <C85>/busy-week-project-light-1440.scroll-0-2.png: Timeline task and workstream rows boxed, project and milestone rows unboxed, kind and status columns close",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-L1-010": {
       "status": "reproduced",
@@ -486,7 +571,8 @@
       "auditor": "l1",
       "method": "capture <C85>/busy-week-project-light-1440 aria and scroll-0-1.png: the Reflections composer (title, prompt, textarea, button) sits above the entries",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-L1-011": {
       "status": "reproduced",
@@ -494,7 +580,8 @@
       "auditor": "l1",
       "method": "capture <C85>/busy-week-project-light-1440.aria.yml: Tasks done, Estimate points [pressed], spinbutton \"Percentage\": \"0\", Use percentage, under a bar reading 20%",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-L1-012": {
       "status": "reproduced",
@@ -502,7 +589,9 @@
       "auditor": "l1",
       "method": "capture <C85>/reflections-light-1440.png: \"PROJECT JOURNAL\" and the composer start at x 288 under the header card at 264; C85-CL-01 (step 4a) measured the same inset live at 375 and 320",
       "decisionReopened": "A page keeps one gutter: the workspace's",
-      "decisionCitation": "confirmed"
+      "decisionCitation": "confirmed",
+      "classification": "still-open",
+      "matches": "L1-005"
     },
     "C85-L1-013": {
       "status": "reproduced",
@@ -510,7 +599,8 @@
       "auditor": "l1",
       "method": "capture <C85>/archive-light-1440.png: all items in one card, each a stack of small grey lines, Restore a small grey button",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "introduced"
     },
     "C85-L1-014": {
       "status": "reproduced",
@@ -518,7 +608,8 @@
       "auditor": "l1",
       "method": "capture <C85>/comb/tree-at-depth-light-1440.png: Level 2, 3, 4 and 5 share one indent below Level 1, each with a chevron",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-L1-015": {
       "status": "reproduced",
@@ -526,7 +617,8 @@
       "auditor": "l1",
       "method": "capture <C85>/kitchen-more-light-1440.png and comb/tree-at-depth-light-1440.png: page rows (Todos, Archive, Reflections) start further left than workstream names, the current Kitchen highlight is shorter than a root's, Garden's check follows its name",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-L1-016": {
       "status": "reproduced",
@@ -534,7 +626,9 @@
       "auditor": "l1",
       "method": "capture <C85>/busy-week-dashboard-light-1440.png and settings-light-1440.png: \"Home\" visibly smaller than \"Settings\"",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "still-open",
+      "matches": "L2-011"
     },
     "C85-L1-017": {
       "status": "reproduced",
@@ -542,7 +636,9 @@
       "auditor": "l1",
       "method": "capture <C85>/prototype-design-light-375.layout.json: main.workspace 375 wide, scrollWidth 621",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "still-open",
+      "matches": "L1-024"
     },
     "C85-L1-018": {
       "status": "reproduced",
@@ -550,7 +646,8 @@
       "auditor": "l1",
       "method": "<C85>-w320/busy-week-project-light-320.scroll-0-1.png: narrow title column, meta one item per line, dates split; the top bar name is cut",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "introduced"
     },
     "C85-L1-019": {
       "status": "reproduced",
@@ -558,7 +655,8 @@
       "auditor": "l1",
       "method": "capture <C85>/settings-light-1440 (aria and PNG): AI & Agents and Archived projects as underlined links with descriptions, Appearance a small label with three radios",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-L1-020": {
       "status": "reproduced",
@@ -566,7 +664,8 @@
       "auditor": "l1",
       "method": "capture <C85>/todos-light-1440.aria.yml: the workstream row has a \"Complete Kitchen\" button and an \"Open Kitchen history\" link where task rows have a checkbox",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-L1-021": {
       "status": "reproduced",
@@ -574,7 +673,8 @@
       "auditor": "l1",
       "method": "capture <C85>/agent-heavy-project-light-1440.scroll-0-1.png: the Task title / Add a task bar overlaps the top of \"Configure deployment\"; c85-4b-touch.js shows the same live at 375 (C85-W2-004)",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-L1-022": {
       "status": "reproduced",
@@ -582,7 +682,8 @@
       "auditor": "l1",
       "method": "c85-4b-shell.js: same paragraph as C85-W1-006",
       "decisionReopened": "Add a section offers Section or Shortcut as a visible choice",
-      "decisionCitation": "attached"
+      "decisionCitation": "attached",
+      "classification": "introduced"
     },
     "C85-L1-023": {
       "status": "reproduced",
@@ -590,7 +691,9 @@
       "auditor": "l1",
       "method": "c85-4b-dash-drawer.js: same component as C85-W1-009; capture <C85>/kitchen-task-drawer-light-1440.png reads 09/18/2026",
       "decisionReopened": "Dates read one way: day, short month and year",
-      "decisionCitation": "confirmed"
+      "decisionCitation": "confirmed",
+      "classification": "still-open",
+      "matches": "C82-W1-018"
     },
     "C85-L1-024": {
       "status": "reproduced",
@@ -598,7 +701,8 @@
       "auditor": "l1",
       "method": "capture <C85>/overdue-chaos-project-light-1440.aria.yml: Target date 21 Aug 2026 as a plain definition while the rows read Overdue",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-L1-025": {
       "status": "reproduced",
@@ -606,7 +710,8 @@
       "auditor": "l1",
       "method": "c85-4b-dash-drawer.js: the drawer ends \"… A task without one counts as 1. Status In progress · Overdue Project Client migration\"",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-L1-026": {
       "status": "reproduced",
@@ -614,7 +719,10 @@
       "auditor": "l1",
       "method": "capture <C85>/kitchen-remove-feedback-light-1440.png: the toast sits over the Progress section's Percentage field and Use percentage; c85-4b-shell.js shows it mid-canvas live",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "regression",
+      "matches": "L1-023",
+      "classificationNote": "L1-023 closed on the content-track dock (Slice 74); the toast still covers live section controls"
     },
     "C85-L1-027": {
       "status": "reproduced",
@@ -622,7 +730,8 @@
       "auditor": "l1",
       "method": "c85-4b-shell.js: same order as C85-W1-012",
       "decisionReopened": "Dialog actions end with the commit",
-      "decisionCitation": "attached"
+      "decisionCitation": "attached",
+      "classification": "new"
     },
     "C85-L1-028": {
       "status": "reproduced",
@@ -630,7 +739,9 @@
       "auditor": "l1",
       "method": "c85-4b-shell.js: same field as C85-W1-002 (121 px)",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "still-open",
+      "matches": "C82-W4-012"
     },
     "C85-L2-001": {
       "status": "reproduced",
@@ -638,7 +749,8 @@
       "auditor": "l2",
       "method": "c85-4b-dash-drawer.js (busy-week): Active Projects \"Website launch 33% · 2 open · in 4 days\"; the project header \"PROGRESS 20% complete\" and Progress \"20% 2 of 10 estimate points complete\"",
       "decisionReopened": "Progress formulas are selectable per project",
-      "decisionCitation": "attached"
+      "decisionCitation": "attached",
+      "classification": "new"
     },
     "C85-L2-002": {
       "status": "reproduced",
@@ -646,7 +758,9 @@
       "auditor": "l2",
       "method": "capture <C85>/busy-week-dashboard-light-1440.aria.yml \"Blocked … Due 23 Aug 2026 … Overdue\" and todos-light-1440.aria.yml \"Task To do High priority 4 Sep 2026\" (no \"Due\")",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "still-open",
+      "matches": "C82-W1-014"
     },
     "C85-L2-003": {
       "status": "reproduced",
@@ -654,7 +768,9 @@
       "auditor": "l2",
       "method": "c85-4b-dash-drawer.js: Today's \"Overdue\" computes the meta grey rgb(76,84,100); the drawer's Overdue is red (c85-4b-drawer-date.png)",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "still-open",
+      "matches": "C82-W1-014"
     },
     "C85-L2-004": {
       "status": "reproduced",
@@ -662,7 +778,9 @@
       "auditor": "l2",
       "method": "capture <C85>/busy-week-dashboard-light-1440: Active Projects \"in 3 days\", \"in 4 days\"…, the Digest \"in 3 days, on 27 Aug 2026\"",
       "decisionReopened": "Dates read one way: day, short month and year",
-      "decisionCitation": "confirmed"
+      "decisionCitation": "confirmed",
+      "classification": "still-open",
+      "matches": "W2-019"
     },
     "C85-L2-005": {
       "status": "reproduced",
@@ -670,7 +788,9 @@
       "auditor": "l2",
       "method": "c85-4b-dash-drawer.js: same component as C85-W1-009",
       "decisionReopened": "Dates read one way: day, short month and year",
-      "decisionCitation": "confirmed"
+      "decisionCitation": "confirmed",
+      "classification": "still-open",
+      "matches": "C82-W1-018"
     },
     "C85-L2-006": {
       "status": "reproduced",
@@ -678,7 +798,8 @@
       "auditor": "l2",
       "method": "capture <C85>/busy-week-dashboard-light-1440.scroll-0-2.png: Active Projects \"📣Launch communications\", \"🚀Website launch\" with no gap",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-L2-007": {
       "status": "reproduced",
@@ -689,7 +810,8 @@
       "decisionCitation": "none",
       "evidenceAttached": [
         "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/prototype-design-light-1440.layout.json"
-      ]
+      ],
+      "classification": "new"
     },
     "C85-L2-008": {
       "status": "reproduced",
@@ -697,7 +819,9 @@
       "auditor": "l2",
       "method": "capture <C85>/comb/edit-project-menu-open-light-1440.aria.yml: the tree pencil opens menu items \"Pages of Home renovation…\" and \"Add workstream\"; the section pencil is \"Rename …\"",
       "decisionReopened": "Page settings and work creation live beside their navigation",
-      "decisionCitation": "attached"
+      "decisionCitation": "attached",
+      "classification": "still-open",
+      "matches": "C82-W1-009"
     },
     "C85-L2-009": {
       "status": "reproduced",
@@ -705,7 +829,8 @@
       "auditor": "l2",
       "method": "c85-4b-shell.js screenshot c85-4b-pencil-menu.png: the task-row trash is a filled glyph, the section tools outline, and section remove a boxed X",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-L2-010": {
       "status": "reproduced",
@@ -713,7 +838,8 @@
       "auditor": "l2",
       "method": "c85-4b-shell.js screenshots: the Markdown Edit is about 40 px; capture <C85>/busy-week-project-light-1440.layout.json: each reflection Edit 32 px at 13px",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-L2-011": {
       "status": "reproduced",
@@ -721,7 +847,8 @@
       "auditor": "l2",
       "method": "capture <C85>/comb/toast-undo-section-removal-light-1440.png: Undo and Open archive grey-filled, Dismiss transparent with an edge",
       "decisionReopened": "Ghost buttons have a faint edge at rest",
-      "decisionCitation": "attached"
+      "decisionCitation": "attached",
+      "classification": "new"
     },
     "C85-L2-012": {
       "status": "reproduced",
@@ -729,7 +856,8 @@
       "auditor": "l2",
       "method": "c85-4b-shell.js: same order as C85-W1-012",
       "decisionReopened": "Dialog actions end with the commit",
-      "decisionCitation": "attached"
+      "decisionCitation": "attached",
+      "classification": "new"
     },
     "C85-L2-013": {
       "status": "reproduced",
@@ -737,7 +865,8 @@
       "auditor": "l2",
       "method": "capture <C85>/kitchen-project-details-light-1440 and kitchen-work-create-light-1440: two title sizes; Workstream details puts labels beside fields",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-L2-014": {
       "status": "reproduced",
@@ -745,7 +874,9 @@
       "auditor": "l2",
       "method": "capture <C85>/nested-projects-project-light-1440.aria.yml: textbox \"Optional title\" (placeholder only) beside labelled Prompt and Reflection; the section dialog's \"Name (optional)\"",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "still-open",
+      "matches": "C82-L6-013"
     },
     "C85-L2-015": {
       "status": "reproduced",
@@ -753,7 +884,8 @@
       "auditor": "l2",
       "method": "capture <C85>/busy-week-project-light-375.png \"+ Add section\" and busy-week-project-light-1440 button \"Add a section\"",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-L2-016": {
       "status": "reproduced",
@@ -761,7 +893,8 @@
       "auditor": "l2",
       "method": "capture <C85>/todos-light-1440.png \"Home renovation / Kitchen / Task List\", archive-light-1440.png \"Home renovation › Legacy attic › Work canvas\", shortcut origins with \"·\"",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-L2-017": {
       "status": "reproduced",
@@ -769,7 +902,8 @@
       "auditor": "l2",
       "method": "capture <C85>/nested-projects-project-light-1440.aria.yml \"Nothing has happened here yet.\" and \"No reflections yet.\" in two type styles (PNG)",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-L2-018": {
       "status": "reproduced",
@@ -777,7 +911,9 @@
       "auditor": "l2",
       "method": "capture <C85>/busy-week-dashboard-light-1440.png and settings-light-1440.png: \"Home\" smaller than \"Settings\"; same facts as C85-L1-016",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "still-open",
+      "matches": "L2-011"
     },
     "C85-L2-019": {
       "status": "reproduced",
@@ -788,7 +924,9 @@
       "decisionCitation": "confirmed",
       "evidenceAttached": [
         "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/not-a-route-light-1440.layout.json"
-      ]
+      ],
+      "classification": "still-open",
+      "matches": "L1-005"
     },
     "C85-L2-020": {
       "status": "reproduced",
@@ -796,7 +934,8 @@
       "auditor": "l2",
       "method": "capture <C85>/nested-projects-project-light-1440.scroll-0-3.png: the shortcut \"Task List (Kitchen)\" toolbar sits lower than an ordinary section's",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-L2-021": {
       "status": "reproduced",
@@ -804,7 +943,8 @@
       "auditor": "l2",
       "method": "capture <C85>/nested-projects-project-light-1440.aria.yml \"About completed work · see Reflections\"; reflections-light-1440.aria.yml \"About\" + \"Approve the lighting plan\" + \"· Done\"",
       "decisionReopened": "Reflection subjects and the root journal feed",
-      "decisionCitation": "attached"
+      "decisionCitation": "attached",
+      "classification": "new"
     },
     "C85-L2-022": {
       "status": "reproduced",
@@ -812,7 +952,8 @@
       "auditor": "l2",
       "method": "capture <C85>/busy-week-project-light-1440.scroll-0-2.png: Timeline task/workstream rows boxed with black titles, project and milestone rows unboxed",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-L2-023": {
       "status": "reproduced",
@@ -820,7 +961,9 @@
       "auditor": "l2",
       "method": "capture <C85>/nested-projects-project-light-1440.aria.yml \"Target date\", kitchen-more-light-1440.aria.yml \"Due date\"",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "still-open",
+      "matches": "C82-W1-019"
     },
     "C85-L2-024": {
       "status": "reproduced",
@@ -828,7 +971,8 @@
       "auditor": "l2",
       "method": "c85-4b-shell.js: after a removal the header group reads \"Undo\" (labelled) and Redo an icon (\"Nothing to redo\"); the toast has its own Undo",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-L2-025": {
       "status": "reproduced",
@@ -836,7 +980,8 @@
       "auditor": "l2",
       "method": "capture <C85>/kitchen-refused-light-1440 \"Couldn’t add the Markdown section. Try again.\" and kitchen-error-light-1440 \"Something went wrong while it was loading.\"",
       "decisionReopened": "A failure speaks product words, keeps its reason under Details, and offers Try again for a read",
-      "decisionCitation": "attached"
+      "decisionCitation": "attached",
+      "classification": "new"
     },
     "C85-L2-026": {
       "status": "reproduced",
@@ -844,7 +989,9 @@
       "auditor": "l2",
       "method": "capture <C85>/archive-light-1440.png: Restore at two heights (\"Restore\", \"Restore saved content\"), item text inset about 31 px",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "still-open",
+      "matches": "C82-W1-015"
     },
     "C85-L2-027": {
       "status": "reproduced",
@@ -852,7 +999,8 @@
       "auditor": "l2",
       "method": "capture <C85>/dev-panel-light-1440.aria.yml buttons \"dark\", \"light\", \"Match device\"; settings-light-1440 radios Match device, Dark, Light",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-L2-028": {
       "status": "reproduced",
@@ -863,7 +1011,8 @@
       "decisionCitation": "none",
       "evidenceAttached": [
         "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/busy-week-project-light-1440.scroll-0-2.png"
-      ]
+      ],
+      "classification": "new"
     },
     "C85-L2-029": {
       "status": "reproduced",
@@ -871,7 +1020,8 @@
       "auditor": "l2",
       "method": "capture <C85>/kitchen-archived-light-1440.aria.yml: Garden with img \"Completed\", link \"Legacy attic Archived\" wrapping to two lines (PNG)",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-L2-030": {
       "status": "reproduced",
@@ -879,7 +1029,8 @@
       "auditor": "l2",
       "method": "capture <C85>/kitchen-page-settings-light-1440.png: the popover's rows carry icons, the tree's page rows none",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-L2-031": {
       "status": "reproduced",
@@ -887,7 +1038,8 @@
       "auditor": "l2",
       "method": "same facts as C85-L1-006 (capture <C85>/busy-week-project-light-375.png)",
       "decisionReopened": "Section chrome is quiet at rest on every device",
-      "decisionCitation": "confirmed"
+      "decisionCitation": "confirmed",
+      "classification": "introduced"
     },
     "C85-L2-032": {
       "status": "reproduced",
@@ -895,7 +1047,8 @@
       "auditor": "l2",
       "method": "c85-4b-shell.js: same tooltip as C85-W1-003",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-L2-033": {
       "status": "reproduced",
@@ -903,7 +1056,8 @@
       "auditor": "l2",
       "method": "capture <C85>/prototype-design-light-1440.aria.yml button \"Delete\" and \"Website launch / Work / Tasks\"",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-L2-034": {
       "status": "reproduced",
@@ -911,7 +1065,8 @@
       "auditor": "l2",
       "method": "capture <C85>/busy-week-project-light-1440 \"3 tasks\" beside the title; archive-light-1440 \"3 items\" at the far right",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-L2-035": {
       "status": "reproduced",
@@ -919,7 +1074,9 @@
       "auditor": "l2",
       "method": "capture <C85>/calendar-light-1440.aria.yml \"The workspace calendar arrives in Slice 18 (§37).\"",
       "decisionReopened": "Prototype scaffolding stays visible during the redesign",
-      "decisionCitation": "attached"
+      "decisionCitation": "attached",
+      "classification": "still-open",
+      "matches": "C82-L6-016"
     },
     "C85-L3-001": {
       "status": "reproduced",
@@ -927,7 +1084,10 @@
       "auditor": "l3",
       "method": "c85-4b-shell.js: the header button reads \"Undo\" with the name \"Undo: Removed the Progress section\"; capture <C85>/kitchen-remove-feedback-light-375.png shows an icon only",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "regression",
+      "matches": "L3-004",
+      "classificationNote": "the part of L3-004 its closing Outcome (82.2: edge, busy state and word) did not address: what Undo reverses is still only in the name and a hover title"
     },
     "C85-L3-002": {
       "status": "reproduced",
@@ -939,7 +1099,9 @@
       "evidenceAttached": [
         "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-more-light-1440.aria.yml",
         "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-collapsed-dark-375.aria.yml"
-      ]
+      ],
+      "classification": "still-open",
+      "matches": "W1-007"
     },
     "C85-L3-003": {
       "status": "reproduced",
@@ -947,7 +1109,9 @@
       "auditor": "l3",
       "method": "capture <C85>/comb/edit-project-menu-open-light-1440.aria.yml: button \"Pages and workstreams\" opens \"Pages of Home renovation…\", \"Add workstream\"; c85-4b-shell.js: its tooltip overlaps the menu",
       "decisionReopened": "Page settings and work creation live beside their navigation",
-      "decisionCitation": "attached"
+      "decisionCitation": "attached",
+      "classification": "still-open",
+      "matches": "C82-W1-009"
     },
     "C85-L3-004": {
       "status": "reproduced",
@@ -955,7 +1119,9 @@
       "auditor": "l3",
       "method": "capture <C85>/kitchen-more-light-1440: an unlabelled chevron named \"All projects\"",
       "decisionReopened": "Navigation condenses into one tree",
-      "decisionCitation": "attached"
+      "decisionCitation": "attached",
+      "classification": "still-open",
+      "matches": "C82-W1-017"
     },
     "C85-L3-005": {
       "status": "reproduced",
@@ -963,7 +1129,8 @@
       "auditor": "l3",
       "method": "capture <C85>/nested-projects-project-light-1440: button \"Remove section Markdown\" drawn as a boxed X at 1440; labelled \"Remove\" at 375 (busy-week-project-light-375.png)",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-L3-006": {
       "status": "reproduced",
@@ -971,7 +1138,8 @@
       "auditor": "l3",
       "method": "capture <C85>/busy-week-dashboard-light-1440.aria.yml: the banner holds only the theme button and \"Demo User\" text; the round avatar has no role (PNG)",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-L3-007": {
       "status": "reproduced",
@@ -979,7 +1147,8 @@
       "auditor": "l3",
       "method": "capture <C85>/busy-week-dashboard-light-1440.aria.yml: button \"Switch to the dark theme\": Dark on a light page",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-L3-008": {
       "status": "reproduced",
@@ -987,7 +1156,8 @@
       "auditor": "l3",
       "method": "capture <C85>/busy-week-dashboard-light-1440.scroll-0-2.png: Recent Progress \"Approve homepage copy\" grey and struck through while it is a link",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-L3-009": {
       "status": "reproduced",
@@ -995,7 +1165,8 @@
       "auditor": "l3",
       "method": "capture <C85>/nested-projects-project-light-1440.scroll-0-2.png: Timeline link rows differ from plain rows only by a faint border",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-L3-010": {
       "status": "reproduced",
@@ -1003,7 +1174,9 @@
       "auditor": "l3",
       "method": "c85-4b-dash-drawer.js: the row title button computes rgb(18,22,32), no text decoration, weight 600, the same colour as plain text",
       "decisionReopened": "Task checkboxes reopen, task titles select, and editing lives in the drawer",
-      "decisionCitation": "attached"
+      "decisionCitation": "attached",
+      "classification": "still-open",
+      "matches": "C82-L3-004"
     },
     "C85-L3-011": {
       "status": "reproduced",
@@ -1011,7 +1184,8 @@
       "auditor": "l3",
       "method": "c85-4b-dash-drawer.js: the drawer reads \"No description yet.\" and \"Status In progress · Overdue\" with no textarea or control for either (0 description fields)",
       "decisionReopened": "Task checkboxes reopen, task titles select, and editing lives in the drawer",
-      "decisionCitation": "attached"
+      "decisionCitation": "attached",
+      "classification": "new"
     },
     "C85-L3-012": {
       "status": "reproduced",
@@ -1019,7 +1193,8 @@
       "auditor": "l3",
       "method": "capture <C85>/nested-projects-project-light-1440.aria.yml checkbox \"Complete Compare a cancelled quote\" on a struck-through row",
       "decisionReopened": "Task checkboxes reopen, task titles select, and editing lives in the drawer",
-      "decisionCitation": "attached"
+      "decisionCitation": "attached",
+      "classification": "new"
     },
     "C85-L3-013": {
       "status": "reproduced",
@@ -1027,7 +1202,8 @@
       "auditor": "l3",
       "method": "capture <C85>/kitchen-collapsed-light-1440.aria.yml: \"50%\" with Tasks done/Estimate points and spinbutton \"Percentage\": \"0\"",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-L3-014": {
       "status": "reproduced",
@@ -1035,7 +1211,8 @@
       "auditor": "l3",
       "method": "c85-4b-shell.js: Section pressed has background rgba(31,79,208,0.12) and Shortcut a 0.07 grey, both 1 px rgba(18,22,32,0.1) borders; the help line explains shortcuts",
       "decisionReopened": "Add a section offers Section or Shortcut as a visible choice",
-      "decisionCitation": "attached"
+      "decisionCitation": "attached",
+      "classification": "introduced"
     },
     "C85-L3-015": {
       "status": "reproduced",
@@ -1043,7 +1220,8 @@
       "auditor": "l3",
       "method": "c85-4b-work.js: setting Novels' status from Planning to Active through More shows no toast (only the status changes), where Add workstream showed one",
       "decisionReopened": "Feedback is one toast with receipt-specific Undo",
-      "decisionCitation": "attached"
+      "decisionCitation": "attached",
+      "classification": "new"
     },
     "C85-L3-016": {
       "status": "reproduced",
@@ -1051,7 +1229,8 @@
       "auditor": "l3",
       "method": "c85-4b-touch.js: same popover as C85-W2-008 (no button inside)",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-L3-017": {
       "status": "reproduced",
@@ -1059,7 +1238,8 @@
       "auditor": "l3",
       "method": "c85-4b-shell.js: the sidebar New project form has no Cancel and stays open after Escape in its field",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-L3-018": {
       "status": "reproduced",
@@ -1067,7 +1247,8 @@
       "auditor": "l3",
       "method": "capture <C85>/nested-projects-project-light-1440.aria.yml: \"Reflections (Kitchen)\" frame with \"see Reflections\" plain text and a link \"Open source\" at the end",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-L3-019": {
       "status": "reproduced",
@@ -1075,7 +1256,8 @@
       "auditor": "l3",
       "method": "c85-4b-work.js: same message as C85-W4-011",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-L3-020": {
       "status": "reproduced",
@@ -1083,7 +1265,10 @@
       "auditor": "l3",
       "method": "c85-4b-shell.js: after Remove section Progress with the pointer away, the toast is still shown at 13 s and at 28 s (longer than the record's 27 s)",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "regression",
+      "matches": "L1-023",
+      "classificationNote": "L1-023 closed on the content-track dock (Slice 74); the toast still covers the Progress controls"
     },
     "C85-L3-021": {
       "status": "reproduced",
@@ -1091,7 +1276,10 @@
       "auditor": "l3",
       "method": "capture <C85>/todos-light-1440.aria.yml: Garden (Completed) has no control; active workstreams have \"Complete …\"",
       "decisionReopened": "What the Todos page decides for itself: ties, access, completion and arrival",
-      "decisionCitation": "attached"
+      "decisionCitation": "attached",
+      "classification": "regression",
+      "matches": "L3-020",
+      "classificationNote": "the second half of L3-020 (Slice 74): a completed workstream row on Todos still offers no way back"
     },
     "C85-L3-022": {
       "status": "reproduced",
@@ -1099,7 +1287,9 @@
       "auditor": "l3",
       "method": "capture <C85>/calendar-light-1440 and search-light-1440: Slice 18 (§37), Slice 21 (§40, §41); the sidebar marks neither",
       "decisionReopened": "Prototype scaffolding stays visible during the redesign",
-      "decisionCitation": "attached"
+      "decisionCitation": "attached",
+      "classification": "still-open",
+      "matches": "C82-L7-005"
     },
     "C85-L3-023": {
       "status": "reproduced",
@@ -1107,7 +1297,8 @@
       "auditor": "l3",
       "method": "capture <C85>/comb/agent-setup-dark-375.png: the JSON cut at \"http://127.0.0.1:4362\" and \"Bearer pr\", the command at \"prototype-agent-1cd7c\", no scroll cue",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "introduced"
     },
     "C85-L4-001": {
       "status": "reproduced",
@@ -1115,7 +1306,8 @@
       "auditor": "l4",
       "method": "capture <C85>/kitchen-error-light-1440.aria.yml: h1 \"Couldn’t load this project\", alert \"Something went wrong while it was loading.\"; the sidebar at the workspace level (PNG)",
       "decisionReopened": "A failure speaks product words, keeps its reason under Details, and offers Try again for a read",
-      "decisionCitation": "attached"
+      "decisionCitation": "attached",
+      "classification": "new"
     },
     "C85-L4-002": {
       "status": "reproduced",
@@ -1123,7 +1315,8 @@
       "auditor": "l4",
       "method": "capture <C85>/kitchen-error-light-1440 as C85-L4-001; c85-4b-t12.js shows a section read failure as one line \"Couldn’t load this task list.\" with Try again and Details",
       "decisionReopened": "A failure speaks product words, keeps its reason under Details, and offers Try again for a read",
-      "decisionCitation": "confirmed"
+      "decisionCitation": "confirmed",
+      "classification": "new"
     },
     "C85-L4-003": {
       "status": "reproduced",
@@ -1131,7 +1324,8 @@
       "auditor": "l4",
       "method": "capture <C85>/kitchen-refused-light-1440.aria.yml: \"Couldn’t add the Markdown section. Try again.\" with the reason under a collapsed Details",
       "decisionReopened": "A failure speaks product words, keeps its reason under Details, and offers Try again for a read",
-      "decisionCitation": "attached"
+      "decisionCitation": "attached",
+      "classification": "new"
     },
     "C85-L4-004": {
       "status": "reproduced",
@@ -1139,7 +1333,8 @@
       "auditor": "l4",
       "method": "capture <C85>/kitchen-section-create-light-1440.aria.yml: button \"Section\" [pressed] then the shortcut paragraph; c85-4b-shell.js live",
       "decisionReopened": "Add a section offers Section or Shortcut as a visible choice",
-      "decisionCitation": "attached"
+      "decisionCitation": "attached",
+      "classification": "introduced"
     },
     "C85-L4-005": {
       "status": "reproduced",
@@ -1147,7 +1342,9 @@
       "auditor": "l4",
       "method": "capture <C85>/kitchen-loading-light-1440.aria.yml: main holds only \"Loading project…\", no heading",
       "decisionReopened": "Titles name the place most specific first, the h1 names the current page, and a skip link leads into main",
-      "decisionCitation": "attached"
+      "decisionCitation": "attached",
+      "classification": "still-open",
+      "matches": "C82-L5-008"
     },
     "C85-L4-006": {
       "status": "reproduced",
@@ -1155,7 +1352,8 @@
       "auditor": "l4",
       "method": "c85-4b-work.js (personal-workspace): /projects/project-personal/pages/todos becomes /pages/home with \"The Todos page is switched off for this project. Showing Personal workspace instead.\" and only Dismiss",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-L4-007": {
       "status": "reproduced",
@@ -1163,7 +1361,8 @@
       "auditor": "l4",
       "method": "capture <C85>/todos-light-1440.png: \"Compare a cancelled quote\" struck through with an empty checkbox",
       "decisionReopened": "Task checkboxes reopen, task titles select, and editing lives in the drawer",
-      "decisionCitation": "attached"
+      "decisionCitation": "attached",
+      "classification": "new"
     },
     "C85-L4-008": {
       "status": "reproduced",
@@ -1171,7 +1370,8 @@
       "auditor": "l4",
       "method": "capture <C85>/kitchen-collapsed-light-1440.aria.yml: same facts as C85-L3-013",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-L4-009": {
       "status": "reproduced",
@@ -1179,7 +1379,8 @@
       "auditor": "l4",
       "method": "capture <C85>/overdue-chaos-dashboard-light-1440.aria.yml: Today lists the four overdue tasks and Daily Digest repeats them in list \"Overdue tasks\"",
       "decisionReopened": "The digest's overdue line leads to the tasks",
-      "decisionCitation": "attached"
+      "decisionCitation": "attached",
+      "classification": "new"
     },
     "C85-L4-010": {
       "status": "reproduced",
@@ -1187,7 +1388,9 @@
       "auditor": "l4",
       "method": "capture <C85>/calendar-light-1440 and search-light-1440.aria.yml: \"Slice 18 (§37)\", \"Slice 21 (§40, §41)\"",
       "decisionReopened": "Prototype scaffolding stays visible during the redesign",
-      "decisionCitation": "attached"
+      "decisionCitation": "attached",
+      "classification": "still-open",
+      "matches": "L6-002"
     },
     "C85-L4-011": {
       "status": "reproduced",
@@ -1195,7 +1398,10 @@
       "auditor": "l4",
       "method": "c85-4b-touch.js at 320x640: the removal toast spans y 444-624 (180 of 640 px), Dismiss on its own row (Undo and Open archive at 503, Dismiss at 555); with focus on Undo it is still shown after 35 s",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "regression",
+      "matches": "L1-023",
+      "classificationNote": "L1-023 closed on the content-track dock (Slice 74); at 320 the toast covers a quarter of the screen"
     },
     "C85-L4-012": {
       "status": "reproduced",
@@ -1203,7 +1409,8 @@
       "auditor": "l4",
       "method": "capture <C85>/settings-agents-light-1440.aria.yml: \"Revoked\" then \"Revoked. It can’t make calls, and none of its permissions apply.\"",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "introduced"
     },
     "C85-L4-013": {
       "status": "reproduced",
@@ -1211,7 +1418,10 @@
       "auditor": "l4",
       "method": "capture <C85>/empty-dashboard-light-1440: same facts as C85-L1-004",
       "decisionReopened": "An empty workspace offers the first project",
-      "decisionCitation": "attached"
+      "decisionCitation": "attached",
+      "classification": "regression",
+      "matches": "L4-020",
+      "classificationNote": "residue of L4-020: Slice 79 added the first-project prompt and closed it; the empty widgets below it remain"
     },
     "C85-L5-001": {
       "status": "reproduced",
@@ -1219,7 +1429,8 @@
       "auditor": "l5",
       "method": "c85-4b-dash-drawer.js: the drawer is a <dialog> with aria-modal \"false\", not :modal; Tab from \"Close task details\" moves to \"Resize Task List\", \"Add a section\", the skip link and the header, all outside it",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-L5-002": {
       "status": "reproduced",
@@ -1227,7 +1438,9 @@
       "auditor": "l5",
       "method": "the record's contrastTable row (nested-projects-project light, Collapse icon #969aa9 on #f0f0fe, 2.48:1, sampled); capture <C85>/prototype-design-light-375.axe.json color-contrast serious, 26 nodes; the faint tools at rest in c85-4b-kitchen-rest.png",
       "decisionReopened": "Section chrome is quiet at rest on every device",
-      "decisionCitation": "confirmed"
+      "decisionCitation": "confirmed",
+      "classification": "still-open",
+      "matches": "C82-W2-003"
     },
     "C85-L5-003": {
       "status": "reproduced",
@@ -1235,7 +1448,9 @@
       "auditor": "l5",
       "method": "capture <C85>/nested-projects-project-dark-1440.aria.yml: textbox \"Optional title\", its name from the placeholder",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "still-open",
+      "matches": "C82-L6-013"
     },
     "C85-L5-004": {
       "status": "reproduced",
@@ -1243,7 +1458,8 @@
       "auditor": "l5",
       "method": "capture <C85>/archive-light-1440.aria.yml: the only heading is \"Archive\" [level=1]; item names are strong text",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "introduced"
     },
     "C85-L5-005": {
       "status": "reproduced",
@@ -1251,7 +1467,9 @@
       "auditor": "l5",
       "method": "capture <C85>/kitchen-loading-light-1440.axe.json: page-has-heading-one (moderate)",
       "decisionReopened": "Titles name the place most specific first, the h1 names the current page, and a skip link leads into main",
-      "decisionCitation": "attached"
+      "decisionCitation": "attached",
+      "classification": "still-open",
+      "matches": "C82-L5-008"
     },
     "C85-L5-006": {
       "status": "reproduced",
@@ -1259,7 +1477,8 @@
       "auditor": "l5",
       "method": "capture <C85>/kitchen-page-settings-light-1440.axe.json: aria-prohibited-attr (serious, incomplete), 1 node",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-L5-007": {
       "status": "reproduced",
@@ -1267,7 +1486,8 @@
       "auditor": "l5",
       "method": "capture <C85>/comb/drawer-saving-light-1440.aria.yml: two buttons \"Saving a change…\"",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "introduced"
     },
     "C85-L5-008": {
       "status": "reproduced",
@@ -1275,7 +1495,8 @@
       "auditor": "l5",
       "method": "capture <C85>/busy-week-dashboard-light-1440.aria.yml: paragraph \"Overdue\" then an unnamed list",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-L5-009": {
       "status": "reproduced",
@@ -1283,7 +1504,9 @@
       "auditor": "l5",
       "method": "capture <C85>/prototype-state-light-1440.axe.json: landmark-main-is-top-level and heading-order (moderate)",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "still-open",
+      "matches": "C82-L5-004"
     },
     "C85-L5-010": {
       "status": "reproduced",
@@ -1291,7 +1514,9 @@
       "auditor": "l5",
       "method": "capture <C85>/dev-panel-light-1440.axe.json: landmark-no-duplicate-banner (moderate), aria-allowed-role (minor)",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "still-open",
+      "matches": "C82-L5-003"
     },
     "C85-L5-011": {
       "status": "reproduced",
@@ -1299,7 +1524,9 @@
       "auditor": "l5",
       "method": "capture <C85>/prototype-design-light-1440.axe.json: duplicate-id-aria (critical, incomplete, 2), heading-order (moderate)",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "still-open",
+      "matches": "C82-L5-007"
     },
     "C85-L5-012": {
       "status": "reproduced",
@@ -1307,7 +1534,9 @@
       "auditor": "l5",
       "method": "<C85>-w320/prototype-design-light-320.layout.json: main.workspace 320 wide, scrollWidth 566 (246 px extra)",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "still-open",
+      "matches": "C82-L5-011"
     },
     "C85-L6-001": {
       "status": "reproduced",
@@ -1315,7 +1544,9 @@
       "auditor": "l6",
       "method": "capture <C85>/calendar-light-1440.aria.yml: \"The workspace calendar arrives in Slice 18 (§37).\"; search \"… in Slice 21 (§40, §41).\"",
       "decisionReopened": "Prototype scaffolding stays visible during the redesign",
-      "decisionCitation": "confirmed"
+      "decisionCitation": "confirmed",
+      "classification": "still-open",
+      "matches": "C82-L6-016"
     },
     "C85-L6-002": {
       "status": "reproduced",
@@ -1323,7 +1554,9 @@
       "auditor": "l6",
       "method": "capture <C85>/busy-week-dashboard-light-1440.aria.yml: \"Composed locally by the prototype AI provider\"; c85-4b-dash-drawer.js the same in overdue-chaos",
       "decisionReopened": "Prototype scaffolding stays visible during the redesign",
-      "decisionCitation": "confirmed"
+      "decisionCitation": "confirmed",
+      "classification": "still-open",
+      "matches": "L6-020"
     },
     "C85-L6-003": {
       "status": "reproduced",
@@ -1331,7 +1564,9 @@
       "auditor": "l6",
       "method": "c85-4b-dash-drawer.js: \"closest deadline — due 3 days ago\", \"1 task arrives in the next 7 days\", \"You completed 0 tasks\"",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "still-open",
+      "matches": "L6-021"
     },
     "C85-L6-004": {
       "status": "reproduced",
@@ -1339,7 +1574,8 @@
       "auditor": "l6",
       "method": "c85-4b-dash-drawer.js: same facts as C85-L2-001 (33% against 20%)",
       "decisionReopened": "Progress formulas are selectable per project",
-      "decisionCitation": "attached"
+      "decisionCitation": "attached",
+      "classification": "new"
     },
     "C85-L6-005": {
       "status": "reproduced",
@@ -1347,7 +1583,9 @@
       "auditor": "l6",
       "method": "c85-4b-dash-drawer.js: same component as C85-W1-009; capture <C85>/kitchen-project-details-light-1440.png",
       "decisionReopened": "Dates read one way: day, short month and year",
-      "decisionCitation": "confirmed"
+      "decisionCitation": "confirmed",
+      "classification": "still-open",
+      "matches": "C82-W1-018"
     },
     "C85-L6-006": {
       "status": "reproduced",
@@ -1355,7 +1593,8 @@
       "auditor": "l6",
       "method": "c85-4b-dash-drawer.js: same facts as C85-L3-011 (\"No description yet.\", no description field)",
       "decisionReopened": "Task checkboxes reopen, task titles select, and editing lives in the drawer",
-      "decisionCitation": "attached"
+      "decisionCitation": "attached",
+      "classification": "new"
     },
     "C85-L6-007": {
       "status": "reproduced",
@@ -1363,7 +1602,8 @@
       "auditor": "l6",
       "method": "capture <C85>/personal-workspace-dashboard-light-1440.aria.yml \"Due 23:00\"; personal-workspace-project-light-1440 row \"Plan the week … Due\" a date",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-L6-008": {
       "status": "reproduced",
@@ -1371,7 +1611,8 @@
       "auditor": "l6",
       "method": "capture <C85>/todos-light-1440 (aria and PNG): \"Task To do High priority 4 Sep 2026\", the done row \"Task Done 4 Sep 2026\"",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-L6-009": {
       "status": "reproduced",
@@ -1379,7 +1620,9 @@
       "auditor": "l6",
       "method": "capture <C85>/agent-heavy-project-light-1440.aria.yml: \"Created “Work Manager” Work Manager\"",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "still-open",
+      "matches": "L6-014"
     },
     "C85-L6-010": {
       "status": "reproduced",
@@ -1387,7 +1630,8 @@
       "auditor": "l6",
       "method": "capture <C85>/kitchen-collapsed-light-1440.aria.yml: \"Undo: Collapsed the Markdown section\" and the activity \"Updated the Markdown section\"",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-L6-011": {
       "status": "reproduced",
@@ -1395,7 +1639,9 @@
       "auditor": "l6",
       "method": "capture <C85>/nested-projects-project-light-1440.aria.yml \"Edit Markdown for Markdown\"; c85-4b-shell.js live",
       "decisionReopened": "A section has a name, and the default is derived rather than stored",
-      "decisionCitation": "attached"
+      "decisionCitation": "attached",
+      "classification": "still-open",
+      "matches": "L6-010"
     },
     "C85-L6-012": {
       "status": "reproduced",
@@ -1403,7 +1649,9 @@
       "auditor": "l6",
       "method": "capture <C85>/archive-light-1440 (aria and PNG): \"PROJECT RECOVERY\", \"Origin: Home renovation › Legacy attic › Work canvas\" for Legacy attic itself, \"Archived on its own\", \"Keeps its text\"",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "still-open",
+      "matches": "W1-050"
     },
     "C85-L6-013": {
       "status": "reproduced",
@@ -1411,7 +1659,8 @@
       "auditor": "l6",
       "method": "capture <C85>/kitchen-remove-feedback-light-1440.aria.yml: \"Removed the Markdown section.\" with Undo, Open archive, Dismiss; archive-light-1440 lists the section \"Archived on its own\"",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-L6-014": {
       "status": "reproduced",
@@ -1419,7 +1668,8 @@
       "auditor": "l6",
       "method": "capture <C85>/kitchen-page-settings-light-1440.aria.yml: \"Choose which optional views…\", \"Archive stays open from More › Open archive.\"",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-L6-015": {
       "status": "reproduced",
@@ -1427,7 +1677,8 @@
       "auditor": "l6",
       "method": "c85-4b-shell.js: same paragraph as C85-W1-006",
       "decisionReopened": "Add a section offers Section or Shortcut as a visible choice",
-      "decisionCitation": "attached"
+      "decisionCitation": "attached",
+      "classification": "introduced"
     },
     "C85-L6-016": {
       "status": "reproduced",
@@ -1435,7 +1686,8 @@
       "auditor": "l6",
       "method": "capture <C85>/kitchen-grid-light-375 \"Add section before Markdown\" (shown \"+ Add section\"), the end button \"Add a section\", the dialog's Create",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-L6-017": {
       "status": "reproduced",
@@ -1443,7 +1695,9 @@
       "auditor": "l6",
       "method": "capture <C85>/nested-projects-project-light-1440.aria.yml: \"Read-only here. Open the source to change it.\" and link \"Open source\"",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "still-open",
+      "matches": "L6-025"
     },
     "C85-L6-018": {
       "status": "reproduced",
@@ -1451,7 +1705,8 @@
       "auditor": "l6",
       "method": "capture <C85>/kitchen-shortcut-picker-light-1440.aria.yml \"Work canvas\"; kitchen-archived-light-1440 \"This page has no sections.\"",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-L6-019": {
       "status": "reproduced",
@@ -1459,7 +1714,8 @@
       "auditor": "l6",
       "method": "capture <C85>/archive \"›\", todos \"/\" (PNG), shortcut origins \"·\"; dev-panel-light-1440.aria.yml uses \"→\"",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-L6-020": {
       "status": "reproduced",
@@ -1467,7 +1723,8 @@
       "auditor": "l6",
       "method": "same facts as C85-L2-021",
       "decisionReopened": "Reflection subjects and the root journal feed",
-      "decisionCitation": "attached"
+      "decisionCitation": "attached",
+      "classification": "new"
     },
     "C85-L6-021": {
       "status": "reproduced",
@@ -1475,7 +1732,9 @@
       "auditor": "l6",
       "method": "capture <C85>/reflections-light-1440 (aria and PNG): \"PROJECT JOURNAL\", \"Notes from this project’s canvases, gathered in one chronology.\", \"3 entries\", a lone \"Reflections\" label",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "still-open",
+      "matches": "L6-018"
     },
     "C85-L6-022": {
       "status": "reproduced",
@@ -1483,7 +1742,9 @@
       "auditor": "l6",
       "method": "same facts as C85-L2-014",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "still-open",
+      "matches": "C82-L6-013"
     },
     "C85-L6-023": {
       "status": "reproduced",
@@ -1491,7 +1752,9 @@
       "auditor": "l6",
       "method": "capture <C85>/kitchen-task-drawer-light-1440.aria.yml: \"Progress by Estimate points adds these up. A task without one counts as 1.\"",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "still-open",
+      "matches": "L6-026"
     },
     "C85-L6-024": {
       "status": "reproduced",
@@ -1499,7 +1762,9 @@
       "auditor": "l6",
       "method": "same facts as C85-L2-023, and the Digest's \"closest deadline — due\" (c85-4b-dash-drawer.js)",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "still-open",
+      "matches": "C82-W1-019"
     },
     "C85-L6-025": {
       "status": "reproduced",
@@ -1507,7 +1772,10 @@
       "auditor": "l6",
       "method": "capture <C85>/nested-projects-dashboard-light-1440 \"Active Projects\" lists Kitchen and Cabinets; kitchen-grid-light-1440 group \"Project history\"; kitchen-loading \"Loading project…\"",
       "decisionReopened": "Nested project work is called a workstream",
-      "decisionCitation": "confirmed"
+      "decisionCitation": "confirmed",
+      "classification": "regression",
+      "matches": "L7-016",
+      "classificationNote": "residue of L7-016, which Slice 84 closed with three records standing in part: Active Projects, Project history and Loading project still say project for workstreams"
     },
     "C85-L6-026": {
       "status": "reproduced",
@@ -1515,7 +1783,9 @@
       "auditor": "l6",
       "method": "capture <C85>/busy-week-dashboard-light-1440 headings \"Fun Fact\", \"Active Projects\"…; kitchen-work-create-light-1440.aria.yml option \"Garden (completed)\"",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "still-open",
+      "matches": "L2-005"
     },
     "C85-L6-027": {
       "status": "reproduced",
@@ -1523,7 +1793,8 @@
       "auditor": "l6",
       "method": "capture <C85>/busy-week-project-light-1440.aria.yml \"What's blocked?\" (straight) against \"Couldn’t\" elsewhere",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-L6-028": {
       "status": "reproduced",
@@ -1531,7 +1802,8 @@
       "auditor": "l6",
       "method": "same facts as C85-L5-007",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "introduced"
     },
     "C85-L6-029": {
       "status": "reproduced",
@@ -1539,7 +1811,8 @@
       "auditor": "l6",
       "method": "capture <C85>/comb/tree-at-depth-light-1440.aria.yml: button \"Hide Cabinets’s workstreams\"",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-L6-030": {
       "status": "reproduced",
@@ -1547,7 +1820,8 @@
       "auditor": "l6",
       "method": "<C85>-w320/todos-light-320.png: top bar \"Canvas Work Ma…\"",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-L6-031": {
       "status": "reproduced",
@@ -1555,7 +1829,8 @@
       "auditor": "l6",
       "method": "capture <C85>/kitchen-grid-light-375.aria.yml button \"Details\"; kitchen-refused-light-1440 error group \"Details\"; More's \"Edit details…\"",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-L6-032": {
       "status": "reproduced",
@@ -1563,7 +1838,9 @@
       "auditor": "l6",
       "method": "same facts as C85-L2-008",
       "decisionReopened": "Page settings and work creation live beside their navigation",
-      "decisionCitation": "attached"
+      "decisionCitation": "attached",
+      "classification": "still-open",
+      "matches": "C82-W1-009"
     },
     "C85-L6-033": {
       "status": "reproduced",
@@ -1571,7 +1848,8 @@
       "auditor": "l6",
       "method": "capture <C85>/kitchen-archive-confirm-dark-375.aria.yml: \"They leave the sidebar together.\"",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-L6-034": {
       "status": "reproduced",
@@ -1579,7 +1857,9 @@
       "auditor": "l6",
       "method": "capture <C85>/settings-agents-light-1440.aria.yml: \"Modify projects\", \"Modify tasks\", \"Write reflections\"; \"in aggregate — a wider grant than it sounds\"",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "still-open",
+      "matches": "L6-027"
     },
     "C85-L6-035": {
       "status": "reproduced",
@@ -1587,7 +1867,8 @@
       "auditor": "l6",
       "method": "c85-4b-work.js: the note \"Run it from this checkout, with the host stopped: … so use the HTTP settings beside it.\" under HTTP settings stacked above it",
       "decisionReopened": "Connecting an agent becomes a product surface in Settings › AI & Agents",
-      "decisionCitation": "attached"
+      "decisionCitation": "attached",
+      "classification": "introduced"
     },
     "C85-L6-036": {
       "status": "reproduced",
@@ -1595,7 +1876,8 @@
       "auditor": "l6",
       "method": "capture <C85>/dev-panel-light-1440.aria.yml: buttons \"dark\", \"light\", \"Match device\", \"mock\"",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-L6-037": {
       "status": "reproduced",
@@ -1603,7 +1885,8 @@
       "auditor": "l6",
       "method": "capture <C85>/prototype-design-light-1440.aria.yml: \"Website launch / Work / Tasks\", button \"Delete\"",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-L6-038": {
       "status": "reproduced",
@@ -1611,7 +1894,8 @@
       "auditor": "l6",
       "method": "capture <C85>/kitchen-archived-light-1440.aria.yml: \"brings back 1 workstream as it was\" and \"This page has no sections.\"",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-L7-001": {
       "status": "reproduced",
@@ -1619,7 +1903,8 @@
       "auditor": "l7",
       "method": "same facts as C85-L1-014 (capture <C85>/comb/tree-at-depth-light-1440.png)",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-L7-002": {
       "status": "reproduced",
@@ -1627,7 +1912,9 @@
       "auditor": "l7",
       "method": "c85-4b-work.js: on Kitchen, \"All projects\" leaves the address unchanged and swaps the sidebar to \"Back to Home renovation, Home, Calendar, Search, PROJECTS …, Settings\"",
       "decisionReopened": "Navigation condenses into one tree",
-      "decisionCitation": "confirmed"
+      "decisionCitation": "confirmed",
+      "classification": "still-open",
+      "matches": "C82-W1-017"
     },
     "C85-L7-003": {
       "status": "reproduced",
@@ -1635,7 +1922,8 @@
       "auditor": "l7",
       "method": "capture <C85>/reflections-light-1440.aria.yml: every entry links \"Home renovation · Reflections\"; nested-projects-project-light-1440 has region \"Reflections\" on the first page",
       "decisionReopened": "Reflection subjects and the root journal feed",
-      "decisionCitation": "attached"
+      "decisionCitation": "attached",
+      "classification": "new"
     },
     "C85-L7-004": {
       "status": "reproduced",
@@ -1643,7 +1931,9 @@
       "auditor": "l7",
       "method": "same facts as C85-L6-001; the sidebar marks neither Calendar nor Search (capture <C85>/calendar-light-1440.aria.yml)",
       "decisionReopened": "Prototype scaffolding stays visible during the redesign",
-      "decisionCitation": "confirmed"
+      "decisionCitation": "confirmed",
+      "classification": "still-open",
+      "matches": "C82-L7-005"
     },
     "C85-L7-005": {
       "status": "reproduced",
@@ -1651,7 +1941,10 @@
       "auditor": "l7",
       "method": "capture <C85>/archive-light-1440.aria.yml: \"…are also in Settings › Archived projects\"; kitchen-archived-light-1440 restores in place",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "regression",
+      "matches": "L7-009",
+      "classificationNote": "L7-009 closed by 82.3 cross-linking the two archive places, as the amended decision records; the split itself, now three places, stands"
     },
     "C85-L7-006": {
       "status": "reproduced",
@@ -1659,7 +1952,9 @@
       "auditor": "l7",
       "method": "c85-4b-shell.js and c85-4b-work.js: the pencil menu holds \"Pages of Home renovation…\" and \"Add workstream\", both also in More (Edit details…, Open archive, Pages of Home renovation…, Add workstream, Archive workstream…)",
       "decisionReopened": "Page settings and work creation live beside their navigation",
-      "decisionCitation": "attached"
+      "decisionCitation": "attached",
+      "classification": "still-open",
+      "matches": "C82-W1-009"
     },
     "C85-L7-007": {
       "status": "reproduced",
@@ -1667,7 +1962,8 @@
       "auditor": "l7",
       "method": "capture <C85>/kitchen-page-settings-light-1440.aria.yml: on Kitchen, \"Pages\" and \"Choose which optional views appear in this project.\"",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-L7-008": {
       "status": "reproduced",
@@ -1675,7 +1971,8 @@
       "auditor": "l7",
       "method": "c85-4b-dash-drawer.js: the sidebar links Home renovation at /projects/project-renovation, a dashboard row at /projects/project-renovation/pages/home?task=…",
       "decisionReopened": "A root's first page is named by its project, never \"Home\"",
-      "decisionCitation": "confirmed"
+      "decisionCitation": "confirmed",
+      "classification": "new"
     },
     "C85-L7-009": {
       "status": "reproduced",
@@ -1683,7 +1980,8 @@
       "auditor": "l7",
       "method": "same facts as C85-L2-007 and C85-L2-029",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-L7-010": {
       "status": "reproduced",
@@ -1691,7 +1989,10 @@
       "auditor": "l7",
       "method": "capture <C85>/nested-projects-dashboard-light-1440.aria.yml: Active Projects lists Kitchen, Cabinets, Home renovation; the sidebar Projects only Home renovation",
       "decisionReopened": "Nested project work is called a workstream",
-      "decisionCitation": "attached"
+      "decisionCitation": "attached",
+      "classification": "regression",
+      "matches": "L7-016",
+      "classificationNote": "residue of L7-016 (Slice 84): Active Projects still mixes workstreams with roots under the word Projects"
     },
     "C85-L7-011": {
       "status": "reproduced",
@@ -1699,7 +2000,9 @@
       "auditor": "l7",
       "method": "same facts as C85-L2-023 and C85-L6-024",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "still-open",
+      "matches": "C82-W1-019"
     },
     "C85-L7-012": {
       "status": "reproduced",
@@ -1707,7 +2010,8 @@
       "auditor": "l7",
       "method": "capture <C85>/settings-light-1440.aria.yml group \"Appearance\" (Match device, Dark, Light) and the top bar toggle; dev-panel \"dark\", \"light\", \"Match device\"",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-L7-013": {
       "status": "reproduced",
@@ -1715,7 +2019,9 @@
       "auditor": "l7",
       "method": "capture <C85>/prototype-state-light-1440.aria.yml \"Development panel\" and dev-panel-light-1440 \"Prototype development panel\"",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "still-open",
+      "matches": "L7-014"
     },
     "C85-L7-014": {
       "status": "reproduced",
@@ -1723,7 +2029,9 @@
       "auditor": "l7",
       "method": "capture <C85>/prototype-design-light-1440.aria.yml: navigation \"Workspace\" 5 times",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "still-open",
+      "matches": "C82-L5-007"
     },
     "C85-L7-015": {
       "status": "reproduced",
@@ -1731,7 +2039,8 @@
       "auditor": "l7",
       "method": "c85-4b-work.js: the development dialog lists \"Retired assistant revoked … Copy token projects.read\" and writes \"Settings → AI & Agents\"",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-L7-016": {
       "status": "reproduced",
@@ -1739,7 +2048,8 @@
       "auditor": "l7",
       "method": "same facts as C85-L4-009",
       "decisionReopened": "The digest's overdue line leads to the tasks",
-      "decisionCitation": "attached"
+      "decisionCitation": "attached",
+      "classification": "new"
     },
     "C85-L7-017": {
       "status": "reproduced",
@@ -1747,7 +2057,8 @@
       "auditor": "l7",
       "method": "capture <C85>/kitchen-shortcut-picker-light-1440.aria.yml heading \"Home renovation / Garden · Work canvas\"",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     },
     "C85-L7-018": {
       "status": "reproduced",
@@ -1755,7 +2066,9 @@
       "auditor": "l7",
       "method": "same facts as C85-L6-029",
       "decisionReopened": null,
-      "decisionCitation": "none"
+      "decisionCitation": "none",
+      "classification": "new"
     }
-  }
+  },
+  "classificationMethod": "Slice 85 step 5 (orchestrator, 2026-12-06): each admitted verdict is classified against comb-85/ledger.json. still-open: it matches a prior record (Gate 1, C82 or C82-CL) the ledger marks open; regression: it matches one the ledger marks closed (classificationNote says which part of the closed record stands); introduced: a surface or behaviour that did not exist at C82 (Slice 83 agent setup, 82.1 exact-task arrival and its Linked chip, 82.x visible Section/Shortcut choice and touch tool labels, 82.2 busy history names, 81.1 Archive rows and phone rows); new: an existing surface with no prior record. Q5 (b): a still-open S2 whose match the ledger marks open-by-decision joins that record (C85-L6-001 to C82-L6-016, C85-L7-004 to C82-L7-005)."
 }
