@@ -154,11 +154,47 @@ no memory tool, no friction note; daemons stopped, ports released). L6 again not
 3A); `comb.test.mjs` 130/130; Acceptance 4's grep empty; product tree equals `C85`. **The comb's raw total: 216
 findings from eleven auditors, S1 0 · S2 28 · S3 188**, before deduplication and admission. Memory spot check: not
 needed for any auditor (none had memory content). **Next: step 4a.**
-**Step 4a in progress (2026-12-06), checkpoint.** The live re-verification batches are written and run
-(`apps/e2e/ux/walk/repro/c85-4a-*.js`, run by `c85-4a-run.mjs` on host 4320 / control 5320; evidence under
-`apps/e2e/ux-output/walk/c85-repro/` and `c85-repro-touch/`); `comb-85/ledger.json` and `comb-85/comb-list.json`
-are not written yet. A session resuming here re-runs nothing it does not need, writes those two files, and records
-4a below.
+**Step 4a done (2026-12-06): ledger and comb list** (checkpoint `cbc709d`, then the `docs(slice 85): step 4a …`
+commit that records this paragraph). At the start of each browser session `git diff --quiet 7488a64 -- apps/web
+packages apps/prototype-host prototype` exited 0, and 4201 served `apps/web/dist/web/browser` as built at `C85`
+(never rebuilt); the work ran on 4201 and 4320/5320 only, from the scratchpad's start scripts, and after each
+session `lsof` showed nothing on 4200, 4201, 4310, 4320–4327 or 5320–5327 and no rig process was left;
+`.prototype/notes.json` 1730 lines before and after (no friction note: nothing new met). **`comb-85/ledger.json`:
+462 entries** (296 Gate 1, 145 C82, C82-CL-02…22), **closed 327, open-unrouted 102, open-by-decision 31,
+advanced 2** (no open-routed, partly-closed: every Gate 3 route is taken). Closures cite each slice's Outcome
+(82.1, 82.2, 82.3, 83, 84, 81.1; 82.4 closed none), never a Findings closed table alone; Gate 1 L1-019, L3-022
+and W1-020, which 82.3 found stale, cite its browser-proof line. The S2 records open are exactly the 12 open by
+decision. Not re-verified, by record: the TH14 S3 records routed to slice 9, which Slice 84 did not take, become
+open-unrouted (its "Do not", line 289); L1-027 (S3) stays open-unrouted (83 built R6.1, its Outcome names no
+closure); C82's other S3 records stay open-unrouted (C82 Gate 3, `comb-82/gate3.md:178`), its TH12 S3 records
+open-by-decision. **Q4 (b) live re-verification: 128 records** (116 S1/S2 whose status changed since C82, 115
+closed by a route or by Slice 83's Gate 2 answer, plus L6-003, partly-closed at C82 and closed by Slice 83; and the 12 open by decision), in
+scripted batches `apps/e2e/ux/walk/repro/c85-4a-*.js` run by `c85-4a-run.mjs` on host 4320 (a 1440 light
+desktop daemon `c85-repro`, then a 375×812 touch daemon `c85-repro-touch`; evidence under
+`apps/e2e/ux-output/walk/c85-repro/` and `c85-repro-touch/`): **holds 125, regressed 0, gone 3**. Gone, all open
+by decision and kept so for Gate 3 to close: **L6-001 and L7-013** (the canvas's layout banner, removed by PR #12;
+the scaffolding decision's 2026-12-04 amendment says its TH12 findings close with it but names none) and
+**L6-023** (the agents page's seed advice, gone since Slice 83's product-words empty state). Two holds carry a
+caveat: C82-CL-02's refusal no longer arises on its recorded path (Undo of the restore now succeeds), and C82-L1-004
+and -L5-001's skip link is near-opaque (alpha 0.87 at 1440, 0.95 at 375) with nothing showing through. **Comb list
+(`comb-85/comb-list.json`), re-verified at 375 and 320 on the touch daemon:** item 1 **open, `C85-CL-01` (S3)**:
+the Reflections page still pads 12 px inside the project track (its first block at x 36 under a header card at
+x 24, where Archive and Todos start at 24); item 2 **closed**: phone rows with a tool in Task Lists and Todos keep
+the title at the row's width, Remove task inside the row on row 2 (44×44), no in-word break and no sideways scroll,
+and taps open, complete and remove the right task. **The capture notes, looked into without recapturing:** (1)
+*first-screen PNGs without their dialog*: `capture.ts` takes the full-page PNG first, then axe, the ARIA tree and
+the scroll frames; in `kitchen-section-create-light-1440` the dialog is absent from the PNG but present in
+`.scroll-0-1.png` and the `.aria.yml`, so the first PNG precedes the dialog's paint (a rig timing gap; the later
+frames and the tree are the evidence for those cells); (2) *the surfaces clock*: only `drawer-saving` (and its
+`-saved` frames) runs with `clock: false` in `comb-verification.ts`, on purpose (Slice 75's delayed save needs real
+timers), so its page reads the real date and shows the 18 Sep 2026 task as Overdue; every other surface pins
+`SEED_NOW`; (3) *`kitchen-more-light-320`*: not a capture artifact. Live on the touch daemon at 320 the More menu
+opens at x 235 and is 288 px wide (right edge 523), the same after 500 ms (`c85-4a-more-320.js`); at 375 it fits.
+The cell's `layout.json` puts the items at x 25, which disagrees with both the PNG and the live page. No auditor
+filed it; step 4b should weigh it with L2's unfiled note. After the step: `build-comb.mjs --comb 85 --check` valid
+(ledger and comb-list checks included); `--evidence` 756 paths, the same 4 missing (4b attaches them);
+`comb.test.mjs` 130/130; the product tree equals `C85`. **Next: step 4b** (reproduce each of the 216 filed
+findings, starting from these scripts' helpers).
 
 The owner asked for this pass on 2026-12-05 ("start the overhaul review sweep").
 It is the fresh comb the [umbrella](70-ui-ux-overhaul.md) names as **Next**. Its model is
