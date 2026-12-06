@@ -126,6 +126,22 @@ memory tool, no friction note; daemons stopped, ports released). Memory spot che
 ports free, no rig process; notes 1730 (unchanged); `git status` lists only the step's comb-85 files; `--check`
 valid, `--evidence` 100 paths, 0 missing; `comb.test.mjs` 130/130; Acceptance 4's grep empty; product tree equals
 `C85`. Walks total: 49 findings (S1 0 · S2 4 · S3 45). **Next: step 3A** (L1–L4).
+**Step 3A done (2026-12-06): L1–L4.** All four were cut off once by the 5-hour usage limit before writing
+anything; after the reset (02:50Z) each was resumed in its own context (the session had restarted, so 4201 was
+restarted and L3/L4 restarted their own daemons). **L1** (hierarchy, captures only): 28 findings, S2 7 · S3 21.
+**L2** (consistency, captures only): 35, S2 2 · S3 33. **L3** (affordance, `c85-l3`): 23, S2 4 · S3 19. **L4**
+(states, `c85-l4`): 13, S2 2 · S3 11. Attestations: a tool hook showed the whole AGENTS.md (used §1 only); no memory
+content, no memory tool, no friction note; daemons stopped, ports released (L1, L2 none). L2's first scratch file
+briefly landed in the session scratchpad before it moved it. **Recorded for step 4a, not filed:** L1–L4 each note
+capture-timing gaps where a cell's `.aria.yml` has a dialog, form or editor that its first-screen PNG lacks
+(`kitchen-section-create-light-1440`, `kitchen-archive-confirm-light-1440`, `kitchen-markdown-edit-light-1440`,
+`new-project-*`, `overdue-chaos-task-drawer-*`); L2, L3 and L4 note the `comb/drawer-saving-saved` surface shows a
+task due 18 Sep 2026 as Overdue, which the pinned clock does not, so the surfaces run may not pin the clock; L2
+notes `kitchen-more-light-320` shows the More menu clipped though its layout puts it in view. After the step: ports
+free, no rig process; notes 1730; only the step's findings files untracked; `--check` valid; `--evidence` 495
+paths, 7 bare names resolved, **4 missing** (C85-L2-007, -019, -028, C85-L3-002: partial paths; 4b attaches them);
+`comb.test.mjs` 130/130; Acceptance 4's grep empty; product tree equals `C85`. Running total: 148 findings (S1 0 ·
+S2 19 · S3 129). **Next: step 3B** (L5–L7).
 
 The owner asked for this pass on 2026-12-05 ("start the overhaul review sweep").
 It is the fresh comb the [umbrella](70-ui-ux-overhaul.md) names as **Next**. Its model is
