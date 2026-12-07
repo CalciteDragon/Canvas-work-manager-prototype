@@ -59,3 +59,5 @@ page of the root. The controls, confirmed-state writes and Home/Work scope are u
 navigation returns focus to the menu's button (Menu, from the phone drawer), and a light dismiss
 leaves focus where it was put. See [navigation controls](2026-09-project-navigation-gear-and-work-create.md)
 and the [plan](../roadmap/completed/81-one-navigation-tree.md).
+
+**Amended, 2026-12-07 — Slice 85.1 R2.** Pages ends with a **Done** button that closes it as Escape does and returns focus to its opener (C85-W2-008, C85-L3-016), and it is announced as "Pages, dialog" (non-modal, C85-L5-006). Opening it no longer moves the canvas: its host adds no box to the workspace grid (C85-W2-007). See [Slice 85.1](../roadmap/active/85.1-comb-fixes-2.md).

@@ -3,6 +3,7 @@
   class="lift lift--popover page-settings"
   [class.page-settings--sheet]="request().source === null"
   popover="auto"
+  role="dialog"
   style="position-anchor: auto"
   [attr.aria-labelledby]="titleId"
   (toggle)="toggled($event)"
@@ -44,4 +45,8 @@
     <app-failure-message data-page-toggle-error class="page-settings__status" weight="inline" [failure]="failure" live="alert"
       [recovery]="pageWriteRetryKind() !== null ? 'retry-refresh' : null" (retry)="retryPageRequested.emit()" />
   }
+  <!-- 85.1 R2 (W2-008, L3-016): a visible way out, which closes as Escape does. -->
+  <div class="lift__actions page-settings__actions">
+    <button type="button" class="button button--sm" data-page-settings-done (click)="done()">Done</button>
+  </div>
 </div>

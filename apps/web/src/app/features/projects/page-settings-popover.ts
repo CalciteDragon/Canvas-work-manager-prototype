@@ -1,3 +1,4 @@
+import { guardLightDismiss } from '../../shared/lifts/dismiss-guard';
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, inject, input, output } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationStart, Router } from '@angular/router';
@@ -50,19 +51,21 @@ export class PageSettingsPopover {
   protected readonly optionalPageDefinitions = OPTIONAL_PROJECT_PAGE_DEFINITIONS;
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private release: (() => void) | null = null;
-  private done = false;
+  private unguard: (() => void) | null = null;
+  private finished = false;
 
   constructor() {
     const lifts = inject(LiftStack);
     afterNextRender(() => {
       this.release = lifts.open(() => this.close(false));
       const panel = this.panel();
+      this.unguard = guardLightDismiss(panel);
       const source = this.request().source;
       if (source === null) panel.showPopover?.();
       else panel.showPopover?.({ source });
       panel.querySelector<HTMLElement>('input:not(:disabled)')?.focus();
     });
-    inject(DestroyRef).onDestroy(() => this.release?.());
+    inject(DestroyRef).onDestroy(() => { this.release?.(); this.unguard?.(); });
     inject(Router).events.pipe(takeUntilDestroyed()).subscribe((event) => {
       if (event instanceof NavigationStart) this.close(true);
     });
@@ -72,6 +75,11 @@ export class PageSettingsPopover {
     if ((event as ToggleEvent).newState === 'closed') this.finish();
   }
 
+  /** Done (85.1 R2): closes as Escape does, with focus back on the opener. */
+  protected done(): void {
+    this.close(true);
+  }
+
   protected keydown(event: KeyboardEvent): void {
     if (event.key !== 'Escape') return;
     event.preventDefault();
@@ -79,7 +87,7 @@ export class PageSettingsPopover {
   }
 
   private close(restore: boolean): void {
-    if (this.done) return;
+    if (this.finished) return;
     const panel = this.panel();
     if (restore) new LiftFocus(this.request().returnFocus, () => document.querySelector<HTMLElement>('main')).restore(panel);
     panel.hidePopover?.();
@@ -87,8 +95,8 @@ export class PageSettingsPopover {
   }
 
   private finish(): void {
-    if (this.done) return;
-    this.done = true;
+    if (this.finished) return;
+    this.finished = true;
     this.release?.(); this.release = null;
     this.closed.emit();
   }

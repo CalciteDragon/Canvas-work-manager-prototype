@@ -112,7 +112,7 @@ header's history (Slice 41).
 | Task owner link | `src/app/shared/projects/task-link.ts` | `taskOwnerLink`, `OwnerLink` (Slice 82.1): route, `section-` fragment and `?task=` for every task title outside its list |
 | Project status label | `src/app/shared/projects/project-status-label.ts` | `projectStatusLabel`, `PROJECT_STATUS_LABELS` (Slice 82.3): one display casing per project status ("On hold") for the header's chip, More, the archive confirmation, Todos, Reflections' workstream subjects, the restore choice and the restore toast |
 | Restore choice | `src/app/shared/projects/` | `RestoreStatusChoice` (slice 79): one option list in one casing, Active preselected and visible, emits the status; Archive's workstream rows and Settings › Archived projects render it |
-| Lift primitives | `src/styles/_lifts.scss`, `src/app/shared/lifts/` | Native lift paint, opener/fallback focus, single transient owner and menu keys |
+| Lift primitives | `src/styles/_lifts.scss`, `src/app/shared/lifts/` | Native lift paint, opener/fallback focus, single transient owner, menu keys, the dialogs' Tab wrap (`focus-wrap`) and the light-dismiss guard (`dismiss-guard`) |
 | Storybook | `.storybook/` | `@storybook/angular-vite`; stories beside components |
 | Lints | `scripts/check-design-tokens.mjs`, `scripts/expect-failure.mjs` | The token lint and its self-test |
 

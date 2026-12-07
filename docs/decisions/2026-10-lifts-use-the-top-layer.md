@@ -37,3 +37,5 @@ Approved prototype direction; unit/browser checks and the Slice 73 sheet supply 
 **Revisit when**
 
 Real use needs simultaneous lifts, another phone sheet, or an older browser floor.
+
+**Amended, 2026-12-07 — Slice 85.1 (F1, R1, RN).** A light dismiss never acts beneath: when More, the tree's pencil menu or Pages closes on a press outside it, that gesture's click is swallowed once (`guardLightDismiss`, 700 ms at most), so the tap that closes a popover never also collapses a section or opens a dialog (C85-W1-014, C85-W2-007). The create dialogs' containment is restored with one Tab rule (`wrapTab`): every source's Preview is a stop, so the keyboard reaches every source (C85-W3-006). Below 48rem the header's More menu takes the gutter placement as its base, spanning the viewport between the gutters, its height bounded by the larger room above or below its opener, and scrolls (C85-N-01, `note-2026-12-06-001`). See [Slice 85.1](../roadmap/active/85.1-comb-fixes-2.md).

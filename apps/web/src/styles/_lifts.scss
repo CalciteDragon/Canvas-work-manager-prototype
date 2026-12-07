@@ -75,6 +75,26 @@
   }
 }
 
+// 85.1 RN (note-2026-12-06-001, C85-N-01): below 48rem a tall popover (the header's More) takes the
+// gutter placement as its base, not as a fallback. At 320 × 640 the menu was taller than the room
+// both below and above its opener, so every fallback overflowed and the base, off the screen's
+// right edge, was kept. It spans the viewport between the gutters, its height is bounded by the room
+// on the side of its opener that has more, and it scrolls the rest.
+@media (max-width: breakpoints.$shell-narrow) {
+  @supports (position-area: bottom) {
+    .lift--popover.lift--gutter-narrow {
+      inset: auto var(--space-4);
+      position-area: bottom span-all;
+      margin: var(--space-2) 0;
+      inline-size: auto;
+      max-inline-size: none;
+      max-block-size: calc(100% - var(--space-2) - var(--space-4));
+      position-try-fallbacks: flip-block;
+      position-try-order: most-block-size;
+    }
+  }
+}
+
 .lift--dialog {
   position: fixed;
   inset: 0;
@@ -149,7 +169,9 @@
   backdrop-filter: none;
 }
 
-dialog.lift::backdrop {
+// Only a modal dialog draws the scrim (85.1 R3, C85-L5-001): the desktop drawer is a non-modal
+// popover whose page stays live, and a popover in the top layer has a ::backdrop too.
+dialog.lift:modal::backdrop {
   background: var(--color-background);
   opacity: var(--opacity-scrim);
 }

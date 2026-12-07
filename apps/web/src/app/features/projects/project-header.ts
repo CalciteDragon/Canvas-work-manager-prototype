@@ -1,3 +1,4 @@
+import { guardLightDismiss } from '../../shared/lifts/dismiss-guard';
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { isSubproject, type Project, type ProjectId, type UpdateProjectInput } from '@cwm/contracts';
@@ -82,7 +83,10 @@ export class ProjectHeader {
   readonly isWorkUnit = computed(() => isSubproject(this.project()));
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => this.release?.());
+    // 85.1 F1: a tap that closes More never acts beneath it.
+    let unguard: (() => void) | null = null;
+    afterNextRender(() => { unguard = guardLightDismiss(this.menuHost().nativeElement); });
+    inject(DestroyRef).onDestroy(() => { this.release?.(); unguard?.(); });
   }
 
   moreToggled(event: Event): void {

@@ -105,7 +105,7 @@
       popover="auto"
       role="menu"
       [attr.aria-label]="isWorkUnit() ? 'Workstream actions' : 'Project actions'"
-      class="lift lift--popover menu"
+      class="lift lift--popover lift--gutter-narrow menu"
       [project]="project()"
       (toggle)="moreToggled($event)"
       (editDetailsRequested)="editDetails()"
