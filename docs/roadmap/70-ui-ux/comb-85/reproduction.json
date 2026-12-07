@@ -11,7 +11,17 @@
   "friction": [
     {
       "noteId": "note-2026-12-06-001",
-      "what": "kitchen-more-light-320: at 320 on touch Kitchen's More menu opens at x 235 and is 288 px wide (right edge 523), clipped by the screen; confirmed live at step 4a (apps/e2e/ux-output/walk/c85-repro-touch/c85-4a-more-320-t0.png, -t500.png). No auditor filed it (L2 noted it, unfiled), so it is a friction note, not a comb record, for step 5 and Gate 3, as C82's note-2026-11-26-001 was."
+      "what": "kitchen-more-light-320: at 320 on touch Kitchen's More menu opens at x 235 and is 288 px wide (right edge 523), clipped by the screen; confirmed live at step 4a (apps/e2e/ux-output/walk/c85-repro-touch/c85-4a-more-320-t0.png, -t500.png). No auditor filed it (L2 noted it, unfiled), so it is a friction note, not a comb record, for step 5 and Gate 3, as C82's note-2026-11-26-001 was.",
+      "classification": {
+        "record": "C85-N-01",
+        "severity": "S2",
+        "verdict": "reproduced",
+        "by": "Slice 85.1 step 0 (2026-12-07), at the ed85f86 baseline (code f8550b6), apps/e2e/ux/comb-fixes-85-verification.ts context more-320 (320x640 touch, nested-projects Kitchen; ux-output/ed85f86/comb-fixes-85-contexts.json)",
+        "what": "The More menu opens at x 235, 288 px wide (right edge 523 against a 320 viewport) and 467.5 px tall from y 217 (bottom 684 against 640), read at once and after 500 ms: every item is cut off on the right, and Archive workstream (y 631-675) is also below the screen, so an item cannot be reached. S2.",
+        "whyTheFallbackDidNotFire": "The block axis: the menu is taller than the room below its opener (640 - 208.5) and above it (164.5), so every position-try fallback, --lift-gutter included, overflows and the browser keeps the base (left: anchor(left)). flip-inline is no help either: the opener ends at x 279, under the 288 px the menu needs.",
+        "layoutJson": "The C85 capture's layout.json (items at x 25) is the wrong one: the live page at 320x640, read at once and after 500 ms, agrees with the PNG (x 235). capture.ts reads layout after its full-page screenshot, which resizes the viewport to the page's height, where the menu fits below its opener and the --lift-gutter fallback applies (anchor positioning remembers the last successful fallback); that is the likely cause, not proven. JN therefore reads boxes on the live 320x640 page at 0 and 500 ms, with the screenshot kept beside them.",
+        "route": "85.1 RN"
+      }
     }
   ],
   "verdicts": {
