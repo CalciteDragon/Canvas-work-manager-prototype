@@ -1,0 +1,1159 @@
+{
+  "auditor": "w4",
+  "inputMode": "mouse",
+  "viewport": "1440x900",
+  "theme": "light",
+  "personas": [
+    "user-alex",
+    "user-sam"
+  ],
+  "themeNote": "Both personas rendered data-theme light in every task (checked after each goto): Alex (prefers light) and Sam (prefers dark). Sam's stored dark preference did not win over the browser's light scheme; Settings › Appearance showed 'Match device' selected.",
+  "setupObservations": [
+    {
+      "persona": "user-alex",
+      "task": "all",
+      "action": "Seeded nested-projects, opened the development dialog with Control+Shift+D, clicked the Alex persona button (the dialog's own persona control; no note saved, nothing else changed).",
+      "observed": "The app reloaded as Alex and the dialog closed by itself. Alex's sidebar lists only 'Alex private plan'; the dashboard shows only Upcoming (14 days) and Today, both empty. Nothing of Demo's work shows. localStorage persona user-alex, data-theme light.",
+      "evidence": "apps/e2e/ux-output/walk/c85-w4/002-alex-devdialog.png (dialog, persona row); apps/e2e/ux-output/walk/c85-w4/003-alex-after-switch.png (Alex's dashboard)"
+    },
+    {
+      "persona": "user-alex",
+      "task": "T01",
+      "action": "After T01, goto /projects/project-kitchen (a Demo-owned workstream) as Alex.",
+      "observed": "Page titled 'Project not available' with 'This project isn't available. It may have been removed, or it isn't shared with you.' and a Go to Home button. Sidebar keeps Alex's own projects. No Demo content leaks.",
+      "evidence": "apps/e2e/ux-output/walk/c85-w4/008-alex-foreign-kitchen.png"
+    },
+    {
+      "persona": "user-alex",
+      "task": "T04",
+      "action": "In Alex private plan's Task List, added task 'Pay deposit', opened its details and set Due date to 20 Aug 2026, closed the drawer.",
+      "observed": "Drawer shows 'Saved' beside Due date and 'To do · Overdue' in Status; the row shows 'Due 20 Aug 2026 Overdue' with a red left edge. Progress falls to 67%.",
+      "evidence": "apps/e2e/ux-output/walk/c85-w4/022-setup-t04-dated.png; apps/e2e/ux-output/walk/c85-w4/023-setup-t04-row.png"
+    },
+    {
+      "persona": "user-alex",
+      "task": "T06",
+      "action": "In Alex private plan, Add a section with the dialog's default type (Markdown) and no name, clicked Edit, typed 'Draft budget notes', clicked Save.",
+      "observed": "A section titled 'Markdown' appeared with 'No notes yet.' and an Edit button (accessible name 'Edit Markdown for Markdown'); the editor is a plain textarea with Preview, Save and Cancel; after Save it renders the text.",
+      "evidence": "apps/e2e/ux-output/walk/c85-w4/032-setup-t06-md-created.png; apps/e2e/ux-output/walk/c85-w4/033-setup-t06-editor.png; apps/e2e/ux-output/walk/c85-w4/034-setup-t06-saved.png"
+    },
+    {
+      "persona": "user-alex",
+      "task": "T08",
+      "action": "Alex private plan had no Reflections page (Pages popover: Todos, Archive and Reflections all unchecked). Opened the pencil (Pages and workstreams) › Pages of Alex private plan… and checked Reflections so there was a page to hide.",
+      "observed": "A 'Reflections' row appeared under Alex private plan in the project navigation, with no icon, while the Budget row carries its emoji. The popover explains 'Archive stays open from More › Open archive.'",
+      "evidence": "apps/e2e/ux-output/walk/c85-w4/040-t08-pages.png; apps/e2e/ux-output/walk/c85-w4/041-setup-t08-enabled.png"
+    },
+    {
+      "persona": "user-alex",
+      "task": "T09",
+      "action": "In Alex private plan, removed the Markdown section with its remove button, then dismissed the toast, so something archived existed.",
+      "observed": "Toast 'Removed the Markdown section.' with Undo, Open archive and Dismiss; dismissed.",
+      "evidence": "apps/e2e/ux-output/walk/c85-w4/045-setup-t09-removed.png"
+    },
+    {
+      "persona": "user-alex",
+      "task": "T11",
+      "action": "In Alex private plan's Task List, added 'Renew insurance' and set its due date to 15 Aug 2026 in the drawer.",
+      "observed": "Row shows 'Due 15 Aug 2026 Overdue'. Dashboard Today lists it under OVERDUE; Upcoming now lists Pay deposit (due 31 Aug).",
+      "evidence": "apps/e2e/ux-output/walk/c85-w4/049-setup-t11-row.png; apps/e2e/ux-output/walk/c85-w4/050-t11-dashboard.png"
+    },
+    {
+      "persona": "user-alex",
+      "task": "T10",
+      "action": "Seeded agent-heavy; the stored persona was still Alex, then opened the development dialog (Alex already pressed) and clicked Alex again; the app reloaded.",
+      "observed": "Alex's workspace in agent-heavy is empty: sidebar 'No projects yet', dashboard shows 'Projects hold your tasks, notes and reflections, for you and the agents you connect. Start with your first.' with a New project button, plus empty Upcoming and Today. No Demo projects or agents show.",
+      "evidence": "apps/e2e/ux-output/walk/c85-w4/054-t10-alex-dashboard.png"
+    },
+    {
+      "persona": "user-sam",
+      "task": "all",
+      "action": "Seeded nested-projects, opened the development dialog with Control+Shift+D, clicked the Sam persona button (no note saved, nothing else changed).",
+      "observed": "The app reloaded as Sam with the dialog closed. Sam's sidebar says 'No projects yet'; the dashboard offers 'Projects hold your tasks, notes and reflections, for you and the agents you connect. Start with your first.' with New project, and one widget, Daily Digest: 'Nothing is scheduled for today. Nothing is overdue. You completed 0 tasks during the last 7 days.' Sam's stored preference is dark, but the page rendered data-theme light (browser scheme light). Nothing of Demo's or Alex's work shows.",
+      "evidence": "apps/e2e/ux-output/walk/c85-w4/061-sam-after-switch.png"
+    },
+    {
+      "persona": "user-sam",
+      "task": "T04",
+      "action": "In Sam reading list's Task List, added 'Return library book' and set its due date to 21 Aug 2026 in the drawer.",
+      "observed": "Row shows 'Due 21 Aug 2026 Overdue'. Sam's dashboard has only the Daily Digest, now '1 task is overdue.' with the task listed.",
+      "evidence": "apps/e2e/ux-output/walk/c85-w4/068-setup-t04-sam-row.png; apps/e2e/ux-output/walk/c85-w4/069-t04-sam-dashboard.png"
+    },
+    {
+      "persona": "user-sam",
+      "task": "T06",
+      "action": "In Sam reading list, Add a section (type Markdown, Name 'Notes'), Edit, typed 'Want to read: Dune', Save. (A first attempt to click a toast's Dismiss failed because the toast from T05-equiv had already gone, roughly 30 s after it appeared.)",
+      "observed": "Section 'Notes' renders the text with an Edit button. Giving a name avoids the doubled 'Markdown' labels seen for Alex.",
+      "evidence": "apps/e2e/ux-output/walk/c85-w4/075-setup-t06-sam.png"
+    },
+    {
+      "persona": "user-sam",
+      "task": "T08",
+      "action": "Sam reading list had no Reflections page. Opened '...' › 'Pages of Sam reading list…', checked Reflections, pressed Escape.",
+      "observed": "Reflections appeared in the project navigation. The canvas dropped 24 px while the popover was open (C85-W4-009).",
+      "evidence": "apps/e2e/ux-output/walk/c85-w4/081-t08-sam-pages.png"
+    },
+    {
+      "persona": "user-sam",
+      "task": "T09",
+      "action": "Opened Novels, '...' (More workstream actions) › Archive…, confirmed 'Archive it' in the dialog 'Archive “Novels”?' ('It leaves the sidebar; you can undo it from the header.'), dismissed the toast. Novels' status before archiving was Planning.",
+      "observed": "Novels stayed open as an archived page with 'Restore as' and Restore; while it was the open page the navigation still listed it with an 'Archived' tag; after going to Sam reading list it was gone from the navigation.",
+      "evidence": "apps/e2e/ux-output/walk/c85-w4/084-setup-t09-sam-confirm.png; apps/e2e/ux-output/walk/c85-w4/085-setup-t09-sam-archived.png; apps/e2e/ux-output/walk/c85-w4/086-t09-sam-project.png"
+    },
+    {
+      "persona": "user-sam",
+      "task": "T11",
+      "action": "In Sam reading list's Task List, added 'Renew library card' and set its due date to 18 Aug 2026 in the drawer.",
+      "observed": "Row overdue; Daily Digest now lists it under its overdue line.",
+      "evidence": "apps/e2e/ux-output/walk/c85-w4/089-setup-t11-sam.png; apps/e2e/ux-output/walk/c85-w4/090-t11-sam-dashboard.png"
+    },
+    {
+      "persona": "user-sam",
+      "task": "T10",
+      "action": "Seeded agent-heavy, opened the development dialog, clicked Sam; the app reloaded.",
+      "observed": "Sam's agent-heavy workspace: 'No projects yet', dashboard prompt to start a first project. AI & Agents shows no connected agent; the seed's agents (Demo's) do not show.",
+      "evidence": "apps/e2e/ux-output/walk/c85-w4/095-t10-sam-dashboard.png; apps/e2e/ux-output/walk/c85-w4/096-t10-sam-agents.png"
+    }
+  ],
+  "tasks": [
+    {
+      "task": "T01",
+      "persona": "user-alex",
+      "theme": "light",
+      "outcome": "completed",
+      "clicks": 2,
+      "keystrokes": 16,
+      "deadEnds": 0,
+      "surfaces": [
+        "Dashboard",
+        "Navigation",
+        "New project form",
+        "Project workspace"
+      ],
+      "firstCorrectActionFoundImmediately": true,
+      "discoverability": "The '+' beside the PROJECTS heading in the sidebar was the only creation control on Alex's sparse dashboard; its accessible name is 'New project' but hovering shows no visible label. The inline form opened with focus in the name field.",
+      "steps": [
+        {
+          "expect": "A visible way to create a project, likely near the project list.",
+          "action": "Looked at the sidebar and hovered the '+' beside PROJECTS.",
+          "observed": "A bare '+' with no visible tooltip; accessible name 'New project'.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w4/004-t01-alex-hover-plus.png"
+        },
+        {
+          "expect": "A name field opens.",
+          "action": "Clicked '+'.",
+          "observed": "An inline 'Project name' field and Create button appeared in the sidebar, focus in the field. No Cancel control is visible.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w4/005-t01-alex-form.png"
+        },
+        {
+          "expect": "The project is created and opened.",
+          "action": "Typed 'Alex garden shed' and clicked Create.",
+          "observed": "Navigated to /projects/project-8432b359, header 'Alex garden shed' with a folder emoji, status Planning, empty canvas with 'Add a section'. Undo offered in the header. The global sidebar was replaced by the project's own navigation (back arrow, pencil, one tree row).",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w4/007-t01-alex-created.png"
+        }
+      ],
+      "verification": "Document title 'Alex garden shed · Canvas Work Manager'; the project appears in the sidebar's PROJECTS list after leaving.",
+      "findings": []
+    },
+    {
+      "task": "T02-equiv",
+      "equivalent": "Create a workstream named Budget under Alex's own project 'Alex private plan'.",
+      "persona": "user-alex",
+      "theme": "light",
+      "outcome": "completed",
+      "clicks": 4,
+      "keystrokes": 6,
+      "deadEnds": 0,
+      "surfaces": [
+        "Navigation",
+        "Project workspace",
+        "Project header More menu",
+        "Workstream creation dialog"
+      ],
+      "firstCorrectActionFoundImmediately": false,
+      "discoverability": "The project page offered no visible 'add workstream' control; the two icon buttons in the project navigation (a back chevron and a pencil) carry no visible label or tooltip, so I opened the header's '...' More menu, where 'Add workstream' sits among status and archive items.",
+      "steps": [
+        {
+          "expect": "Opening my project shows a way to add work under it.",
+          "action": "Clicked 'Alex private plan' in the sidebar.",
+          "observed": "Empty project: header (status Active), 'This canvas is empty' with Add a section. Project navigation shows a chevron and a pencil icon with no visible labels; hovering the pencil shows nothing.",
+          "mismatch": true,
+          "evidence": "apps/e2e/ux-output/walk/c85-w4/009-t02-alex-private.png; apps/e2e/ux-output/walk/c85-w4/010-t02-hover-pencil.png"
+        },
+        {
+          "expect": "The '...' menu holds project actions.",
+          "action": "Clicked '...' (More project actions).",
+          "observed": "Menu: Edit details..., Status group, Open archive, Pages of Alex private plan..., Add workstream, Archive project...",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w4/011-t02-more-menu.png"
+        },
+        {
+          "expect": "A creation form.",
+          "action": "Clicked Add workstream.",
+          "observed": "Dialog 'Add workstream' with Name (focused), Parent select preset to Alex private plan, 'Inside Alex private plan', Cancel and Create.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w4/013-t02-dialog.png"
+        },
+        {
+          "expect": "Workstream created under my project.",
+          "action": "Typed 'Budget', clicked Create.",
+          "observed": "Opened Budget (breadcrumb Alex private plan › Budget, puzzle emoji, Planning); toast 'Created Budget under Alex private plan.' with Undo and Dismiss; tree shows Budget nested.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w4/014-t02-created.png"
+        }
+      ],
+      "verification": "URL /projects/project-e9d9d636, title 'Budget · Alex private plan · Canvas Work Manager', tree nests Budget under Alex private plan.",
+      "findings": []
+    },
+    {
+      "task": "T03-equiv",
+      "equivalent": "In Alex's own root project 'Alex private plan', add a Task List section, add two tasks and mark both done.",
+      "persona": "user-alex",
+      "theme": "light",
+      "outcome": "completed",
+      "clicks": 10,
+      "keystrokes": 30,
+      "deadEnds": 0,
+      "surfaces": [
+        "Navigation",
+        "Project workspace",
+        "Section creation dialog",
+        "Task List section",
+        "Task row",
+        "Project header"
+      ],
+      "firstCorrectActionFoundImmediately": true,
+      "discoverability": "The empty canvas's 'Add a section' button was the obvious start; the dialog defaults to Markdown so the type had to be changed in a select. The new Task List's 'Add a task' field and Add task button were direct, and focus stayed in the field between tasks.",
+      "steps": [
+        {
+          "expect": "A way to add a list on the empty canvas.",
+          "action": "Opened Alex private plan from the sidebar, clicked 'Add a section'.",
+          "observed": "Dialog 'Add a section' with Section/Shortcut toggle (Section pressed), a sentence explaining shortcuts, Section type select (Markdown default), Name (optional), Cancel, Create.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w4/015-t03-add-section-dialog.png"
+        },
+        {
+          "expect": "A Task List appears on the canvas.",
+          "action": "Chose 'Task List' in Section type and clicked Create.",
+          "observed": "A 'Task List' section with a labelled 'Task title' field, Add task button and 'No tasks yet. Add the first one above.' Focus went to the section heading; Undo appeared in the header.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w4/016-t03-tasklist-created.png"
+        },
+        {
+          "expect": "Tasks appear as rows.",
+          "action": "Clicked the field, typed 'Check savings', clicked Add task; typed 'Set monthly limit', clicked Add task.",
+          "observed": "Two rows appeared, the header shows '2 tasks', focus returned to the field after each add.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w4/018-t03-one-task.png; apps/e2e/ux-output/walk/c85-w4/019-t03-two-tasks.png"
+        },
+        {
+          "expect": "Both tasks show as done.",
+          "action": "Clicked each row's checkbox.",
+          "observed": "Both rows struck through with 'Done · Completed 24 Aug 2026'; project progress reads 100% complete.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w4/020-t03-both-done.png"
+        }
+      ],
+      "verification": "Accessibility tree: both checkboxes checked and named 'Reopen task ...'; header Progress '100% complete'; Undo labelled 'Undo: Completed \"Set monthly limit\"'.",
+      "findings": []
+    },
+    {
+      "task": "T04-equiv",
+      "equivalent": "Find Alex's own overdue task (Pay deposit, made overdue in setup) starting from /app, and move its due date to a later day.",
+      "persona": "user-alex",
+      "theme": "light",
+      "outcome": "completed",
+      "clicks": 4,
+      "keystrokes": 8,
+      "deadEnds": 0,
+      "surfaces": [
+        "Dashboard",
+        "Today widget",
+        "Project workspace",
+        "Task row",
+        "Task detail drawer"
+      ],
+      "firstCorrectActionFoundImmediately": true,
+      "discoverability": "Alex's dashboard has only Upcoming and Today; Today listed the task under OVERDUE with a red edge, which was the first thing I looked at. The task title in the row opens the drawer with a Due date field.",
+      "steps": [
+        {
+          "expect": "The dashboard surfaces overdue work.",
+          "action": "Looked at /app.",
+          "observed": "Today widget shows 'OVERDUE · Pay deposit · Due 20 Aug 2026 Overdue · Alex private plan'. Upcoming (14 days) is empty.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w4/024-t04-alex-dashboard.png"
+        },
+        {
+          "expect": "Clicking the task opens it.",
+          "action": "Clicked 'Pay deposit'.",
+          "observed": "Went to the project's Home with the row focused and outlined, a blue 'Linked' pill beside it; the drawer did not open.",
+          "mismatch": true,
+          "evidence": "apps/e2e/ux-output/walk/c85-w4/025-t04-after-click.png"
+        },
+        {
+          "expect": "Task details let me change the date.",
+          "action": "Clicked the task title, clicked Due date, typed 08/31/2026.",
+          "observed": "Drawer 'Pay deposit' with Due date; 'Saved' appeared after leaving the field.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w4/026-t04-drawer-saved.png"
+        },
+        {
+          "expect": "The row no longer shows overdue.",
+          "action": "Clicked the drawer's close button.",
+          "observed": "Row reads 'Due 31 Aug 2026' with no Overdue mark.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w4/027-t04-row-after.png"
+        }
+      ],
+      "verification": "Row text 'Due 31 Aug 2026', red edge gone.",
+      "findings": [
+        "C85-W4-002"
+      ]
+    },
+    {
+      "task": "T05-equiv",
+      "equivalent": "In Alex private plan, remove its Task List section, then bring it back.",
+      "persona": "user-alex",
+      "theme": "light",
+      "outcome": "completed",
+      "clicks": 3,
+      "keystrokes": 0,
+      "deadEnds": 0,
+      "surfaces": [
+        "Navigation",
+        "Project workspace",
+        "Section chrome",
+        "Toast"
+      ],
+      "firstCorrectActionFoundImmediately": true,
+      "discoverability": "The section's tool icons appear in its top right when the pointer is over it; the last one (a boxed x) is the remove button, though hovering it shows no visible tooltip, only a red tint. The toast after removal offered Undo directly.",
+      "steps": [
+        {
+          "expect": "A remove control on the section.",
+          "action": "Opened Alex private plan; hovered the Task List and its rightmost tool icon.",
+          "observed": "Four unlabeled icons (chevron, grip, pencil, boxed x); the boxed x turns red on hover, no tooltip.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w4/029-t05-hover-remove.png"
+        },
+        {
+          "expect": "The section goes, with a way back.",
+          "action": "Clicked the boxed x.",
+          "observed": "Removed at once with no confirmation; canvas empty; toast 'Removed the Task List section.' with Undo, Open archive, Dismiss; focus on Undo.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w4/030-t05-removed.png"
+        },
+        {
+          "expect": "The section returns with its tasks.",
+          "action": "Clicked Undo in the toast.",
+          "observed": "Task List back with its 3 tasks, progress 67%; toast now reads 'Undone: Removed the Task List section.' with Dismiss; header shows Undo and Redo.",
+          "mismatch": true,
+          "evidence": "apps/e2e/ux-output/walk/c85-w4/031-t05-restored.png"
+        }
+      ],
+      "verification": "Task List region present with 3 tasks; focus on its heading.",
+      "findings": [
+        "C85-W4-003"
+      ]
+    },
+    {
+      "task": "T06-equiv",
+      "equivalent": "In Alex private plan, change the text of its Markdown notes section (made in setup) and save it.",
+      "persona": "user-alex",
+      "theme": "light",
+      "outcome": "completed",
+      "clicks": 3,
+      "keystrokes": 33,
+      "deadEnds": 0,
+      "surfaces": [
+        "Navigation",
+        "Project workspace",
+        "Markdown section and source editor"
+      ],
+      "firstCorrectActionFoundImmediately": true,
+      "discoverability": "The notes section shows its text with an Edit button right under it; Edit opens a textarea with the caret at the end, and Save sits under it.",
+      "steps": [
+        {
+          "expect": "The notes are visible with a way to edit.",
+          "action": "Opened Alex private plan from the sidebar.",
+          "observed": "Section 'Markdown' shows 'Draft budget notes' and an Edit button.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w4/035-t06-project.png"
+        },
+        {
+          "expect": "An editor with the current text.",
+          "action": "Clicked Edit.",
+          "observed": "Textarea with 'Draft budget notes', focused, caret at end; Preview, Save, Cancel below.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w4/033-setup-t06-editor.png"
+        },
+        {
+          "expect": "New text saved and shown.",
+          "action": "Selected all (Control+A), typed 'Budget: rent first, then savings', clicked Save.",
+          "observed": "Section renders the new text; focus returns to Edit; header Undo reads 'Undo: Edited Markdown in the Markdown section'.",
+          "mismatch": true,
+          "evidence": "apps/e2e/ux-output/walk/c85-w4/036-t06-saved.png"
+        }
+      ],
+      "verification": "Section text 'Budget: rent first, then savings'.",
+      "findings": [
+        "C85-W4-004"
+      ]
+    },
+    {
+      "task": "T07-equiv",
+      "equivalent": "Put a shortcut on the Work canvas of Alex's own workstream Budget to the Task List that lives on Alex private plan's Home.",
+      "persona": "user-alex",
+      "theme": "light",
+      "outcome": "completed",
+      "clicks": 5,
+      "keystrokes": 0,
+      "deadEnds": 0,
+      "surfaces": [
+        "Navigation",
+        "Project workspace",
+        "Section creation dialog",
+        "Shortcut picker",
+        "Shortcut frame"
+      ],
+      "firstCorrectActionFoundImmediately": true,
+      "discoverability": "I remembered the Section/Shortcut toggle in the Add a section dialog from T03-equiv; choosing Shortcut lists Alex private plan's sections each with Add and a Preview disclosure.",
+      "steps": [
+        {
+          "expect": "Budget's canvas offers Add a section.",
+          "action": "Opened Alex private plan, then Budget in the project navigation, clicked Add a section.",
+          "observed": "The Add a section dialog, Section pressed.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w4/037-t07-shortcut-mode.png"
+        },
+        {
+          "expect": "A list of sections from elsewhere.",
+          "action": "Clicked Shortcut.",
+          "observed": "Title becomes 'Add a shortcut'; list under 'Alex private plan': Markdown and Task List, each with Add and Preview; Back and Cancel at the foot.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w4/037-t07-shortcut-mode.png"
+        },
+        {
+          "expect": "The shortcut appears on Budget.",
+          "action": "Clicked Add beside Task List.",
+          "observed": "Frame 'Task List (Alex private plan)', a line 'Alex private plan', 'Read-only here. Open the source to change it.', the three tasks as links, and 'Open source'. Header Undo names the shortcut.",
+          "mismatch": true,
+          "evidence": "apps/e2e/ux-output/walk/c85-w4/038-t07-added.png"
+        }
+      ],
+      "verification": "Region 'Task List (Alex private plan)' on /projects/project-e9d9d636 with 'Open source' linking to the root's Home section.",
+      "findings": [
+        "C85-W4-005"
+      ]
+    },
+    {
+      "task": "T08-equiv",
+      "equivalent": "In Alex private plan, hide its Reflections page (enabled in setup), then turn it back on.",
+      "persona": "user-alex",
+      "theme": "light",
+      "outcome": "completed",
+      "clicks": 6,
+      "keystrokes": 0,
+      "deadEnds": 0,
+      "surfaces": [
+        "Navigation",
+        "Project navigation pencil menu",
+        "Page settings popover"
+      ],
+      "firstCorrectActionFoundImmediately": true,
+      "discoverability": "I had seen 'Pages of Alex private plan…' in the header More menu during T02-equiv and in the unlabeled pencil menu during setup; the popover lists the optional pages as checkboxes.",
+      "steps": [
+        {
+          "expect": "Page settings near the project navigation.",
+          "action": "Opened Alex private plan, clicked the pencil icon, chose 'Pages of Alex private plan…'.",
+          "observed": "Popover 'Pages' with Alex private plan (Required), Todos, Archive, Reflections (checked).",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w4/041-setup-t08-enabled.png"
+        },
+        {
+          "expect": "Reflections leaves the navigation.",
+          "action": "Unchecked Reflections.",
+          "observed": "The Reflections row left the navigation at once; no other message.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w4/042-t08-hidden.png"
+        },
+        {
+          "expect": "Reflections returns.",
+          "action": "Checked Reflections again, clicked outside the popover.",
+          "observed": "Reflections row back under Alex private plan; popover closed.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w4/043-t08-back-on.png; apps/e2e/ux-output/walk/c85-w4/044-t08-closed.png"
+        }
+      ],
+      "verification": "Project navigation lists link 'Reflections' to /projects/project-alex-private/pages/reflections.",
+      "findings": []
+    },
+    {
+      "task": "T09-equiv",
+      "equivalent": "Bring back the Markdown section archived (in setup) from Alex private plan.",
+      "persona": "user-alex",
+      "theme": "light",
+      "outcome": "completed",
+      "clicks": 4,
+      "keystrokes": 0,
+      "deadEnds": 0,
+      "surfaces": [
+        "Navigation",
+        "Project header More menu",
+        "Archive page",
+        "Toast"
+      ],
+      "firstCorrectActionFoundImmediately": true,
+      "discoverability": "The More menu's 'Open archive' (seen in T02-equiv) led to the project Archive, which lists the section with one 'Restore saved content' button.",
+      "steps": [
+        {
+          "expect": "An archive reachable from the project.",
+          "action": "Opened Alex private plan, clicked '...' then Open archive.",
+          "observed": "Archive page: explanation, link to Settings › Archived projects, '1 item': Markdown, Section, 'Origin: Alex private plan › Markdown', 'Archived on its own', 'Keeps its text', 'Returns at the end of its page, not its old position.', button 'Restore saved content'.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w4/046-t09-archive.png"
+        },
+        {
+          "expect": "The section returns to the project.",
+          "action": "Clicked Restore saved content.",
+          "observed": "List reads 'Nothing is ready to restore in this project.'; toast 'Restored “Markdown” to Alex private plan.' with Go to it, Undo, Dismiss; focus on Go to it.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w4/047-t09-restored.png"
+        }
+      ],
+      "verification": "Clicked Go to it (not counted): the Markdown section is back at the end of the Home canvas with its text.",
+      "findings": []
+    },
+    {
+      "task": "T11-equiv",
+      "equivalent": "From Alex's dashboard, open Alex's own overdue task (Renew insurance, made overdue in setup) where it lives.",
+      "persona": "user-alex",
+      "theme": "light",
+      "outcome": "completed",
+      "clicks": 1,
+      "keystrokes": 0,
+      "deadEnds": 0,
+      "surfaces": [
+        "Dashboard",
+        "Today widget",
+        "Project workspace",
+        "Task row"
+      ],
+      "firstCorrectActionFoundImmediately": true,
+      "discoverability": "Today's OVERDUE group shows the task title as a link with its project under it; one click.",
+      "steps": [
+        {
+          "expect": "Overdue work on the dashboard.",
+          "action": "Looked at /app.",
+          "observed": "Today › OVERDUE › Renew insurance, Due 15 Aug 2026, Overdue, Alex private plan.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w4/050-t11-dashboard.png"
+        },
+        {
+          "expect": "The task opens in its project.",
+          "action": "Clicked 'Renew insurance'.",
+          "observed": "Alex private plan Home, Task List scrolled into view, the row's title focused with a focus ring and a 'Linked' pill.",
+          "mismatch": true,
+          "evidence": "apps/e2e/ux-output/walk/c85-w4/051-t11-arrived.png"
+        }
+      ],
+      "verification": "URL /projects/project-alex-private/pages/home?task=task-206f9b7d#section-…; focus on 'Renew insurance, open details'.",
+      "findings": [
+        "C85-W4-002"
+      ]
+    },
+    {
+      "task": "T12-equiv",
+      "equivalent": "On Alex private plan (holds the Task List from T03-equiv), after t12-setup.js made the list's read fail once, get the list working again.",
+      "persona": "user-alex",
+      "theme": "light",
+      "outcome": "completed",
+      "clicks": 1,
+      "keystrokes": 0,
+      "deadEnds": 0,
+      "surfaces": [
+        "Project workspace",
+        "Task List section"
+      ],
+      "firstCorrectActionFoundImmediately": true,
+      "discoverability": "The failure is boxed in red inside the Task List with 'Couldn't load this task list.', a Details disclosure and a Try again button at its right.",
+      "steps": [
+        {
+          "expect": "An error in the list with a way to retry.",
+          "action": "Looked at the page after the setup script.",
+          "observed": "Task List frame: the add field and Add task button are still shown and enabled above a red box 'Couldn’t load this task list.' with Try again and Details; the count pill is gone.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w4/052-t12-failed.png"
+        },
+        {
+          "expect": "The tasks load.",
+          "action": "Clicked Try again.",
+          "observed": "The four tasks returned with '4 tasks'; focus moved to the Task List heading.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w4/053-t12-recovered.png"
+        }
+      ],
+      "verification": "Task List region lists 4 tasks.",
+      "findings": []
+    },
+    {
+      "task": "T10-equiv",
+      "equivalent": "Alex has no connected agent in agent-heavy, so: connect a new agent, then see what that connected agent is allowed to do.",
+      "persona": "user-alex",
+      "theme": "light",
+      "outcome": "completed",
+      "clicks": 4,
+      "keystrokes": 3,
+      "deadEnds": 0,
+      "surfaces": [
+        "Navigation",
+        "Settings › AI & Agents",
+        "Connect an agent dialog",
+        "Set up dialog",
+        "Agent connection card"
+      ],
+      "firstCorrectActionFoundImmediately": true,
+      "discoverability": "'AI & Agents' sits under Settings in the sidebar. The page said plainly that no agent is connected and offered Connect agent at the top right.",
+      "steps": [
+        {
+          "expect": "A list of connected agents with their permissions.",
+          "action": "Clicked 'AI & Agents' in the sidebar.",
+          "observed": "'No agent is connected to this workspace yet. Connect one to let it read or change your work.' and a Connect agent button. The seed's agents belong to Demo and do not show.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w4/055-t10-agents.png"
+        },
+        {
+          "expect": "A form to name the agent and choose rights.",
+          "action": "Clicked Connect agent.",
+          "observed": "Dialog 'Connect an agent': Name (focused), 'What it may do' with Read checked and Modify/Write unchecked for Projects, Tasks, Reflections, plus Read workspace overview with a warning that it is wider than it sounds; Cancel, Connect.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w4/056-t10-connect-form.png"
+        },
+        {
+          "expect": "The agent is connected and I get what I need to use it.",
+          "action": "Typed 'Bot', clicked Connect.",
+          "observed": "'Set up Bot' dialog with the token, an HTTP JSON block and a stdio command, each with a copy button; the stdio note says to use the HTTP settings 'beside it', though they are above.",
+          "mismatch": true,
+          "evidence": "apps/e2e/ux-output/walk/c85-w4/057-t10-connected.png"
+        },
+        {
+          "expect": "The card shows what Bot may do.",
+          "action": "Clicked Done.",
+          "observed": "Card 'Bot': Projects Read, Tasks Read, Reflections Read, Workspace overview Read checked; Modify/Write unchecked; 'Never used'; Connection setup and Revoke. Focus on the card heading.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w4/058-t10-card.png"
+        }
+      ],
+      "verification": "Accessibility tree: list item heading 'Bot' with group 'What Bot may do' and the four Read checkboxes checked.",
+      "findings": [
+        "C85-W4-006"
+      ]
+    },
+    {
+      "task": "T01",
+      "persona": "user-sam",
+      "theme": "light",
+      "outcome": "completed",
+      "clicks": 2,
+      "keystrokes": 16,
+      "deadEnds": 0,
+      "surfaces": [
+        "Dashboard",
+        "Navigation",
+        "New project form",
+        "Project workspace"
+      ],
+      "firstCorrectActionFoundImmediately": true,
+      "discoverability": "Sam's empty dashboard leads with 'Start with your first.' and a New project button; clicking it put focus in a small field in the sidebar rather than near the button.",
+      "steps": [
+        {
+          "expect": "A clear start for my first project.",
+          "action": "Looked at /app.",
+          "observed": "Prompt sentence with a New project button; sidebar 'No projects yet'.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w4/061-sam-after-switch.png"
+        },
+        {
+          "expect": "A name form opens by the button.",
+          "action": "Clicked New project in the content area.",
+          "observed": "Nothing changed in the content area; a 'Project name' field and Create button opened in the sidebar with focus in the field.",
+          "mismatch": true,
+          "evidence": "apps/e2e/ux-output/walk/c85-w4/062-t01-sam-click-new.png"
+        },
+        {
+          "expect": "Project created and opened.",
+          "action": "Typed 'Sam reading list', clicked Create.",
+          "observed": "Opened /projects/project-26498a99: folder emoji, 'Sam reading list', Planning, empty canvas with Add a section, Undo in header.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w4/063-t01-sam-created.png"
+        }
+      ],
+      "verification": "Title 'Sam reading list · Canvas Work Manager'.",
+      "findings": [
+        "C85-W4-007"
+      ]
+    },
+    {
+      "task": "T02-equiv",
+      "equivalent": "Create a workstream named Novels under Sam's own project 'Sam reading list' (made in T01).",
+      "persona": "user-sam",
+      "theme": "light",
+      "outcome": "completed",
+      "clicks": 4,
+      "keystrokes": 6,
+      "deadEnds": 0,
+      "surfaces": [
+        "Navigation",
+        "Project navigation pencil menu",
+        "Workstream creation dialog",
+        "Project workspace",
+        "Toast"
+      ],
+      "firstCorrectActionFoundImmediately": true,
+      "discoverability": "Carried over from Alex's walk: the unlabeled pencil above the project navigation opens 'Pages and workstreams' with Add workstream (the same item is also in the header's More menu).",
+      "steps": [
+        {
+          "expect": "The pencil menu holds Add workstream.",
+          "action": "Opened Sam reading list from the sidebar and clicked the pencil.",
+          "observed": "Menu 'Pages and workstreams': 'Pages of Sam reading list…', 'Add workstream'.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w4/064-t02-sam-pencil.png"
+        },
+        {
+          "expect": "Workstream created under Sam reading list.",
+          "action": "Clicked Add workstream, typed 'Novels', clicked Create.",
+          "observed": "Opened Novels (breadcrumb Sam reading list › Novels); toast 'Created Novels under Sam reading list.' with Undo; navigation nests Novels.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w4/065-t02-sam-created.png"
+        }
+      ],
+      "verification": "URL /projects/project-7f1007e9, title 'Novels · Sam reading list · Canvas Work Manager'.",
+      "findings": []
+    },
+    {
+      "task": "T03-equiv",
+      "equivalent": "In Sam's own project 'Sam reading list', add a Task List section, add two tasks and mark both done.",
+      "persona": "user-sam",
+      "theme": "light",
+      "outcome": "completed",
+      "clicks": 10,
+      "keystrokes": 24,
+      "deadEnds": 0,
+      "surfaces": [
+        "Navigation",
+        "Project workspace",
+        "Section creation dialog",
+        "Task List section",
+        "Task row"
+      ],
+      "firstCorrectActionFoundImmediately": true,
+      "discoverability": "Same path as Alex's: the empty canvas's Add a section, change the type select to Task List, then the list's own Add a task field.",
+      "steps": [
+        {
+          "expect": "A Task List with an add field.",
+          "action": "Opened Sam reading list, clicked Add a section, chose Task List, clicked Create.",
+          "observed": "Task List with 'Task title' field and Add task.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w4/066-t03-sam-two.png"
+        },
+        {
+          "expect": "Two rows.",
+          "action": "Clicked the field, typed 'Buy Dune', clicked Add task; typed 'Read chapter one', clicked Add task.",
+          "observed": "Two rows, '2 tasks'.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w4/066-t03-sam-two.png"
+        },
+        {
+          "expect": "Both done.",
+          "action": "Clicked both checkboxes.",
+          "observed": "Both struck through, 'Done · Completed 24 Aug 2026'; progress 100% complete while the status chip still reads Planning.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w4/067-t03-sam-done.png"
+        }
+      ],
+      "verification": "Both rows show Done; header Progress 100% complete.",
+      "findings": []
+    },
+    {
+      "task": "T04-equiv",
+      "equivalent": "Find Sam's own overdue task (Return library book, made overdue in setup) from /app and move its due date to a later day.",
+      "persona": "user-sam",
+      "theme": "light",
+      "outcome": "completed",
+      "clicks": 4,
+      "keystrokes": 8,
+      "deadEnds": 0,
+      "surfaces": [
+        "Dashboard",
+        "Daily Digest widget",
+        "Project workspace",
+        "Task row",
+        "Task detail drawer"
+      ],
+      "firstCorrectActionFoundImmediately": true,
+      "discoverability": "Sam's only widget, Daily Digest, says '1 task is overdue.' and lists the task (two lines lower, after the completion sentence) with a red edge and a link.",
+      "steps": [
+        {
+          "expect": "Overdue work on the dashboard.",
+          "action": "Read the Daily Digest.",
+          "observed": "'1 task is overdue.' then 'You completed 2 tasks…', then the Return library book card.",
+          "mismatch": true,
+          "evidence": "apps/e2e/ux-output/walk/c85-w4/069-t04-sam-dashboard.png"
+        },
+        {
+          "expect": "The task opens.",
+          "action": "Clicked 'Return library book'.",
+          "observed": "Project Home with the row focused and marked 'Linked'.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w4/070-t04-sam-arrived.png"
+        },
+        {
+          "expect": "Change the due date.",
+          "action": "Clicked the title, clicked Due date, typed 09/02/2026, clicked the close button.",
+          "observed": "'Saved' by the field; row reads 'Due 2 Sep 2026' without Overdue.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w4/071-t04-sam-drawer.png"
+        }
+      ],
+      "verification": "Row text 'Return library book Due 2 Sep 2026'.",
+      "findings": [
+        "C85-W4-008"
+      ]
+    },
+    {
+      "task": "T05-equiv",
+      "equivalent": "In Sam reading list, remove its Task List section, then bring it back.",
+      "persona": "user-sam",
+      "theme": "light",
+      "outcome": "completed",
+      "clicks": 3,
+      "keystrokes": 0,
+      "deadEnds": 0,
+      "surfaces": [
+        "Navigation",
+        "Project workspace",
+        "Section chrome",
+        "Toast",
+        "Project history controls"
+      ],
+      "firstCorrectActionFoundImmediately": true,
+      "discoverability": "Same remove icon as for Alex. This time I waited ten seconds before acting (the toast with Undo was still there) and used the header's Undo button, whose accessible name says 'Undo: Removed the Task List section'.",
+      "steps": [
+        {
+          "expect": "Section removed with a way back.",
+          "action": "Opened Sam reading list, hovered the Task List, clicked its remove icon, waited 10 s.",
+          "observed": "Section gone; toast with Undo, Open archive, Dismiss still present after 10 s; header Undo named 'Undo: Removed the Task List section'.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w4/072-t05-sam-after-10s.png"
+        },
+        {
+          "expect": "The section returns.",
+          "action": "Clicked Undo in the project header.",
+          "observed": "Task List back with its 3 tasks; the toast changed to 'Undone: Removed the Task List section.' with Dismiss; Redo appeared; focus stayed on Undo.",
+          "mismatch": true,
+          "evidence": "apps/e2e/ux-output/walk/c85-w4/073-t05-sam-header-undo.png"
+        }
+      ],
+      "verification": "Task List with 3 tasks on the canvas.",
+      "findings": [
+        "C85-W4-003"
+      ]
+    },
+    {
+      "task": "T06-equiv",
+      "equivalent": "In Sam reading list, change the text of its Markdown 'Notes' section (made in setup) and save it.",
+      "persona": "user-sam",
+      "theme": "light",
+      "outcome": "completed",
+      "clicks": 4,
+      "keystrokes": 6,
+      "deadEnds": 0,
+      "surfaces": [
+        "Navigation",
+        "Project workspace",
+        "Markdown section and source editor"
+      ],
+      "firstCorrectActionFoundImmediately": true,
+      "discoverability": "Edit sits under the notes text; the editor opens with the caret at the end. I tried Preview once before saving.",
+      "steps": [
+        {
+          "expect": "Editor with current text.",
+          "action": "Opened Sam reading list, clicked Edit under Notes, typed ', Emma'.",
+          "observed": "Textarea with caret at the end; text appended.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w4/076-t06-sam-preview.png"
+        },
+        {
+          "expect": "Preview of the rendered note.",
+          "action": "Clicked Preview.",
+          "observed": "'Unsaved preview' label with the rendered text; the Preview button shows pressed and keeps the same label.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w4/076-t06-sam-preview.png"
+        },
+        {
+          "expect": "Saved.",
+          "action": "Clicked Save.",
+          "observed": "Notes shows 'Want to read: Dune, Emma' with Edit; header Undo named 'Undo: Edited Markdown in the Notes section'.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w4/077-t06-sam-saved.png"
+        }
+      ],
+      "verification": "Section text 'Want to read: Dune, Emma'.",
+      "findings": []
+    },
+    {
+      "task": "T07-equiv",
+      "equivalent": "Put a shortcut on the Work canvas of Sam's workstream Novels to the 'Notes' section that lives on Sam reading list's Home.",
+      "persona": "user-sam",
+      "theme": "light",
+      "outcome": "completed",
+      "clicks": 6,
+      "keystrokes": 0,
+      "deadEnds": 0,
+      "surfaces": [
+        "Navigation",
+        "Project workspace",
+        "Section creation dialog",
+        "Shortcut picker",
+        "Shortcut frame"
+      ],
+      "firstCorrectActionFoundImmediately": true,
+      "discoverability": "Same Section/Shortcut toggle as for Alex; this time I opened a source's Preview disclosure before adding it.",
+      "steps": [
+        {
+          "expect": "A shortcut picker listing Sam's sections.",
+          "action": "Opened Sam reading list, then Novels, clicked Add a section, then Shortcut.",
+          "observed": "'Add a shortcut' listing Notes and Task List under 'Sam reading list', each with Add and Preview.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w4/078-t07-sam-picker.png"
+        },
+        {
+          "expect": "A preview of the source.",
+          "action": "Opened Notes' Preview.",
+          "observed": "The note text shows inline beneath Notes.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w4/079-t07-sam-preview-open.png"
+        },
+        {
+          "expect": "Shortcut on Novels.",
+          "action": "Clicked Add beside Notes.",
+          "observed": "Frame 'Notes' with source line 'Sam reading list', 'Read-only here. Open the source to change it.', the text and 'Open source'.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w4/080-t07-sam-added.png"
+        }
+      ],
+      "verification": "Shortcut frame 'Notes' on /projects/project-7f1007e9.",
+      "findings": []
+    },
+    {
+      "task": "T08-equiv",
+      "equivalent": "In Sam reading list, hide its Reflections page (enabled in setup), then turn it back on.",
+      "persona": "user-sam",
+      "theme": "light",
+      "outcome": "completed",
+      "clicks": 6,
+      "keystrokes": 0,
+      "deadEnds": 0,
+      "surfaces": [
+        "Navigation",
+        "Project header More menu",
+        "Page settings popover"
+      ],
+      "firstCorrectActionFoundImmediately": true,
+      "discoverability": "Used the header's More menu this time ('Pages of Sam reading list…'), which opens the same Pages popover as the pencil menu, anchored to the header instead of the navigation.",
+      "steps": [
+        {
+          "expect": "Page settings.",
+          "action": "Opened Sam reading list, clicked '...', 'Pages of Sam reading list…'.",
+          "observed": "Popover 'Pages' under the More button, Reflections checked; the canvas behind dropped 24 px.",
+          "mismatch": true,
+          "evidence": "apps/e2e/ux-output/walk/c85-w4/081-t08-sam-pages.png"
+        },
+        {
+          "expect": "Reflections hidden.",
+          "action": "Unchecked Reflections.",
+          "observed": "Reflections left the navigation.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w4/082-t08-sam-hidden.png"
+        },
+        {
+          "expect": "Reflections back.",
+          "action": "Checked Reflections, clicked outside.",
+          "observed": "Reflections back in the navigation; popover closed.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w4/083-t08-sam-on.png"
+        }
+      ],
+      "verification": "Navigation lists link 'Reflections' under Sam reading list.",
+      "findings": [
+        "C85-W4-009"
+      ]
+    },
+    {
+      "task": "T09-equiv",
+      "equivalent": "Bring back Sam's workstream Novels, archived (in setup) from Sam reading list.",
+      "persona": "user-sam",
+      "theme": "light",
+      "outcome": "completed",
+      "clicks": 4,
+      "keystrokes": 0,
+      "deadEnds": 0,
+      "surfaces": [
+        "Navigation",
+        "Project header More menu",
+        "Archive page",
+        "Toast"
+      ],
+      "firstCorrectActionFoundImmediately": true,
+      "discoverability": "Novels had left the navigation; the root's More › Open archive listed it as a Workstream with a 'Restore as' status select and Restore.",
+      "steps": [
+        {
+          "expect": "Archived work listed in the project's archive.",
+          "action": "Opened Sam reading list, '...', Open archive.",
+          "observed": "'1 item': Novels, Workstream, 'Origin: Sam reading list › Novels › Work canvas', 'Open Novels history', 'Archived on its own', Restore as [Active], Restore.",
+          "mismatch": true,
+          "evidence": "apps/e2e/ux-output/walk/c85-w4/087-t09-sam-archive.png"
+        },
+        {
+          "expect": "Novels returns as it was.",
+          "action": "Clicked Restore.",
+          "observed": "'Nothing is ready to restore in this project.'; toast 'Restored Novels as Active.' with Go to it, Undo, Dismiss; Novels back in the navigation, now status Active (it was Planning).",
+          "mismatch": true,
+          "evidence": "apps/e2e/ux-output/walk/c85-w4/088-t09-sam-restored.png"
+        }
+      ],
+      "verification": "Navigation lists Novels; its page shows STATUS Active and the Notes shortcut intact.",
+      "findings": [
+        "C85-W4-010"
+      ]
+    },
+    {
+      "task": "T11-equiv",
+      "equivalent": "From Sam's dashboard, open Sam's own overdue task (Renew library card, made overdue in setup) where it lives.",
+      "persona": "user-sam",
+      "theme": "light",
+      "outcome": "completed",
+      "clicks": 1,
+      "keystrokes": 0,
+      "deadEnds": 0,
+      "surfaces": [
+        "Dashboard",
+        "Daily Digest widget",
+        "Project workspace",
+        "Task row"
+      ],
+      "firstCorrectActionFoundImmediately": true,
+      "discoverability": "Sam's only widget, the Daily Digest, lists the overdue task as a link below the completion sentence.",
+      "steps": [
+        {
+          "expect": "Overdue task on the dashboard.",
+          "action": "Read the Daily Digest.",
+          "observed": "'1 task is overdue.' and, after the completion sentence, the 'Renew library card' card with a red edge.",
+          "mismatch": true,
+          "evidence": "apps/e2e/ux-output/walk/c85-w4/090-t11-sam-dashboard.png"
+        },
+        {
+          "expect": "Task opens in its project.",
+          "action": "Clicked 'Renew library card'.",
+          "observed": "Sam reading list Home, row focused with the 'Linked' pill.",
+          "mismatch": true,
+          "evidence": "apps/e2e/ux-output/walk/c85-w4/091-t11-sam-arrived.png"
+        }
+      ],
+      "verification": "URL /projects/project-26498a99/pages/home?task=task-a297e023…; focus on 'Renew library card, open details'.",
+      "findings": [
+        "C85-W4-008",
+        "C85-W4-002"
+      ]
+    },
+    {
+      "task": "T12-equiv",
+      "equivalent": "On Sam reading list (holds the Task List from T03-equiv), after t12-setup.js made the list's read fail once, get the list working again.",
+      "persona": "user-sam",
+      "theme": "light",
+      "outcome": "completed",
+      "clicks": 2,
+      "keystrokes": 0,
+      "deadEnds": 0,
+      "surfaces": [
+        "Project workspace",
+        "Task List section"
+      ],
+      "firstCorrectActionFoundImmediately": true,
+      "discoverability": "The red failure box inside the Task List names the problem and has Try again; I opened Details first to see the reason.",
+      "steps": [
+        {
+          "expect": "An error with a retry.",
+          "action": "Looked at the page after the setup script.",
+          "observed": "'Couldn’t load this task list.' with Try again and Details; the add field stays enabled above it.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w4/092-t12-sam-failed.png"
+        },
+        {
+          "expect": "The reason.",
+          "action": "Clicked Details.",
+          "observed": "Shows the raw reason 'Audit: tasks read failed'.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w4/093-t12-sam-details.png"
+        },
+        {
+          "expect": "Tasks load.",
+          "action": "Clicked Try again.",
+          "observed": "Four tasks back with '4 tasks'.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w4/094-t12-sam-recovered.png"
+        }
+      ],
+      "verification": "Task List lists 4 tasks.",
+      "findings": []
+    },
+    {
+      "task": "T10-equiv",
+      "equivalent": "Sam has no connected agent in agent-heavy, so: connect a new agent (giving it Modify tasks), then see what that connected agent is allowed to do.",
+      "persona": "user-sam",
+      "theme": "light",
+      "outcome": "completed",
+      "clicks": 5,
+      "keystrokes": 6,
+      "deadEnds": 0,
+      "surfaces": [
+        "Navigation",
+        "Settings › AI & Agents",
+        "Connect an agent dialog",
+        "Set up dialog",
+        "Agent connection card"
+      ],
+      "firstCorrectActionFoundImmediately": true,
+      "discoverability": "Same as Alex: Settings › AI & Agents, Connect agent. The rights are checkboxes in the dialog and stay editable on the card afterwards.",
+      "steps": [
+        {
+          "expect": "Connected agents and their rights.",
+          "action": "Clicked AI & Agents.",
+          "observed": "'No agent is connected to this workspace yet.' and Connect agent.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w4/096-t10-sam-agents.png"
+        },
+        {
+          "expect": "Name and rights form.",
+          "action": "Clicked Connect agent, typed 'Reader', checked Modify tasks.",
+          "observed": "Dialog with Name and the rights grid; Modify tasks checked.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w4/097-t10-sam-form.png"
+        },
+        {
+          "expect": "Agent connected with setup details.",
+          "action": "Clicked Connect, then Done in 'Set up Reader'.",
+          "observed": "Card 'Reader': Projects Read, Tasks Read + Modify, Reflections Read, Workspace overview Read; Never used; Connection setup, Revoke.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w4/098-t10-sam-setup.png; apps/e2e/ux-output/walk/c85-w4/099-t10-sam-card.png"
+        }
+      ],
+      "verification": "Card 'Reader' lists the rights chosen. (Afterwards, not counted, unchecking Tasks › Read while Modify stayed on was accepted: C85-W4-011.)",
+      "findings": [
+        "C85-W4-011"
+      ]
+    }
+  ]
+}

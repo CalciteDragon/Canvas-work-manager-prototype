@@ -180,10 +180,15 @@ the title on its own line above the meta at every width
 layouts](completed/81.1-dashboard-and-archive-layouts.md) completed on 2026-12-05 (Gate 2 passed): Archive rows put
 the name above the facts and the restore control, Home and the Archive page keep one gutter, the Markdown editor opens
 in view, and the phone project header gives the name its own row; it closes its 25 routed records and was the last
-routed slice. Next is the fresh §8 comb the umbrella names (re-capture, new auditors, Gate 3 if the direction needs
-amending), which judges the stop rule. The umbrella stays active. The agreed stop rule
-is fewer than 15 open S2 records, including the 12 left open by decision. See the umbrella’s
-[handoff](active/70-ui-ux-overhaul.md#next-chat-handoff--phase-3-slice-plan).
+routed slice. [Slice 85 — Protocol §8 comb, second pass](completed/85-overhaul-comb-2.md) completed on 2026-12-07 (Gate 3 passed,
+the owner's "go with recommended"): a fresh comb at one commit admitted 216 findings, mostly S3 (188), and the stop
+rule fails on 35 open S2 records, a keyboard dead end in T07 and the Design Lab's axe contrast. **Next is planning
+Slice 85.1 — Comb fixes**, from its [planning brief](active/70-ui-ux-overhaul.md#slice-851-comb-fixes--planning-brief):
+the 26 routed S2 records and C85-CL-01, with the T07 dead end (C85-W3-006) first, plus 63 S3 records that ride along.
+After 85.1's Gate 2 a targeted close-out (re-capture, core tasks, axe tally, a live re-check of the routed records)
+decides whether the umbrella closes ([decision](../decisions/2026-12-targeted-close-out-after-85-1.md)). The umbrella
+stays active. The agreed stop rule is fewer than 15 open S2 records, including the 9 still open by decision. See the
+umbrella’s [handoff](active/70-ui-ux-overhaul.md#next-chat-handoff--phase-3-slice-plan).
 
 **Done — two shortcut friction notes.** On 2026-10-09 the user promoted two Slice 65 notes
 after the Markdown and work navigation direction; both are now resolved:

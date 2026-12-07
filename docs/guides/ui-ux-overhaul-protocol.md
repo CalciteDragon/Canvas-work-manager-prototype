@@ -232,6 +232,19 @@ baseline is now Slice 83's measured connect path, 3 clicks and 3 typed character
 end; T08 remains the sole exception to its baseline. See [T10's baseline is Slice 83's connect
 path](../decisions/2026-12-t10-baseline-is-the-connect-path.md).
 
+**Slice 85 plan note (2026-12-05).** From the second §8 comb on, a fresh finding whose admitted
+match is a record already open by decision joins that record and is not counted again; every
+other S2 counts as before, and the open-by-decision records still count toward the ceiling of
+15. "Mostly S3" keeps its reading: more than half of a comb's admitted findings are S3. See the
+amendment to [The overhaul stops below 15 open S2 records](../decisions/2026-11-overhaul-s2-stop-threshold.md).
+
+**Slice 85 Gate 3 note (2026-12-07).** Gate 3 is held after a comb's synthesis, committed as
+`gate3.md` and also shown to the owner as a private page. After the second comb, the routed records
+go to Slice 85.1, and after its Gate 2 a *targeted* close-out replaces a third full comb: a
+re-capture, the core tasks, the axe tally and a live re-check of the routed records. The second
+comb's severity mix (188 of 216 S3) stands for "mostly S3", and the umbrella closes if the rest
+holds. See [A targeted close-out follows Slice 85.1](../decisions/2026-12-targeted-close-out-after-85-1.md).
+
 Close the umbrella with an outcome that links the baseline and final contact sheets.
 
 ---

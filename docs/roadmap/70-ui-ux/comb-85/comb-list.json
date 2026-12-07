@@ -1,0 +1,60 @@
+{
+  "verifiedAt": "C85 (7488a644c91976dc9d4a0780c28496c2f14cbe09) build, 2026-12-06, slice 85 step 4a",
+  "method": "Re-verified by the orchestrator (not auditors), Q7 (a): static C85 build on 4201, reproduction host 4320 / control 5320 (env.sh daemon c85-repro-touch, detached lifecycle, Q3 (a)), a 375x812 touch daemon resized to 320x640 for the 320 checks; scripts apps/e2e/ux/walk/repro/c85-4a-touch.js and c85-4a-touch-todos.js. Severity is the orchestrator's. Not fixed here; Gate 3 routes an open item (Q7 (a)).",
+  "items": [
+    {
+      "item": 1,
+      "status": "open",
+      "record": "C85-CL-01",
+      "note": "The Reflections page still pads itself inside the project track: at 375 and 320 its first block starts at x 36, 12 px inside the header card's x 24, while Archive and Todos start at x 24 (the one gutter). Gate 3 (2026-12-07, answer 1) routes it to Slice 85.1 with its S3 siblings C85-L1-012 and C85-L2-019 (answer 2).",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c85-repro-touch/c85-cl01-reflections-375.png",
+        "apps/e2e/ux-output/walk/c85-repro-touch/c85-cl01-reflections-320.png"
+      ],
+      "route": "85.1",
+      "routedBy": "docs/roadmap/70-ui-ux/comb-85/gate3.md:258 (the owner's Gate 3 answer 1, 2026-12-07)"
+    },
+    {
+      "item": 2,
+      "status": "closed",
+      "record": null,
+      "note": "Phone rows with a tool after a62c4e3 hold at 375 and 320 on touch: in Kitchen's and Home renovation's Task Lists and in Todos the title takes the row's width (214 px at 375, 159 at 320), Remove task sits on row 2 at the row's end inside the row (44x44, 13 px from its edge), the checkbox stays 44x44, nothing overlaps Remove, no word breaks inside itself anywhere in main (a 47-character title included) and nothing scrolls sideways; a tap on the title opens the drawer, a tap on the checkbox completes the task and a tap on Remove task removes only that task. The rows are taller (110–134 px for a one- or two-line title), which is the layout 81.1 chose, not a defect this item named.",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c85-repro-touch/c85-cl02-project-renovation-375.png",
+        "apps/e2e/ux-output/walk/c85-repro-touch/c85-cl02-project-renovation-320.png",
+        "apps/e2e/ux-output/walk/c85-repro-touch/c85-cl02-kitchen-long-320.png",
+        "apps/e2e/ux-output/walk/c85-repro-touch/c85-cl02-todos-320.png"
+      ]
+    }
+  ],
+  "records": [
+    {
+      "id": "C85-CL-01",
+      "seed": "nested-projects",
+      "theme": "light",
+      "viewport": "375x812 and 320x640 touch",
+      "persona": "user-demo",
+      "confidence": "observed",
+      "decisionReopened": "A page keeps one gutter: the workspace's",
+      "auditor": "orchestrator",
+      "surface": "project workspace › Reflections page › page inset",
+      "inventoryRow": "`/projects/:root/pages/reflections`",
+      "state": "populated (3 entries)",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c85-repro-touch/c85-cl01-reflections-375.png",
+        "apps/e2e/ux-output/walk/c85-repro-touch/c85-cl01-reflections-320.png",
+        ".reflections-page x=24 w=327 padding 12px/12px at 375 (first block x=36 w=303); x=24 w=272 padding 12px at 320 (first block x=36 w=248); .archive-page padding 0 with its first block at x=24 w=327 / 272; Todos adds none (c85-4a-touch.js)"
+      ],
+      "repro": [
+        "1. touch daemon 375x812; seed nested-projects",
+        "2. open /projects/project-renovation/pages/reflections, then Todos and Archive; compare where the content starts against the header card",
+        "3. repeat at 320x640"
+      ],
+      "expected": "The Reflections page sits in the project track's one gutter, lined up with its header card, as Archive and Todos do.",
+      "actual": "The Reflections page adds 12 px of its own padding on each side, so its journal intro, composer and entries start 12 px inside the header card and lose 24 px of a 320 or 375 px screen.",
+      "lens": "hierarchy",
+      "heuristic": "Alignment and consistent inset (direction: one gutter)",
+      "severity": "S3"
+    }
+  ]
+}

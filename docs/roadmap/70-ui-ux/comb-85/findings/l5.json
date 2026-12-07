@@ -1,0 +1,2454 @@
+{
+  "auditor": "l5",
+  "attestation": "I read AGENTS.md section 1 only for orientation (the product and its stack). When I first opened an image, the harness injected the whole of AGENTS.md into my context unasked; I did not act on anything beyond section 1. Otherwise I kept to common.md section 2: I read only this folder's brief files, the C85 captures and the C85-w320 run (never tasks/ or either index.html), the walk-rig scripts walk.mjs and walkd.mjs (to learn how run executes), and my own walk folder; I opened no other docs, roadmap, decision entry, source file, .prototype file or git history, and met no earlier audit id or wording. By mistake, after writing my file I listed the findings folder once, which showed the other auditors' file names (l1 to l7, w1 to w4); I opened none of them. I called no memory tool, and no memory content (snapshot, recalled note or summary of earlier work) was in my context when I started: none. I saved no friction note and never called the notes endpoint. I held one walk-rig browser, c85-l5 on host 4326 and control 5326, first with --theme light and then restarted once with --touch for the phone measurements (keeping my earlier screenshots); I stopped it both times with the brief's stop commands and lsof confirmed ports 4326 and 5326 released.",
+  "findings": [
+    {
+      "id": "C85-L5-001",
+      "auditor": "l5",
+      "surface": "project workspace › Work canvas › Task detail drawer (desktop)",
+      "inventoryRow": "Task detail drawer",
+      "seed": "nested-projects",
+      "theme": "both",
+      "viewport": "1440x900",
+      "state": "task-drawer",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c85-l5/001-drawer-light.png (the page behind the drawer is washed out as if inactive)",
+        "apps/e2e/ux-output/walk/c85-l5/003-drawer-tab-escapes.png (after Tab past \"Close task details\", the focus ring sits on \"Add section before Progress\" in the washed-out canvas behind the drawer)",
+        "computed in the walk browser at 1440: the drawer is a <dialog> with aria-modal=\"false\" and :modal false; Tab order from the drawer: Title, Priority, Due date (3 stops), Estimate, Close task details, then \"Resize Task List\" and \"Add section before Progress\" outside the dialog",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-task-drawer-light-1440.aria.yml (dialog \"Choose appliance finishes\" sits between region \"Task List\" and region \"Progress\"; every other region and the navigation stay in the tree)",
+        "apps/e2e/ux-output/walk/c85-l5/004-drawer-tab-escape-375.png (contrast case: on the 375 touch phone the same drawer keeps focus inside; Tab after Close returns to the drawer)"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo, desktop 1440x900",
+        "2. open /projects/project-kitchen",
+        "3. click \"Choose appliance finishes\" to open its details",
+        "4. press Tab until focus reaches \"Close task details\", then press Tab twice more"
+      ],
+      "expected": "A drawer that dims the page behind it behaves as a modal: keyboard focus and the screen reader stay in the drawer until it is closed, as they do on the phone.",
+      "actual": "At desktop width the page is dimmed but the drawer is exposed as non-modal; Tab leaves the drawer into the dimmed canvas (resize handle, insertion points, sections), where the focused control is drawn under the wash, and a screen reader can read the whole page behind it. On the touch phone the same drawer contains focus.",
+      "heuristic": "WCAG 2.2 SC 2.4.3 Focus Order; SC 1.3.1 Info and Relationships (visual modality not exposed); internal consistency: drawer at 1440 vs drawer at 375",
+      "severity": "S2",
+      "confidence": "observed",
+      "lens": "accessibility",
+      "persona": "user-demo",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L5-002",
+      "auditor": "l5",
+      "surface": "project workspace › Work canvas › section frame › tool row (Collapse, Move, Rename, Remove) at rest",
+      "inventoryRow": "Canvas insertion and section chrome",
+      "seed": "nested-projects",
+      "theme": "light",
+      "viewport": "1440x900",
+      "state": "populated, pointer device, no hover or focus",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/nested-projects-project-light-1440.png (tool icons at the top right of each section: Collapse, Move, Rename, Remove, drawn faint grey)",
+        "measured (contrastTable, nested-projects-project light): icon #969aa9 effective (currentColor at opacity 0.55) on sampled #f0f0fe = 2.48:1, below the 3:1 non-text minimum; dark: #707489 on #1c1d38 = 3.55:1",
+        "measured (contrastTable, prototype-design light): Design Lab \"Tools at rest\" specimen icon #9da1aa on #ffffff = 2.59:1",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/prototype-design-light-375.axe.json: color-contrast violation (serious), 26 nodes, the specimen tool words (.tool__word \"Collapse\", \"Move\", \"Rename\", \"Remove\") #9da1aa on #ffffff = 2.58:1 at 13px",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/prototype-design-dark-375.axe.json: color-contrast violation, 26 nodes, #6d7483 on #171b2a = 3.64:1 (text needs 4.5:1)",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09-w320/prototype-design-light-320.axe.json: the same 26 nodes",
+        "on a 375 touch phone the product canvas draws the words at full opacity (#4c5464, 7.29:1 light) and passes; the failure is the at-rest state on pointer devices"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo, desktop 1440x900, light theme",
+        "2. open /projects/project-renovation",
+        "3. keep the pointer off the sections and look at the tool icons in the Markdown section header"
+      ],
+      "expected": "The icons that are the only visible sign of a section's Collapse, Move, Rename and Remove controls are distinguishable from the card at 3:1 or better.",
+      "actual": "At rest the icons are drawn at about 55% opacity: 2.48:1 in light; the Design Lab's at-rest specimen shows the same treatment on the words (2.58:1 light, 3.64:1 dark), which axe reports as a contrast violation.",
+      "heuristic": "WCAG 2.2 SC 1.4.11 Non-text Contrast (icons); SC 1.4.3 Contrast (Minimum) for the specimen words",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": "Section chrome is quiet at rest on every device",
+      "lens": "accessibility",
+      "persona": "user-demo"
+    },
+    {
+      "id": "C85-L5-003",
+      "auditor": "l5",
+      "surface": "project workspace › Reflections section and Reflections page › composer › \"Optional title\" field",
+      "inventoryRow": "Reflections section and composer",
+      "seed": "nested-projects",
+      "theme": "both",
+      "viewport": "all",
+      "state": "populated",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/nested-projects-project-dark-1440.scroll-0-1.png (Reflections section: \"Prompt\" and \"Reflection\" have visible labels above their fields; the first field shows only placeholder text \"Optional title\")",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/nested-projects-project-light-1440.aria.yml line 134: textbox \"Optional title\" with no label text before it, unlike \"text: Prompt\" / \"text: Reflection\"",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/reflections-light-1440.aria.yml line 61: the same textbox on the Reflections page",
+        "computed in the walk browser: the input has no <label>, no aria-label and no aria-labelledby; its name comes only from placeholder=\"Optional title\"",
+        "also in busy-week-project and every kitchen-* cell (grep textbox \"Optional title\")"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. open /projects/project-renovation and scroll to Reflections",
+        "3. type a few characters into the first field of the composer"
+      ],
+      "expected": "Each field in the composer keeps a visible label, as Prompt and Reflection do, so the field's purpose stays visible while typing.",
+      "actual": "The title field's only label is its placeholder; once text is typed nothing says what the field is, and assistive technology gets its name from the placeholder alone.",
+      "heuristic": "WCAG 2.2 SC 3.3.2 Labels or Instructions; SC 1.3.1 Info and Relationships; internal consistency: Prompt and Reflection fields in the same composer",
+      "severity": "S3",
+      "confidence": "observed",
+      "lens": "accessibility",
+      "persona": "user-demo",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L5-004",
+      "auditor": "l5",
+      "surface": "project workspace › Archive page › archived item list",
+      "inventoryRow": "`/projects/:root/pages/archive` and archived items",
+      "seed": "nested-projects",
+      "theme": "both",
+      "viewport": "all",
+      "state": "populated",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/archive-light-1440.png (each item starts with a larger, darker name: \"Legacy attic\", \"Markdown\", \"Old permit copy\", reading as item headings)",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/archive-light-1440.aria.yml lines 63, 80, 87: the names are \"strong\" inside list items; the page has only the h1 \"Archive\" and no heading for any item",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/archive-light-375.scroll-0-1.png (the same items at phone width)"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. open /projects/project-renovation/pages/archive",
+        "3. list the page headings with a screen reader or the accessibility tree"
+      ],
+      "expected": "Items styled as titled blocks are navigable by their titles, so a screen-reader user can move from one archived item to the next.",
+      "actual": "Item names are bold text only; the archive exposes one heading (the h1), so each item has to be read line by line (kind, origin, history link, notes, restore controls) to reach the next.",
+      "heuristic": "WCAG 2.2 SC 1.3.1 Info and Relationships; SC 2.4.6 Headings and Labels",
+      "severity": "S3",
+      "confidence": "observed",
+      "lens": "accessibility",
+      "persona": "user-demo",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L5-005",
+      "auditor": "l5",
+      "surface": "project workspace › loading state",
+      "inventoryRow": "`/projects/:projectId` and `/projects/:projectId/pages/:pageKind` workspace",
+      "seed": "nested-projects",
+      "theme": "both",
+      "viewport": "all",
+      "state": "loading",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-loading-light-1440.axe.json: page-has-heading-one (moderate)",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-loading-dark-1440.axe.json, apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-loading-light-375.axe.json, apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-loading-dark-375.axe.json, apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09-w320/kitchen-loading-light-320.axe.json: the same rule",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-loading-light-1440.aria.yml: main holds only paragraph \"Loading project…\" plus an empty status and alert"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. set a network delay in the development dialog",
+        "3. open /projects/project-kitchen and read the page while it loads"
+      ],
+      "expected": "While a project loads the page still has a level-one heading, as every other state of the workspace does (the error state has \"Couldn’t load this project\").",
+      "actual": "The loading state has no h1 and no heading at all; a screen-reader user arriving by heading navigation finds nothing until the project arrives.",
+      "heuristic": "WCAG 2.2 SC 1.3.1 Info and Relationships; SC 2.4.6 Headings and Labels; internal consistency: error state vs loading state",
+      "severity": "S3",
+      "confidence": "observed",
+      "lens": "accessibility",
+      "persona": "user-demo",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L5-006",
+      "auditor": "l5",
+      "surface": "project workspace › More › \"Pages of Home renovation…\" › page settings popover",
+      "inventoryRow": "Navigation tree, pencil menu, page settings and breadcrumb (Slice 81)",
+      "seed": "nested-projects",
+      "theme": "both",
+      "viewport": "all",
+      "state": "page-settings",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-page-settings-light-1440.axe.json: aria-prohibited-attr (serious, incomplete) on div.page-settings: a popover div with aria-labelledby and no role, so its name is not exposed",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-page-settings-dark-1440.axe.json, apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-page-settings-light-375.axe.json, apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-page-settings-dark-375.axe.json, apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09-w320/kitchen-page-settings-light-320.axe.json: the same node",
+        "walk browser: on opening, focus goes straight to checkbox \"Show Todos page\" inside the popover"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. open /projects/project-kitchen",
+        "3. open More workstream actions › \"Pages of Home renovation…\""
+      ],
+      "expected": "The popover that opens is announced as a named group or dialog (\"Pages\"), so a screen-reader user knows what surface focus moved into.",
+      "actual": "The popover has no role, so its \"Pages\" heading is not its accessible name; focus lands on a checkbox with no announced container.",
+      "heuristic": "WCAG 2.2 SC 4.1.2 Name, Role, Value; SC 1.3.1 Info and Relationships",
+      "severity": "S3",
+      "confidence": "observed",
+      "lens": "accessibility",
+      "persona": "user-demo",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L5-007",
+      "auditor": "l5",
+      "surface": "project workspace › project header › Project history (Undo, Redo) while a change saves",
+      "inventoryRow": "Project history controls and feedback",
+      "seed": "nested-projects",
+      "theme": "both",
+      "viewport": "all",
+      "state": "task drawer saving a change",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/comb/drawer-saving-light-1440.aria.yml lines 47–48: group \"Project history\" holds two disabled buttons both named \"Saving a change…\"",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/comb/drawer-saving-dark-375.aria.yml: the same two names",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/comb/drawer-saving-saved-light-1440.aria.yml lines 47–48: afterwards they read \"Undo: Updated “Choose appliance finishes”\" and \"Nothing to redo\""
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. open /projects/project-kitchen and open \"Choose appliance finishes\"",
+        "3. change Priority and, while it saves, list the header buttons with a screen reader"
+      ],
+      "expected": "Undo and Redo stay distinguishable by name while a save is in progress.",
+      "actual": "Both buttons take the identical name \"Saving a change…\", so for that moment nothing tells them apart.",
+      "heuristic": "WCAG 2.2 SC 2.4.6 Headings and Labels; SC 4.1.2 Name, Role, Value",
+      "severity": "S3",
+      "confidence": "observed",
+      "lens": "accessibility",
+      "persona": "user-demo",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L5-008",
+      "auditor": "l5",
+      "surface": "dashboard › Today and Upcoming widgets › group labels",
+      "inventoryRow": "Dashboard widgets",
+      "seed": "busy-week",
+      "theme": "both",
+      "viewport": "all",
+      "state": "populated",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/busy-week-dashboard-light-1440.png (inside Today, \"OVERDUE\", \"DUE TODAY\", \"IN PROGRESS\" are small-caps labels heading each group of task rows; Upcoming has \"NEXT 7 DAYS · THROUGH 31 AUG 2026\")",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/busy-week-dashboard-light-1440.aria.yml lines 49, 57: \"paragraph: Overdue\", \"paragraph: Due today\" before each list; the lists are unnamed"
+      ],
+      "repro": [
+        "1. seed busy-week as Demo",
+        "2. open /app",
+        "3. read the Today widget with a screen reader by heading or list navigation"
+      ],
+      "expected": "The labels that divide Today into Overdue, Due today and In progress are exposed as the headings or names of their groups.",
+      "actual": "They are plain paragraphs and the lists after them carry no name, so a list reached by list navigation does not say whether its tasks are overdue or due today.",
+      "heuristic": "WCAG 2.2 SC 1.3.1 Info and Relationships",
+      "severity": "S3",
+      "confidence": "observed",
+      "lens": "accessibility",
+      "persona": "user-demo",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L5-009",
+      "auditor": "l5",
+      "surface": "prototype › /prototype/state",
+      "inventoryRow": "`/prototype/state`",
+      "seed": "agent-heavy",
+      "theme": "both",
+      "viewport": "all",
+      "state": "default",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/prototype-state-light-1440.axe.json: landmark-main-is-top-level and landmark-no-duplicate-main (moderate): main.state-inspector inside main#main-content; landmark-unique on #main-content; heading-order (moderate): h3 \"Persona\" directly after h1 \"Prototype state\"",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/prototype-state-dark-1440.axe.json, apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/prototype-state-light-375.axe.json, apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/prototype-state-dark-375.axe.json, apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09-w320/prototype-state-light-320.axe.json: the same violations",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/prototype-state-light-1440.aria.yml lines 41–46: \"main\" nested in \"main\"; heading levels 1 then 3"
+      ],
+      "repro": [
+        "1. seed agent-heavy as Demo",
+        "2. open /prototype/state",
+        "3. list landmarks and headings"
+      ],
+      "expected": "One main landmark and headings that step down one level at a time, as on product pages.",
+      "actual": "The page has a main landmark nested inside another and skips from h1 to h3.",
+      "heuristic": "WCAG 2.2 SC 1.3.1 Info and Relationships (axe best-practice rules landmark-main-is-top-level, landmark-no-duplicate-main, heading-order)",
+      "severity": "S3",
+      "confidence": "observed",
+      "lens": "accessibility",
+      "persona": "user-demo",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L5-010",
+      "auditor": "l5",
+      "surface": "prototype › global development dialog (Ctrl/Cmd+Shift+D)",
+      "inventoryRow": "Global development dialog",
+      "seed": "nested-projects",
+      "theme": "both",
+      "viewport": "all",
+      "state": "dev-panel",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/dev-panel-light-1440.axe.json: landmark-no-duplicate-banner and landmark-unique (moderate): the app's header.top-bar becomes one of two banners because the panel has its own header; aria-allowed-role (minor): <aside role=\"dialog\">",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/dev-panel-dark-1440.axe.json, apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/dev-panel-light-375.axe.json, apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/dev-panel-dark-375.axe.json, apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09-w320/dev-panel-light-320.axe.json: the same three rules",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/dev-panel-light-1440.aria.yml: dialog \"Prototype development panel\" contains a second \"banner\""
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. open /app",
+        "3. press Ctrl+Shift+D and list the page landmarks"
+      ],
+      "expected": "Opening the panel does not add a second page banner, and the panel exposes one dialog role on an element that may carry it.",
+      "actual": "The page gains a second banner landmark and the panel puts role=\"dialog\" on an aside.",
+      "heuristic": "WCAG 2.2 SC 1.3.1 Info and Relationships; SC 4.1.2 Name, Role, Value",
+      "severity": "S3",
+      "confidence": "observed",
+      "lens": "accessibility",
+      "persona": "user-demo",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L5-011",
+      "auditor": "l5",
+      "surface": "prototype › /prototype/design (Design Lab) › live specimens",
+      "inventoryRow": "`/prototype/design`",
+      "seed": "agent-heavy",
+      "theme": "both",
+      "viewport": "all",
+      "state": "default",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/prototype-design-light-1440.axe.json: duplicate-id-aria (critical, incomplete): id \"projects-label\" and id \"section-title-section-full\" each exist twice and are referenced by aria-labelledby, so a specimen can take its name from another copy",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/prototype-design-light-1440.axe.json: landmark-unique (moderate, 3 nodes): a second navigation \"Workspace\", a second navigation \"Breadcrumb\", and two regions named \"Tools at rest\"; heading-order (moderate): h3 \"Task rows\" directly after h1 \"Design Lab\"",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/prototype-design-dark-1440.axe.json, apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/prototype-design-light-375.axe.json, apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/prototype-design-dark-375.axe.json, apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09-w320/prototype-design-light-320.axe.json: the same rules",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/prototype-design-light-1440.aria.yml: complementary \"Design tokens\", heading \"Design Lab\" [level=1], then heading \"Task rows live component\" [level=3]"
+      ],
+      "repro": [
+        "1. seed agent-heavy as Demo",
+        "2. open /prototype/design",
+        "3. list landmarks, headings and the labelling ids"
+      ],
+      "expected": "Specimens rendered side by side keep unique ids and distinguishable landmark names, and headings step down one level at a time.",
+      "actual": "Duplicated labelling ids, duplicate landmark names and a jump from h1 to h3.",
+      "heuristic": "WCAG 2.2 SC 4.1.2 Name, Role, Value; SC 1.3.1 Info and Relationships",
+      "severity": "S3",
+      "confidence": "observed",
+      "lens": "accessibility",
+      "persona": "user-demo",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L5-012",
+      "auditor": "l5",
+      "surface": "prototype › /prototype/design (Design Lab) at phone width",
+      "inventoryRow": "`/prototype/design`",
+      "seed": "agent-heavy",
+      "theme": "both",
+      "viewport": "375x812",
+      "state": "default",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09-w320/prototype-design-light-320.png (the token panel fills the width; the specimen column is cut off at the right edge: \"Live co…\", \"Tas…\")",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/prototype-design-light-375.layout.json scrollRegions: MAIN.workspace width 375, scrollWidth 621",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09-w320/prototype-design-light-320.layout.json scrollRegions: MAIN.workspace width 320, scrollWidth 566",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/prototype-design-dark-375.layout.json: the same 621 px scroll width",
+        "every other cell in both runs has scrollWidth equal to its width"
+      ],
+      "repro": [
+        "1. seed agent-heavy as Demo on a 375 or 320 px phone",
+        "2. open /prototype/design"
+      ],
+      "expected": "At 320 px the page reflows into one column like every product page does, with no horizontal scrolling.",
+      "actual": "The two-column layout stays side by side; the specimens are clipped and reachable only by scrolling the workspace sideways (246 px extra at 320).",
+      "heuristic": "WCAG 2.2 SC 1.4.10 Reflow",
+      "severity": "S3",
+      "confidence": "observed",
+      "lens": "accessibility",
+      "persona": "user-demo",
+      "decisionReopened": null
+    }
+  ],
+  "contrastTable": [
+    {
+      "element": "body text: Fun Fact prose",
+      "cell": "busy-week-dashboard",
+      "theme": "light",
+      "fg": "#121620",
+      "bg": "#f9fafd",
+      "ratio": 17.33,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "heading: page h1 Home",
+      "cell": "busy-week-dashboard",
+      "theme": "light",
+      "fg": "#121620",
+      "bg": "#f0d3cb",
+      "ratio": 12.82,
+      "required": "3:1",
+      "method": "sampled"
+    },
+    {
+      "element": "muted: Today group label OVERDUE",
+      "cell": "busy-week-dashboard",
+      "theme": "light",
+      "fg": "#4c5464",
+      "bg": "#faf8fa",
+      "ratio": 7.2,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "muted: task row meta 'Blocked'",
+      "cell": "busy-week-dashboard",
+      "theme": "light",
+      "fg": "#4c5464",
+      "bg": "#ffffff",
+      "ratio": 7.61,
+      "required": "4.5:1",
+      "method": "computed"
+    },
+    {
+      "element": "muted: header date 24 Aug 2026",
+      "cell": "busy-week-dashboard",
+      "theme": "light",
+      "fg": "#4c5464",
+      "bg": "#c6c3f9",
+      "ratio": 4.56,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "link: task row title 'Verify analytics events'",
+      "cell": "busy-week-dashboard",
+      "theme": "light",
+      "fg": "#1f4fd0",
+      "bg": "#ffffff",
+      "ratio": 6.8,
+      "required": "4.5:1",
+      "method": "computed"
+    },
+    {
+      "element": "control: top-bar theme button label",
+      "cell": "busy-week-dashboard",
+      "theme": "light",
+      "fg": "#121620",
+      "bg": "#d8d9ef",
+      "ratio": 12.99,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "nav: sidebar inactive link 'Calendar'",
+      "cell": "busy-week-dashboard",
+      "theme": "light",
+      "fg": "#4c5464",
+      "bg": "#ffe4da",
+      "ratio": 6.29,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "nav: sidebar active link 'Home'",
+      "cell": "busy-week-dashboard",
+      "theme": "light",
+      "fg": "#121620",
+      "bg": "#ffffff",
+      "ratio": 18.08,
+      "required": "4.5:1",
+      "method": "computed"
+    },
+    {
+      "element": "muted: sidebar group label PROJECTS",
+      "cell": "busy-week-dashboard",
+      "theme": "light",
+      "fg": "#4c5464",
+      "bg": "#fbeae6",
+      "ratio": 6.53,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "muted: top-bar persona name",
+      "cell": "busy-week-dashboard",
+      "theme": "light",
+      "fg": "#4c5464",
+      "bg": "#e7e7ff",
+      "ratio": 6.26,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "muted: Daily Digest source line",
+      "cell": "busy-week-dashboard",
+      "theme": "light",
+      "fg": "#4c5464",
+      "bg": "#f9fafd",
+      "ratio": 7.29,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "body text: Fun Fact prose",
+      "cell": "busy-week-dashboard",
+      "theme": "dark",
+      "fg": "#f2f4fa",
+      "bg": "#131624",
+      "ratio": 16.35,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "heading: page h1 Home",
+      "cell": "busy-week-dashboard",
+      "theme": "dark",
+      "fg": "#f2f4fa",
+      "bg": "#643c31",
+      "ratio": 8.55,
+      "required": "3:1",
+      "method": "sampled"
+    },
+    {
+      "element": "muted: Today group label OVERDUE",
+      "cell": "busy-week-dashboard",
+      "theme": "dark",
+      "fg": "#b4bccc",
+      "bg": "#161825",
+      "ratio": 9.24,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "muted: task row meta 'Blocked'",
+      "cell": "busy-week-dashboard",
+      "theme": "dark",
+      "fg": "#b4bccc",
+      "bg": "#1a1f2e",
+      "ratio": 8.6,
+      "required": "4.5:1",
+      "method": "computed"
+    },
+    {
+      "element": "muted: header date 24 Aug 2026",
+      "cell": "busy-week-dashboard",
+      "theme": "dark",
+      "fg": "#b4bccc",
+      "bg": "#342b6f",
+      "ratio": 6.39,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "link: task row title 'Verify analytics events'",
+      "cell": "busy-week-dashboard",
+      "theme": "dark",
+      "fg": "#ffad7f",
+      "bg": "#1a1f2e",
+      "ratio": 9.02,
+      "required": "4.5:1",
+      "method": "computed"
+    },
+    {
+      "element": "control: top-bar theme button label",
+      "cell": "busy-week-dashboard",
+      "theme": "dark",
+      "fg": "#f2f4fa",
+      "bg": "#2c2a52",
+      "ratio": 12.24,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "nav: sidebar inactive link 'Calendar'",
+      "cell": "busy-week-dashboard",
+      "theme": "dark",
+      "fg": "#b4bccc",
+      "bg": "#522f27",
+      "ratio": 6.13,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "nav: sidebar active link 'Home'",
+      "cell": "busy-week-dashboard",
+      "theme": "dark",
+      "fg": "#f2f4fa",
+      "bg": "#20253a",
+      "ratio": 13.77,
+      "required": "4.5:1",
+      "method": "computed"
+    },
+    {
+      "element": "muted: sidebar group label PROJECTS",
+      "cell": "busy-week-dashboard",
+      "theme": "dark",
+      "fg": "#b4bccc",
+      "bg": "#3c2524",
+      "ratio": 7.43,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "muted: top-bar persona name",
+      "cell": "busy-week-dashboard",
+      "theme": "dark",
+      "fg": "#b4bccc",
+      "bg": "#1e1c48",
+      "ratio": 8.37,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "muted: Daily Digest source line",
+      "cell": "busy-week-dashboard",
+      "theme": "dark",
+      "fg": "#b4bccc",
+      "bg": "#131624",
+      "ratio": 9.42,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "body text: Markdown paragraph",
+      "cell": "nested-projects-project",
+      "theme": "light",
+      "fg": "#121620",
+      "bg": "#faf8fa",
+      "ratio": 17.11,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "heading: section title 'Task List'",
+      "cell": "nested-projects-project",
+      "theme": "light",
+      "fg": "#121620",
+      "bg": "#f9fafd",
+      "ratio": 17.33,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "muted: header term label STATUS",
+      "cell": "nested-projects-project",
+      "theme": "light",
+      "fg": "#4c5464",
+      "bg": "#faf5f4",
+      "ratio": 7.04,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "muted: Task List count '6 tasks'",
+      "cell": "nested-projects-project",
+      "theme": "light",
+      "fg": "#4c5464",
+      "bg": "#f9fafd",
+      "ratio": 7.29,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "muted: task row due date",
+      "cell": "nested-projects-project",
+      "theme": "light",
+      "fg": "#4c5464",
+      "bg": "#ffffff",
+      "ratio": 7.61,
+      "required": "4.5:1",
+      "method": "computed"
+    },
+    {
+      "element": "muted: completed task title (struck through)",
+      "cell": "nested-projects-project",
+      "theme": "light",
+      "fg": "#4c5464",
+      "bg": "#ffffff",
+      "ratio": 7.61,
+      "required": "4.5:1",
+      "method": "computed"
+    },
+    {
+      "element": "muted: field label 'Task title'",
+      "cell": "nested-projects-project",
+      "theme": "light",
+      "fg": "#4c5464",
+      "bg": "#f9fafd",
+      "ratio": 7.29,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "muted: shortcut origin line",
+      "cell": "nested-projects-project",
+      "theme": "light",
+      "fg": "#4c5464",
+      "bg": "#f9fafd",
+      "ratio": 7.29,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "control: task row title button",
+      "cell": "nested-projects-project",
+      "theme": "light",
+      "fg": "#121620",
+      "bg": "#ffffff",
+      "ratio": 18.08,
+      "required": "4.5:1",
+      "method": "computed"
+    },
+    {
+      "element": "control: primary button 'Add task'",
+      "cell": "nested-projects-project",
+      "theme": "light",
+      "fg": "#ffffff",
+      "bg": "#1f4fd0",
+      "ratio": 6.8,
+      "required": "4.5:1",
+      "method": "computed"
+    },
+    {
+      "element": "control: ghost button 'Edit'",
+      "cell": "nested-projects-project",
+      "theme": "light",
+      "fg": "#121620",
+      "bg": "#f9f9fb",
+      "ratio": 17.2,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "control: header status pill 'Active'",
+      "cell": "nested-projects-project",
+      "theme": "light",
+      "fg": "#121620",
+      "bg": "#e2dedf",
+      "ratio": 13.56,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "link: shortcut 'Open source' link",
+      "cell": "nested-projects-project",
+      "theme": "light",
+      "fg": "#1f4fd0",
+      "bg": "#f9fafd",
+      "ratio": 6.52,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "link: timeline task link",
+      "cell": "nested-projects-project",
+      "theme": "light",
+      "fg": "#121620",
+      "bg": "#ffffff",
+      "ratio": 18.08,
+      "required": "4.5:1",
+      "method": "computed"
+    },
+    {
+      "element": "placeholder: 'Add a task' input",
+      "cell": "nested-projects-project",
+      "theme": "light",
+      "fg": "#4c5464",
+      "bg": "#f1f1f7",
+      "ratio": 6.76,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "placeholder: 'Write a reflection' textarea",
+      "cell": "nested-projects-project",
+      "theme": "light",
+      "fg": "#4c5464",
+      "bg": "#f0f3fa",
+      "ratio": 6.85,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "non-text: section tool icon at rest (Collapse)",
+      "cell": "nested-projects-project",
+      "theme": "light",
+      "fg": "#969aa9",
+      "bg": "#f0f0fe",
+      "ratio": 2.48,
+      "required": "3:1",
+      "method": "sampled"
+    },
+    {
+      "element": "body text: Markdown paragraph",
+      "cell": "nested-projects-project",
+      "theme": "dark",
+      "fg": "#f2f4fa",
+      "bg": "#151829",
+      "ratio": 15.99,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "heading: section title 'Task List'",
+      "cell": "nested-projects-project",
+      "theme": "dark",
+      "fg": "#f2f4fa",
+      "bg": "#131624",
+      "ratio": 16.35,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "muted: header term label STATUS",
+      "cell": "nested-projects-project",
+      "theme": "dark",
+      "fg": "#b4bccc",
+      "bg": "#241f29",
+      "ratio": 8.45,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "muted: Task List count '6 tasks'",
+      "cell": "nested-projects-project",
+      "theme": "dark",
+      "fg": "#b4bccc",
+      "bg": "#131624",
+      "ratio": 9.42,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "muted: task row due date",
+      "cell": "nested-projects-project",
+      "theme": "dark",
+      "fg": "#b4bccc",
+      "bg": "#1a1f2e",
+      "ratio": 8.6,
+      "required": "4.5:1",
+      "method": "computed"
+    },
+    {
+      "element": "muted: completed task title (struck through)",
+      "cell": "nested-projects-project",
+      "theme": "dark",
+      "fg": "#b4bccc",
+      "bg": "#1a1f2e",
+      "ratio": 8.6,
+      "required": "4.5:1",
+      "method": "computed"
+    },
+    {
+      "element": "muted: field label 'Task title'",
+      "cell": "nested-projects-project",
+      "theme": "dark",
+      "fg": "#b4bccc",
+      "bg": "#131624",
+      "ratio": 9.42,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "muted: shortcut origin line",
+      "cell": "nested-projects-project",
+      "theme": "dark",
+      "fg": "#b4bccc",
+      "bg": "#131624",
+      "ratio": 9.42,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "control: task row title button",
+      "cell": "nested-projects-project",
+      "theme": "dark",
+      "fg": "#f2f4fa",
+      "bg": "#1a1f2e",
+      "ratio": 14.93,
+      "required": "4.5:1",
+      "method": "computed"
+    },
+    {
+      "element": "control: primary button 'Add task'",
+      "cell": "nested-projects-project",
+      "theme": "dark",
+      "fg": "#1a1208",
+      "bg": "#ffad7f",
+      "ratio": 10.17,
+      "required": "4.5:1",
+      "method": "computed"
+    },
+    {
+      "element": "control: ghost button 'Edit'",
+      "cell": "nested-projects-project",
+      "theme": "dark",
+      "fg": "#f2f4fa",
+      "bg": "#171925",
+      "ratio": 15.88,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "control: header status pill 'Active'",
+      "cell": "nested-projects-project",
+      "theme": "dark",
+      "fg": "#f2f4fa",
+      "bg": "#37343c",
+      "ratio": 11.11,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "link: shortcut 'Open source' link",
+      "cell": "nested-projects-project",
+      "theme": "dark",
+      "fg": "#ffad7f",
+      "bg": "#131624",
+      "ratio": 9.88,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "link: timeline task link",
+      "cell": "nested-projects-project",
+      "theme": "dark",
+      "fg": "#f2f4fa",
+      "bg": "#1a1f2e",
+      "ratio": 14.93,
+      "required": "4.5:1",
+      "method": "computed"
+    },
+    {
+      "element": "placeholder: 'Add a task' input",
+      "cell": "nested-projects-project",
+      "theme": "dark",
+      "fg": "#b4bccc",
+      "bg": "#111323",
+      "ratio": 9.64,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "placeholder: 'Write a reflection' textarea",
+      "cell": "nested-projects-project",
+      "theme": "dark",
+      "fg": "#b4bccc",
+      "bg": "#0f111e",
+      "ratio": 9.83,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "non-text: section tool icon at rest (Collapse)",
+      "cell": "nested-projects-project",
+      "theme": "dark",
+      "fg": "#707489",
+      "bg": "#1c1d38",
+      "ratio": 3.55,
+      "required": "3:1",
+      "method": "sampled"
+    },
+    {
+      "element": "drawer: heading (task title)",
+      "cell": "kitchen-task-drawer",
+      "theme": "light",
+      "fg": "#121620",
+      "bg": "#f6f6ff",
+      "ratio": 16.83,
+      "required": "3:1",
+      "method": "sampled"
+    },
+    {
+      "element": "drawer: muted 'Changes save automatically.'",
+      "cell": "kitchen-task-drawer",
+      "theme": "light",
+      "fg": "#4c5464",
+      "bg": "#f6f6ff",
+      "ratio": 7.08,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "drawer: body 'No description yet.'",
+      "cell": "kitchen-task-drawer",
+      "theme": "light",
+      "fg": "#4c5464",
+      "bg": "#f6f6ff",
+      "ratio": 7.08,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "drawer: field label 'Priority'",
+      "cell": "kitchen-task-drawer",
+      "theme": "light",
+      "fg": "#4c5464",
+      "bg": "#f0f2fb",
+      "ratio": 6.81,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "drawer: helper text under Estimate",
+      "cell": "kitchen-task-drawer",
+      "theme": "light",
+      "fg": "#4c5464",
+      "bg": "#f9fbfe",
+      "ratio": 7.34,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "drawer: input value 'Title'",
+      "cell": "kitchen-task-drawer",
+      "theme": "light",
+      "fg": "#121620",
+      "bg": "#eff1fb",
+      "ratio": 16.05,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "drawer: select label 'Medium'",
+      "cell": "kitchen-task-drawer",
+      "theme": "light",
+      "fg": "#121620",
+      "bg": "#f0f2fb",
+      "ratio": 16.19,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "drawer: dt 'Status'",
+      "cell": "kitchen-task-drawer",
+      "theme": "light",
+      "fg": "#4c5464",
+      "bg": "#f9fbfe",
+      "ratio": 7.34,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "drawer: dd 'To do'",
+      "cell": "kitchen-task-drawer",
+      "theme": "light",
+      "fg": "#121620",
+      "bg": "#f9fbfe",
+      "ratio": 17.44,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "drawer: close icon button",
+      "cell": "kitchen-task-drawer",
+      "theme": "light",
+      "fg": "#121620",
+      "bg": "#f6f6ff",
+      "ratio": 16.83,
+      "required": "3:1",
+      "method": "sampled"
+    },
+    {
+      "element": "drawer: heading (task title)",
+      "cell": "kitchen-task-drawer",
+      "theme": "dark",
+      "fg": "#f2f4fa",
+      "bg": "#1b1d36",
+      "ratio": 14.97,
+      "required": "3:1",
+      "method": "sampled"
+    },
+    {
+      "element": "drawer: muted 'Changes save automatically.'",
+      "cell": "kitchen-task-drawer",
+      "theme": "dark",
+      "fg": "#b4bccc",
+      "bg": "#1b1e38",
+      "ratio": 8.54,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "drawer: body 'No description yet.'",
+      "cell": "kitchen-task-drawer",
+      "theme": "dark",
+      "fg": "#b4bccc",
+      "bg": "#1b1e38",
+      "ratio": 8.54,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "drawer: field label 'Priority'",
+      "cell": "kitchen-task-drawer",
+      "theme": "dark",
+      "fg": "#b4bccc",
+      "bg": "#121423",
+      "ratio": 9.57,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "drawer: helper text under Estimate",
+      "cell": "kitchen-task-drawer",
+      "theme": "dark",
+      "fg": "#b4bccc",
+      "bg": "#161b2b",
+      "ratio": 8.98,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "drawer: input value 'Title'",
+      "cell": "kitchen-task-drawer",
+      "theme": "dark",
+      "fg": "#f2f4fa",
+      "bg": "#131425",
+      "ratio": 16.54,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "drawer: select label 'Medium'",
+      "cell": "kitchen-task-drawer",
+      "theme": "dark",
+      "fg": "#f2f4fa",
+      "bg": "#121423",
+      "ratio": 16.6,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "drawer: dt 'Status'",
+      "cell": "kitchen-task-drawer",
+      "theme": "dark",
+      "fg": "#b4bccc",
+      "bg": "#161b2b",
+      "ratio": 8.98,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "drawer: dd 'To do'",
+      "cell": "kitchen-task-drawer",
+      "theme": "dark",
+      "fg": "#f2f4fa",
+      "bg": "#161b2b",
+      "ratio": 15.58,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "drawer: close icon button",
+      "cell": "kitchen-task-drawer",
+      "theme": "dark",
+      "fg": "#f2f4fa",
+      "bg": "#1b1e37",
+      "ratio": 14.83,
+      "required": "3:1",
+      "method": "sampled"
+    },
+    {
+      "element": "menu: item label 'Edit details…'",
+      "cell": "kitchen-more",
+      "theme": "light",
+      "fg": "#121620",
+      "bg": "#fbfbff",
+      "ratio": 17.52,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "menu: group label 'Status' (muted)",
+      "cell": "kitchen-more",
+      "theme": "light",
+      "fg": "#4c5464",
+      "bg": "#fbfbff",
+      "ratio": 7.37,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "menu: radio item 'Planning'",
+      "cell": "kitchen-more",
+      "theme": "light",
+      "fg": "#121620",
+      "bg": "#f5f5ff",
+      "ratio": 16.69,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "menu: checked radio item 'Active'",
+      "cell": "kitchen-more",
+      "theme": "light",
+      "fg": "#121620",
+      "bg": "#fcfcff",
+      "ratio": 17.66,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "menu: item 'Archive workstream…'",
+      "cell": "kitchen-more",
+      "theme": "light",
+      "fg": "#a51f15",
+      "bg": "#fbfcfe",
+      "ratio": 7.29,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "behind menu: header muted DUE DATE term",
+      "cell": "kitchen-more",
+      "theme": "light",
+      "fg": "#4c5464",
+      "bg": "#f9fafd",
+      "ratio": 7.29,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "link: breadcrumb 'Home renovation'",
+      "cell": "kitchen-more",
+      "theme": "light",
+      "fg": "#121620",
+      "bg": "#eae4e2",
+      "ratio": 14.37,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "menu: item label 'Edit details…'",
+      "cell": "kitchen-more",
+      "theme": "dark",
+      "fg": "#f2f4fa",
+      "bg": "#1b1e36",
+      "ratio": 14.85,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "menu: group label 'Status' (muted)",
+      "cell": "kitchen-more",
+      "theme": "dark",
+      "fg": "#b4bccc",
+      "bg": "#1b1e35",
+      "ratio": 8.57,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "menu: radio item 'Planning'",
+      "cell": "kitchen-more",
+      "theme": "dark",
+      "fg": "#f2f4fa",
+      "bg": "#1f203e",
+      "ratio": 14.31,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "menu: checked radio item 'Active'",
+      "cell": "kitchen-more",
+      "theme": "dark",
+      "fg": "#f2f4fa",
+      "bg": "#1b1e34",
+      "ratio": 14.9,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "menu: item 'Archive workstream…'",
+      "cell": "kitchen-more",
+      "theme": "dark",
+      "fg": "#ff9c9c",
+      "bg": "#191c2d",
+      "ratio": 8.42,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "behind menu: header muted DUE DATE term",
+      "cell": "kitchen-more",
+      "theme": "dark",
+      "fg": "#b4bccc",
+      "bg": "#131624",
+      "ratio": 9.42,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "link: breadcrumb 'Home renovation'",
+      "cell": "kitchen-more",
+      "theme": "dark",
+      "fg": "#f2f4fa",
+      "bg": "#332e38",
+      "ratio": 12.02,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "body: Archive intro paragraph",
+      "cell": "archive",
+      "theme": "light",
+      "fg": "#4c5464",
+      "bg": "#e6e9f7",
+      "ratio": 6.29,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "muted: eyebrow 'Project recovery'",
+      "cell": "archive",
+      "theme": "light",
+      "fg": "#4c5464",
+      "bg": "#ebe5e9",
+      "ratio": 6.13,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "muted: count '3 items'",
+      "cell": "archive",
+      "theme": "light",
+      "fg": "#4c5464",
+      "bg": "#cac8f9",
+      "ratio": 4.76,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "link: inline 'Settings › Archived projects'",
+      "cell": "archive",
+      "theme": "light",
+      "fg": "#1f4fd0",
+      "bg": "#e9edf7",
+      "ratio": 5.8,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "item title 'Legacy attic' (strong)",
+      "cell": "archive",
+      "theme": "light",
+      "fg": "#121620",
+      "bg": "#ffffff",
+      "ratio": 18.08,
+      "required": "4.5:1",
+      "method": "computed"
+    },
+    {
+      "element": "muted: item kind 'Workstream'",
+      "cell": "archive",
+      "theme": "light",
+      "fg": "#4c5464",
+      "bg": "#ffffff",
+      "ratio": 7.61,
+      "required": "4.5:1",
+      "method": "computed"
+    },
+    {
+      "element": "link: header breadcrumb 'Home renovation'",
+      "cell": "archive",
+      "theme": "light",
+      "fg": "#121620",
+      "bg": "#eae4e2",
+      "ratio": 14.37,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "link: 'Open Legacy attic history'",
+      "cell": "archive",
+      "theme": "light",
+      "fg": "#1f4fd0",
+      "bg": "#ffffff",
+      "ratio": 6.8,
+      "required": "4.5:1",
+      "method": "computed"
+    },
+    {
+      "element": "muted: 'Archived on its own'",
+      "cell": "archive",
+      "theme": "light",
+      "fg": "#4c5464",
+      "bg": "#ffffff",
+      "ratio": 7.61,
+      "required": "4.5:1",
+      "method": "computed"
+    },
+    {
+      "element": "control: button 'Restore'",
+      "cell": "archive",
+      "theme": "light",
+      "fg": "#121620",
+      "bg": "#eeefef",
+      "ratio": 15.7,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "control: select 'Restore as' value",
+      "cell": "archive",
+      "theme": "light",
+      "fg": "#121620",
+      "bg": "#f3f5fb",
+      "ratio": 16.59,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "muted: label 'Restore as'",
+      "cell": "archive",
+      "theme": "light",
+      "fg": "#4c5464",
+      "bg": "#ffffff",
+      "ratio": 7.61,
+      "required": "4.5:1",
+      "method": "computed"
+    },
+    {
+      "element": "body: Archive intro paragraph",
+      "cell": "archive",
+      "theme": "dark",
+      "fg": "#b4bccc",
+      "bg": "#16141d",
+      "ratio": 9.55,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "muted: eyebrow 'Project recovery'",
+      "cell": "archive",
+      "theme": "dark",
+      "fg": "#b4bccc",
+      "bg": "#181733",
+      "ratio": 9.1,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "muted: count '3 items'",
+      "cell": "archive",
+      "theme": "dark",
+      "fg": "#b4bccc",
+      "bg": "#2f2865",
+      "ratio": 6.83,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "link: inline 'Settings › Archived projects'",
+      "cell": "archive",
+      "theme": "dark",
+      "fg": "#ffad7f",
+      "bg": "#0c0f1a",
+      "ratio": 10.5,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "item title 'Legacy attic' (strong)",
+      "cell": "archive",
+      "theme": "dark",
+      "fg": "#f2f4fa",
+      "bg": "#1a1f2e",
+      "ratio": 14.93,
+      "required": "4.5:1",
+      "method": "computed"
+    },
+    {
+      "element": "muted: item kind 'Workstream'",
+      "cell": "archive",
+      "theme": "dark",
+      "fg": "#b4bccc",
+      "bg": "#1a1f2e",
+      "ratio": 8.6,
+      "required": "4.5:1",
+      "method": "computed"
+    },
+    {
+      "element": "link: header breadcrumb 'Home renovation'",
+      "cell": "archive",
+      "theme": "dark",
+      "fg": "#f2f4fa",
+      "bg": "#332e38",
+      "ratio": 12.02,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "link: 'Open Legacy attic history'",
+      "cell": "archive",
+      "theme": "dark",
+      "fg": "#ffad7f",
+      "bg": "#1a1f2e",
+      "ratio": 9.02,
+      "required": "4.5:1",
+      "method": "computed"
+    },
+    {
+      "element": "muted: 'Archived on its own'",
+      "cell": "archive",
+      "theme": "dark",
+      "fg": "#b4bccc",
+      "bg": "#1a1f2e",
+      "ratio": 8.6,
+      "required": "4.5:1",
+      "method": "computed"
+    },
+    {
+      "element": "control: button 'Restore'",
+      "cell": "archive",
+      "theme": "dark",
+      "fg": "#f2f4fa",
+      "bg": "#292d3c",
+      "ratio": 12.44,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "control: select 'Restore as' value",
+      "cell": "archive",
+      "theme": "dark",
+      "fg": "#f2f4fa",
+      "bg": "#121622",
+      "ratio": 16.41,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "muted: label 'Restore as'",
+      "cell": "archive",
+      "theme": "dark",
+      "fg": "#b4bccc",
+      "bg": "#1a1f2e",
+      "ratio": 8.6,
+      "required": "4.5:1",
+      "method": "computed"
+    },
+    {
+      "element": "muted: project description",
+      "cell": "overdue-chaos-project",
+      "theme": "light",
+      "fg": "#4c5464",
+      "bg": "#faf7f7",
+      "ratio": 7.14,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "body: Markdown paragraph",
+      "cell": "overdue-chaos-project",
+      "theme": "light",
+      "fg": "#121620",
+      "bg": "#f9f9fb",
+      "ratio": 17.2,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "status: 'Overdue' label on task row",
+      "cell": "overdue-chaos-project",
+      "theme": "light",
+      "fg": "#a51f15",
+      "bg": "#ffffff",
+      "ratio": 7.48,
+      "required": "4.5:1",
+      "method": "computed"
+    },
+    {
+      "element": "muted: 'High priority' on task row",
+      "cell": "overdue-chaos-project",
+      "theme": "light",
+      "fg": "#4c5464",
+      "bg": "#ffffff",
+      "ratio": 7.61,
+      "required": "4.5:1",
+      "method": "computed"
+    },
+    {
+      "element": "muted: 'Blocked' on task row",
+      "cell": "overdue-chaos-project",
+      "theme": "light",
+      "fg": "#4c5464",
+      "bg": "#ffffff",
+      "ratio": 7.61,
+      "required": "4.5:1",
+      "method": "computed"
+    },
+    {
+      "element": "control: task row title",
+      "cell": "overdue-chaos-project",
+      "theme": "light",
+      "fg": "#121620",
+      "bg": "#ffffff",
+      "ratio": 18.08,
+      "required": "4.5:1",
+      "method": "computed"
+    },
+    {
+      "element": "control: completed task title",
+      "cell": "overdue-chaos-project",
+      "theme": "light",
+      "fg": "#4c5464",
+      "bg": "#ffffff",
+      "ratio": 7.61,
+      "required": "4.5:1",
+      "method": "computed"
+    },
+    {
+      "element": "non-text: task row delete (trash) icon",
+      "cell": "overdue-chaos-project",
+      "theme": "light",
+      "fg": "#4c5464",
+      "bg": "#ffffff",
+      "ratio": 7.61,
+      "required": "3:1",
+      "method": "computed"
+    },
+    {
+      "element": "placeholder: 'Add a task' input",
+      "cell": "overdue-chaos-project",
+      "theme": "light",
+      "fg": "#4c5464",
+      "bg": "#f0f3fa",
+      "ratio": 6.85,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "control: ghost button 'Edit'",
+      "cell": "overdue-chaos-project",
+      "theme": "light",
+      "fg": "#121620",
+      "bg": "#f9fafc",
+      "ratio": 17.31,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "non-text: header undo icon (disabled)",
+      "cell": "overdue-chaos-project",
+      "theme": "light",
+      "fg": "#81828f",
+      "bg": "#efeefe",
+      "ratio": 3.32,
+      "required": "3:1",
+      "method": "sampled"
+    },
+    {
+      "element": "non-text: header More icon",
+      "cell": "overdue-chaos-project",
+      "theme": "light",
+      "fg": "#121620",
+      "bg": "#eeedfe",
+      "ratio": 15.65,
+      "required": "3:1",
+      "method": "sampled"
+    },
+    {
+      "element": "muted: project description",
+      "cell": "overdue-chaos-project",
+      "theme": "dark",
+      "fg": "#b4bccc",
+      "bg": "#17192d",
+      "ratio": 9.07,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "body: Markdown paragraph",
+      "cell": "overdue-chaos-project",
+      "theme": "dark",
+      "fg": "#f2f4fa",
+      "bg": "#151725",
+      "ratio": 16.17,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "status: 'Overdue' label on task row",
+      "cell": "overdue-chaos-project",
+      "theme": "dark",
+      "fg": "#ff9c9c",
+      "bg": "#1a1f2e",
+      "ratio": 8.2,
+      "required": "4.5:1",
+      "method": "computed"
+    },
+    {
+      "element": "muted: 'High priority' on task row",
+      "cell": "overdue-chaos-project",
+      "theme": "dark",
+      "fg": "#b4bccc",
+      "bg": "#1a1f2e",
+      "ratio": 8.6,
+      "required": "4.5:1",
+      "method": "computed"
+    },
+    {
+      "element": "muted: 'Blocked' on task row",
+      "cell": "overdue-chaos-project",
+      "theme": "dark",
+      "fg": "#b4bccc",
+      "bg": "#1a1f2e",
+      "ratio": 8.6,
+      "required": "4.5:1",
+      "method": "computed"
+    },
+    {
+      "element": "control: task row title",
+      "cell": "overdue-chaos-project",
+      "theme": "dark",
+      "fg": "#f2f4fa",
+      "bg": "#1a1f2e",
+      "ratio": 14.93,
+      "required": "4.5:1",
+      "method": "computed"
+    },
+    {
+      "element": "control: completed task title",
+      "cell": "overdue-chaos-project",
+      "theme": "dark",
+      "fg": "#b4bccc",
+      "bg": "#1a1f2e",
+      "ratio": 8.6,
+      "required": "4.5:1",
+      "method": "computed"
+    },
+    {
+      "element": "non-text: task row delete (trash) icon",
+      "cell": "overdue-chaos-project",
+      "theme": "dark",
+      "fg": "#b4bccc",
+      "bg": "#1a1f2e",
+      "ratio": 8.6,
+      "required": "3:1",
+      "method": "computed"
+    },
+    {
+      "element": "placeholder: 'Add a task' input",
+      "cell": "overdue-chaos-project",
+      "theme": "dark",
+      "fg": "#b4bccc",
+      "bg": "#0f111e",
+      "ratio": 9.83,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "control: ghost button 'Edit'",
+      "cell": "overdue-chaos-project",
+      "theme": "dark",
+      "fg": "#f2f4fa",
+      "bg": "#141725",
+      "ratio": 16.2,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "non-text: header undo icon (disabled)",
+      "cell": "overdue-chaos-project",
+      "theme": "dark",
+      "fg": "#88899b",
+      "bg": "#1d1e3b",
+      "ratio": 4.69,
+      "required": "3:1",
+      "method": "sampled"
+    },
+    {
+      "element": "non-text: header More icon",
+      "cell": "overdue-chaos-project",
+      "theme": "dark",
+      "fg": "#f2f4fa",
+      "bg": "#1e1f3d",
+      "ratio": 14.48,
+      "required": "3:1",
+      "method": "sampled"
+    },
+    {
+      "element": "muted: page intro paragraph",
+      "cell": "settings-agents",
+      "theme": "light",
+      "fg": "#4c5464",
+      "bg": "#eae9f0",
+      "ratio": 6.31,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "heading: card title 'Claude'",
+      "cell": "settings-agents",
+      "theme": "light",
+      "fg": "#121620",
+      "bg": "#ffffff",
+      "ratio": 18.08,
+      "required": "4.5:1",
+      "method": "computed"
+    },
+    {
+      "element": "control: checkbox label 'Read'",
+      "cell": "settings-agents",
+      "theme": "light",
+      "fg": "#121620",
+      "bg": "#ffffff",
+      "ratio": 18.08,
+      "required": "4.5:1",
+      "method": "computed"
+    },
+    {
+      "element": "muted: helper 'Includes task and project content…'",
+      "cell": "settings-agents",
+      "theme": "light",
+      "fg": "#4c5464",
+      "bg": "#ffffff",
+      "ratio": 7.61,
+      "required": "4.5:1",
+      "method": "computed"
+    },
+    {
+      "element": "control: button 'Connection setup'",
+      "cell": "settings-agents",
+      "theme": "light",
+      "fg": "#121620",
+      "bg": "#eeefef",
+      "ratio": 15.7,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "control: danger button 'Revoke'",
+      "cell": "settings-agents",
+      "theme": "light",
+      "fg": "#a51f15",
+      "bg": "#f6e8e7",
+      "ratio": 6.28,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "control: primary button 'Connect agent'",
+      "cell": "settings-agents",
+      "theme": "light",
+      "fg": "#ffffff",
+      "bg": "#1f4fd0",
+      "ratio": 6.8,
+      "required": "4.5:1",
+      "method": "computed"
+    },
+    {
+      "element": "link: breadcrumb 'Settings'",
+      "cell": "settings-agents",
+      "theme": "light",
+      "fg": "#121620",
+      "bg": "#dfc7c0",
+      "ratio": 11.25,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "muted: 'Revoked' badge on retired card",
+      "cell": "settings-agents",
+      "theme": "light",
+      "fg": "#a51f15",
+      "bg": "#f6e8e7",
+      "ratio": 6.28,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "muted: retired card paragraph",
+      "cell": "settings-agents",
+      "theme": "light",
+      "fg": "#121620",
+      "bg": "#ffffff",
+      "ratio": 18.08,
+      "required": "4.5:1",
+      "method": "computed"
+    },
+    {
+      "element": "muted: page intro paragraph",
+      "cell": "settings-agents",
+      "theme": "dark",
+      "fg": "#b4bccc",
+      "bg": "#111325",
+      "ratio": 9.62,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "heading: card title 'Claude'",
+      "cell": "settings-agents",
+      "theme": "dark",
+      "fg": "#f2f4fa",
+      "bg": "#1a1f2e",
+      "ratio": 14.93,
+      "required": "4.5:1",
+      "method": "computed"
+    },
+    {
+      "element": "control: checkbox label 'Read'",
+      "cell": "settings-agents",
+      "theme": "dark",
+      "fg": "#f2f4fa",
+      "bg": "#1a1f2e",
+      "ratio": 14.93,
+      "required": "4.5:1",
+      "method": "computed"
+    },
+    {
+      "element": "muted: helper 'Includes task and project content…'",
+      "cell": "settings-agents",
+      "theme": "dark",
+      "fg": "#b4bccc",
+      "bg": "#1a1f2e",
+      "ratio": 8.6,
+      "required": "4.5:1",
+      "method": "computed"
+    },
+    {
+      "element": "control: button 'Connection setup'",
+      "cell": "settings-agents",
+      "theme": "dark",
+      "fg": "#f2f4fa",
+      "bg": "#292d3c",
+      "ratio": 12.44,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "control: danger button 'Revoke'",
+      "cell": "settings-agents",
+      "theme": "dark",
+      "fg": "#ff9c9c",
+      "bg": "#3e333f",
+      "ratio": 5.99,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "control: primary button 'Connect agent'",
+      "cell": "settings-agents",
+      "theme": "dark",
+      "fg": "#1a1208",
+      "bg": "#ffad7f",
+      "ratio": 10.17,
+      "required": "4.5:1",
+      "method": "computed"
+    },
+    {
+      "element": "link: breadcrumb 'Settings'",
+      "cell": "settings-agents",
+      "theme": "dark",
+      "fg": "#f2f4fa",
+      "bg": "#6c473e",
+      "ratio": 7.32,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "muted: 'Revoked' badge on retired card",
+      "cell": "settings-agents",
+      "theme": "dark",
+      "fg": "#ff9c9c",
+      "bg": "#3e333f",
+      "ratio": 5.99,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "muted: retired card paragraph",
+      "cell": "settings-agents",
+      "theme": "dark",
+      "fg": "#f2f4fa",
+      "bg": "#1a1f2e",
+      "ratio": 14.93,
+      "required": "4.5:1",
+      "method": "computed"
+    },
+    {
+      "element": "muted: fieldset legend 'What Claude may do'",
+      "cell": "settings-agents",
+      "theme": "light",
+      "fg": "#4c5464",
+      "bg": "#ffffff",
+      "ratio": 7.61,
+      "required": "4.5:1",
+      "method": "computed"
+    },
+    {
+      "element": "muted: 'Last used: … ago'",
+      "cell": "settings-agents",
+      "theme": "light",
+      "fg": "#4c5464",
+      "bg": "#ffffff",
+      "ratio": 7.61,
+      "required": "4.5:1",
+      "method": "computed"
+    },
+    {
+      "element": "muted: fieldset legend 'What Claude may do'",
+      "cell": "settings-agents",
+      "theme": "dark",
+      "fg": "#b4bccc",
+      "bg": "#1a1f2e",
+      "ratio": 8.6,
+      "required": "4.5:1",
+      "method": "computed"
+    },
+    {
+      "element": "muted: 'Last used: … ago'",
+      "cell": "settings-agents",
+      "theme": "dark",
+      "fg": "#b4bccc",
+      "bg": "#1a1f2e",
+      "ratio": 8.6,
+      "required": "4.5:1",
+      "method": "computed"
+    },
+    {
+      "element": "heading: 'Design Lab'",
+      "cell": "prototype-design",
+      "theme": "light",
+      "fg": "#121620",
+      "bg": "#ffffff",
+      "ratio": 18.08,
+      "required": "4.5:1",
+      "method": "computed"
+    },
+    {
+      "element": "muted: lab intro paragraph",
+      "cell": "prototype-design",
+      "theme": "light",
+      "fg": "#4c5464",
+      "bg": "#dbdcf8",
+      "ratio": 5.66,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "muted: token help 'Values apply to the whole shell'",
+      "cell": "prototype-design",
+      "theme": "light",
+      "fg": "#4c5464",
+      "bg": "#ffffff",
+      "ratio": 7.61,
+      "required": "4.5:1",
+      "method": "computed"
+    },
+    {
+      "element": "body: control label 'Radius'",
+      "cell": "prototype-design",
+      "theme": "light",
+      "fg": "#121620",
+      "bg": "#ffffff",
+      "ratio": 18.08,
+      "required": "4.5:1",
+      "method": "computed"
+    },
+    {
+      "element": "control: button 'Copy CSS'",
+      "cell": "prototype-design",
+      "theme": "light",
+      "fg": "#121620",
+      "bg": "#ffffff",
+      "ratio": 18.08,
+      "required": "4.5:1",
+      "method": "computed"
+    },
+    {
+      "element": "muted: badge 'LIVE COMPONENT'",
+      "cell": "prototype-design",
+      "theme": "light",
+      "fg": "#4c5464",
+      "bg": "#ffffff",
+      "ratio": 7.61,
+      "required": "4.5:1",
+      "method": "computed"
+    },
+    {
+      "element": "muted: pending row 'Adding…'",
+      "cell": "prototype-design",
+      "theme": "light",
+      "fg": "#4c5464",
+      "bg": "#ffffff",
+      "ratio": 7.61,
+      "required": "4.5:1",
+      "method": "computed"
+    },
+    {
+      "element": "control: summary 'Details'",
+      "cell": "prototype-design",
+      "theme": "light",
+      "fg": "#4c5464",
+      "bg": "#ffffff",
+      "ratio": 7.61,
+      "required": "4.5:1",
+      "method": "computed"
+    },
+    {
+      "element": "non-text: section tool icon at rest",
+      "cell": "prototype-design",
+      "theme": "light",
+      "fg": "#9da1aa",
+      "bg": "#ffffff",
+      "ratio": 2.59,
+      "required": "3:1",
+      "method": "sampled"
+    },
+    {
+      "element": "heading: 'Design Lab'",
+      "cell": "prototype-design",
+      "theme": "dark",
+      "fg": "#f2f4fa",
+      "bg": "#1a1f2e",
+      "ratio": 14.93,
+      "required": "4.5:1",
+      "method": "computed"
+    },
+    {
+      "element": "muted: lab intro paragraph",
+      "cell": "prototype-design",
+      "theme": "dark",
+      "fg": "#b4bccc",
+      "bg": "#1c1a3d",
+      "ratio": 8.7,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "muted: token help 'Values apply to the whole shell'",
+      "cell": "prototype-design",
+      "theme": "dark",
+      "fg": "#b4bccc",
+      "bg": "#1a1f2e",
+      "ratio": 8.6,
+      "required": "4.5:1",
+      "method": "computed"
+    },
+    {
+      "element": "body: control label 'Radius'",
+      "cell": "prototype-design",
+      "theme": "dark",
+      "fg": "#f2f4fa",
+      "bg": "#1a1f2e",
+      "ratio": 14.93,
+      "required": "4.5:1",
+      "method": "computed"
+    },
+    {
+      "element": "control: button 'Copy CSS'",
+      "cell": "prototype-design",
+      "theme": "dark",
+      "fg": "#f2f4fa",
+      "bg": "#20253a",
+      "ratio": 13.77,
+      "required": "4.5:1",
+      "method": "computed"
+    },
+    {
+      "element": "muted: badge 'LIVE COMPONENT'",
+      "cell": "prototype-design",
+      "theme": "dark",
+      "fg": "#b4bccc",
+      "bg": "#1a1f2e",
+      "ratio": 8.6,
+      "required": "4.5:1",
+      "method": "computed"
+    },
+    {
+      "element": "muted: pending row 'Adding…'",
+      "cell": "prototype-design",
+      "theme": "dark",
+      "fg": "#b4bccc",
+      "bg": "#1a1f2e",
+      "ratio": 8.6,
+      "required": "4.5:1",
+      "method": "computed"
+    },
+    {
+      "element": "control: summary 'Details'",
+      "cell": "prototype-design",
+      "theme": "dark",
+      "fg": "#b4bccc",
+      "bg": "#1a1f2e",
+      "ratio": 8.6,
+      "required": "4.5:1",
+      "method": "computed"
+    },
+    {
+      "element": "non-text: section tool icon at rest",
+      "cell": "prototype-design",
+      "theme": "dark",
+      "fg": "#6d7483",
+      "bg": "#161b2a",
+      "ratio": 3.66,
+      "required": "3:1",
+      "method": "sampled"
+    },
+    {
+      "element": "status: failed row message 'Couldn’t complete…'",
+      "cell": "prototype-design",
+      "theme": "light",
+      "fg": "#a51f15",
+      "bg": "#ffffff",
+      "ratio": 7.48,
+      "required": "4.5:1",
+      "method": "computed"
+    },
+    {
+      "element": "muted: pending row title 'Order sample tiles'",
+      "cell": "prototype-design",
+      "theme": "light",
+      "fg": "#4c5464",
+      "bg": "#ffffff",
+      "ratio": 7.61,
+      "required": "4.5:1",
+      "method": "computed"
+    },
+    {
+      "element": "status: failed row message 'Couldn’t complete…'",
+      "cell": "prototype-design",
+      "theme": "dark",
+      "fg": "#ff9c9c",
+      "bg": "#1a1f2e",
+      "ratio": 8.2,
+      "required": "4.5:1",
+      "method": "computed"
+    },
+    {
+      "element": "muted: pending row title 'Order sample tiles'",
+      "cell": "prototype-design",
+      "theme": "dark",
+      "fg": "#b4bccc",
+      "bg": "#1a1f2e",
+      "ratio": 8.6,
+      "required": "4.5:1",
+      "method": "computed"
+    },
+    {
+      "element": "phone 375 (touch) drawer: active link 'Home'",
+      "cell": "phone-menu",
+      "theme": "light",
+      "fg": "#121620",
+      "bg": "#ffffff",
+      "ratio": 18.08,
+      "required": "4.5:1",
+      "method": "computed"
+    },
+    {
+      "element": "phone 375 (touch) drawer: inactive link 'Calendar'",
+      "cell": "phone-menu",
+      "theme": "light",
+      "fg": "#4c5464",
+      "bg": "#f9f8fb",
+      "ratio": 7.19,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "phone 375 (touch) drawer: muted group label 'PROJECTS'",
+      "cell": "phone-menu",
+      "theme": "light",
+      "fg": "#4c5464",
+      "bg": "#fafafc",
+      "ratio": 7.3,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "phone 375 (touch) drawer: sub-link 'AI & Agents'",
+      "cell": "phone-menu",
+      "theme": "light",
+      "fg": "#4c5464",
+      "bg": "#fafbfe",
+      "ratio": 7.35,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "phone 375 (touch) drawer: button 'Close navigation'",
+      "cell": "phone-menu",
+      "theme": "light",
+      "fg": "#121620",
+      "bg": "#e7ebee",
+      "ratio": 15.08,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "phone 375 (touch) non-text: drawer 'New project' plus icon",
+      "cell": "phone-menu",
+      "theme": "light",
+      "fg": "#121620",
+      "bg": "#f9fafd",
+      "ratio": 17.33,
+      "required": "3:1",
+      "method": "sampled"
+    },
+    {
+      "element": "phone 375 (touch) drawer: active link 'Home'",
+      "cell": "phone-menu",
+      "theme": "dark",
+      "fg": "#f2f4fa",
+      "bg": "#20253a",
+      "ratio": 13.77,
+      "required": "4.5:1",
+      "method": "computed"
+    },
+    {
+      "element": "phone 375 (touch) drawer: inactive link 'Calendar'",
+      "cell": "phone-menu",
+      "theme": "dark",
+      "fg": "#b4bccc",
+      "bg": "#1d1e2d",
+      "ratio": 8.63,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "phone 375 (touch) drawer: muted group label 'PROJECTS'",
+      "cell": "phone-menu",
+      "theme": "dark",
+      "fg": "#b4bccc",
+      "bg": "#1b1e2e",
+      "ratio": 8.65,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "phone 375 (touch) drawer: sub-link 'AI & Agents'",
+      "cell": "phone-menu",
+      "theme": "dark",
+      "fg": "#b4bccc",
+      "bg": "#171b2c",
+      "ratio": 8.95,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "phone 375 (touch) drawer: button 'Close navigation'",
+      "cell": "phone-menu",
+      "theme": "dark",
+      "fg": "#f2f4fa",
+      "bg": "#262c3c",
+      "ratio": 12.66,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "phone 375 (touch) non-text: drawer 'New project' plus icon",
+      "cell": "phone-menu",
+      "theme": "dark",
+      "fg": "#f2f4fa",
+      "bg": "#191e2f",
+      "ratio": 15.06,
+      "required": "3:1",
+      "method": "sampled"
+    },
+    {
+      "element": "phone 375 (touch) drawer: project link name 'Home renovation'",
+      "cell": "phone-menu",
+      "theme": "light",
+      "fg": "#4c5464",
+      "bg": "#fafbfe",
+      "ratio": 7.35,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "phone 375 (touch) drawer: project link name 'Home renovation'",
+      "cell": "phone-menu",
+      "theme": "dark",
+      "fg": "#b4bccc",
+      "bg": "#191c2c",
+      "ratio": 8.85,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "phone 375 (touch): section tool word 'Collapse' at rest",
+      "cell": "nested-projects-project",
+      "theme": "light",
+      "fg": "#4c5464",
+      "bg": "#f9fafd",
+      "ratio": 7.29,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "phone 375 (touch): section tool word 'Remove' at rest",
+      "cell": "nested-projects-project",
+      "theme": "light",
+      "fg": "#4c5464",
+      "bg": "#f8fafd",
+      "ratio": 7.28,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "phone 375 (touch): section tool icon at rest",
+      "cell": "nested-projects-project",
+      "theme": "light",
+      "fg": "#4c5464",
+      "bg": "#f9fafc",
+      "ratio": 7.29,
+      "required": "3:1",
+      "method": "sampled"
+    },
+    {
+      "element": "phone 375 (touch): insertion '+ Add section' label",
+      "cell": "nested-projects-project",
+      "theme": "light",
+      "fg": "#1f4fd0",
+      "bg": "#ece2e5",
+      "ratio": 5.37,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "phone 375 (touch): header 'Details' disclosure label",
+      "cell": "nested-projects-project",
+      "theme": "light",
+      "fg": "#121620",
+      "bg": "#faf5f4",
+      "ratio": 16.73,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "phone 375 (touch): section tool word 'Collapse' at rest",
+      "cell": "nested-projects-project",
+      "theme": "dark",
+      "fg": "#b4bccc",
+      "bg": "#131624",
+      "ratio": 9.42,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "phone 375 (touch): section tool word 'Remove' at rest",
+      "cell": "nested-projects-project",
+      "theme": "dark",
+      "fg": "#b4bccc",
+      "bg": "#131725",
+      "ratio": 9.35,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "phone 375 (touch): section tool icon at rest",
+      "cell": "nested-projects-project",
+      "theme": "dark",
+      "fg": "#b4bccc",
+      "bg": "#141725",
+      "ratio": 9.33,
+      "required": "3:1",
+      "method": "sampled"
+    },
+    {
+      "element": "phone 375 (touch): insertion '+ Add section' label",
+      "cell": "nested-projects-project",
+      "theme": "dark",
+      "fg": "#ffad7f",
+      "bg": "#221b20",
+      "ratio": 9.26,
+      "required": "4.5:1",
+      "method": "sampled"
+    },
+    {
+      "element": "phone 375 (touch): header 'Details' disclosure label",
+      "cell": "nested-projects-project",
+      "theme": "dark",
+      "fg": "#f2f4fa",
+      "bg": "#242029",
+      "ratio": 14.54,
+      "required": "4.5:1",
+      "method": "sampled"
+    }
+  ]
+}

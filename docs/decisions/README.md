@@ -18,14 +18,16 @@ corrects part of it. *extended* — later entries add rules on top without contr
 ## Whole prototype
 
 - [Comb routes and priority after Gate 3](2026-11-comb-routes-and-priority.md) — Slice 82 Gate 3, current.
-- [The overhaul stops below 15 open S2 records](2026-11-overhaul-s2-stop-threshold.md) — Slice 82 Gate 3, current.
+- [The overhaul stops below 15 open S2 records](2026-11-overhaul-s2-stop-threshold.md) — Slice 82 Gate 3, *amended* 2026-12-05 (Slice 85 plan acceptance: a fresh finding that matches a record open by decision joins it and is not counted again) and 2026-12-07 (Slice 85 Gate 3: 9 open by decision, the count is 35).
 - [T08 keeps its four-click page-settings path](2026-11-t08-baseline-exception.md) — Slice 82 Gate 3, current.
 - [T10's baseline is Slice 83's connect path: three clicks and three typed characters](2026-12-t10-baseline-is-the-connect-path.md) — Slice 83 Gate 2, current.
+- [The second comb routes its S2 records to Slice 85.1, W3-006 first](2026-12-second-comb-routes-to-85-1.md) — Slice 85 Gate 3, current.
+- [A targeted close-out follows Slice 85.1, not a third full comb](2026-12-targeted-close-out-after-85-1.md) — Slice 85 Gate 3, current.
 
 [Section chrome is quiet at rest on every device](2026-10-section-chrome-is-quiet-at-rest.md)
 — Slice 76: plain section headings, one toolbar stop, persistent insertion, full plus hit
 areas and optimistic collapse with frame-level failure. The canvas-chrome and section-name
-decisions carry 2026-10-20 amendments. The user accepted Slice 76 Gate 2 on 2026-10-21. *Amended 2026-11-26:* visible insertion labels and readable tool identification on touch.
+decisions carry 2026-10-20 amendments. The user accepted Slice 76 Gate 2 on 2026-10-21. *Amended 2026-11-26:* visible insertion labels and readable tool identification on touch. *Amended 2026-12-07:* the at-rest tool icon meets 3:1; Slice 85.1 raises its opacity in the product and the Design Lab.
 
 [Pending, saved and failed feedback stays on the object](2026-10-feedback-stays-on-the-object.md)
 — Slice 75: pending vocabulary, the saved cue, failures on their row, field or card, new items
@@ -48,7 +50,7 @@ Archive-label revision; both entries record acceptance.
 |---|---|---|
 | [A failure speaks product words, keeps its reason under Details, and offers Try again for a read](2026-10-failures-speak-product-words.md) | One `Failure` shape and sentence by code; reason under Details; Try again repeats only the read, kept busy while it runs; read and write failures apart; no false empty; the polite sidebar; the digest fails alone | amended; Slice 79 adds the empty and archived variants and the late archive refusal's sentence, and moves a toast's Details behind View details; Slice 80 rewords the late archive refusal; Slice 82.3 says nothing was archived, restore not reactivate, live workstreams |
 | [Connecting an agent becomes a product surface in Settings › AI & Agents](2026-10-agent-connections-are-a-product-surface.md) | The five S1 findings; its own cross-system slice within §80 | amended; built in Slice 83 |
-| [Prototype scaffolding stays visible during the redesign](2026-10-prototype-scaffolding-stays-for-now.md) | TH12 is restyled, not removed; its findings stay open | amended; Slice 83 gives the agents empty state product words (Open question 5 (b), confirmed at Gate 2), closing W4-022 and C82-W4-011 |
+| [Prototype scaffolding stays visible during the redesign](2026-10-prototype-scaffolding-stays-for-now.md) | TH12 is restyled, not removed; its findings stay open | amended; Slice 83 gives the agents empty state product words (Open question 5 (b), confirmed at Gate 2), closing W4-022 and C82-W4-011; Slice 85 Gate 3 closes L6-001, L7-013 and L6-023, gone on re-check (9 stay open by decision) |
 | [Prototype data is disposable until further notice; working seeds are what must survive](2026-10-prototype-data-is-disposable.md) | No converters for local data; update seeds and refuse old files with a reset hint | amended; Slice 66 |
 | [The web app and the host start separately](2026-08-web-and-host-start-separately.md) | `pnpm dev` prints two commands and exits; `concurrently` hung `tsx watch` | current |
 | [The host's port variable is `CWM_HOST_PORT`, not `PORT`](2026-08-host-port-is-not-the-generic-port.md) | The host ignores the generic `PORT` entirely | current |

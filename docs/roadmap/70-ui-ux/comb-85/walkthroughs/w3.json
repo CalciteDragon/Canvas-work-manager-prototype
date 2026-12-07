@@ -1,0 +1,719 @@
+{
+  "auditor": "w3",
+  "inputMode": "keyboard",
+  "viewport": "1440x900",
+  "theme": "dark",
+  "personas": [
+    "user-demo"
+  ],
+  "keystrokeTotal": 399,
+  "tasks": [
+    {
+      "task": "T01",
+      "persona": "user-demo",
+      "theme": "dark",
+      "outcome": "completed",
+      "clicks": 0,
+      "keystrokes": 18,
+      "deadEnds": 0,
+      "surfaces": [
+        "Dashboard",
+        "Global sidebar",
+        "Inline New project form",
+        "Project workspace"
+      ],
+      "firstCorrectActionFoundImmediately": false,
+      "discoverability": "From the page load I pressed Tab: Skip link, theme switch, the three nav links, then a sidebar '+' button announced 'New project', then the dashboard's own 'New project' button. I took the dashboard button; Enter moved focus into an inline name field in the sidebar, which worked but appeared far from the button I pressed.",
+      "steps": [
+        {
+          "expect": "Focus starts somewhere on the page; first Tab reaches a skip link.",
+          "action": "Tab",
+          "observed": "Skip to content link shown at top-left with an orange ring.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w3/002-t01-01-tab.png"
+        },
+        {
+          "expect": "Tabbing walks the top bar then the sidebar, then main.",
+          "action": "Tab x8",
+          "observed": "Theme switch, Home, Calendar, Search, sidebar '+' (New project), Settings, AI & Agents, Archived projects. The ring was visible on each.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w3/002-t01-01-tab.png"
+        },
+        {
+          "expect": "The dashboard's New project button takes focus.",
+          "action": "Tab",
+          "observed": "Focus on 'New project' in the dashboard intro, ring visible.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w3/003-t01-02-mainnew.png"
+        },
+        {
+          "expect": "A creation form or dialog opens with focus in the name field.",
+          "action": "Enter",
+          "observed": "An inline 'Project name' field opened in the sidebar under PROJECTS, focused, with a Create button beside it. The form appeared in the sidebar, not near the dashboard button.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w3/004-t01-03-enter.png"
+        },
+        {
+          "expect": "Typing a name and pressing Enter creates and opens the project.",
+          "action": "type 'Garage' (6), Enter",
+          "observed": "Project 'Garage' opened at /projects/project-219a8d9c; focus landed on the H1 'Garage' with a visible ring; an Undo button appeared in the header.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w3/005-t01-04-created.png"
+        }
+      ],
+      "verification": "URL changed to /projects/project-219a8d9c, H1 and the sidebar tree show 'Garage', document title 'Garage \u00b7 Canvas Work Manager'. data-theme=dark.",
+      "findings": [],
+      "tabPresses": 10
+    },
+    {
+      "task": "T02",
+      "persona": "user-demo",
+      "theme": "dark",
+      "outcome": "completed",
+      "clicks": 0,
+      "keystrokes": 37,
+      "deadEnds": 0,
+      "surfaces": [
+        "Dashboard",
+        "Active Projects widget",
+        "Project workspace (Kitchen)",
+        "More menu",
+        "Add workstream dialog",
+        "Toast"
+      ],
+      "firstCorrectActionFoundImmediately": true,
+      "discoverability": "I tabbed through the dashboard to the Active Projects widget's Kitchen link (one Tab past it, then back three with Shift+Tab). On Kitchen, focus sat on the H1; three Tabs reached the header's More button, whose menu lists 'Add workstream'.",
+      "steps": [
+        {
+          "expect": "Tabbing the dashboard reaches a link to Kitchen.",
+          "action": "Tab x14",
+          "observed": "Sidebar shows only 'Home renovation'; the dashboard's Active Projects widget has Kitchen, Cabinets and Home renovation links. I overshot to the Recent Progress row.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w3/006-t02-00-start.png"
+        },
+        {
+          "expect": "Shift+Tab back to Kitchen and open it.",
+          "action": "Shift+Tab x3, Enter",
+          "observed": "Kitchen workstream opened, focus on the H1 'Kitchen' with a visible ring; the sidebar expanded Home renovation > Kitchen.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w3/007-t02-01-kitchen.png"
+        },
+        {
+          "expect": "The header holds actions after the title.",
+          "action": "Tab x3, Enter",
+          "observed": "Tab went Undo (announced 'Nothing to undo'), Redo, then 'More workstream actions'; Enter opened a menu with focus on its first item 'Edit details\u2026'. The menu's 'Status' group label sits directly under the focused first item, its ring touching the label.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w3/008-t02-02-more.png"
+        },
+        {
+          "expect": "Arrow keys move through the menu.",
+          "action": "ArrowDown x7",
+          "observed": "Focus moved item by item through the status radios, Open archive, Pages of Home renovation\u2026, to 'Add workstream'.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w3/010-t02-03-down.png"
+        },
+        {
+          "expect": "A dialog asks for a name and a parent, Kitchen preselected.",
+          "action": "Enter",
+          "observed": "'Add workstream' dialog with Name (focused) and Parent = Kitchen, note 'Inside Kitchen', Cancel and Create.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w3/011-t02-04-dialog.png"
+        },
+        {
+          "expect": "Typing a name and Enter creates it under Kitchen.",
+          "action": "type 'Pantry' (6), Enter",
+          "observed": "Pantry opened (breadcrumb Home renovation \u203a Kitchen \u203a Pantry), focus on H1 'Pantry', toast 'Created Pantry under Kitchen.' with Undo and Dismiss; Pantry nested under Kitchen in the sidebar.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w3/012-t02-05-created.png"
+        }
+      ],
+      "verification": "Breadcrumb Home renovation \u203a Kitchen \u203a Pantry, sidebar shows Pantry under Kitchen, document title 'Pantry \u00b7 Home renovation \u00b7 Canvas Work Manager'. data-theme=dark.",
+      "findings": [],
+      "tabPresses": 20
+    },
+    {
+      "task": "T03",
+      "persona": "user-demo",
+      "theme": "dark",
+      "outcome": "completed",
+      "clicks": 0,
+      "keystrokes": 74,
+      "deadEnds": 0,
+      "surfaces": [
+        "Dashboard",
+        "Project workspace (Kitchen)",
+        "Canvas insertion point",
+        "Add a section dialog",
+        "Task List section",
+        "Task row"
+      ],
+      "firstCorrectActionFoundImmediately": false,
+      "discoverability": "I opened Kitchen from the dashboard's Active Projects link, then tabbed through the canvas (12 Tabs) to learn its order: each section offers 'Add section before \u2026', a collapse button, the section's own controls and a resize slider. The section header's move/rename/remove icons were not reached by Tab. I went back to 'Add section before Task List'.",
+      "steps": [
+        {
+          "expect": "Kitchen opens from the dashboard.",
+          "action": "Tab x11, Enter",
+          "observed": "Kitchen opened; focus on H1 'Kitchen'.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w3/013-t03-01-kitchen.png"
+        },
+        {
+          "expect": "Tabbing reveals a way to add a section.",
+          "action": "Tab x12",
+          "observed": "Undo, Redo, More, 'Add section before Markdown', 'Collapse Markdown', 'Edit Markdown for Markdown', 'Resize Markdown' slider, 'Add section before Task List', 'Collapse Task List', task title field, Add task, first task checkbox. The header icons Move/Rename/Remove were skipped.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w3/014-t03-02-addbefore.png"
+        },
+        {
+          "expect": "Return to the insertion point and open it.",
+          "action": "Shift+Tab x5, Tab, Enter",
+          "observed": "'Add a section' dialog: Section/Shortcut choice, Section type select focused (Markdown), Name (optional), Cancel, Create.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w3/015-t03-03-dialog.png"
+        },
+        {
+          "expect": "Pick Task List and submit with Enter.",
+          "action": "ArrowDown, Enter, Tab, Enter, Escape",
+          "observed": "ArrowDown chose Task List. Enter on the select opened the browser's native list instead of submitting; Tab and Enter then did nothing while the list was open; Escape closed it. (Native select behaviour, three wasted keys.)",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w3/017-t03-05-created.png"
+        },
+        {
+          "expect": "Submitting creates the list and focus goes to it.",
+          "action": "Tab, Enter",
+          "observed": "A new frame headed 'Task List' was created above the old one; focus went to its H2, scrolled to just below the top bar. Both frames are headed 'Task List'.",
+          "mismatch": true,
+          "evidence": "apps/e2e/ux-output/walk/c85-w3/018-t03-05b-created.png"
+        },
+        {
+          "expect": "The task title field is next.",
+          "action": "Tab x2",
+          "observed": "Collapse Task List, then the 'Task title' field.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w3/018-t03-05b-created.png"
+        },
+        {
+          "expect": "Enter adds a task and keeps focus in the field.",
+          "action": "type 'Buy hinges' + Enter, type 'Order handles' + Enter (25)",
+          "observed": "Both tasks added; focus stayed in the field each time. Count reads '2 tasks'.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w3/019-t03-06-task1.png"
+        },
+        {
+          "expect": "Space on a task's checkbox marks it done.",
+          "action": "Tab x2, Space, Tab x4, Shift+Tab, Space",
+          "observed": "Each checkbox toggled to done, its name changed to 'Reopen task \u2026', focus stayed on it, rows did not move. Rows read 'Done  Completed 24 Aug 2026'. Progress rose to 75%.",
+          "mismatch": true,
+          "evidence": "apps/e2e/ux-output/walk/c85-w3/021-t03-08-done2.png"
+        }
+      ],
+      "verification": "Both rows show a checked box and strikethrough, Progress section reads 3 of 4 tasks complete. data-theme=dark.",
+      "findings": [
+        "C85-W3-001",
+        "C85-W3-002"
+      ],
+      "tabPresses": 40
+    },
+    {
+      "task": "T04",
+      "persona": "user-demo",
+      "theme": "dark",
+      "outcome": "completed",
+      "clicks": 0,
+      "keystrokes": 34,
+      "deadEnds": 0,
+      "surfaces": [
+        "Dashboard",
+        "Today widget",
+        "Project workspace (Client migration)",
+        "Task row",
+        "Task detail drawer"
+      ],
+      "firstCorrectActionFoundImmediately": true,
+      "discoverability": "The dashboard's first widget, Today, lists an OVERDUE group; tabbing past the sidebar reached its rows as links. Enter landed me on the task's row in its project with focus on the row's title button; Enter on that opened the details drawer.",
+      "steps": [
+        {
+          "expect": "The dashboard shows overdue work.",
+          "action": "Tab x16",
+          "observed": "Today widget lists four tasks under OVERDUE, each a link; I tabbed one past them into Upcoming.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w3/022-t04-00-start.png"
+        },
+        {
+          "expect": "Open an overdue task.",
+          "action": "Shift+Tab x2, Enter",
+          "observed": "Client migration's Home page opened scrolled to the Task List; focus on 'Review rejected rows, open details' with a ring; the row shows a 'Linked' chip.",
+          "mismatch": true,
+          "evidence": "apps/e2e/ux-output/walk/c85-w3/023-t04-01-open.png"
+        },
+        {
+          "expect": "Enter on the row opens details.",
+          "action": "Enter",
+          "observed": "Task details drawer opened on the right, focus on its H2; background dimmed. Due date shows '08/20/2026'.",
+          "mismatch": true,
+          "evidence": "apps/e2e/ux-output/walk/c85-w3/024-t04-02-drawer.png"
+        },
+        {
+          "expect": "Tab to Due date and type a later day.",
+          "action": "Tab x3, type 08302026 (8)",
+          "observed": "Date became 08/30/2026, label shows 'Not saved yet'.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w3/025-t04-03-typed.png"
+        },
+        {
+          "expect": "Leaving the field saves.",
+          "action": "Tab, Tab",
+          "observed": "First Tab went to the field's own calendar button (still 'Not saved yet'); second Tab left the field: 'Saved', row now 'Due 30 Aug 2026' with no Overdue tag, drawer Status 'To do'.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w3/029-t04-07-after.png"
+        },
+        {
+          "expect": "Escape closes the drawer and returns focus to the row.",
+          "action": "Escape",
+          "observed": "Drawer closed; focus back on 'Review rejected rows, open details'.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w3/030-t04-08-esc.png"
+        }
+      ],
+      "verification": "Row reads 'Due 30 Aug 2026' and no longer 'Overdue'; drawer showed 'Saved'. data-theme=dark.",
+      "findings": [
+        "C85-W3-003",
+        "C85-W3-004"
+      ],
+      "tabPresses": 23
+    },
+    {
+      "task": "T05",
+      "persona": "user-demo",
+      "theme": "dark",
+      "outcome": "completed",
+      "clicks": 0,
+      "keystrokes": 22,
+      "deadEnds": 0,
+      "surfaces": [
+        "Dashboard",
+        "Project workspace (Kitchen)",
+        "Section frame toolbar",
+        "Toast"
+      ],
+      "firstCorrectActionFoundImmediately": true,
+      "discoverability": "Tab reached only the first icon (Collapse) of the Markdown section's header; the other icons (move, rename, remove) were visibly next to it, so I tried ArrowRight, which moved along them (the header is announced as a toolbar 'Markdown tools'). Remove acted at once and focus went to the toast's Undo.",
+      "steps": [
+        {
+          "expect": "Kitchen opens from the dashboard.",
+          "action": "Tab x11, Enter",
+          "observed": "Kitchen opened, focus on H1.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w3/031-t05-01-collapse.png"
+        },
+        {
+          "expect": "Tab reaches the section header's icons.",
+          "action": "Tab x5",
+          "observed": "Undo, Redo, More, 'Add section before Markdown', then 'Collapse Markdown'. Tab does not stop on the other three header icons.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w3/031-t05-01-collapse.png"
+        },
+        {
+          "expect": "Arrow keys move along the header icons.",
+          "action": "ArrowRight x3",
+          "observed": "Move Markdown, Rename Markdown, 'Remove section Markdown', ring visible on each.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w3/032-t05-02-arrows.png"
+        },
+        {
+          "expect": "Remove asks for confirmation or removes with an undo.",
+          "action": "Enter",
+          "observed": "Markdown section removed at once; toast 'Removed the Markdown section.' with Undo, Open archive, Dismiss; focus moved to the toast's Undo. Header Undo became available.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w3/033-t05-03-remove.png"
+        },
+        {
+          "expect": "Undo brings the section back where it was.",
+          "action": "Enter",
+          "observed": "Markdown section back in first place, focus on its H2 'Markdown'; toast now 'Undone: Removed the Markdown section.' with Dismiss; header shows Redo.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w3/035-t05-05-restored.png"
+        }
+      ],
+      "verification": "Markdown section with its text 'Appliances and finishes before cabinets are ordered.' is back above the Task List. data-theme=dark.",
+      "findings": [],
+      "tabPresses": 16
+    },
+    {
+      "task": "T06",
+      "persona": "user-demo",
+      "theme": "dark",
+      "outcome": "completed",
+      "clicks": 0,
+      "keystrokes": 40,
+      "deadEnds": 0,
+      "surfaces": [
+        "Dashboard",
+        "Project workspace (Kitchen)",
+        "Markdown section",
+        "Markdown source editor"
+      ],
+      "firstCorrectActionFoundImmediately": true,
+      "discoverability": "The Markdown section shows a visible Edit button under its text; tabbing from the H1 reached it in six presses. Enter swapped in a source textarea with Preview, Save and Cancel.",
+      "steps": [
+        {
+          "expect": "Kitchen opens from the dashboard.",
+          "action": "Tab x11, Enter",
+          "observed": "Kitchen opened, focus on H1.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w3/036-t06-01-edit.png"
+        },
+        {
+          "expect": "Tab reaches the Markdown section's Edit button.",
+          "action": "Tab x6",
+          "observed": "Undo, Redo, More, Add section before Markdown, Collapse Markdown, then 'Edit Markdown for Markdown'.",
+          "mismatch": true,
+          "evidence": "apps/e2e/ux-output/walk/c85-w3/036-t06-01-edit.png"
+        },
+        {
+          "expect": "Edit opens a text editor with focus in it.",
+          "action": "Enter",
+          "observed": "Textarea with the source, focused with a ring; Preview, Save, Cancel below.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w3/036-t06-01-edit.png"
+        },
+        {
+          "expect": "Change the text.",
+          "action": "Ctrl+End, type ' Order by Friday.' (17)",
+          "observed": "Text appended at the end.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w3/037-t06-02-typed.png"
+        },
+        {
+          "expect": "Save stores it and leaves edit mode.",
+          "action": "Tab x2, Enter",
+          "observed": "Rendered text now ends 'Order by Friday.'; focus returned to the Edit button; header Undo became available.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w3/039-t06-04-after.png"
+        }
+      ],
+      "verification": "The Markdown section reads 'Appliances and finishes before cabinets are ordered. Order by Friday.' after save. data-theme=dark.",
+      "findings": [
+        "C85-W3-005"
+      ],
+      "tabPresses": 17
+    },
+    {
+      "task": "T07",
+      "persona": "user-demo",
+      "theme": "dark",
+      "outcome": "completed",
+      "clicks": 0,
+      "keystrokes": 62,
+      "deadEnds": 1,
+      "surfaces": [
+        "Dashboard",
+        "Project workspace (Kitchen)",
+        "Canvas insertion point",
+        "Add a section dialog (Shortcut mode)",
+        "Shortcut frame"
+      ],
+      "firstCorrectActionFoundImmediately": false,
+      "discoverability": "I knew from T03 that 'Add section before \u2026' opens a dialog with a Section/Shortcut choice at its top right; focus lands on the Section type select, so I Shift+Tabbed twice to reach the choice. The shortcut list's keyboard order broke after the first source.",
+      "steps": [
+        {
+          "expect": "Open Kitchen and the insertion point.",
+          "action": "Tab x11, Enter, Tab x4, Enter",
+          "observed": "'Add a section' dialog, focus on Section type select.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w3/040-t07-01-back.png"
+        },
+        {
+          "expect": "The Section/Shortcut choice is before the select.",
+          "action": "Shift+Tab x2, Tab, Enter",
+          "observed": "Shift+Tab went Shortcut, Section; Tab back to Shortcut; Enter switched to 'Add a shortcut' with a list of sources; the dialog grew to full height and focus stayed on Shortcut.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w3/041-t07-02-shortcut.png"
+        },
+        {
+          "expect": "Tab reaches the first source's Add.",
+          "action": "Tab x2",
+          "observed": "'Add Markdown, Home renovation', then its 'Preview' disclosure.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w3/041-t07-02-shortcut.png"
+        },
+        {
+          "expect": "Shift+Tab returns to Add, Enter adds it.",
+          "action": "Shift+Tab, Enter",
+          "observed": "Shift+Tab from Preview jumped to Cancel; Enter closed the dialog with nothing added. Dead end.",
+          "mismatch": true,
+          "evidence": "apps/e2e/ux-output/walk/c85-w3/042-t07-03-added.png"
+        },
+        {
+          "expect": "Reopen and check the order again.",
+          "action": "Enter, Shift+Tab, Enter, Tab x2, Shift+Tab, then 27 more Tab/Shift+Tab presses to map the order",
+          "observed": "Reproduced: from any Preview, Tab wraps to 'Section' and Shift+Tab to 'Cancel'. Only the first source's Add is reachable going forward.",
+          "mismatch": true,
+          "evidence": "apps/e2e/ux-output/walk/c85-w3/044-t07-05-shifttab.png"
+        },
+        {
+          "expect": "Add the reachable source.",
+          "action": "Tab x2, Enter",
+          "observed": "Shortcut 'Markdown (Home renovation)' added at the top of Kitchen's canvas, read-only with 'Open source'; focus on its H2. The frame's top is tucked under the top bar.",
+          "mismatch": true,
+          "evidence": "apps/e2e/ux-output/walk/c85-w3/046-t07-07-after.png"
+        }
+      ],
+      "verification": "Kitchen's canvas starts with a frame 'Markdown (Home renovation)', subtitle 'Home renovation', 'Read-only here. Open the source to change it.' and the root's text. data-theme=dark.",
+      "findings": [
+        "C85-W3-006",
+        "C85-W3-007"
+      ],
+      "tabPresses": 54
+    },
+    {
+      "task": "T08",
+      "persona": "user-demo",
+      "theme": "dark",
+      "outcome": "completed",
+      "clicks": 0,
+      "keystrokes": 28,
+      "deadEnds": 0,
+      "surfaces": [
+        "Dashboard",
+        "Global sidebar / project navigation tree",
+        "Pages and workstreams menu (pencil)",
+        "Page settings popover"
+      ],
+      "firstCorrectActionFoundImmediately": false,
+      "discoverability": "I opened Home renovation from the sidebar; focus stayed on its tree link, and tabbing down the tree showed Todos, Archive, Reflections, Kitchen, Garden but no setting. Back up the tree, the pencil button above it is announced 'Pages and workstreams', whose first item is 'Pages of Home renovation\u2026'.",
+      "steps": [
+        {
+          "expect": "The sidebar has the project.",
+          "action": "Tab x7, Enter",
+          "observed": "Home renovation opened; focus stayed on its link at the top of the now project-scoped tree.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w3/047-t08-01-home.png"
+        },
+        {
+          "expect": "A page setting is somewhere in the tree.",
+          "action": "Tab x6",
+          "observed": "Todos, Archive, Reflections, Kitchen, 'Show Kitchen\u2019s workstreams', Garden: links only.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w3/047-t08-01-home.png"
+        },
+        {
+          "expect": "The pencil above the tree edits the tree.",
+          "action": "Shift+Tab x7, Enter",
+          "observed": "'Pages and workstreams' menu opened with 'Pages of Home renovation\u2026' and 'Add workstream', focus on the first.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w3/048-t08-02-pencil.png"
+        },
+        {
+          "expect": "Pages settings show the optional pages.",
+          "action": "Enter",
+          "observed": "'Pages' popover: Home renovation (required, disabled), Todos, Archive, Reflections checkboxes; focus on 'Show Todos page'.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w3/049-t08-03-pages.png"
+        },
+        {
+          "expect": "Unchecking Reflections hides it.",
+          "action": "Tab x2, Space",
+          "observed": "Reflections unchecked; it vanished from the tree at once; header Undo appeared; focus stayed on the checkbox.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w3/051-t08-05-offafter.png"
+        },
+        {
+          "expect": "Checking it again restores it; Escape closes.",
+          "action": "Space, Escape",
+          "observed": "Reflections back in the tree; Escape closed the popover and returned focus to the pencil.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w3/053-t08-07-esc.png"
+        }
+      ],
+      "verification": "Tree reads Home renovation, Todos, Archive, Reflections, Kitchen, Garden after re-enabling. data-theme=dark.",
+      "findings": [],
+      "tabPresses": 22
+    },
+    {
+      "task": "T09",
+      "persona": "user-demo",
+      "theme": "dark",
+      "outcome": "completed",
+      "clicks": 0,
+      "keystrokes": 30,
+      "deadEnds": 0,
+      "surfaces": [
+        "Dashboard",
+        "Project navigation tree",
+        "Archive page",
+        "Toast"
+      ],
+      "firstCorrectActionFoundImmediately": true,
+      "discoverability": "The project's tree has an 'Archive' entry right under Todos; Enter opened it with focus kept on the tree link, so I tabbed 18 times through the rest of the tree, the header and the cards to reach the third card's Restore.",
+      "steps": [
+        {
+          "expect": "Open Home renovation, then its Archive.",
+          "action": "Tab x7, Enter, Tab x2, Enter",
+          "observed": "Archive page: 'PROJECT RECOVERY', 3 items (Legacy attic workstream, a Markdown section, task 'Old permit copy'), each with a Restore control. Focus stayed on the tree's Archive link.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w3/054-t09-01-archive.png"
+        },
+        {
+          "expect": "Tab reaches the items' Restore buttons.",
+          "action": "Tab x18",
+          "observed": "Rest of tree, breadcrumb, Undo, Redo, More, Settings link, origin links, history link, Restore as select, 'Restore Legacy attic', 'Restore saved content for Markdown', origin link, 'Restore Old permit copy'.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w3/054-t09-01-archive.png"
+        },
+        {
+          "expect": "Restore brings the task back and says so.",
+          "action": "Enter",
+          "observed": "Item left the list (2 items); toast 'Restored \u201cOld permit copy\u201d to Home renovation.' with 'Go to it', Undo, Dismiss; focus moved to 'Go to it'. Header progress changed 17% \u2192 14%.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w3/055-t09-02-restored.png"
+        }
+      ],
+      "verification": "Archive shows 2 items; toast confirms the restore; project progress recalculated. data-theme=dark.",
+      "findings": [],
+      "tabPresses": 27
+    },
+    {
+      "task": "T10",
+      "persona": "user-demo",
+      "theme": "dark",
+      "outcome": "completed",
+      "clicks": 0,
+      "keystrokes": 26,
+      "deadEnds": 0,
+      "surfaces": [
+        "Dashboard",
+        "Global sidebar",
+        "Settings \u203a AI & Agents",
+        "Connect an agent dialog",
+        "Set up dialog"
+      ],
+      "firstCorrectActionFoundImmediately": true,
+      "discoverability": "The sidebar's 'AI & Agents' link (under Settings) was the tenth Tab stop. The page lists each agent with its permissions as checkboxes, so what Claude may do was readable at once; 'Connect agent' is the first control in main.",
+      "steps": [
+        {
+          "expect": "The sidebar has an agents entry.",
+          "action": "Tab x10, Enter",
+          "observed": "AI & Agents page: Claude, Cursor, Retired assistant, each with 'What \u2026 may do' checkboxes (Claude: read projects, read/modify tasks, read/write reflections, read workspace overview), Last used, Connection setup, Revoke. Focus stayed on the sidebar link.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w3/057-t10-01-agents.png"
+        },
+        {
+          "expect": "Connect agent opens a form.",
+          "action": "Tab x3, Enter",
+          "observed": "'Connect an agent' dialog, focus in Name, read permissions pre-checked, Cancel and Connect.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w3/058-t10-02-connect.png"
+        },
+        {
+          "expect": "Name it and connect.",
+          "action": "type 'Zed' (3), Enter",
+          "observed": "'Set up Zed' dialog with the token focused, HTTP and stdio settings with Copy buttons, Done. The stdio note says to use the HTTP settings 'beside it', but they are above.",
+          "mismatch": true,
+          "evidence": "apps/e2e/ux-output/walk/c85-w3/059-t10-03-connected.png"
+        },
+        {
+          "expect": "Done closes and the agent is listed.",
+          "action": "Tab x6, Enter",
+          "observed": "Tab went Copy token, the HTTP code block, Copy settings, the stdio block, Copy command, Done. Done closed the dialog and focus landed on the new 'Zed' card's heading.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w3/060-t10-04-done.png"
+        }
+      ],
+      "verification": "Agent headings now read Claude, Cursor, Retired assistant, Zed. data-theme=dark.",
+      "findings": [
+        "C85-W3-008"
+      ],
+      "tabPresses": 19
+    },
+    {
+      "task": "T11",
+      "persona": "user-demo",
+      "theme": "dark",
+      "outcome": "completed",
+      "clicks": 0,
+      "keystrokes": 13,
+      "deadEnds": 0,
+      "surfaces": [
+        "Dashboard",
+        "Today widget",
+        "Project workspace (Client migration)",
+        "Task row"
+      ],
+      "firstCorrectActionFoundImmediately": true,
+      "discoverability": "The Today widget's OVERDUE rows are the first links in main after the sidebar; the first one was the twelfth Tab stop. Enter opened the task's project page scrolled to its row, with focus on the row.",
+      "steps": [
+        {
+          "expect": "The first overdue task is reachable from the dashboard.",
+          "action": "Tab x12",
+          "observed": "Focus on 'Export legacy records' in Today \u203a OVERDUE, ring visible.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w3/061-t11-01-open.png"
+        },
+        {
+          "expect": "Enter opens it in its project.",
+          "action": "Enter",
+          "observed": "Client migration's Home page opened scrolled to the Task List; focus on 'Export legacy records, open details'; the row carries a 'Linked' chip.",
+          "mismatch": true,
+          "evidence": "apps/e2e/ux-output/walk/c85-w3/061-t11-01-open.png"
+        }
+      ],
+      "verification": "URL /projects/project-client-migration/pages/home?task=task-chaos-export; focus and the chip mark that task's row. data-theme=dark.",
+      "findings": [
+        "C85-W3-004"
+      ],
+      "tabPresses": 12
+    },
+    {
+      "task": "T12",
+      "persona": "user-demo",
+      "theme": "dark",
+      "outcome": "completed",
+      "clicks": 0,
+      "keystrokes": 15,
+      "deadEnds": 0,
+      "surfaces": [
+        "Project workspace (Website launch)",
+        "Skip link",
+        "Task List section (error, recovered)"
+      ],
+      "firstCorrectActionFoundImmediately": true,
+      "discoverability": "The failed list was visible on load: a red box 'Couldn\u2019t load this task list.' with a Try again button and a Details disclosure. After the reload focus was on the page body, so I used the skip link and tabbed through the header and the Markdown section to reach Try again.",
+      "steps": [
+        {
+          "expect": "The failure is visible and offers recovery.",
+          "action": "(look)",
+          "observed": "Task List frame: 'Couldn\u2019t load this task list.' with Try again and Details; the add-task field and Add task button above it still look active; no task count in the header.",
+          "mismatch": true,
+          "evidence": "apps/e2e/ux-output/walk/c85-w3/062-t12-00-start.png"
+        },
+        {
+          "expect": "The skip link jumps into main.",
+          "action": "Tab, Enter",
+          "observed": "Skip to content appeared; Enter moved focus to main (ring around the main area).",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w3/062-t12-00-start.png"
+        },
+        {
+          "expect": "Tab reaches Try again.",
+          "action": "Tab x12",
+          "observed": "Undo, Redo, More, Add section before Markdown, Collapse Markdown, Edit Markdown for Markdown, Resize Markdown, Add section before Task List, Collapse Task List, Task title field, Add task, then 'Try again'.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w3/063-t12-01-retry.png"
+        },
+        {
+          "expect": "Try again reloads the list and focus stays near it.",
+          "action": "Enter",
+          "observed": "The list loaded (3 tasks: Approve homepage copy, Run launch QA, Verify analytics events); the header shows '3 tasks'; focus moved to the Task List H2 with a ring.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w3/064-t12-02-after.png"
+        }
+      ],
+      "verification": "Task List shows its three tasks and '3 tasks' in the header; no error remains. data-theme=dark.",
+      "findings": [
+        "C85-W3-009"
+      ],
+      "tabPresses": 13
+    }
+  ]
+}

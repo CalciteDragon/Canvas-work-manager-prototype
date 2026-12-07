@@ -114,3 +114,26 @@ test('walk env.sh --print-paths puts the data file under ux-output/walk-env on t
   assert.ok(resolve(printed.data).startsWith(walkEnv + sep));
   assert.equal(resolve(printed.out), walkEnv);
 });
+
+// Slice 85 step 0a: in a container whose pinned Playwright headless shell is missing, the rig scripts that launch
+// Chromium themselves take the binary from UX_CHROMIUM. A path that does not exist must be the one the launch tried.
+test('walkd.mjs and report.ts launch the Chromium that UX_CHROMIUM names', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const { mkdtempSync, rmSync, writeFileSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join, resolve } = await import('node:path');
+  const missing = '/nonexistent/ux-chromium-probe';
+  const env = { ...process.env, UX_CHROMIUM: missing };
+  const name = 'harness-ux-chromium';
+  const walkd = spawnSync(process.execPath, [resolve(import.meta.dirname, 'walk', 'walkd.mjs'), '--name', name, '--host', '4329', '--ctl', '5329'], { env, encoding: 'utf8', timeout: 60_000 });
+  rmSync(resolve(import.meta.dirname, '..', 'ux-output', 'walk', name), { recursive: true, force: true });
+  assert.notEqual(walkd.status, 0);
+  assert.match(walkd.stderr, /ux-chromium-probe/);
+  const dir = mkdtempSync(join(tmpdir(), 'ux-report-'));
+  try {
+    writeFileSync(join(dir, 'index.json'), JSON.stringify({ commit: '0000000000000000000000000000000000000000', cells: [] }));
+    const report = spawnSync(process.execPath, ['--import', 'tsx', resolve(import.meta.dirname, 'report.ts'), dir], { cwd: resolve(import.meta.dirname, '..'), env, encoding: 'utf8', timeout: 120_000 });
+    assert.notEqual(report.status, 0);
+    assert.match(report.stderr, /ux-chromium-probe/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

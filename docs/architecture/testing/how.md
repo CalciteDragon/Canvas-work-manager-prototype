@@ -36,6 +36,13 @@ the core tasks (only T10's known dead end is allowed), `surfaces` (or `surfaces:
 and dark at 375) into `ux-output/<HEAD>/comb/` with a screenshot, an axe JSON (violations and `incomplete`) and an
 ARIA snapshot per frame, merged into `comb/surfaces.json` so a group can be rerun alone.
 
+Slice 85 (the second §8 comb) uses `ux/slice85.config.ts` on its own ports (web 4262, host 4362) and
+`.prototype/ux-slice85.json` (copied from `prototype/seeds/empty.json` before the run), the same `testMatch`, one
+build and no `UX_BEFORE`; in a container without Playwright's pinned headless shell it runs through a git-ignored
+`ux/.local-slice85.config.ts` (above). `comb-verification.ts` adds the `agents` group: Slice 83's connect setup
+step with its token (`agent-setup`) and the Revoke confirmation (`agent-revoke-confirm`). Its comb-82 surfaces ran
+unchanged after Slice 84's vocabulary. Each capture command runs under `timeout -k 20 590`.
+
 Slice 81 uses `ux/slice81.config.ts` on the same ports (web 4257, host 4357; never with another rig),
 `.prototype/ux-slice81.json` and the `1a0fb0d` baseline in `apps/e2e/ux-output/slice81-baseline-web/browser`,
 built in a temporary worktree. Its `testMatch` is `capture.ts` and `ux/navigation-tree-verification.ts`, which
@@ -525,8 +532,24 @@ detached, recording the process group from inside, and stops each with `quit` pl
 setsid bash -c 'echo $$ > w1.pgid; exec bash apps/e2e/ux/walk/env.sh w1 4322 5322' >w1.log 2>&1 </dev/null &
 node apps/e2e/ux/walk/walk.mjs 5322 seed nested-projects   # … goto, shot, axe, run -f
 node apps/e2e/ux/walk/walk.mjs 5322 quit; kill -TERM -- -"$(cat w1.pgid)"
-ss -ltnH 'sport = :4322 or sport = :5322'                 # prints nothing once released
+lsof -nP -iTCP:4322 -iTCP:5322 -sTCP:LISTEN                # prints nothing once released
 ```
+
+The port check is `lsof` because some containers have no `ss`. Where `lsof` is missing too, a
+`node` connect probe to both `127.0.0.1` and `localhost` stands in (`static.mjs` listens on
+`localhost`, which can resolve to `[::1]`); a refused connection on both means the port is free:
+
+```bash
+node -e 'const net=require("net");let n=0;for(const h of ["127.0.0.1","localhost"])net.connect(+process.argv[1],h).on("connect",()=>{console.log(`${h} LISTENING`);process.exit(1)}).on("error",()=>{if(++n===2)console.log("released")})' 4322
+```
+
+`walkd.mjs` and `report.ts` launch Chromium themselves. Where Playwright's pinned headless shell
+is missing (a bare `chromium.launch()` then fails with "Executable doesn't exist"), export
+`UX_CHROMIUM` with the binary to use, for example `UX_CHROMIUM=/opt/pw-browsers/chromium` in the
+cloud container, before starting `env.sh` or running `report.ts`; unset, both launch Playwright's
+own browser as before (Slice 85, a `harness.test.mjs` case). A `playwright test` config gets the
+same binary from a git-ignored `ux/.local-<name>.config.ts` that spreads the slice config and sets
+`use.launchOptions.executablePath`; `.local-*.config.ts` is never committed.
 
 Two traps, both met there. `$!` after `setsid … &` is not the group to kill, because `setsid` may
 fork; record `$$` before `exec`, as above. And `env.sh` starts the host through `tsx` directly,
@@ -582,14 +605,18 @@ than the baseline's (625 px); new or increased overflow, including on `/prototyp
 Open-lift and Lab geometry is listed as intended movement. Contrast stays reported-only. Run
 `node --test docs/roadmap/70-ui-ux/tooling/build-sheet.test.mjs` for its fixture-based gates.
 
-The Slice 82 comb has its own validator, `docs/roadmap/70-ui-ux/tooling/build-comb.mjs`, over
-`docs/roadmap/70-ui-ux/comb-82/` (findings, walkthroughs, verdicts, the Gate 1 ledger, the comb
-list, themes); it also generates `comb-82/tally.json`, the stop-rule tally, once `themes.json`
-exists (`--check` validates only; `--evidence` lists cited evidence paths that do not resolve on this
+The protocol §8 combs have their own validator, `docs/roadmap/70-ui-ux/tooling/build-comb.mjs`,
+over `docs/roadmap/70-ui-ux/comb-82/` or, with `--comb 85`, `comb-85/` (findings, walkthroughs,
+verdicts, the ledger of prior records, the comb list, themes). With no flag it means 82; an unknown
+comb exits non-zero. Each comb names its prior record sets: Gate 1 for C82; Gate 1, C82's admitted
+verdicts and C82's comb list for C85, whose ledger entries may carry a live re-check
+(`reverified`), and whose tally adds the open-by-decision counting rule, "mostly S3", the T08,
+T10 and T11/T12 task rules, three axe sets and a `stopRule` verdict per criterion. It also
+generates the comb's `tally.json`, the stop-rule tally, once `themes.json` exists (`--check` validates only; `--evidence` lists cited evidence paths that do not resolve on this
 machine, resolving a bare file name in the auditor's `ux-output/walk/<name>/`, since `ux-output/` is
 git-ignored and no test can see it). `node --test docs/roadmap/70-ui-ux/tooling/comb.test.mjs` runs
-every check against `comb-fixtures.mjs` (one good set, one bad file per check) and then over the
-real folder, skipping a check while its inputs are not written. Like `build-sheet.test.mjs` it is
+every check against `comb-fixtures.mjs` (a good set per comb, one bad file per check or C85 rule)
+and then over the real folders, skipping a check while its inputs are not written. Like `build-sheet.test.mjs` it is
 run by hand at each comb step, never by `pnpm test`.
 
 ### Feedback toast (Slice 74)

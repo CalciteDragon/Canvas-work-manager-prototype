@@ -1,0 +1,538 @@
+{
+  "auditor": "l7",
+  "attestation": "I read AGENTS.md §1 for orientation only (the tool hook displayed the whole file when I opened my brief; I did not act on its other sections), then only l7.md, common.md, inventory.md and decisions.md in the briefs folder, the C85 and C85-w320 captures (not tasks/ or either index.html), and the walk-rig scripts env.sh. I opened nothing forbidden: no other roadmap, decision, architecture or .prototype file, no app source, no git history, no other auditor output; I met no earlier audit id or wording. I called no memory tool, and no memory content was in my context when I started (none). I saved no friction note and never touched the notes endpoint. I held one walk-rig browser (c85-l7, host 4327, control 5327, --theme dark, emulated light for screenshots, rendered data-theme light), seeded nested-projects then agent-heavy; I started it without the rm -rf of my walk folder so two crops made earlier stayed. I stopped it with quit plus a group kill and confirmed ports 4327 and 5327 released. I added one reflection and toggled the theme in my own scratch host only.",
+  "findings": [
+    {
+      "id": "C85-L7-001",
+      "auditor": "l7",
+      "surface": "global shell › sidebar › project navigation tree › nested workstream rows",
+      "inventoryRow": "Navigation tree, pencil menu, page settings and breadcrumb (Slice 81)",
+      "seed": "nested-projects",
+      "theme": "both",
+      "viewport": "all",
+      "state": "workstream five levels deep (comb tree-at-depth)",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/comb/tree-at-depth-light-1440.png (sidebar: Level 1 indented one step past Cabinets, but Level 2, Level 3, Level 4 and Level 5 all start at the same x as one another)",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/comb/tree-at-depth-dark-375.png (phone drawer: the same four rows share one left edge)",
+        "apps/e2e/ux-output/walk/c85-l7/crop-tree-depth-1440.png (crop of the 1440 sidebar, 2x: puzzle icons of Level 2–5 in one column)",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/comb/tree-at-depth-light-1440.aria.yml lines 37–64: each Level N is nested in the list of Level N-1 (five nested lists), so the visual flattening contradicts the structure"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. under Cabinets add a workstream \"Level 1\", under it \"Level 2\", and so on to \"Level 5\"",
+        "3. open Level 5 and look at the sidebar tree (desktop) or the Menu drawer (phone)"
+      ],
+      "expected": "Each deeper workstream sits one step further in than its parent, so a user can read from the tree alone that Level 4 is inside Level 3.",
+      "actual": "Indentation stops after Level 2: Level 2, 3, 4 and 5 line up in one column and read as four sibling workstreams of Level 1, each with its own open chevron. Only the breadcrumb (seven pills) shows the real chain.",
+      "lens": "ia",
+      "heuristic": "WCAG 2.2 SC 1.3.1 Info and Relationships (visual presentation contradicts the nested structure); Nielsen #6 Recognition rather than recall",
+      "severity": "S2",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L7-002",
+      "auditor": "l7",
+      "surface": "global shell › sidebar › project level › \"All projects\" back chevron",
+      "inventoryRow": "Global shell, desktop sidebar, phone navigation drawer, top bar",
+      "seed": "nested-projects",
+      "theme": "both",
+      "viewport": "all",
+      "state": "any project page",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/nested-projects-dashboard-light-1440.png (global level: Home, Calendar, Search, Projects, Settings, AI & Agents, Archived projects)",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/nested-projects-project-light-1440.png (project level: the same sidebar now shows only an unlabeled \"<\" and a pencil above the Home renovation tree; Home, Calendar, Search and Settings are gone)",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-collapsed-light-1440.aria.yml lines 7–9: navigation \"Workspace\" starts with button \"All projects\" and button \"Pages and workstreams\"; no link to /app or /settings",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/comb/tree-at-depth-dark-375.png (phone drawer inside a project: no Home or Settings either)",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09-w320/phone-menu-light-320.png (the global level only appears when the drawer is opened from /app)",
+        "apps/e2e/ux-output/walk/c85-l7/001-all-projects-from-kitchen.png (browser, light: pressing \"All projects\" on Kitchen leaves the page on Kitchen and swaps the sidebar to the global level with a \"Back to Home renovation\" button; the list shown under Projects holds one project, not \"all projects\")"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. open /projects/project-kitchen",
+        "3. look for Settings or the dashboard in the sidebar",
+        "4. press the \"<\" chevron (named \"All projects\")"
+      ],
+      "expected": "Workspace-wide places (dashboard, Settings, AI & Agents, other projects) stay reachable in the sidebar from any page, or the control that reveals them says what it leads to.",
+      "actual": "Entering any project replaces the whole sidebar with that project's tree. Getting to Home or Settings takes the unlabeled \"<\" first; its name \"All projects\" promises a list of projects, but it does not navigate: it swaps the sidebar to a level that holds Home, Calendar, Search, the root projects and Settings, with \"Back to Home renovation\" on top. The same two-step applies in the phone drawer.",
+      "lens": "ia",
+      "heuristic": "Nielsen #3 User control and freedom; Nielsen #6 Recognition rather than recall (global places hidden behind an icon)",
+      "severity": "S2",
+      "confidence": "observed",
+      "decisionReopened": "Navigation condenses into one tree"
+    },
+    {
+      "id": "C85-L7-003",
+      "auditor": "l7",
+      "surface": "project workspace › Reflections section (first page) and Reflections page › Journal › origin link",
+      "inventoryRow": "`/projects/:root/pages/reflections`",
+      "seed": "nested-projects",
+      "theme": "both",
+      "viewport": "all",
+      "state": "populated; one reflection added on the canvas section",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/nested-projects-project-light-1440.aria.yml: region \"Reflections\" on the Home renovation first page says \"No reflections yet.\"",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/reflections-light-1440.aria.yml: the Reflections page of the same project shows \"3 entries\", each linked \"Home renovation · Reflections\" to /projects/project-renovation/pages/reflections#…-reflections-page",
+        "apps/e2e/ux-output/walk/c85-l7/003-reflections-page-after-canvas-note.png (browser, light: after adding \"Canvas note L7\" in the first page's Reflections section, the journal shows it with the same origin label \"Home renovation · Reflections\" as the entries written on the Reflections page)",
+        "browser: journal link hrefs read \"Home renovation · Reflections -> /projects/project-renovation/pages/reflections#section-section-project-renovation-reflections-page\" for three entries and \"Home renovation · Reflections -> /projects/project-renovation/pages/home#section-section-project-renovation-reflections\" for the canvas entry"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. open Home renovation; in its Reflections section type a reflection and press Add reflection",
+        "3. open Reflections in the sidebar",
+        "4. compare the origin link under the new entry with the one under \"A clear decision\"; hover both"
+      ],
+      "expected": "\"Reflections\" names one place in a project, or the journal's origin line tells the two places apart so a user knows where a note was written and where it will open.",
+      "actual": "A root project has two places called Reflections: a section on its first page and a page in the sidebar. The page's journal gathers both, but labels every entry \"Home renovation · Reflections\" whether it lives on the first page or on the Reflections page; the two identical links go to different pages. Meanwhile the first page's section shows \"No reflections yet.\" while the project has three.",
+      "lens": "ia",
+      "heuristic": "Nielsen #4 Consistency and standards (one name for two places); Nielsen #1 Visibility of system status",
+      "severity": "S2",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L7-004",
+      "auditor": "l7",
+      "surface": "global shell › sidebar › Calendar and Search › placeholder pages",
+      "inventoryRow": "`/calendar`",
+      "seed": "agent-heavy",
+      "theme": "both",
+      "viewport": "all",
+      "state": "default",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/calendar-light-1440.png (Calendar is the second item of the primary navigation; its page holds one card: \"The workspace calendar arrives in Slice 18 (§37).\")",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/search-dark-1440.png and apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/search-light-1440.aria.yml: \"Workspace search arrives with the command palette in Slice 21 (§40, §41).\"",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/calendar-dark-375.png, apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/search-dark-375.png",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09-w320/calendar-light-320.png, apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09-w320/search-light-320.png",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/nested-projects-dashboard-light-1440.png (Calendar and Search sit above Projects in the sidebar, at the same weight as Home)"
+      ],
+      "repro": [
+        "1. seed agent-heavy as Demo",
+        "2. open /app",
+        "3. choose Calendar in the sidebar, then Search"
+      ],
+      "expected": "Items in the primary navigation lead to working places; anything not built yet is either absent or plainly marked as not available before the user chooses it.",
+      "actual": "Two of the three primary destinations are dead ends. Nothing in the sidebar marks them as unavailable; both pages speak in development terms (slice numbers, spec section signs) that a user cannot act on, and offer no way onward.",
+      "lens": "ia",
+      "heuristic": "Nielsen #2 Match between system and the real world; Nielsen #8 Aesthetic and minimalist design (navigation to nothing)",
+      "severity": "S2",
+      "confidence": "observed",
+      "decisionReopened": "Prototype scaffolding stays visible during the redesign"
+    },
+    {
+      "id": "C85-L7-005",
+      "auditor": "l7",
+      "surface": "archive places › root Archive page, Settings › Archived projects, archived workstream page banner",
+      "inventoryRow": "`/settings/archived-projects`",
+      "seed": "nested-projects",
+      "theme": "both",
+      "viewport": "all",
+      "state": "archived workstream Legacy attic present",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/archive-light-1440.aria.yml: Archive page lists \"Legacy attic · Workstream\" with Restore as + Restore, and says \"Archived whole projects, and workstreams too, are also in Settings › Archived projects.\"",
+        "apps/e2e/ux-output/walk/c85-l7/002-settings-archived-nested.png (browser, light: Settings › Archived projects lists the same Legacy attic with Restore as, Restore and Open project)",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-archived-light-1440.png (Legacy attic's own page: a third Restore as + Restore)",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/settings-archived-projects-light-1440.aria.yml: \"Archived sections and tasks are only in their project’s Archive, under More › Open archive.\" while apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/archive-light-1440.png shows Archive as a sidebar link",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/settings-light-1440.aria.yml: archived projects are listed under Settings next to AI & Agents and Appearance"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. open Home renovation › Archive and find Legacy attic",
+        "3. open Settings › Archived projects",
+        "4. open Legacy attic from either list"
+      ],
+      "expected": "Archived work lives in one predictable place per kind, and the copy that points to it names the route the user can see.",
+      "actual": "An archived workstream can be found and restored from three places (its root's Archive page, Settings › Archived projects, and its own page). Archived whole projects live under Settings, beside preferences, rather than with projects. The Settings page sends users to \"More › Open archive\" for sections and tasks, although the same Archive is a visible sidebar link under the project.",
+      "lens": "ia",
+      "heuristic": "Nielsen #4 Consistency and standards; Nielsen #6 Recognition rather than recall",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L7-006",
+      "auditor": "l7",
+      "surface": "project workspace › sidebar pencil menu and header More menu",
+      "inventoryRow": "Navigation tree, pencil menu, page settings and breadcrumb (Slice 81)",
+      "seed": "nested-projects",
+      "theme": "both",
+      "viewport": "all",
+      "state": "edit-project menu open; More open",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/comb/edit-project-menu-open-light-1440.png (pencil icon, tooltip \"Pages and workstreams\", menu: \"Pages of Home renovation…\", \"Add workstream\")",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/comb/edit-project-menu-open-dark-375.png (same menu in the phone drawer)",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-more-light-1440.aria.yml lines 57–70: More holds Edit details…, Status, Open archive, \"Pages of Home renovation…\", \"Add workstream\", Archive workstream…",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-more-dark-375.png"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. open Kitchen",
+        "3. press the pencil above the sidebar tree",
+        "4. close it and press More (…) in the header"
+      ],
+      "expected": "A pencil edits the thing it sits beside; each project action has one home or the two menus are clearly the same set.",
+      "actual": "The sidebar pencil does not edit anything visible: it opens a two-item menu that repeats two of More's items word for word, while renaming, status and archiving live only in More. A user who wants to edit Kitchen tries the pencil first and finds page visibility for Home renovation.",
+      "lens": "ia",
+      "heuristic": "Nielsen #4 Consistency and standards (pencil icon meaning); internal consistency: sidebar pencil menu vs header More menu",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L7-007",
+      "auditor": "l7",
+      "surface": "project workspace › Pages popover › heading and help line",
+      "inventoryRow": "Navigation tree, pencil menu, page settings and breadcrumb (Slice 81)",
+      "seed": "nested-projects",
+      "theme": "both",
+      "viewport": "all",
+      "state": "page-settings opened on a workstream",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-page-settings-light-1440.png (on Kitchen: heading \"Pages\", \"Choose which optional views appear in this project.\", rows Home renovation · Todos · Archive · Reflections)",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-page-settings-dark-375.png",
+        "apps/e2e/ux-output/walk/c85-l7/005-pages-from-more.png (browser, light: the same popover opened from More on Kitchen)"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. open Kitchen",
+        "3. More › Pages of Home renovation…",
+        "4. read the popover heading and first line"
+      ],
+      "expected": "The popover names the project whose pages it changes, as the menu item did.",
+      "actual": "The menu item says \"Pages of Home renovation…\", but the popover says only \"Pages\" and \"this project\" while the page shown is Kitchen, which has no pages of its own.",
+      "lens": "copy",
+      "heuristic": "Nielsen #2 Match between system and the real world (ambiguous referent)",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L7-008",
+      "auditor": "l7",
+      "surface": "global shell › \"Home\" dashboard vs a root project's first page",
+      "inventoryRow": "`/projects/:projectId` and `/projects/:projectId/pages/:pageKind` workspace",
+      "seed": "nested-projects",
+      "theme": "both",
+      "viewport": "all",
+      "state": "populated",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/nested-projects-dashboard-light-1440.png (dashboard is \"Home\" in the sidebar and h1)",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-page-settings-light-1440.png (Pages popover: the first page of Home renovation carries a house icon)",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/nested-projects-dashboard-light-1440.aria.yml: Recent Progress links go to /projects/project-renovation/pages/home?task=…, while the sidebar link to the same page is /projects/project-renovation",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/overdue-chaos-dashboard-light-1440.aria.yml: every Today and Digest link is /projects/project-client-migration/pages/home?…",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/not-a-route-light-1440.aria.yml: \"Check the address, or go to Home.\" links to /app"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. on /app hover a Recent Progress task and read the status-bar address",
+        "3. open Home renovation from the sidebar and compare the address",
+        "4. open More › Pages of Home renovation… and look at the first row's icon"
+      ],
+      "expected": "\"Home\" means one place; one page has one address.",
+      "actual": "\"Home\" is the dashboard, but a root project's first page also carries a house icon and the address segment /pages/home, which dashboard, timeline and Todos links use, while the sidebar reaches the same page at /projects/<id>. A user copying or reading links sees two addresses for one page and a second \"home\".",
+      "lens": "ia",
+      "heuristic": "Nielsen #4 Consistency and standards (one name for two places; two addresses for one place)",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": "A root's first page is named by its project, never \"Home\""
+    },
+    {
+      "id": "C85-L7-009",
+      "auditor": "l7",
+      "surface": "global shell › sidebar › archived current workstream row",
+      "inventoryRow": "Navigation tree, pencil menu, page settings and breadcrumb (Slice 81)",
+      "seed": "nested-projects",
+      "theme": "both",
+      "viewport": "all",
+      "state": "archived workstream open (kitchen-archived cells)",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-archived-light-1440.png (sidebar row \"Legacy attic Archived\" with a puzzle icon; header shows a run-down-house emoji for the same project)",
+        "apps/e2e/ux-output/walk/c85-l7/crop-legacy-side.png (crop of the sidebar row)",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-archived-dark-1440.png, apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-archived-dark-375.png",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-archived-light-1440.aria.yml: link \"Legacy attic Archived\" (status read as part of the name)"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. open /projects/project-legacy",
+        "3. compare the sidebar row's icon with the header's"
+      ],
+      "expected": "A project carries the same icon wherever it is shown, so a user recognises it in the tree.",
+      "actual": "The archived workstream shows the generic puzzle icon in the sidebar but its own emoji in the header, and its row label wraps to \"Legacy attic / Archived\", which reads (and is announced) as part of the name.",
+      "lens": "consistency",
+      "heuristic": "internal consistency: sidebar row icon vs project header icon",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L7-010",
+      "auditor": "l7",
+      "surface": "/app dashboard › Active Projects widget vs sidebar Projects list",
+      "inventoryRow": "Dashboard widgets",
+      "seed": "nested-projects",
+      "theme": "both",
+      "viewport": "all",
+      "state": "populated",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/nested-projects-dashboard-light-1440.png (Active Projects lists Kitchen, Cabinets, Home renovation; sidebar PROJECTS lists only Home renovation)",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/nested-projects-dashboard-light-1440.aria.yml: \"Kitchen … Workstream in Home renovation\", \"Cabinets … Workstream in Home renovation / Kitchen\"",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/nested-projects-dashboard-dark-375.png"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. open /app",
+        "3. compare Active Projects with the sidebar's PROJECTS"
+      ],
+      "expected": "\"Projects\" means the same set in the sidebar and on the dashboard.",
+      "actual": "The sidebar's Projects are root projects only; the dashboard's Active Projects mixes workstreams and roots in one list, deepest first, so the same word covers two different sets and a workstream appears to be a project of its own.",
+      "lens": "ia",
+      "heuristic": "internal consistency: sidebar PROJECTS vs dashboard Active Projects",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L7-011",
+      "auditor": "l7",
+      "surface": "project workspace › header meta and details dialog › date field",
+      "inventoryRow": "Project header and More menu",
+      "seed": "nested-projects",
+      "theme": "both",
+      "viewport": "all",
+      "state": "populated; project-details",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/nested-projects-project-light-1440.png (root header: TARGET DATE 15 Dec 2026)",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-collapsed-light-1440.png (workstream header: DUE DATE 4 Sep 2026)",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-project-details-light-1440.aria.yml: dialog \"Workstream details\" field \"Due date\"; browser: root \"Project details\" field \"Target date\"",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/overdue-chaos-dashboard-light-1440.aria.yml: digest \"The Client migration project has the closest deadline — due 3 days ago\" (a root, whose header says Target date)"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. open Home renovation and read the header date label",
+        "3. open Kitchen and read it",
+        "4. on overdue-chaos /app read the Daily Digest"
+      ],
+      "expected": "The project-level date has one name everywhere.",
+      "actual": "The same field is \"Target date\" on a root, \"Due date\" on a workstream, and a \"deadline … due\" in the digest for a root.",
+      "lens": "consistency",
+      "heuristic": "Nielsen #4 Consistency and standards",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L7-012",
+      "auditor": "l7",
+      "surface": "theme controls › top bar, Settings › Appearance, development panel and /prototype/state",
+      "inventoryRow": "`/settings`",
+      "seed": "agent-heavy",
+      "theme": "both",
+      "viewport": "all",
+      "state": "default",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/settings-light-1440.aria.yml: group \"Appearance\" with Match device / Dark / Light",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/settings-light-1440.png (top bar \"Dark\" button on the same screen)",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/dev-panel-light-1440.aria.yml: region \"Theme\" with \"dark\", \"light\", \"Match device\"",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/prototype-state-light-1440.png (a fourth copy of the theme buttons)",
+        "apps/e2e/ux-output/walk/c85-l7/006-settings-after-topbar-theme.png (browser: after the top-bar button, Settings switches to Dark; the top bar itself offers no way back to Match device)"
+      ],
+      "repro": [
+        "1. seed agent-heavy as Demo",
+        "2. open /settings",
+        "3. press the top-bar theme button",
+        "4. open Ctrl/Cmd+Shift+D and find Theme"
+      ],
+      "expected": "One place owns the theme preference, or every place offers the same choices with the same names.",
+      "actual": "Theme can be changed in three places with different option sets: the top bar toggles Dark/Light only, Settings offers Match device / Dark / Light, the development panel (and /prototype/state) offers lowercase \"dark\" / \"light\" / \"Match device\".",
+      "lens": "ia",
+      "heuristic": "internal consistency: top-bar theme button vs Settings › Appearance vs development panel Theme",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L7-013",
+      "auditor": "l7",
+      "surface": "/prototype/state, development dialog and /prototype/design › names and place in navigation",
+      "inventoryRow": "`/prototype/state`",
+      "seed": "agent-heavy",
+      "theme": "both",
+      "viewport": "all",
+      "state": "default; dev-panel",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/prototype-state-light-1440.png (eyebrow \"DEVELOPMENT PANEL\", h1 \"Prototype state\"; no sidebar item is marked)",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/dev-panel-light-1440.aria.yml: dialog \"Prototype development panel\", paragraph \"Development panel\", heading \"Prototype controls\"",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/prototype-design-light-1440.png (h1 \"Design Lab\"; no sidebar item marked; nothing in navigation links to it)",
+        "browser: document titles \"Prototype state · Canvas Work Manager\" and \"Design Lab · Canvas Work Manager\"; on /prototype/state no element has aria-current",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/prototype-state-dark-375.png, apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09-w320/prototype-state-light-320.png"
+      ],
+      "repro": [
+        "1. seed agent-heavy as Demo",
+        "2. press Ctrl/Cmd+Shift+D and read the dialog's names",
+        "3. open /prototype/state and read its eyebrow and heading",
+        "4. look for either page in the sidebar"
+      ],
+      "expected": "One tool has one name, and a page tells the user where it sits in the product.",
+      "actual": "The same control set is called \"Development panel\", \"Prototype development panel\", \"Prototype controls\" and \"Prototype state\". Neither /prototype page is linked from navigation or marked in it, so the sidebar shows no current place.",
+      "lens": "ia",
+      "heuristic": "Nielsen #4 Consistency and standards; Nielsen #1 Visibility of system status (where am I)",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L7-014",
+      "auditor": "l7",
+      "surface": "/prototype/design › Navigation and Breadcrumb live components",
+      "inventoryRow": "`/prototype/design`",
+      "seed": "agent-heavy",
+      "theme": "both",
+      "viewport": "all",
+      "state": "default",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/prototype-design-light-1440.aria.yml lines 7, 227, 257, 280, 307: five navigation \"Workspace\" landmarks on one page; lines 337, 346, 352: three navigation \"Breadcrumb\" landmarks",
+        "browser: on /prototype/design five elements carry aria-current (Draft the launch announcement, Legal sign-off Archived, Cabinets, Todos, AI & Agents), none of them the Design Lab",
+        "apps/e2e/ux-output/walk/c85-l7/004-design-lab-fixture-link-leads-nowhere.png (browser: the fixture link \"Website launch\" navigates to /projects/project-lab, \"This project isn’t available\")"
+      ],
+      "repro": [
+        "1. seed agent-heavy as Demo",
+        "2. open /prototype/design",
+        "3. list landmarks with a screen reader, or choose \"Website launch\" in the Navigation live component"
+      ],
+      "expected": "Specimens on the Design Lab do not pose as the app's own navigation, and their links stay on the page or lead somewhere real.",
+      "actual": "The page exposes five landmarks named \"Workspace\" and three \"Breadcrumb\", with several \"current page\" items, and the fixture links leave the Design Lab for a project that does not exist.",
+      "lens": "ia",
+      "heuristic": "WCAG 2.2 SC 2.4.1 Bypass Blocks / 1.3.1 (duplicate identically named landmarks); Nielsen #5 Error prevention",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L7-015",
+      "auditor": "l7",
+      "surface": "development dialog › Agent connection vs Settings › AI & Agents › revoked agent",
+      "inventoryRow": "Global development dialog",
+      "seed": "agent-heavy",
+      "theme": "both",
+      "viewport": "1440x900",
+      "state": "dev-panel open over /settings/agents",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/settings-agents-light-1440.aria.yml: \"Retired assistant · Revoked. It can’t make calls, and none of its permissions apply.\" with no setup or token",
+        "apps/e2e/ux-output/walk/c85-l7/007-devpanel-agents.png (browser, agent-heavy: dev panel lists \"Retired assistant revoked prototype-user-a-revoked Copy token projects.read\")",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/dev-panel-light-1440.aria.yml: \"Read-only. Permissions and Revoke live in Settings → AI & Agents (§53), so no control exists twice.\""
+      ],
+      "repro": [
+        "1. seed agent-heavy as Demo",
+        "2. open /settings/agents and read the Retired assistant card",
+        "3. press Ctrl/Cmd+Shift+D and read Agent connection"
+      ],
+      "expected": "Both places describe one agent the same way.",
+      "actual": "Settings says the revoked agent has no permissions and offers nothing to copy; the development panel lists it with a permission (projects.read) and a Copy token button. The panel also writes \"Settings → AI & Agents\" where the app elsewhere uses \"›\".",
+      "lens": "consistency",
+      "heuristic": "internal consistency: development panel Agent connection vs Settings › AI & Agents",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L7-016",
+      "auditor": "l7",
+      "surface": "/app dashboard › Today and Daily Digest › overdue lists",
+      "inventoryRow": "Dashboard widgets",
+      "seed": "overdue-chaos",
+      "theme": "both",
+      "viewport": "all",
+      "state": "populated",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/overdue-chaos-dashboard-light-1440.aria.yml: Today lists four Overdue tasks; Daily Digest repeats the same four in list \"Overdue tasks\"",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/overdue-chaos-dashboard-light-1440.png and its scroll frames",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/overdue-chaos-dashboard-dark-375.png",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09-w320/overdue-chaos-dashboard-light-320.png"
+      ],
+      "repro": [
+        "1. seed overdue-chaos as Demo",
+        "2. open /app",
+        "3. read Today, then Daily Digest"
+      ],
+      "expected": "Overdue work has one place on the dashboard, or the second mention points to the first.",
+      "actual": "The same four overdue tasks, with the same status, priority, date and project, are listed in full twice on one screen; on a phone the user scrolls past them twice.",
+      "lens": "ia",
+      "heuristic": "Nielsen #8 Aesthetic and minimalist design",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L7-017",
+      "auditor": "l7",
+      "surface": "place names › shortcut picker headings, shortcut frame and Archive origin lines",
+      "inventoryRow": "Shortcut picker",
+      "seed": "nested-projects",
+      "theme": "both",
+      "viewport": "all",
+      "state": "shortcut-picker; populated",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-shortcut-picker-light-1440.aria.yml lines 185–217: headings \"Home renovation\", \"Home renovation · Reflections\", \"Home renovation / Garden · Work canvas\"",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/nested-projects-project-light-1440.aria.yml: shortcut \"Task List (Kitchen)\" sub-line \"Home renovation / Kitchen · Work canvas\"",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/archive-light-1440.aria.yml: origin \"Home renovation › Legacy attic › Work canvas\"",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-collapsed-light-1440.png (the sidebar and breadcrumb call the same place just \"Kitchen\")"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. open Kitchen and add a section › Shortcut",
+        "3. read the group headings; then compare with the sidebar names"
+      ],
+      "expected": "A place is named the same in pickers and origin lines as in the navigation the user steers by.",
+      "actual": "Pickers and origin lines use a vocabulary the navigation never shows: a workstream's page is \"Work canvas\", a root's first page is just the project name with no page word, and \"/\" and \"·\" separate different kinds of step. \"Work canvas\" appears nowhere in the sidebar or headers.",
+      "lens": "ia",
+      "heuristic": "Nielsen #4 Consistency and standards (naming of places)",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L7-018",
+      "auditor": "l7",
+      "surface": "global shell › sidebar › workstream disclosure button names",
+      "inventoryRow": "Navigation tree, pencil menu, page settings and breadcrumb (Slice 81)",
+      "seed": "nested-projects",
+      "theme": "both",
+      "viewport": "all",
+      "state": "tree expanded",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/comb/tree-at-depth-light-1440.aria.yml: button \"Hide Cabinets’s workstreams\"",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-collapsed-light-1440.aria.yml: button \"Hide Kitchen’s workstreams\""
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. open Cabinets",
+        "3. read the accessible name of the chevron beside Cabinets"
+      ],
+      "expected": "Announced names are grammatical.",
+      "actual": "The disclosure for a project whose name ends in s is announced \"Hide Cabinets’s workstreams\".",
+      "lens": "copy",
+      "heuristic": "Nielsen #2 Match between system and the real world",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    }
+  ]
+}

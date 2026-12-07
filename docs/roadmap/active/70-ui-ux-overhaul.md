@@ -446,23 +446,109 @@ Archive page keep one gutter, the workspace's; the Markdown editor opens with it
 feedback, the phone project header gives the name its own row; after the gate, real use moved a phone row's tools
 under its title so no Task List title breaks inside a word. It closes its 25 routed S2 records (the thirteen PR #14
 answered and L5-018 confirmed by evidence and Gate 2). It was the last routed slice: every Gate 3 route is taken.
-**Next** is the fresh §8 comb this umbrella names after each layer group (re-capture, a fresh comb with new auditors,
-and Gate 3 if the direction needs amending; a Slice 82-style plan), which alone can show the stop rule held. It starts
-from the §8 comb list below. If it holds all four conditions, this umbrella closes with an outcome that
-links the baseline and final contact sheets; if it files new S2 records, Gate 3 routes them as in November. The §8 stop
-rule requires fewer than 15 open S2 records, including the 12 still open by decision; `tally.json` still counts 117,
-as at the Slice 82 comb, because it changes only when a comb re-captures the records. T08 keeps its accepted four-click
-exception and the tally still shows 4 vs 3. T10's baseline is now Slice 83's path, 3 clicks and 3 typed characters
+**Completed: [Slice 85 — Protocol §8 comb, second pass](../completed/85-overhaul-comb-2.md)** (Gate 3 passed
+2026-12-07, the owner's "go with recommended"; [answers](../70-ui-ux/comb-85/gate3.md#gate-3-answers)). The comb
+recaptured everything at `C85` (`7488a64`). It admitted 216 findings: no S1, 28 S2 and 188 S3, so it is mostly S3
+(87%). The stop rule fails on three criteria:
+
+- **Open S2:** 35 after Gate 3 closed L6-001, L7-013 and L6-023, against fewer than 15. That is 9 open by decision
+  plus 26 C85 S2.
+- **Core tasks:** a keyboard dead end in T07 (C85-W3-006).
+- **Axe:** the Design Lab's section tool specimen.
+
+**Next: plan Slice 85.1 — Comb fixes** from the [planning brief](#slice-851-comb-fixes--planning-brief) below, with
+C85-W3-006 first ([decision](../../decisions/2026-12-second-comb-routes-to-85-1.md)). **Then, after 85.1's Gate 2,
+the targeted close-out** ([decision](../../decisions/2026-12-targeted-close-out-after-85-1.md)). It re-captures the
+matrix and the 320 run at one commit, runs the core tasks and the axe tally over all three sets, and re-checks every
+routed record live. This comb's severity mix stands for "mostly S3". If the rest holds, this umbrella closes with an
+Outcome that links the baseline and final contact sheets.
+
+The §8 stop rule requires fewer than 15 open S2 records, including the 9 still open by decision, so the close-out
+passes only if at most 5 other S2 records stay open. T08 keeps its accepted four-click exception, and T10's baseline
+is Slice 83's path, 3 clicks and 3 typed characters
 ([decision](../../decisions/2026-12-t10-baseline-is-the-connect-path.md)).
 
 ### §8 comb list
 
-The re-verified [comb list](../70-ui-ux/comb-82/comb-list.json) records item 1 as closed and
-C82-CL-02 through C82-CL-22 as routed to 82.1.
+The second comb's re-verified [comb list](../70-ui-ux/comb-85/comb-list.json) is the current one. Item 1, the
+Reflections page's own padding inside the project track, is open as C85-CL-01 (S3), and Gate 3 routed it to Slice 85.1.
+Item 2, phone rows with a tool, is closed. The earlier [C82 list](../70-ui-ux/comb-82/comb-list.json) is history: its
+item 1 was closed at C82, and C82-CL-02 to -22 went to 82.1.
 
-*Added 2026-12-05 by [Slice 81.1](../completed/81.1-dashboard-and-archive-layouts.md), for the fresh comb to start
-from:* the Reflections page's own padding inside the project track (no record names it); and a look at phone rows
-with a tool, whose tools moved under the title after 81.1's gate (`a62c4e3`).
+### Slice 85.1 (Comb fixes) — planning brief
+
+Slice 85's Gate 3 (2026-12-07) routed the second comb's open S2 records here. The slice is not created yet: the
+planning session creates it with `roadmap.mjs new 85.1 …` and runs the five AGENTS.md steps with the protocol §6
+extras (findings closed, capture scope, visual acceptance, behaviour versus appearance).
+
+- **Sources.** The [Gate 3 digest](../70-ui-ux/comb-85/gate3.md) holds the routing table, and
+  [`reproduction.json`](../70-ui-ux/comb-85/reproduction.json) holds each record's verdict, classification and
+  `decisionCitation`. The findings are in `comb-85/findings/`, the themes in `themes.json` and the ledger in
+  `ledger.json`. The crops are in the git-ignored
+  `apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/gate3-crops/` (only in the container that captured
+  them). Each record can be reproduced by its `repro` steps or by `apps/e2e/ux/walk/repro/c85-4b-*.js`.
+- **First: the T07 dead end, C85-W3-006** (S2). In Add a shortcut, Tab from a source's Preview wraps to the dialog's
+  first control, and Shift+Tab reaches Cancel, which closes the dialog. Its sibling is C85-W3-007.
+- **The other S2 defects, by routing row** (all `C85-`; S3 siblings in brackets):
+  2. Closing the Pages popover outside also acts beneath, and the canvas jumps 24 px: W1-014, W2-007 [W2-008, L3-016,
+     W4-009, L5-006].
+  3. The task drawer dims the page but is not modal at desktop width: L5-001.
+  4. The sticky add-task bar covers the first row: W2-004 [L1-021, L2-028].
+  5. The dashboard grid is a ragged left column: L1-001 [L1-002].
+  6. The empty dashboard is a page of empty widgets: L1-004 [L4-013].
+  7. High-priority and overdue row edges are the same red: L1-005 [W1-010].
+  8. Phone section chrome outweighs content: L1-006 [W2-012, L2-031, W2-011]. The fix must keep a readable way to
+     identify the tools on touch (the C82 Gate 3 rule in
+     [section chrome](../../decisions/2026-10-section-chrome-is-quiet-at-rest.md)).
+  9. Phone header: the h1 is the fourth row: L1-007 [L6-030]. Check the 320 More menu here too
+     (`note-2026-12-06-001`: it opens at x 235, 288 px wide, so its items are cut). Record a finding and severity only
+     once it is verified.
+  10. Archive items are flat stacks: L1-013 [L5-004, L2-026].
+  11. Tree indentation stops after Level 2: L1-014, L7-001 [L1-015].
+  12. The unlabelled "All projects" chevron swaps the sidebar: L7-002 [L3-004].
+  13. Reflections lives in two places, and the journal mislabels where entries live: L7-003 [L6-021].
+  14. Home's progress disagrees with the project's figure: L2-001, L6-004.
+  15. Progress formula controls show two numbers at rest, with a weak selected state: L3-013 [L1-011, L4-008, L6-023].
+  16. The sidebar pencil means "Rename" elsewhere: L2-008 [W1-005, L3-003, L6-032, L7-006].
+  17. Undo hides what it reverses: L3-001 [L3-002, L5-007, L6-028].
+  18. The task title does not look tappable: L3-010.
+  19. The drawer's description and status read as editable but are not: L3-011, L6-006 [L1-025].
+  20. Project load failure names nothing and loses the place: L4-001 [L4-002, L2-025].
+  21. A refusal reads as a transient failure: L4-003.
+  22. Date fields read month first beside "18 Sep 2026": L6-005 [W1-009, W2-006, W3-003, L1-023, L2-005].
+- **Comb list.** C85-CL-01, the Reflections page's padding (S3) [L1-012, L2-019]
+  ([one gutter](../../decisions/2026-12-pages-keep-one-gutter.md)).
+- **Riding along (answer 2): five clusters introduced since C82,** all S3 and all `C85-`:
+  - the Section-mode help line: W1-006, L1-022, L3-014, L4-004, L6-015;
+  - the "Linked" chip: W1-016, W2-010, W3-004, W4-002;
+  - agent setup copy (TH16): W1-015, W3-008, W4-006, L6-035, L3-023, L4-012, W4-011, L3-019, L6-034;
+  - the toast covering controls: L1-026, L3-020, L4-011;
+  - the "Undone: Removed…" wording: W1-011, W4-003.
+- **The axe criterion (answer 6).** Raise the at-rest opacity of the section tools in the product and in the Design
+  Lab's specimen together. C85-L5-002 measured the icon at 2.48:1 against 3:1. The specimen's `.tool__word` failed
+  axe at 3.64:1 and 3.56:1. The product needs 3:1 for the icon, and the Lab needs zero serious axe results in both
+  themes at 375 and 320. See the [2026-12-07 amendment](../../decisions/2026-10-section-chrome-is-quiet-at-rest.md).
+- **Totals.** 26 S2 records (22 defects, two of them pairs), C85-CL-01, and 63 S3 records (62 under answer 2, plus
+  C85-L5-002). Severity stays as filed (answer 3). The ledger marks the 15 prior records that these still match as
+  `open-routed` to 85.1. A record this slice closes should close its prior match too, in the slice's Outcome.
+- **Not 85.1.** The 9 records open by decision under
+  [prototype scaffolding](../../decisions/2026-10-prototype-scaffolding-stays-for-now.md), and C85-L6-001 and
+  C85-L7-004, which joined two of them. Every other S3 stays in the ledger.
+- **Questions to put at planning.**
+  1. *Split?* Gate 3 chose one slice, not the two-slice split (answer 1 (a)). If the review sheet would not fit
+     (protocol §6), propose a split at the scope check, keeping W3-006 first.
+  2. *Row 8 against the touch rule.* How should phone chrome lose weight while touch keeps a readable name for each
+     tool?
+  3. *Rows 14 and 15* touch the progress formula. Which number is canonical, Home's or the project's?
+- **Constraints carried.**
+  - The initial bundle is 966.68 kB at `C85`, under the unchanged 1,150 kB ceiling.
+  - Contrast is reported outside the stop rule except as axe measures it.
+  - Motion uses only transform and opacity.
+  - Ports are never 4200 or 4310, with at most two browser jobs at once.
+  - In this container every browser job exports `UX_CHROMIUM=/opt/pw-browsers/chromium`.
+- **What follows.** After 85.1's Gate 2 comes the targeted close-out
+  ([decision](../../decisions/2026-12-targeted-close-out-after-85-1.md)). Plan it as its own short step under this
+  umbrella, reusing Slice 85's rig and `build-comb.mjs --comb 85`.
 
 ### Redesign slice 6b (States) — planning brief
 

@@ -1725,6 +1725,14 @@
       "projectId": "project-kitchen",
       "slice": 81.1,
       "note": "Slice 81.1, after Gate 2 (the user asked that no word break mid-word): below 40rem a row's title now takes the row's width after its control and the tools sit under it at the row's end, beside the meta (a62c4e3). At 320 on Kitchen \"Approve the cabinet measurements\" is 159 px wide on two lines (was 107 px on four, \"measurement|s\"), the rows are 114 and 134 px tall (were 137 and 159), and the checkbox and Remove task stay 44 px; completing and removing by tap work. Todos at 320 reads the same way (Kitchen's Complete under its title at the end). The 29-route sweep at 320, 375, 1024 and 1440 finds no product break now; only the Design Lab's static specimens at 1024 (TH12)."
+    },
+    {
+      "id": "note-2026-12-06-001",
+      "createdAt": "2026-12-06T12:00:00.000Z",
+      "route": "/projects/project-kitchen",
+      "projectId": "project-kitchen",
+      "slice": 85,
+      "note": "Slice 85 step 4b reproduction (C85 build 7488a64, nested-projects, touch 320x640, light): on Kitchen the header's More menu (More workstream actions) opens at x 235 and is 288 px wide, so its right edge is at 523 on a 320 px screen and the screen edge cuts the items mid-word (\"Edit detai\", \"Open arc\", \"Add work\" are what show); it is the same 500 ms later, and at 375 it fits. Seen first in the capture kitchen-more-light-320 (its layout.json still places the items at x 25, which disagrees with both the PNG and the live page), confirmed live at step 4a (apps/e2e/ux-output/walk/c85-repro-touch/c85-4a-more-320-t0.png and -t500.png). Not filed as a comb finding, because no auditor reported it (L2 noted it in passing, unfiled). Recorded for step 5 and Gate 3."
     }
   ]
 }

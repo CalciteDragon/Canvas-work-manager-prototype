@@ -114,6 +114,8 @@ through transform and opacity, and every value a token
 
 Gate 3 later accepted the [comb routes and priority](../../decisions/2026-11-comb-routes-and-priority.md),
 the [S2 threshold](../../decisions/2026-11-overhaul-s2-stop-threshold.md) and the [T08 exception](../../decisions/2026-11-t08-baseline-exception.md).
+The second comb's Gate 3 (Slice 85) [routed its S2 records to Slice 85.1](../../decisions/2026-12-second-comb-routes-to-85-1.md)
+and set [a targeted close-out after 85.1](../../decisions/2026-12-targeted-close-out-after-85-1.md).
 
 The same gate also decided four more things. Theme behavior and split accents are implemented;
 Slice 81 built the one navigation tree and the workstream creation default (Parent is the open
