@@ -109,6 +109,7 @@ export class TaskListSection {
   private readonly stack = inject(LiftStack);
   private readonly coordinator = inject(TaskDrawerCoordinator, { optional: true });
   private readonly drawer = viewChild(TaskDetailDrawer);
+  private readonly stuckSentinel = viewChild<ElementRef<HTMLElement>>('stuckSentinel');
   readonly narrow = signal(false);
   private openedTaskId: TaskId | null = null;
   private openedDrawer: TaskDetailDrawer | null = null;
@@ -168,7 +169,13 @@ export class TaskListSection {
 
   constructor() {
     const destroy = inject(DestroyRef);
-    afterNextRender(() => destroy.onDestroy(this.watchStuck()));
+    // The bar renders only once the list is writable, which can be after the first render (Step 5 real
+    // use at 320), and leaves when it is read-only: the watcher follows the sentinel as it comes and goes.
+    effect((onCleanup) => {
+      const sentinel = this.stuckSentinel()?.nativeElement;
+      if (sentinel === undefined) return;
+      onCleanup(untracked(() => this.watchStuck(sentinel)));
+    });
     const media = globalThis.matchMedia?.(SHELL_NARROW_QUERY);
     if (media) {
       this.narrow.set(media.matches);
@@ -563,11 +570,10 @@ export class TaskListSection {
    * `--quick-create-block-size`, which rows add to their scroll margin so an arrival or a focus scroll
    * never lands a row under the bar. Returns the teardown.
    */
-  private watchStuck(): () => void {
+  private watchStuck(sentinel: HTMLElement): () => void {
     const host = this.host.nativeElement;
-    const sentinel = host.querySelector<HTMLElement>('[data-quick-create-sentinel]');
-    const bar = host.querySelector<HTMLElement>('[data-quick-create]');
-    if (sentinel === null || bar === null) return () => {};
+    const bar = sentinel.nextElementSibling instanceof HTMLElement && sentinel.nextElementSibling.matches('[data-quick-create]') ? sentinel.nextElementSibling : null;
+    if (bar === null) return () => {};
     const measure = () => host.style.setProperty('--quick-create-block-size', `${bar.getBoundingClientRect().height}px`);
     measure();
     const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
@@ -578,7 +584,9 @@ export class TaskListSection {
       if (entry === undefined) return;
       const above = !entry.isIntersecting && entry.rootBounds !== null && entry.boundingClientRect.top < entry.rootBounds.top;
       bar.toggleAttribute('data-stuck', above);
-    }, { root: host.closest<HTMLElement>('main.workspace') });
+      // The root reaches far below the scroller, so a jump from below to above it (a removal's scroll
+      // hold, a fling) still crosses an edge: the only way out of the root is above it.
+    }, { root: host.closest<HTMLElement>('main.workspace'), rootMargin: '0px 0px 10000% 0px' });
     stuck.observe(sentinel);
     return () => { stuck.disconnect(); resize?.disconnect(); };
   }

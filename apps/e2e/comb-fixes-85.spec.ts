@@ -502,3 +502,23 @@ for (const [label, use] of [['1440', { viewport: { width: 1440, height: 900 } }]
     });
   });
 }
+
+test.describe('J4 at 320 touch', () => {
+  test.use({ viewport: { width: 320, height: 640 }, ...TOUCH });
+
+  // Step 5 real use: on Kitchen at 320 the bar rendered after the list's read, and the watcher, set up
+  // once at the first render, never saw it, so the stuck bar stayed transparent over the rows.
+  test('J4: a bar that renders after the read still turns solid when it sticks (W2-004)', async ({ page }) => {
+    await seed('nested-projects');
+    await page.goto(KITCHEN);
+    const bar = page.locator('[data-quick-create]').first();
+    await bar.waitFor();
+    await page.evaluate(() => {
+      const scroller = document.querySelector('main.workspace')!;
+      const sentinel = document.querySelector('[data-quick-create-sentinel]')!;
+      scroller.scrollBy(0, sentinel.getBoundingClientRect().top - scroller.getBoundingClientRect().top + 40);
+    });
+    await expect(bar).toHaveAttribute('data-stuck', '');
+    expect(await bar.locator('.quick-create__plate').evaluate((e) => getComputedStyle(e).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)');
+  });
+});

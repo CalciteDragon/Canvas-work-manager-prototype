@@ -124,6 +124,9 @@ describe('TaskListSection sticky add bar (85.1 R4, C85-W2-004)', () => {
     expect(sentinel.nextElementSibling).toBe(bar);
     const observer = observers.find((o) => o.targets.includes(sentinel))!;
     expect(observer).toBeDefined();
+    // Step 5 real use: a jump from below the scroller to above it (a removal's scroll hold, a fling)
+    // crosses no intersection, so the root reaches far below: only "above" is outside it.
+    expect(observer.options?.rootMargin).toBe('0px 0px 10000% 0px');
     const entry = (isIntersecting: boolean, top: number) =>
       ({ isIntersecting, target: sentinel, boundingClientRect: { top } as DOMRectReadOnly, rootBounds: { top: 48 } as DOMRectReadOnly }) as unknown as IntersectionObserverEntry;
 
@@ -137,6 +140,23 @@ describe('TaskListSection sticky add bar (85.1 R4, C85-W2-004)', () => {
     expect(bar.hasAttribute('data-stuck')).toBe(false);
     fixture.destroy();
     expect(observer.disconnected).toBe(true);
+  });
+
+  // Step 5 real use: at 320 the bar rendered after the first render (read-only until the read answered),
+  // and the watcher, set up once, never saw it. It follows the bar as it comes and goes.
+  it('watches a bar that renders after the first render, and lets go of one that leaves', async () => {
+    const { fixture } = await render(undefined, true);
+    expect(query(fixture, '[data-quick-create-sentinel]')).toBeNull();
+    fixture.componentRef.setInput('readOnly', false);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const sentinel = query(fixture, '[data-quick-create-sentinel]')!;
+    const observer = observers.find((o) => o.targets.includes(sentinel));
+    expect(observer).toBeDefined();
+    fixture.componentRef.setInput('readOnly', true);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(observer!.disconnected).toBe(true);
   });
 });
 
@@ -290,11 +310,13 @@ describe('TaskListSection (§30, §66)', () => {
     expect(claim).not.toHaveBeenCalled();
   });
   it('opens a modal sheet on narrow screens and closes with title focus at a breakpoint change', async () => {
-    let changed!: (event: { matches: boolean }) => void;
+    // Every listener hears a crossing: the section's own and, since Slice 85.1 C4, its toast's.
+    const listeners: ((event: { matches: boolean }) => void)[] = [];
+    const changed = (event: { matches: boolean }) => listeners.forEach((listener) => listener(event));
     const removeEventListener = vi.fn();
     vi.stubGlobal('matchMedia', vi.fn(() => ({
       matches: true,
-      addEventListener: (_type: string, listener: typeof changed) => { changed = listener; },
+      addEventListener: (_type: string, listener: (event: { matches: boolean }) => void) => { listeners.push(listener); },
       removeEventListener,
     })));
     const { fixture, store } = await render();
@@ -308,7 +330,7 @@ describe('TaskListSection (§30, §66)', () => {
     expect(store.selectedTaskId()).toBeNull();
     expect(document.activeElement).toBe(title);
     fixture.destroy();
-    expect(removeEventListener).toHaveBeenCalledWith('change', changed);
+    for (const listener of listeners) expect(removeEventListener).toHaveBeenCalledWith('change', listener);
   });
   describe('a dirty typed date is flushed by a close that does not blur (Slice 82.1, R1.1)', () => {
     const typeDate = (fixture: Awaited<ReturnType<typeof render>>['fixture'], next: string) => {
@@ -319,10 +341,11 @@ describe('TaskListSection (§30, §66)', () => {
     };
 
     it('a breakpoint crossing flushes the dirty date once', async () => {
-      let changed!: (event: { matches: boolean }) => void;
+      const listeners: ((event: { matches: boolean }) => void)[] = [];
+      const changed = (event: { matches: boolean }) => listeners.forEach((listener) => listener(event));
       vi.stubGlobal('matchMedia', vi.fn(() => ({
         matches: false,
-        addEventListener: (_type: string, listener: typeof changed) => { changed = listener; },
+        addEventListener: (_type: string, listener: (event: { matches: boolean }) => void) => { listeners.push(listener); },
         removeEventListener: vi.fn(),
       })));
       const { fixture, store } = await render();
