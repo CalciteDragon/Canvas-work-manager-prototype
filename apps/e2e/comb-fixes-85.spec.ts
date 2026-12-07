@@ -1,0 +1,230 @@
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { seed, setClock } from './seed';
+
+/**
+ * Slice 85.1: the second comb's fixes for the canvas, overlays and layout. Each journey reseeds first.
+ * J-numbers follow the plan (`docs/roadmap/active/85.1-comb-fixes-2.md`).
+ */
+
+const KITCHEN = '/projects/project-kitchen';
+const SEED_NOW = '2026-08-24T16:00:00.000Z';
+const TOUCH = { hasTouch: true, isMobile: true } as const;
+const nameOf = (page: Page) => page.evaluate(() => {
+  const e = document.activeElement as HTMLElement | null;
+  return e && e !== document.body ? (e.getAttribute('aria-label') || (e.textContent ?? '').replace(/\s+/g, ' ').trim()) : null;
+});
+const box = async (locator: Locator) => (await locator.boundingBox())!;
+
+test.use({ viewport: { width: 1440, height: 900 } });
+test.beforeEach(async () => { await setClock(SEED_NOW); });
+
+test('J1: Tab reaches every source in the shortcut list, and the placed frame clears the top bar (W3-006, W3-007)', async ({ page }) => {
+  await seed('nested-projects');
+  await page.goto(KITCHEN);
+  await page.locator('[data-section-frame]').first().waitFor();
+  await page.getByRole('button', { name: 'Add a section', exact: true }).first().focus();
+  await page.keyboard.press('Enter');
+  const dialog = page.locator('[data-section-create-dialog]');
+  await expect(dialog).toBeVisible();
+  for (let i = 0; i < 8 && (await nameOf(page)) !== 'Shortcut'; i++) await page.keyboard.press('Tab');
+  expect(await nameOf(page)).toBe('Shortcut');
+  await page.keyboard.press('Enter');
+  await dialog.locator('[data-shortcut-add]').first().waitFor();
+
+  const options = dialog.locator('[data-shortcut-source-option]');
+  expect(await options.count(), 'Kitchen lists at least four sources').toBeGreaterThanOrEqual(4);
+  const expected: string[] = [];
+  for (let i = 0; i < await options.count(); i++) {
+    const add = options.nth(i).locator('[data-shortcut-add]');
+    if (await add.isEnabled()) expected.push((await add.getAttribute('aria-label'))!);
+    expected.push((await options.nth(i).locator('summary').getAttribute('aria-label'))!);
+  }
+  expected.push('Back', 'Cancel');
+
+  // Forward, from Shortcut: every Add and Preview in order, then Back and Cancel, then round to Section.
+  const forward: (string | null)[] = [];
+  for (const _ of expected) { await page.keyboard.press('Tab'); forward.push(await nameOf(page)); }
+  expect(forward).toEqual(expected);
+  await page.keyboard.press('Tab');
+  expect(await nameOf(page)).toBe('Section');
+
+  // Shift+Tab from Section wraps to Cancel without activating it, then walks back one stop at a time.
+  await page.keyboard.press('Shift+Tab');
+  expect(await nameOf(page)).toBe('Cancel');
+  await expect(dialog).toBeVisible();
+  const back: (string | null)[] = [await nameOf(page)];
+  for (let i = 1; i < expected.length; i++) { await page.keyboard.press('Shift+Tab'); back.push(await nameOf(page)); }
+  expect(back).toEqual([...expected].reverse());
+
+  // Enter on the fourth source's Add places it, scrolled to its top below the top bar.
+  const fourth = dialog.locator('[data-shortcut-add]:not([disabled])').nth(3);
+  await fourth.focus();
+  await page.keyboard.press('Enter');
+  await expect(dialog).toBeHidden();
+  const placed = page.locator('[data-shortcut-id]').filter({ has: page.locator(':focus') });
+  await expect(placed).toHaveCount(1);
+  await page.waitForTimeout(300);
+  const scroller = await box(page.locator('main.workspace'));
+  const frame = await box(placed);
+  const gap = await page.evaluate(() => {
+    const probe = document.createElement('div');
+    probe.style.blockSize = 'var(--space-4)';
+    document.body.append(probe);
+    const size = probe.getBoundingClientRect().height;
+    probe.remove();
+    return size;
+  });
+  expect(frame.y - scroller.y, 'the frame sits at least --space-4 below the scroller top').toBeGreaterThanOrEqual(gap - 1);
+});
+
+const more = (page: Page) => page.getByRole('button', { name: /^More (project|workstream) actions$/ });
+
+/** Opens Pages from More and returns the first frame's top before and after, and the popover. */
+async function openPages(page: Page) {
+  const firstFrame = page.locator('[data-section-frame]').first();
+  await firstFrame.waitFor();
+  const before = (await box(firstFrame)).y;
+  await more(page).click();
+  await page.getByRole('menuitem', { name: /^Pages of / }).click();
+  const popover = page.getByRole('dialog', { name: 'Pages' });
+  await expect(popover).toBeVisible();
+  return { before, after: (await box(firstFrame)).y, popover };
+}
+
+/** The centre of the first control matching `name` that is on screen and outside `cover`. */
+async function outside(page: Page, name: RegExp, cover: Locator) {
+  const covered = await cover.boundingBox();
+  const controls = page.locator('main').getByRole('button', { name });
+  for (let i = 0; i < await controls.count(); i++) {
+    const b = await controls.nth(i).boundingBox();
+    if (!b || b.y < 0 || b.y + b.height > page.viewportSize()!.height) continue;
+    const c = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+    if (covered && c.x >= covered.x && c.x <= covered.x + covered.width && c.y >= covered.y && c.y <= covered.y + covered.height) continue;
+    return { control: controls.nth(i), ...c };
+  }
+  throw new Error(`no ${name} outside the lift`);
+}
+
+for (const [label, viewport, touch] of [['1440 mouse', { width: 1440, height: 900 }, false], ['375 touch', { width: 375, height: 812 }, true]] as const) {
+  test.describe(`J2 at ${label}`, () => {
+    test.use({ viewport, ...(touch ? TOUCH : {}) });
+
+    test('J2: opening Pages moves nothing, and the tap that closes a popover acts on nothing beneath (W1-014, W2-007)', async ({ page }) => {
+      await seed('nested-projects');
+      await page.goto(KITCHEN);
+      const { before, after, popover } = await openPages(page);
+      expect(after).toBe(before);
+      await expect(popover.getByRole('button', { name: 'Done', exact: true })).toBeVisible();
+
+      const tap = async (x: number, y: number) => touch ? page.touchscreen.tap(x, y) : page.mouse.click(x, y);
+      const target = await outside(page, /^(Add a section|Collapse )/, popover);
+      const label = await target.control.getAttribute('aria-label') ?? await target.control.textContent();
+      await tap(target.x, target.y);
+      await expect(popover).toBeHidden();
+      await expect(page.locator('[data-section-create-dialog]')).toHaveCount(0);
+      await expect(page.locator('main').getByRole('button', { name: /^Expand / })).toHaveCount(0);
+      await page.waitForTimeout(750);
+      await tap(target.x, target.y);
+      if (/^Collapse /.test(label ?? '')) await expect(page.locator('main').getByRole('button', { name: /^Expand / })).toHaveCount(1);
+      else await expect(page.locator('[data-section-create-dialog]')).toBeVisible();
+    });
+
+    test('J2: the tap that closes More acts on nothing beneath it', async ({ page }) => {
+      await seed('nested-projects');
+      await page.goto(KITCHEN);
+      await page.locator('[data-section-frame]').first().waitFor();
+      await more(page).click();
+      const menu = page.getByRole('menu').first();
+      await expect(menu).toBeVisible();
+      const target = await outside(page, /^Collapse /, menu);
+      const tap = async (x: number, y: number) => touch ? page.touchscreen.tap(x, y) : page.mouse.click(x, y);
+      await tap(target.x, target.y);
+      await expect(menu).toBeHidden();
+      await expect(page.locator('main').getByRole('button', { name: /^Expand / })).toHaveCount(0);
+      await page.waitForTimeout(750);
+      await tap(target.x, target.y);
+      await expect(page.locator('main').getByRole('button', { name: /^Expand / })).toHaveCount(1);
+    });
+  });
+}
+
+test('J3: the desktop drawer draws no scrim and leaves the page live; the phone sheet keeps it (L5-001)', async ({ page, browser }) => {
+  await seed('nested-projects');
+  await page.goto(KITCHEN);
+  const markdown = page.locator('[data-section-frame]').first();
+  await markdown.waitFor();
+  await page.mouse.move(2, 2);
+  // One pixel inside the frame's top-left corner: the drawer reserves its width, so the frame reflows.
+  const sample = async () => { const b = await box(markdown); return (await page.screenshot({ clip: { x: b.x + 6, y: b.y + 6, width: 1, height: 1 } })).toString('base64'); };
+  const closed = await sample();
+  await page.getByRole('button', { name: 'Choose appliance finishes, open details' }).click();
+  const drawer = page.locator('dialog.task-drawer, dialog[data-task-drawer]').first();
+  await expect(drawer).toBeVisible();
+  const backdrop = await drawer.evaluate(d => { const s = getComputedStyle(d, '::backdrop'); return { display: s.display, opacity: s.opacity, background: s.backgroundColor }; });
+  expect(backdrop.display === 'none' || backdrop.opacity === '0' || backdrop.background === 'rgba(0, 0, 0, 0)', JSON.stringify(backdrop)).toBe(true);
+  await page.mouse.move(2, 2);
+  expect(await sample(), 'the Markdown frame paints as it does with the drawer closed').toBe(closed);
+  // As decided (Slice 73): Tab from Close reaches the canvas.
+  await drawer.getByRole('button', { name: /^Close/ }).first().focus();
+  let left = false;
+  for (let i = 0; i < 40 && !left; i++) { await page.keyboard.press('Tab'); left = await page.evaluate(() => !document.activeElement?.closest('dialog')); }
+  expect(left, 'Tab leaves the non-modal drawer').toBe(true);
+
+  const phone = await browser.newContext({ viewport: { width: 375, height: 812 }, ...TOUCH });
+  const sheet = await phone.newPage();
+  await sheet.goto(KITCHEN);
+  await sheet.getByRole('button', { name: 'Choose appliance finishes, open details' }).click();
+  const modal = sheet.locator('dialog:modal');
+  await expect(modal).toBeVisible();
+  const scrim = await modal.evaluate(d => { const s = getComputedStyle(d, '::backdrop'); return { display: s.display, opacity: s.opacity }; });
+  expect(scrim.display).not.toBe('none');
+  expect(Number(scrim.opacity)).toBeGreaterThan(0);
+  await phone.close();
+});
+
+test.describe('JN at 320 touch', () => {
+  test.use({ viewport: { width: 320, height: 640 }, ...TOUCH });
+
+  /** Each item's box, read after scrolling it into view inside its menu. */
+  const inView = async (page: Page, menu: Locator) => {
+    const viewport = page.viewportSize()!;
+    const menuBox = await box(menu);
+    expect(menuBox.x).toBeGreaterThanOrEqual(0);
+    expect(menuBox.y).toBeGreaterThanOrEqual(0);
+    expect(menuBox.x + menuBox.width).toBeLessThanOrEqual(viewport.width);
+    expect(menuBox.y + menuBox.height).toBeLessThanOrEqual(viewport.height);
+    const all = menu.locator('[role^="menuitem"]');
+    for (let i = 0; i < await all.count(); i++) {
+      const item = all.nth(i);
+      await item.evaluate(e => e.scrollIntoView({ block: 'nearest' }));
+      const b = await box(item);
+      expect(b.x, await item.textContent() ?? '').toBeGreaterThanOrEqual(0);
+      expect(b.x + b.width).toBeLessThanOrEqual(viewport.width);
+      expect(b.y).toBeGreaterThanOrEqual(0);
+      expect(b.y + b.height).toBeLessThanOrEqual(viewport.height);
+      expect(await item.evaluate(e => e.scrollWidth <= e.clientWidth)).toBe(true);
+    }
+  };
+
+  test('JN: every item of More and of the drawer\'s pencil menu is on the screen (note-2026-12-06-001)', async ({ page }, info) => {
+    await seed('nested-projects');
+    await page.goto(KITCHEN);
+    await more(page).click();
+    const menu = page.locator('[data-project-more-menu]');
+    await expect(menu).toBeVisible();
+    await inView(page, menu);
+    await page.waitForTimeout(500);
+    await inView(page, menu);
+    await page.screenshot({ path: info.outputPath('more-320.png') });
+    await page.keyboard.press('Escape');
+
+    await page.getByRole('button', { name: 'Menu', exact: true }).click();
+    await page.locator('app-sidebar').getByRole('button', { name: 'Pages and workstreams', exact: true }).click();
+    const pencil = page.locator('[data-edit-project-menu]');
+    await expect(pencil).toBeVisible();
+    await inView(page, pencil);
+    await page.waitForTimeout(500);
+    await inView(page, pencil);
+    await page.screenshot({ path: info.outputPath('pencil-320.png') });
+  });
+});

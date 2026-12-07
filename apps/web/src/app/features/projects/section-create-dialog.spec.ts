@@ -271,6 +271,34 @@ describe('SectionCreateDialog (§27)', () => {
     expect(sectionMode.getAttribute('aria-disabled')).toBeNull();
   });
 
+  it('leaves Tab and Shift+Tab from a middle source\'s Preview to the browser (85.1 R1, C85-W3-006)', async () => {
+    const sources = [1, 2, 3].map((n): ShortcutSource => ({
+      section: ProjectSectionSchema.parse({ id: `section-source-${n}`, projectId: PROJECT, pageId: 'page-work', type: 'markdown', position: n, columnSpan: 12, collapsed: false, config: {}, createdAt: '2026-08-24T16:00:00.000Z', updatedAt: '2026-08-24T16:00:00.000Z' }),
+      sourceSectionId: `section-source-${n}` as SectionId,
+      type: 'markdown',
+      name: `Source ${n}`,
+      projectId: PROJECT,
+      projectName: 'Website launch',
+      pageId: 'page-source' as ProjectPageId,
+      pageKind: 'work',
+      breadcrumb: ['Website launch', 'API'],
+      alreadyPlaced: false,
+    }));
+    const fixture = render({ shortcutsAllowed: true, shortcutSources: sources });
+    query(fixture, '[data-create-shortcut-mode]')!.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const previews = fixture.nativeElement.querySelectorAll('[data-shortcut-preview] summary') as NodeListOf<HTMLElement>;
+    expect(previews.length).toBe(3);
+    for (const shiftKey of [false, true]) {
+      previews[0]!.focus();
+      const tab = new KeyboardEvent('keydown', { key: 'Tab', shiftKey, bubbles: true, cancelable: true });
+      previews[0]!.dispatchEvent(tab);
+      expect(tab.defaultPrevented).toBe(false);
+      expect(document.activeElement).toBe(previews[0]);
+    }
+  });
+
   it('keeps keyboard focus inside the dialog while shortcut sources are loading', async () => {
     const fixture = render({ shortcutsAllowed: true, sourcesLoading: true });
     query(fixture, '[data-create-shortcut-mode]')!.focus();

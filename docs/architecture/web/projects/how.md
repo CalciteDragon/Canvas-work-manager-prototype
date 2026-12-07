@@ -83,7 +83,10 @@ settings." or "Couldn’t open Add workstream.", Reload page at the current URL)
 `showPopover()` as the `page-settings--sheet`, and focuses the first enabled toggle. Its required row
 names the root (`rootName`, "Home renovation is required"); Archive's toggle is "Show Archive in navigation",
 with a quiet "Archive stays open from More › Open archive." under it, which is the checkbox's
-`aria-describedby` (Slice 82.3 R1.5, R2.1). Escape or a
+`aria-describedby` (Slice 82.3 R1.5, R2.1). Since Slice 85.1 R2 it is a non-modal `role="dialog"` named by its
+"Pages" heading, its host is `display: contents` (it renders inside the workspace grid, where a block host added a
+row and a 24 px gap above the canvas), it ends with **Done**, which closes as Escape does, and `guardLightDismiss`
+keeps the press that light-dismisses it from acting beneath. Done, Escape or a
 navigation returns focus to `returnFocus` (`LiftFocus`, falling back to `main`); a light dismiss
 leaves focus where the person put it; every close emits `closed` once and the shell clears the
 request. Pending toggles use aria-disabled and reset refused native state so the pressed toggle
@@ -534,6 +537,9 @@ pnpm e2e                                # project-history (header Undo/Redo), we
 
 ## Changing it
 
+- **A dialog that keeps Tab inside itself:** call `wrapTab(surface, event)` from its `keydown`, with the focusable
+  surface (the `tabindex="-1"` section), not the component host; never write another focusable selector. A source's
+  Preview `summary` is a stop, so Tab and Shift+Tab walk every source (Slice 85.1 R1, C85-W3-006).
 - **A new section type:** copy `sections/markdown/` (a view) or `sections/tasks/` (a
   container). Implement `SectionContentComponent`; add one line to `SECTION_REGISTRY`;
   declare its recovery capability in contracts (and `proseKey` for config prose); a spec and, if it renders states worth seeing, a
