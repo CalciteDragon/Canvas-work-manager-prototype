@@ -68,6 +68,11 @@ is suppressed or loses its reason closes its view. The live regions announce the
 reason and the lines; the `detail` is never announced. Every toast host binds `reason`, `lines`
 and (the canvas) `detail` from its `ReceiptUndoResult`. A long `message` itself (a status naming
 a long user title) still shrinks and scrolls inside the cap, slice 74's rule.
+**Where the toast sits (Slice 85.1 C4).** At 48rem and up the anchored toast sits at the track's bottom-end
+corner, `right: calc(anchor(right) + var(--space-4))`, at most `--layout-drawer-width` wide, so it covers no
+mid-canvas control. Below 48rem `Toast.narrow` (from `matchMedia`, false in jsdom) draws one row,
+`.lift--toast-narrow`: `.toast__body` holds the `.toast__message` and, when there are details, View details as
+a link-styled button inside it; then the owner's actions (Undo) and an icon Dismiss (`aria-label="Dismiss"`).
 
 Failures are a `Failure { sentence, reason }` from `readFailure(error, subject)`,
 `headedReadFailure(error)` (for a read whose heading already says "Couldn’t load …") or

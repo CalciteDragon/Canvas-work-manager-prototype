@@ -1,4 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, effect, inject, input, output, signal, viewChild } from '@angular/core';
+import { SHELL_NARROW_BREAKPOINT } from '../../core/layout/breakpoints';
+import { Icon } from '../components/icon/icon';
 
 /** Eight seconds of unattended status feedback; focus, hover, pending Undo and open details hold it open. */
 export const TOAST_DISMISS_MS = 8000;
@@ -13,6 +15,7 @@ let nextId = 0;
 @Component({
   selector: 'app-toast',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [Icon],
   templateUrl: './toast.html',
   // Every part is out of flow (absolute live regions, a top-layer popover), so the host must not
   // become a grid or flex item that takes a gap in whatever track it is placed in.
@@ -35,12 +38,21 @@ export class Toast {
   protected readonly focused = signal(false);
   protected readonly hasDetails = computed(() => !!this.reason() || this.lines().length > 0 || !!this.detail());
   protected readonly detailsOpen = signal(false);
+  /** Below 48rem (Slice 85.1 C4): one row, View details in the message, an icon Dismiss. `false` without `matchMedia`. */
+  protected readonly narrow = signal(false);
   protected readonly headingId = `toast-details-${nextId++}`;
   private readonly popover = viewChild<ElementRef<HTMLElement>>('popover');
   private readonly details = viewChild<ElementRef<HTMLDialogElement>>('details');
   private readonly opener = viewChild<ElementRef<HTMLButtonElement>>('opener');
 
   constructor() {
+    const query = globalThis.matchMedia?.(`(max-width: ${SHELL_NARROW_BREAKPOINT})`);
+    if (query !== undefined) {
+      this.narrow.set(query.matches);
+      const onChange = (event: { matches: boolean }): void => this.narrow.set(event.matches);
+      query.addEventListener?.('change', onChange);
+      inject(DestroyRef).onDestroy(() => query.removeEventListener?.('change', onChange));
+    }
     effect(() => {
       const element = this.popover()?.nativeElement;
       if (!element) return;

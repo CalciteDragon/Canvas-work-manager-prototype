@@ -224,7 +224,8 @@ for (const mode of ['keyboard', 'pointer', 'touch'] as const) {
         await act(page, mode);
         await expect(toast(page)).toHaveCount(1);
         await expect(toast(page).locator('.toast__message')).toHaveText(message);
-        const names = (await toast(page).locator('button, a').allTextContents()).map(text => text.trim());
+        // Slice 85.1 C4: below 48rem Dismiss is an icon button, named by its aria-label.
+        const names = await toast(page).locator('button, a').evaluateAll(elements => elements.map(element => element.textContent?.trim() || element.getAttribute('aria-label') || ''));
         for (const name of expected) {
           expect(names.some(text => typeof name === 'string' ? text === name : name.test(text)), `${row}: ${String(name)} in ${names.join(', ')}`).toBe(true);
         }

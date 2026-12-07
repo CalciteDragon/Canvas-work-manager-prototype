@@ -458,3 +458,47 @@ for (const width of [375, 320] as const) {
     });
   });
 }
+
+/** Removes a section by its own control, or through its Section menu on touch (R8). */
+const removeSection = async (page: Page, id: string) => {
+  const frame = page.locator(`[data-section-id="${id}"]`).first();
+  const menu = frame.locator('[data-section-menu-open]');
+  if (await menu.count()) {
+    await menu.click();
+    await page.locator('[data-section-menu]:popover-open [data-section-menu-remove]').click();
+  } else {
+    await frame.locator('[data-section-remove]').first().click();
+  }
+};
+
+for (const [label, use] of [['1440', { viewport: { width: 1440, height: 900 } }], ['320 touch', { viewport: { width: 320, height: 640 }, ...TOUCH }]] as const) {
+  test.describe(`JC4 at ${label}`, () => {
+    test.use(use);
+
+    test('JC4: the toast stays out of the way (L1-026, L3-020, L4-011)', async ({ page }) => {
+      await seed('nested-projects');
+      await page.goto(KITCHEN);
+      await page.locator('[data-section-frame]').first().waitFor();
+      await removeSection(page, 'section-project-kitchen-progress');
+      const toast = page.locator('[data-toast]:popover-open');
+      await expect(toast).toBeVisible();
+      await expect(toast.locator('[data-toast-undo]')).toBeVisible();
+      const toastBox = await box(toast);
+      if (label === '1440') {
+        const controls = page.locator('[data-section-id="section-project-kitchen-tasks"] .section-frame__header button, [data-section-id="section-project-kitchen-tasks"] [data-quick-create] :is(input, button)');
+        for (const control of await controls.all()) {
+          if (!(await control.isVisible())) continue;
+          const c = await box(control);
+          const overlaps = c.x < toastBox.x + toastBox.width && c.x + c.width > toastBox.x && c.y < toastBox.y + toastBox.height && c.y + c.height > toastBox.y;
+          expect(overlaps, await control.evaluate((e) => e.outerHTML.slice(0, 80))).toBe(false);
+        }
+        // At the track's bottom-end corner.
+        const track = await box(page.locator('.project-workspace__main'));
+        expect(track.x + track.width - (toastBox.x + toastBox.width)).toBeLessThan(40);
+      } else {
+        expect(toastBox.height).toBeLessThanOrEqual(72);
+        await expect(toast.getByRole('button', { name: 'Dismiss', exact: true })).toBeVisible();
+      }
+    });
+  });
+}

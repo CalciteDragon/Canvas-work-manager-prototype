@@ -130,8 +130,13 @@
 }
 .lift--toast:popover-open { display: flex; }
 .lift--toast.lift--contained { display: flex; max-inline-size: 100%; translate: none; }
-.toast__message { flex: 0 1 auto; min-block-size: 0; margin: 0; overflow-wrap: anywhere; overflow-y: auto; }
+.toast__body { flex: 0 1 auto; min-block-size: 0; margin: 0; overflow-wrap: anywhere; overflow-y: auto; }
 .toast__actions { flex: 0 0 auto; display: flex; flex-wrap: wrap; gap: var(--space-2); }
+// Slice 85.1 C4 (C85-L3-020): below 48rem one row: the message (View details inside it), Undo, Dismiss.
+.lift--toast-narrow:popover-open { flex-direction: row; align-items: center; gap: var(--space-2); padding: var(--space-3); font-size: var(--font-size-sm); }
+.lift--toast-narrow .toast__body { flex: 1 1 auto; min-inline-size: 0; }
+.lift--toast-narrow .toast__actions { flex-wrap: nowrap; align-items: center; }
+.toast__details-link { margin-inline-start: var(--space-1); }
 // A toast's longer reason is its own modal view (Slice 79 Q9), so the toast holds no list or Details.
 .toast-details[open] { display: flex; flex-direction: column; gap: var(--space-3); }
 .toast-details__title { margin: 0; font-size: var(--font-size-lg); overflow-wrap: anywhere; }
@@ -162,6 +167,27 @@
     translate: -50% 0;
     margin-inline: 0;
     inline-size: min(var(--toast-max-inline-size), calc(anchor-size(width) - var(--space-4) - var(--space-4)));
+  }
+
+  // Slice 85.1 C4 (C85-L1-026, L4-011): at 48rem and up the toast sits at the track's bottom-end corner, at
+  // most a drawer wide, so it covers no mid-canvas control.
+  @media (min-width: breakpoints.$shell-narrow) {
+    .lift--toast {
+      left: auto;
+      right: calc(anchor(right) + var(--space-4));
+      translate: none;
+      inline-size: min(var(--layout-drawer-width), calc(anchor-size(width) - var(--space-4) - var(--space-4)));
+    }
+  }
+}
+
+@supports not (anchor-name: --a) {
+  @media (min-width: breakpoints.$shell-narrow) {
+    .lift--toast {
+      margin-inline-start: auto;
+      margin-inline-end: 0;
+      inline-size: min(var(--layout-drawer-width), calc(100vw - var(--space-4) - var(--space-4) - var(--lift-side-offset)));
+    }
   }
 }
 :root:has(.lift:not(.lift--toast):popover-open, dialog.lift[open], [data-modal-lift]) .lift--toast {

@@ -71,3 +71,5 @@ alone, "Restored Kitchen as Active.", and the count, "1 workstream came back as 
 details. A refusal for want of a page keeps its first sentence ("No page can currently receive this section.")
 and puts the repair and the Archive hint behind View details. A removal's Undo that lands elsewhere names no page
 id: "It landed on another page." or "It is on a page that is switched off. Turn that page on to see it."
+
+**Amended, 2026-12-07 — Slice 85.1 C4 (C85-L1-026, L3-020, L4-011).** The toast stays out of the way. At 48rem and up it sits at the track's bottom-end corner, at most `--layout-drawer-width` wide, rather than centred over mid-canvas controls. Below 48rem it is one row: the message, with View details inside it as a link, then Undo, then an icon Dismiss named "Dismiss", so at 320 it is one row of at most 72 px rather than three buttons on two rows. Timing and focus rules are unchanged ([one toast with Undo](2026-10-feedback-is-one-toast-with-undo.md)). See [Slice 85.1](../roadmap/active/85.1-comb-fixes-2.md).
