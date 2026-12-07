@@ -603,6 +603,98 @@ test('profile 81.1 fails a moved held cell, an unmoved Must cell, a failed conte
   }
 });
 
+// Profile 85.1: seven runtime contexts at their own theme and size, the rest contrast (RX), the dashboards,
+// Pages and the removal toast as Must change (and must move), every /app, /projects and Lab cell as May change,
+// the settings, search, calendar and state cells held, and every core task at its step 0 count.
+const COMB851 = [['shortcut-picker-tab', 'light', 1440], ['shortcut-picker-tab', 'dark', 375], ['page-settings-dismissed', 'light', 375], ['sticky-add-stuck', 'light', 375], ['sticky-add-stuck', 'dark', 1440], ['header-320', 'light', 320], ['more-320', 'light', 320], ['pencil-320', 'light', 320]];
+const menu851 = (fits) => ({ menu: { x: fits ? 16 : 235, y: fits ? 68 : 217, right: fits ? 304 : 523, bottom: fits ? 600 : 684 }, viewport: { width: 320, height: 640 },
+  items: [{ name: 'Edit details…', x: fits ? 25 : 244, y: 77, right: fits ? 295 : 514, bottom: 121, clipped: false }] });
+const comb851Entry = (context, theme, width, after) => {
+  const base = { context, theme, width, screenshot: `comb-fixes-85-${context}-${theme}-${width}.png`, consoleErrors: [], axe: { violations: [] } };
+  return { ...base, ...({
+    'shortcut-picker-tab': { walk: after ? ['Add Markdown, Home renovation', 'Preview Markdown, Home renovation', 'Add Lighting notes, Kitchen', 'Preview Lighting notes, Kitchen', 'Add Supplier notes, Kitchen'] : ['Add Markdown, Home renovation', 'Preview Markdown, Home renovation', 'Section', 'Shortcut', 'Add Markdown, Home renovation'] },
+    'page-settings-dismissed': { firstFrameTop: { closed: 328.5, open: after ? 328.5 : 352.5 }, tapped: { x: 72, y: 724 }, target: after ? 'Section tools for Task List' : 'Collapse Task List', collapsedAfter: after ? 0 : 1, popoverOpen: false, dialogOpened: false, sectionMenuOpened: 0 },
+    'sticky-add-stuck': { stuck: true, dataStuck: after, plate: theme === 'light' ? 'rgb(255, 255, 255)' : 'rgb(26, 31, 46)', rowsUnderBar: 1, arrivedRows: after && width === 375 ? 1 : 0, arrivedUnderBar: 0 },
+    'header-320': { h1FromHeader: after ? 52 : 137 },
+    'more-320': { t0: menu851(after), t500: menu851(after) },
+    'pencil-320': { t0: menu851(true), t500: menu851(true) },
+  })[context] };
+};
+const comb851Contexts = after => COMB851.map(([context, theme, width]) => comb851Entry(context, theme, width, after));
+const contrast851 = (light = 3.04, dark = 4.41) => ({ results: [{ theme: 'light', painted: light }, { theme: 'dark', painted: dark }] });
+async function comb851Sheet(t, { contexts = comb851Contexts(true), before = comb851Contexts(false), tasks = vocab84Tasks(), tasksBefore = vocab84Tasks(), contrast = contrast851(), moved = false, cellId = 'search-dark-375', width = 375, texts = ['Cancel', 'Cancel'], route = '/search' } = {}) {
+  const f = await fixture(t);
+  f.cell.id = cellId;
+  f.cell.route = route;
+  f.cell.viewport = { width, height: 900 };
+  for (const phase of [0, 1]) await f.json(phase, 'index.json', { commit: phase ? 'after' : 'before', cells: [f.cell] });
+  for (const phase of [0, 1]) await f.json(phase, 'layout.json', { ...f.layout, viewport: width, document: width, immutable: [], planes: [{ ...f.layout.planes[0], width, y: 0 }], controls: [{ text: texts[phase], scope: 'product', x: phase && moved ? 40 : 0, y: 0, width: 80, height: 44 }] });
+  await f.json(0, 'comb-fixes-85-contexts.json', { commit: 'before', before: true, entries: before });
+  await f.json(0, 'comb-fixes-85-verification.json', { commit: 'before', before: true, tasks: tasksBefore });
+  await f.json(0, 'comb-fixes-85-contrast.json', { commit: 'before', before: true, ...contrast851(2.3, 3.24) });
+  for (const e of [...before, ...contexts]) for (const phase of [0, 1]) await writeFile(join(f.dirs[phase], e.screenshot), 'context image');
+  await f.json(1, 'comb-fixes-85-contexts.json', { commit: 'after', before: false, entries: contexts });
+  await f.json(1, 'comb-fixes-85-verification.json', { commit: 'after', before: false, tasks });
+  if (contrast) await f.json(1, 'comb-fixes-85-contrast.json', { commit: 'after', before: false, ...contrast });
+  const result = spawnSync(process.execPath, [builder, ...f.dirs, '--profile', '85.1'], { encoding: 'utf8' });
+  return { result, dirs: f.dirs, report: await readFile(join(f.dirs[2], 'report.json'), 'utf8').catch(() => result.stderr) };
+}
+
+test('profile 85.1 accepts the context pairs, the rest contrast, a held cell, moved Must and May cells, an unmoved May cell and every task at step 0, and shows them', async t => {
+  const held = await comb851Sheet(t);
+  assert.equal(held.result.status, 0, held.report);
+  const html = await readFile(join(held.dirs[2], 'index.html'), 'utf8');
+  assert.match(html, /<title>Slice 85\.1 · Comb fixes: canvas, overlays and layout · Gate 2<\/title>/);
+  for (const [context, theme, width] of COMB851) for (const phase of ['before', 'after']) assert.ok(html.includes(`${phase}-comb-fixes-85-${context}-${theme}-${width}.png`), `${phase} ${context}`);
+  assert.doesNotMatch(html, /Missing evidence/);
+  assert.match(html, /Rest contrast \(RX\)[\s\S]*light[\s\S]*2\.3[\s\S]*3\.04/);
+  assert.match(html, /<th>T10<\/th><td>3 \/ 3<\/td><td>3 \/ 3<\/td><td>3 \/ 3<\/td><td>completed<\/td>/);
+  for (const [cellId, width, route] of [['busy-week-dashboard-dark-375', 375, '/app'], ['empty-dashboard-light-1024', 1024, '/app'], ['kitchen-page-settings-light-1440', 1440, '/projects/project-kitchen'], ['kitchen-remove-feedback-dark-375', 375, '/projects/project-kitchen'], ['reflections-light-1440', 1440, '/projects/project-renovation/pages/reflections'], ['busy-week-project-dark-375', 375, '/projects/project-launch'], ['kitchen-collapsed-light-375', 375, '/projects/project-kitchen'], ['phone-menu-dark-375', 375, '/app']]) {
+    const moved = await comb851Sheet(t, { moved: true, cellId, width, route });
+    assert.equal(moved.result.status, 0, `${cellId}: ${moved.report}`);
+    assert.match(await readFile(join(moved.dirs[2], 'index.html'), 'utf8'), new RegExp(`Must change and May change matrix cells[\\s\\S]*${cellId}`));
+  }
+  const still = await comb851Sheet(t, { cellId: 'kitchen-more-light-1440', width: 1440, route: '/projects/project-kitchen' });
+  assert.equal(still.result.status, 0, still.report);
+});
+
+test('profile 85.1 fails a moved held cell, an unmoved Must cell, a failed context check, low rest contrast, a missing context, a costlier task and a changed baseline', async t => {
+  const swap = (context, edit, width) => comb851Contexts(true).map(e => e.context === context && (width === undefined || e.width === width) ? { ...e, ...edit } : e);
+  for (const [options, reason] of [
+    [{ moved: true }, /"changes"/],
+    [{ moved: true, cellId: 'settings-light-1440', width: 1440, route: '/settings' }, /"changes"/],
+    [{ moved: true, cellId: 'calendar-dark-375', width: 375, route: '/calendar' }, /"changes"/],
+    [{ cellId: 'busy-week-dashboard-light-1440', width: 1440, route: '/app' }, /busy-week-dashboard-light-1440[\s\S]*?Must change cell did not move/],
+    [{ cellId: 'kitchen-page-settings-dark-375', width: 375, route: '/projects/project-kitchen' }, /kitchen-page-settings-dark-375[\s\S]*?Must change cell did not move/],
+    [{ contexts: swap('shortcut-picker-tab', { walk: ['Add Markdown, Home renovation', 'Preview Markdown, Home renovation', 'Section', 'Shortcut', 'Add Markdown, Home renovation'] }) }, /shortcut-picker-tab\|light\|1440[\s\S]*?context check failed/],
+    [{ contexts: swap('page-settings-dismissed', { firstFrameTop: { closed: 328.5, open: 352.5 } }) }, /page-settings-dismissed\|light\|375[\s\S]*?context check failed/],
+    [{ contexts: swap('page-settings-dismissed', { sectionMenuOpened: 1 }) }, /page-settings-dismissed\|light\|375[\s\S]*?context check failed/],
+    [{ contexts: swap('page-settings-dismissed', { collapsedAfter: 1 }) }, /page-settings-dismissed\|light\|375[\s\S]*?context check failed/],
+    [{ contexts: swap('page-settings-dismissed', { tapped: null }) }, /page-settings-dismissed\|light\|375[\s\S]*?context check failed/],
+    [{ contexts: swap('sticky-add-stuck', { dataStuck: false }, 1440) }, /sticky-add-stuck\|dark\|1440[\s\S]*?context check failed/],
+    [{ contexts: swap('sticky-add-stuck', { plate: 'rgba(0, 0, 0, 0)' }, 1440) }, /sticky-add-stuck\|dark\|1440[\s\S]*?context check failed/],
+    [{ contexts: swap('sticky-add-stuck', { arrivedUnderBar: 1 }, 375) }, /sticky-add-stuck\|light\|375[\s\S]*?context check failed/],
+    [{ contexts: swap('sticky-add-stuck', { arrivedRows: 0 }, 375) }, /sticky-add-stuck\|light\|375[\s\S]*?context check failed/],
+    [{ contexts: swap('header-320', { h1FromHeader: 137 }) }, /header-320\|light\|320[\s\S]*?context check failed/],
+    [{ contexts: swap('more-320', { t500: menu851(false) }) }, /more-320\|light\|320[\s\S]*?context check failed/],
+    [{ contexts: swap('pencil-320', { t0: { ...menu851(true), items: [{ name: 'Add workstream', x: 25, y: 121, right: 295, bottom: 165, clipped: true }] } }) }, /pencil-320\|light\|320[\s\S]*?context check failed/],
+    [{ contexts: comb851Contexts(true).filter(e => e.context !== 'header-320') }, /header-320\|light\|320[\s\S]*?context missing/],
+    [{ before: comb851Contexts(false).filter(e => e.context !== 'more-320') }, /more-320\|light\|320[\s\S]*?before context missing/],
+    [{ contexts: swap('more-320', { axe: { violations: [{ id: 'aria-required-children', nodes: [['[data-section-menu]']] }] } }) }, /axe aria-required-children on this slice’s nodes/],
+    [{ contexts: swap('header-320', { consoleErrors: ['TypeError: x'] }) }, /header-320\|light\|320[\s\S]*?console errors/],
+    [{ contrast: contrast851(2.75, 4.41) }, /rest contrast below 3:1[\s\S]*?light/],
+    [{ contrast: null }, /comb-fixes-85-contrast\.json missing/],
+    [{ tasks: vocab84Tasks({ T07: { clicks: 4 } }) }, /T07 is above its baseline/],
+    [{ tasks: vocab84Tasks({ T10: { keystrokes: 4 } }) }, /T10 is above its baseline/],
+    [{ tasks: vocab84Tasks({ T02: { status: 'blocked' } }) }, /T02 did not complete/],
+    [{ tasksBefore: vocab84Tasks({ T01: { clicks: 3 } }) }, /T01: the before run differs from step 0/],
+  ]) {
+    const { result, report } = await comb851Sheet(t, options);
+    assert.notEqual(result.status, 0, String(reason));
+    assert.match(report, reason, String(reason));
+  }
+});
+
 async function feedbackSheet(t,{ changed = false, open = false, overflow = false, badGeometry = false, missingFocus = false } = {}) {
   const f = await fixture(t);
   f.cell.state = open ? 'remove-feedback' : 'populated';

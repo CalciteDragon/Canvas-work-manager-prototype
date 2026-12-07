@@ -70,7 +70,8 @@ const CONTEXTS: Context[] = [
       await popover.waitFor();
       const top1 = (await box(firstFrame))?.y ?? null;
       const pop = await box(popover);
-      const inserts = page.locator('main').getByRole('button', { name: /^(Add a section|Collapse )/ });
+      // After R8 a touch frame's tools are its Section menu; the baseline has none, so its before is unchanged.
+      const inserts = page.locator('main').getByRole('button', { name: /^(Add a section|Collapse |Section tools for )/ });
       let tapped: { x: number; y: number } | null = null;
       for (let i = 0; i < await inserts.count(); i++) {
         const b = await box(inserts.nth(i));
@@ -85,7 +86,8 @@ const CONTEXTS: Context[] = [
       return { firstFrameTop: { closed: top0, open: top1 }, popover: pop, tapped, target,
         collapsedAfter: await page.locator('main').getByRole('button', { name: /^Expand / }).count(),
         popoverOpen: await popover.evaluate(e => e.matches(':popover-open')).catch(() => false),
-        dialogOpened: await page.locator('[data-section-create-dialog]').isVisible() };
+        dialogOpened: await page.locator('[data-section-create-dialog]').isVisible(),
+        sectionMenuOpened: await page.locator('[data-section-menu]:popover-open').count() };
     } },
   // R4 (W2-004): at 375 the arrival from Today; at 1440 a scroll that sticks the bar.
   { id: 'sticky-add-stuck', seed: 'overdue-chaos', route: '/app', panels: [['light', 375]],
@@ -150,7 +152,10 @@ async function stuckProbe(page: Page) {
     const b = bar.getBoundingClientRect();
     const plate = bar.querySelector('.quick-create__plate');
     const rows = [...document.querySelectorAll('[data-task-row]')].map(r => r.getBoundingClientRect()).filter(r => r.bottom > b.top && r.top < b.bottom);
+    // The row the arrival lands on (Today's link names it), and whether any of it is under the bar.
+    const arrived = [...document.querySelectorAll('[data-task-row][data-task-arrived]')].map(r => r.getBoundingClientRect());
     return { barTop: Math.round(b.top), barBottom: Math.round(b.bottom), scrollerTop: Math.round(scroller.getBoundingClientRect().top),
+      arrivedRows: arrived.length, arrivedUnderBar: arrived.filter(r => r.top < b.bottom - 0.5 && r.bottom > b.top).length,
       stuck: Math.abs(b.top - scroller.getBoundingClientRect().top) < 1, plate: plate ? getComputedStyle(plate).backgroundColor : null,
       dataStuck: bar.hasAttribute('data-stuck'), rowsUnderBar: rows.length };
   });
