@@ -16,6 +16,7 @@ verification follow-ups rather than feature slices.
 | Slice | Title | Summary | Plan |
 |---|---|---|---|
 | 70 | Slice 70 — UI/UX overhaul — evidence and direction | User-requested frosted-glass redesign: evidence and direction through Gate 1 (done), then the redesign slices in layer order until the protocol's stop rule | [70-ui-ux-overhaul.md](active/70-ui-ux-overhaul.md) |
+| 85.1 | Slice 85.1 — Comb fixes | The second comb's routed S2 records and their siblings, W3-006 (the T07 dead end) first | [85.1-comb-fixes-2.md](active/85.1-comb-fixes-2.md) |
 
 ### Planned
 

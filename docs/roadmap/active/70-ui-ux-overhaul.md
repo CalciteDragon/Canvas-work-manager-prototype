@@ -456,8 +456,8 @@ recaptured everything at `C85` (`7488a64`). It admitted 216 findings: no S1, 28 
 - **Core tasks:** a keyboard dead end in T07 (C85-W3-006).
 - **Axe:** the Design Lab's section tool specimen.
 
-**Next: plan Slice 85.1 — Comb fixes** from the [planning brief](#slice-851-comb-fixes--planning-brief) below, with
-C85-W3-006 first ([decision](../../decisions/2026-12-second-comb-routes-to-85-1.md)). **Then, after 85.1's Gate 2,
+**Active: [Slice 85.1 — Comb fixes](85.1-comb-fixes-2.md)**, planned from the [planning brief](#slice-851-comb-fixes--planning-brief) below, with
+C85-W3-006 first; its plan awaits review and its Open questions, the first of which proposes a split into 85.1 and 85.2 ([decision](../../decisions/2026-12-second-comb-routes-to-85-1.md)). **Then, after 85.1's Gate 2,
 the targeted close-out** ([decision](../../decisions/2026-12-targeted-close-out-after-85-1.md)). It re-captures the
 matrix and the 320 run at one commit, runs the core tasks and the axe tally over all three sets, and re-checks every
 routed record live. This comb's severity mix stands for "mostly S3". If the rest holds, this umbrella closes with an
@@ -477,8 +477,7 @@ item 1 was closed at C82, and C82-CL-02 to -22 went to 82.1.
 
 ### Slice 85.1 (Comb fixes) — planning brief
 
-Slice 85's Gate 3 (2026-12-07) routed the second comb's open S2 records here. The slice is not created yet: the
-planning session creates it with `roadmap.mjs new 85.1 …` and runs the five AGENTS.md steps with the protocol §6
+Slice 85's Gate 3 (2026-12-07) routed the second comb's open S2 records here. The slice is [active](85.1-comb-fixes-2.md) (created 2026-12-07 with `roadmap.mjs new 85.1 …`); its planning session runs the five AGENTS.md steps with the protocol §6
 extras (findings closed, capture scope, visual acceptance, behaviour versus appearance).
 
 - **Sources.** The [Gate 3 digest](../70-ui-ux/comb-85/gate3.md) holds the routing table, and
