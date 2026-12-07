@@ -3,7 +3,7 @@ import { CdkDragHandle } from '@angular/cdk/drag-drop';
 import { By } from '@angular/platform-browser';
 import { TestBed } from '@angular/core/testing';
 import { ProjectSectionSchema, type ProjectSection, type SectionConfig } from '@cwm/contracts';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SectionDefinition } from '../registry';
 import { ProjectSectionFrame } from './project-section-frame';
 import { PinnedFailureDirective } from '../../../../shared/feedback/pinned-failure.directive';
@@ -747,5 +747,78 @@ describe('task arrival (Slice 82.1, R2.2)', () => {
     expect(note.getAttribute('role')).toBe('status');
     expect(query(fixture, 'header')!.nextElementSibling).toBe(note);
     expect(query(fixture, '[data-section-title]')!.getAttribute('aria-describedby')).toBe(note.id);
+  });
+});
+
+// Slice 85.1 R8 (C85-L1-006, W2-011, W2-012; Open question 2 (a)): on touch the tool row is one
+// labelled "Section" button whose menu names every tool in words before it acts.
+describe('ProjectSectionFrame on touch (85.1 R8)', () => {
+  let original: typeof globalThis.matchMedia;
+  beforeEach(() => {
+    original = globalThis.matchMedia;
+    Object.defineProperty(globalThis, 'matchMedia', { configurable: true, writable: true, value: (query: string) => ({
+      matches: query.includes('pointer: coarse'), media: query, addEventListener: () => {}, removeEventListener: () => {},
+    }) });
+    Object.defineProperty(HTMLElement.prototype, 'showPopover', { configurable: true, writable: true, value(this: HTMLElement) { this.dispatchEvent(Object.assign(new Event('toggle'), { newState: 'open', oldState: 'closed' })); } });
+    Object.defineProperty(HTMLElement.prototype, 'hidePopover', { configurable: true, writable: true, value(this: HTMLElement) { this.dispatchEvent(Object.assign(new Event('toggle'), { newState: 'closed', oldState: 'open' })); } });
+  });
+  afterEach(() => {
+    Object.defineProperty(globalThis, 'matchMedia', { configurable: true, writable: true, value: original });
+    Reflect.deleteProperty(HTMLElement.prototype, 'showPopover');
+    Reflect.deleteProperty(HTMLElement.prototype, 'hidePopover');
+  });
+  const items = (fixture: ReturnType<typeof render>) =>
+    [...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('[data-section-menu] [role="menuitem"]')];
+
+  it('renders one Section button and no tool row', () => {
+    const fixture = render({}, { inspectorComponent: TestInspector });
+    const element = fixture.nativeElement as HTMLElement;
+    const open = element.querySelector<HTMLButtonElement>('[data-section-menu-open]')!;
+    expect(open).not.toBeNull();
+    expect(open.textContent?.trim()).toBe('Section');
+    expect(open.getAttribute('aria-label')).toBe('Section tools for Test Content');
+    expect(open.getAttribute('aria-haspopup')).toBe('menu');
+    expect(open.querySelector('app-icon')?.getAttribute('name')).toBe('more');
+    expect(element.querySelector('.section-frame__controls .tool')).toBeNull();
+    expect(element.querySelector('[data-section-remove]')).toBeNull();
+  });
+
+  it('names Collapse, Move up, Move down, Rename, Settings and Remove, in order; Move up is unavailable first, with its reason', () => {
+    const fixture = render({}, { inspectorComponent: TestInspector });
+    fixture.componentRef.setInput('first', true);
+    fixture.detectChanges();
+    const names = items(fixture).map((item) => item.querySelector('.menu__label')?.textContent?.trim());
+    expect(names).toEqual(['Collapse', 'Move up', 'Move down', 'Rename', 'Settings', 'Remove']);
+    const up = items(fixture)[1]!;
+    expect(up.getAttribute('aria-disabled')).toBe('true');
+    expect(up.textContent).toContain('Already first');
+    expect(items(fixture)[2]!.hasAttribute('aria-disabled')).toBe(false);
+  });
+
+  it('acts through the frame’s own intents', () => {
+    const fixture = render({}, { inspectorComponent: TestInspector });
+    const moved = vi.fn();
+    const removed = vi.fn();
+    const collapsed = vi.fn();
+    fixture.componentInstance.moveRequested.subscribe(moved);
+    fixture.componentInstance.removeRequested.subscribe(removed);
+    fixture.componentInstance.collapseToggled.subscribe(collapsed);
+    const byName = (name: string) => items(fixture).find((item) => item.querySelector('.menu__label')?.textContent?.trim() === name)!;
+    byName('Move down').click();
+    expect(moved).toHaveBeenCalledWith('next');
+    byName('Collapse').click();
+    expect(collapsed).toHaveBeenCalledWith({ id: 'section-a', collapsed: true });
+    byName('Remove').click();
+    expect(removed).toHaveBeenCalledWith('section-a');
+    byName('Rename').click();
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('[data-section-name]')).not.toBeNull();
+  });
+
+  it('offers a read-only section only Collapse', () => {
+    const fixture = render();
+    fixture.componentRef.setInput('readOnly', true);
+    fixture.detectChanges();
+    expect(items(fixture).map((item) => item.querySelector('.menu__label')?.textContent?.trim())).toEqual(['Collapse']);
   });
 });

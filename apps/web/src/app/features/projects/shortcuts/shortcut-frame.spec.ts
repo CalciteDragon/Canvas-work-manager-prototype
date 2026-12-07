@@ -2,7 +2,7 @@ import { READ_ONLY_CONFIG } from '../sections/section-contract';
 import { DeferBlockState, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { ProjectSectionSchema, ResolvedSectionShortcutSchema, TaskSchema, type ProjectId } from '@cwm/contracts';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { By } from '@angular/platform-browser';
 import { ShortcutFrame } from './shortcut-frame';
 import { PinnedFailureDirective } from '../../../shared/feedback/pinned-failure.directive';
@@ -380,5 +380,33 @@ describe('ShortcutFrame header count (Slice 79, L4-023)', () => {
     } finally {
       error.mockRestore();
     }
+  });
+});
+
+// Slice 85.1 R8: a shortcut's Section menu offers Collapse, Move up, Move down and Remove.
+describe('ShortcutFrame on touch (85.1 R8)', () => {
+  let original: typeof globalThis.matchMedia;
+  beforeEach(() => {
+    original = globalThis.matchMedia;
+    Object.defineProperty(globalThis, 'matchMedia', { configurable: true, writable: true, value: (query: string) => ({
+      matches: query.includes('pointer: coarse'), media: query, addEventListener: () => {}, removeEventListener: () => {},
+    }) });
+  });
+  afterEach(() => { Object.defineProperty(globalThis, 'matchMedia', { configurable: true, writable: true, value: original }); });
+
+  it('renders one Section button whose menu has the shortcut’s four tools', () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const fixture = render();
+    fixture.componentRef.setInput('last', true);
+    fixture.detectChanges();
+    expect(query(fixture, '[data-section-menu-open]')?.getAttribute('aria-label')).toMatch(/^Section tools for /);
+    expect(query(fixture, '[data-shortcut-remove]')).toBeNull();
+    const items = [...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('[data-section-menu] [role="menuitem"]')];
+    expect(items.map((item) => item.querySelector('.menu__label')?.textContent?.trim())).toEqual(['Collapse', 'Move up', 'Move down', 'Remove']);
+    expect(items[2]!.getAttribute('aria-disabled')).toBe('true');
+    const removed = vi.fn();
+    fixture.componentInstance.removeRequested.subscribe(removed);
+    items[3]!.click();
+    expect(removed).toHaveBeenCalledTimes(1);
   });
 });

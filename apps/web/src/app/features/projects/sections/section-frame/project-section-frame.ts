@@ -25,6 +25,8 @@ import type { Failure } from '../../../../shared/feedback/failure';
 import { PinnedFailureDirective } from '../../../../shared/feedback/pinned-failure.directive';
 import { toolbarKeydown, toolbarFocusin } from '../../canvas-chrome/toolbar-keys';
 import { moveDirectionFor } from '../../canvas-chrome/move-keys';
+import { coarsePointer } from '../../canvas-chrome/coarse-pointer';
+import { SectionToolsMenu, type SectionToolItem } from '../../canvas-chrome/section-tools-menu';
 
 /**
  * §31's always-available section chrome. It emits intent and never touches a gateway, so one
@@ -33,7 +35,7 @@ import { moveDirectionFor } from '../../canvas-chrome/move-keys';
 @Component({
   selector: 'app-project-section-frame',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CdkDragHandle, NgComponentOutlet, Icon, FailureMessage, PinnedFailureDirective],
+  imports: [CdkDragHandle, NgComponentOutlet, Icon, FailureMessage, PinnedFailureDirective, SectionToolsMenu],
   templateUrl: './project-section-frame.html',
   styleUrl: './project-section-frame.scss',
   // Content names itself from what this frame displays (slice 72, L5-004).
@@ -50,6 +52,11 @@ export class ProjectSectionFrame {
   readonly movePending = input(false);
   readonly moveAllowed = input(true);
   readonly removalPending = input(false);
+  /** First or last on its canvas: Move up or Move down says why it cannot act (Slice 85.1 R8). */
+  readonly first = input(false);
+  readonly last = input(false);
+  /** Slice 85.1 R8: on touch the tool row is one "Section" button and its menu. */
+  protected readonly touch = coarsePointer();
   readonly projectDataRevision = input.required<number>();
   readonly projectHierarchyRevision = input.required<number>();
   /**
@@ -105,6 +112,20 @@ export class ProjectSectionFrame {
     },
   );
   readonly override = computed(() => this.section().title?.trim() ?? '');
+  /** The Section menu's items, in the tool row's order, each named in words (Slice 85.1 R8). */
+  readonly toolItems = computed<readonly SectionToolItem[]>(() => {
+    const collapse: SectionToolItem = { key: 'collapse', label: this.effectiveCollapsed() ? 'Expand' : 'Collapse' };
+    if (this.readOnly()) return [collapse];
+    const moveReason = this.movePending() ? 'Moving…' : this.moveAllowed() ? null : 'Order still loading';
+    return [
+      collapse,
+      { key: 'move-up', label: 'Move up', reason: this.first() ? 'Already first' : moveReason },
+      { key: 'move-down', label: 'Move down', reason: this.last() ? 'Already last' : moveReason },
+      { key: 'rename', label: 'Rename', reason: this.renamePending() ? 'Saving…' : null },
+      ...(this.definition().inspectorComponent ? [{ key: 'settings', label: 'Settings' } as const] : []),
+      { key: 'remove', label: 'Remove', reason: this.removalPending() ? 'Removing…' : null, danger: true },
+    ];
+  });
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
 
@@ -150,6 +171,17 @@ export class ProjectSectionFrame {
       return;
     }
     this.collapseToggled.emit({ id: this.section().id, collapsed: !this.effectiveCollapsed() });
+  }
+
+  toolChosen(key: SectionToolItem['key']): void {
+    switch (key) {
+      case 'collapse': this.toggleCollapsed(); break;
+      case 'move-up': this.moveRequested.emit('previous'); break;
+      case 'move-down': this.moveRequested.emit('next'); break;
+      case 'rename': this.beginRename(); break;
+      case 'settings': this.toggleConfig(); break;
+      case 'remove': this.requestRemoval(); break;
+    }
   }
 
   requestRemoval(): void {
@@ -230,7 +262,7 @@ export class ProjectSectionFrame {
     if (!returnFocus) return;
     // Removing the focused input would otherwise drop focus to the document body.
     afterNextRender(
-      () => this.host.nativeElement.querySelector<HTMLButtonElement>('[data-section-title-edit]')?.focus(),
+      () => this.host.nativeElement.querySelector<HTMLButtonElement>('[data-section-title-edit], [data-section-menu-open]')?.focus(),
       { injector: this.injector },
     );
   }

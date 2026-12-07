@@ -465,7 +465,7 @@ const removeSection = async (page: Page, id: string) => {
   const menu = frame.locator('[data-section-menu-open]');
   if (await menu.count()) {
     await menu.click();
-    await page.locator('[data-section-menu]:popover-open [data-section-menu-remove]').click();
+    await page.locator('[data-section-menu]:popover-open [data-section-menu-item="remove"]').click();
   } else {
     await frame.locator('[data-section-remove]').first().click();
   }
@@ -520,5 +520,80 @@ test.describe('J4 at 320 touch', () => {
     });
     await expect(bar).toHaveAttribute('data-stuck', '');
     expect(await bar.locator('.quick-create__plate').evaluate((e) => getComputedStyle(e).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)');
+  });
+});
+
+const LAUNCH = '/projects/project-launch';
+const order = (page: Page) => page.locator('[data-section-item], [data-shortcut-item]').evaluateAll((items) =>
+  items.map((item) => (item as HTMLElement).dataset['sectionId'] ?? (item as HTMLElement).dataset['shortcutId']));
+const sectionMenu = async (page: Page, index: number, item: string) => {
+  await page.locator('[data-section-item], [data-shortcut-item]').nth(index).locator('[data-section-menu-open]').click();
+  const menu = page.locator('[data-section-menu]:popover-open');
+  await expect(menu).toBeVisible();
+  return menu.locator(`[data-section-menu-item="${item}"]`);
+};
+
+test.describe('J8 at 375 touch', () => {
+  test.use({ viewport: { width: 375, height: 812 }, ...TOUCH });
+
+  test('J8: one Section button per section; its menu moves, renames and removes (L1-006, W2-011, W2-012)', async ({ page }) => {
+    await seed('busy-week');
+    await page.goto(LAUNCH);
+    const items = page.locator('[data-section-item], [data-shortcut-item]');
+    await expect(items.first()).toBeVisible();
+    // One Section button per frame, and no tool row.
+    expect(await page.locator('[data-section-menu-open]').count()).toBe(await items.count());
+    await expect(page.locator('.section-frame__controls, .shortcut-frame__controls')).toHaveCount(0);
+    // The first screen shows the first task row: its checkbox and its title.
+    const row = page.locator('[data-task-row]').first();
+    for (const part of [row.locator('[data-task-complete]'), row.locator('[data-task-title]')]) {
+      const partBox = await box(part);
+      expect(partBox.y + partBox.height).toBeLessThanOrEqual(812);
+    }
+
+    const before = await order(page);
+    await (await sectionMenu(page, 0, 'move-down')).click();
+    await expect.poll(() => order(page)).toEqual([before[1], before[0], ...before.slice(2)]);
+    await page.locator('header [data-history-undo]').first().click();
+    await expect.poll(() => order(page)).toEqual(before);
+
+    await (await sectionMenu(page, 0, 'rename')).click();
+    await expect(page.locator('[data-section-name]')).toBeFocused();
+    await page.keyboard.press('Escape');
+
+    const count = await items.count();
+    const remove = await sectionMenu(page, count - 1, 'remove');
+    const at = await box(remove);
+    await remove.tap();
+    await page.touchscreen.tap(at.x + at.width / 2, at.y + at.height / 2);
+    await expect(items).toHaveCount(count - 1);
+    await page.waitForTimeout(800);
+    await expect(items).toHaveCount(count - 1);
+  });
+});
+
+test.describe('J8 at 1024 touch', () => {
+  test.use({ viewport: { width: 1024, height: 768 }, ...TOUCH });
+
+  test('J8: on the grid, one Section button per frame and quiet gap controls that overlap nothing', async ({ page }) => {
+    await seed('busy-week');
+    await page.goto(LAUNCH);
+    const items = page.locator('[data-section-item], [data-shortcut-item]');
+    await expect(items.first()).toBeVisible();
+    expect(await page.locator('[data-section-menu-open]').count()).toBe(await items.count());
+    const opens = await page.locator('[data-section-menu-open]').all();
+    for (const button of opens) {
+      const b = await box(button);
+      expect(b.height).toBeGreaterThanOrEqual(44);
+      // Nothing else is drawn at the button's centre.
+      const hit = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest('[data-section-menu-open]') !== null, { x: b.x + b.width / 2, y: b.y + b.height / 2 });
+      expect(hit).toBe(true);
+    }
+    const accent = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--color-accent').trim());
+    for (const point of await page.locator('app-insertion-point button').all()) {
+      if (!(await point.isVisible())) continue;
+      const color = await point.evaluate((e) => getComputedStyle(e).color);
+      expect(color).not.toBe(accent);
+    }
   });
 });

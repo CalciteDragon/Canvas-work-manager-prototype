@@ -66,8 +66,10 @@ async function state(page: Page, cell: CaptureCell) {
       break;
     }
     // Scoped to main (Slice 81): the tree's disclosures must never be a section's collapse.
-    case 'collapsed': await page.locator('main').getByRole('button', { name: /^Collapse / }).first().click(); break;
-    case 'remove-feedback': await button(/^Remove section /).first().click(); break;
+    // Slice 85.1 R8: where a frame shows the Section button (touch, after the change), open its menu and
+    // pick the item; otherwise press the frame's own button, the baseline build's path.
+    case 'collapsed': await sectionTool(page, 'collapse', () => page.locator('main').getByRole('button', { name: /^Collapse / }).first().click()); break;
+    case 'remove-feedback': await sectionTool(page, 'remove', () => button(/^Remove section /).first().click()); break;
     case 'refused':
       await page.route('**/api/projects/*/sections', route => route.request().method() === 'POST'
         ? route.fulfill({ status: 409, contentType: 'application/json', body: JSON.stringify({ error: 'conflict', message: 'The insertion location is no longer available. Reload and retry.' }) }) : route.fallback());
@@ -192,3 +194,11 @@ test('capture matrix', async ({ browser }) => {
  test('core task baseline', async ({ browser }) => { test.skip(Boolean(process.env['UX_SMOKE']) || Boolean(process.env['UX_OBJECTS'])); await runCoreTasks(browser, resolve(out, 'tasks')); });
 
 
+
+/** Slice 85.1 R8: a frame's tool through its Section menu when the page shows one, else its own button. */
+async function sectionTool(page: Page, item: 'collapse' | 'remove', own: () => Promise<void>): Promise<void> {
+  const open = page.locator('main [data-section-item] [data-section-menu-open]').first();
+  if (await open.count() === 0 || !(await open.isVisible())) return own();
+  await open.click();
+  await page.locator(`[data-section-menu]:popover-open [data-section-menu-item="${item}"]`).click();
+}

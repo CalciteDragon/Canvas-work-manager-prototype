@@ -48,6 +48,10 @@
       }
     </div>
 
+    @if (touch()) {
+      <!-- Slice 85.1 R8: on touch, one labelled Section button whose menu names each tool. -->
+      <app-section-tools-menu [name]="name()" [items]="toolItems()" (chosen)="toolChosen($event)" />
+    } @else {
     <div class="section-frame__controls" role="toolbar" [attr.aria-label]="name() + ' tools'"
       (keydown)="toolbarKeydown($event)" (focusin)="toolbarFocusin($event)">
     <button
@@ -113,6 +117,7 @@
       </button>
     }
     </div>
+    }
   </header>
 
   @if (arrivalNote(); as note) {

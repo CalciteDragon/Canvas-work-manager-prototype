@@ -60,6 +60,7 @@
 
 .history-control__label {
   min-inline-size: 0;
+  font-size: var(--font-size-sm);
   max-inline-size: var(--layout-history-label);
   overflow: hidden;
   text-overflow: ellipsis;

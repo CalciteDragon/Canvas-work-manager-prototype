@@ -71,14 +71,14 @@
       @for (
         placement of store.placements();
         track store.canvasRevision() + ':' + placementId(placement);
-        let index = $index
+        let index = $index, first = $first, last = $last
       ) {
         <div
           [attr.id]="placement.kind === 'section' ? 'section-' + placement.section.id : null"
           [attr.data-section-item]="placement.kind === 'section' ? '' : null"
           [attr.data-shortcut-item]="placement.kind === 'shortcut' ? '' : null"
           cdkDrag
-          [cdkDragDisabled]="!layoutEditable()"
+          [cdkDragDisabled]="!layoutEditable() || coarse()"
           class="section-canvas__item"
           [attr.data-section-id]="placement.kind === 'section' ? placement.section.id : null"
           [attr.data-shortcut-id]="placement.kind === 'shortcut' ? placement.shortcut.id : null"
@@ -107,6 +107,8 @@
               [shortcut]="placement.shortcut"
               [movePending]="keyboardMovePending().has(placement.shortcut.id)"
               [moveAllowed]="store.orderComplete()"
+              [first]="first"
+              [last]="last"
               [collapsePending]="store.collapsePending().has(placement.shortcut.id)"
               [collapseError]="store.collapseErrors()[placement.shortcut.id] ?? null"
               [projectDataRevision]="store.projectDataRevision()"
@@ -125,6 +127,8 @@
                 [rename]="renameSection"
                 [movePending]="keyboardMovePending().has(placement.section.id)"
                 [moveAllowed]="store.orderComplete()"
+                [first]="first"
+                [last]="last"
                 [collapsePending]="store.collapsePending().has(placement.section.id)"
                 [collapseError]="store.collapseErrors()[placement.section.id] ?? null"
                 [removalPending]="store.removalPending()"

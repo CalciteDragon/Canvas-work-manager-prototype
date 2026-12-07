@@ -94,6 +94,26 @@ button:is(:hover, :focus-visible)::before { opacity: 1; }
     display: inline;
     font-weight: var(--font-weight-semibold);
   }
+
+  // Slice 85.1 R8 (C85-L1-006, L2-031): the lines step back. The plus and "Add section" take the muted
+  // ink, not the accent, and a line between sections is a 24 px band whose 44 px hit area overlaps the
+  // gap around it. The last one, after the final section, keeps its row.
+  button {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+  }
+
+  :host([data-insertion-point='before']) {
+    block-size: var(--space-5);
+    margin-block-end: var(--space-1);
+  }
+
+  :host([data-insertion-point='before']) button::after {
+    position: absolute;
+    inset-inline: 0;
+    inset-block: calc((var(--space-5) - var(--size-hit-target)) / 2);
+    content: '';
+  }
 }
 
 button:focus-visible {
