@@ -34,3 +34,5 @@ evidence rather than user evidence.
 
 Task estimates prove confusing, project roll-ups are introduced, or user testing favors one
 formula strongly enough to remove the experiment.
+
+**Amended, 2026-12-07 — Home quotes the project's own figure (Slice 85.1, Open question 3 (a)).** Owner decision (Tyler), 2026-12-07 08:54Z, "go with recommended", on the [Slice 85.1 plan](../roadmap/active/85.1-comb-fixes-2.md#open-questions). The second comb found Home's count-based percentage disagreeing with a project that uses another formula (C85-L2-001, C85-L6-004). Every presentation now uses the project's selected formula: Home's Active Projects shows the project's figure and names a non-count measure ("20% · by estimate points"). The arithmetic becomes one pure domain function both services call, and the dashboard contract carries the formula. [Slice 85.2](../roadmap/planned/85.2-comb-fixes-navigation-words-states.md) builds it (R14).

@@ -57,3 +57,5 @@ task priorities by `taskPriorityLabel` (Low, Medium, High; the drawer's options 
 statuses by `projectStatusLabel`, and milestone statuses by the Timeline's own map (Upcoming, Achieved, Missed). Todos'
 private map and the Reflections page's title-casing ("In Progress") are gone; the Timeline says a value outside its
 kind's set as nothing. The values themselves are unchanged.
+
+**Amended, 2026-12-07 — which statuses a person sets (Slice 85.1, Open question 5 (a)).** Owner decision (Tyler), 2026-12-07 08:54Z, "go with recommended", on the [Slice 85.1 plan](../roadmap/active/85.1-comb-fixes-2.md#open-questions). The task drawer's Status select offers To do, In progress, Blocked and Done. Cancelled stays in the value set but is not offered there, as the checkbox never sets it. [Slice 85.2](../roadmap/planned/85.2-comb-fixes-navigation-words-states.md) builds it (R19).

@@ -6,12 +6,12 @@
       "item": 1,
       "status": "open",
       "record": "C85-CL-01",
-      "note": "The Reflections page still pads itself inside the project track: at 375 and 320 its first block starts at x 36, 12 px inside the header card's x 24, while Archive and Todos start at x 24 (the one gutter). Gate 3 (2026-12-07, answer 1) routes it to Slice 85.1 with its S3 siblings C85-L1-012 and C85-L2-019 (answer 2).",
+      "note": "The Reflections page still pads itself inside the project track: at 375 and 320 its first block starts at x 36, 12 px inside the header card's x 24, while Archive and Todos start at x 24 (the one gutter). Gate 3 (2026-12-07, answer 1) routes it to Slice 85.1 with its S3 siblings C85-L1-012 and C85-L2-019 (answer 2). Amended 2026-12-07: Slice 85.1's Open question 1 (a) moved it, with its siblings, to Slice 85.2 (RCL).",
       "evidence": [
         "apps/e2e/ux-output/walk/c85-repro-touch/c85-cl01-reflections-375.png",
         "apps/e2e/ux-output/walk/c85-repro-touch/c85-cl01-reflections-320.png"
       ],
-      "route": "85.1",
+      "route": "85.2",
       "routedBy": "docs/roadmap/70-ui-ux/comb-85/gate3.md:258 (the owner's Gate 3 answer 1, 2026-12-07)"
     },
     {

@@ -93,3 +93,5 @@ a task title.". See [feedback stays on the object](2026-10-feedback-stays-on-the
 **Amended, 2026-12-01 (Slice 82.2, Open question 2 (a)).** A cancelled task is finished on both
 surfaces, struck through in its Task List as in Todos, and both keep a checkbox named "Complete
 &lt;title&gt;" that marks it done; Todos gains the checkbox it withheld.
+
+**Amended, 2026-12-07 — the drawer edits description and status (Slice 85.1, Open question 5 (a)).** Owner decision (Tyler), 2026-12-07 08:54Z, "go with recommended", on the [Slice 85.1 plan](../roadmap/active/85.1-comb-fixes-2.md#open-questions). The second comb found the drawer's "No description yet." and "Status: To do" read as fields that do nothing (C85-L3-011, C85-L6-006). The drawer gains a Description field and a Status select (To do, In progress, Blocked, Done) under the title, with the drawer's field-save rule; Done through the select completes the task as the checkbox does, in one history step. [Slice 85.2](../roadmap/planned/85.2-comb-fixes-navigation-words-states.md) builds it (R19).

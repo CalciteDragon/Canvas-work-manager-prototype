@@ -1,5 +1,5 @@
 {
-  "rule": "Every prior record (Gate 1's 296 admitted ids, C82's 145 admitted ids, C82-CL-02…22) takes its status at C85. Gate 1 entries start from comb-82/ledger.json and keep its status unless a later record changes it. A record closes only where a slice's Outcome confirms it (82.1–82.3, 83, 84, 81.1; 82.4 closed none), never on a Findings closed table alone; the 12 open by decision cite 81.1's Outcome; S3 records Gate 3 left in the ledger are open-unrouted (TH12 S3 open-by-decision), and S3 records routed to slice 9 that Slice 84 did not take become open-unrouted. Under Q4 (b) every S1/S2 record whose status changed since C82, and the 12 open by decision, was re-verified live at C85: holds (the status stands), regressed (a closed record's defect is back: open-unrouted, evidence as source) or gone (an open record's defect no longer reproduces: it keeps its status and gate3.md lists it for the owner). Amended at Gate 3 (2026-12-07, the owner's answers in gate3.md): the three gone records (L6-001, L7-013, L6-023) are closed on answer 4 (basis answer); an open-unrouted prior record that a C85 record routed to Slice 85.1 still matches is open-routed (route 85.1), citing answer 1, 2 or 6.",
+  "rule": "Every prior record (Gate 1's 296 admitted ids, C82's 145 admitted ids, C82-CL-02…22) takes its status at C85. Gate 1 entries start from comb-82/ledger.json and keep its status unless a later record changes it. A record closes only where a slice's Outcome confirms it (82.1–82.3, 83, 84, 81.1; 82.4 closed none), never on a Findings closed table alone; the 12 open by decision cite 81.1's Outcome; S3 records Gate 3 left in the ledger are open-unrouted (TH12 S3 open-by-decision), and S3 records routed to slice 9 that Slice 84 did not take become open-unrouted. Under Q4 (b) every S1/S2 record whose status changed since C82, and the 12 open by decision, was re-verified live at C85: holds (the status stands), regressed (a closed record's defect is back: open-unrouted, evidence as source) or gone (an open record's defect no longer reproduces: it keeps its status and gate3.md lists it for the owner). Amended at Gate 3 (2026-12-07, the owner's answers in gate3.md): the three gone records (L6-001, L7-013, L6-023) are closed on answer 4 (basis answer); an open-unrouted prior record that a C85 record routed to Slice 85.1 still matches is open-routed (route 85.1), citing answer 1, 2 or 6. Amended 2026-12-07 (Slice 85.1 plan acceptance, Open question 1 (a)): a prior record whose C85 record moved to Slice 85.2 is open-routed with route 85.2.",
   "builtAt": "C85 (7488a644c91976dc9d4a0780c28496c2f14cbe09) build, 2026-12-06, slice 85 step 4a (orchestrator)",
   "counts": {
     "open-routed": 15,
@@ -64,8 +64,8 @@
       "status": "open-routed",
       "source": "docs/roadmap/70-ui-ux/comb-85/gate3.md:259",
       "slice": "71",
-      "note": "Routed to Slice 85.1 by the owner's Gate 3 answer 2 (2026-12-07), carried by C85-L1-012, C85-L2-019, which still match it. Earlier: TH01 layout finding slice 71 left open for slices 3, 5, 6 and 7; none of them closed it (unchanged since C82; no later record names it)",
-      "route": "85.1"
+      "note": "Routed to Slice 85.2 (amended 2026-12-07: Slice 85.1's Open question 1 (a) moved its C85 record there) by the owner's Gate 3 answer 2 (2026-12-07), carried by C85-L1-012, C85-L2-019, which still match it. Earlier: TH01 layout finding slice 71 left open for slices 3, 5, 6 and 7; none of them closed it (unchanged since C82; no later record names it)",
+      "route": "85.2"
     },
     {
       "id": "L1-006",
@@ -1372,8 +1372,8 @@
       "status": "open-routed",
       "source": "docs/roadmap/70-ui-ux/comb-85/gate3.md:259",
       "slice": "84",
-      "note": "Routed to Slice 85.1 by the owner's Gate 3 answer 2 (2026-12-07), carried by C85-L6-021, which still match it. Earlier: routed to slice 9 at C82 (slice 9); Slice 84 took only the S2 records (\"Do not\": Gate 3 left S3 observations in the ledger), so the route is spent",
-      "route": "85.1"
+      "note": "Routed to Slice 85.2 (amended 2026-12-07: Slice 85.1's Open question 1 (a) moved its C85 record there) by the owner's Gate 3 answer 2 (2026-12-07), carried by C85-L6-021, which still match it. Earlier: routed to slice 9 at C82 (slice 9); Slice 84 took only the S2 records (\"Do not\": Gate 3 left S3 observations in the ledger), so the route is spent",
+      "route": "85.2"
     },
     {
       "id": "L6-019",
@@ -1449,8 +1449,8 @@
       "status": "open-routed",
       "source": "docs/roadmap/70-ui-ux/comb-85/gate3.md:259",
       "slice": "84",
-      "note": "Routed to Slice 85.1 by the owner's Gate 3 answer 2 (2026-12-07), carried by C85-L6-023, which still match it. Earlier: routed to slice 9 at C82 (slice 9); Slice 84 took only the S2 records (\"Do not\": Gate 3 left S3 observations in the ledger), so the route is spent",
-      "route": "85.1"
+      "note": "Routed to Slice 85.2 (amended 2026-12-07: Slice 85.1's Open question 1 (a) moved its C85 record there) by the owner's Gate 3 answer 2 (2026-12-07), carried by C85-L6-023, which still match it. Earlier: routed to slice 9 at C82 (slice 9); Slice 84 took only the S2 records (\"Do not\": Gate 3 left S3 observations in the ledger), so the route is spent",
+      "route": "85.2"
     },
     {
       "id": "L6-027",
@@ -1459,8 +1459,8 @@
       "status": "open-routed",
       "source": "docs/roadmap/70-ui-ux/comb-85/gate3.md:259",
       "slice": "84",
-      "note": "Routed to Slice 85.1 by the owner's Gate 3 answer 2 (2026-12-07), carried by C85-L6-034, which still match it. Earlier: routed to slice 9 at C82 (slice 9); Slice 84 took only the S2 records (\"Do not\": Gate 3 left S3 observations in the ledger), so the route is spent",
-      "route": "85.1"
+      "note": "Routed to Slice 85.2 (amended 2026-12-07: Slice 85.1's Open question 1 (a) moved its C85 record there) by the owner's Gate 3 answer 2 (2026-12-07), carried by C85-L6-034, which still match it. Earlier: routed to slice 9 at C82 (slice 9); Slice 84 took only the S2 records (\"Do not\": Gate 3 left S3 observations in the ledger), so the route is spent",
+      "route": "85.2"
     },
     {
       "id": "L7-001",
@@ -3199,8 +3199,8 @@
       "theme": "TH15",
       "status": "open-routed",
       "source": "docs/roadmap/70-ui-ux/comb-85/gate3.md:258",
-      "note": "Routed to Slice 85.1 by the owner's Gate 3 answer 1 (2026-12-07), carried by C85-L2-008, C85-W1-005, C85-L3-003, C85-L6-032, C85-L7-006, which still match it. Earlier: C82 Gate 3: other S3 observations stay in the ledger; no later record closes it",
-      "route": "85.1"
+      "note": "Routed to Slice 85.2 (amended 2026-12-07: Slice 85.1's Open question 1 (a) moved its C85 record there) by the owner's Gate 3 answer 1 (2026-12-07), carried by C85-L2-008, C85-W1-005, C85-L3-003, C85-L6-032, C85-L7-006, which still match it. Earlier: C82 Gate 3: other S3 observations stay in the ledger; no later record closes it",
+      "route": "85.2"
     },
     {
       "id": "C82-W1-010",
@@ -3249,8 +3249,8 @@
       "theme": "TH09",
       "status": "open-routed",
       "source": "docs/roadmap/70-ui-ux/comb-85/gate3.md:259",
-      "note": "Routed to Slice 85.1 by the owner's Gate 3 answer 2 (2026-12-07), carried by C85-L2-026, which still match it. Earlier: C82 Gate 3: other S3 observations stay in the ledger; no later record closes it (81.1 R1.3 expected to end it as a side effect, not in its Outcome)",
-      "route": "85.1"
+      "note": "Routed to Slice 85.2 (amended 2026-12-07: Slice 85.1's Open question 1 (a) moved its C85 record there) by the owner's Gate 3 answer 2 (2026-12-07), carried by C85-L2-026, which still match it. Earlier: C82 Gate 3: other S3 observations stay in the ledger; no later record closes it (81.1 R1.3 expected to end it as a side effect, not in its Outcome)",
+      "route": "85.2"
     },
     {
       "id": "C82-W1-016",
@@ -3266,8 +3266,8 @@
       "theme": "TH11",
       "status": "open-routed",
       "source": "docs/roadmap/70-ui-ux/comb-85/gate3.md:258",
-      "note": "Routed to Slice 85.1 by the owner's Gate 3 answer 1 (2026-12-07), carried by C85-L7-002, C85-L3-004, which still match it. Earlier: C82 Gate 3: other S3 observations stay in the ledger; no later record closes it",
-      "route": "85.1"
+      "note": "Routed to Slice 85.2 (amended 2026-12-07: Slice 85.1's Open question 1 (a) moved its C85 record there) by the owner's Gate 3 answer 1 (2026-12-07), carried by C85-L7-002, C85-L3-004, which still match it. Earlier: C82 Gate 3: other S3 observations stay in the ledger; no later record closes it",
+      "route": "85.2"
     },
     {
       "id": "C82-W1-018",
@@ -3275,8 +3275,8 @@
       "theme": "TH14",
       "status": "open-routed",
       "source": "docs/roadmap/70-ui-ux/comb-85/gate3.md:258",
-      "note": "Routed to Slice 85.1 by the owner's Gate 3 answer 1 (2026-12-07), carried by C85-L6-005, C85-W1-009, C85-W2-006, C85-W3-003, C85-L1-023, C85-L2-005, which still match it. Earlier: C82 Gate 3: other S3 observations stay in the ledger; no later record closes it",
-      "route": "85.1"
+      "note": "Routed to Slice 85.2 (amended 2026-12-07: Slice 85.1's Open question 1 (a) moved its C85 record there) by the owner's Gate 3 answer 1 (2026-12-07), carried by C85-L6-005, C85-W1-009, C85-W2-006, C85-W3-003, C85-L1-023, C85-L2-005, which still match it. Earlier: C82 Gate 3: other S3 observations stay in the ledger; no later record closes it",
+      "route": "85.2"
     },
     {
       "id": "C82-W1-019",
@@ -3486,8 +3486,8 @@
       "theme": "TH14",
       "status": "open-routed",
       "source": "docs/roadmap/70-ui-ux/comb-85/gate3.md:259",
-      "note": "Routed to Slice 85.1 by the owner's Gate 3 answer 2 (2026-12-07), carried by C85-W1-011, C85-W4-003, which still match it. Earlier: C82 Gate 3: other S3 observations stay in the ledger; no later record closes it",
-      "route": "85.1"
+      "note": "Routed to Slice 85.2 (amended 2026-12-07: Slice 85.1's Open question 1 (a) moved its C85 record there) by the owner's Gate 3 answer 2 (2026-12-07), carried by C85-W1-011, C85-W4-003, which still match it. Earlier: C82 Gate 3: other S3 observations stay in the ledger; no later record closes it",
+      "route": "85.2"
     },
     {
       "id": "C82-W3-001",

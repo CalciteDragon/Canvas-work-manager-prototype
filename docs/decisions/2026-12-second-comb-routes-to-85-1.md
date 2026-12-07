@@ -55,3 +55,5 @@ High. The owner approved it at Gate 3, and every routed record was reproduced at
 Slice 85.1's scope check finds the routes too large for one review sheet, or the targeted close-out
 ([A targeted close-out follows Slice 85.1](2026-12-targeted-close-out-after-85-1.md)) finds a routed
 record still open.
+
+**Amended, 2026-12-07 — Slice 85.1 splits (its Open question 1 (a)).** Owner decision (Tyler), 2026-12-07 08:54Z, "go with recommended", on the [Slice 85.1 plan](../roadmap/active/85.1-comb-fixes-2.md#open-questions). Slice 85.1 keeps the canvas, overlay and layout records: 12 S2 records (W3-006 first), 21 S3 records and `note-2026-12-06-001`. The navigation, words and states records move to [Slice 85.2](../roadmap/planned/85.2-comb-fixes-navigation-words-states.md): 14 S2 records, C85-CL-01 and 42 S3 records, among them the clusters for the Section-mode help line, the "Linked" chip, the agent setup copy and the "Undone: Removed…" wording. Each slice takes its own Gate 2. The ledger's prior records follow their C85 record's slice (`route` 85.1 or 85.2), and comb item 1 is routed to 85.2.
