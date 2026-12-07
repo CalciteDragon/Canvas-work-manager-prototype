@@ -622,13 +622,14 @@ const comb851Entry = (context, theme, width, after) => {
 };
 const comb851Contexts = after => COMB851.map(([context, theme, width]) => comb851Entry(context, theme, width, after));
 const contrast851 = (light = 3.04, dark = 4.41) => ({ results: [{ theme: 'light', painted: light }, { theme: 'dark', painted: dark }] });
-async function comb851Sheet(t, { contexts = comb851Contexts(true), before = comb851Contexts(false), tasks = vocab84Tasks(), tasksBefore = vocab84Tasks(), contrast = contrast851(), moved = false, cellId = 'search-dark-375', width = 375, texts = ['Cancel', 'Cancel'], route = '/search' } = {}) {
+async function comb851Sheet(t, { contexts = comb851Contexts(true), before = comb851Contexts(false), tasks = vocab84Tasks(), tasksBefore = vocab84Tasks(), contrast = contrast851(), moved = false, cellId = 'search-dark-375', width = 375, texts = ['Cancel', 'Cancel'], route = '/search', immutable = [[], []], axe = null } = {}) {
   const f = await fixture(t);
   f.cell.id = cellId;
   f.cell.route = route;
   f.cell.viewport = { width, height: 900 };
   for (const phase of [0, 1]) await f.json(phase, 'index.json', { commit: phase ? 'after' : 'before', cells: [f.cell] });
-  for (const phase of [0, 1]) await f.json(phase, 'layout.json', { ...f.layout, viewport: width, document: width, immutable: [], planes: [{ ...f.layout.planes[0], width, y: 0 }], controls: [{ text: texts[phase], scope: 'product', x: phase && moved ? 40 : 0, y: 0, width: 80, height: 44 }] });
+  for (const phase of [0, 1]) await f.json(phase, 'layout.json', { ...f.layout, viewport: width, document: width, immutable: immutable[phase], planes: [{ ...f.layout.planes[0], width, y: 0 }], controls: [{ text: texts[phase], scope: 'product', x: phase && moved ? 40 : 0, y: 0, width: 80, height: 44 }] });
+  if (axe) for (const phase of [0, 1]) await f.json(phase, 'axe.json', { violations: axe[phase], incomplete: [] });
   await f.json(0, 'comb-fixes-85-contexts.json', { commit: 'before', before: true, entries: before });
   await f.json(0, 'comb-fixes-85-verification.json', { commit: 'before', before: true, tasks: tasksBefore });
   await f.json(0, 'comb-fixes-85-contrast.json', { commit: 'before', before: true, ...contrast851(2.3, 3.24) });
@@ -656,6 +657,15 @@ test('profile 85.1 accepts the context pairs, the rest contrast, a held cell, mo
   }
   const still = await comb851Sheet(t, { cellId: 'kitchen-more-light-1440', width: 1440, route: '/projects/project-kitchen' });
   assert.equal(still.result.status, 0, still.report);
+  // R8: at 375 a frame's tool row folds into its Section menu, so its unchanged regions go; that is reported.
+  const tool = { id: 'frame:0:tool:1', x: 71, y: 35, width: 44, height: 44 };
+  const folded = await comb851Sheet(t, { cellId: 'kitchen-collapsed-dark-375', width: 375, route: '/projects/project-kitchen', immutable: [[tool], []] });
+  assert.equal(folded.result.status, 0, folded.report);
+  assert.match(folded.report, /touch tool folded into the Section menu \(R8\)/);
+  // F1 marks the dev panel `data-light-dismiss-passes`, which re-anchors its carried aria-allowed-role node.
+  const aside = anchor => [{ id: 'aria-allowed-role', nodes: [{ target: ['aside'], stableAnchor: anchor }] }];
+  const carried = await comb851Sheet(t, { cellId: 'dev-panel-dark-1440', width: 1440, route: '/app', axe: [aside('|data-dev-panel=|ASIDE|ASIDE|dialog|Panel'), aside('|data-dev-panel=|data-light-dismiss-passes=|ASIDE|ASIDE|dialog|Panel')] });
+  assert.equal(carried.result.status, 0, carried.report);
 });
 
 test('profile 85.1 fails a moved held cell, an unmoved Must cell, a failed context check, low rest contrast, a missing context, a costlier task and a changed baseline', async t => {
@@ -665,6 +675,8 @@ test('profile 85.1 fails a moved held cell, an unmoved Must cell, a failed conte
     [{ moved: true, cellId: 'settings-light-1440', width: 1440, route: '/settings' }, /"changes"/],
     [{ moved: true, cellId: 'calendar-dark-375', width: 375, route: '/calendar' }, /"changes"/],
     [{ cellId: 'busy-week-dashboard-light-1440', width: 1440, route: '/app' }, /busy-week-dashboard-light-1440[\s\S]*?Must change cell did not move/],
+    [{ cellId: 'kitchen-collapsed-dark-1440', width: 1440, route: '/projects/project-kitchen', immutable: [[{ id: 'frame:0:tool:1', x: 71, y: 35, width: 44, height: 44 }], []] }, /objects matrix unchanged region moved more than 1 px/],
+    [{ cellId: 'dev-panel-dark-1440', width: 1440, route: '/app', axe: [[], [{ id: 'aria-allowed-role', nodes: [{ target: ['aside'], stableAnchor: '|data-dev-panel=|data-light-dismiss-passes=|ASIDE|ASIDE|dialog|Panel' }] }]] }, /new axe node aria-allowed-role/],
     [{ cellId: 'kitchen-page-settings-dark-375', width: 375, route: '/projects/project-kitchen' }, /kitchen-page-settings-dark-375[\s\S]*?Must change cell did not move/],
     [{ contexts: swap('shortcut-picker-tab', { walk: ['Add Markdown, Home renovation', 'Preview Markdown, Home renovation', 'Section', 'Shortcut', 'Add Markdown, Home renovation'] }) }, /shortcut-picker-tab\|light\|1440[\s\S]*?context check failed/],
     [{ contexts: swap('page-settings-dismissed', { firstFrameTop: { closed: 328.5, open: 352.5 } }) }, /page-settings-dismissed\|light\|375[\s\S]*?context check failed/],

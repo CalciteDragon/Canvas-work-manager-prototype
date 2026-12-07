@@ -559,6 +559,11 @@ test.describe('J8 at 375 touch', () => {
     // One Section button per frame, and no tool row.
     expect(await page.locator('[data-section-menu-open]').count()).toBe(await items.count());
     await expect(page.locator('.section-frame__controls, .shortcut-frame__controls')).toHaveCount(0);
+    // Each line between sections is a 24 px band whose button is itself a 44 px target, the census's measure.
+    for (const point of await page.locator('app-insertion-point[data-insertion-point="before"]').all()) {
+      expect(Math.round((await box(point)).height)).toBe(24);
+      expect((await box(point.locator('button'))).height).toBeGreaterThanOrEqual(44);
+    }
     // The first screen shows the first task row: its checkbox and its title.
     const row = page.locator('[data-task-row]').first();
     for (const part of [row.locator('[data-task-complete]'), row.locator('[data-task-title]')]) {

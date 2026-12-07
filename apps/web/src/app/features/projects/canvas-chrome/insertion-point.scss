@@ -108,11 +108,11 @@ button:is(:hover, :focus-visible)::before { opacity: 1; }
     margin-block-end: var(--space-1);
   }
 
-  :host([data-insertion-point='before']) button::after {
-    position: absolute;
-    inset-inline: 0;
-    inset-block: calc((var(--space-5) - var(--size-hit-target)) / 2);
-    content: '';
+  // The button itself is the 44 px target (so a census and WCAG 2.5.8 measure it), overhanging its 24 px band
+  // into the gap on both sides.
+  :host([data-insertion-point='before']) button {
+    block-size: var(--size-hit-target);
+    margin-block: calc((var(--space-5) - var(--size-hit-target)) / 2);
   }
 }
 

@@ -79,7 +79,12 @@ const structuralAnchor = node => /^(drag-preview|dragging)?\|/.test(node.stableA
  * indices rose by one; a carried node keeps its identity across that shift.
  */
 const skipShift = anchor => profile === '81' && typeof anchor === 'string' ? anchor.replace(/\|APP-SHELL:0\|DIV:0\|(APP-TOP-BAR|MAIN):\d+\|/, '|APP-SHELL:0|DIV:0|$1:*|') : anchor;
-const anchorOf = node => skipShift(anchorOf80(node));
+/**
+ * Profile 85.1: F1 marks the dev panel (and the header's history group) `data-light-dismiss-passes`, so a
+ * carried node's anchor gains that attribute; it is the same identity.
+ */
+const passShift = anchor => profile === '85.1' && typeof anchor === 'string' ? anchor.replace(/\|data-light-dismiss-passes=/g, '') : anchor;
+const anchorOf = node => passShift(skipShift(anchorOf80(node)));
 /**
  * Profile 82.2's Must change cells (Capture scope): the touch canvas's words, the four dialogs'
  * footers, the phone drawer's Close, the Reflections composer and the cancelled task's rows. Their
@@ -353,6 +358,8 @@ for (const a of after.cells) {
     for(const [phase,layout] of [['before',bl],['after',al]])if(required && !layout.immutable?.some(box=>box.id.startsWith(required)))failures.push({cell:a.id,phase,reason:'objects matrix expected unchanged region missing: '+required});
     for(const box of bl.immutable??[]) {
       const now=al.immutable?.find(e=>e.id===box.id);
+      // Profile 85.1 R8: on touch (the 375 cells) a frame's tool row folds into its Section menu.
+      if(profile==='85.1' && !now && /^frame:\d+:tool:/.test(box.id) && (a.viewport?.width ?? Number(a.id.split('-').at(-1)))===375 && mustChange(a)) { geometryReport.push({cell:a.id,reason:'touch tool folded into the Section menu (R8)',before:box}); continue; }
       if(!now || ['x','y','width','height'].some(field=>!Number.isFinite(box[field]) || !Number.isFinite(now[field]) || Math.abs(box[field]-now[field])>1))(mustChange(a)&&now?geometryReport:failures).push({cell:a.id,reason:'objects matrix unchanged region moved more than 1 px',before:box,after:now});
     }
   }
