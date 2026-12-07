@@ -151,6 +151,22 @@ test('c85: the ledger must hold every Gate 1, C82 and C82-CL prior id exactly on
   finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
+test('c85: a gone record an accepted answer closes is valid and leaves the open count; gone on an Outcome closure is not', () => {
+  const closeGone = basis => f => {
+    Object.assign(f['ledger.json'].entries[3], { status: 'closed', basis, source: basis === 'answer' ? 'docs/roadmap/70-ui-ux/comb-85/gate3.md:261' : 'docs/roadmap/completed/81-one-navigation-tree.md:1870' });
+    f['themes.json'].themes[11].openPriorIds = [];
+    f['reproduction.json'].verdicts['C85-W1-001'].classification = 'new';
+    delete f['reproduction.json'].verdicts['C85-W1-001'].matches;
+  };
+  const byAnswer = good85(); closeGone('answer')(byAnswer);
+  assert.deepEqual(check85(byAnswer, 'ledger-vocabulary'), []);
+  const t = tally85(closeGone('answer'));
+  assert.equal(t.openS2.goneOnRecheck, 0);
+  assert.equal(t.openS2.total, 6);
+  const byOutcome = good85(); closeGone('outcome')(byOutcome);
+  assert.ok(check85(byOutcome, 'ledger-vocabulary').some(e => /gone on a closed entry/.test(e)));
+});
+
 test('c85 tally: Q5 (b), a still-open S2 matching an open-by-decision record joins it; every other S2 counts', () => {
   const t = tally85();
   assert.equal(t.openS2.total, 6);

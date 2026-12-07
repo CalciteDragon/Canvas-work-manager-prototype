@@ -84,11 +84,11 @@
       "gone": 0
     },
     "TH12": {
-      "prior": 12,
+      "prior": 9,
       "comb": 0,
       "joined": 2,
-      "total": 12,
-      "gone": 3
+      "total": 9,
+      "gone": 0
     },
     "TH13": {
       "prior": 0,
@@ -134,14 +134,14 @@
     }
   },
   "openS2": {
-    "total": 38,
-    "withoutQ5Rule": 40,
+    "total": 35,
+    "withoutQ5Rule": 37,
     "limit": 15,
     "joinedOpenByDecision": [
       "C85-L6-001",
       "C85-L7-004"
     ],
-    "goneOnRecheck": 3,
+    "goneOnRecheck": 0,
     "rule": "Q5 (b): a still-open match to a record the ledger marks open-by-decision joins it and is not counted again (docs/decisions/2026-11-overhaul-s2-stop-threshold.md, Amended, 2026-12-05)"
   },
   "coreTasks": {

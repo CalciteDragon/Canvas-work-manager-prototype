@@ -16,7 +16,6 @@ verification follow-ups rather than feature slices.
 | Slice | Title | Summary | Plan |
 |---|---|---|---|
 | 70 | Slice 70 — UI/UX overhaul — evidence and direction | User-requested frosted-glass redesign: evidence and direction through Gate 1 (done), then the redesign slices in layer order until the protocol's stop rule | [70-ui-ux-overhaul.md](active/70-ui-ux-overhaul.md) |
-| 85 | Slice 85 — Protocol §8 comb, second pass | Fresh protocol §8 pass after slices 82.1–84 and 81.1: full re-capture and core tasks at one commit, a fresh cold comb with new auditors, verified findings, a ledger of every earlier record, the stop-rule tally, and Gate 3 | [85-overhaul-comb-2.md](active/85-overhaul-comb-2.md) |
 
 ### Planned
 
@@ -129,4 +128,5 @@ verification follow-ups rather than feature slices.
 | 83 | Slice 83 — Agent connections | 2026-12-04 | Redesign slice 8: Connect agent in Settings › AI & Agents (name, preset read grants, a setup step with the token, HTTP settings and stdio line), Connection setup on every live card, a confirmed permanent Revoke, revoked cards with no grant, per-card saved cues; T10 completes in 3 clicks and 3 typed characters; Gate 2 passed | [83-agent-connections.md](completed/83-agent-connections.md) |
 | 84 | Slice 84 — Vocabulary | 2026-12-04 | Redesign slice 9 (TH14): statuses, priorities, owners, kinds of work, removals and activity lines read as product words; every date reads 4 Sep 2026 (native inputs excepted); Remove task says Removed while agents read Archived; Progress says what it measures; closes Gate 3's 24 TH14 S2 records; Gate 2 passed | [84-vocabulary.md](completed/84-vocabulary.md) |
 | 81.1 | Slice 81.1 — Dashboard and Archive layouts | 2026-12-05 | TH13 follow-on: Archive rows put the name above the facts and the restore control at every width; Home and the Archive page keep one gutter; the Markdown editor opens in view; the phone project header gives the name its own row; closes Gate 3's last 25 routed S2 records; Gate 2 passed | [81.1-dashboard-and-archive-layouts.md](completed/81.1-dashboard-and-archive-layouts.md) |
+| 85 | Slice 85 — Protocol §8 comb, second pass | 2026-12-07 | Completed the second protocol §8 comb at C85 (216 admitted, mostly S3; the stop rule fails on open S2, a T07 dead end and Design Lab axe) and recorded Gate 3: routes to Slice 85.1, then a targeted close-out | [85-overhaul-comb-2.md](completed/85-overhaul-comb-2.md) |
 <!-- roadmap:end -->

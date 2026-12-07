@@ -25,7 +25,8 @@
 //                                  (C85: { commit, tasks: [{ id, status, clicks, deadEnds, baselineClicks, slice811Clicks }] })
 //   axe.json                       C82 matrix counts from raw axe JSON, with per-theme counts and any serious/critical cells
 //                                  (C85: { matrix, w320, surfaces }, each that shape)
-//   ledger entries may carry       reverified: { verdict: holds | regressed | gone, method, evidence } (C85, Q4 (b))
+//   ledger entries may carry       reverified: { verdict: holds | regressed | gone, method, evidence } (C85, Q4 (b));
+//                                  a gone entry is open, or closed on an accepted Gate 3 answer (basis answer)
 //   briefs/decisions.md            the stripped decision list; one decision per line, `- <title> — `<path>``.
 //                                  A `decisionReopened` must equal one title or one path exactly.
 // and the Gate 1 verdicts (`../reproduction.json`) for the ledger and the classification. Extra keys are allowed and
@@ -236,7 +237,9 @@ export const CHECKS = {
         if (!REVERIFIED.includes(r.verdict)) err(`${entry.id}: reverified verdict ${r.verdict} is not one of ${REVERIFIED.join(', ')}`);
         for (const field of ['method', 'evidence']) if (typeof r[field] !== 'string' || !r[field].trim()) err(`${entry.id}: reverified needs ${field}`);
         if (r.verdict === 'regressed' && entry.status !== 'open-unrouted') err(`${entry.id}: reverified regressed must be open-unrouted, not ${entry.status}`);
-        if (r.verdict === 'gone' && ['closed', 'partly-closed'].includes(entry.status)) err(`${entry.id}: reverified gone on a closed entry (${entry.status}); gone keeps an open status and goes to gate3.md`);
+        // A re-check never closes a record on its own: gone keeps an open status until the owner closes it at Gate 3
+        // (C85 Gate 3 answer 4), and then the closure rests on that answer line (basis answer), never on an Outcome.
+        if (r.verdict === 'gone' && (entry.status === 'partly-closed' || (entry.status === 'closed' && entry.basis !== 'answer'))) err(`${entry.id}: reverified gone on a closed entry (${entry.status}); gone keeps an open status and goes to gate3.md until an accepted answer closes it`);
         if (r.verdict === 'regressed') continue; // its source is the re-check's evidence, not an Outcome line
       }
       if (!['closed', 'partly-closed'].includes(entry.status)) continue;

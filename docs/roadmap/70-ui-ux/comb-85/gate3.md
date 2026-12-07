@@ -1,6 +1,7 @@
 # Slice 85 Gate 3
 
-Gate 3 is waiting for the owner's decisions. Everything below was measured at `C85`
+The owner passed Gate 3 on 2026-12-07 and took every recommendation (see [Gate 3 answers](#gate-3-answers)).
+The digest below is unchanged from the gate. Everything below was measured at `C85`
 (`7488a644c91976dc9d4a0780c28496c2f14cbe09`). Under `apps/e2e`, the contact sheet is
 `ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/contact-sheet.html`, and the 320 run's index is
 `ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09-w320/index.html`. Its heading still says "Gate 0"
@@ -248,6 +249,25 @@ The ledger holds 462 prior records: 296 from Gate 1, 145 from C82 and C82-CL-02�
    *Recommend (b)*, as the plan recommends for a mostly-S3 comb. Under (b) the close-out passes the
    S2 criterion only if 85.1 closes almost every routed S2: the 9 to 12 records open by decision
    leave room for at most 2 to 5 others.
+
+## Gate 3 answers
+
+The owner (Tyler) passed Gate 3 on 2026-12-07 at 05:21Z with "go with recommended", which takes the
+recommended option of all eight decisions. The digest above stays as it was put to the owner.
+
+1. Answer (a): the routing table is approved. Slice 85.1 takes the 26 C85 S2 records (22 defects) and C85-CL-01, with C85-W3-006, the T07 dead end, first. C85-L6-001 and C85-L7-004 stay open by decision with the records they joined. [The second comb routes its S2 records to Slice 85.1](../../../decisions/2026-12-second-comb-routes-to-85-1.md).
+2. Answer (a): the table's S3 siblings and the five clusters introduced since C82 ride along with 85.1: the Section-mode help line, the "Linked" chip, the agent setup copy (TH16), the toast covering controls and the "Undone: Removed…" wording. That is 62 S3 records; every other S3 stays in the ledger. Same entry.
+3. Answer (a): severities are kept as filed. The S3 siblings travel with their S2 (answer 2). Same entry.
+4. Answer (a): the three `gone` records open by decision, Gate 1 L6-001, L7-013 and L6-023, are closed on step 4a's live evidence. The open S2 count becomes 35 (9 open by decision and 26 C85 S2), and 9 records stay open by decision. [Prototype scaffolding stays visible](../../../decisions/2026-10-prototype-scaffolding-stays-for-now.md), amended 2026-12-07.
+5. Answer (a): Slice 85.1 checks the 320 More menu (`note-2026-12-06-001`) alongside row 9. A finding and its severity are recorded only once that slice verifies it. [The second comb routes its S2 records to Slice 85.1](../../../decisions/2026-12-second-comb-routes-to-85-1.md).
+6. Answer (a): Slice 85.1 raises the at-rest opacity of the section tools in the product (C85-L5-002, 2.48:1 against 3:1) and in the Design Lab's specimen together, so the scaffolding stays inside the axe criterion and passes. C85-L5-002 rides along with 85.1. [Section chrome is quiet at rest](../../../decisions/2026-10-section-chrome-is-quiet-at-rest.md), amended 2026-12-07.
+7. Answer (b) to Open question 8: Gate 3 is held after step 5, `gate3.md` is committed, and the digest, tally and crops are also shown to the owner as a private page. [A targeted close-out follows Slice 85.1](../../../decisions/2026-12-targeted-close-out-after-85-1.md).
+8. Answer (b) to Open question 9: after Slice 85.1's Gate 2 a targeted close-out runs instead of a third full comb: a re-capture, the core tasks, the axe tally and a live re-check of the routed records. This comb's severity mix (188 of 216 S3) stands for "mostly S3". The umbrella closes if the rest holds. [A targeted close-out follows Slice 85.1](../../../decisions/2026-12-targeted-close-out-after-85-1.md); protocol §8 carries a dated note.
+
+The [ledger](ledger.json) and the [comb list](comb-list.json) carry these answers: the three records are
+closed on answer 4, the prior records that routed C85 records match are `open-routed` to 85.1, and comb
+item 1 is routed to 85.1. [`tally.json`](tally.json), regenerated, gives open S2 **35**; the stop rule
+still fails on open S2, core tasks and axe until 85.1 and the close-out.
 
 ## Evidence crops
 

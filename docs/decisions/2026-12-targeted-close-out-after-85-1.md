@@ -1,0 +1,52 @@
+# A targeted close-out follows Slice 85.1, not a third full comb
+
+**Question**
+
+The second protocol §8 comb's tally failed three of five criteria: 38 open S2 records (35 after Gate 3
+closed three), a walker's dead end in T07, and one serious axe result in the Design Lab. It held "no S1"
+and "mostly S3" (188 of 216). What follows the tally once Slice 85.1 has fixed the routed records, and
+how is Gate 3 held? These were Open questions 8 and 9 of the
+[Slice 85 plan](../roadmap/completed/85-overhaul-comb-2.md), and Gate 3 decisions 7 and 8.
+
+**Options tested**
+
+- *Gate 3's form (Open question 8):* local files only, as at C82; held after step 5 and also shown as a
+  private page (chosen); or held only on failure, which would close the overhaul without the owner
+  looking.
+- *What follows (Open question 9):* another full fresh comb after 85.1; a targeted close-out after
+  85.1's Gate 2 (chosen); or decide later.
+
+**What we learned**
+
+A third full comb that again finds mostly S3 adds little: this comb's S3 share was 87%. What the stop
+rule still needs is evidence that the routed S2 records, the T07 dead end and the Design Lab contrast
+are gone, which a targeted run can measure at one commit.
+
+**Current decision**
+
+Owner decision (Tyler), 2026-12-07, "go with recommended", at
+[Slice 85 Gate 3](../roadmap/70-ui-ux/comb-85/gate3.md#gate-3-answers).
+
+- **Gate 3** is held after step 5 of a comb. `gate3.md` is committed, and the digest, the tally and the
+  crops are also shown to the owner as a private page (Open question 8 (b)).
+- **After Slice 85.1's Gate 2** a targeted close-out runs, not a third full comb (Open question 9 (b)).
+  It covers:
+  - a re-capture of the full matrix and the 320 run at one commit;
+  - the core tasks T01–T12 against the baseline, with T08's exception and T10's baseline as decided;
+  - the axe tally over the matrix, the 320 run and the runtime surfaces, in both themes;
+  - a live re-check of every record routed to 85.1.
+- **This comb's severity mix stands** for "mostly S3" (188 of 216).
+- **The umbrella closes** if the rest holds: no open S1, fewer than 15 open S2 records (the 9 still open
+  by decision included), every core task at or below its baseline with no dead end, and zero serious or
+  critical axe results. The S2 criterion passes only if 85.1 closes nearly every routed S2: the 9 open
+  by decision leave room for at most 5 others.
+
+**Confidence**
+
+Medium. It rests on this comb's mostly-S3 result. 85.1 may introduce new problems that a targeted run
+does not look for.
+
+**Revisit when**
+
+85.1's real use or Gate 2 finds new S1 or S2 problems on surfaces the close-out does not re-check, or
+the close-out fails again.

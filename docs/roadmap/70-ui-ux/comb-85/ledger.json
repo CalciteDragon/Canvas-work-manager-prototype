@@ -1,10 +1,11 @@
 {
-  "rule": "Every prior record (Gate 1's 296 admitted ids, C82's 145 admitted ids, C82-CL-02…22) takes its status at C85. Gate 1 entries start from comb-82/ledger.json and keep its status unless a later record changes it. A record closes only where a slice's Outcome confirms it (82.1–82.3, 83, 84, 81.1; 82.4 closed none), never on a Findings closed table alone; the 12 open by decision cite 81.1's Outcome; S3 records Gate 3 left in the ledger are open-unrouted (TH12 S3 open-by-decision), and S3 records routed to slice 9 that Slice 84 did not take become open-unrouted. Under Q4 (b) every S1/S2 record whose status changed since C82, and the 12 open by decision, was re-verified live at C85: holds (the status stands), regressed (a closed record's defect is back: open-unrouted, evidence as source) or gone (an open record's defect no longer reproduces: it keeps its status and gate3.md lists it for the owner).",
+  "rule": "Every prior record (Gate 1's 296 admitted ids, C82's 145 admitted ids, C82-CL-02…22) takes its status at C85. Gate 1 entries start from comb-82/ledger.json and keep its status unless a later record changes it. A record closes only where a slice's Outcome confirms it (82.1–82.3, 83, 84, 81.1; 82.4 closed none), never on a Findings closed table alone; the 12 open by decision cite 81.1's Outcome; S3 records Gate 3 left in the ledger are open-unrouted (TH12 S3 open-by-decision), and S3 records routed to slice 9 that Slice 84 did not take become open-unrouted. Under Q4 (b) every S1/S2 record whose status changed since C82, and the 12 open by decision, was re-verified live at C85: holds (the status stands), regressed (a closed record's defect is back: open-unrouted, evidence as source) or gone (an open record's defect no longer reproduces: it keeps its status and gate3.md lists it for the owner). Amended at Gate 3 (2026-12-07, the owner's answers in gate3.md): the three gone records (L6-001, L7-013, L6-023) are closed on answer 4 (basis answer); an open-unrouted prior record that a C85 record routed to Slice 85.1 still matches is open-routed (route 85.1), citing answer 1, 2 or 6.",
   "builtAt": "C85 (7488a644c91976dc9d4a0780c28496c2f14cbe09) build, 2026-12-06, slice 85 step 4a (orchestrator)",
   "counts": {
-    "open-unrouted": 102,
-    "closed": 327,
-    "open-by-decision": 31,
+    "open-routed": 15,
+    "open-unrouted": 87,
+    "closed": 330,
+    "open-by-decision": 28,
     "advanced": 2
   },
   "reverifiedCounts": {
@@ -16,19 +17,21 @@
       "id": "L1-001",
       "severity": "S3",
       "theme": "TH01",
-      "status": "open-unrouted",
-      "source": "docs/roadmap/completed/71-depth-tokens-and-theme.md:74",
+      "status": "open-routed",
+      "source": "docs/roadmap/70-ui-ux/comb-85/gate3.md:258",
       "slice": "71",
-      "note": "TH01 layout finding slice 71 left open for slices 3, 5, 6 and 7; none of them closed it (unchanged since C82; no later record names it)"
+      "note": "Routed to Slice 85.1 by the owner's Gate 3 answer 1 (2026-12-07), carried by C85-L1-001, which still match it. Earlier: TH01 layout finding slice 71 left open for slices 3, 5, 6 and 7; none of them closed it (unchanged since C82; no later record names it)",
+      "route": "85.1"
     },
     {
       "id": "L1-002",
       "severity": "S3",
       "theme": "TH01",
-      "status": "open-unrouted",
-      "source": "docs/roadmap/completed/71-depth-tokens-and-theme.md:74",
+      "status": "open-routed",
+      "source": "docs/roadmap/70-ui-ux/comb-85/gate3.md:259",
       "slice": "71",
-      "note": "TH01 layout finding slice 71 left open for slices 3, 5, 6 and 7; none of them closed it (unchanged since C82; no later record names it)"
+      "note": "Routed to Slice 85.1 by the owner's Gate 3 answer 2 (2026-12-07), carried by C85-L1-002, which still match it. Earlier: TH01 layout finding slice 71 left open for slices 3, 5, 6 and 7; none of them closed it (unchanged since C82; no later record names it)",
+      "route": "85.1"
     },
     {
       "id": "L1-003",
@@ -58,10 +61,11 @@
       "id": "L1-005",
       "severity": "S3",
       "theme": "TH01",
-      "status": "open-unrouted",
-      "source": "docs/roadmap/completed/71-depth-tokens-and-theme.md:74",
+      "status": "open-routed",
+      "source": "docs/roadmap/70-ui-ux/comb-85/gate3.md:259",
       "slice": "71",
-      "note": "TH01 layout finding slice 71 left open for slices 3, 5, 6 and 7; none of them closed it (unchanged since C82; no later record names it)"
+      "note": "Routed to Slice 85.1 by the owner's Gate 3 answer 2 (2026-12-07), carried by C85-L1-012, C85-L2-019, which still match it. Earlier: TH01 layout finding slice 71 left open for slices 3, 5, 6 and 7; none of them closed it (unchanged since C82; no later record names it)",
+      "route": "85.1"
     },
     {
       "id": "L1-006",
@@ -1173,15 +1177,16 @@
       "id": "L6-001",
       "severity": "S2",
       "theme": "TH12",
-      "status": "open-by-decision",
-      "source": "docs/roadmap/completed/81.1-dashboard-and-archive-layouts.md:803",
-      "slice": "81.1",
-      "note": "one of the 12 open by decision (81.1 Outcome lines 803–804)",
+      "status": "closed",
+      "source": "docs/roadmap/70-ui-ux/comb-85/gate3.md:261",
+      "slice": "85",
+      "note": "Closed by the owner's Gate 3 answer 4 (2026-12-07) on step 4a's live evidence (reverified gone). Earlier: one of the 12 open by decision (81.1 Outcome lines 803–804)",
       "reverified": {
         "verdict": "gone",
         "method": "live at C85 (7488a64 build) on host 4320 / control 5320, apps/e2e/ux/walk/repro/c85-4a-by-decision.js",
         "evidence": "Kitchen and the root canvas show no layout banner, no keyboard chord and no /prototype/state; the card was removed by PR #12 (prototype-scaffolding-stays-for-now, Amended 2026-12-04, which says its TH12 findings close with it but names none)"
-      }
+      },
+      "basis": "answer"
     },
     {
       "id": "L6-002",
@@ -1364,10 +1369,11 @@
       "id": "L6-018",
       "severity": "S3",
       "theme": "TH14",
-      "status": "open-unrouted",
-      "source": "docs/roadmap/completed/84-vocabulary.md:289",
+      "status": "open-routed",
+      "source": "docs/roadmap/70-ui-ux/comb-85/gate3.md:259",
       "slice": "84",
-      "note": "routed to slice 9 at C82 (slice 9); Slice 84 took only the S2 records (\"Do not\": Gate 3 left S3 observations in the ledger), so the route is spent"
+      "note": "Routed to Slice 85.1 by the owner's Gate 3 answer 2 (2026-12-07), carried by C85-L6-021, which still match it. Earlier: routed to slice 9 at C82 (slice 9); Slice 84 took only the S2 records (\"Do not\": Gate 3 left S3 observations in the ledger), so the route is spent",
+      "route": "85.1"
     },
     {
       "id": "L6-019",
@@ -1407,15 +1413,16 @@
       "id": "L6-023",
       "severity": "S2",
       "theme": "TH12",
-      "status": "open-by-decision",
-      "source": "docs/roadmap/completed/81.1-dashboard-and-archive-layouts.md:803",
-      "slice": "81.1",
-      "note": "one of the 12 open by decision (81.1 Outcome lines 803–804)",
+      "status": "closed",
+      "source": "docs/roadmap/70-ui-ux/comb-85/gate3.md:261",
+      "slice": "85",
+      "note": "Closed by the owner's Gate 3 answer 4 (2026-12-07) on step 4a's live evidence (reverified gone). Earlier: one of the 12 open by decision (81.1 Outcome lines 803–804)",
       "reverified": {
         "verdict": "gone",
         "method": "live at C85 (7488a64 build) on host 4320 / control 5320, apps/e2e/ux/walk/repro/c85-4a-by-decision.js, apps/e2e/ux/walk/repro/c85-4a-agents.js",
         "evidence": "nested-projects /settings/agents now lists connections with Connect agent, and the empty state (as Alex) speaks product words: no seed or development-panel advice remains (Slice 83 Open question 5 (b))"
-      }
+      },
+      "basis": "answer"
     },
     {
       "id": "L6-024",
@@ -1439,19 +1446,21 @@
       "id": "L6-026",
       "severity": "S3",
       "theme": "TH14",
-      "status": "open-unrouted",
-      "source": "docs/roadmap/completed/84-vocabulary.md:289",
+      "status": "open-routed",
+      "source": "docs/roadmap/70-ui-ux/comb-85/gate3.md:259",
       "slice": "84",
-      "note": "routed to slice 9 at C82 (slice 9); Slice 84 took only the S2 records (\"Do not\": Gate 3 left S3 observations in the ledger), so the route is spent"
+      "note": "Routed to Slice 85.1 by the owner's Gate 3 answer 2 (2026-12-07), carried by C85-L6-023, which still match it. Earlier: routed to slice 9 at C82 (slice 9); Slice 84 took only the S2 records (\"Do not\": Gate 3 left S3 observations in the ledger), so the route is spent",
+      "route": "85.1"
     },
     {
       "id": "L6-027",
       "severity": "S3",
       "theme": "TH14",
-      "status": "open-unrouted",
-      "source": "docs/roadmap/completed/84-vocabulary.md:289",
+      "status": "open-routed",
+      "source": "docs/roadmap/70-ui-ux/comb-85/gate3.md:259",
       "slice": "84",
-      "note": "routed to slice 9 at C82 (slice 9); Slice 84 took only the S2 records (\"Do not\": Gate 3 left S3 observations in the ledger), so the route is spent"
+      "note": "Routed to Slice 85.1 by the owner's Gate 3 answer 2 (2026-12-07), carried by C85-L6-034, which still match it. Earlier: routed to slice 9 at C82 (slice 9); Slice 84 took only the S2 records (\"Do not\": Gate 3 left S3 observations in the ledger), so the route is spent",
+      "route": "85.1"
     },
     {
       "id": "L7-001",
@@ -1584,15 +1593,16 @@
       "id": "L7-013",
       "severity": "S2",
       "theme": "TH12",
-      "status": "open-by-decision",
-      "source": "docs/roadmap/completed/81.1-dashboard-and-archive-layouts.md:803",
-      "slice": "81.1",
-      "note": "one of the 12 open by decision (81.1 Outcome lines 803–804)",
+      "status": "closed",
+      "source": "docs/roadmap/70-ui-ux/comb-85/gate3.md:261",
+      "slice": "85",
+      "note": "Closed by the owner's Gate 3 answer 4 (2026-12-07) on step 4a's live evidence (reverified gone). Earlier: one of the 12 open by decision (81.1 Outcome lines 803–804)",
       "reverified": {
         "verdict": "gone",
         "method": "live at C85 (7488a64 build) on host 4320 / control 5320, apps/e2e/ux/walk/repro/c85-4a-by-decision.js",
         "evidence": "Kitchen and the root canvas show no layout banner, no keyboard chord and no /prototype/state; the card was removed by PR #12 (prototype-scaffolding-stays-for-now, Amended 2026-12-04, which says its TH12 findings close with it but names none)"
-      }
+      },
+      "basis": "answer"
     },
     {
       "id": "L7-014",
@@ -1752,9 +1762,10 @@
       "id": "W1-007",
       "severity": "S3",
       "theme": "TH02",
-      "status": "open-unrouted",
-      "source": "docs/roadmap/70-ui-ux/themes.json TH02",
-      "note": "no record closes or advances it (unchanged since C82; no later record names it)"
+      "status": "open-routed",
+      "source": "docs/roadmap/70-ui-ux/comb-85/gate3.md:259",
+      "note": "Routed to Slice 85.1 by the owner's Gate 3 answer 2 (2026-12-07), carried by C85-L3-002, which still match it. Earlier: no record closes or advances it (unchanged since C82; no later record names it)",
+      "route": "85.1"
     },
     {
       "id": "W1-008",
@@ -3186,9 +3197,10 @@
       "id": "C82-W1-009",
       "severity": "S3",
       "theme": "TH15",
-      "status": "open-unrouted",
-      "source": "docs/roadmap/70-ui-ux/comb-82/gate3.md:178",
-      "note": "C82 Gate 3: other S3 observations stay in the ledger; no later record closes it"
+      "status": "open-routed",
+      "source": "docs/roadmap/70-ui-ux/comb-85/gate3.md:258",
+      "note": "Routed to Slice 85.1 by the owner's Gate 3 answer 1 (2026-12-07), carried by C85-L2-008, C85-W1-005, C85-L3-003, C85-L6-032, C85-L7-006, which still match it. Earlier: C82 Gate 3: other S3 observations stay in the ledger; no later record closes it",
+      "route": "85.1"
     },
     {
       "id": "C82-W1-010",
@@ -3202,9 +3214,10 @@
       "id": "C82-W1-011",
       "severity": "S3",
       "theme": "TH06",
-      "status": "open-unrouted",
-      "source": "docs/roadmap/70-ui-ux/comb-82/gate3.md:178",
-      "note": "C82 Gate 3: other S3 observations stay in the ledger; no later record closes it"
+      "status": "open-routed",
+      "source": "docs/roadmap/70-ui-ux/comb-85/gate3.md:258",
+      "note": "Routed to Slice 85.1 by the owner's Gate 3 answer 1 (2026-12-07), carried by C85-W1-014, C85-W4-009, which still match it. Earlier: C82 Gate 3: other S3 observations stay in the ledger; no later record closes it",
+      "route": "85.1"
     },
     {
       "id": "C82-W1-012",
@@ -3234,9 +3247,10 @@
       "id": "C82-W1-015",
       "severity": "S3",
       "theme": "TH09",
-      "status": "open-unrouted",
-      "source": "docs/roadmap/70-ui-ux/comb-82/gate3.md:178",
-      "note": "C82 Gate 3: other S3 observations stay in the ledger; no later record closes it (81.1 R1.3 expected to end it as a side effect, not in its Outcome)"
+      "status": "open-routed",
+      "source": "docs/roadmap/70-ui-ux/comb-85/gate3.md:259",
+      "note": "Routed to Slice 85.1 by the owner's Gate 3 answer 2 (2026-12-07), carried by C85-L2-026, which still match it. Earlier: C82 Gate 3: other S3 observations stay in the ledger; no later record closes it (81.1 R1.3 expected to end it as a side effect, not in its Outcome)",
+      "route": "85.1"
     },
     {
       "id": "C82-W1-016",
@@ -3250,17 +3264,19 @@
       "id": "C82-W1-017",
       "severity": "S3",
       "theme": "TH11",
-      "status": "open-unrouted",
-      "source": "docs/roadmap/70-ui-ux/comb-82/gate3.md:178",
-      "note": "C82 Gate 3: other S3 observations stay in the ledger; no later record closes it"
+      "status": "open-routed",
+      "source": "docs/roadmap/70-ui-ux/comb-85/gate3.md:258",
+      "note": "Routed to Slice 85.1 by the owner's Gate 3 answer 1 (2026-12-07), carried by C85-L7-002, C85-L3-004, which still match it. Earlier: C82 Gate 3: other S3 observations stay in the ledger; no later record closes it",
+      "route": "85.1"
     },
     {
       "id": "C82-W1-018",
       "severity": "S3",
       "theme": "TH14",
-      "status": "open-unrouted",
-      "source": "docs/roadmap/70-ui-ux/comb-82/gate3.md:178",
-      "note": "C82 Gate 3: other S3 observations stay in the ledger; no later record closes it"
+      "status": "open-routed",
+      "source": "docs/roadmap/70-ui-ux/comb-85/gate3.md:258",
+      "note": "Routed to Slice 85.1 by the owner's Gate 3 answer 1 (2026-12-07), carried by C85-L6-005, C85-W1-009, C85-W2-006, C85-W3-003, C85-L1-023, C85-L2-005, which still match it. Earlier: C82 Gate 3: other S3 observations stay in the ledger; no later record closes it",
+      "route": "85.1"
     },
     {
       "id": "C82-W1-019",
@@ -3312,9 +3328,10 @@
       "id": "C82-W2-003",
       "severity": "S3",
       "theme": "TH08",
-      "status": "open-unrouted",
-      "source": "docs/roadmap/70-ui-ux/comb-82/gate3.md:178",
-      "note": "C82 Gate 3: other S3 observations stay in the ledger; no later record closes it"
+      "status": "open-routed",
+      "source": "docs/roadmap/70-ui-ux/comb-85/gate3.md:263",
+      "note": "Routed to Slice 85.1 by the owner's Gate 3 answer 6 (2026-12-07), carried by C85-L5-002, which still match it. Earlier: C82 Gate 3: other S3 observations stay in the ledger; no later record closes it",
+      "route": "85.1"
     },
     {
       "id": "C82-W2-004",
@@ -3467,9 +3484,10 @@
       "id": "C82-W2-018",
       "severity": "S3",
       "theme": "TH14",
-      "status": "open-unrouted",
-      "source": "docs/roadmap/70-ui-ux/comb-82/gate3.md:178",
-      "note": "C82 Gate 3: other S3 observations stay in the ledger; no later record closes it"
+      "status": "open-routed",
+      "source": "docs/roadmap/70-ui-ux/comb-85/gate3.md:259",
+      "note": "Routed to Slice 85.1 by the owner's Gate 3 answer 2 (2026-12-07), carried by C85-W1-011, C85-W4-003, which still match it. Earlier: C82 Gate 3: other S3 observations stay in the ledger; no later record closes it",
+      "route": "85.1"
     },
     {
       "id": "C82-W3-001",
@@ -4084,9 +4102,10 @@
       "id": "C82-L3-004",
       "severity": "S3",
       "theme": "TH05",
-      "status": "open-unrouted",
-      "source": "docs/roadmap/70-ui-ux/comb-82/gate3.md:178",
-      "note": "C82 Gate 3: other S3 observations stay in the ledger; no later record closes it"
+      "status": "open-routed",
+      "source": "docs/roadmap/70-ui-ux/comb-85/gate3.md:258",
+      "note": "Routed to Slice 85.1 by the owner's Gate 3 answer 1 (2026-12-07), carried by C85-L3-010, which still match it. Earlier: C82 Gate 3: other S3 observations stay in the ledger; no later record closes it",
+      "route": "85.1"
     },
     {
       "id": "C82-L3-005",
@@ -5038,5 +5057,6 @@
       "slice": "82.3",
       "note": "Outcome: below 48rem the phone header puts Details on the path row (J14; the user accepted the shorter target at Gate 2, Deviations)"
     }
-  ]
+  ],
+  "amendedAt": "2026-12-07, Slice 85 step 7 (Gate 3 answers)"
 }

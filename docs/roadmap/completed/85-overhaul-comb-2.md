@@ -1,11 +1,13 @@
-<!-- plan id="85" status="active" summary="Fresh protocol §8 pass after slices 82.1–84 and 81.1: full re-capture and core tasks at one commit, a fresh cold comb with new auditors, verified findings, a ledger of every earlier record, the stop-rule tally, and Gate 3" -->
+<!-- completed-record id="85" closed="2026-12-07" summary="Completed the second protocol §8 comb at C85 (216 admitted, mostly S3; the stop rule fails on open S2, a T07 dead end and Design Lab axe) and recorded Gate 3: routes to Slice 85.1, then a targeted close-out" -->
 # Slice 85 — Protocol §8 comb, second pass
 
-**State (2026-12-05):** **plan accepted by the owner (Tyler, 2026-12-05 21:29Z, "all recommended", owner
-decision)** after two self-review rounds and three cold subagent review rounds (round 3, eleven findings; round 4,
+**State (2026-12-07):** **Gate 3 passed (the owner, Tyler, 2026-12-07 05:21Z, "go with recommended", owner
+decision) and step 7 recorded; the slice is complete.** Every Gate 3 answer, Open questions 8 and 9 included, is
+recorded below and in [`gate3.md`](../70-ui-ux/comb-85/gate3.md#gate-3-answers). The **plan was accepted by the owner
+(Tyler, 2026-12-05 21:29Z, "all recommended", owner decision)** after two self-review rounds and three cold subagent review rounds (round 3, eleven findings; round 4,
 eight; round 5, four; all fixed; see Revisions). Open questions 1–7 resolved as recommended: Q1 (a), Q2 (a), Q3 (a),
-Q4 (b), Q5 (b), Q6 (a), Q7 (a). Q8 and Q9 stay open: the owner was told they can wait until Gate 3, and they block
-nothing before step 5. The owner was also told that the re-capture runs in this cloud container, not on the Mac mini
+Q4 (b), Q5 (b), Q6 (a), Q7 (a). Q8 and Q9 stayed open until Gate 3, which answered them on 2026-12-07: Q8 (b) and
+Q9 (b). The owner was also told that the re-capture runs in this cloud container, not on the Mac mini
 (§ Capture scope, *One machine*), and did not object, so that departure is accepted. Q5 (b) amends the stop-threshold
 decision and adds a dated note under protocol §8 in the same commit (Acceptance 0). **`<plan-accept>` = the acceptance
 commit, subject "docs(slice 85): plan taken up by the owner; answers recorded (§8, §77, §78)"; its hash:
@@ -290,9 +292,40 @@ private page (Q8 (b)).
 unchanged.
 
 **Next: step 6, Gate 3 (the owner).** CHAIN: STOP.
+**Step 6 done (2026-12-07): Gate 3.** The owner (Tyler) answered all eight decisions at 05:21Z with "go with
+recommended", which takes each recommended option: 1 (a), 2 (a), 3 (a), 4 (a), 5 (a), 6 (a), 7 = Open question 8 (b)
+and 8 = Open question 9 (b).
+**Step 7 done (2026-12-07): record and close** (the `docs(slice 85): …` commit that records this paragraph). No product
+file changed.
+
+- *Answers.* [`gate3.md`](../70-ui-ux/comb-85/gate3.md#gate-3-answers) records them, and its opening line now says
+  the gate passed.
+- *Decision log (§78).* Two new entries:
+  [The second comb routes its S2 records to Slice 85.1](../../decisions/2026-12-second-comb-routes-to-85-1.md)
+  (answers 1, 2, 3 and 5) and
+  [A targeted close-out follows Slice 85.1](../../decisions/2026-12-targeted-close-out-after-85-1.md) (answers 7
+  and 8). Three dated amendments of 2026-12-07:
+  [prototype scaffolding](../../decisions/2026-10-prototype-scaffolding-stays-for-now.md) (answer 4: L6-001, L7-013
+  and L6-023 closed, 9 stay open by decision),
+  [the S2 stop threshold](../../decisions/2026-11-overhaul-s2-stop-threshold.md) (the count is 35) and
+  [section chrome is quiet at rest](../../decisions/2026-10-section-chrome-is-quiet-at-rest.md) (answer 6: the
+  at-rest icon meets 3:1). The index, `web/why.md` and a dated protocol §8 note link them.
+- *Ledger and comb list.* In [`ledger.json`](../70-ui-ux/comb-85/ledger.json) the three gone records are `closed`
+  on answer 4 (basis `answer`). The 15 open-unrouted prior records that a routed C85 record still matches are
+  `open-routed` to 85.1. Counts: closed 330, open-routed 15, open-unrouted 87, open by decision 28, advanced 2.
+  `themes.json` drops the three from TH12. Comb item 1 (C85-CL-01) is routed to 85.1. `build-comb.mjs` gained one
+  rule, test first (the new `comb.test.mjs` case was seen failing on the old rule): a `gone` record may be
+  `closed` when its basis is an accepted answer, and never on an Outcome alone.
+- *Tally.* [`tally.json`](../70-ui-ux/comb-85/tally.json), regenerated, gives open S2 **35** (37 without the Q5
+  rule, 0 gone left). The stop rule still fails on open S2, core tasks and axe; that is for 85.1 and the
+  close-out.
+- *Not created here.* Slice 85.1 is not created as a `planned/` file. That departs from § Severity and routing
+  rule ("created at step 7 with `roadmap.mjs new`"): on the orchestrator's instruction, its planning brief is in
+  the [umbrella](../active/70-ui-ux-overhaul.md#slice-851-comb-fixes--planning-brief), and the session that plans 85.1
+  creates it.
 
 The owner asked for this pass on 2026-12-05 ("start the overhaul review sweep").
-It is the fresh comb the [umbrella](70-ui-ux-overhaul.md) names as **Next**. Its model is
+It is the fresh comb the [umbrella](../active/70-ui-ux-overhaul.md) names as **Next**. Its model is
 [Slice 82](../completed/82-overhaul-comb.md), and it reuses that slice's rig, briefs and tooling.
 
 ## Goal
@@ -849,8 +882,8 @@ fixtures:
 
 All nine are the owner's. Questions 1–7 were resolved by the owner on 2026-12-05 ("all recommended"), each as
 recommended; the options are kept as written, each resolved question carries its answer, and the plan above reads the
-answers as settled. Questions 8 and 9 stay open: the owner was told they can wait until Gate 3, and they block
-nothing before step 5.
+answers as settled. Questions 8 and 9 stayed open until Gate 3, where the owner answered both on 2026-12-07 ("go with
+recommended"): Q8 (b) and Q9 (b).
 
 Accepting the plan also accepted one departure from a standing choice: the matrix captures run in this container,
 not on the Mac mini (§ Capture scope, *One machine*). The owner was told so with the questions and did not object.
@@ -952,7 +985,7 @@ not on the Mac mini (§ Capture scope, *One machine*). The owner was told so wit
    that blocks a core task goes first in 85.1.
 
    *Answer (owner decision, 2026-12-05, "all recommended"):* **(a)**: record only; the two comb-list items are re-verified and filed as `C85-CL-01`/`-02`, and Gate 3 routes them with every new S1 and S2 to one follow-on (Slice 85.1).
-8. **Open (may wait until Gate 3).** **Gate 3: when and in what form.** *Context:* §8 holds Gate 3 "if the direction needs amending". Routing and the
+8. **Resolved (owner decision, 2026-12-07, at Gate 3): (b).** **Gate 3: when and in what form.** *Context:* §8 holds Gate 3 "if the direction needs amending". Routing and the
    stop-rule verdict need the owner anyway. C82's Gate 3 was local files (`gate3.md` plus a contact sheet under the
    git-ignored `ux-output/`), which this cloud container cannot show the owner directly.
    *Options:*
@@ -963,7 +996,9 @@ not on the Mac mini (§ Capture scope, *One machine*). The owner was told so wit
 
    *Recommendation:* (b). The owner can open it from anywhere, and the page stays private. (c) would close the
    overhaul without the owner looking.
-9. **Open (may wait until Gate 3).** **What follows the tally.** It blocks nothing before step 5. *Context:* if the tally holds all four conditions,
+
+   *Answer (owner decision, 2026-12-07, Gate 3 decision 7, "go with recommended"):* **(b)**: Gate 3 was held after step 5, `gate3.md` is committed, and the digest, tally and crops were also shown to the owner as a private page ([A targeted close-out follows Slice 85.1](../../decisions/2026-12-targeted-close-out-after-85-1.md)).
+9. **Resolved (owner decision, 2026-12-07, at Gate 3): (b).** **What follows the tally.** It blocks nothing before step 5. *Context:* if the tally holds all four conditions,
    protocol §8 closes the umbrella with an Outcome linking the baseline and final contact sheets. The Gate 0
    baseline is the private ChatGPT Site, which can be linked but only edited from Codex. If the tally fails (likely:
    with 12 open by decision, three new S2s are enough), Gate 3 routes the failures.
@@ -977,6 +1012,8 @@ not on the Mac mini (§ Capture scope, *One machine*). The owner was told so wit
 
    *Recommendation:* (b) if this comb is mostly S3, and (a) if it is not. A third full comb finding mostly S3 again
    adds little, while a comb that still finds mostly S2 shows the overhaul is not done.
+
+   *Answer (owner decision, 2026-12-07, Gate 3 decision 8, "go with recommended"):* **(b)**: the tally failed and the comb is mostly S3 (188 of 216), so the failures go to Slice 85.1, and after its Gate 2 a targeted close-out runs (a re-capture, the core tasks, the axe tally and a live re-check of the routed records); this comb's severity mix stands, and the umbrella closes if the rest holds ([A targeted close-out follows Slice 85.1](../../decisions/2026-12-targeted-close-out-after-85-1.md)).
 
 ## Revisions
 
@@ -1122,3 +1159,59 @@ not on the Mac mini (§ Capture scope, *One machine*). The owner was told so wit
   commit amends [the stop-threshold decision](../../decisions/2026-11-overhaul-s2-stop-threshold.md), marks it
   *amended* in the decision index, and adds a dated note under protocol §8. Outside the plan: the umbrella's
   handoff line and `goals.md`'s "Now" line.
+- **Step 7 (2026-12-07):** recorded the owner's eight Gate 3 answers ("go with recommended", 05:21Z): the routing to
+  Slice 85.1 with W3-006 first, the S3 siblings and five clusters riding along, severities as filed, the three gone
+  records closed, the 320 More menu checked in 85.1, the section tool opacity raised in the product and the Design
+  Lab, Q8 (b) and Q9 (b). Added two indexed decisions and three dated amendments, a protocol §8 note, and the
+  `build-comb.mjs` rule that lets an accepted answer close a gone record (test first). Updated the ledger, themes,
+  comb list and tally (open S2 35), the umbrella's handoff and 85.1 planning brief, and goals.
+
+<!-- ───────────── Written before roadmap.mjs complete ───────────── -->
+
+## Outcome
+
+The second protocol §8 comb recaptured the build at `C85` (`7488a644c91976dc9d4a0780c28496c2f14cbe09`): 194/194
+matrix cells, the 42-cell 320 run, ten runtime surfaces (24 frames) and T01–T12, all at one commit. Eleven cold
+auditors (four walks and seven lenses) filed 216 findings. All were admitted: 215 reproduced and one reproduced
+partly. There were no S1s, 28 S2s (23 distinct defects) and 188 S3s. Classified against the ledger of 462 prior
+records, they are 106 new, 74 still open, 11 regressions and 25 introduced since C82. The live re-check of 128 prior
+records found none regressed and three gone. The [Gate 3 digest](../70-ui-ux/comb-85/gate3.md) holds the themes
+(TH01–TH17, two new), the routing and the evidence crops.
+
+The stop rule does not hold. No S1 and mostly S3 (188 of 216, 87%) hold. Three criteria fail:
+
+- **Open S2.** 38 at the gate, 35 after Gate 3 closed the three gone records, against fewer than 15.
+- **Core tasks.** The scripted run equals Slice 81.1's counts, but W3's keyboard walk met a dead end in T07
+  (C85-W3-006).
+- **Axe.** One serious `color-contrast` result in the Design Lab's specimen, in both themes at 375 and in light at
+  320. The runtime surfaces have none.
+
+The owner (Tyler) passed Gate 3 on 2026-12-07 with "go with recommended". Slice 85.1 takes the 26 C85 S2 records
+(22 defects) and C85-CL-01, with W3-006 first. Sixty-two S3 siblings and recent-cluster records ride along, and
+C85-L5-002 joins them. Severities stay as filed. L6-001, L7-013 and L6-023 are closed, which leaves 9 records open by
+decision. 85.1 also checks the 320 More menu (`note-2026-12-06-001`). It raises the at-rest section tool opacity in
+the product and in the Lab's specimen. After 85.1's Gate 2, a targeted close-out replaces a third full comb (Q9 (b)).
+It covers a re-capture, the core tasks, the axe tally and a live re-check of the routed records. This comb's
+severity mix stands, and the umbrella closes if the rest holds. Gate 3 was held as `gate3.md` plus a private page
+(Q8 (b)).
+
+The decision log has two new entries,
+[the second comb's routes](../../decisions/2026-12-second-comb-routes-to-85-1.md) and
+[the targeted close-out](../../decisions/2026-12-targeted-close-out-after-85-1.md). It also has dated amendments to
+[prototype scaffolding](../../decisions/2026-10-prototype-scaffolding-stays-for-now.md),
+[the S2 stop threshold](../../decisions/2026-11-overhaul-s2-stop-threshold.md) and
+[section chrome is quiet at rest](../../decisions/2026-10-section-chrome-is-quiet-at-rest.md). The protocol §8 guide
+has a dated note. The 85.1 planning brief is in the
+[umbrella](../active/70-ui-ux-overhaul.md#slice-851-comb-fixes--planning-brief). No `planned/` file was created,
+on the orchestrator's instruction.
+
+Operating notes for the next comb or close-out:
+
+- The 5-hour usage limit cut off L1–L4 once, and each was resumed in its own context.
+- Every daemon ran under the detached lifecycle, and its ports were confirmed released after each step.
+- No auditor had memory content in its context or called a memory tool.
+- In this container every browser job needs `UX_CHROMIUM=/opt/pw-browsers/chromium`. Daemons start from a script
+  file, since a one-shot `&&` chain backgrounded with `&` loses its `cd` and variables.
+
+The step-by-step evidence is in the State record above. The only product-tree change since the plan's acceptance
+is `CURRENT_SLICE = 85`. The initial bundle measured at `C85` is 966.68 kB, under the unchanged 1,150 kB ceiling.

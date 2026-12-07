@@ -80,3 +80,5 @@ it was pressed, or 700 ms pass, so a second click lands on nothing
 **Amended, 2026-12-02 — Slice 82.2 Gate 2.** The user asked for the section tools in the order
 Collapse, Move, Rename, Settings, Remove. Collapse is now the toolbar's first stop in every frame,
 editable or read-only, and Remove stays last. Shortcuts keep Collapse, Move, Remove.
+
+**Amended, 2026-12-07 — Slice 85 Gate 3 (owner decision, answer 6 (a)).** Quiet at rest must still be visible: a section tool's icon at rest meets 3:1 against its backing (WCAG 1.4.11, non-text contrast). The second §8 comb measured the icon at rest at 2.48:1 in light at 1440 (C85-L5-002, still open as C82-W2-003), and the Design Lab's specimen of the same treatment fails axe `color-contrast` at 375 and 320 (26 `.tool__word` nodes, 3.64:1 and 3.56:1). Slice 85.1 raises the at-rest opacity in the product and in the Lab's specimen together, so the scaffolding stays inside the axe criterion and passes. Tools still rest quieter than on hover or focus, and touch keeps full opacity with its words ([Gate 3](../roadmap/70-ui-ux/comb-85/gate3.md#gate-3-answers)).

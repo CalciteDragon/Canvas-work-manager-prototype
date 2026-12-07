@@ -1,6 +1,6 @@
 # C85 comb — launch sheet for steps 1–3 (orchestrator only)
 
-Written at step 0c of [Slice 85](../../active/85-overhaul-comb-2.md). It is for the orchestrator who starts the
+Written at step 0c of [Slice 85](../../completed/85-overhaul-comb-2.md). It is for the orchestrator who starts the
 eleven cold auditors. **No auditor reads it** (it sits outside `briefs/`, so each brief's forbidden reading covers
 it), and no launch message quotes it beyond the prompt text below. The briefs carry the content; a prompt only
 points at them.
