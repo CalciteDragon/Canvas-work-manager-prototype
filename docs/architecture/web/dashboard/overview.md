@@ -25,8 +25,10 @@ one line in `DASHBOARD_WIDGET_REGISTRY`, rendered in preset sizes inside a commo
   then a muted "and N more overdue" (Slice 79).
 - Re-read on live frames, so an agent's completion moves Today and Recent Progress.
 - `FirstRunBlock`: in a workspace with no projects at all, Home says what the product is for
-  and offers New project above the widgets, which stay below with their own empty sentences
-  (Slice 79). New project opens the shell's one creation form, the sidebar's.
+  and offers New project (Slice 79); since Slice 85.1 it renders alone, headed "Start your first
+  project", with a link to connect an agent, and the widgets wait for the first project.
+- Tiles fill their rows: §25's sizes are minimum spans and each row's last tile stretches to the
+  grid's edge (`tileSpans`, Slice 85.1). New project opens the shell's one creation form, the sidebar's.
 
 ## Not responsible for
 

@@ -280,6 +280,59 @@ test('J4: at 1440 the stuck bar is opaque and marked stuck (L1-021)', async ({ p
   expect(bar.plate).not.toBe('rgba(0, 0, 0, 0)');
 });
 
+for (const size of [{ width: 1440, height: 900 }, { width: 1024, height: 768 }]) {
+  test.describe(`J5 at ${size.width}`, () => {
+    test.use({ viewport: size });
+
+    test('J5: every dashboard row meets the grid\'s right edge (L1-001)', async ({ page }) => {
+      await seed('busy-week');
+      await page.goto('/app');
+      const tiles = page.locator('[data-dashboard-tile]');
+      await expect(tiles.first()).toBeVisible();
+      const grid = await box(page.locator('.dashboard__grid'));
+      const boxes = await tiles.evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect()).map(({ top, right }) => ({ top, right })));
+      const rows = new Map<number, number>();
+      for (const { top, right } of boxes) rows.set(Math.round(top), Math.max(rows.get(Math.round(top)) ?? 0, right));
+      expect(rows.size, 'more than one row').toBeGreaterThan(1);
+      for (const [top, right] of rows) expect(Math.abs(right - (grid.x + grid.width)), `row at ${top}`).toBeLessThanOrEqual(1);
+      // L1-002: the fun fact comes last.
+      await expect(tiles.last()).toHaveAttribute('data-widget-type', 'fun_fact');
+    });
+  });
+}
+
+for (const [label, use] of [['1440', { viewport: { width: 1440, height: 900 } }], ['375 touch', { viewport: { width: 375, height: 812 }, ...TOUCH }]] as const) {
+  test.describe(`J6 at ${label}`, () => {
+    test.use(use);
+
+    test('J6: an empty workspace shows only the start block; the first project brings the widgets (L1-004, L4-013)', async ({ page }) => {
+      await seed('empty');
+      await page.goto('/app');
+      const block = page.locator('app-dashboard-page [data-first-run]');
+      await expect(block).toBeVisible();
+      await expect(block.getByRole('heading', { name: 'Start your first project' })).toBeVisible();
+      await expect(block.getByRole('link', { name: 'or connect an agent' })).toHaveAttribute('href', '/settings/agents');
+      await expect(page.locator('[data-dashboard-tile]')).toHaveCount(0);
+      // Below the header, the block is all there is.
+      const children = await page.locator('section.dashboard').evaluate((section) =>
+        [...section.children].filter((child) => !child.matches('.dashboard__header') && (child as HTMLElement).getBoundingClientRect().height > 0).length);
+      expect(children).toBe(1);
+
+      await block.locator('[data-first-run-create]').click();
+      const name = page.locator('[data-create-project-name]');
+      await expect(name).toBeFocused();
+      await name.fill('First journey');
+      await name.press('Enter');
+      // Creating opens the new project; back to Home in the app, with no reload.
+      await expect(page.locator('h1')).toHaveText('First journey');
+      await page.goBack();
+      await expect(page).toHaveURL(/\/app$/);
+      await expect(page.locator('[data-dashboard-tile]').first()).toBeVisible();
+      await expect(page.locator('app-dashboard-page [data-first-run]')).toHaveCount(0);
+    });
+  });
+}
+
 test('J7: only the overdue row has a coloured edge; high priority is its word (L1-005)', async ({ page }) => {
   await seed('busy-week');
   await page.clock.install({ time: new Date(SEED_NOW) });

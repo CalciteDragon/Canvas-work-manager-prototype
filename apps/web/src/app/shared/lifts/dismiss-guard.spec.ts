@@ -55,6 +55,23 @@ describe('guardLightDismiss (85.1 F1)', () => {
     expect(click(opener)).toBe(false);
   });
 
+  // web.spec.ts stays green untouched (the plan's "must stay green"): pressing another lift's opener
+  // switches lifts in one press, as native popovers do, and prototype tooling is not beneath the product.
+  it('lets a press on another lift\'s opener or on prototype tooling act', () => {
+    const other = document.createElement('button');
+    other.setAttribute('popovertarget', 'menu-b');
+    const tool = document.createElement('aside');
+    tool.setAttribute('data-light-dismiss-passes', '');
+    tool.innerHTML = '<button data-tool>Tool</button>';
+    document.body.append(other, tool);
+    press(other);
+    close();
+    expect(click(other)).toBe(false);
+    press(tool.querySelector('[data-tool]')!);
+    close();
+    expect(click(tool.querySelector('[data-tool]')!)).toBe(false);
+  });
+
   it('lifts the guard on the next press or after 700 ms', () => {
     press(outside);
     close();

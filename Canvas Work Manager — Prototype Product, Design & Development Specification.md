@@ -1226,6 +1226,11 @@ Avoid implementing arbitrary pixel resizing initially.
 
 The prototype should test whether resizing is useful before building a sophisticated layout engine.
 
+*Note, 2026-12-07 (Slice 85.1, R5): the four sizes are minimum spans of a 12-column grid (small 3, medium 6,
+wide 8, full 12). Tiles are packed into rows in the person's order; a tile that does not fit closes the row, and
+the last tile of every row stretches to fill it, so no row ends in a hole. On a phone every tile spans the row.
+See [the dashboard layout decision](docs/decisions/2026-08-dashboard-layout-and-content-split.md).*
+
 ---
 
 # 26. Project Page Design

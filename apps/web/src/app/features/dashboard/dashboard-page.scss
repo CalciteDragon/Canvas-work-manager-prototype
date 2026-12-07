@@ -32,7 +32,9 @@
 }
 
 // §25's four presets over a 12-column grid — the same vocabulary the section canvas uses,
-// so there is one mental model for "how wide is this thing", and no pixel resizing.
+// so there is one mental model for "how wide is this thing", and no pixel resizing. Since Slice
+// 85.1 R5 the presets are minimum spans: `tileSpans` packs the tiles in order and the last tile of
+// each row stretches to fill it, set here as `--tile-span`.
 .dashboard__grid {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
@@ -41,19 +43,7 @@
 }
 
 .dashboard__tile {
-  grid-column: span 12;
-}
-
-.dashboard__tile[data-widget-size='small'] {
-  grid-column: span 3;
-}
-
-.dashboard__tile[data-widget-size='medium'] {
-  grid-column: span 6;
-}
-
-.dashboard__tile[data-widget-size='wide'] {
-  grid-column: span 8;
+  grid-column: span var(--tile-span, 12);
 }
 
 .dashboard__unavailable {
@@ -65,10 +55,7 @@
 }
 
 @media (width <= breakpoints.$workspace-narrow) {
-  .dashboard__tile,
-  .dashboard__tile[data-widget-size='small'],
-  .dashboard__tile[data-widget-size='medium'],
-  .dashboard__tile[data-widget-size='wide'] {
+  .dashboard__tile {
     grid-column: span 12;
   }
 }

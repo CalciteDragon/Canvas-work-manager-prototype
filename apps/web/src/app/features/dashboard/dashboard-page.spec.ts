@@ -10,6 +10,7 @@ import { IDENTITY_PROVIDER } from '../../core/identity/identity-provider';
 import { SHELL_COMMANDS, type ShellCommands } from '../../core/shell/shell-commands';
 import { WORK_MANAGER_GATEWAY } from '../../core/gateway/work-manager-gateway';
 import { DashboardPage } from './dashboard-page';
+import { tileSpans } from './tile-spans';
 
 const at = '2026-08-24T16:00:00.000Z';
 
@@ -124,6 +125,16 @@ describe('DashboardPage (§24, §25)', () => {
     expect(tiles.map((tile) => tile.getAttribute('data-widget-type'))).toEqual(['today', 'fun_fact']);
     expect(tiles.map((tile) => tile.getAttribute('data-widget-size'))).toEqual(['wide', 'small']);
     expect([...element.querySelectorAll('[data-widget-title]')].map((node) => node.textContent)).toEqual(['Today', 'Fun Fact']);
+  });
+
+  // Slice 85.1 R5 (C85-L1-001): each tile's span comes from tileSpans, so a row's last tile fills it.
+  it('gives each tile the span tileSpans packs for it', async () => {
+    const sizes = ['wide', 'medium', 'medium', 'wide', 'small'] as const;
+    const element = await render(sizes.map((size, position) => widget(`w-${position}`, everyWidget()[position]!.type, { position, size })));
+
+    const tiles = [...element.querySelectorAll<HTMLElement>('[data-dashboard-tile]')];
+    expect(tiles.map((tile) => tile.style.getPropertyValue('--tile-span'))).toEqual(tileSpans(sizes).map(String));
+    expect(tileSpans(sizes)).toEqual([12, 6, 6, 8, 4]);
   });
 
   it('shows real work in the Today, Upcoming, Active Projects and Recent Progress widgets', async () => {
@@ -454,15 +465,24 @@ describe('DashboardPage — first run', () => {
     await fixture.whenStable();
   };
 
-  it('shows the block above the widgets in an empty workspace', async () => {
+  // Slice 85.1 R6 (Open question 6 (a), C85-L1-004): the block alone, as the page's lead; no widget
+  // renders until the first project. This replaces Slice 79's "above the widgets" with intent.
+  it('shows the block alone in an empty workspace, its heading the first after the h1', async () => {
     const shell = commands(true);
     const { fixture, element } = await renderPage(everyWidget(), { dashboard: emptyDashboard(), commands: shell });
     await settle(fixture);
 
     const block = element.querySelector<HTMLElement>('[data-first-run]')!;
     expect(block.querySelector('[data-first-run-sentence]')?.textContent?.trim()).not.toBe('');
-    expect(block.compareDocumentPosition(element.querySelector('.dashboard__grid')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(element.querySelectorAll('[data-dashboard-tile]')).toHaveLength(7);
+    expect(element.querySelectorAll('[data-dashboard-tile]')).toHaveLength(0);
+    expect(element.querySelector('.dashboard__grid')).toBeNull();
+    const headings = [...element.querySelectorAll('h1, h2, h3')];
+    expect(headings[0]?.tagName).toBe('H1');
+    expect(headings[1]?.textContent?.trim()).toBe('Start your first project');
+    expect(block.contains(headings[1]!)).toBe(true);
+    const agents = block.querySelector<HTMLAnchorElement>('a[data-first-run-agents]')!;
+    expect(agents.textContent?.trim()).toBe('or connect an agent');
+    expect(agents.getAttribute('href')).toBe('/settings/agents');
     // The sidebar's control keeps its own hook (web.spec.ts:30).
     expect(element.querySelector('[data-new-project]')).toBeNull();
   });
@@ -498,6 +518,7 @@ describe('DashboardPage — first run', () => {
     await settle(fixture);
 
     expect(element.querySelector('[data-first-run]')).toBeNull();
+    expect(element.querySelectorAll('[data-dashboard-tile]')).toHaveLength(7);
   });
 
   it('is absent outside the shell', async () => {
