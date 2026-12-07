@@ -70,25 +70,32 @@ const CONTEXTS: Context[] = [
       await popover.waitFor();
       const top1 = (await box(firstFrame))?.y ?? null;
       const pop = await box(popover);
-      // After R8 a touch frame's Collapse is inside its Section menu, a lift opener that F1 lets through, so
-      // the tap goes to an insertion line there ("Add section before …"); the baseline still taps Collapse.
-      const inserts = page.locator('main').getByRole('button', { name: /^(Add a section|Collapse |Add section )/ });
+      // After R8 a touch frame's Collapse is inside its Section menu, a lift opener that F1 lets through, and
+      // the page is shorter, so the insertion lines on screen sit under Pages; the tap then goes to the first
+      // task checkbox whose centre is in view outside Pages. The baseline still taps Collapse.
+      const candidates = [page.locator('main').getByRole('button', { name: /^(Add a section|Collapse |Add section )/ }), page.locator('main [data-task-complete]')];
+      const checkedBefore = await page.locator('main [data-task-complete]:checked').count();
       let tapped: { x: number; y: number } | null = null;
-      for (let i = 0; i < await inserts.count(); i++) {
-        const b = await box(inserts.nth(i));
-        if (!b || b.y < 0 || b.y + b.height > page.viewportSize()!.height) continue;
-        const c = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
-        if (pop && c.x >= pop.x && c.x <= pop.x + pop.width && c.y >= pop.y && c.y <= pop.y + pop.height) continue;
-        tapped = c; break;
+      for (const inserts of candidates) {
+        for (let i = 0; i < await inserts.count() && !tapped; i++) {
+          const b = await box(inserts.nth(i));
+          if (!b) continue;
+          const c = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+          if (c.y < 0 || c.y > page.viewportSize()!.height) continue;
+          if (pop && c.x >= pop.x && c.x <= pop.x + pop.width && c.y >= pop.y && c.y <= pop.y + pop.height) continue;
+          tapped = c;
+        }
+        if (tapped) break;
       }
-      const target = tapped ? await page.evaluate(({ x, y }) => { const e = document.elementFromPoint(x, y)?.closest('button'); return e?.getAttribute('aria-label') ?? e?.textContent?.trim() ?? null; }, tapped) : null;
+      const target = tapped ? await page.evaluate(({ x, y }) => { const e = document.elementFromPoint(x, y)?.closest('button, input'); return e?.getAttribute('aria-label') ?? e?.textContent?.trim() ?? null; }, tapped) : null;
       if (tapped) await page.touchscreen.tap(tapped.x, tapped.y);
       await settle(page);
       return { firstFrameTop: { closed: top0, open: top1 }, popover: pop, tapped, target,
         collapsedAfter: await page.locator('main').getByRole('button', { name: /^Expand / }).count(),
         popoverOpen: await popover.evaluate(e => e.matches(':popover-open')).catch(() => false),
         dialogOpened: await page.locator('[data-section-create-dialog]').isVisible(),
-        sectionMenuOpened: await page.locator('[data-section-menu]:popover-open').count() };
+        sectionMenuOpened: await page.locator('[data-section-menu]:popover-open').count(),
+        checked: { before: checkedBefore, after: await page.locator('main [data-task-complete]:checked').count() } };
     } },
   // R4 (W2-004): at 375 the arrival from Today; at 1440 a scroll that sticks the bar.
   { id: 'sticky-add-stuck', seed: 'overdue-chaos', route: '/app', panels: [['light', 375]],

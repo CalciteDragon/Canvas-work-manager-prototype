@@ -613,7 +613,7 @@ const comb851Entry = (context, theme, width, after) => {
   const base = { context, theme, width, screenshot: `comb-fixes-85-${context}-${theme}-${width}.png`, consoleErrors: [], axe: { violations: [] } };
   return { ...base, ...({
     'shortcut-picker-tab': { walk: after ? ['Add Markdown, Home renovation', 'Preview Markdown, Home renovation', 'Add Lighting notes, Kitchen', 'Preview Lighting notes, Kitchen', 'Add Supplier notes, Kitchen'] : ['Add Markdown, Home renovation', 'Preview Markdown, Home renovation', 'Section', 'Shortcut', 'Add Markdown, Home renovation'] },
-    'page-settings-dismissed': { firstFrameTop: { closed: 328.5, open: after ? 328.5 : 352.5 }, tapped: { x: 72, y: 724 }, target: after ? 'Section tools for Task List' : 'Collapse Task List', collapsedAfter: after ? 0 : 1, popoverOpen: false, dialogOpened: false, sectionMenuOpened: 0 },
+    'page-settings-dismissed': { firstFrameTop: { closed: 328.5, open: after ? 328.5 : 352.5 }, tapped: { x: 72, y: 724 }, target: after ? 'Section tools for Task List' : 'Collapse Task List', collapsedAfter: after ? 0 : 1, popoverOpen: false, dialogOpened: false, sectionMenuOpened: 0, ...(after ? { checked: { before: 0, after: 0 } } : {}) },
     'sticky-add-stuck': { stuck: true, dataStuck: after, plate: theme === 'light' ? 'rgb(255, 255, 255)' : 'rgb(26, 31, 46)', rowsUnderBar: 1, arrivedRows: after && width === 375 ? 1 : 0, arrivedUnderBar: 0 },
     'header-320': { h1FromHeader: after ? 52 : 137 },
     'more-320': { t0: menu851(after), t500: menu851(after) },
@@ -671,6 +671,7 @@ test('profile 85.1 fails a moved held cell, an unmoved Must cell, a failed conte
     [{ contexts: swap('page-settings-dismissed', { sectionMenuOpened: 1 }) }, /page-settings-dismissed\|light\|375[\s\S]*?context check failed/],
     [{ contexts: swap('page-settings-dismissed', { collapsedAfter: 1 }) }, /page-settings-dismissed\|light\|375[\s\S]*?context check failed/],
     [{ contexts: swap('page-settings-dismissed', { tapped: null }) }, /page-settings-dismissed\|light\|375[\s\S]*?context check failed/],
+    [{ contexts: swap('page-settings-dismissed', { checked: { before: 0, after: 1 } }) }, /page-settings-dismissed\|light\|375[\s\S]*?context check failed/],
     [{ contexts: swap('sticky-add-stuck', { dataStuck: false }, 1440) }, /sticky-add-stuck\|dark\|1440[\s\S]*?context check failed/],
     [{ contexts: swap('sticky-add-stuck', { plate: 'rgba(0, 0, 0, 0)' }, 1440) }, /sticky-add-stuck\|dark\|1440[\s\S]*?context check failed/],
     [{ contexts: swap('sticky-add-stuck', { arrivedUnderBar: 1 }, 375) }, /sticky-add-stuck\|light\|375[\s\S]*?context check failed/],

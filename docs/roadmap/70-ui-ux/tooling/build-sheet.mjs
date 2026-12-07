@@ -1460,7 +1460,7 @@ const COMB851_CONTEXTS = [
     e => (e.walk ?? []).length === 5 && e.walk.every(n => /^(Add|Preview) /.test(n ?? '')) && /^Add /.test(e.walk[4]), null, false, [['light', 1440], ['dark', 375]]],
   ['page-settings-dismissed', 'Pages opens without moving the canvas; the tap that closes it acts on nothing beneath (W1-014, W2-007)',
     e => Math.abs((e.firstFrameTop?.open ?? NaN) - (e.firstFrameTop?.closed ?? NaN)) <= 1 && e.tapped != null && e.popoverOpen === false && e.dialogOpened === false
-      && e.collapsedAfter === 0 && (e.sectionMenuOpened ?? 0) === 0, null, false, [['light', 375]]],
+      && e.collapsedAfter === 0 && (e.sectionMenuOpened ?? 0) === 0 && (e.checked === undefined || e.checked.after === e.checked.before), null, false, [['light', 375]]],
   ['sticky-add-stuck', 'the stuck bar is marked and solid; the arrived row is whole below it (W2-004)',
     e => e.stuck === true && e.dataStuck === true && opaque851(e.plate) && (e.width !== 375 || (e.arrivedRows > 0 && e.arrivedUnderBar === 0)), null, false, [['light', 375], ['dark', 1440]]],
   ['header-320', 'the h1 within the header’s first 72 px (L1-007)', e => Number.isFinite(e.h1FromHeader) && e.h1FromHeader <= 72, null, false, [['light', 320]]],
