@@ -291,7 +291,7 @@ test('J4: at 320 on agent-heavy no Home row has a descendant past its edge', asy
 // whole at 320; at 1024 and up the name stays beside the actions.
 const HEADERS = ['/projects/project-renovation', '/projects/project-kitchen', ARCHIVE, '/projects/project-renovation/pages/reflections', '/projects/project-legacy'];
 for (const width of [320, 375] as const) {
-  test(`J6: at ${width} the project header's name is whole, on its own line under the icon and actions`, async ({ browser }) => {
+  test(`J6: at ${width} the project header's name is whole, on the icon's row with only More beside it`, async ({ browser }) => {
     const { context, page } = await open(browser, width);
     for (const route of HEADERS) {
       await page.goto(route);
@@ -300,9 +300,12 @@ for (const width of [320, 375] as const) {
       await expect(name).toBeVisible();
       expect(await wordBreaks(name), `${route}: no break inside a word`).toEqual([0]);
       const [content, nameBox, actions, icon] = await Promise.all([contentBox(header), box(name), box(header.locator('.project-header__actions')), box(header.locator('[data-project-icon]'))]);
-      expect(Math.abs(nameBox.x - content.left), `${route}: the name starts on the header's edge`).toBeLessThanOrEqual(1);
-      expect(nameBox.y, `${route}: the name sits under the actions`).toBeGreaterThanOrEqual(actions.y + actions.height - 1);
-      expect(Math.abs(icon.y - actions.y) <= actions.height, `${route}: the icon shares the actions' row`).toBe(true);
+      // Slice 85.1 R9 changes this with intent: only More (the actions) shares the name's row, after it; the
+      // history moved to its own row, so the name has the row's width less the icon and More.
+      expect(nameBox.x, `${route}: the name starts after the icon`).toBeGreaterThanOrEqual(icon.x + icon.width - 1);
+      expect(nameBox.x + nameBox.width, `${route}: the name ends before More`).toBeLessThanOrEqual(actions.x + 1);
+      expect(Math.abs(icon.y - actions.y) <= actions.height, `${route}: the icon shares More's row`).toBe(true);
+      expect(content.left).toBeLessThanOrEqual(icon.x);
     }
     await context.close();
   });

@@ -23,7 +23,7 @@ describe('ProjectHistoryControls (Slice 41)', () => {
   it('names each state in the accessible name and the title alike', async () => {
     for (const name of [
       'Undo: Collapsed the Tasks shortcut', 'Nothing to undo', 'Loading history…', 'History unavailable', 'Undoing…',
-      'Saving a change…', 'Undo unavailable while Legacy attic is archived',
+      'Undo: saving a change…', 'Undo unavailable while Legacy attic is archived',
     ]) {
       const { undoButton } = await render({ name, enabled: name.startsWith('Undo:') }, { name: 'Nothing to redo', enabled: false });
       expect(undoButton.getAttribute('aria-label')).toBe(name);
@@ -37,30 +37,31 @@ describe('ProjectHistoryControls (Slice 41)', () => {
 
   // Slice 82.2 R2.4.
   it('sets aria-busy only while its own transition is pending, keeping aria-disabled and the name', async () => {
-    const { undoButton, redoButton } = await render({ name: 'Undoing…', enabled: false, pending: true }, { name: 'Saving a change…', enabled: false });
+    const { undoButton, redoButton } = await render({ name: 'Undoing…', enabled: false, pending: true }, { name: 'Redo: saving a change…', enabled: false });
     expect(undoButton.getAttribute('aria-busy')).toBe('true');
     expect(undoButton.getAttribute('aria-disabled')).toBe('true');
     expect(undoButton.getAttribute('aria-label')).toBe('Undoing…');
     expect(redoButton.hasAttribute('aria-busy')).toBe(false);
   });
 
-  it('shows an aria-hidden Undo or Redo word only while the name begins with it', async () => {
+  // Slice 85.1 R17 (C85-L3-001, L3-002): the visible text is the name, the step or the reason, on every
+  // device; the accessible name is the same string, so it begins with the visible text (WCAG 2.5.3).
+  it('shows its name as its visible label, the step when available and the reason when not', async () => {
     const cases: [string, boolean][] = [
-      ['Undo: Collapsed the Tasks shortcut', true], ['Undoing…', true], ['Undo unavailable while Legacy attic is archived', true],
-      ['Nothing to undo', false], ['History unavailable', false], ['Loading history…', false], ['Saving a change…', false],
+      ['Undo: Collapsed the Tasks shortcut', true], ['Undoing…', false], ['Undo unavailable while Legacy attic is archived', false],
+      ['Nothing to undo', false], ['History unavailable', false], ['Loading history…', false], ['Undo: saving a change…', false],
     ];
-    for (const [name, shown] of cases) {
-      const { undoButton } = await render({ name, enabled: name.startsWith('Undo:') }, { name: 'Redo: x', enabled: true });
-      const word = undoButton.querySelector('.history-control__word');
-      expect(word !== null, name).toBe(shown);
-      if (word) {
-        expect(word.textContent?.trim()).toBe('Undo');
-        expect(word.getAttribute('aria-hidden')).toBe('true');
-      }
+    for (const [name, enabled] of cases) {
+      const { undoButton } = await render({ name, enabled }, { name: 'Redo: x', enabled: true });
+      const label = undoButton.querySelector('.history-control__label');
+      expect(label?.textContent?.trim(), name).toBe(name);
+      expect(label?.getAttribute('aria-hidden')).toBe('true');
       expect(undoButton.getAttribute('aria-label')).toBe(name);
     }
     const { redoButton } = await render({ name: 'Nothing to undo', enabled: false }, { name: 'Redo: x', enabled: true });
-    expect(redoButton.querySelector('.history-control__word')?.textContent?.trim()).toBe('Redo');
+    expect(redoButton.querySelector('.history-control__label')?.textContent?.trim()).toBe('Redo: x');
+    // F1: Undo and Redo act on the press that also closes an open lift.
+    expect(redoButton.closest('[role="group"]')?.hasAttribute('data-light-dismiss-passes')).toBe(true);
   });
 
   it('marks an unavailable control aria-disabled, never disabled, keeps it in tab order, and swallows its click', async () => {

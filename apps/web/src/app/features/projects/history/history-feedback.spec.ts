@@ -226,13 +226,15 @@ describe('history feedback (Slice 41)', () => {
     expect(control({ direction: 'redo', entry: null })).toEqual({ name: 'Nothing to redo', enabled: false });
     expect(control({ readState: 'loading' })).toEqual({ name: 'Loading history…', enabled: false });
     expect(control({ readState: 'unavailable' })).toEqual({ name: 'History unavailable', enabled: false });
-    expect(control({ writePending: true })).toEqual({ name: 'Saving a change…', enabled: false });
+    // Slice 85.1 R17 (C85-L3-002): the pending names differ and begin with their verb.
+    expect(control({ writePending: true })).toEqual({ name: 'Undo: saving a change…', enabled: false });
+    expect(control({ direction: 'redo', writePending: true })).toEqual({ name: 'Redo: saving a change…', enabled: false });
     // Slice 82.2 R2.4: pending is this control's own transition, and only that.
     expect(control({ transitionPending: 'undo' })).toEqual({ name: 'Undoing…', enabled: false, pending: true });
     expect(control({ direction: 'redo', transitionPending: 'redo' })).toEqual({ name: 'Redoing…', enabled: false, pending: true });
     expect(control({ transitionPending: 'redo' }).pending).toBeUndefined();
     expect(control({ direction: 'redo', transitionPending: 'undo' }).pending).toBeUndefined();
-    expect(control({ direction: 'redo', transitionPending: 'undo' })).toEqual({ name: 'Saving a change…', enabled: false });
+    expect(control({ direction: 'redo', transitionPending: 'undo' })).toEqual({ name: 'Redo: saving a change…', enabled: false });
     const blocker = { projectId: 'project-legacy' as ProjectId, title: 'Legacy attic' };
     expect(control({ entry: entry('x', blocker) })).toEqual({ name: 'Undo unavailable while Legacy attic is archived', enabled: false });
     expect(control({ direction: 'redo', entry: entry('x', blocker) })).toEqual({ name: 'Redo unavailable while Legacy attic is archived', enabled: false });

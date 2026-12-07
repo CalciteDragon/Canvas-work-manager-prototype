@@ -135,3 +135,5 @@ shadow and entrance motion, and keeps its own focus rules and its `--z-navigatio
 `--z-lift`. The "768 px tablet keeps the inline sidebar" sentence above was always wrong: the
 query is `max-width: 48rem`, which includes 768 px, so a 768 px viewport gets the drawer. The
 rules of this entry otherwise stand ([plan](../roadmap/completed/81-one-navigation-tree.md)).
+
+**Amended, 2026-12-07 — Slice 85.1 R9 (Open question 7 (a)).** The phone header (below 48rem) is four rows: the path, one line, showing only the parent step ("‹ Kitchen"), with the full trail in the sidebar; the icon and the h1, with only More beside it; the facts line, the status pill, the due or target date and Details, which still unfolds the description and progress; and the history row. The h1 is the second row on every page, within the header's first 72 px and at one y across a project's pages. Below 22rem the top bar shows "Canvas" rather than cutting the product name, whose full form stays the accessible text (C85-L1-007, L6-030). See [Slice 85.1](../roadmap/active/85.1-comb-fixes-2.md).

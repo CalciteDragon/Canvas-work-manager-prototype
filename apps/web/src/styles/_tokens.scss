@@ -169,6 +169,8 @@
   // The comfortable measure a block of prose is held to.
   --layout-reading-width: 40rem;
   --layout-drawer-width: 22rem;
+  // Slice 85.1 R17: the widest a header history label runs before its ellipsis.
+  --layout-history-label: 16rem;
   // §46's development panel: wide enough for a persona row without hiding the canvas.
   --layout-dev-panel-width: 26rem;
   --layout-top-bar-height: 3rem;

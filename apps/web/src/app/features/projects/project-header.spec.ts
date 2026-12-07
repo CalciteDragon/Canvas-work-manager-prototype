@@ -1,3 +1,4 @@
+import { Component, input } from '@angular/core';
 import { DeferBlockBehavior, TestBed } from '@angular/core/testing';
 import { ProjectSchema, type Project } from '@cwm/contracts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -359,7 +360,9 @@ describe('ProjectHeader path and phone fold (Slice 81, L7-004, Q10 (a))', () => 
     expect(query(fixture, 'nav[aria-label="Breadcrumb"]')).toBeNull();
   });
 
-  it('folds the description and the facts behind a Details disclosure that ends the path row, before the history and More', async () => {
+  // Slice 85.1 R9 changes this with intent: Details ends the facts line, after the name row (the
+  // order is asserted in "ProjectHeader phone rows" below).
+  it('folds the description and the facts behind a Details disclosure on the facts line', async () => {
     const fixture = await render(cabinets, path);
     const toggle = query(fixture, '[data-project-details-toggle]') as HTMLButtonElement;
     const region = query(fixture, '[data-project-details]');
@@ -375,12 +378,8 @@ describe('ProjectHeader path and phone fold (Slice 81, L7-004, Q10 (a))', () => 
     // Slice 84 R3.2: the date in words, its ISO in datetime.
     expect(region.querySelector('[data-project-target-date] time')?.textContent?.trim()).toBe('30 Sep 2026');
     expect(region.querySelector('[data-project-target-date] time')?.getAttribute('datetime')).toBe('2026-09-30');
-    // Slice 82.3 R5.3 (C82-CL-22): with a path, Details ends the path row, and the DOM reads as seen:
-    // path, Details, then the name row's history and More.
     expect(query(fixture, 'header').classList).toContain('project-header--has-path');
-    expect(query(fixture, 'nav[aria-label="Breadcrumb"]').compareDocumentPosition(toggle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(toggle.compareDocumentPosition(query(fixture, '[data-project-name]')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(toggle.compareDocumentPosition(query(fixture, '.project-header__actions')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(query(fixture, '[data-project-more]').compareDocumentPosition(toggle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(region.hasAttribute('data-open')).toBe(false);
 
     toggle.click();
@@ -394,11 +393,76 @@ describe('ProjectHeader path and phone fold (Slice 81, L7-004, Q10 (a))', () => 
     expect(region.hasAttribute('data-open')).toBe(false);
   });
 
-  it('keeps Details on its own row after the name row when there is no path', async () => {
+  it('keeps Details on the facts line after the name row when there is no path', async () => {
     const fixture = await render(root(), []);
     const toggle = query(fixture, '[data-project-details-toggle]');
     expect(query(fixture, 'header').classList).not.toContain('project-header--has-path');
     expect(fixture.nativeElement.querySelectorAll('[data-project-details-toggle]').length).toBe(1);
+    expect(query(fixture, '[data-project-summary]').contains(toggle)).toBe(true);
     expect(query(fixture, '.project-header__actions').compareDocumentPosition(toggle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});
+
+// Slice 85.1 R9 (C85-L1-007, Open question 7 (a)): below 48rem the header is four rows, read in the
+// order they are seen: the path (the parent step only), the icon, h1 and More, the facts line (status
+// pill, due date, Details) and the history row.
+@Component({
+  selector: 'app-header-host',
+  imports: [ProjectHeader],
+  template: `<app-project-header [project]="project()" [breadcrumb]="breadcrumb()" [progress]="50">
+    <div projectHistoryControls data-history-stub><button type="button">Undo</button></div>
+  </app-project-header>`,
+})
+class HeaderHost {
+  readonly project = input.required<Project>();
+  readonly breadcrumb = input<readonly BreadcrumbItem[]>([]);
+}
+
+describe('ProjectHeader phone rows (Slice 85.1 R9)', () => {
+  const cabinets = root({ id: 'project-cabinets', kind: 'subproject', parentProjectId: 'project-kitchen', name: 'Cabinets', description: 'Doors and hinges' });
+  const path: BreadcrumbItem[] = [
+    { label: 'Home renovation', link: ['/projects', 'project-renovation'] },
+    { label: 'Kitchen', link: ['/projects', 'project-kitchen'] },
+    { label: 'Cabinets', link: null },
+  ];
+  const host = async (project: Project, breadcrumb: readonly BreadcrumbItem[]) => {
+    TestBed.configureTestingModule({ deferBlockBehavior: DeferBlockBehavior.Playthrough, providers: [provideRouter([])] });
+    const fixture = TestBed.createComponent(HeaderHost);
+    fixture.componentRef.setInput('project', project);
+    fixture.componentRef.setInput('breadcrumb', breadcrumb);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    return fixture.nativeElement as HTMLElement;
+  };
+  const follows = (a: Element, b: Element) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+
+  it('reads path, the h1 row, the facts line, then history', async () => {
+    const element = await host(cabinets, path);
+    const order = ['nav[aria-label="Breadcrumb"]', '[data-page-heading]', '[data-project-more]', '[data-project-summary]', '[data-history-stub]']
+      .map((selector) => element.querySelector(selector)!);
+    order.forEach((node, index) => expect(node, String(index)).not.toBeNull());
+    for (let index = 1; index < order.length; index++) expect(follows(order[index - 1]!, order[index]!), String(index)).toBe(true);
+    const summary = element.querySelector('[data-project-summary]')!;
+    const toggle = element.querySelector('[data-project-details-toggle]')!;
+    expect(summary.contains(toggle)).toBe(true);
+    expect(element.querySelectorAll('[data-project-details-toggle]')).toHaveLength(1);
+  });
+
+  it('puts the status pill and the due date on the facts line, outside the folded details', async () => {
+    const element = await host(cabinets, path);
+    const summary = element.querySelector('[data-project-summary]')!;
+    const details = element.querySelector('[data-project-details]')!;
+    const status = summary.querySelector('[data-project-summary-status]')!;
+    expect(status.textContent?.trim()).toBe('On hold');
+    expect(status.classList).toContain('pill');
+    expect(details.contains(status)).toBe(false);
+    expect(summary.querySelector('[data-project-summary-date] time')?.textContent?.trim()).toBe('30 Sep 2026');
+    expect(summary.querySelector('[data-project-summary-date]')?.textContent).toContain('Due');
+  });
+
+  it('marks the path to show only its parent step on a phone', async () => {
+    const element = await host(cabinets, path);
+    expect(element.querySelector('app-breadcrumb')?.classList).toContain('project-header__path');
+    expect(element.querySelector('nav[aria-label="Breadcrumb"]')?.classList).toContain('breadcrumb--parent-narrow');
   });
 });

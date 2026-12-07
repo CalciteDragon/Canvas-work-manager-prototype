@@ -1,3 +1,5 @@
+@use '../../../../styles/breakpoints';
+
 :host {
   display: block;
   min-inline-size: 0;
@@ -83,5 +85,40 @@
 @media (forced-colors: active) {
   .breadcrumb__link {
     border-color: ButtonBorder;
+  }
+}
+
+// Slice 85.1 R9 (C85-L1-007): a phone header's path is one line, its parent step only, so the page's
+// name is the header's second row on every page. The full trail is the sidebar's.
+@media (max-width: breakpoints.$shell-narrow) {
+  .breadcrumb--parent-narrow .breadcrumb__list {
+    flex-wrap: nowrap;
+  }
+
+  .breadcrumb--parent-narrow .breadcrumb__item:not(:nth-last-child(2)) {
+    display: none;
+  }
+
+  .breadcrumb--parent-narrow .breadcrumb__separator {
+    display: none;
+  }
+
+  .breadcrumb--parent-narrow .breadcrumb__item {
+    max-inline-size: 100%;
+  }
+
+  .breadcrumb--parent-narrow :is(.breadcrumb__link, .breadcrumb__step) {
+    display: block;
+    align-content: center;
+    max-inline-size: 100%;
+    overflow: hidden;
+    overflow-wrap: normal;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .breadcrumb--parent-narrow :is(.breadcrumb__link, .breadcrumb__step)::before {
+    content: '‹' / '';
+    margin-inline-end: var(--space-1);
   }
 }

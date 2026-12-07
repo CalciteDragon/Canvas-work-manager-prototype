@@ -410,15 +410,17 @@ for (const width of [1440, 375] as const) {
     await expect(undo).toHaveAttribute('aria-label', 'Nothing to undo');
     expect(await style(undo, 'border-top-color')).toBe('rgba(0, 0, 0, 0)');
     expect(Number(await style(undo, 'opacity'))).toBe(0.5);
-    await expect(undo.locator('.history-control__word')).toHaveCount(0);
+    // Slice 85.1 R17 changes this with intent: an unavailable control shows its reason, on every device.
+    await expect(undo.locator('.history-control__label')).toHaveText('Nothing to undo');
 
     await page.locator('[data-quick-task-title]').first().fill('Order hinge samples');
     await page.locator('[data-quick-task-title]').first().press('Enter');
     await expect(undo).toHaveAttribute('aria-label', /^Undo: /);
     await expect.poll(async () => alpha(await style(undo, 'border-top-color'))).toBeGreaterThan(0);
     expect(Number(await style(undo, 'opacity'))).toBe(1);
-    if (width === 1440) await expect(undo.locator('.history-control__word')).toBeVisible();
-    else await expect(undo.locator('.history-control__word')).toBeHidden();
+    // Slice 85.1 R17: the step shows at both widths.
+    await expect(undo.locator('.history-control__label')).toBeVisible();
+    await expect(undo.locator('.history-control__label')).toHaveText(/^Undo: /);
 
     let release!: () => void;
     const gate = new Promise<void>((resolve) => { release = resolve; });

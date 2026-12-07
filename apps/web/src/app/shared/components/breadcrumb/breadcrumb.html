@@ -10,7 +10,7 @@
     }
   </span>
 } @else {
-  <nav class="breadcrumb" aria-label="Breadcrumb">
+  <nav class="breadcrumb" [class.breadcrumb--parent-narrow]="parentOnlyNarrow()" aria-label="Breadcrumb">
     <ol class="breadcrumb__list">
       @for (item of items(); track $index) {
         <li class="breadcrumb__item">

@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { seed, setClock } from './seed';
+import { collectWordBreaks } from './text-breaks';
 
 /**
  * Slice 85.1: the second comb's fixes for the canvas, overlays and layout. Each journey reseeds first.
@@ -390,4 +391,70 @@ for (const width of [375, 320] as const) {
       });
     });
   }
+}
+
+for (const width of [1440, 375] as const) {
+  test.describe(`J17 at ${width}`, () => {
+    test.use({ viewport: { width, height: 900 } });
+
+    test('J17: Undo shows the step it reverses (L3-001, L3-002)', async ({ page }) => {
+      await seed('nested-projects');
+      await page.goto(KITCHEN);
+      const undo = page.locator('header [data-history-undo]').first();
+      await expect(undo.locator('.history-control__label')).toHaveText('Nothing to undo');
+      await expect(undo.locator('.history-control__label')).toBeVisible();
+      await page.locator('[data-section-id="section-project-kitchen-brief"] [data-section-remove]').first().click();
+      await expect(undo).toHaveAttribute('aria-label', /^Undo: Removed the .+ section$/);
+      const label = undo.locator('.history-control__label');
+      await expect(label).toBeVisible();
+      await expect(label).toHaveText((await undo.getAttribute('aria-label'))!);
+      // One line: shown whole or cut with an ellipsis, never wrapped.
+      expect(await label.evaluate((e) => getComputedStyle(e).whiteSpace)).toBe('nowrap');
+      expect(await label.evaluate((e) => getComputedStyle(e).textOverflow)).toBe('ellipsis');
+      const box = (await label.boundingBox())!;
+      expect(box.x + box.width).toBeLessThanOrEqual(width);
+    });
+  });
+}
+
+for (const width of [375, 320] as const) {
+  test.describe(`J9 at ${width} touch`, () => {
+    test.use({ viewport: { width, height: width === 320 ? 640 : 812 }, ...TOUCH });
+
+    test('J9: the phone header leads with the page\'s name, at the same place on every page (L1-007, L6-030)', async ({ page }) => {
+      await seed('nested-projects');
+      const tops: number[] = [];
+      for (const route of [KITCHEN, '/projects/project-renovation/pages/todos', '/projects/project-renovation/pages/reflections']) {
+        await page.goto(route);
+        const header = page.locator('app-project-header .project-header');
+        const h1 = header.locator('[data-page-heading]');
+        await expect(h1).toBeVisible();
+        const [headerBox, h1Box] = [await box(header), await box(h1)];
+        expect(h1Box.y - headerBox.y, `${route}: the h1 is in the header's first 72 px`).toBeLessThanOrEqual(72);
+        tops.push(Math.round(h1Box.y));
+        // The facts line shows the status; the history row comes after it.
+        const summary = header.locator('[data-project-summary]');
+        await expect(summary.locator('[data-project-summary-status]')).toBeVisible();
+        expect((await box(header.locator('.project-header__history'))).y).toBeGreaterThan((await box(summary)).y);
+        await expect(page.locator('[data-history-undo] .history-control__label')).toBeVisible();
+        expect(await page.evaluate(collectWordBreaks), `${route}: no word breaks inside itself`).toEqual([]);
+      }
+      expect(new Set(tops).size, 'the h1 has one y on all three pages').toBe(1);
+
+      await page.goto('/projects/project-legacy');
+      const status = page.locator('[data-project-summary-status]');
+      await expect(status).toBeVisible();
+      await expect(status).toHaveText('Archived');
+      await expect(page.locator('[data-project-details-toggle]')).toHaveAttribute('aria-expanded', 'false');
+
+      const product = page.locator('[data-product-name]');
+      if (width === 320) {
+        await expect(product.locator('.product__short')).toBeVisible();
+        await expect(product.locator('.product__full')).toBeHidden();
+      } else {
+        await expect(product.locator('.product__full')).toBeVisible();
+      }
+      await expect(page.getByRole('banner')).toContainText('Canvas Work Manager');
+    });
+  });
 }

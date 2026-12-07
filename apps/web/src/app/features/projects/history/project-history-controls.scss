@@ -1,4 +1,3 @@
-@use '../../../../styles/breakpoints';
 
 :host {
   display: block;
@@ -6,9 +5,8 @@
 
 .history-controls {
   display: flex;
-  // Slice 45: at 375 px the header's actions cell is narrower than the pair, so it wraps rather
-  // than overflowing beneath the global sidebar.
-  flex-wrap: wrap;
+  // Slice 85.1 R17: one row; a label shrinks to its ellipsis rather than wrapping the pair.
+  min-inline-size: 0;
   gap: var(--space-1);
   align-items: center;
 }
@@ -49,18 +47,25 @@
   }
 }
 
-.history-control__word {
-  display: none;
+// Slice 85.1 R17 (C85-L3-001): on every device each control shows its name beside the icon, one
+// line, truncated with an ellipsis at `--layout-history-label`. Unavailable, the reason is muted.
+.history-controls .history-control {
+  flex: 0 1 auto;
+  inline-size: auto;
+  min-inline-size: var(--size-hit-target);
+  max-inline-size: 100%;
+  padding-inline: var(--space-2);
+  gap: var(--space-1);
 }
 
-// At 48rem and up the word sits beside its icon; below, the icons stay alone.
-@media (min-width: breakpoints.$shell-narrow) {
-  .history-controls .history-control:has(.history-control__word) {
-    inline-size: auto;
-    padding-inline: var(--space-2);
-  }
+.history-control__label {
+  min-inline-size: 0;
+  max-inline-size: var(--layout-history-label);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 
-  .history-control__word {
-    display: inline;
-  }
+.history-control[aria-disabled='true'] .history-control__label {
+  color: var(--color-text-muted);
 }
