@@ -10,7 +10,6 @@
 .task-row__title { font-weight: var(--font-weight-semibold); text-align: start; overflow-wrap: anywhere; }
 .task-row__metadata { display: flex; flex-wrap: wrap; gap: var(--space-2); color: var(--color-text-muted); font-size: var(--font-size-sm); }
 .task-row--failed { border-color: var(--color-danger); }
-.task-row__overdue-label { color: var(--color-danger); }
 .task-row--archiving { opacity: var(--opacity-disabled); }
 /* Pending creates keep their existing, noninteractive treatment (Slice 75). */
 .task-row--adding { display: grid; grid-template-columns: 1fr auto; gap: var(--space-3); padding: var(--space-3) var(--space-4); border: var(--border-hairline) dashed var(--color-border); border-radius: var(--radius-md); }
@@ -18,3 +17,6 @@
 .task-row__adding-label { font-size: var(--font-size-sm); }
 /* Slice 82.2 R4.5: a linked arrival focuses its title by script, so the ring shows even after a mouse click. */
 [data-task-arrived] [data-task-title]:focus { outline: var(--focus-ring-width) solid var(--focus-ring-color); outline-offset: var(--focus-ring-offset); }
+/* 85.1 R4: inside a Task List, whose sticky add bar publishes its height, a row scrolled to (an arrival, a
+   focus move) lands below the stuck bar, never under it. Elsewhere the margin is the small gap alone. */
+[data-task-row] { scroll-margin-block-start: calc(var(--quick-create-block-size, 0rem) + var(--space-2)); }

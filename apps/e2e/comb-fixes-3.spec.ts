@@ -284,7 +284,8 @@ test('J12: a finished row recedes in both colour modes, and the drawer and Timel
   await page.goto('/projects/project-launch');
   const done = page.locator('[data-task-row][data-task-id="task-launch-copy"]');
   await expect(done).toHaveClass(/object-row--finished/);
-  await expect(done).toHaveClass(/object-row--high-priority/);
+  // Slice 85.1 R7: priority no longer draws an accent edge; only overdue does.
+  await expect(done).not.toHaveClass(/object-row--high-priority/);
   for (const forcedColors of ['none', 'active'] as const) {
     await page.emulateMedia({ forcedColors });
     expect(await style(done, 'border-left-color'), forcedColors).toBe(await style(done, 'border-top-color'));

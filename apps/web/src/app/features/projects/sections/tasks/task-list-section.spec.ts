@@ -97,6 +97,49 @@ const render = async (
 const query = (fixture: Awaited<ReturnType<typeof render>>['fixture'], selector: string) =>
   fixture.nativeElement.querySelector(selector) as HTMLElement | null;
 
+describe('TaskListSection sticky add bar (85.1 R4, C85-W2-004)', () => {
+  type Stub = { callback: IntersectionObserverCallback; options?: IntersectionObserverInit; targets: Element[]; disconnect: () => void; disconnected: boolean };
+  const observers: Stub[] = [];
+  const original = globalThis.IntersectionObserver;
+  beforeEach(() => {
+    observers.length = 0;
+    globalThis.IntersectionObserver = class {
+      private readonly stub: Stub;
+      constructor(callback: IntersectionObserverCallback, options?: IntersectionObserverInit) {
+        this.stub = { callback, options, targets: [], disconnected: false, disconnect: () => { this.stub.disconnected = true; } };
+        observers.push(this.stub);
+      }
+      observe(target: Element) { this.stub.targets.push(target); }
+      unobserve() {}
+      disconnect() { this.stub.disconnect(); }
+      takeRecords() { return []; }
+    } as unknown as typeof IntersectionObserver;
+  });
+  afterEach(() => { globalThis.IntersectionObserver = original; });
+
+  it('marks the bar stuck while the sentinel before it is above the scroller, and clears it when it returns', async () => {
+    const { fixture } = await render();
+    const bar = query(fixture, '[data-quick-create]')!;
+    const sentinel = query(fixture, '[data-quick-create-sentinel]')!;
+    expect(sentinel.nextElementSibling).toBe(bar);
+    const observer = observers.find((o) => o.targets.includes(sentinel))!;
+    expect(observer).toBeDefined();
+    const entry = (isIntersecting: boolean, top: number) =>
+      ({ isIntersecting, target: sentinel, boundingClientRect: { top } as DOMRectReadOnly, rootBounds: { top: 48 } as DOMRectReadOnly }) as unknown as IntersectionObserverEntry;
+
+    expect(bar.hasAttribute('data-stuck')).toBe(false);
+    observer.callback([entry(false, 20)], {} as IntersectionObserver);
+    expect(bar.hasAttribute('data-stuck')).toBe(true);
+    observer.callback([entry(true, 60)], {} as IntersectionObserver);
+    expect(bar.hasAttribute('data-stuck')).toBe(false);
+    // Below the scroller's bottom is not stuck either.
+    observer.callback([entry(false, 900)], {} as IntersectionObserver);
+    expect(bar.hasAttribute('data-stuck')).toBe(false);
+    fixture.destroy();
+    expect(observer.disconnected).toBe(true);
+  });
+});
+
 describe('TaskListSection (§30, §66)', () => {
   describe('the drawer names the task’s owner (Slice 84 R1.3)', () => {
     const project = (overrides: Record<string, unknown>) => ProjectSchema.parse({

@@ -228,3 +228,93 @@ test.describe('JN at 320 touch', () => {
     await page.screenshot({ path: info.outputPath('pencil-320.png') });
   });
 });
+
+/** The bar's box, whether it is stuck and painted solid, and each row's checkbox and title box. */
+const barState = (page: Page) => page.evaluate(() => {
+  const bar = document.querySelector('[data-quick-create]')!;
+  const plate = bar.querySelector('.quick-create__plate')!;
+  const b = bar.getBoundingClientRect();
+  return { top: b.top, bottom: b.bottom, stuck: bar.hasAttribute('data-stuck'), plate: getComputedStyle(plate).backgroundColor };
+});
+const under = async (page: Page, row: Locator) => {
+  const bar = await barState(page);
+  const check = await box(row.locator('[data-task-complete]'));
+  const title = await box(row.locator('[data-task-title]'));
+  return Math.min(check.y, title.y) < bar.bottom - 0.5;
+};
+
+test.describe('J4 at 375 touch', () => {
+  test.use({ viewport: { width: 375, height: 812 }, ...TOUCH });
+
+  test('J4: a row arrived at or scrolled to lands below the stuck add bar, which is opaque (W2-004)', async ({ page }) => {
+    await seed('overdue-chaos');
+    await page.clock.install({ time: new Date(SEED_NOW) });
+    await page.goto('/app');
+    await page.getByRole('link', { name: /Review rejected rows/ }).first().click();
+    const arrived = page.locator('[data-task-row]', { hasText: 'Review rejected rows' });
+    await expect(arrived).toBeVisible();
+    await page.waitForTimeout(400);
+    expect(await under(page, arrived)).toBe(false);
+    // The first row, scrolled to as an arrival scrolls, sits below the bar, not under it.
+    const first = page.locator('[data-task-row]').first();
+    await first.evaluate(row => row.scrollIntoView({ block: 'start' }));
+    await page.waitForTimeout(300);
+    const bar = await barState(page);
+    expect(bar.stuck).toBe(true);
+    expect(bar.plate).not.toBe('rgba(0, 0, 0, 0)');
+    expect(await under(page, first)).toBe(false);
+  });
+});
+
+test('J4: at 1440 the stuck bar is opaque and marked stuck (L1-021)', async ({ page }) => {
+  await seed('agent-heavy');
+  await page.goto('/projects/project-work-manager');
+  await page.locator('[data-quick-create]').waitFor();
+  await page.locator('main.workspace').evaluate(scroller => {
+    const b = document.querySelector('[data-quick-create]')!.getBoundingClientRect();
+    scroller.scrollTop += b.top - scroller.getBoundingClientRect().top + 24;
+  });
+  await page.waitForTimeout(300);
+  const bar = await barState(page);
+  expect(bar.stuck).toBe(true);
+  expect(bar.plate).not.toBe('rgba(0, 0, 0, 0)');
+});
+
+test('J7: only the overdue row has a coloured edge; high priority is its word (L1-005)', async ({ page }) => {
+  await seed('busy-week');
+  await page.clock.install({ time: new Date(SEED_NOW) });
+  await page.goto('/projects/project-launch');
+  const row = (title: string) => page.locator('[data-task-row]', { hasText: title }).first();
+  await expect(row('Run launch QA')).toBeVisible();
+  const edge = (l: Locator) => l.evaluate(e => getComputedStyle(e).borderInlineStartColor);
+  const plain = await page.evaluate(() => {
+    const probe = document.createElement('div');
+    probe.style.color = 'var(--color-border)';
+    document.body.append(probe);
+    const c = getComputedStyle(probe).color; probe.remove(); return c;
+  });
+  const danger = await page.evaluate(() => {
+    const probe = document.createElement('div');
+    probe.style.color = 'var(--color-danger)';
+    document.body.append(probe);
+    const c = getComputedStyle(probe).color; probe.remove(); return c;
+  });
+  expect(await edge(row('Run launch QA'))).toBe(plain);
+  await expect(row('Run launch QA')).toContainText('High priority');
+  expect(await edge(row('Verify analytics events'))).toBe(danger);
+  expect(await row('Verify analytics events').locator('.object-row__overdue').evaluate(e => getComputedStyle(e).color)).toBe(danger);
+});
+
+test.describe('J18 at 375 touch', () => {
+  test.use({ viewport: { width: 375, height: 812 }, ...TOUCH });
+
+  test('J18: a task title is underlined at rest and still opens details (L3-010)', async ({ page }) => {
+    await seed('nested-projects');
+    await page.goto(KITCHEN);
+    const title = page.getByRole('button', { name: 'Choose appliance finishes, open details' });
+    await expect(title).toBeVisible();
+    expect(await title.evaluate(e => getComputedStyle(e).textDecorationLine)).toContain('underline');
+    await title.tap();
+    await expect(page.locator('dialog[data-task-drawer]')).toBeVisible();
+  });
+});

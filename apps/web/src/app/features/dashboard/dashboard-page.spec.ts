@@ -428,6 +428,22 @@ it('opens dashboard tasks at their canonical owner section, naming the task, and
  expect(rows[0]?.classList.contains('object-row--overdue')).toBe(true);
 });
 
+it('gives only an overdue row the coloured edge; high priority is its word (85.1 R7, C85-L1-005)', async () => {
+ const element=await render([widget('today','today')]);
+ const rows=[...element.querySelectorAll('[data-widget-task]')];
+ const late=rows.find(row=>row.textContent!.includes('Run launch QA'))!;
+ const today=rows.find(row=>row.textContent!.includes('Verify analytics'))!;
+ expect(late.classList.contains('object-row--overdue')).toBe(true);
+ expect(late.querySelector('.object-row__overdue')?.textContent?.trim()).toBe('Overdue');
+ // Both fixtures are high priority: the word stays, the edge does not.
+ for (const row of [late, today]) {
+  expect(row.classList.contains('object-row--high-priority')).toBe(false);
+  expect(row.textContent).toContain('High priority');
+ }
+ expect(today.classList.contains('object-row--overdue')).toBe(false);
+ expect(today.querySelector('.object-row__overdue')).toBeNull();
+});
+
 // Slice 79 (W1-001, W4-001, L4-020): an empty workspace's Home says what the product is for and
 // offers New project, above the widgets, which stay below with their own empty sentences (Q3 (a)).
 describe('DashboardPage — first run', () => {

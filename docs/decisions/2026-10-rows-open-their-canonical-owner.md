@@ -60,3 +60,5 @@ A failed read focuses the heading as before and marks the row on a later success
 scrolls or moves focus elsewhere while the read is pending, the mark still appears but nothing moves. The
 mark clears on the next click, Tab out of the row, or selection. Covered by `apps/e2e/task-arrival.spec.ts`
 (A1–A9). Spec §24, §34 and §38 carry dated notes. See [Slice 82.1](../roadmap/completed/82.1-comb-fixes.md).
+
+**Amended, 2026-12-07 — Slice 85.1 R7.** Only overdue uses an accent edge. High priority is its "High priority" word and draws no coloured edge, so the two no longer read as the same red (C85-L1-005, W1-010). Every row that shows "Overdue" (Task List, Todos and the dashboard widgets) draws it in `--color-danger` from one class, `.object-row__overdue`; under forced colours the double edge is for overdue only. See [Slice 85.1](../roadmap/active/85.1-comb-fixes-2.md).

@@ -62,6 +62,9 @@ describe('DailyDigestWidget — the overdue line leads to the tasks (§24)', () 
     expect(rows[0]!.closest('.digest-overdue')).not.toBeNull();
     expect(rows[0]!.classList).toContain('object-row');
     expect(rows[0]!.classList).toContain('object-row--overdue');
+    // 85.1 R7: the word "Overdue" is the danger label, and high priority draws no edge of its own.
+    expect(rows[0]!.querySelector('.object-row__overdue')?.textContent?.trim()).toBe('Overdue');
+    expect(rows[0]!.classList).not.toContain('object-row--high-priority');
     expect(rows[0]!.textContent).toContain('21 Aug 2026');
     expect(rows[0]!.textContent).toContain('Website launch');
     expect(element.querySelector('[data-widget-task]')).toBeNull();

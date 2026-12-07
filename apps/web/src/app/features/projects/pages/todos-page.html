@@ -33,7 +33,7 @@
           data-todo-row
           class="todos__row object-row"
           [class.object-row--finished]="finished(item)"
-          [class.object-row--high-priority]="item.kind === 'task' && item.task.priority === 'high'"
+          [class.object-row--overdue]="item.kind === 'task' && overdue(item.task)"
           [attr.data-todo-id]="idOf(item)"
           [attr.data-todo-kind]="item.kind"
           [class.todos__row--finished]="finished(item)"
@@ -77,10 +77,10 @@
           <div class="object-row__meta">
             <span class="todos__kind">{{ kindLabel(item) }}</span>
             @if (item.kind === 'task') {
-              @for (meta of taskMeta(item.task, { alwaysStatus: true }); track meta.kind) {
+              @for (meta of taskMeta(item.task, { alwaysStatus: true, overdue: overdue(item.task) }); track meta.kind) {
                 @if (meta.kind === 'status') { <span data-todo-status>{{ meta.text }}</span> }
                 @else if (meta.kind === 'due') { <span data-todo-due>{{ dueOf(item) }}</span> }
-                @else { <span>{{ meta.text }}</span> }
+                @else { <span [class.object-row__overdue]="meta.kind === 'overdue'">{{ meta.text }}</span> }
               }
               @if (!item.task.dueAt) { <span data-todo-due>No due date</span> }
             } @else {

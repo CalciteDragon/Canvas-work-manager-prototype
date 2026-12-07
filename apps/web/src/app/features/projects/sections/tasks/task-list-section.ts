@@ -168,6 +168,7 @@ export class TaskListSection {
 
   constructor() {
     const destroy = inject(DestroyRef);
+    afterNextRender(() => destroy.onDestroy(this.watchStuck()));
     const media = globalThis.matchMedia?.(SHELL_NARROW_QUERY);
     if (media) {
       this.narrow.set(media.matches);
@@ -553,5 +554,32 @@ export class TaskListSection {
   async changeEstimate(event: { id: TaskId; estimate: number | null }): Promise<void> {
     if (this.readOnly()) return;
     if (await this.store.updateEstimate(event.id, event.estimate)) this.onProjectDataChange()();
+  }
+
+  /**
+   * 85.1 R4 (C85-W2-004): the add bar's stuck state is set by script, not a scroll-state query, so
+   * engines without one paint the solid plate too. A zero-height sentinel sits before the bar; while
+   * it is above the shell's scroller the bar is stuck. The bar's height is published as
+   * `--quick-create-block-size`, which rows add to their scroll margin so an arrival or a focus scroll
+   * never lands a row under the bar. Returns the teardown.
+   */
+  private watchStuck(): () => void {
+    const host = this.host.nativeElement;
+    const sentinel = host.querySelector<HTMLElement>('[data-quick-create-sentinel]');
+    const bar = host.querySelector<HTMLElement>('[data-quick-create]');
+    if (sentinel === null || bar === null) return () => {};
+    const measure = () => host.style.setProperty('--quick-create-block-size', `${bar.getBoundingClientRect().height}px`);
+    measure();
+    const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    resize?.observe(bar);
+    if (typeof IntersectionObserver === 'undefined') return () => resize?.disconnect();
+    const stuck = new IntersectionObserver((entries) => {
+      const entry = entries.at(-1);
+      if (entry === undefined) return;
+      const above = !entry.isIntersecting && entry.rootBounds !== null && entry.boundingClientRect.top < entry.rootBounds.top;
+      bar.toggleAttribute('data-stuck', above);
+    }, { root: host.closest<HTMLElement>('main.workspace') });
+    stuck.observe(sentinel);
+    return () => { stuck.disconnect(); resize?.disconnect(); };
   }
 }

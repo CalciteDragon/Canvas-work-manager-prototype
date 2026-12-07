@@ -6,6 +6,7 @@
   [pinnedFailureSentence]="receiveErrorId()"
 >
   @if (!readOnly()) {
+    <span data-quick-create-sentinel class="quick-create__sentinel" aria-hidden="true"></span>
     <form data-quick-create data-pin-clearance class="quick-create" novalidate (submit)="quickCreate($any($event), quickTitle)">
       <span class="quick-create__plate" aria-hidden="true"></span>
       <label class="control-label quick-create__title">

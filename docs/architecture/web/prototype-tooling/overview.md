@@ -27,7 +27,7 @@ layout mode, AI provider, delay, failure rate, flags, notes — never the worksp
   sidebar width, section-chrome rest emphasis, plane tints/alphas/blurs, ground art strength and motion scale — session-only;
   solid-planes and reduced-motion simulations; a **Copy CSS** export; live panels of real components
   and primitive panels — Buttons and Inputs render the shared primitives and a Controls panel shows
-  every primitive and state; Object rows renders link-title, static, high-priority, overdue,
+  every primitive and state; Object rows renders link-title, static, high-priority (no edge since Slice 85.1), overdue,
   finished and read-only specimens on the shared `.object-row` anatomy; the Empty, loading and
   failed panel renders the shared `.state-message` loading line and `FailureMessage` (read, stale
   and inline write forms, reasons under Details, and the digest's own failure from the `null`-digest
