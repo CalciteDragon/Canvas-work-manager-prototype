@@ -177,7 +177,9 @@
   --size-icon-sm: 1rem;
   --size-hit-target: 2.75rem;
   --size-resize-handle: 0.75rem;
-  --canvas-chrome-rest-opacity: 0.55;
+  // Slice 85.1 RX (C85-L5-002): the lowest step of 0.05 at which a tool icon at rest meets 3:1 on paint
+  // in both themes (light 3.04:1, dark 4.41:1; 0.55 painted 2.30:1 and 3.24:1).
+  --canvas-chrome-rest-opacity: 0.7;
   --canvas-insertion-rest-size: var(--space-3);
   --canvas-resize-end-hit-width: calc(var(--space-4) * 1.5);
 

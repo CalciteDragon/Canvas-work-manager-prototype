@@ -42,6 +42,11 @@ import type { SectionColumnSpan } from '@cwm/contracts';
       --canvas-overlay-opacity: 1;
       --canvas-start-opacity: 1;
     }
+    /* Slice 85.1 RX (C85-L5-002): as the product does on touch (82.2 R1.2), the tools rest at full
+       opacity, so their words meet 4.5:1. */
+    @media (hover: none), (any-pointer: coarse) {
+      .canvas__item { --canvas-chrome-opacity: 1; }
+    }
     .canvas--flow .canvas__item--span-12 { width: 100%; }
     .canvas--flow .canvas__item--span-8 { width: 66.666%; }
     .canvas--flow .canvas__item--span-6 { width: 50%; }

@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { seed, setClock } from './seed';
 
@@ -371,3 +372,22 @@ test.describe('J18 at 375 touch', () => {
     await expect(page.locator('dialog[data-task-drawer]')).toBeVisible();
   });
 });
+
+for (const width of [375, 320] as const) {
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test.describe(`JX at ${width} ${colorScheme}`, () => {
+      test.use({ viewport: { width, height: width === 320 ? 640 : 812 }, colorScheme, ...TOUCH });
+
+      test('JX: the Design Lab has no serious or critical axe result (L5-002)', async ({ page }) => {
+        await seed('nested-projects');
+        await page.goto('/prototype/design');
+        await page.locator('h1').first().waitFor();
+        await page.waitForLoadState('networkidle');
+        const results = await new AxeBuilder({ page }).analyze();
+        const serious = results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')
+          .map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`);
+        expect(serious).toEqual([]);
+      });
+    });
+  }
+}
