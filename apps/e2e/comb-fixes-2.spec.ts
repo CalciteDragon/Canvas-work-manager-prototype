@@ -121,19 +121,21 @@ test.describe('J1 at 375 touch', () => {
       expect(box.x + box.width).toBeLessThanOrEqual(375);
       expect(await paintedOpacity(mark)).toBeCloseTo(1, 4);
     }
+    // Slice 85.1 R8 (changed with intent): on touch the tool row is one "Section" button whose menu
+    // names each tool in words before it acts.
     for (const frame of await page.locator('[data-section-frame]').all()) {
-      const tools = frame.getByRole('toolbar').locator('button');
-      const words: string[] = [];
-      for (const tool of await tools.all()) {
-        await tool.scrollIntoViewIfNeeded();
-        const word = tool.locator('.tool__word');
-        await expect(word).toBeVisible();
-        words.push((await word.textContent())!.trim());
-        expect(await paintedOpacity(tool)).toBeCloseTo(1, 4);
-        expect(await hitsItself(tool)).toBe(true);
-      }
-      expect(words).toEqual(expect.arrayContaining(['Rename', 'Move', 'Remove']));
+      const open = frame.locator('[data-section-menu-open]');
+      await open.scrollIntoViewIfNeeded();
+      await expect(open).toHaveText(/Section/);
+      expect(await paintedOpacity(open)).toBeCloseTo(1, 4);
+      expect(await hitsItself(open)).toBe(true);
+      await open.tap();
+      const items = page.locator('[data-section-menu]:popover-open [data-section-menu-item] .menu__label');
+      const words = (await items.allTextContents()).map((word) => word.trim());
+      expect(words).toEqual(expect.arrayContaining(['Rename', 'Move up', 'Move down', 'Remove']));
       expect(words.some((word) => word === 'Collapse' || word === 'Expand')).toBe(true);
+      await page.keyboard.press('Escape');
+      await expect(page.locator('[data-section-menu]:popover-open')).toHaveCount(0);
     }
   });
 
@@ -147,9 +149,12 @@ test.describe('J1 at 375 touch', () => {
     for (const tool of ['[data-section-title-edit]', '[data-section-drag-handle]', '[data-section-config]', '[data-section-remove]']) {
       await expect(page.locator(tool)).toHaveCount(0);
     }
-    const collapse = page.locator('[data-section-collapse]').first();
-    await expect(collapse.locator('.tool__word')).toBeVisible();
-    await expect(collapse.locator('.tool__word')).toHaveText(/^(Collapse|Expand)$/);
+    // Slice 85.1 R8 (changed with intent): Collapse keeps its word inside the Section menu, alone.
+    await page.locator('[data-section-menu-open]').first().tap();
+    const items = page.locator('[data-section-menu]:popover-open [data-section-menu-item]');
+    await expect(items).toHaveCount(1);
+    await expect(items.first()).toHaveAttribute('data-section-menu-item', 'collapse');
+    await expect(items.first().locator('.menu__label')).toHaveText(/^(Collapse|Expand)$/);
   });
 });
 
@@ -289,9 +294,16 @@ test.describe('J2 at 375 touch', () => {
   test('a second tap at once does nothing; a tap after 700 ms removes', async ({ page }) => {
     await seed('nested-projects');
     await page.goto(KITCHEN);
-    const first = page.locator('[data-section-remove]').first();
-    await first.scrollIntoViewIfNeeded();
-    const box = (await first.boundingBox())!;
+    // Slice 85.1 R8 (changed with intent): Remove sits in the Section menu; a second tap where it was
+    // still lands on nothing destructive.
+    const removeFrom = async (index: number) => {
+      const open = page.locator('[data-section-menu-open]').nth(index);
+      await open.scrollIntoViewIfNeeded();
+      await open.tap();
+      return page.locator('[data-section-menu]:popover-open [data-section-menu-item="remove"]');
+    };
+    const remove = await removeFrom(0);
+    const box = (await remove.boundingBox())!;
     const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
     const sent: string[] = [];
     page.on('request', (request) => { if (request.method() === 'DELETE' && request.url().includes('/api/sections/')) sent.push(request.url()); });
@@ -301,7 +313,11 @@ test.describe('J2 at 375 touch', () => {
     await page.waitForTimeout(150);
     expect(sent).toHaveLength(1);
     await expect(page.locator('app-project-canvas[data-removal-settling]')).toHaveCount(0, { timeout: 2000 });
-    await page.touchscreen.tap(at.x, at.y);
+    // The second tap may land on what moved up under it, such as a row's title, which opens its drawer:
+    // nothing destructive, which is the rule. Close it before the next removal.
+    if (await page.locator('dialog[data-task-drawer][open]').count()) await page.keyboard.press('Escape');
+    await expect(page.locator('dialog[data-task-drawer][open]')).toHaveCount(0);
+    await (await removeFrom(0)).tap();
     await expect.poll(() => sent.length).toBe(2);
   });
 });

@@ -1087,21 +1087,32 @@ test.describe('coarse pointer', () => {
     expect(await page.evaluate(() => matchMedia('(hover: none), (any-pointer: coarse)').matches)).toBe(true);
 
     const item = page.locator(`[data-section-item][data-section-id="${first.id}"]`);
-    const grip = item.locator('[data-section-drag-handle]');
-    const archive = item.locator('[data-section-remove]');
+    // Slice 85.1 R8 (changed with intent): on touch the frame's tools are one Section menu, and Move up
+    // and Move down replace the drag grip.
+    const sectionMenu = item.locator('[data-section-menu-open]');
+    // In this emulated Chromium a tap within about 700 ms of the CDP touch resize below produces no click
+    // (a plain page does not show it; the 82.2 version of this test pressed through CDP after a poll), so
+    // the opener is tapped again until its menu opens.
+    const menuItem = async (key: string) => {
+      await expect(async () => {
+        if (!(await page.locator('[data-section-menu]:popover-open').count())) await sectionMenu.tap();
+        await expect(page.locator('[data-section-menu]:popover-open')).toHaveCount(1, { timeout: 500 });
+      }).toPass({ timeout: 5000 });
+      return page.locator(`[data-section-menu]:popover-open [data-section-menu-item="${key}"]`);
+    };
     const resize = item.locator('app-section-resize-handle[data-edge="end"] [data-resize-handle]');
     const insertion = page.locator('app-insertion-point[data-insertion-point="before"] [data-insertion-point-button]').first();
-    for (const control of [grip, archive, resize, insertion]) {
+    for (const control of [sectionMenu, resize, insertion]) {
       await expect(control).toBeVisible();
     }
-    const touchTargetsHit = await Promise.all([grip, archive, resize, insertion].map((control) =>
+    const touchTargetsHit = await Promise.all([sectionMenu, resize, insertion].map((control) =>
       control.evaluate((element) => {
         const rect = element.getBoundingClientRect();
         const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
         return hit === element || (hit !== null && element.contains(hit));
       }),
     ));
-    expect(touchTargetsHit).toEqual([true, true, true, true]);
+    expect(touchTargetsHit).toEqual([true, true, true]);
 
     await insertion.tap();
     await page.locator('[data-create-section-type]').selectOption('markdown');
@@ -1122,11 +1133,10 @@ test.describe('coarse pointer', () => {
     await expect(page.locator(`[data-shortcut-item][data-shortcut-id="${shortcut.id}"]`)).toBeVisible();
     expect((await orderOf(root.id, home)).map(({ id }) => id)).toEqual([inserted.id, first.id, shortcut.id, neighbor.id]);
 
-    const touchRename = page.locator(`[data-section-item][data-section-id="${first.id}"]`).getByRole('button', { name: /^Rename / });
-    await touchRename.tap();
+    await (await menuItem('rename')).tap();
     await page.locator(`[data-section-item][data-section-id="${first.id}"] [data-section-name]`).fill('Renamed by touch');
     await page.locator(`[data-section-item][data-section-id="${first.id}"] [data-section-name]`).press('Enter');
-    await expect(touchRename).toHaveAttribute('aria-label', 'Rename Renamed by touch');
+    await expect(sectionMenu).toHaveAttribute('aria-label', 'Section tools for Renamed by touch');
 
     const resizeBox = await resize.boundingBox();
     const canvasBox = await page.locator('[data-section-canvas]').boundingBox();
@@ -1153,48 +1163,16 @@ test.describe('coarse pointer', () => {
     }
     await expect.poll(async () => (await orderOf(root.id)).find(({ id }) => id === first.id)?.columnSpan).toBe(8);
 
-    // Drag the section onto the lower edge of a shortcut so touch sorting changes their
-    // combined section/shortcut sequence, then reload to prove the host persisted it.
-    const gripBox = await grip.boundingBox();
-    const shortcutItem = page.locator(`[data-shortcut-item][data-shortcut-id="${shortcut.id}"]`);
-    const shortcutBox = await shortcutItem.boundingBox();
-    if (gripBox === null || shortcutBox === null) throw new Error('Touch move geometry did not render');
-    const dragSession = await page.context().newCDPSession(page);
-    try {
-      const from = { x: gripBox.x + gripBox.width / 2, y: gripBox.y + gripBox.height / 2 };
-      const to = { x: shortcutBox.x + shortcutBox.width / 2, y: shortcutBox.y + shortcutBox.height * 0.8 };
-      await dragSession.send('Input.dispatchTouchEvent', {
-        type: 'touchStart',
-        touchPoints: [{ ...from, id: 1 }],
-      });
-      for (let step = 1; step <= 10; step += 1) {
-        await dragSession.send('Input.dispatchTouchEvent', {
-          type: 'touchMove',
-          touchPoints: [{ x: from.x + ((to.x - from.x) * step) / 10, y: from.y + ((to.y - from.y) * step) / 10, id: 1 }],
-        });
-      }
-      await dragSession.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    } finally {
-      await dragSession.detach();
-    }
+    // Move down from the Section menu changes the combined section/shortcut sequence; reload to prove
+    // the host persisted it.
+    await (await menuItem('move-down')).tap();
     await expect.poll(async () => (await orderOf(root.id)).map(({ id }) => id))
       .toEqual([inserted.id, shortcut.id, first.id, neighbor.id]);
     await page.reload();
     expect((await orderOf(root.id)).map(({ id }) => id)).toEqual([inserted.id, shortcut.id, first.id, neighbor.id]);
 
     const orderBeforeArchive = await orderOf(root.id);
-    const archiveBox = await archive.boundingBox();
-    if (archiveBox === null) throw new Error('Touch archive control has no box');
-    const archiveSession = await page.context().newCDPSession(page);
-    try {
-      await archiveSession.send('Input.dispatchTouchEvent', {
-        type: 'touchStart',
-        touchPoints: [{ x: archiveBox.x + archiveBox.width / 2, y: archiveBox.y + archiveBox.height / 2, id: 1 }],
-      });
-      await archiveSession.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    } finally {
-      await archiveSession.detach();
-    }
+    await (await menuItem('remove')).tap();
     await expect(item).toHaveCount(0);
     expect((await orderOf(root.id)).map(({ id }) => id)).toEqual(orderBeforeArchive.filter(({ id }) => id !== first.id).map(({ id }) => id));
 
@@ -1219,8 +1197,9 @@ test.describe('coarse pointer', () => {
     expect(separatelyArchived.archivedAt).toEqual(expect.any(String));
     expect(separatelyArchived).not.toHaveProperty('archivedWithSectionId');
 
-    const touchRemove = page.locator(`[data-section-item][data-section-id="${touchTasks.id}"] [data-section-remove]`);
-    await touchRemove.tap();
+    // Slice 85.1 R8: Remove from the Section menu.
+    await page.locator(`[data-section-item][data-section-id="${touchTasks.id}"] [data-section-menu-open]`).tap();
+    await page.locator('[data-section-menu]:popover-open [data-section-menu-item="remove"]').tap();
     await expect(page.locator(`[data-section-item][data-section-id="${touchTasks.id}"]`)).toHaveCount(0);
     await expect(page.locator('[data-toast]:popover-open [data-toast-undo]')).toBeFocused();
     await expect(historyControl(page, 'undo')).toHaveAttribute('aria-label', 'Undo: Removed the Touch tasks section');
@@ -1236,7 +1215,8 @@ test.describe('coarse pointer', () => {
     await page.goto(`/projects/${child!.id}`);
     const touchReflectionFrame = page.locator(`[data-section-item][data-section-id="${touchReflections.id}"]`);
     await expect(touchReflectionFrame).toContainText('A live reflection removed by touch.');
-    await touchReflectionFrame.locator('[data-section-remove]').tap();
+    await touchReflectionFrame.locator('[data-section-menu-open]').tap();
+    await page.locator('[data-section-menu]:popover-open [data-section-menu-item="remove"]').tap();
     await expect(touchReflectionFrame).toHaveCount(0);
     await expect(page.locator('[data-toast]:popover-open [data-toast-undo]')).toBeFocused();
     await expect(historyControl(page, 'undo')).toHaveAttribute(

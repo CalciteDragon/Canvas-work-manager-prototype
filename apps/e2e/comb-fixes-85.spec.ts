@@ -94,12 +94,13 @@ async function openPages(page: Page) {
 }
 
 /** The centre of the first control matching `name` that is on screen and outside `cover`. */
-async function outside(page: Page, name: RegExp, cover: Locator) {
+async function outside(page: Page, name: RegExp | Locator, cover: Locator) {
   const covered = await cover.boundingBox();
-  const controls = page.locator('main').getByRole('button', { name });
+  const controls = name instanceof RegExp ? page.locator('main').getByRole('button', { name }) : name;
   for (let i = 0; i < await controls.count(); i++) {
     const b = await controls.nth(i).boundingBox();
-    if (!b || b.y < 0 || b.y + b.height > page.viewportSize()!.height) continue;
+    // Its centre on screen: that is where the tap lands.
+    if (!b || b.y + b.height / 2 < 0 || b.y + b.height / 2 > page.viewportSize()!.height) continue;
     const c = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
     if (covered && c.x >= covered.x && c.x <= covered.x + covered.width && c.y >= covered.y && c.y <= covered.y + covered.height) continue;
     return { control: controls.nth(i), ...c };
@@ -119,15 +120,23 @@ for (const [label, viewport, touch] of [['1440 mouse', { width: 1440, height: 90
       await expect(popover.getByRole('button', { name: 'Done', exact: true })).toBeVisible();
 
       const tap = async (x: number, y: number) => touch ? page.touchscreen.tap(x, y) : page.mouse.click(x, y);
-      const target = await outside(page, /^(Add a section|Collapse )/, popover);
-      const label = await target.control.getAttribute('aria-label') ?? await target.control.textContent();
+      // On touch the frame's tools are its Section menu (R8), a lift opener, which F1 lets through (it is
+      // aimed at, not beneath), and the insertion lines on screen sit under Pages, so the target there is a
+      // task's checkbox: the closing tap must not complete it.
+      const checkbox = page.locator('main [data-task-complete]');
+      const checked = await page.locator('main [data-task-complete]:checked').count();
+      const target = await outside(page, touch ? checkbox : /^(Add a section|Collapse )/, popover);
+      const label = touch ? 'checkbox' : await target.control.getAttribute('aria-label') ?? await target.control.textContent();
       await tap(target.x, target.y);
       await expect(popover).toBeHidden();
       await expect(page.locator('[data-section-create-dialog]')).toHaveCount(0);
       await expect(page.locator('main').getByRole('button', { name: /^Expand / })).toHaveCount(0);
+      await expect(page.locator('[data-section-menu]:popover-open')).toHaveCount(0);
+      if (touch) await expect(page.locator('main [data-task-complete]:checked')).toHaveCount(checked);
       await page.waitForTimeout(750);
       await tap(target.x, target.y);
-      if (/^Collapse /.test(label ?? '')) await expect(page.locator('main').getByRole('button', { name: /^Expand / })).toHaveCount(1);
+      if (touch) await expect(page.locator('main [data-task-complete]:checked')).toHaveCount(checked + 1);
+      else if (/^Collapse /.test(label ?? '')) await expect(page.locator('main').getByRole('button', { name: /^Expand / })).toHaveCount(1);
       else await expect(page.locator('[data-section-create-dialog]')).toBeVisible();
     });
 
@@ -138,14 +147,20 @@ for (const [label, viewport, touch] of [['1440 mouse', { width: 1440, height: 90
       await more(page).click();
       const menu = page.getByRole('menu').first();
       await expect(menu).toBeVisible();
-      const target = await outside(page, /^Collapse /, menu);
+      // On touch Collapse is inside the Section menu (R8), whose opener F1 lets through, so the target
+      // there is a task's checkbox: the closing tap must not complete it.
+      const checked = await page.locator('main [data-task-complete]:checked').count();
+      const target = await outside(page, touch ? page.locator('main [data-task-complete]') : /^Collapse /, menu);
       const tap = async (x: number, y: number) => touch ? page.touchscreen.tap(x, y) : page.mouse.click(x, y);
       await tap(target.x, target.y);
       await expect(menu).toBeHidden();
       await expect(page.locator('main').getByRole('button', { name: /^Expand / })).toHaveCount(0);
+      await expect(page.locator('[data-section-menu]:popover-open')).toHaveCount(0);
+      if (touch) await expect(page.locator('main [data-task-complete]:checked')).toHaveCount(checked);
       await page.waitForTimeout(750);
       await tap(target.x, target.y);
-      await expect(page.locator('main').getByRole('button', { name: /^Expand / })).toHaveCount(1);
+      if (touch) await expect(page.locator('main [data-task-complete]:checked')).toHaveCount(checked + 1);
+      else await expect(page.locator('main').getByRole('button', { name: /^Expand / })).toHaveCount(1);
     });
   });
 }

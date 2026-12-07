@@ -70,8 +70,9 @@ const CONTEXTS: Context[] = [
       await popover.waitFor();
       const top1 = (await box(firstFrame))?.y ?? null;
       const pop = await box(popover);
-      // After R8 a touch frame's tools are its Section menu; the baseline has none, so its before is unchanged.
-      const inserts = page.locator('main').getByRole('button', { name: /^(Add a section|Collapse |Section tools for )/ });
+      // After R8 a touch frame's Collapse is inside its Section menu, a lift opener that F1 lets through, so
+      // the tap goes to an insertion line there ("Add section before …"); the baseline still taps Collapse.
+      const inserts = page.locator('main').getByRole('button', { name: /^(Add a section|Collapse |Add section )/ });
       let tapped: { x: number; y: number } | null = null;
       for (let i = 0; i < await inserts.count(); i++) {
         const b = await box(inserts.nth(i));
