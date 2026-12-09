@@ -1315,6 +1315,12 @@ name keeps its width ([why](docs/decisions/2026-09-project-header-history-contro
 Slice 45:* that row and the Undo/Redo pair wrap, so the controls stay inside the header and can be
 tapped at 375 px even though the global sidebar keeps its width.
 
+*Note, 2026-12-09 (Slice 85.1, R9 and R17):* Undo and Redo are labelled buttons, not icons alone: the label
+names the step ("Undo: Removed the Markdown section", "Nothing to undo", "Undo: saving a change…") on one line,
+cut with an ellipsis rather than wrapped. Below 48rem the header is four rows: the path's parent step, the icon
+and name with only More beside it, a facts line (status, date and Details), then Undo and Redo; above 48rem they
+sit on the name row before More ([decision](docs/decisions/2026-09-project-header-history-controls.md)).
+
 *Since Slice 56,* a descendant-owned row on root Todos or Archive offers a separate
 `Open <owner> history` link to these existing header controls. The `#history-controls` route scrolls and focuses
 the group after the owner loads, including on reload. The link offers the current owner's history,
@@ -2253,7 +2259,7 @@ ProjectSectionFrame
 ```
 
 
-*Slice 82.2 (2026-12-01).* Markdown's Preview says "Unsaved preview" only while the draft differs from the saved source (C82-CL-03). A selected Task List row draws the selected edge, apart from focus, and forced colours keep selected, pressed, overdue and high-priority states.
+*Slice 82.2 (2026-12-01).* Markdown's Preview says "Unsaved preview" only while the draft differs from the saved source (C82-CL-03). A selected Task List row draws the selected edge, apart from focus, and forced colours keep selected, pressed, overdue and high-priority states. *(Since Slice 85.1 R7, 2026-12-09, high priority draws no edge of its own; overdue keeps it.)*
 
 ---
 
@@ -2274,6 +2280,9 @@ collapse controls, rename affordance, resize handles and removal controls are re
 frame and visible at low emphasis at rest, rising to full on hover or keyboard focus on pointer
 and touch alike. Canvas Remove ink is muted until its hover, focus or press. The header toolbar
 has one Tab stop: Left/Right wrap, Home/End jump, and any focus entry updates its active tool.
+*Note, 2026-12-09 (Slice 85.1, R8 and RX):* on touch the toolbar, its drag handle included, is one labelled
+Section button whose menu names every tool in words (Move up and Move down replace dragging), and a tool's icon
+at rest meets 3:1 on a fine pointer ([decision](docs/decisions/2026-10-section-chrome-is-quiet-at-rest.md)).
 The Move grip uses Up/Down in Flow and Grid. Revealing controls does not shift content, and
 insertion overlays and the sibling add action are hidden and inert while a drag is in progress.
 

@@ -1733,6 +1733,30 @@
       "projectId": "project-kitchen",
       "slice": 85,
       "note": "Slice 85 step 4b reproduction (C85 build 7488a64, nested-projects, touch 320x640, light): on Kitchen the header's More menu (More workstream actions) opens at x 235 and is 288 px wide, so its right edge is at 523 on a 320 px screen and the screen edge cuts the items mid-word (\"Edit detai\", \"Open arc\", \"Add work\" are what show); it is the same 500 ms later, and at 375 it fits. Seen first in the capture kitchen-more-light-320 (its layout.json still places the items at x 25, which disagrees with both the PNG and the live page), confirmed live at step 4a (apps/e2e/ux-output/walk/c85-repro-touch/c85-4a-more-320-t0.png and -t500.png). Not filed as a comb finding, because no auditor reported it (L2 noted it in passing, unfiled). Recorded for step 5 and Gate 3."
+    },
+    {
+      "id": "note-2026-12-09-001",
+      "createdAt": "2026-12-09T03:00:00.000Z",
+      "route": "/projects/project-kitchen",
+      "projectId": "project-kitchen",
+      "slice": 85.1,
+      "note": "Slice 85.1 real use (host on 4363 with a scratch data file and the production web build of 927092f on 4263, driven by Playwright; clock 24 Aug 2026). nested-projects, 1440 keyboard and mouse on Kitchen: Add section then Shortcut, and Tab walks every source in turn (Add Markdown, Preview Markdown, Add Progress, Preview Progress, … Add Timeline, Preview Timeline, then the workstream's Reflections) with no dead end; Escape returns focus to \"Add section before Markdown\" (R1). Opening Pages leaves the first frame at y 288 (R2). Completing \"Choose appliance finishes\" makes Undo read \"Undo: Completed \\\"Choose appliance finishes\\\"\" on the button itself (R17). The task title is underlined as the way in, and an overdue row keeps its red edge while High priority is plain text (R7, R18). No friction."
+    },
+    {
+      "id": "note-2026-12-09-002",
+      "createdAt": "2026-12-09T03:01:00.000Z",
+      "route": "/projects/project-kitchen",
+      "projectId": "project-kitchen",
+      "slice": 85.1,
+      "note": "Slice 85.1 real use (host on 4363 with a scratch data file and the production web build of 927092f on 4263, driven by Playwright; clock 24 Aug 2026). Touch: at 375 Kitchen leads with \"‹ Home renovation\", then the icon and Kitchen with only More beside it (h1 at y 141), then Active, Due 4 Sep 2026 and Details, then \"Nothing to undo\" and \"Nothing to redo\" in words (R9). Each section shows one \"… Section\" button and the insertion lines read \"+ Add section\" in muted ink (R8). At 320 More opens at x 61 to 304, y 185 to 624, inside the screen; its last item, Archive workstream, is cut by the menu's bottom edge and is reached by scrolling the menu. Friction: the cut item is the only sign that the menu scrolls, which is easy to miss (S3, for the targeted close-out to judge). Deviation 1 (tapping a Section button while More is open) did not reproduce as a Section menu opening: the tap closed More and nothing else opened, which may be the emulated lost-tap of deviation 9; check on a real phone."
+    },
+    {
+      "id": "note-2026-12-09-003",
+      "createdAt": "2026-12-09T03:02:00.000Z",
+      "route": "/app",
+      "projectId": null,
+      "slice": 85.1,
+      "note": "Slice 85.1 real use (host on 4363 with a scratch data file and the production web build of 927092f on 4263, driven by Playwright; clock 24 Aug 2026). Home: overdue-chaos at 1024 puts each Today title on its own line above the meta, overdue rows keep the red edge and red \"Overdue\", High priority is plain text; overdue-chaos at 375, empty and busy-week at 1440 have no sideways scroll. The empty workspace shows one card, \"Start your first project\", with New project and \"or connect an agent\" (R6). Outside 85.1's scope: the Daily Digest on overdue-chaos says the Client migration project \"has the closest deadline — due 3 days ago\", which reads oddly for an overdue date (words, 85.2's territory)."
     }
   ]
 }

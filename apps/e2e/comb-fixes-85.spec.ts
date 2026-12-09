@@ -171,7 +171,8 @@ test('J3: the desktop drawer draws no scrim and leaves the page live; the phone 
   const markdown = page.locator('[data-section-frame]').first();
   await markdown.waitFor();
   await page.mouse.move(2, 2);
-  // One pixel inside the frame's top-left corner: the drawer reserves its width, so the frame reflows.
+  // One pixel 6 px inside the frame's top-left corner (its surface, not its text): a scrim would tint it;
+  // the drawer reserves its width, so the frame reflows.
   const sample = async () => { const b = await box(markdown); return (await page.screenshot({ clip: { x: b.x + 6, y: b.y + 6, width: 1, height: 1 } })).toString('base64'); };
   const closed = await sample();
   await page.getByRole('button', { name: 'Choose appliance finishes, open details' }).click();
@@ -410,7 +411,8 @@ for (const width of [375, 320] as const) {
 
 for (const width of [1440, 375] as const) {
   test.describe(`J17 at ${width}`, () => {
-    test.use({ viewport: { width, height: 900 } });
+    // 2026-12-09 (Slice 85.1 step 7 review): 375 runs on touch, as acceptance item 4 asks.
+    test.use(width === 375 ? { viewport: { width, height: 900 }, ...TOUCH } : { viewport: { width, height: 900 } });
 
     test('J17: Undo shows the step it reverses (L3-001, L3-002)', async ({ page }) => {
       await seed('nested-projects');
@@ -418,7 +420,7 @@ for (const width of [1440, 375] as const) {
       const undo = page.locator('header [data-history-undo]').first();
       await expect(undo.locator('.history-control__label')).toHaveText('Nothing to undo');
       await expect(undo.locator('.history-control__label')).toBeVisible();
-      await page.locator('[data-section-id="section-project-kitchen-brief"] [data-section-remove]').first().click();
+      await removeSection(page, 'section-project-kitchen-brief');
       await expect(undo).toHaveAttribute('aria-label', /^Undo: Removed the .+ section$/);
       const label = undo.locator('.history-control__label');
       await expect(label).toBeVisible();
@@ -583,9 +585,8 @@ test.describe('J8 at 375 touch', () => {
 
     const count = await items.count();
     const remove = await sectionMenu(page, count - 1, 'remove');
-    const at = await box(remove);
-    await remove.tap();
-    await page.touchscreen.tap(at.x + at.width / 2, at.y + at.height / 2);
+    // Two presses of Remove in one task, before the menu can close (82.2's removal settling).
+    await remove.evaluate((e: HTMLElement) => { e.click(); e.click(); });
     await expect(items).toHaveCount(count - 1);
     await page.waitForTimeout(800);
     await expect(items).toHaveCount(count - 1);
@@ -609,11 +610,27 @@ test.describe('J8 at 1024 touch', () => {
       const hit = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest('[data-section-menu-open]') !== null, { x: b.x + b.width / 2, y: b.y + b.height / 2 });
       expect(hit).toBe(true);
     }
-    const accent = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--color-accent').trim());
+    // 2026-12-09 (Slice 85.1 step 7 review): the accent resolved through a probe, so the colours compare.
+    const accent = await page.evaluate(() => {
+      const probe = document.createElement('div');
+      probe.style.color = 'var(--color-accent)';
+      document.body.append(probe);
+      const c = getComputedStyle(probe).color; probe.remove(); return c;
+    });
+    const frames = await Promise.all((await items.all()).map((item) => box(item)));
+    const overlaps = (a: { x: number; y: number; width: number; height: number }, b: typeof a) =>
+      a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+    let gaps = 0;
     for (const point of await page.locator('app-insertion-point button').all()) {
       if (!(await point.isVisible())) continue;
       const color = await point.evaluate((e) => getComputedStyle(e).color);
       expect(color).not.toBe(accent);
+      if (await point.evaluate((e) => e.closest('[data-insertion-point="gap"]') !== null)) {
+        gaps += 1;
+        const b = await box(point);
+        for (const frame of frames) expect(overlaps(b, frame)).toBe(false);
+      }
     }
+    test.info().annotations.push({ type: 'gap controls checked', description: String(gaps) });
   });
 });

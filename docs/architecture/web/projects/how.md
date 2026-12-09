@@ -5,9 +5,10 @@ the labelled ghost button. Its end identity remains available to existing browse
 only before/gap points paint insertion overlays.
 
 On touch (Slice 82.2) a before point stands in the flow above its section and shows "Add section"; a
-gap point keeps its grid space and shows the same word. Section and shortcut tools carry an
-`aria-hidden` `.tool__word` that `_controls.scss` shows only under the touch query, where the tools
-rest at full opacity. `ProjectPageStore.removalPaintedAt` changes when a section or shortcut removal
+gap point keeps its grid space and shows the same word. Since Slice 85.1 R8 a
+section or shortcut on touch renders one Section button and menu (`SectionToolsMenu`) in place of its
+tool row, and the insertion lines take the muted ink; the `.tool__word` rule in `_controls.scss` now
+serves the Design Lab's specimen. `ProjectPageStore.removalPaintedAt` changes when a section or shortcut removal
 paints; `ProjectCanvas` then sets `data-removal-settling`, which takes the pointer from every removal
 control until the pointer moves 8 px from its last `pointerdown` or 700 ms pass.
 
@@ -470,7 +471,8 @@ clears it too. The frame's alert describes Collapse.
 - [tasks](../tasks/overview.md) — `TaskListStore`, `TaskRow`, `TaskDetailDrawer` inside
   the Task List section; `TaskDrawerCoordinator` provides shell-scoped selection ownership.
   Todos owns its separate task row and store.
-- `shared/lifts` — `LiftFocus`, `LiftStack` and `menuKeys` for focus, one-open ownership
+- `shared/lifts` — `LiftFocus`, `LiftStack`, `menuKeys`, `wrapTab` (the create dialogs) and
+  `guardLightDismiss` (More, Pages, the Section menu) for focus, one-open ownership
   and menu keyboard movement; no transport or domain dependency.
 - `shared/feedback` — presentational `Toast` and root `ToastSlot` for one confirmation, timer,
   navigation dismissal and modal suppression; no feature or core-store dependency.
