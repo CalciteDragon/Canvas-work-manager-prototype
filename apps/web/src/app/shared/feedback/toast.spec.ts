@@ -253,7 +253,7 @@ describe('Toast', () => {
     beforeEach(() => {
       original = globalThis.matchMedia;
       Object.defineProperty(globalThis, 'matchMedia', { configurable: true, writable: true, value: (query: string) => ({
-        matches: query === '(max-width: 48rem)', media: query, addEventListener: () => {}, removeEventListener: () => {},
+        matches: query === '(width < 48rem)', media: query, addEventListener: () => {}, removeEventListener: () => {},
       }) });
     });
     afterEach(() => { Object.defineProperty(globalThis, 'matchMedia', { configurable: true, writable: true, value: original }); });

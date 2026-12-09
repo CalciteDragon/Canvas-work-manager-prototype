@@ -46,7 +46,7 @@ export class Toast {
   private readonly opener = viewChild<ElementRef<HTMLButtonElement>>('opener');
 
   constructor() {
-    const query = globalThis.matchMedia?.(`(max-width: ${SHELL_NARROW_BREAKPOINT})`);
+    const query = globalThis.matchMedia?.(`(width < ${SHELL_NARROW_BREAKPOINT})`);
     if (query !== undefined) {
       this.narrow.set(query.matches);
       const onChange = (event: { matches: boolean }): void => this.narrow.set(event.matches);

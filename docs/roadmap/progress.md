@@ -16,7 +16,6 @@ verification follow-ups rather than feature slices.
 | Slice | Title | Summary | Plan |
 |---|---|---|---|
 | 70 | Slice 70 — UI/UX overhaul — evidence and direction | User-requested frosted-glass redesign: evidence and direction through Gate 1 (done), then the redesign slices in layer order until the protocol's stop rule | [70-ui-ux-overhaul.md](active/70-ui-ux-overhaul.md) |
-| 85.1 | Slice 85.1 — Comb fixes | The second comb's routed S2 records and their siblings, W3-006 (the T07 dead end) first | [85.1-comb-fixes-2.md](active/85.1-comb-fixes-2.md) |
 
 ### Planned
 
@@ -131,4 +130,5 @@ verification follow-ups rather than feature slices.
 | 84 | Slice 84 — Vocabulary | 2026-12-04 | Redesign slice 9 (TH14): statuses, priorities, owners, kinds of work, removals and activity lines read as product words; every date reads 4 Sep 2026 (native inputs excepted); Remove task says Removed while agents read Archived; Progress says what it measures; closes Gate 3's 24 TH14 S2 records; Gate 2 passed | [84-vocabulary.md](completed/84-vocabulary.md) |
 | 81.1 | Slice 81.1 — Dashboard and Archive layouts | 2026-12-05 | TH13 follow-on: Archive rows put the name above the facts and the restore control at every width; Home and the Archive page keep one gutter; the Markdown editor opens in view; the phone project header gives the name its own row; closes Gate 3's last 25 routed S2 records; Gate 2 passed | [81.1-dashboard-and-archive-layouts.md](completed/81.1-dashboard-and-archive-layouts.md) |
 | 85 | Slice 85 — Protocol §8 comb, second pass | 2026-12-07 | Completed the second protocol §8 comb at C85 (216 admitted, mostly S3; the stop rule fails on open S2, a T07 dead end and Design Lab axe) and recorded Gate 3: routes to Slice 85.1, then a targeted close-out | [85-overhaul-comb-2.md](completed/85-overhaul-comb-2.md) |
+| 85.1 | Slice 85.1 — Comb fixes | 2026-12-09 | The second comb's canvas, overlay and layout records: W3-006 first, 0 gate failures, Gate 2 passed; navigation, words and states split to 85.2 | [85.1-comb-fixes-2.md](completed/85.1-comb-fixes-2.md) |
 <!-- roadmap:end -->

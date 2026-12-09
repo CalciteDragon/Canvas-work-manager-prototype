@@ -18,6 +18,8 @@ function isStop(element: HTMLElement): boolean {
   if (element.getAttribute('tabindex') === '-1') return false;
   if ((element as HTMLButtonElement).disabled) return false;
   if (element.closest('[inert], [hidden]')) return false;
+  // Step 7 review: a control hidden by CSS (a closed manual popover's button) is no stop either.
+  if (typeof element.checkVisibility === 'function' && !element.checkVisibility()) return false;
   if (element.tagName === 'SUMMARY') {
     const details = element.parentElement;
     if (details?.tagName !== 'DETAILS' || details.querySelector(':scope > summary') !== element) return false;

@@ -588,6 +588,7 @@ export class TaskListSection {
       // hold, a fling) still crosses an edge: the only way out of the root is above it.
     }, { root: host.closest<HTMLElement>('main.workspace'), rootMargin: '0px 0px 10000% 0px' });
     stuck.observe(sentinel);
-    return () => { stuck.disconnect(); resize?.disconnect(); };
+    // Step 7 review: the bar's size leaves with the bar, so rows keep no stale scroll margin.
+    return () => { stuck.disconnect(); resize?.disconnect(); host.style.removeProperty('--quick-create-block-size'); };
   }
 }
