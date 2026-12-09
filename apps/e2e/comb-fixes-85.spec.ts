@@ -224,7 +224,8 @@ test.describe('JN at 320 touch', () => {
     }
   };
 
-  test('JN: every item of More and of the drawer\'s pencil menu is on the screen (note-2026-12-06-001)', async ({ page }, info) => {
+  // Slice 85.2 R16: the drawer's pencil menu is gone; its 320 check moves to Choose pages…'s popover.
+  test('JN: every item of More and of the drawer\'s Choose pages… popover is on the screen (note-2026-12-06-001)', async ({ page }, info) => {
     await seed('nested-projects');
     await page.goto(KITCHEN);
     await more(page).click();
@@ -237,13 +238,25 @@ test.describe('JN at 320 touch', () => {
     await page.keyboard.press('Escape');
 
     await page.getByRole('button', { name: 'Menu', exact: true }).click();
-    await page.locator('app-sidebar').getByRole('button', { name: 'Pages and workstreams', exact: true }).click();
-    const pencil = page.locator('[data-edit-project-menu]');
-    await expect(pencil).toBeVisible();
-    await inView(page, pencil);
+    await page.locator('app-sidebar').getByRole('button', { name: 'Choose pages…', exact: true }).click();
+    const pages = page.locator('[data-project-page-manager]');
+    await expect(pages).toBeVisible();
+    await inView(page, pages);
     await page.waitForTimeout(500);
-    await inView(page, pencil);
-    await page.screenshot({ path: info.outputPath('pencil-320.png') });
+    await inView(page, pages);
+    const viewport = page.viewportSize()!;
+    const toggles = pages.locator('[data-page-toggle-kind]');
+    expect(await toggles.count()).toBeGreaterThan(0);
+    for (let i = 0; i < await toggles.count(); i++) {
+      const toggle = toggles.nth(i);
+      await toggle.evaluate(e => e.scrollIntoView({ block: 'nearest' }));
+      const b = await box(toggle);
+      expect(b.x).toBeGreaterThanOrEqual(0);
+      expect(b.x + b.width).toBeLessThanOrEqual(viewport.width);
+      expect(b.y).toBeGreaterThanOrEqual(0);
+      expect(b.y + b.height).toBeLessThanOrEqual(viewport.height);
+    }
+    await page.screenshot({ path: info.outputPath('pages-320.png') });
   });
 });
 

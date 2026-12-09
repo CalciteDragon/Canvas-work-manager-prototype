@@ -21,9 +21,10 @@ import type { ProjectTreeNode } from '../shell-store';
 import { Icon } from '../../../shared/components/icon/icon';
 import type { Failure } from '../../../shared/feedback/failure';
 import { FailureMessage } from '../../../shared/feedback/failure-message';
-import { EditProjectMenu } from './edit-project-menu';
 import { ProjectTreeItem } from './project-tree-item';
 import { rootLevelOf } from './tree-model';
+
+let nextId = 0;
 
 /**
  * §23's sidebar. **Presentational**: it takes the project tree and the load's outcome as
@@ -37,13 +38,13 @@ import { rootLevelOf } from './tree-model';
  * onto it, and Escape on a control whose label shows hides it (`data-tooltip-hidden`) without
  * moving focus: inside the tree, one that was showing keeps that Escape from the phone drawer;
  * a merely hovered one hears it from the document. Leaving or blurring clears it. One
- * delegated listener here covers the chevron and the pencil.
+ * delegated listener here covers Workspace.
  */
 @Component({
   selector: 'app-sidebar',
   host: { '(keydown.escape)': 'hideTooltip($event)', '(document:keydown.escape)': 'hideTooltip()', '(focusout)': 'resetTooltip($event)', '(mouseout)': 'resetTooltip($event)' },
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ProjectTreeItem, EditProjectMenu, RouterLink, RouterLinkActive, Icon, FailureMessage],
+  imports: [ProjectTreeItem, RouterLink, RouterLinkActive, Icon, FailureMessage],
   styleUrl: './sidebar.scss',
   templateUrl: './sidebar.html',
 })
@@ -75,15 +76,15 @@ export class Sidebar {
   readonly retryRequested = output<void>();
   /**
    * A project shell has registered its handlers (`NavigationContext.hasHandlers`). Without one
-   * the pencil is not drawn: a control that can do nothing is absent (R2).
+   * + Workstream and Choose pages… are not drawn: a control that can do nothing is absent (R2).
    */
   readonly projectActions = input(false);
   /**
-   * The pencil's "Pages of <root>…", with the pencil as the lift's anchor and focus return.
-   * `AppShell` hands both requests to the project shell's handlers (`NavigationContext`).
+   * Choose pages…, the page list's last row (Slice 85.2 R16), with itself as the lift's anchor and
+   * focus return. `AppShell` hands both requests to the project shell's handlers (`NavigationContext`).
    */
   readonly pageSettingsRequested = output<HTMLElement>();
-  /** The pencil's "Add workstream", with the pencil. */
+  /** + Workstream, at the action row's end (Slice 85.2 R16), with itself. */
   readonly addWorkstreamRequested = output<HTMLElement>();
 
   /**
@@ -115,6 +116,7 @@ export class Sidebar {
   protected readonly expanded = signal<ReadonlySet<ProjectId>>(new Set());
   private expandedRootId: ProjectId | null = null;
   protected readonly addBlockedReason = computed(() => this.projectPlace()?.addBlockedReason ?? null);
+  protected readonly addDescriptionId = `nav-add-workstream-${++nextId}`;
   protected readonly createOpen = signal(false);
   /** Survives the form closing, so a failed creation can hand the name back. */
   protected readonly draftName = signal('');
@@ -147,6 +149,16 @@ export class Sidebar {
     // The root's row carries the location there; the Projects label when the read has failed or
     // not answered, so focus stays in the tree.
     afterNextRender(() => (this.host.querySelector<HTMLElement>('[aria-current]') ?? this.host.querySelector<HTMLElement>('[data-projects-label]'))?.focus(), { injector: this.injector });
+  }
+
+  /** + Workstream: nothing while an archived root blocks it (its description says why). */
+  protected requestAddWorkstream(event: Event): void {
+    if (this.addBlockedReason() !== null) return;
+    this.addWorkstreamRequested.emit(event.currentTarget as HTMLElement);
+  }
+
+  protected requestPageSettings(event: Event): void {
+    this.pageSettingsRequested.emit(event.currentTarget as HTMLElement);
   }
 
   protected hideTooltip(event?: Event): void {

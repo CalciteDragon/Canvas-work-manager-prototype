@@ -29,10 +29,10 @@ for (const theme of ['dark', 'light'] as const) {
       test.afterEach(async () => { await setClock(null); });
 
       test('More and page settings open beside their openers, inside the viewport', async ({ page }) => {
-        // Slice 81: page settings opens under the menu's button that asked for it — the tree's
-        // pencil at 1440, the header's More at 375 (where the tree is in the drawer).
-        const pageSettingsOpener = width === 375 ? more(page) : page.locator('app-sidebar [data-edit-project]');
-        const pageSettingsItem = page.locator(width === 375 ? '[data-project-pages]' : '[data-edit-project-pages]');
+        // Slice 81: page settings opens under the button that asked for it — the tree's Choose
+        // pages… at 1440 (Slice 85.2 R16), the header's More at 375 (where the tree is in the drawer).
+        const pageSettingsOpener = width === 375 ? more(page) : page.locator('app-sidebar [data-nav-choose-pages]');
+        const pageSettingsItem = width === 375 ? page.locator('[data-project-pages]') : null;
         const pairs = [
           { opener: more(page), lift: page.locator('[data-project-more-menu]'), item: null },
           { opener: pageSettingsOpener, lift: page.locator('[data-project-page-manager]'), item: pageSettingsItem },
@@ -171,10 +171,11 @@ for (const theme of ['dark', 'light'] as const) {
         await expect(page.locator('[data-project-write-error]')).toHaveCount(0);
         await expect(more(page)).toBeFocused();
 
-        // Slice 81: page settings from the tree's pencil, or from More at 375; Escape returns to it.
-        const opener = width === 375 ? more(page) : page.locator('app-sidebar [data-edit-project]');
+        // Slice 81: page settings from the tree's Choose pages… (Slice 85.2 R16), or from More at 375;
+        // Escape returns to it.
+        const opener = width === 375 ? more(page) : page.locator('app-sidebar [data-nav-choose-pages]');
         await opener.press('Enter');
-        await page.locator(width === 375 ? '[data-project-pages]' : '[data-edit-project-pages]').press('Enter');
+        if (width === 375) await page.locator('[data-project-pages]').press('Enter');
         const panel = page.locator('[data-project-page-manager]');
         const toggle = panel.locator('input:not([disabled])').first();
         await expect(toggle).toBeFocused();

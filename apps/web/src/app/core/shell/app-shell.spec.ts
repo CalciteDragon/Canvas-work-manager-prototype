@@ -380,7 +380,7 @@ describe('AppShell — the phone navigation drawer (Slice 58)', () => {
     expect(q('[data-shell-drawer-close]')).toBeNull();
     const focusable = [...drawer.querySelectorAll<HTMLElement>('a[href], button')].filter((element) => !element.closest('[popover]'));
     expect(focusable[0]!.hasAttribute('data-nav-up')).toBe(true);
-    expect(focusable[1]!.hasAttribute('data-edit-project')).toBe(true);
+    expect(focusable[1]!.hasAttribute('data-nav-add-workstream')).toBe(true);
     const last = focusable.at(-1)!;
     expect(last.hasAttribute('data-shell-drawer-dismiss')).toBe(true);
     expect(last.textContent!.trim()).toBe('Close navigation');
@@ -421,42 +421,8 @@ describe('AppShell — the phone navigation drawer (Slice 58)', () => {
     }
   });
 
-  // Slice 81, step 3 review: Escape in the drawer's pencil menu closes only the menu; the next closes the drawer.
-  it('closes only the pencil menu on an Escape inside it, with focus on the pencil; the next Escape closes the drawer', async () => {
-    const hide = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'hidePopover');
-    Object.defineProperty(HTMLElement.prototype, 'hidePopover', { configurable: true, value() {
-      this.dispatchEvent(Object.assign(new Event('toggle'), { newState: 'closed', oldState: 'open' }));
-    } });
-    try {
-      const { q, stable, openDrawer } = await renderAt(true);
-      const context = TestBed.inject(NavigationContext);
-      const root = { id: 'project-1' as ProjectId, name: 'Personal workspace', status: 'active' as const };
-      context.publish({ projectId: root.id, status: 'ready', root, ancestors: [], current: root, pages: [], currentKind: 'home', addBlockedReason: null });
-      context.register({ openPageSettings: () => {}, openAddWorkstream: () => {} });
-      await openDrawer();
-      const pencil = q('[data-edit-project]')!;
-      pencil.focus();
-      q('[data-edit-project-menu]')!.dispatchEvent(Object.assign(new Event('toggle'), { newState: 'open', oldState: 'closed' }));
-      await stable();
-
-      q('[data-edit-project-pages]')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
-      await stable();
-
-      expect(q('#shell-navigation')!.getAttribute('role')).toBe('dialog');
-      expect(pencil.getAttribute('aria-expanded')).toBe('false');
-      expect(document.activeElement).toBe(pencil);
-
-      // The second Escape closes the drawer: the pencil's tooltip stayed down (step 5 review).
-      pencil.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
-      await stable();
-      expect(q('#shell-navigation')!.getAttribute('role')).toBeNull();
-    } finally {
-      if (hide) Object.defineProperty(HTMLElement.prototype, 'hidePopover', hide);
-      else Reflect.deleteProperty(HTMLElement.prototype, 'hidePopover');
-    }
-  });
-
-  describe('the pencil’s requests reach the project shell’s handlers (Slice 81, step 6)', () => {
+  // Slice 85.2 R16: + Workstream and Choose pages… are the requests' anchors (Slice 81, step 6, for the pencil).
+  describe('the tree’s two actions reach the project shell’s handlers', () => {
     const withPlace = () => {
       const context = TestBed.inject(NavigationContext);
       const root = { id: 'project-1' as ProjectId, name: 'Personal workspace', status: 'active' as const };
@@ -466,39 +432,27 @@ describe('AppShell — the phone navigation drawer (Slice 58)', () => {
       return handlers;
     };
     const choose = async (q: Query, stable: () => Promise<void>, item: string) => {
-      q('[data-edit-project-menu]')!.dispatchEvent(Object.assign(new Event('toggle'), { newState: 'open', oldState: 'closed' }));
-      await stable();
       q(item)!.click();
       await stable();
       await stable();
     };
-    const withHide = async (run: () => Promise<void>) => {
-      const hide = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'hidePopover');
-      Object.defineProperty(HTMLElement.prototype, 'hidePopover', { configurable: true, value() {
-        this.dispatchEvent(Object.assign(new Event('toggle'), { newState: 'closed', oldState: 'open' }));
-      } });
-      try { await run(); } finally {
-        if (hide) Object.defineProperty(HTMLElement.prototype, 'hidePopover', hide);
-        else Reflect.deleteProperty(HTMLElement.prototype, 'hidePopover');
-      }
-    };
 
     it.each([
-      ['openPageSettings', '[data-edit-project-pages]'],
-      ['openAddWorkstream', '[data-edit-project-add]'],
-    ] as const)('at desktop width, %s gets the pencil as source and focus return', async (handler, item) => withHide(async () => {
+      ['openPageSettings', '[data-nav-choose-pages]'],
+      ['openAddWorkstream', '[data-nav-add-workstream]'],
+    ] as const)('at desktop width, %s gets its control as source and focus return', async (handler, item) => {
       const { q, stable } = await renderAt(false);
       const handlers = withPlace();
       await stable();
       await choose(q, stable, item);
-      const pencil = q('[data-edit-project]')!;
-      expect(handlers[handler]).toHaveBeenCalledExactlyOnceWith({ source: pencil, returnFocus: pencil });
-    }));
+      const control = q(item)!;
+      expect(handlers[handler]).toHaveBeenCalledExactlyOnceWith({ source: control, returnFocus: control });
+    });
 
     it.each([
-      ['openPageSettings', '[data-edit-project-pages]'],
-      ['openAddWorkstream', '[data-edit-project-add]'],
-    ] as const)('in the drawer, %s closes the drawer first and gets no source with Menu as focus return', async (handler, item) => withHide(async () => {
+      ['openPageSettings', '[data-nav-choose-pages]'],
+      ['openAddWorkstream', '[data-nav-add-workstream]'],
+    ] as const)('in the drawer, %s closes the drawer first and gets no source with Menu as focus return', async (handler, item) => {
       const { q, stable, openDrawer } = await renderAt(true);
       const handlers = withPlace();
       await openDrawer();
@@ -511,7 +465,7 @@ describe('AppShell — the phone navigation drawer (Slice 58)', () => {
       const menu = q('[data-shell-menu]')!;
       expect(handlers[handler]).toHaveBeenCalledExactlyOnceWith({ source: null, returnFocus: menu });
       expect(document.activeElement).toBe(menu);
-    }));
+    });
   });
 
   // The development panel closes on a `document` Escape. One key must not close both.

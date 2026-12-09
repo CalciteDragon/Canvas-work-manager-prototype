@@ -426,7 +426,7 @@ export class ProjectWorkspaceShell {
       const place = this.place();
       untracked(() => navigation.publish(place));
     });
-    // The tree's pencil and More reach this route through handlers: nothing replays into a
+    // The tree's + Workstream and Choose pages… (Slice 85.2 R16) and More reach this route through handlers: nothing replays into a
     // re-created shell, and the disposer removes only this shell's own (R2).
     inject(DestroyRef).onDestroy(navigation.register({
       openPageSettings: (request) => this.openPageSettings(request),
@@ -582,14 +582,14 @@ export class ProjectWorkspaceShell {
   navigationReloadUrl(): string { return this.router.url; }
 
   /**
-   * The tree's pencil or More asks for page settings (Slice 81, R2): rendered in a deferred block,
+   * The tree's Choose pages… or More asks for page settings (Slice 81, R2): rendered in a deferred block,
    * which opens itself under the request's source. Not before the root has loaded.
    */
   openPageSettings(request: ProjectPlaceRequest): void {
     if (!this.store.loading() && this.store.root() !== null) this.pageSettingsRequest.set(request);
   }
 
-  /** The tree's pencil or More requests the dialog; the loaded root determines whether creation is available. */
+  /** The tree's + Workstream or More requests the dialog; the loaded root determines whether creation is available. */
   openWorkCreate(request: ProjectPlaceRequest): void {
     if (!this.store.loading() && this.workCreateBlocked() === null) {
       // A page-settings request left set (its chunk failed, so no `closed`) must not word this one's failure.

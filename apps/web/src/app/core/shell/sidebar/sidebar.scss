@@ -97,7 +97,7 @@ hr {
   }
 }
 
-// B's action row (decision 3): the chevron at the start, the pencil at the end, on one line.
+// B's action row (decision 3): Workspace at the start, + Workstream at the end (Slice 85.2 R16), on one line.
 .tree-actions {
   display: flex;
   align-items: center;
@@ -108,4 +108,15 @@ hr {
 // chevron as its leading icon, set close to its word.
 [data-nav-up] app-icon {
   rotate: 90deg;
+}
+
+[data-nav-add-workstream] app-icon {
+  flex: none;
+}
+
+// Slice 85.2 R16: Choose pages… is the page list's quiet last row. Muted, and its words start where
+// the pages' do (a tree row's padding, its icon column and gap).
+.tree-choose-pages {
+  padding-inline-start: calc(2 * var(--space-2) + var(--size-icon-sm));
+  color: var(--color-text-muted);
 }

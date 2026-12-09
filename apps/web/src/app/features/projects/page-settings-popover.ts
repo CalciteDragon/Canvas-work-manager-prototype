@@ -15,9 +15,9 @@ let nextId = 0;
 
 /**
  * A root's page settings (§23, Slice 74), opened by a handler rather than an invoker (Slice 81,
- * R2): the navigation tree's pencil menu or the header's More asks `ProjectWorkspaceShell`, which
+ * R2): the navigation tree's Choose pages… (Slice 85.2 R16) or the header's More asks `ProjectWorkspaceShell`, which
  * renders this in a deferred block. It opens itself once rendered with `showPopover({ source })`,
- * the menu's button as `source`, and `position-anchor: auto` so it sits under that button; from
+ * the asking button as `source`, and `position-anchor: auto` so it sits under that button; from
  * the phone drawer there is no source and it is a sheet at the top of the viewport.
  *
  * The page writes stay non-optimistic, as the column's gear was: a checkbox shows the confirmed

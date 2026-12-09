@@ -289,9 +289,8 @@ test('blank names are refused beside the field, with no browser bubble first (F2
   await expect(projectName).toBeFocused();
 
   await page.goto(`/projects/${KITCHEN}`);
-  // Slice 81: Add workstream is in the tree's pencil menu.
-  await page.locator('app-sidebar [data-edit-project]').click();
-  await page.locator('[data-edit-project-add]').click();
+  // Slice 85.2 R16: Add workstream is the tree's + Workstream.
+  await page.locator('app-sidebar [data-nav-add-workstream]').click();
   const workName = page.locator('[data-create-work-name]');
   await expect(workName).toBeFocused();
   await page.locator('[data-create-work-submit]').click();

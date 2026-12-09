@@ -1,5 +1,5 @@
 /**
- * Slice 58's phone layout: the global navigation drawer, its tree's links and pencil menu (Slice 81) and
+ * Slice 58's phone layout: the global navigation drawer, its tree's links and actions (Slice 81, 85.2 R16) and
  * the Task List details drawer at 375 px, by touch and keyboard, in both themes, and across a
  * resize. Everything here is what jsdom cannot show — a real focus trap, `inert` actually
  * blocking the workspace, modal task sheets, horizontal overflow and `matchMedia`.
@@ -241,22 +241,23 @@ for (const theme of THEMES) {
 for (const theme of THEMES) test.describe(`at phone width, ${theme}`, () => {
   test.use({ ...PHONE, colorScheme: theme });
 
-  // Slice 81: the drawer's pencil menu replaces the column's gear and plus. A chosen item closes
-  // the drawer, opens its lift as a sheet, and returns focus to Menu.
-  test('the drawer’s pencil menu opens page settings and Add workstream, tappable and inside the viewport', async ({ page }) => {
+  // Slice 81: the drawer's tree replaces the column's gear and plus; Slice 85.2 R16: as Choose
+  // pages… and + Workstream. A chosen one closes the drawer, opens its lift as a sheet, and returns
+  // focus to Menu.
+  test('the drawer’s Choose pages… and + Workstream open page settings and Add workstream, tappable and inside the viewport', async ({ page }) => {
     await page.goto('/projects/project-renovation');
     await useTheme(page, theme);
     await openByTap(page);
-    const pencil = drawer(page).locator('[data-edit-project]');
-    for (const control of [drawer(page).locator('[data-nav-up]'), pencil]) {
+    const add = drawer(page).locator('[data-nav-add-workstream]');
+    const choose = drawer(page).locator('[data-nav-choose-pages]');
+    for (const control of [drawer(page).locator('[data-nav-up]'), add, choose]) {
       const box = (await control.boundingBox())!;
       expect(box.height, 'coarse-pointer target height').toBeGreaterThanOrEqual(44);
       expect(box.width, 'coarse-pointer target width').toBeGreaterThanOrEqual(44);
       expect(box.x).toBeGreaterThanOrEqual(0);
       expect(box.x + box.width).toBeLessThanOrEqual(375);
     }
-    await pencil.tap();
-    await drawer(page).locator('[data-edit-project-pages]').tap();
+    await choose.tap();
     await expectDrawerClosed(page);
     const manager = page.locator('[data-project-page-manager]');
     await expect(manager).toBeVisible();
@@ -272,8 +273,7 @@ for (const theme of THEMES) test.describe(`at phone width, ${theme}`, () => {
     await expectFocus(page, '[data-shell-menu]');
 
     await openByTap(page);
-    await pencil.tap();
-    await drawer(page).locator('[data-edit-project-add]').tap();
+    await add.tap();
     await expectDrawerClosed(page);
     const dialog = page.getByRole('dialog', { name: 'Add workstream' });
     await expect(dialog).toBeVisible();

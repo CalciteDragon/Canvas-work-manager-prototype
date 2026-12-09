@@ -1,5 +1,5 @@
 import { inventoryCoverage, validateMatrix } from './coverage';
-import { navLocators, runCoreTasks } from './tasks';
+import { navLocators, runCoreTasks, treeActions, type TreeAction } from './tasks';
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { execFileSync } from 'node:child_process';
@@ -30,10 +30,11 @@ const out = resolve('ux-output', commit + (w320 ? '-w320' : ''));
 const escape = (s: string) => s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
 async function state(page: Page, cell: CaptureCell) {
   const button = (name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' });
-  // Slice 81: before, the project column held these as buttons (expanded at narrow widths); after,
-  // they are menu items under the tree's pencil — in the drawer below 48rem.
+  // Slice 81: before, the project column held these as buttons (expanded at narrow widths); from
+  // Slice 81 to 85.1, menu items under the tree's pencil; after Slice 85.2 R16, Choose pages… and
+  // + Workstream in the tree — in the drawer below 48rem. `treeActions` reads which from the page.
   const before81 = preTree;
-  const navItem = (name: string) => before81 ? button(name) : page.getByRole('menuitem', { name, exact: true });
+  let navItem = (action: TreeAction) => button(nav81[action]);
   if (['page-settings','work-create'].includes(cell.state)) {
     if (before81) {
       const show = button('Show project navigation');
@@ -41,7 +42,9 @@ async function state(page: Page, cell: CaptureCell) {
     } else {
       const menu = page.locator('[data-shell-menu]');
       if (await menu.isVisible()) await menu.click();
-      await page.locator('app-sidebar').getByRole('button', { name: /^(Edit project|Pages and workstreams)$/ }).click();
+      const actions = await treeActions(page);
+      if (actions.pencil) await actions.pencil.click();
+      navItem = actions.item;
     }
   }
   switch (cell.state) {
@@ -51,8 +54,8 @@ async function state(page: Page, cell: CaptureCell) {
       await button(/^More (project|workstream) actions$/).click();
       if (!inlineMoreBaseline) await page.getByRole('menuitem', { name: cell.state === 'project-details' ? 'Edit details…' : /^Archive (project|workstream)…$/, exact: true }).click();
       break;
-    case 'page-settings': await navItem(nav81.pageSettings).click(); break;
-    case 'work-create': await navItem(nav81.addWorkstream).click(); break;
+    case 'page-settings': await navItem('pageSettings').click(); break;
+    case 'work-create': await navItem('addWorkstream').click(); break;
     case 'section-create': case 'shortcut-picker':
       await button(legacyBefore ? 'Insert at the end' : 'Add a section').click();
       if (cell.state === 'shortcut-picker') await button(/^(Add shortcut|Shortcut)$/).click();

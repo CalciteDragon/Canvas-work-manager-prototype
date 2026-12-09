@@ -635,7 +635,7 @@ describe('Sidebar — tree interaction (Slice 81, step 5)', () => {
   it('has no action row outside a project', async () => {
     const { element } = await renderAttached('/calendar', null, { projectActions: true });
 
-    expect(element.querySelector('[data-nav-actions], [data-nav-up], [data-edit-project]')).toBeNull();
+    expect(element.querySelector('[data-nav-actions], [data-nav-up], [data-nav-add-workstream], [data-nav-choose-pages]')).toBeNull();
   });
 
   it('goes up a level from the chevron without navigating, with focus on the current root’s row', async () => {
@@ -650,53 +650,73 @@ describe('Sidebar — tree interaction (Slice 81, step 5)', () => {
     expect(document.activeElement).toBe(element.querySelector('[data-project-id="project-renovation"] a'));
   });
 
-  it('draws the pencil only while a project shell listens, and names the root in its menu', async () => {
+  // Slice 85.2 R16 (L2-008, W1-005): one icon, one action. No pencil menu: + Workstream ends the
+  // action row and Choose pages… is the page list's quiet last row, each drawn only while a project
+  // shell listens (a control that can do nothing is absent, R2).
+  it('draws + Workstream at the action row’s end and Choose pages… as the page list’s last row, only while a project shell listens', async () => {
     const without = await renderAttached('/projects/project-renovation', place());
-    expect(without.element.querySelector('[data-edit-project]')).toBeNull();
+    expect(without.element.querySelector('[data-nav-add-workstream], [data-nav-choose-pages]')).toBeNull();
     without.element.remove();
     TestBed.resetTestingModule();
 
     const { element } = await renderAttached('/projects/project-renovation', place(), { projectActions: true });
-    const row = element.querySelector('[data-nav-actions]')!;
+    expect(element.querySelector('app-edit-project-menu, [data-edit-project]')).toBeNull();
 
-    expect(row.lastElementChild?.querySelector('[data-edit-project]')).not.toBeNull();
-    expect(element.querySelector('[data-edit-project-pages]')?.textContent?.trim()).toBe('Pages of Home renovation…');
-    const add = element.querySelector<HTMLElement>('[data-edit-project-add]')!;
+    const row = element.querySelector('[data-nav-actions]')!;
+    const add = row.lastElementChild as HTMLButtonElement;
+    expect(add.matches('button[data-nav-add-workstream]')).toBe(true);
+    expect(wordsOf(add)).toBe('Workstream');
+    expect(add.firstElementChild?.tagName.toLowerCase()).toBe('app-icon');
+    expect(add.getAttribute('aria-label')).toBe('Add workstream');
+    expect([...add.classList]).toEqual(expect.arrayContaining(['button', 'button--ghost', 'button--sm']));
+    expect(add.hasAttribute('aria-disabled')).toBe(false);
     expect(element.querySelector(`#${add.getAttribute('aria-describedby')}`)?.textContent?.trim()).toBe('in Home renovation');
+
+    const pageList = element.querySelector('[data-nav-page]')!.closest('ul')!;
+    const choose = pageList.lastElementChild!.querySelector<HTMLButtonElement>('button[data-nav-choose-pages]')!;
+    expect(wordsOf(choose)).toBe('Choose pages…');
+    expect([...choose.classList]).toEqual(expect.arrayContaining(['button', 'button--ghost', 'button--sm']));
   });
 
-  it('hands an archived root’s reason to its unavailable Add workstream', async () => {
+  it('keeps an archived root’s + Workstream focusable, aria-disabled and described by its reason, and it emits nothing', async () => {
     const reason = 'Home renovation is archived. Restore it to add workstreams.';
-    const { element } = await renderAttached('/projects/project-renovation', place({ addBlockedReason: reason }), { projectActions: true });
-    const add = element.querySelector<HTMLElement>('[data-edit-project-add]')!;
+    const { fixture, element, settle } = await renderAttached('/projects/project-renovation', place({ addBlockedReason: reason }), { projectActions: true });
+    const add = element.querySelector<HTMLButtonElement>('[data-nav-add-workstream]')!;
+    const requests: HTMLElement[] = [];
+    fixture.componentInstance.addWorkstreamRequested.subscribe((source) => requests.push(source));
 
     expect(add.getAttribute('aria-disabled')).toBe('true');
+    expect(add.disabled).toBe(false);
     expect(element.querySelector(`#${add.getAttribute('aria-describedby')}`)?.textContent?.trim()).toBe(reason);
+    add.click();
+    await settle();
+    expect(requests).toEqual([]);
   });
 
-  it('passes the pencil’s two requests on, with the pencil', async () => {
+  it('passes + Workstream’s request on with itself, and Choose pages…’s with its row, as anchor and focus return', async () => {
     const { fixture, element, settle } = await renderAttached('/projects/project-renovation', place(), { projectActions: true });
     const pages: HTMLElement[] = [];
     const add: HTMLElement[] = [];
     fixture.componentInstance.pageSettingsRequested.subscribe((source) => pages.push(source));
     fixture.componentInstance.addWorkstreamRequested.subscribe((source) => add.push(source));
 
-    element.querySelector<HTMLElement>('[data-edit-project-pages]')!.click();
-    element.querySelector<HTMLElement>('[data-edit-project-add]')!.click();
+    const addButton = element.querySelector<HTMLElement>('[data-nav-add-workstream]')!;
+    const choose = element.querySelector<HTMLElement>('[data-nav-choose-pages]')!;
+    addButton.click();
+    choose.click();
     await settle();
 
-    const pencil = element.querySelector('[data-edit-project]');
-    expect(pages).toEqual([pencil]);
-    expect(add).toEqual([pencil]);
+    expect(add).toEqual([addButton]);
+    expect(pages).toEqual([choose]);
   });
 
   // WCAG 1.4.13: a tooltip can be dismissed without moving focus. Inside the drawer, which closes
   // on any Escape that reaches it, the first Escape hides the tooltip and the second closes it.
-  it.each([['the chevron', '[data-nav-up]'], ['the pencil', '[data-edit-project]']])('hides %s’s showing tooltip on Escape, keeping that Escape from a parent; a second reaches it', async (_name, selector) => {
+  it('hides Workspace’s showing tooltip on Escape, keeping that Escape from a parent; a second reaches it', async () => {
     const { element, settle } = await renderAttached('/projects/project-renovation', place(), { projectActions: true });
     const parentEscape = vi.fn();
     document.body.addEventListener('keydown', parentEscape);
-    const control = element.querySelector<HTMLElement>(selector)!;
+    const control = element.querySelector<HTMLElement>('[data-nav-up]')!;
     const escape = () => control.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     control.focus();
 
@@ -794,12 +814,12 @@ describe('Sidebar — tree interaction (Slice 81, step 5)', () => {
   });
 
   // Q4 (a): disclosure links, every control in the Tab order, in the tree's reading order.
-  it('orders Tab as chevron, pencil, root, pages, then each workstream and its expand button', async () => {
+  it('orders Tab as Workspace, + Workstream, root, pages, Choose pages…, then each workstream and its expand button', async () => {
     const { element } = await renderAttached('/projects/project-cabinets', CABINETS_PLACE(), { projectActions: true });
     const focusable = [...element.querySelectorAll<HTMLElement>('a[href], button')].filter((item) => item.tabIndex >= 0 && item.closest('[popover]') === null);
 
     expect(focusable.map((item) => item.getAttribute('aria-label') ?? wordsOf(item))).toEqual([
-      'Workspace: Home, projects and Settings', 'Pages and workstreams', 'Home renovation', 'Todos', 'Reflections',
+      'Workspace: Home, projects and Settings', 'Add workstream', 'Home renovation', 'Todos', 'Reflections', 'Choose pages…',
       'Kitchen', 'Hide Kitchen’s workstreams', 'Cabinets', 'Garden',
     ]);
   });

@@ -23,7 +23,7 @@ test('failed action records attempted cost, preserves completed counts and rethr
 test('Slice 81 locators key on UX_BEFORE directly, not on legacyBefore', async () => {
   const { navLocators } = await import('./tasks');
   assert.deepEqual(navLocators(true), { pageSettings: 'Project page settings for Home renovation', addWorkstream: 'Add workstream' });
-  assert.deepEqual(navLocators(false), { pageSettings: 'Pages of Home renovation…', addWorkstream: 'Add workstream' });
+  assert.deepEqual(navLocators(false), { pageSettings: 'Choose pages…', addWorkstream: 'Add workstream' });
 });
 
 test('T10 names its steps and its postcondition (Slice 83 R7)', async () => {

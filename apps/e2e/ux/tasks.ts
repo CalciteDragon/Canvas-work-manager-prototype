@@ -23,14 +23,32 @@ const legacyBefore = Boolean(process.env['UX_BEFORE']) && !process.env['UX_OBJEC
  * are the plan's (Acceptance J5, J6); step 3 makes them exact at the pick.
  */
 export const navLocators = (before: boolean) => ({
-  pageSettings: before ? 'Project page settings for Home renovation' : 'Pages of Home renovation…',
+  pageSettings: before ? 'Project page settings for Home renovation' : 'Choose pages…',
   addWorkstream: 'Add workstream',
 });
 /** `UX_BEFORE_TREE` marks a baseline that already has Slice 81's tree (Slice 82.1's `f162eba`). */
 const preTree = () => Boolean(process.env['UX_BEFORE']) && !process.env['UX_BEFORE_TREE'];
 const nav81 = navLocators(preTree());
-// The tree's pencil: "Edit project" before Slice 82.2 (R6.6), "Pages and workstreams" after.
+// Slice 81 to 85.1's tree pencil, "Edit project" before Slice 82.2 (R6.6), "Pages and workstreams"
+// after, and its menu's items: kept for a baseline build that has them.
 const PENCIL = /^(Edit project|Pages and workstreams)$/;
+const PENCIL_ITEMS = { pageSettings: 'Pages of Home renovation…', addWorkstream: 'Add workstream' } as const;
+export type TreeAction = keyof typeof PENCIL_ITEMS;
+/**
+ * The tree's page settings and Add workstream, in a build with Slice 81's tree. Slice 85.2 R16 puts
+ * them in the tree itself, Choose pages… and + Workstream; a baseline with the pencil opens its
+ * menu first. Chosen from the page, by whether the pencil exists (the sidebar may be in a closed
+ * drawer, so attached, not visible).
+ */
+export async function treeActions(page: Page): Promise<{ pencil: Locator | null; item: (action: TreeAction) => Locator }> {
+  const sidebar = page.locator('app-sidebar');
+  await sidebar.locator('[data-edit-project], [data-nav-add-workstream]').first().waitFor({ state: 'attached' });
+  if (await sidebar.locator('[data-edit-project]').count() > 0) {
+    return { pencil: sidebar.getByRole('button', { name: PENCIL }), item: (action) => page.getByRole('menuitem', { name: PENCIL_ITEMS[action], exact: true }) };
+  }
+  const names = navLocators(false);
+  return { pencil: null, item: (action) => sidebar.getByRole('button', { name: names[action], exact: true }) };
+}
 /** T10's named steps and postcondition (Slice 83 R7), so the script and its test say the same thing. */
 export const T10_SCRIPT = {
   steps: ['Inspect permission labels', 'Find Connect agent control', 'Open Connect agent', 'Type Zed', 'Connect', 'Read the token', 'Done'],
@@ -81,14 +99,18 @@ async function execute(page: Page, id: string, c: TaskCounter) {
     await c.step(`Type ${text}`,surface,{keystrokes:text.length},()=>l.pressSequentially(text));
   };
   // Slice 81: before, the project column (expanded at narrow widths) held page settings and Add
-  // workstream as buttons; after, they are menu items under the tree's pencil, which opens first.
+  // workstream as buttons; from Slice 81 to 85.1, menu items under the tree's pencil, which opens
+  // first; after Slice 85.2 R16, Choose pages… and + Workstream in the tree, one click each.
   const before81 = preTree();
-  const nav=async()=>{
-    if (!before81) { await click(page.locator('app-sidebar').getByRole('button',{name:PENCIL}),'Pages and workstreams','Navigation tree'); return; }
-    if(await button('Show project navigation').isVisible())await click(button('Show project navigation'),'Expand project navigation','Project navigation');
+  const navTo=async(action: TreeAction, name: string)=>{
+    if (before81) {
+      if(await button('Show project navigation').isVisible())await click(button('Show project navigation'),'Expand project navigation','Project navigation');
+      await click(button(nav81[action]),name,'Project navigation'); return;
+    }
+    const actions = await treeActions(page);
+    if (actions.pencil) await click(actions.pencil,'Pages and workstreams','Navigation tree');
+    await click(actions.item(action),name,actions.pencil ? 'Pages and workstreams menu' : 'Navigation tree');
   };
-  const navItem=(name: string)=>before81 ? button(name) : page.getByRole('menuitem',{name,exact:true});
-  const navSurface=before81 ? 'Project navigation' : 'Pages and workstreams menu';
   switch(id){
     case 'T01': {
       // Slice 79: the first-run block's New project in the main column where the build has one,
@@ -98,7 +120,7 @@ async function execute(page: Page, id: string, c: TaskCounter) {
       await click(fromMain ? main.first() : page.locator('app-sidebar').getByRole('button',{name:'New project',exact:true}),'New project',fromMain ? 'Home' : 'Sidebar'); await type(page.getByRole('textbox',{name:'Project name'}),'Baseline project','Create project');
       await click(button('Create'),'Create','Create project'); await expect(page.getByRole('heading',{name:'Baseline project',exact:true})).toBeVisible(); break; }
     case 'T02':
-      await nav(); await click(navItem(nav81.addWorkstream),'Add workstream',navSurface);
+      await navTo('addWorkstream','Add workstream');
       await type(page.getByRole('dialog').getByRole('textbox',{name:'Name',exact:true}),'Baseline workstream','Workstream dialog');
       // Slice 81: choosing a parent the dialog already shows costs nothing (Acceptance item 6).
       if (await page.getByRole('combobox',{name:'Parent',exact:true}).inputValue() !== 'project-kitchen')
@@ -143,7 +165,7 @@ async function execute(page: Page, id: string, c: TaskCounter) {
       await click(button(legacyBefore ? 'Insert at the end' : 'Add a section'),'Insert at end','Work canvas'); await click(button(/^(Add shortcut|Shortcut)$/),'Add shortcut','Section dialog');
       await click(page.locator('[data-shortcut-add]:not([disabled])').first(),'Add source shortcut','Shortcut picker'); await expect(page.getByRole('dialog')).toHaveCount(0); break;
     case 'T08':
-      await nav(); await click(navItem(nav81.pageSettings),'Page settings',navSurface);
+      await navTo('pageSettings','Page settings');
       await click(page.getByRole('checkbox',{name:'Show Reflections page'}),'Hide Reflections','Page settings');
       await expect(page.getByRole('checkbox',{name:'Show Reflections page'})).not.toBeChecked();
       await expect(page.getByRole('checkbox',{name:'Show Reflections page'})).not.toHaveAttribute('aria-disabled', 'true');

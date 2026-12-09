@@ -61,3 +61,8 @@ leaves focus where it was put. See [navigation controls](2026-09-project-navigat
 and the [plan](../roadmap/completed/81-one-navigation-tree.md).
 
 **Amended, 2026-12-07 — Slice 85.1 R2.** Pages ends with a **Done** button that closes it as Escape does and returns focus to its opener (C85-W2-008, C85-L3-016), and it is announced as "Pages, dialog" (non-modal, C85-L5-006). Opening it no longer moves the canvas: its host adds no box to the workspace grid (C85-W2-007). See [Slice 85.1](../roadmap/completed/85.1-comb-fixes-2.md).
+
+**Amended, 2026-12-09 — Slice 85.2 R16.** Page management stays in project navigation as the root's page list's
+last row, **Choose pages…**, which opens the same Pages popover under itself (from the phone drawer, as a sheet
+returning focus to Menu). The pencil menu that held "Pages of &lt;root&gt;…" is gone; More keeps that item. See
+[one navigation tree](2026-10-one-navigation-tree.md) and [Slice 85.2](../roadmap/active/85.2-comb-fixes-navigation-words-states.md).

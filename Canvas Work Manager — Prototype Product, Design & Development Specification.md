@@ -1023,6 +1023,13 @@ leading icon column, so pages and workstreams start their text at one x, and a d
 trailing column. The chevron shows its word: "‹ Workspace", named "Workspace: Home, projects and Settings"; it still
 goes up a level without navigating ([decision](docs/decisions/2026-10-one-navigation-tree.md)).
 
+*Amended 2026-12-09, Slice 85.2 R16 (§23, §26).* One icon, one action: the pencil and its menu are gone, and the
+pencil glyph means Rename everywhere. The action row ends in "+ Workstream" (named "Add workstream", described by its
+root), which opens Add workstream directly; the root's page list ends in a quiet "Choose pages…" row, which opens
+page settings under itself. Both are drawn only while the project route listens. From the phone drawer each closes
+the drawer and opens its lift with Menu as its return. More keeps "Pages of Home renovation…" and "Add workstream"
+([decision](docs/decisions/2026-10-one-navigation-tree.md)).
+
 *Corrected in Slice 60 (2026-09-30).* The gear beside the root name opens the same root-scoped
 page settings from every route. Since Slice 73 it is a native auto popover with fixed Home,
 optional Todos/Archive/Reflections, pending/refusal/retry states and Escape focus return. Opening

@@ -1,7 +1,7 @@
 /**
  * The global navigation tree's root level, as journeys drive it (Slice 81). Inside a project the
- * sidebar shows the root's row, its enabled pages and its workstream hierarchy; the pencil opens
- * the root's page settings and Add workstream.
+ * sidebar shows the root's row, its enabled pages and its workstream hierarchy; Choose pages… opens
+ * the root's page settings and + Workstream opens Add workstream (Slice 85.2 R16).
  */
 import { expect, type Locator, type Page } from '@playwright/test';
 
@@ -27,11 +27,13 @@ export const openDisclosure = async (scope: Scope, id: string): Promise<void> =>
   await expect(disclosure).toHaveAttribute('aria-expanded', 'true');
 };
 
-/** The tree's pencil, "Pages and workstreams" (Slice 82.2 R6.6). */
-export const pencil = (page: Page): Locator => page.locator('app-sidebar [data-edit-project]');
+/** + Workstream, at the end of the tree's action row (Slice 85.2 R16; the pencil's menu before). */
+export const addWorkstreamButton = (page: Page): Locator => page.locator('app-sidebar [data-nav-add-workstream]');
 
-/** Opens the pencil's menu and chooses one of its items. */
+/** Choose pages…, the last row of the root's page list (Slice 85.2 R16). */
+export const choosePages = (page: Page): Locator => page.locator('app-sidebar [data-nav-choose-pages]');
+
+/** Opens the root's page settings or Add workstream from the tree. */
 export const fromPencil = async (page: Page, item: 'pages' | 'add'): Promise<void> => {
-  await pencil(page).click();
-  await page.locator(item === 'pages' ? '[data-edit-project-pages]' : '[data-edit-project-add]').click();
+  await (item === 'pages' ? choosePages(page) : addWorkstreamButton(page)).click();
 };

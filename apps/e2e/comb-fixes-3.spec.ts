@@ -21,7 +21,6 @@ const SEED_NOW = '2026-08-24T16:00:00.000Z';
 const TOUCH = { hasTouch: true, isMobile: true } as const;
 const style = (locator: Locator, property: string) =>
   locator.evaluate((element, name) => getComputedStyle(element).getPropertyValue(name), property);
-const pencil = (page: Page) => page.locator('app-sidebar').getByRole('button', { name: 'Pages and workstreams', exact: true });
 
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -102,8 +101,7 @@ test('J2: a switched-off source says so, and every fallback notices', async ({ p
 test('J3: the root’s first page has one name in page settings and shortcut sources', async ({ page }) => {
   await seed('nested-projects');
   await page.goto(KITCHEN);
-  await pencil(page).click();
-  await page.getByRole('menuitem', { name: 'Pages of Home renovation…', exact: true }).click();
+  await page.locator('app-sidebar').getByRole('button', { name: 'Choose pages…', exact: true }).click();
   const settings = page.locator('[data-project-page-manager]');
   const required = settings.locator('[data-page-toggle-kind="home"]');
   await expect(required.locator('span')).toHaveText('Home renovation');

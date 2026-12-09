@@ -193,8 +193,8 @@ const queryAll = (harness: RouterTestingHarness, selector: string) =>
 
 
 /**
- * Slice 81, step 6: the tree's pencil and More's items reach the shell through the handlers it
- * registers on `NavigationContext`. The opener stands in for the menu's button, attached so it
+ * Slice 81, step 6: the tree's actions and More's items reach the shell through the handlers it
+ * registers on `NavigationContext`. The opener stands in for the asking button, attached so it
  * can take focus back.
  */
 const opener = (): HTMLElement => {

@@ -232,6 +232,10 @@ baseline is now Slice 83's measured connect path, 3 clicks and 3 typed character
 end; T08 remains the sole exception to its baseline. See [T10's baseline is Slice 83's connect
 path](../decisions/2026-12-t10-baseline-is-the-connect-path.md).
 
+**Slice 85.2 note (2026-12-09).** T08's exception lapses: R16's Choose pages… makes its path 3 clicks, at its
+baseline, and T02 2 clicks. No task now stands as an exception to its baseline. See [T08 keeps its four-click
+page-settings path](../decisions/2026-11-t08-baseline-exception.md).
+
 **Slice 85 plan note (2026-12-05).** From the second §8 comb on, a fresh finding whose admitted
 match is a record already open by decision joins that record and is not counted again; every
 other S2 counts as before, and the open-by-decision records still count toward the ceiling of

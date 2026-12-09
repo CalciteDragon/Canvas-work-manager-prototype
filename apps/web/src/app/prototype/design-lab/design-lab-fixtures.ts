@@ -139,7 +139,7 @@ export const labProjectTree = (): ProjectTreeNode[] => [
 
 /**
  * The navigation tree's root level (Slice 81): Website launch with a workstream, its child current,
- * an archived sibling drawn in while current would be; the pencil shows (`projectActions`).
+ * an archived sibling drawn in while current would be; + Workstream and Choose pages… show (`projectActions`).
  */
 export const labProjectPlace = (): ProjectPlace => {
   const root = { id: 'project-lab' as ProjectId, name: 'Website launch', status: 'active' as const };

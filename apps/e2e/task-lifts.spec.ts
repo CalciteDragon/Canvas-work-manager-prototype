@@ -109,9 +109,8 @@ for (const theme of themes) {
           await expect(more).toBeFocused();
           await opener.click();
           await expect(drawer.locator('h2')).toBeFocused();
-          // Slice 81: page settings is the tree pencil's first item.
-          await page.locator('app-sidebar [data-edit-project]').click();
-          await page.locator('[data-edit-project-pages]').click();
+          // Slice 85.2 R16: page settings is the tree's Choose pages….
+          await page.locator('app-sidebar [data-nav-choose-pages]').click();
           await expect(drawer).toHaveCount(0);
           await expect(page.locator('[data-project-page-manager] input:not(:disabled)').first()).toBeFocused();
           await onlyOneLift(page);

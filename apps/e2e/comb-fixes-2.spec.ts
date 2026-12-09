@@ -804,14 +804,16 @@ test('J17 (confirmation under a live frame): a changed list says so, and Archive
   await expect.poll(async () => (await api.get<{ status: string }>(`/api/projects/${added.id}`)).status).toBe('archived');
 });
 
-test('J18 (the pencil’s name): "Pages and workstreams", named and tooltipped', async ({ page }) => {
+// Slice 85.2 R16: the pencil and its menu are gone; + Workstream says what it adds, and where.
+test('J18 (the tree’s add): "+ Workstream", named Add workstream and described by its root', async ({ page }) => {
   await seed('nested-projects');
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(RENOVATION);
-  const pencil = page.locator('app-sidebar [data-edit-project]');
-  await expect(pencil).toHaveAccessibleName('Pages and workstreams');
-  await pencil.hover();
-  await expect.poll(() => pencil.evaluate((element) => getComputedStyle(element, '::after').content)).toBe('"Pages and workstreams"');
-  await pencil.click();
-  await expect(page.getByRole('menu', { name: 'Pages and workstreams' })).toBeVisible();
+  const add = page.locator('app-sidebar [data-nav-add-workstream]');
+  await expect(add).toHaveText('Workstream');
+  await expect(add).toHaveAccessibleName('Add workstream');
+  await expect(add).toHaveAccessibleDescription('in Home renovation');
+  await expect(page.locator('app-sidebar [data-edit-project]')).toHaveCount(0);
+  await add.click();
+  await expect(page.getByRole('dialog', { name: 'Add workstream' })).toBeVisible();
 });

@@ -62,8 +62,8 @@ schema-version-6 converter was removed in Slice 66.
   More also offers "Pages of &lt;root&gt;…" and Add workstream, which the header hands to
   `NavigationContext` with More as anchor and focus return (Slice 81).
   Over live workstreams the confirmation lists them, nested, and a press names what it shows (Slice 80).
-- `PageSettingsPopover`: a root's optional-page toggles, opened from the tree's pencil menu or
-  More. A native popover shown under the menu's button (`position-anchor: auto`), or as a sheet
+- `PageSettingsPopover`: a root's optional-page toggles, opened from the tree's Choose pages… (Slice 85.2 R16) or
+  More. A native popover shown under the button that asked (`position-anchor: auto`), or as a sheet
   when opened from the phone drawer; pending toggles retain focus. Since Slice 85.1 R2 it is a
   non-modal dialog named "Pages" that ends with Done (as Escape), and a light dismiss swallows its
   closing press (`guardLightDismiss`).

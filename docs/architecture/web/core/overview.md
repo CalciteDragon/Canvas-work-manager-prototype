@@ -46,9 +46,9 @@ can confirm a write and undo it without importing another feature's store.
 - `ThemeService`: the sole `data-theme` owner; follows the device live, with guarded browser persistence for explicit choices and Match device to clear them. An app initializer constructs it on every route.
 - `RouteFocus`: a root initializer-backed service that recovers body focus after trusted-input
   navigation, waits for a page/header landing heading, and falls back to main after two seconds.
-- `AppShell`, `ShellStore`, `Sidebar`, `ProjectTreeItem`, `EditProjectMenu`, `TopBar`: §23's layout and the
-  navigation tree, with its action row (the back-chevron and the pencil's "Pages and workstreams" menu) and
-  workstream disclosures; `ShellStore.createProject` is where a root is created. The tree's project
+- `AppShell`, `ShellStore`, `Sidebar`, `ProjectTreeItem`, `TopBar`: §23's layout and the
+  navigation tree, with its action row (Workspace and + Workstream, Slice 85.2), Choose pages… as the page list's
+  last row, and workstream disclosures; `ShellStore.createProject` is where a root is created. The tree's project
   place comes from `NavigationContext`, which the project route publishes (Slice 81,
   [decision](../../../decisions/2026-11-navigation-reads-project-place-from-a-context.md)). Below 48rem the same
   sidebar instance becomes a modal navigation drawer behind the top bar's **Menu**, whose
@@ -64,7 +64,7 @@ can confirm a write and undo it without importing another feature's store.
   [dashboard](../dashboard/overview.md)).
 - The rig controls: `PROTOTYPE_CONTROL` lives in
   [prototype-tooling](../prototype-tooling/overview.md), deliberately outside core.
-- Page settings and Add workstream: the pencil's items ask `NavigationContext`, and the
+- Page settings and Add workstream: the tree's Choose pages… and + Workstream ask `NavigationContext`, and the
   project route's `ProjectWorkspaceShell`, which registers the handlers, renders both lifts
   ([projects](../projects/overview.md)). There is no project navigation column; the tree is the
   navigation (Slice 81,

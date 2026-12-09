@@ -73,7 +73,7 @@ still renders the content (R1.2).
 
 Page settings and Add workstream have no invoker in this feature's view (Slice 81). The shell
 registers `{ openPageSettings, openAddWorkstream }` on core's `NavigationContext` and disposes
-them on destroy; the tree's pencil menu reaches them through `AppShell.toPlace`, and More through
+them on destroy; the tree's Choose pages… and + Workstream (Slice 85.2 R16) reach them through `AppShell.toPlace`, and More through
 `ProjectHeader.requestTreeAction`, which closes More and calls the context with the More button
 as `source` and `returnFocus`. Each request is a `ProjectPlaceRequest`. `openPageSettings` sets
 `pageSettingsRequest`; one `@defer (when pageSettingsRequest() || workCreateOpen())` holds both

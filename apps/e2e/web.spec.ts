@@ -251,7 +251,7 @@ test('a person can manage optional pages, re-enable a disabled route, and keep t
     return pages.find((candidate) => candidate.kind === kind);
   };
 
-  // Slice 81: page settings is the pencil's popover, rendered when it opens.
+  // Slice 81: page settings is a popover, rendered when it opens (from Choose pages…, Slice 85.2 R16).
   await fromPencil(page, 'pages');
   await expect(page.locator('[data-page-toggle-kind="home"] input')).toBeDisabled();
   for (const kind of ['todos', 'archive', 'reflections'] as const) await expect(pageToggle(kind)).not.toBeChecked();

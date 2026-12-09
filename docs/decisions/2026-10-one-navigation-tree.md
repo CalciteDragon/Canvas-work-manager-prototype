@@ -135,3 +135,11 @@ so pages and workstreams start their text at one x, and a done mark sits in the 
 (L1-015). The action row's chevron is now "‹ Workspace", a ghost button showing its word, named "Workspace: Home,
 projects and Settings", which still swaps the level without navigating (C85-L7-002, L3-004). The pencil changes in
 R16 ([Slice 85.2](../roadmap/active/85.2-comb-fixes-navigation-words-states.md)).
+
+**Built, 2026-12-09 — Slice 85.2 R16.** One icon, one action (C85-L2-008; W1-005, L3-003, L6-032, L7-006): the
+tree's pencil and its "Pages and workstreams" menu are gone. The action row ends in **+ Workstream**, a ghost button
+showing its word, named "Add workstream" and described "in &lt;root&gt;", which opens Add workstream directly with
+itself as the anchor; an archived root keeps it focusable, `aria-disabled` and described by the reason. The root's
+page list ends in a quiet **Choose pages…** row that opens page settings under itself. Both are drawn only while a
+project shell listens, as the pencil was. More keeps "Pages of &lt;root&gt;…" and "Add workstream"; the pencil glyph
+now means Rename everywhere ([Slice 85.2](../roadmap/active/85.2-comb-fixes-navigation-words-states.md)).

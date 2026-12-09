@@ -1,10 +1,11 @@
 /**
  * Slice 60: page settings and work creation, including real live and refusal paths. Slice 81 moved
- * both from the deleted project column to the tree's pencil menu.
+ * both from the deleted project column to the tree's pencil menu; Slice 85.2 R16 to the tree's own
+ * Choose pages… and + Workstream.
  */
 import type { Project, ProjectWriteResult } from '@cwm/contracts';
 import { expect, test, type Page } from '@playwright/test';
-import { fromPencil, pencil, treePage, treeWork } from './project-tree';
+import { addWorkstreamButton, choosePages, fromPencil, treePage, treeWork } from './project-tree';
 import { api, createRoot, seed, setClock } from './seed';
 
 const ROOT = 'project-renovation';
@@ -19,21 +20,17 @@ test.beforeEach(async () => {
 });
 
 for (const theme of ['dark', 'light'] as const) {
-  test(`${theme}: the pencil’s page settings work by keyboard on Home, Todos and third-level work`, async ({ page }) => {
+  test(`${theme}: Choose pages… opens page settings by keyboard on Home, Todos and third-level work`, async ({ page }) => {
     for (const path of [`/projects/${ROOT}/pages/home`, `/projects/${ROOT}/pages/todos`, '/projects/project-cabinets']) {
       await page.goto(path);
       await expect(page.locator('[data-identity-name]')).toHaveText('Demo User');
       if (await page.locator('html').getAttribute('data-theme') !== theme) await page.locator('[data-theme-toggle]').click();
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
-      const edit = pencil(page);
-      const pages = page.locator('[data-edit-project-pages]');
+      const edit = choosePages(page);
       const panel = page.locator('[data-project-page-manager]');
-      await expect(edit).toHaveAccessibleName('Pages and workstreams');
+      await expect(edit).toHaveAccessibleName('Choose pages…');
       await expect(panel).toBeHidden();
       await edit.press('Enter');
-      await expect(pages).toBeFocused();
-      await expect(pages).toHaveAccessibleName('Pages of Home renovation…');
-      await pages.press('Enter');
       await expect(panel).toBeVisible();
       await expect(panel.locator('[data-page-toggle-kind="home"] input')).toBeDisabled();
       await expect(panel.locator('[data-page-toggle-kind="work"]')).toHaveCount(0);
@@ -57,8 +54,6 @@ for (const theme of ['dark', 'light'] as const) {
       await expect(panel).toBeHidden();
       await expect(edit).toBeFocused();
       await edit.press('Space');
-      await expect(pages).toBeFocused();
-      await pages.press('Enter');
       await expect(panel).toBeVisible();
       await page.keyboard.press('Escape');
       await expect(panel).toBeHidden();
@@ -84,7 +79,7 @@ test('Add workstream creates once and opens it, its toast Undo returns to the pa
   await dialogOf(page).getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(dialogOf(page)).toHaveCount(0);
   expect((await projects()).map(({ id }) => id)).toEqual(before.map(({ id }) => id));
-  await expect(pencil(page)).toBeFocused();
+  await expect(addWorkstreamButton(page)).toBeFocused();
 
   const watcher = await page.context().newPage();
   const stream = watcher.waitForResponse((response) => response.url().includes('/prototype/events') && response.status() === 200);
@@ -200,8 +195,7 @@ test('a failed create keeps its draft and an archived root explains why Add work
   const root = await createRoot('Archived scratch');
   await api.patch(`/api/projects/${root.id}`, { status: 'archived' });
   await page.goto(`/projects/${root.id}`);
-  await pencil(page).click();
-  const add = page.locator('[data-edit-project-add]');
+  const add = addWorkstreamButton(page);
   await expect(add).toHaveAttribute('aria-disabled', 'true');
   await expect(add).toHaveAccessibleName('Add workstream');
   await expect(add).toHaveAccessibleDescription('unavailable while Archived scratch is archived');
