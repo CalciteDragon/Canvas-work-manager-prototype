@@ -56,7 +56,7 @@ returning it. `projects.update(id, { status })` is the existing Restore write us
    it calls anything not yet `missing` or failed "loading"; reading `loading()` alone published
    `missing` for a frame on every same-root move. `apps/e2e/navigation-tree.spec.ts` checks the
    marker's bar and weight in a browser, both themes and forced colours.
-   The root level opens with an action row: the chevron calls `showTopLevel()` and focuses the
+   The root level opens with an action row: Workspace (the chevron with its word since Slice 85.2 R12, named "Workspace: Home, projects and Settings") calls `showTopLevel()` and focuses the
    current root's row (the Projects label while the read has failed or not answered); the pencil (`EditProjectMenu`) is drawn only when `AppShell` passes
    `navigation.hasHandlers()` as `projectActions` — true while a `ProjectWorkspaceShell` is
    mounted, since it registers `{ openPageSettings, openAddWorkstream }` and disposes them on
@@ -66,7 +66,7 @@ returning it. `projects.update(id, { status })` is the existing Restore write us
    the drawer first, focuses Menu (`TopBar.menuElement()`), then calls the handler with no source
    and Menu as `returnFocus`, since the drawer's pencil is hidden and inert behind the lift. Disclosure state is the sidebar's
    `expanded` set: a loaded place adds its ancestors, another root starts afresh (a `missing`
-   frame keeps it). The indent cap is a CSS descendant rule on `.tree-children`. Tooltips are CSS
+   frame keeps it). Indentation is CSS on `.tree-children`: `--space-4` per level with a hairline guide, and `--space-2` from the fifth nested list (Slice 85.2 R11, no cap); `.tree-icon` gives every row one leading icon column (empty on a page row) and `.tree-done` puts the done mark in the disclosure's trailing column. Tooltips are CSS
    drawing a `data-tooltip` control's `aria-label`, flush under it (a gap would lose `:hover`);
    the sidebar hides a showing one on Escape (stopping that Escape only then) and, from the
    document, a merely hovered one; leaving or blurring clears it, and the pencil keeps its tooltip

@@ -828,29 +828,62 @@ button.link {
 .tree-children {
   margin: 0;
   // The one indent that makes §23's hierarchy readable, in token steps so the Design
-  // Lab's spacing density (§22) moves it with everything else.
+  // Lab's spacing density (§22) moves it with everything else. Each nested list draws a hairline
+  // guide on its start edge, so depth reads even where the step is small (Slice 85.2 R11).
   padding-inline-start: var(--space-4);
+  border-inline-start: var(--border-hairline) solid var(--color-border);
   list-style: none;
 }
 
-// Indentation stops growing after four levels (R3); deeper rows keep the fourth indent. The root's
-// work list is the first indent, so the fifth nested list and below add none.
+// Slice 85.2 R11 (L1-014, L7-001): indentation never stops. The root's work list is the first
+// indent; levels one to four step `--space-4`, and the fifth nested list and below step `--space-2`.
 .tree-children .tree-children .tree-children .tree-children .tree-children {
-  padding-inline-start: 0;
+  padding-inline-start: var(--space-2);
+}
+
+// Slice 85.2 R11 (L1-015): every row of a tree has a leading icon column of one width (a page row's
+// is empty), so pages and workstreams start their text at one x.
+.tree-icon {
+  flex: none;
+  inline-size: var(--size-icon-sm);
+  text-align: center;
+}
+
+// The done mark sits in the trailing column the disclosure uses, at the row's end (Slice 85.2 R11):
+// as wide as the disclosure, and into the link's end padding so their right edges meet.
+.tree-row {
+  --tree-trailing-size: var(--control-height-sm);
+}
+
+.tree-done {
+  display: inline-flex;
+  flex: none;
+  justify-content: center;
+  inline-size: var(--tree-trailing-size);
+  margin-inline: auto calc(-1 * var(--space-2));
 }
 
 @media (hover: none), (any-pointer: coarse) {
   .tree-link {
     min-height: var(--size-hit-target);
   }
+
+  .tree-row {
+    --tree-trailing-size: var(--size-hit-target);
+  }
 }
 
-// The phone drawer's top row (Slice 81, decision 4): the chevron and the pencil, where Close was,
-// are 44 px at drawer width with any pointer, as the coarse-pointer rule makes them everywhere.
+// The phone drawer's top row (Slice 81, decision 4): Workspace and the pencil, where Close was,
+// are 44 px tall (the pencil 44 square) at drawer width with any pointer, as the coarse-pointer rule
+// makes them everywhere.
 @media (max-width: bp.$shell-narrow) {
   [data-nav-actions] .icon-button--sm {
     inline-size: var(--size-hit-target);
     block-size: var(--size-hit-target);
+  }
+
+  [data-nav-actions] .button--sm {
+    min-block-size: var(--size-hit-target);
   }
 }
 

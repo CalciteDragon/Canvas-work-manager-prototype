@@ -1017,6 +1017,12 @@ reads the root's pages and work from a `NavigationContext` the project route pub
 [decision](docs/decisions/2026-11-navigation-reads-project-place-from-a-context.md)). The workspace
 is one track: the header, with the breadcrumb above its `h1` (§26), then any notice, then the page.
 
+*Amended 2026-12-09, Slice 85.2 R11 and R12 (§23).* The indent is no longer capped: levels one to four step
+`--space-4` and deeper levels `--space-2`, each nested list drawing a hairline guide on its start edge; rows share a
+leading icon column, so pages and workstreams start their text at one x, and a done mark shares the disclosure's
+trailing column. The chevron shows its word: "‹ Workspace", named "Workspace: Home, projects and Settings"; it still
+goes up a level without navigating ([decision](docs/decisions/2026-10-one-navigation-tree.md)).
+
 *Corrected in Slice 60 (2026-09-30).* The gear beside the root name opens the same root-scoped
 page settings from every route. Since Slice 73 it is a native auto popover with fixed Home,
 optional Todos/Archive/Reflections, pending/refusal/retry states and Escape focus return. Opening

@@ -616,16 +616,20 @@ const renderAttached = async (url: string, projectPlace: ProjectPlace | null, op
 describe('Sidebar — tree interaction (Slice 81, step 5)', () => {
   afterEach(() => document.body.replaceChildren());
 
-  it('puts a chevron named All projects at the start of the root level’s action row, with a tooltip from its name', async () => {
+  // Slice 85.2 R12 (L7-002, L3-004): the way to the workspace shows its word and says where it goes.
+  it('puts Workspace, a word with a leading chevron, at the start of the root level’s action row, its name saying where it goes', async () => {
     const { element } = await renderAttached('/projects/project-renovation', place());
     const row = element.querySelector('[data-nav-actions]')!;
-    const chevron = row.querySelector<HTMLButtonElement>('button[data-nav-up]')!;
+    const up = row.querySelector<HTMLButtonElement>('button[data-nav-up]')!;
 
-    expect(row.firstElementChild).toBe(chevron);
-    expect(chevron.getAttribute('aria-label')).toBe('All projects');
-    expect(chevron.classList).toContain('icon-button');
-    expect(chevron.getAttribute('data-tooltip')).toBe('');
-    expect(chevron.hasAttribute('title')).toBe(false);
+    expect(row.firstElementChild).toBe(up);
+    expect(up.textContent?.trim()).toBe('Workspace');
+    expect(up.getAttribute('aria-label')).toBe('Workspace: Home, projects and Settings');
+    expect(up.firstElementChild?.tagName.toLowerCase()).toBe('app-icon');
+    expect([...up.classList]).toEqual(expect.arrayContaining(['button', 'button--ghost', 'button--sm']));
+    expect(up.classList).not.toContain('icon-button');
+    expect(up.getAttribute('data-tooltip')).toBe('');
+    expect(up.hasAttribute('title')).toBe(false);
   });
 
   it('has no action row outside a project', async () => {
@@ -795,7 +799,7 @@ describe('Sidebar — tree interaction (Slice 81, step 5)', () => {
     const focusable = [...element.querySelectorAll<HTMLElement>('a[href], button')].filter((item) => item.tabIndex >= 0 && item.closest('[popover]') === null);
 
     expect(focusable.map((item) => item.getAttribute('aria-label') ?? wordsOf(item))).toEqual([
-      'All projects', 'Pages and workstreams', 'Home renovation', 'Todos', 'Reflections',
+      'Workspace: Home, projects and Settings', 'Pages and workstreams', 'Home renovation', 'Todos', 'Reflections',
       'Kitchen', 'Hide Kitchen’s workstreams', 'Cabinets', 'Garden',
     ]);
   });

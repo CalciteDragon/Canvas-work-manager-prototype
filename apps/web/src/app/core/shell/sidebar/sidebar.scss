@@ -104,7 +104,8 @@ hr {
   justify-content: space-between;
 }
 
-// The shared chevron points down; the way up points back.
+// The shared chevron points down; the way up points back. Workspace (Slice 85.2 R12) keeps the
+// chevron as its leading icon, set close to its word.
 [data-nav-up] app-icon {
   rotate: 90deg;
 }

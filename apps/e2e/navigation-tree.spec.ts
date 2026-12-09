@@ -68,13 +68,16 @@ test('decision 2: nothing in the tree is underlined at rest, at either level', a
   expect(await underlined()).toEqual([]);
 });
 
-test('the chevron is a 32 px icon button with its tooltip on hover and keyboard focus; Enter goes up with focus on the root’s row', async ({ page }) => {
+// Slice 85.2 R12: the chevron became Workspace, a 32 px tall ghost button showing its word; its tooltip says
+// where it goes.
+test('Workspace shows its word, 32 px tall, with its tooltip on hover and keyboard focus; Enter goes up with focus on the root’s row', async ({ page }) => {
   await seed('nested-projects');
   await page.goto('/projects/project-cabinets');
-  const chevron = page.getByRole('button', { name: 'All projects' });
+  const chevron = page.getByRole('button', { name: 'Workspace: Home, projects and Settings' });
+  await expect(chevron).toHaveText('Workspace');
   const box = (await chevron.boundingBox())!;
-  expect([box.width, box.height]).toEqual([32, 32]);
-  expect(await tooltipOf(chevron)).toEqual({ display: 'none', content: '"All projects"' });
+  expect(box.height).toBe(32);
+  expect(await tooltipOf(chevron)).toEqual({ display: 'none', content: '"Workspace: Home, projects and Settings"' });
 
   await chevron.hover();
   expect((await tooltipOf(chevron)).display).toBe('block');
@@ -136,7 +139,7 @@ for (const theme of ['dark', 'light'] as const) {
 
 test('the pencil: 32 px, centred with the chevron on one row, its tooltip and its menu under it (Lab)', async ({ page }) => {
   const tree = await labRootLevel(page);
-  const chevron = tree.getByRole('button', { name: 'All projects' });
+  const chevron = tree.getByRole('button', { name: 'Workspace: Home, projects and Settings' });
   const pencil = tree.getByRole('button', { name: 'Pages and workstreams' });
   const [a, b] = [(await chevron.boundingBox())!, (await pencil.boundingBox())!];
   expect([b.width, b.height]).toEqual([32, 32]);
@@ -179,26 +182,30 @@ test('on touch the action row’s buttons are 44 px', async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, hasTouch: true, isMobile: false });
   const page = await context.newPage();
   const tree = await labRootLevel(page);
-  for (const name of ['All projects', 'Pages and workstreams']) {
+  for (const name of ['Workspace: Home, projects and Settings', 'Pages and workstreams']) {
     const box = (await tree.getByRole('button', { name }).boundingBox())!;
-    expect([box.width, box.height], name).toEqual([44, 44]);
+    // Slice 85.2 R12: Workspace shows its word, so only its height is the hit target's.
+    expect(box.height, name).toBe(44);
+    expect(box.width, name).toBeGreaterThanOrEqual(44);
   }
   await context.close();
 });
 
-test('R3: indentation stops growing after four levels', async ({ page }) => {
+// Slice 85.2 R11 (L1-014, L7-001): indentation never stops; deeper levels step less (J11 measures text).
+test('R3: indentation steps at every level, by less after four', async ({ page }) => {
   await seed('nested-projects');
   let parent = 'project-cabinets';
   const { workspace } = await api.get<{ workspace: { id: string } }>('/api/me');
   for (const level of [1, 2, 3, 4, 5]) parent = (await createProject({ workspaceId: workspace.id, kind: 'subproject', parentProjectId: parent, name: `Level ${level}` } as never)).id;
   await page.goto(`/projects/${parent}`);
   const left = async (name: string) => (await page.locator('app-sidebar').getByRole('link', { name, exact: true }).boundingBox())!.x;
-  // Kitchen is depth 1, Cabinets 2, Level 1 3, Level 2 4; Level 3 and deeper keep that indent.
+  // Kitchen is depth 1, Cabinets 2, Level 1 3, Level 2 4; Level 3 and deeper step by a smaller amount.
   await expect(page.locator('app-sidebar').getByRole('link', { name: 'Level 5', exact: true })).toHaveAttribute('aria-current', 'page');
-  const [kitchen, cabinets, level2, level3, level5] = [await left('Kitchen'), await left('Cabinets'), await left('Level 2'), await left('Level 3'), await left('Level 5')];
+  const [kitchen, cabinets, level2, level3, level4] = [await left('Kitchen'), await left('Cabinets'), await left('Level 2'), await left('Level 3'), await left('Level 4')];
   expect(cabinets).toBeGreaterThan(kitchen);
-  expect(level3).toBe(level2);
-  expect(level5).toBe(level2);
+  expect(level3).toBeGreaterThan(level2);
+  expect(level4).toBeGreaterThan(level3);
+  expect(level4 - level3).toBeLessThan(cabinets - kitchen);
 });
 
 /**
@@ -229,7 +236,7 @@ test('J7: the phone drawer opens on the root level with Cabinets current, its ac
   await expect(cabinets).toBeInViewport();
   await expect(drawer.locator('[data-nav-root]')).toHaveAccessibleName(/Home renovation/);
   await expect(drawer.getByRole('button', { name: 'Close', exact: true })).toHaveCount(0);
-  const up = (await drawer.getByRole('button', { name: 'All projects' }).boundingBox())!;
+  const up = (await drawer.getByRole('button', { name: 'Workspace: Home, projects and Settings' }).boundingBox())!;
   const pencil = (await drawer.getByRole('button', { name: 'Pages and workstreams' }).boundingBox())!;
   for (const box of [up, pencil]) expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
   expect(Math.abs(up.y + up.height / 2 - (pencil.y + pencil.height / 2))).toBeLessThanOrEqual(2);
@@ -400,7 +407,7 @@ test('J1: Q5 (d): the root’s first page is called by its project, not "Home", 
 test('J1: the chevron shows Home renovation as the location with nothing current; Kitchen’s pill returns to the root level', async ({ page }) => {
   await seed('nested-projects');
   await page.goto('/projects/project-cabinets');
-  await page.getByRole('button', { name: 'All projects' }).click();
+  await page.getByRole('button', { name: 'Workspace: Home, projects and Settings' }).click();
   await expect(navTree(page).locator('[aria-current="location"]')).toHaveAccessibleName(/Home renovation/);
   await expect(navTree(page).locator('[aria-current="page"]')).toHaveCount(0);
   await page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Kitchen' }).click();
