@@ -30,5 +30,6 @@ export const scrollParentOf = (element: HTMLElement): Element | null => {
     const { overflowY } = getComputedStyle(parent);
     if ((overflowY === 'auto' || overflowY === 'scroll') && parent.scrollHeight > parent.clientHeight) return parent;
   }
-  return document.scrollingElement;
+  // An engine without `scrollingElement` (jsdom) has no page port to measure.
+  return document.scrollingElement ?? null;
 };

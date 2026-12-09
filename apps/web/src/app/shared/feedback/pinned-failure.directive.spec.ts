@@ -260,6 +260,17 @@ describe('PinnedFailureDirective', () => {
       expect(sentence.getAttribute('tabindex')).toBe('-1');
     });
 
+    it('focuses the sentence when the control sits in a closed popover (a touch Section menu item, Slice 85.2 K2)', async () => {
+      const { element, port, pins, fail, shown } = await setup();
+      await fail();
+      element.querySelector('[data-control]')!.setAttribute('popover', '');
+      const sentence = element.querySelector<HTMLElement>('#row-error')!;
+      geometry(port, sentence, 900);
+      latest().report('bottom');
+      pins.reveal(shown().bottom!.id);
+      expect(document.activeElement).toBe(sentence);
+    });
+
     it('focuses the sentence when no control describes itself by it', async () => {
       const { element, port, pins, fail, shown } = await setup();
       await fail();
