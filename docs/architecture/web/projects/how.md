@@ -78,8 +78,11 @@ Page settings and Add workstream have no invoker in this feature's view (Slice 8
 registers `{ openPageSettings, openAddWorkstream }` on core's `NavigationContext` and disposes
 them on destroy; the tree's Choose pages… and + Workstream (Slice 85.2 R16) reach them through `AppShell.toPlace`, and More through
 `ProjectHeader.requestTreeAction`, which closes More and calls the context with the More button
-as `source` and `returnFocus`. Each request is a `ProjectPlaceRequest`. `openPageSettings` sets
-`pageSettingsRequest`; one `@defer (when pageSettingsRequest() || workCreateOpen())` holds both
+as `source` and `returnFocus`. Each request is a `ProjectPlaceRequest`. The tree draws its two
+controls as soon as the handlers are registered, before the project has loaded, so a request made while
+`store.loading()` is held and served once that load answers, for the project it was made on; an open
+claims the current root, so the effect that closes both on a root change, not yet run for a root that
+has just arrived, does not close it. `openPageSettings` sets `pageSettingsRequest`; one `@defer (when pageSettingsRequest() || workCreateOpen())` holds both
 lifts, each under its own `@if`, with one `@error` (`data-lift-error`, "Couldn’t open page
 settings." or "Couldn’t open Add workstream.", Reload page at the current URL). Once rendered,
 `PageSettingsPopover` registers with `LiftStack`, calls `showPopover({ source })` — inline

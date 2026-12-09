@@ -420,6 +420,61 @@ describe('ProjectWorkspaceShell — §23’s workspace and §68’s routes', () 
     expect(query(harness, '[role="dialog"]')).toBeNull();
   });
 
+  // The tree draws + Workstream and Choose pages… as soon as this route registers its handlers, before
+  // its project has loaded (navigation-tree J5 by keyboard): a press then is served once the load answers.
+  it.each(['work', 'pages'] as const)('serves a %s request made while the project is still loading, once it has', async (which) => {
+    const show = vi.fn();
+    Object.defineProperty(HTMLElement.prototype, 'showPopover', { configurable: true, value: show });
+    try {
+      // Another root, as a fresh load is: the root changes when the load answers.
+      const other = project('project-other', 'Other');
+      const { harness, router, projectGet } = await open('/projects/project-renovation', { projects: [...defaults().projects, other] });
+      let release!: () => void;
+      const held = new Promise<void>((resolve) => (release = resolve));
+      projectGet.mockImplementationOnce(async () => { await held; return other; });
+      void router.navigateByUrl('/projects/project-other');
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      harness.fixture.detectChanges();
+      const from = opener();
+      if (which === 'work') TestBed.inject(NavigationContext).openAddWorkstream({ source: from, returnFocus: from });
+      else TestBed.inject(NavigationContext).openPageSettings({ source: from, returnFocus: from });
+      harness.fixture.detectChanges();
+      expect(query(harness, which === 'work' ? '[role="dialog"]' : '[data-project-page-manager]')).toBeNull();
+      release();
+      await settle(harness);
+      expect(query(harness, which === 'work' ? '[role="dialog"]' : '[data-project-page-manager]')).not.toBeNull();
+    } finally {
+      Reflect.deleteProperty(HTMLElement.prototype, 'showPopover');
+    }
+  });
+
+  // The close-on-root-change effect may not have run when a press lands just after a new root arrives
+  // (work-navigation's Choose pages… by keyboard): what the press opens stays open.
+  it.each(['work', 'pages'] as const)('keeps a %s request made after a new root has loaded but before its effects ran', async (which) => {
+    const show = vi.fn();
+    Object.defineProperty(HTMLElement.prototype, 'showPopover', { configurable: true, value: show });
+    try {
+      const other = project('project-other', 'Other');
+      const { harness, router, projectGet } = await open('/projects/project-renovation', { projects: [...defaults().projects, other] });
+      let release!: () => void;
+      const held = new Promise<void>((resolve) => (release = resolve));
+      projectGet.mockImplementationOnce(async () => { await held; return other; });
+      void router.navigateByUrl('/projects/project-other');
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      harness.fixture.detectChanges();
+      release();
+      // Microtasks only: the load answers, and no change detection runs the effects yet.
+      for (let turn = 0; turn < 50; turn += 1) await Promise.resolve();
+      const from = opener();
+      if (which === 'work') TestBed.inject(NavigationContext).openAddWorkstream({ source: from, returnFocus: from });
+      else TestBed.inject(NavigationContext).openPageSettings({ source: from, returnFocus: from });
+      await settle(harness);
+      expect(query(harness, which === 'work' ? '[role="dialog"]' : '[data-project-page-manager]')).not.toBeNull();
+    } finally {
+      Reflect.deleteProperty(HTMLElement.prototype, 'showPopover');
+    }
+  });
+
   it('registers its handlers while mounted and disposes them when the route leaves the project', async () => {
     const { harness, router } = await open('/projects/project-renovation');
     const navigation = TestBed.inject(NavigationContext);
