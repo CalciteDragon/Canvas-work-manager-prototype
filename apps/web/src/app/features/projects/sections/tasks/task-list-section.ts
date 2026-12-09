@@ -1,4 +1,5 @@
 import type { ArrivalOutcome, SectionContentInputs, TaskArrival } from '../section-contract';
+import { passUnderBar, scrollParentOf } from './sticky-edge';
 import { CdkDrag, CdkDragDrop, CdkDropList } from '@angular/cdk/drag-drop';
 import {
   ChangeDetectionStrategy,
@@ -451,9 +452,22 @@ export class TaskListSection {
       if (!row || !title) return;
       // Centre, so a row low in a long list is fully shown under the phone's sticky header too.
       row.scrollIntoView?.({ block: 'center' });
+      this.clearStickyEdge(row);
       title.focus({ preventScroll: true });
       this.arrivalFocused = document.activeElement === title;
     }, { injector: this.injector });
+  }
+
+  /** Slice 85.2 K4: the stuck add bar's lower edge falls between rows, never across a row's controls. */
+  private clearStickyEdge(row: HTMLElement): void {
+    const bar = this.host.nativeElement.querySelector<HTMLElement>('.quick-create');
+    if (bar === null) return;
+    const rows = [...this.host.nativeElement.querySelectorAll<HTMLElement>('[data-task-row]')].map((each) => each.getBoundingClientRect());
+    const port = scrollParentOf(row);
+    const portBottom = port === null || port === document.scrollingElement ? innerHeight : port.getBoundingClientRect().bottom;
+    const room = port === null ? undefined : { on: port.scrollHeight - port.clientHeight - port.scrollTop, back: port.scrollTop };
+    const by = passUnderBar(bar.getBoundingClientRect().bottom, rows, row.getBoundingClientRect(), portBottom, room);
+    if (by !== 0) port?.scrollBy?.({ top: by });
   }
 
   private releaseArrival(): void {

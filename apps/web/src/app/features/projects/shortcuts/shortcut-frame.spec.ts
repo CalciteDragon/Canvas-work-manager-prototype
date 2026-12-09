@@ -409,4 +409,17 @@ describe('ShortcutFrame on touch (85.1 R8)', () => {
     items[3]!.click();
     expect(removed).toHaveBeenCalledTimes(1);
   });
+
+  // Slice 85.2 K2: a shortcut's menu has no Settings, so it takes the Collapse rule only.
+  it('describes the Collapse item by the shortcut’s collapse error while it shows', () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const fixture = render();
+    const collapse = () => query(fixture, '[data-section-menu] [data-section-menu-item="collapse"]')!;
+    expect(collapse().hasAttribute('aria-describedby')).toBe(false);
+    fixture.componentRef.setInput('collapseError', { sentence: 'Couldn’t collapse the shortcut. Try again.', reason: 'offline' });
+    fixture.detectChanges();
+    const id = collapse().getAttribute('aria-describedby');
+    expect(id).toBe(`shortcut-collapse-error-${fixture.componentInstance.shortcut().id}`);
+    expect((fixture.nativeElement as HTMLElement).querySelector(`#${id}`)).not.toBeNull();
+  });
 });

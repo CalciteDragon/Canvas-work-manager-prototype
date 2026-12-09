@@ -11,7 +11,7 @@
   display: grid;
   // Slice 85.1 R17: the name keeps at least 12rem beside the history labels, which shrink to their
   // ellipsis before it does.
-  grid-template-columns: auto minmax(min(100%, 12rem), 1fr) minmax(0, max-content) auto;
+  grid-template-columns: auto minmax(min(100%, var(--layout-header-name-min)), 1fr) minmax(0, max-content) auto;
   grid-template-areas:
     'path path path path'
     'icon name history actions'

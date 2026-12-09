@@ -47,7 +47,9 @@ export class ShortcutFrame {
   protected readonly touch = coarsePointer();
   /** A shortcut's menu: Collapse, Move up, Move down, Remove (Slice 85.1 R8). */
   readonly toolItems = computed<readonly SectionToolItem[]>(() => {
-    const collapse: SectionToolItem = { key: 'collapse', label: this.effectiveCollapsed() ? 'Expand' : 'Collapse' };
+    // Slice 85.2 K2: Collapse is described by its error while it shows, as the desktop button is.
+    const collapse: SectionToolItem = { key: 'collapse', label: this.effectiveCollapsed() ? 'Expand' : 'Collapse',
+      describedBy: this.collapseError() ? `shortcut-collapse-error-${this.shortcut().id}` : null };
     if (this.readOnly()) return [collapse];
     const moveReason = this.movePending() ? 'Moving…' : this.moveAllowed() ? null : 'Order still loading';
     return [
