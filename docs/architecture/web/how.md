@@ -76,8 +76,12 @@ a link-styled button inside it; then the owner's actions (Undo) and an icon Dism
 
 Failures are a `Failure { sentence, reason }` from `readFailure(error, subject)`,
 `headedReadFailure(error)` (for a read whose heading already says "Couldn’t load …") or
-`writeFailure(error, sentence)` in `shared/feedback/failure.ts`, which reads `code` and `message`
-structurally and imports nothing from `core/`. `FailureMessage` renders one: a region weight in
+`writeFailure(error, sentence, options)` in `shared/feedback/failure.ts`, which reads `code` and `message`
+structurally and imports nothing from `core/`. A write's sentence is "Couldn’t <verb> “X”." and `writeFailure`
+finishes it: "Try again." for a transient failure (none with `retry: 'button'` or `'none'`), or, for the five refusal
+codes (`conflict` is transient), why in product words and that trying again won't change it, with `refused: true`,
+which hides the retry beside it (Slice 85.2 R21). A caller that re-reads the rule a `rule_violation` broke passes it
+as `rule` (`refused-add.ts`: an archived holder, a page turned off). `FailureMessage` renders one: a region weight in
 place of a body, page or widget, or an inline weight on a row or field; the host carries the
 caller's `data-*-error` hook, `sentenceId` names the only element a control should describe itself
 by, and the reason sits beside it in a native `<details>`. Slice 78 is moving every store to it;

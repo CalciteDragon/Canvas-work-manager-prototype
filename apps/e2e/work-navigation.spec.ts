@@ -166,8 +166,9 @@ test('real archived-ancestry refusal retains the name and parent without creatin
   const before = await projects();
   await api.patch('/api/projects/project-cabinets', { status: 'archived' });
   await dialogOf(page).getByRole('button', { name: 'Create', exact: true }).click();
-  // Slice 78: the alert is the product sentence; the host's reason is under Details.
-  await expect(dialogOf(page).getByRole('alert')).toHaveText('Couldn’t add “Refused draft”. Try again.');
+  // Slice 78: the alert is the product sentence; the host's reason is under Details. Slice 85.2 R21: a refusal
+  // says it was refused, and names the archived parent from the store's own re-read.
+  await expect(dialogOf(page).getByRole('alert')).toHaveText('Couldn’t add “Refused draft”. “Cabinets” is archived, so nothing can be added to it.');
   await expect(dialogOf(page).locator('[data-create-work-error] details')).toContainText('archived');
   await expect(nameOf(page)).toHaveValue('Refused draft');
   await expect(parentOf(page)).toHaveValue('project-cabinets');

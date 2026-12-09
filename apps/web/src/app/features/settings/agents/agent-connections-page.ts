@@ -6,7 +6,7 @@ import { FailureMessage } from '../../../shared/feedback/failure-message';
 import { AgentConnectDialog } from './agent-connect-dialog';
 import { AgentRevokeConfirm } from './agent-revoke-confirm';
 import { AgentPermissionGroups, agentPermissionLabel, type AgentPermissionToggle } from './agent-permission-groups';
-import type { Failure } from '../../../shared/feedback/failure';
+import { writeFailure, type Failure } from '../../../shared/feedback/failure';
 
 /**
  * §53's Settings → AI & Agents: Connect agent and each live connection's setup (Slice 83), the
@@ -76,7 +76,8 @@ export class AgentConnectionsPage {
     return {
       id: `agent-permission-error-${connection.id}`,
       permission: failure.permission,
-      failure: { sentence: `Couldn’t change ${label} for ${connection.name}. Try again.`, reason: failure.reason },
+      // Read structurally by `writeFailure`: a refusal is said as refused (Slice 85.2 R21).
+      failure: writeFailure({ code: failure.code, message: failure.reason }, `Couldn’t change ${label} for ${connection.name}.`),
     };
   }
 

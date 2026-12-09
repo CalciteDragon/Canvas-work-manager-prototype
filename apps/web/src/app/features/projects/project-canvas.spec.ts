@@ -1459,6 +1459,20 @@ describe('ProjectCanvas — read-only (Slice 79, §26, §31)', () => {
     expect(fixture.componentInstance.createDialogOpen()).toBe(false);
   });
 
+  // Slice 85.2 R21: a refused removal would be refused again, so the toast offers no Retry remove.
+  it('offers no Retry remove after a refused removal, and says it was refused', async () => {
+    const { fixture, gateway } = await render();
+    gateway.sections.remove = async () => { throw new GatewayError('rule_violation', 409, 'project "project-a" is archived'); };
+    query(fixture, '[data-section-id="section-tasks"] [data-section-remove]')!.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(query(fixture, '[data-toast] .toast__message')?.textContent)
+      .toMatch(/^Couldn’t remove the .+ section\. The project’s rules don’t allow it, so trying again won’t change it\.$/);
+    expect(query(fixture, '[data-retry-remove]')).toBeNull();
+    expect(query(fixture, '[data-toast-dismiss]')).not.toBeNull();
+  });
+
   it('withdraws a failed removal’s Retry remove when the page turns read-only, and retrying writes nothing', async () => {
     const { fixture, gateway } = await render();
     gateway.sections.remove = async () => { throw new GatewayError('unreachable', 0, 'Task removal response was lost'); };

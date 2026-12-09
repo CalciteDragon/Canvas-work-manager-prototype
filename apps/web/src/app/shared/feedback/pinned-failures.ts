@@ -30,7 +30,10 @@ export interface PinRegistration {
 export interface ShownPin {
   readonly id: number;
   readonly subject: string;
-  /** The row's sentence without its closing "Try again.": the pin leads to the row, it does not retry. */
+  /**
+   * The row's sentence without its closing "Try again.": the pin leads to the row, it does not retry. A
+   * refused sentence (Slice 85.2 R21) has none, so it is pinned whole.
+   */
   readonly sentence: string;
   readonly more: number;
 }

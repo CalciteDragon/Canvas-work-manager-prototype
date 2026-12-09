@@ -128,7 +128,7 @@ export class WorkCreateDialog {
         this.closed.emit();
       } else this.error.set(error);
     } catch (error) {
-      if (!this.destroyed) this.error.set(writeFailure(error, `Couldn’t add “${this.name().trim()}”. Try again.`));
+      if (!this.destroyed) this.error.set(writeFailure(error, `Couldn’t add “${this.name().trim()}”.`));
     } finally {
       this.pending.set(false);
       this.reconcileParent();

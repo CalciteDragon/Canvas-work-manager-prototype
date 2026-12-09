@@ -117,7 +117,8 @@ describe('AgentConnectionsStore (§53, Slice 78)', () => {
       const { store } = setup({ agentConnections: [claude], failOn: { 'agents.setPermissions': new GatewayError('internal_error', 500, 'boom') } });
       await store.load();
       expect(await store.setPermission(claude.id, 'tasks.read', true)).toBe(false);
-      expect(store.permissionFailures().get(claude.id)).toEqual({ permission: 'tasks.read', reason: 'boom' });
+      // Slice 85.2 R21: the code beside the reason, so the card can say a refusal was refused.
+      expect(store.permissionFailures().get(claude.id)).toEqual({ permission: 'tasks.read', reason: 'boom', code: 'internal_error' });
       expect(store.statusOf(claude.id)).toBe('');
     });
   });

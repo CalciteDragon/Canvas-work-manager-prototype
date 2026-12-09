@@ -234,7 +234,7 @@ export class TodosPageStore {
       // The **exact** prior record, not a guessed `todo`: the row may have been in progress or
       // blocked, and the canvas it lives on still says so.
       this.replace(id, item);
-      this.setRowError(id, writeFailure(error, `Couldn’t complete “${todoTitleOf(item)}”. Try again.`));
+      this.setRowError(id, writeFailure(error, `Couldn’t complete “${todoTitleOf(item)}”.`));
       return false;
     } finally {
       if (current()) {
@@ -295,7 +295,7 @@ export class TodosPageStore {
     } catch (error) {
       if (!current()) return false;
       this.replace(id, item);
-      this.setRowError(id, writeFailure(error, `Couldn’t reopen “${item.task.title}”. Try again.`));
+      this.setRowError(id, writeFailure(error, `Couldn’t reopen “${item.task.title}”.`));
       return false;
     } finally {
       if (current()) {
@@ -345,7 +345,7 @@ export class TodosPageStore {
     } catch (error) {
       if (!current()) return false;
       this.itemsState.set(before);
-      this.writeErrorState.set(writeFailure(error, `Couldn’t remove “${todoTitleOf(item)}”. Try again.`));
+      this.writeErrorState.set(writeFailure(error, `Couldn’t remove “${todoTitleOf(item)}”.`));
       return false;
     } finally {
       if (current()) {

@@ -17,6 +17,15 @@ describe('PinnedFailures', () => {
     expect(pins.pinsFor(root).bottom).toBeNull();
   });
 
+  // Slice 85.2 R21: the pin leads to the row and says it was refused, so a refusal is pinned whole.
+  it('pins a refused sentence whole', () => {
+    const pins = TestBed.inject(PinnedFailures);
+    const root = document.createElement('div');
+    const sentence = 'Couldn’t complete “Order tiles”. The project’s rules don’t allow it, so trying again won’t change it.';
+    pins.register(root, { subject: 'Order tiles', sentence, reveal: vi.fn() }).place('bottom');
+    expect(pins.pinsFor(root).bottom).toMatchObject({ subject: 'Order tiles', sentence, more: 0 });
+  });
+
   it('shows the most recent failure per edge with a count of the rest', () => {
     const pins = TestBed.inject(PinnedFailures);
     const root = document.createElement('div');

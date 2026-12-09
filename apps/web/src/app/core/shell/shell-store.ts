@@ -133,7 +133,7 @@ export class ShellStore {
       await this.refresh();
       return created.project.id;
     } catch (error) {
-      this.createErrorState.set(writeFailure(error, `Couldn’t create “${name}”. Try again.`));
+      this.createErrorState.set(writeFailure(error, `Couldn’t create “${name}”.`));
       return null;
     } finally {
       settled();

@@ -12,8 +12,12 @@ type MutableTaskField = keyof Pick<
 
 const readFailed = (error: unknown): Failure => readFailure(error, 'this task list');
 
-/** Slice 75's failure copy: what did not happen, to which task. The row's Try again says what to do (Slice 82.2). */
-const failedOn = (verb: string, title: string, error: unknown): Failure => writeFailure(error, `Couldn’t ${verb} “${title}”.`);
+/**
+ * Slice 75's failure copy: what did not happen, to which task. The row's Try again button says what
+ * to do (Slice 82.2); a refusal says it was refused and gets no button (Slice 85.2 R21).
+ */
+const failedOn = (verb: string, title: string, error: unknown): Failure =>
+  writeFailure(error, `Couldn’t ${verb} “${title}”.`, { retry: 'button', subject: `“${title}”` });
 
 /** A row write the row's Try again can repeat (Slice 82.2 R5.1). */
 export type RowRetryVerb = 'complete' | 'reopen' | 'delete';
@@ -349,12 +353,12 @@ export class TaskListStore {
             this.errorState.set(null);
           }
           if (committed !== undefined) return 'added';
-          this.createErrorState.set(writeFailure(error, `Couldn’t add “${title}”. Try again.`));
+          this.createErrorState.set(writeFailure(error, `Couldn’t add “${title}”.`));
           return 'failed';
         } catch {
           if (!ours()) return 'stale';
           this.pendingCreateState.set(null);
-          this.createErrorState.set(writeFailure(error, `Couldn’t confirm “${title}” was added. Check the list before adding it again.`));
+          this.createErrorState.set(writeFailure(error, `Couldn’t confirm “${title}” was added. Check the list before adding it again.`, { retry: 'none' }));
           return 'unconfirmed';
         }
       }
@@ -500,7 +504,7 @@ export class TaskListStore {
         this.rereadAfterWrite();
         return true;
       } catch (error) {
-        this.receiveErrorState.set(writeFailure(error, 'Couldn’t move the task into this list. Try again.'));
+        this.receiveErrorState.set(writeFailure(error, 'Couldn’t move the task into this list.'));
         return false;
       }
     }));
@@ -580,7 +584,7 @@ export class TaskListStore {
       } catch (error) {
         if (latest()) {
           this.patchCurrent(id, confirmed.task, fields, operationRevision);
-          this.setFieldSave(id, field, { state: 'failed', failure: writeFailure(error, 'Not saved. Try again.') });
+          this.setFieldSave(id, field, { state: 'failed', failure: writeFailure(error, 'Not saved.') });
         }
         return false;
       } finally {
@@ -598,11 +602,13 @@ export class TaskListStore {
       else next.set(id, failure);
       return next;
     });
+    // A refusal would be refused again, so the row offers no Try again for it (Slice 85.2 R21).
+    const retry = failure?.refused ? null : verb;
     this.rowRetryVerbsState.update((verbs) => {
-      if (verb === null && !verbs.has(id)) return verbs;
+      if (retry === null && !verbs.has(id)) return verbs;
       const next = new Map(verbs);
-      if (verb === null) next.delete(id);
-      else next.set(id, verb);
+      if (retry === null) next.delete(id);
+      else next.set(id, retry);
       return next;
     });
   }

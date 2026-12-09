@@ -84,7 +84,7 @@ export class MarkdownSectionBody {
     let failure: Failure | null;
     try { failure = await this.save()({ markdown: draft }); }
     // The canvas callback resolves its failure; an unexpected throw keeps the draft too.
-    catch (error) { failure = writeFailure(error, `Couldn’t save “${this.name()}”. Try again.`); }
+    catch (error) { failure = writeFailure(error, `Couldn’t save “${this.name()}”.`); }
     // Saved text is never offered back, even when a destroy mid-save already kept it.
     if (failure === null) this.drafts.forget(sectionId);
     if (this.destroyed) return;

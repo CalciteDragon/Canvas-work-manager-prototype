@@ -96,7 +96,7 @@ export class SectionCreateDialog {
       if (error === null) this.closed.emit();
       else this.error.set(error);
     } catch (error) {
-      this.error.set(writeFailure(error, 'Couldn’t add the section. Try again.'));
+      this.error.set(writeFailure(error, 'Couldn’t add the section.'));
     } finally {
       this.pending.set(false);
     }

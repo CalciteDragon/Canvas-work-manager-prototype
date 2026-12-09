@@ -9,7 +9,7 @@ import { FailureMessage } from '../../shared/feedback/failure-message';
 import { writeFailure, type Failure } from '../../shared/feedback/failure';
 import { DateField, PARTIAL_DATE_SENTENCE } from '../../shared/controls/date-field';
 
-const notSavedSentence = (name: string): string => `Couldn’t save the details of “${name}”. Try again.`;
+const notSavedSentence = (name: string): string => `Couldn’t save the details of “${name}”.`;
 
 /** A single-commit project details draft with field-level live refresh and guarded dismissal. */
 @Component({
@@ -43,7 +43,7 @@ export class ProjectDetailsDialog {
     const error = this.error();
     if (error !== null) return error;
     if (!this.failed()) return null;
-    return { failure: this.writeError() ?? { sentence: notSavedSentence(this.project().name), reason: null }, describes: 'save' };
+    return { failure: this.writeError() ?? { sentence: `${notSavedSentence(this.project().name)} Try again.`, reason: null }, describes: 'save' };
   });
   readonly isWorkUnit = computed(() => isSubproject(this.project()));
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');

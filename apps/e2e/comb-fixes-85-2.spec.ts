@@ -346,3 +346,47 @@ test('J22: a date field reads day first; a typed date saves once on Enter (L6-00
   await page.locator('[data-project-edit-details]').click();
   await expect(page.locator('[data-project-target-date-input]')).toHaveValue('4 Sep 2026');
 });
+
+const REFUSED_ADD = 'Couldn’t add the Markdown section. The project’s rules don’t allow it, so trying again won’t change it.';
+
+/** Opens Add a section on Kitchen, answers its create as `answer` says, and returns the dialog's alert. */
+const refuseAdd = async (page: Page, answer: { status: number; error: string; message: string }) => {
+  await page.route('**/api/projects/*/sections', route => route.request().method() === 'POST'
+    ? route.fulfill({ status: answer.status, contentType: 'application/json', body: JSON.stringify({ error: answer.error, message: answer.message }) })
+    : route.fallback());
+  await page.getByRole('button', { name: 'Add a section', exact: true }).first().click();
+  const dialog = page.locator('[data-section-create-dialog]');
+  await dialog.getByRole('button', { name: 'Create', exact: true }).click();
+  return dialog.getByRole('alert');
+};
+
+test('J21: a refused add says it was refused and why, with no Try again; a conflict still says Try again (L4-003)', async ({ page }) => {
+  await seed('nested-projects');
+  await page.goto(KITCHEN);
+
+  // L4-003's repro, with a real refusal's code: the sentence says why, and the host's text stays under Details.
+  const alert = await refuseAdd(page, { status: 409, error: 'rule_violation', message: 'Audit refusal: this page is not accepting new sections.' });
+  await expect(alert).toHaveText(REFUSED_ADD);
+  await expect(page.locator('[data-section-create-dialog] details')).toContainText('Audit refusal');
+  await page.locator('[data-create-section-cancel]').click();
+  await page.unrouteAll();
+
+  // The comb's own fixture, a `conflict` 409: a retry mints a new id, so it is transient (Open question 3 (b)).
+  const transient = await refuseAdd(page, { status: 409, error: 'conflict', message: 'Reload and retry.' });
+  await expect(transient).toHaveText('Couldn’t add the Markdown section. Try again.');
+});
+
+test('J21: under a project archived meanwhile, a refused add names it, from a re-read and not the host’s text (L4-003)', async ({ page }) => {
+  await seed('nested-projects');
+  // Kept off the live stream, so the archive does not turn the page read-only before Create.
+  await page.route((url) => url.pathname === '/prototype/events', (route) => route.abort());
+  await page.goto(KITCHEN);
+  await page.getByRole('button', { name: 'Add a section', exact: true }).first().click();
+  const dialog = page.locator('[data-section-create-dialog]');
+  // Its workstream first: a project with live workstreams is not archived alone.
+  await api.patch('/api/projects/project-cabinets', { status: 'archived' });
+  await api.patch('/api/projects/project-kitchen', { status: 'archived' });
+  await dialog.getByRole('button', { name: 'Create', exact: true }).click();
+  await expect(dialog.getByRole('alert')).toHaveText('Couldn’t add the Markdown section. “Kitchen” is archived, so nothing can be added to it.');
+  await expect(dialog.locator('details')).toContainText('archived');
+});

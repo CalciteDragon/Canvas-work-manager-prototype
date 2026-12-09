@@ -1045,6 +1045,26 @@ describe('TaskListStore failures stay on their row (Slice 75, L4-005)', () => {
     expect(store.rowErrors().get(done.id)).toEqual({ sentence: 'Couldn’t remove “Write the first draft”.', reason: 'offline' });
   });
 
+  // Slice 85.2 R21: the row's Try again is offered only for a failure a retry can fix.
+  it('says a refused complete was refused and keeps no retry verb for the row', async () => {
+    const a = task();
+    const complete = vi.fn<WorkManagerGateway['tasks']['complete']>(async () => {
+      throw new GatewayError('rule_violation', 409, 'project "project-kitchen" is archived');
+    });
+    const { store } = setup({ tasks: [a], complete });
+    await store.load(section());
+
+    await store.complete(a.id);
+    expect(store.rowErrors().get(a.id)).toEqual({
+      sentence: 'Couldn’t complete “Write the first draft”. The project’s rules don’t allow it, so trying again won’t change it.',
+      reason: 'project "project-kitchen" is archived',
+      refused: true,
+    });
+    expect(store.rowRetryVerbs().has(a.id)).toBe(false);
+    expect(await store.retryRow(a.id)).toBe(false);
+    expect(complete).toHaveBeenCalledTimes(1);
+  });
+
   // Slice 82.2 R5.1.
   it('keeps the failed verb for the row, repeats it once on retryRow, and clears both on success', async () => {
     const a = task();

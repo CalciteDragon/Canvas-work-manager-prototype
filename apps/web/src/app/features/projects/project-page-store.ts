@@ -22,7 +22,8 @@ import { OPERATION_HISTORY_REPORTER, reportedWrite, type OperationWriteReport } 
 import { LIVE_UPDATES } from '../../core/live/live-updates';
 import type { LiveEvent } from '@cwm/contracts';
 import { canvasRefreshFailedFeedback, sectionRemovedFeedback } from './history/history-feedback';
-import { readFailure, writeFailure, type Failure } from '../../shared/feedback/failure';
+import { failureCode, readFailure, writeFailure, type Failure } from '../../shared/feedback/failure';
+import { archivedHolder, archivedRule, turnedOffRule } from './refused-add';
 import type { SectionDefinition } from './sections/registry';
 
 /** Said before any write, so it has no reason for Details (Slice 78). */
@@ -31,8 +32,8 @@ const FAILED_REMOVAL_GUARD: Failure = {
   reason: null,
 };
 
-/** A canvas write's sentence, in slice 75's frame: "Couldn’t <verb> “X”. Try again." */
-const placementWrite = (verb: string, placement: string): string => `Couldn’t ${verb} ${placement}. Try again.`;
+/** A canvas write's sentence, in slice 75's frame: "Couldn’t <verb> “X”."; `writeFailure` finishes it (Slice 85.2 R21). */
+const placementWrite = (verb: string, placement: string): string => `Couldn’t ${verb} ${placement}.`;
 
 /** The shortcuts read's failure (Slice 78): the canonical sections are on screen, so it names what is paused. */
 const shortcutsReadFailure = (error: unknown): Failure => ({
@@ -609,8 +610,8 @@ export class ProjectPageStore {
     options: Pick<CreateSectionInput, 'position' | 'columnSpan' | 'title'> = {},
   ): Promise<CanvasWriteResult> {
     const sentence = options.title === undefined
-      ? `Couldn’t add the ${definition.displayName} section. Try again.`
-      : `Couldn’t add “${options.title}”. Try again.`;
+      ? `Couldn’t add the ${definition.displayName} section.`
+      : `Couldn’t add “${options.title}”.`;
     return this.mutateWithResult(sentence, async ({ current, projectId, pageId, generation }) => {
       // Parsed, not cast: §29 types `createDefaultConfig` as `unknown`, and a definition
       // that returns a non-object should fail here rather than at the host.
@@ -625,7 +626,19 @@ export class ProjectPageStore {
       this.insertPlacement({ kind: 'section', section: result.section }, result.section.position);
       if (!(await this.reconcileSections(projectId, pageId, generation))) this.markRefreshFailed(current);
       return result.section.id;
-    });
+    }, (projectId, pageId) => this.refusedAddRule(projectId, pageId));
+  }
+
+  /**
+   * Why a section add was refused, from a re-read of this page's project, its owners and its pages
+   * (Slice 85.2 R21), never from the host's message: an archived holder first, then the page turned
+   * off; `undefined` for any other rule, which keeps the generic clause.
+   */
+  private async refusedAddRule(projectId: ProjectId, pageId: ProjectPageId): Promise<string | undefined> {
+    const holder = await archivedHolder((id) => this.gateway.projects.get(id), projectId);
+    if (holder !== null) return archivedRule(holder.name);
+    const page = (await this.gateway.pages.list(projectId)).find(({ id }) => id === pageId);
+    return page !== undefined && !page.enabled ? turnedOffRule(page) : undefined;
   }
 
   /**
@@ -633,7 +646,7 @@ export class ProjectPageStore {
    * `sourceName` is the picker's name for the source, which only its failure sentence uses.
    */
   addShortcut(input: CreateSectionShortcutInput, sourceName: string): Promise<CanvasWriteResult> {
-    return this.mutateWithResult(`Couldn’t add a shortcut to “${sourceName}”. Try again.`, async ({ current, projectId, pageId, generation }) => {
+    return this.mutateWithResult(`Couldn’t add a shortcut to “${sourceName}”.`, async ({ current, projectId, pageId, generation }) => {
       if (input.pageId !== pageId) throw new Error('The shortcut destination does not match this canvas');
       const { shortcut } = await reportedWrite(this.reporter, () => this.gateway.shortcuts.create(projectId, input),
         ({ operation }) => ({ projectId, receipt: operation }));
@@ -849,7 +862,7 @@ export class ProjectPageStore {
     const removedName = name === undefined ? 'requested' : nameOf(name);
     this.removalPendingState.set(true);
     let failed = false;
-    const operation = this.mutate(`Couldn’t remove the ${removedName} section. Try again.`, async ({ current, projectId, pageId, generation }) => {
+    const operation = this.mutate(`Couldn’t remove the ${removedName} section.`, async ({ current, projectId, pageId, generation }) => {
       let result: Awaited<ReturnType<typeof this.gateway.sections.remove>>;
       try {
         result = await reportedWrite(this.reporter, () => this.gateway.sections.remove(id),
@@ -874,7 +887,7 @@ export class ProjectPageStore {
             return;
           }
         }
-        this.failedRemovalState.set({ sectionId: id, failure: writeFailure(error, `Couldn’t remove the ${removedName} section. Try again.`) });
+        this.failedRemovalState.set({ sectionId: id, failure: writeFailure(error, `Couldn’t remove the ${removedName} section.`) });
         failed = true;
         return;
       }
@@ -902,7 +915,8 @@ export class ProjectPageStore {
   /** Retry repeats only the ID-only removal after an uncertain response; it is never automatic. */
   retryFailedRemoval(): Promise<boolean> {
     const failed = this.failedRemovalState();
-    return failed === null ? Promise.resolve(false) : this.removeSection(failed.sectionId);
+    // A refusal would be refused again (Slice 85.2 R21): the toast offers no Retry remove for it.
+    return failed === null || failed.failure.refused ? Promise.resolve(false) : this.removeSection(failed.sectionId);
   }
 
   /** Retries only the read after a committed mutation, never the write itself. */
@@ -1270,6 +1284,7 @@ export class ProjectPageStore {
       pageId: ProjectPageId;
       generation: number;
     }) => Promise<string | void>,
+    refusedRule?: (projectId: ProjectId, pageId: ProjectPageId) => Promise<string | undefined>,
   ): Promise<CanvasWriteResult> {
     const projectId = this.requestedProjectId;
     const pageId = this.requestedPageId;
@@ -1291,7 +1306,11 @@ export class ProjectPageStore {
           const placementId = await operation({ current, projectId, pageId, generation });
           return placementId === undefined || !current() ? { ok: true } : { ok: true, placementId };
         } catch (error) {
-          return current() ? { ok: false, failure: writeFailure(error, failureSentence) } : { ok: true };
+          if (!current()) return { ok: true };
+          const rule = refusedRule !== undefined && failureCode(error) === 'rule_violation'
+            ? await refusedRule(projectId, pageId).catch(() => undefined)
+            : undefined;
+          return current() ? { ok: false, failure: writeFailure(error, failureSentence, { rule }) } : { ok: true };
         }
       }),
     );

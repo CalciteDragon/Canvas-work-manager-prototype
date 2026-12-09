@@ -666,7 +666,8 @@ export class ProjectCanvas {
 
   retryFailedRemoval(): void {
     const failed = this.store.failedRemoval();
-    if (failed !== null) void this.removeSectionFromCanvas(failed.sectionId);
+    // A refused removal has no Retry remove (Slice 85.2 R21).
+    if (failed !== null && !failed.failure.refused) void this.removeSectionFromCanvas(failed.sectionId);
   }
 
   readonly canvasFallback = (): HTMLElement | null => this.host.nativeElement.querySelector<HTMLElement>('[data-section-title]') ?? this.host.nativeElement.querySelector<HTMLElement>('[data-section-canvas]');

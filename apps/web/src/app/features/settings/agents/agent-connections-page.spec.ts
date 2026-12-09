@@ -209,7 +209,8 @@ describe('AgentConnectionsPage (§53)', () => {
     fixture.detectChanges();
 
     const message = cursor.querySelector<HTMLElement>('[data-agent-permission-error] [data-failure-sentence]')!;
-    expect(message.textContent?.trim()).toBe('Couldn’t change Modify tasks for Cursor. Try again.');
+    // Slice 85.2 R21: a permission refusal says it was refused, and why.
+    expect(message.textContent?.trim()).toBe('Couldn’t change Modify tasks for Cursor. You don’t have permission for this, so trying again won’t change it.');
     expect(message.getAttribute('role')).toBe('alert');
     expect(cursorBox.getAttribute('aria-describedby')).toBe(message.id);
     // Slice 78: the reason waits behind a closed Details, outside the box's description.

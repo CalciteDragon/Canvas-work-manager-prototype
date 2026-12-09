@@ -142,3 +142,16 @@ sentence says why in product words and that trying again won't change it, and no
 `conflict` (409) comes only from `RepositoryConflictError`, a duplicate id, and the domain mints ids at random, so a
 retry can succeed: it stays transient and ends "Try again." with every other code. The host's message stays under
 Details. Built in Slice 85.2 (R21).
+
+*As built (Slice 85.2 step 7).* Callers hand `writeFailure` the sentence without "Try again."; it appends that for a
+transient failure, or one clause per refusal code: `not_found` "&lt;Subject&gt; is no longer there" (or "It’s"),
+`permission_denied` and `unauthorized` "You don’t have permission for this", `invalid_request` "Something in it wasn’t
+accepted", `rule_violation` "The project’s rules don’t allow it", each ending ", so trying again won’t change it." A
+refusal's `Failure` carries `refused: true`, and it hides every retry beside a write: the task row's Try again (which
+is a button, so the row passes `retry: 'button'` and its transient sentence has no suffix), the canvas's Retry remove,
+Revoke's Try again (Cancel alone stays, focused) and the owner restore's (`retryable` is false for any refusal). A rule
+is named only where the caller reads it again itself after a `rule_violation`, never from the message: adding a
+section or a workstream re-reads the project and its owners (an archived one: "“X” is archived, so nothing can be added
+to it.") and, for a section, its page ("The Reflections page is turned off, …"); otherwise, or when that read fails,
+the generic clause. Sentences worded by code keep their words (the late archive refusal, the restore's two). A pinned
+copy strips only "Try again.", so a refused sentence is pinned whole.

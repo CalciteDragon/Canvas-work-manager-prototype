@@ -205,7 +205,7 @@ export class ReflectionsPageStore {
       this.containerCountState.set(1);
       return true;
     } catch (error) {
-      if (this.current(generation, projectId, pageId)) this.addContainerErrorState.set(writeFailure(error, 'Couldn’t add a Reflections container. Try again.'));
+      if (this.current(generation, projectId, pageId)) this.addContainerErrorState.set(writeFailure(error, 'Couldn’t add a Reflections container.'));
       return false;
     } finally {
       this.endWrite(generation, projectId, pageId);
@@ -253,7 +253,7 @@ export class ReflectionsPageStore {
       ));
       committed = true;
     } catch (error) {
-      if (this.current(generation, projectId, this.pageIdState())) this.writeErrorState.set(writeFailure(error, 'Couldn’t add your reflection. Try again.'));
+      if (this.current(generation, projectId, this.pageIdState())) this.writeErrorState.set(writeFailure(error, 'Couldn’t add your reflection.'));
       return false;
     }
     finally {
