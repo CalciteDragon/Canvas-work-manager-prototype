@@ -7,12 +7,7 @@
         <a class="link object-row__title" [routerLink]="['/projects', project.id]">
           <span aria-hidden="true">{{ project.icon ?? '📁' }}</span> {{ project.name }}
         </a>
-        <span class="object-row__meta">
-          @if (project.percentage !== null) {
-            {{ project.percentage }}% ·
-          }
-          {{ project.openTasks }} open · {{ target(project) }}
-        </span>
+        <span class="object-row__meta">{{ meta(project) }}</span>
         @if (project.breadcrumb.length) { <span class="object-row__context">Workstream in {{ project.breadcrumb.join(' / ') }}</span> }
       </li>
     }

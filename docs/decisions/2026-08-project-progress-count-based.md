@@ -58,3 +58,10 @@ User testing shows a need for roll-ups, estimate scales other than neutral point
 different default formula.
 
 **Amended, 2026-12-07 — Home quotes the project's own figure (Slice 85.1, Open question 3 (a)).** Owner decision (Tyler), 2026-12-07 08:54Z, "go with recommended", on the [Slice 85.1 plan](../roadmap/completed/85.1-comb-fixes-2.md#open-questions). Home's Active Projects stops being count-based for every project: it shows each project's own answer, from the same arithmetic as `ProgressService`, and names the measure when it is not count. See the [formula decision](2026-08-progress-formula-experiment.md)'s amendment; [Slice 85.2](../roadmap/active/85.2-comb-fixes-navigation-words-states.md) builds it (R14).
+
+**Amended, 2026-12-09 — built (Slice 85.2 R14).** The arithmetic is `progressOf` in
+`packages/domain/src/progress-formula.ts`; `ProgressService` and `DashboardService` both call it, over the same
+set (every live task of the project), so Home's percentage is the header's. `DashboardProjectSchema` carries
+`formula`; Active Projects reads "20% · by estimate points", "50% · entered by hand", or the figure alone for count.
+Its open and completed counts still list routable tasks only, as every other widget does
+([Slice 85.2](../roadmap/active/85.2-comb-fixes-navigation-words-states.md)).

@@ -221,6 +221,16 @@ for (const width of [1440, 375, 320] as const) {
   });
 }
 
+test('J14: Website launch reads one figure on Home and in its header, by estimate points (L2-001, L6-004)', async ({ page }) => {
+  await seed('busy-week');
+  await page.goto('/app');
+  const row = page.locator('[data-widget-project]', { hasText: 'Website launch' }).filter({ hasNot: page.locator('.object-row__context') });
+  await expect(row.locator('.object-row__meta')).toHaveText(/^20% · by estimate points · \d+ open · /);
+
+  await row.getByRole('link', { name: /Website launch/ }).click();
+  await expect(page.locator('[data-project-progress]').first()).toContainText('20% complete');
+});
+
 test('J13: Reflections tells the first page’s section from the Reflections page, and the empty section points there (L7-003, L6-021)', async ({ page }) => {
   await seed('nested-projects');
   await page.goto('/projects/project-renovation');

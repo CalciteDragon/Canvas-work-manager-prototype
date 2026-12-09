@@ -43,3 +43,10 @@ section showing two numbers at rest (the figure and a Percentage field holding 0
 discloses the three formulas as one choice group (the shared F2 control), Tasks done and Estimate points write at
 once, and Percentage asks for its value, prefilled with the current figure, before it writes. The formulas, their
 stored values and their history are unchanged ([Slice 85.2](../roadmap/active/85.2-comb-fixes-navigation-words-states.md)).
+
+**Amended, 2026-12-09 — built (Slice 85.2 R14).** The arithmetic is `progressOf` in
+`packages/domain/src/progress-formula.ts`; `ProgressService` and `DashboardService` both call it, over the same
+set (every live task of the project), so Home's percentage is the header's. `DashboardProjectSchema` carries
+`formula`; Active Projects reads "20% · by estimate points", "50% · entered by hand", or the figure alone for count.
+Its open and completed counts still list routable tasks only, as every other widget does
+([Slice 85.2](../roadmap/active/85.2-comb-fixes-navigation-words-states.md)).

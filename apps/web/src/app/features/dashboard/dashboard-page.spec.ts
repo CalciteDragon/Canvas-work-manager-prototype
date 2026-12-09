@@ -51,7 +51,7 @@ const populated = (): DashboardResult =>
   },
   upcoming: { days: 7, throughDate: '2026-08-31', tasks: [task('task-soon', 'Replace air filter', { dueAt: '2026-08-27T02:00:00.000Z' })] },
   activeProjects: [
-    { id: 'project-1', name: 'Website launch', breadcrumb: [], icon: '🚀', status: 'active', targetDate: '2026-08-28', openTasks: 2, completedTasks: 1, percentage: 33, daysToTarget: 4 },
+    { id: 'project-1', name: 'Website launch', breadcrumb: [], icon: '🚀', status: 'active', targetDate: '2026-08-28', openTasks: 2, completedTasks: 1, formula: 'count', percentage: 33, daysToTarget: 4 },
   ],
   recentProgress: { days: 7, sinceDate: '2026-08-17', tasks: [task('task-done', 'Approve homepage copy', { status: 'done', completedAt: '2026-08-21T18:30:00.000Z' })] },
   dailyDigest: { lines: ['You have 1 task scheduled today.', '1 task is overdue.'], source: 'prototype', generatedAt: at },

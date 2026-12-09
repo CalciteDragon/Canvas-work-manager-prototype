@@ -1169,6 +1169,10 @@ Work approaching within configurable range.
 
 Active project overview.
 
+*Amended 2026-12-09, Slice 85.2 R14 (§24, §39).* Each project's percentage is its own, by its own formula: the
+number its header shows. A non-count figure names its measure, "20% · by estimate points" or "50% · entered by
+hand"; a count figure stands alone ([decision](docs/decisions/2026-08-progress-formula-experiment.md)).
+
 ### Calendar
 
 Compact upcoming calendar.
@@ -2775,6 +2779,10 @@ line, "Measured by tasks done · Change" ("Measured by estimate points", "Entere
 choice group of Tasks done, Estimate points and Percentage, the current one pressed with a check: the first two write
 at once and close; Percentage shows its field, prefilled with the current figure, with its own Save. Escape closes
 the choice onto Change ([decision](docs/decisions/2026-08-progress-formula-experiment.md)).
+
+*Amended 2026-12-09, Slice 85.2 R14 (§39).* One project, one number: the header, the Progress section and Home's
+Active Projects all quote the same arithmetic over the project's live tasks, so no screen measures a project by a
+formula other than its own ([decision](docs/decisions/2026-08-progress-formula-experiment.md)).
 
 # 40. Search
 

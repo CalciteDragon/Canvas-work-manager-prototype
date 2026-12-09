@@ -85,4 +85,6 @@ sequenceDiagram
 
 Slice 77: get_dashboard_context and get_upcoming_work return each task’s canonical origin under workspace.read. Discovery exposes canonical section records for picker Preview, never task/reflection rows. Handlers continue to call domain services.
 
+Slice 85.2 R14: each `activeProjects` row of get_dashboard_context carries the project's `formula`, and its `percentage` is the project's own figure by that formula, the same as the header; it arrives through the shared `DashboardProjectSchema`, so no handler changed. `contract.test.ts` and `stdio.test.ts` parse the result through `DashboardResultSchema`, and no acceptance script reads the tool.
+
 Slice 78: get_dashboard_context's description says `dailyDigest` is null when the AI provider failed; `contract.test.ts` asserts the null digest and that no provider text reaches the result, and the harness takes an `ai` provider for it.
