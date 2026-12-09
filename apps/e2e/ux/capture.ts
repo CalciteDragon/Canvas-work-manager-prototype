@@ -70,9 +70,10 @@ async function state(page: Page, cell: CaptureCell) {
     // pick the item; otherwise press the frame's own button, the baseline build's path.
     case 'collapsed': await sectionTool(page, 'collapse', () => page.locator('main').getByRole('button', { name: /^Collapse / }).first().click()); break;
     case 'remove-feedback': await sectionTool(page, 'remove', () => button(/^Remove section /).first().click()); break;
+    // Slice 85.2 (Open question 3 (b)): a real refusal, a `rule_violation` 409; the host's `conflict` is transient.
     case 'refused':
       await page.route('**/api/projects/*/sections', route => route.request().method() === 'POST'
-        ? route.fulfill({ status: 409, contentType: 'application/json', body: JSON.stringify({ error: 'conflict', message: 'The insertion location is no longer available. Reload and retry.' }) }) : route.fallback());
+        ? route.fulfill({ status: 409, contentType: 'application/json', body: JSON.stringify({ error: 'rule_violation', message: 'Audit refusal: this page is not accepting new sections.' }) }) : route.fallback());
       await button(legacyBefore ? 'Insert at the end' : 'Add a section').click(); await page.getByRole('dialog').getByRole('button', { name: 'Create', exact: true }).click();
       // Scoped: the toasts' persistent live regions are alerts too (Slice 74).
       await expect(page.getByRole('dialog').getByRole('alert')).toBeVisible(); break;
