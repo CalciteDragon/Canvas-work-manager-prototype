@@ -345,6 +345,18 @@ describe('TaskRow', () => {
     expect(element.querySelector('[data-task-error]')).toBeNull();
   });
 
+  it('draws no coloured edge for high priority, which is said in words (85.1 R7, C85-L1-005)', async () => {
+    const high = (await render(task({ priority: 'high' }))).element.querySelector('[data-task-row]')!;
+    expect(high.classList.contains('object-row--high-priority')).toBe(false);
+    expect(high.textContent).toContain('High priority');
+  });
+
+  it('draws the danger edge and the danger word for overdue (85.1 R7)', async () => {
+    const late = (await render(task({ dueAt: '2026-08-20T23:59:59.999Z' }))).element.querySelector('[data-task-row]')!;
+    expect(late.classList.contains('object-row--overdue')).toBe(true);
+    expect(late.querySelector('.object-row__overdue')?.textContent?.trim()).toBe('Overdue');
+  });
+
   it('exposes high-priority, selected, and compact states independently', async () => {
     const { element } = await render(task({ priority: 'high' }), { selected: true, compact: true });
     const row = element.querySelector('[data-task-row]')!;

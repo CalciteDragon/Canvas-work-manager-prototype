@@ -109,6 +109,7 @@ export class TaskListSection {
   private readonly stack = inject(LiftStack);
   private readonly coordinator = inject(TaskDrawerCoordinator, { optional: true });
   private readonly drawer = viewChild(TaskDetailDrawer);
+  private readonly stuckSentinel = viewChild<ElementRef<HTMLElement>>('stuckSentinel');
   readonly narrow = signal(false);
   private openedTaskId: TaskId | null = null;
   private openedDrawer: TaskDetailDrawer | null = null;
@@ -168,6 +169,13 @@ export class TaskListSection {
 
   constructor() {
     const destroy = inject(DestroyRef);
+    // The bar renders only once the list is writable, which can be after the first render (Step 5 real
+    // use at 320), and leaves when it is read-only: the watcher follows the sentinel as it comes and goes.
+    effect((onCleanup) => {
+      const sentinel = this.stuckSentinel()?.nativeElement;
+      if (sentinel === undefined) return;
+      onCleanup(untracked(() => this.watchStuck(sentinel)));
+    });
     const media = globalThis.matchMedia?.(SHELL_NARROW_QUERY);
     if (media) {
       this.narrow.set(media.matches);
@@ -553,5 +561,34 @@ export class TaskListSection {
   async changeEstimate(event: { id: TaskId; estimate: number | null }): Promise<void> {
     if (this.readOnly()) return;
     if (await this.store.updateEstimate(event.id, event.estimate)) this.onProjectDataChange()();
+  }
+
+  /**
+   * 85.1 R4 (C85-W2-004): the add bar's stuck state is set by script, not a scroll-state query, so
+   * engines without one paint the solid plate too. A zero-height sentinel sits before the bar; while
+   * it is above the shell's scroller the bar is stuck. The bar's height is published as
+   * `--quick-create-block-size`, which rows add to their scroll margin so an arrival or a focus scroll
+   * never lands a row under the bar. Returns the teardown.
+   */
+  private watchStuck(sentinel: HTMLElement): () => void {
+    const host = this.host.nativeElement;
+    const bar = sentinel.nextElementSibling instanceof HTMLElement && sentinel.nextElementSibling.matches('[data-quick-create]') ? sentinel.nextElementSibling : null;
+    if (bar === null) return () => {};
+    const measure = () => host.style.setProperty('--quick-create-block-size', `${bar.getBoundingClientRect().height}px`);
+    measure();
+    const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    resize?.observe(bar);
+    if (typeof IntersectionObserver === 'undefined') return () => resize?.disconnect();
+    const stuck = new IntersectionObserver((entries) => {
+      const entry = entries.at(-1);
+      if (entry === undefined) return;
+      const above = !entry.isIntersecting && entry.rootBounds !== null && entry.boundingClientRect.top < entry.rootBounds.top;
+      bar.toggleAttribute('data-stuck', above);
+      // The root reaches far below the scroller, so a jump from below to above it (a removal's scroll
+      // hold, a fling) still crosses an edge: the only way out of the root is above it.
+    }, { root: host.closest<HTMLElement>('main.workspace'), rootMargin: '0px 0px 10000% 0px' });
+    stuck.observe(sentinel);
+    // Step 7 review: the bar's size leaves with the bar, so rows keep no stale scroll margin.
+    return () => { stuck.disconnect(); resize?.disconnect(); host.style.removeProperty('--quick-create-block-size'); };
   }
 }

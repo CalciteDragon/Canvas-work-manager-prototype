@@ -11,12 +11,11 @@
 // scroll a new row into view without taking the add field, and its focus, off screen. At rest it
 // is exactly what it was: transparent over its section's sheet. Only once stuck does its plate
 // paint the solid sheet so rows pass beneath it unseen. Painting it at rest would composite the translucent
-// sheet twice. Engines without scroll-state queries keep the rest state and show rows through.
+// sheet twice.
 .quick-create {
   position: sticky;
   inset-block-start: 0;
   z-index: var(--z-sticky-control);
-  container-type: scroll-state;
   isolation: isolate;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -31,11 +30,19 @@
   pointer-events: none;
 }
 
-// Solid, not the translucent sheet: rows passing beneath must not read through the field.
-@container scroll-state(stuck: top) {
-  .quick-create__plate {
-    background: var(--plane-sheet-solid);
-  }
+// Solid, not the translucent sheet: rows passing beneath must not read through the field. Since
+// 85.1 R4 the stuck state is `data-stuck`, set by script from a sentinel before the bar, so engines
+// without scroll-state queries paint it too; a hairline marks the bar's lower edge.
+.quick-create[data-stuck] .quick-create__plate {
+  background: var(--plane-sheet-solid);
+  border-block-end: var(--border-hairline) solid var(--color-border);
+}
+
+// The sentinel takes no space; the grid's gap would otherwise open above the bar.
+.quick-create__sentinel {
+  display: block;
+  block-size: 0;
+  margin-block-end: calc(-1 * var(--space-4));
 }
 
 // Covers the add row for a drag's length instead of taking a line above the list (Slice 79).

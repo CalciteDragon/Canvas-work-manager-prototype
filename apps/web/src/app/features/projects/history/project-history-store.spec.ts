@@ -147,7 +147,7 @@ describe('receipt Undo (Slice 74)', () => {
   it('reads cross-owner revision, excludes header transitions and never adopts', async () => {
     const { store, answer, transition, transitions } = await ready(); const held = store.summary();
     const undoing = store.undo(kitchen); void store.undo();
-    expect(store.undoControl().name).toBe('Saving a change…');
+    expect(store.undoControl().name).toBe('Undo: saving a change…');
     await answer(summaryOf({ historyId: KITCHEN_HISTORY, revision: 9, undo: entry('operation-7', 'Tile') }));
     expect(transition).toHaveBeenCalledTimes(1);
     expect(transition).toHaveBeenCalledWith(KITCHEN_HISTORY, { actionId: 'operation-7', direction: 'undo', expectedRevision: 9 });
@@ -294,10 +294,10 @@ describe('ProjectHistoryStore — reports and pending', () => {
     store.load(ROOT);
     await answer(summaryOf());
     const write = store.begin();
-    expect(store.undoControl().name).toBe('Saving a change…');
+    expect(store.undoControl().name).toBe('Undo: saving a change…');
     write.committed({ projectId: ROOT, receipt: receipt(HISTORY, 4) });
     write.end();
-    expect(store.undoControl().name).toBe('Saving a change…');
+    expect(store.undoControl().name).toBe('Undo: saving a change…');
     expect(summary).toHaveBeenCalledTimes(2);
     // A read at the old revision does not satisfy the receipt; the store asks again.
     await answer(summaryOf());
@@ -376,7 +376,7 @@ describe('ProjectHistoryStore — reports and pending', () => {
     const current = store.begin();
     old.end();
     old.end();
-    expect(store.undoControl().name).toBe('Saving a change…');
+    expect(store.undoControl().name).toBe('Undo: saving a change…');
     current.committed({ projectId: KITCHEN, receipt: null });
     current.end();
     current.end();
@@ -460,7 +460,7 @@ describe('ProjectHistoryStore — transitions', () => {
     expect(transition).toHaveBeenCalledTimes(1);
     expect(transition).toHaveBeenCalledWith(HISTORY, { actionId: 'operation-3', direction: 'undo', expectedRevision: 3 });
     expect(store.undoControl().name).toBe('Undoing…');
-    expect(store.redoControl().name).toBe('Saving a change…');
+    expect(store.redoControl().name).toBe('Redo: saving a change…');
     transitions[0]!.resolve({
       direction: 'undo', actionId: 'operation-3' as OperationActionId, result: { operation: 'section.update' } as never,
       summary: summaryOf({ revision: 4, undo: null, redo: entry('operation-3', 'Resized the Notes section') }),

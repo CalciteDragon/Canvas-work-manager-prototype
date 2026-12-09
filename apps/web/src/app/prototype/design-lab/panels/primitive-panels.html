@@ -60,7 +60,6 @@
     @for (row of rows; track row.title) {
       <article class="object-row"
         [class.object-row--static]="row.variant === 'static' || row.variant === 'read-only'"
-        [class.object-row--high-priority]="row.variant === 'high-priority'"
         [class.object-row--overdue]="row.variant === 'overdue'"
         [class.object-row--finished]="row.variant === 'finished'">
         <span class="object-row__control">

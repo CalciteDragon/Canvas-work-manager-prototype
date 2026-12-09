@@ -1,15 +1,21 @@
 <div class="toast__announcement" role="status">@if (open() && !suppressed() && tone() === 'status') { {{ message() }} {{ reason() }} @for (line of lines(); track $index) { {{ line }} } }</div>
 <div class="toast__announcement" role="alert">@if (open() && !suppressed() && tone() === 'alert') { {{ message() }} {{ reason() }} @for (line of lines(); track $index) { {{ line }} } }</div>
-<section #popover class="lift lift--toast" popover="manual" data-toast
+<section #popover class="lift lift--toast" [class.lift--toast-narrow]="narrow()" popover="manual" data-toast
   [attr.data-toast-open]="open() && !suppressed() ? '' : null"
   (keydown.escape)="escape($event)" (mouseenter)="hovered.set(true)" (mouseleave)="hovered.set(false)"
   (focusin)="focused.set(true)" (focusout)="focusOut($event)">
-  <p class="toast__message">{{ message() }}</p>
+  <!-- Slice 85.1 C4: below 48rem the toast is one row; View details moves into the message as a
+       link-styled button and Dismiss is an icon button named "Dismiss". -->
+  <p class="toast__body"><span class="toast__message">{{ message() }}</span>@if (narrow() && hasDetails()) { <button #opener type="button" class="link link--inline toast__details-link" data-toast-details-open aria-haspopup="dialog" (click)="openDetails()">View details</button>}</p>
   <div class="toast__actions"><ng-content />
-    @if (hasDetails()) {
+    @if (!narrow() && hasDetails()) {
       <button #opener type="button" class="button button--ghost" data-toast-details-open aria-haspopup="dialog" (click)="openDetails()">View details</button>
     }
-    <button type="button" class="button button--ghost" data-toast-dismiss (click)="dismissed.emit()">Dismiss</button>
+    @if (narrow()) {
+      <button type="button" class="icon-button" data-toast-dismiss aria-label="Dismiss" title="Dismiss" (click)="dismissed.emit()"><app-icon name="close" /></button>
+    } @else {
+      <button type="button" class="button button--ghost" data-toast-dismiss (click)="dismissed.emit()">Dismiss</button>
+    }
   </div>
 </section>
 @if (hasDetails()) {

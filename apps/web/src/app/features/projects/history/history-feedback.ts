@@ -276,7 +276,8 @@ export const historyControl = (input: HistoryControlInput): HistoryControlView =
   if (input.readState === 'loading') return disabled('Loading history…');
   if (input.readState === 'unavailable') return disabled('History unavailable');
   if (input.transitionPending === direction) return { ...disabled(direction === 'undo' ? 'Undoing…' : 'Redoing…'), pending: true };
-  if (input.transitionPending !== null || input.writePending) return disabled('Saving a change…');
+  // Slice 85.1 R17: each pending name begins with its verb, so the two controls never share a name.
+  if (input.transitionPending !== null || input.writePending) return disabled(`${verb}: saving a change…`);
   if (entry === null) return disabled(`Nothing to ${direction}`);
   if (entry.blockedBy !== null) return disabled(`${verb} unavailable while ${entry.blockedBy.title} is archived`);
   return { name: `${verb}: ${spokenLabel(entry.operation, entry.label)}`, enabled: true };

@@ -32,9 +32,11 @@
   grid-template-columns: repeat(12, minmax(0, 1fr));
 }
 
+// 85.1 R1 (C85-W3-007): an arrival scrolled to a placement's top leaves its border and a gap under the top bar.
 .section-canvas__item {
   position: relative;
   min-width: 0;
+  scroll-margin-block-start: var(--space-4);
   --canvas-chrome-opacity: var(--canvas-chrome-rest-opacity);
   --canvas-overlay-opacity: var(--canvas-chrome-rest-opacity);
   --canvas-start-opacity: 0;

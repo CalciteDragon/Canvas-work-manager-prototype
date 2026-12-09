@@ -54,6 +54,7 @@ import { canvasRefreshFailedFeedback, sectionRemoveFailedFeedback } from './hist
 import { FailureMessage } from '../../shared/feedback/failure-message';
 import type { Failure } from '../../shared/feedback/failure';
 import type { ArrivalOutcome, TaskArrival } from './sections/section-contract';
+import { coarsePointer } from './canvas-chrome/coarse-pointer';
 
 interface GridInsertionTarget {
   index: number;
@@ -208,6 +209,8 @@ export class ProjectCanvas {
    * (Slice 79: an archived project or ancestor shows its sections, never their layout writes).
    */
   readonly layoutEditable = computed(() => this.store.orderComplete() && !this.readOnly());
+  /** Slice 85.1 R8: on touch a section moves from its Section menu, so the item itself never drags. */
+  protected readonly coarse = coarsePointer();
   readonly insertionGaps = computed<GridInsertionTarget[]>(() => {
     if (!this.layoutEditable() || this.layoutMode() !== 'grid') return [];
     const placements = this.store.placements();
@@ -562,7 +565,8 @@ export class ProjectCanvas {
       this.liveAnnouncement.set(`Moved ${this.placementName(moved)} to position ${position + 1} of ${placements.length}.`);
     }
     afterNextRender(() => {
-      const handle = [...this.host.nativeElement.querySelectorAll<HTMLElement>('[data-section-drag-handle], [data-shortcut-drag-handle]')]
+      // On touch (Slice 85.1 R8) the moved item's Section button takes focus; there is no grip.
+      const handle = [...this.host.nativeElement.querySelectorAll<HTMLElement>('[data-section-drag-handle], [data-shortcut-drag-handle], [data-section-menu-open]')]
         .find((element) => element.closest<HTMLElement>('[data-section-id], [data-shortcut-id]')?.dataset['sectionId'] === id
           || element.closest<HTMLElement>('[data-section-id], [data-shortcut-id]')?.dataset['shortcutId'] === id);
       handle?.focus();

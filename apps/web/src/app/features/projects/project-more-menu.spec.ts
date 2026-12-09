@@ -34,3 +34,15 @@ describe('ProjectMoreMenu on an archived project (Slice 80, R5)', () => {
       .toEqual(['Planning', 'Active', 'On hold', 'Completed']);
   });
 });
+
+// Slice 85.1 RN: at 320 the menu's height is bounded and it scrolls, so it keeps one tab stop (APG roving
+// tabindex): the first item, where opening starts. Every other item stays reachable by the arrow keys.
+describe('ProjectMoreMenu tab stop (Slice 85.1 RN)', () => {
+  it('makes its first item the one tab stop', () => {
+    const element = render(ProjectSchema.parse(CABINETS));
+    const items = [...element.querySelectorAll<HTMLElement>('[role="menuitem"], [role="menuitemradio"]')];
+
+    expect(items[0]?.getAttribute('tabindex')).toBe('0');
+    expect(items.slice(1).every(item => item.getAttribute('tabindex') === '-1')).toBe(true);
+  });
+});

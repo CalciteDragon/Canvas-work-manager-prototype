@@ -7,7 +7,6 @@
   class="task-row object-row"
   [class.object-row--finished]="finished()"
   [class.object-row--overdue]="overdue()"
-  [class.object-row--high-priority]="task().priority === 'high'"
   [class.object-row--static]="readOnly() && !link()"
   [class.task-row--normal]="normal()"
   [class.task-row--overdue]="overdue()"
@@ -61,7 +60,7 @@
       }
       @for (item of meta(); track item.kind) {
         @if (item.datetime) { <time [attr.datetime]="item.datetime">{{ item.text }}</time> }
-        @else { <span [class.task-row__overdue-label]="item.kind === 'overdue'">{{ item.text }}</span> }
+        @else { <span [class.object-row__overdue]="item.kind === 'overdue'">{{ item.text }}</span> }
       }
     </div>
     @if (shownError(); as failure) {

@@ -41,8 +41,9 @@
    The section-chrome rest-opacity knob exports with Copy CSS; the live section-frame panel
    shows rest and focus specimens, and the header count beside a short and a truncating name
    (Slice 79; the stub content reports its config's `summary` under a `summary: true` definition).
-   Its wrapper follows the canvas's quiet defaults on pointer
-   and touch. `CURRENT_SLICE` is 81 for captured friction notes.
+   Its wrapper follows the canvas's quiet defaults on a fine pointer; on touch it keeps the
+   labelled tool row at full opacity, while the product draws one Section menu (Slice 85.1 R8; a §67
+   divergence). `CURRENT_SLICE` is 85.1 for captured friction notes.
 
 ## Key symbols
 

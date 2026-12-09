@@ -5,6 +5,22 @@ import type { ProjectWriteResult } from '@cwm/contracts';
 
 const toast = (page: Page) => page.locator('[data-toast]:popover-open');
 const kitchen = '/projects/project-kitchen';
+/**
+ * Slice 85.1 R8 (changed with intent): on touch a section's Remove sits in its Section menu. Returns the
+ * Remove control of the first section whose name matches, opening that menu first on touch, and the name of
+ * the control that stands for the section's tools once it is back.
+ */
+const sectionRemove = async (page: Page, name: RegExp = /./) => {
+  await page.locator('[data-section-frame]').first().waitFor();
+  if (!(await page.evaluate(() => matchMedia('(hover: none), (any-pointer: coarse)').matches))) {
+    const control = page.getByRole('button', { name: new RegExp('^Remove section ' + name.source) }).first();
+    return { control, restored: (await control.getAttribute('aria-label'))! };
+  }
+  const opener = page.getByRole('button', { name: new RegExp('^Section tools for ' + name.source) }).first();
+  const restored = (await opener.getAttribute('aria-label'))!;
+  await opener.click();
+  return { control: page.locator('[data-section-menu]:popover-open [data-section-menu-item="remove"]'), restored };
+};
 
 test.beforeEach(async ({ context }) => {
   await seed('nested-projects');
@@ -17,8 +33,7 @@ for (const touch of [false, true]) {
 
     test('removal offers Undo first, Undo morphs and returns focus to the section', async ({ page }) => {
       await page.goto(kitchen);
-      const remove = page.getByRole('button', { name: /^Remove section / }).first();
-      const label = await remove.getAttribute('aria-label');
+      const { control: remove, restored: label } = await sectionRemove(page);
       await remove.focus();
       if (touch) await remove.tap(); else await remove.press('Enter');
       const undo = toast(page).getByRole('button', { name: 'Undo', exact: true });
@@ -27,7 +42,7 @@ for (const touch of [false, true]) {
       await expect(page.locator('[data-toast]:popover-open')).toHaveCount(1);
       await undo.press('Enter');
       await expect(toast(page)).toContainText('Undone:');
-      await expect(page.getByRole('button', { name: label!, exact: true })).toBeVisible();
+      await expect(page.getByRole('button', { name: label, exact: true })).toBeVisible();
       await expect(page.locator('[data-section-title]:focus')).toHaveCount(1);
     });
 
@@ -35,7 +50,7 @@ for (const touch of [false, true]) {
       await page.goto(kitchen);
       const writes: string[] = [];
       page.on('request', request => { if (['POST', 'PATCH', 'DELETE'].includes(request.method()) && request.url().includes('/api/')) writes.push(request.url()); });
-      await page.getByRole('button', { name: /^Remove section / }).first().click();
+      await (await sectionRemove(page)).control.click();
       await expect(page.locator('[data-history-undo]')).toHaveAttribute('aria-label', /^Undo: Removed /);
       const latest = await page.locator('[data-history-undo]').getAttribute('aria-label');
       await expect(toast(page)).toBeVisible();
@@ -51,17 +66,17 @@ for (const touch of [false, true]) {
     test('timer pauses on focus, a newer write replaces feedback, and navigation closes it', async ({ page }) => {
       await page.clock.install();
       await page.goto(kitchen);
-      await page.getByRole('button', { name: /^Remove section / }).first().click();
+      await (await sectionRemove(page)).control.click();
       await expect(toast(page)).toBeVisible();
       await toast(page).getByRole('button', { name: 'Undo', exact: true }).focus();
       await page.clock.fastForward(9000);
       await expect(toast(page)).toBeVisible();
       // The first toast is still up when the second click returns, so wait for the newer write to
       // land (its section goes) before reading the toast, or the clock below runs before its timer.
-      const removers = page.getByRole('button', { name: /^Remove section / });
-      const before = await removers.count();
-      await removers.first().click();
-      await expect(removers).toHaveCount(before - 1);
+      const sections = page.locator('[data-section-item]');
+      const before = await sections.count();
+      await (await sectionRemove(page)).control.click();
+      await expect(sections).toHaveCount(before - 1);
       await expect(toast(page)).toBeVisible();
       await expect(toast(page)).toHaveCount(1);
       await page.getByRole('heading', { level: 1 }).focus();
@@ -134,7 +149,7 @@ test.describe('A failed write toast at 375 touch', () => {
       ? route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: 'internal_error', message: 'Section removal failed' }) })
       : route.fallback());
     await page.goto(kitchen);
-    await page.getByRole('button', { name: /^Remove section / }).first().tap();
+    await (await sectionRemove(page)).control.tap();
     const message = toast(page).locator('.toast__message');
     await expect(message).toContainText('Try again.');
     const fit = await message.evaluate(e => ({ scroll: e.scrollHeight, client: e.clientHeight }));
@@ -172,14 +187,14 @@ const openMore = async (page: Page, mode: Mode) => {
   await press(page.locator('[data-project-more]'), mode);
   if (mode === 'keyboard') await expect(page.locator('[data-project-edit-details]')).toBeFocused();
 };
-const listed = (page: Page) => page.getByRole('button', { name: /^Remove section (?!Progress)/ }).first();
+const listed = async (page: Page) => (await sectionRemove(page, /(?!Progress)/)).control;
 
 /** Acceptance 9's starred rows: the toast's words and actions, and where focus lands. */
 const starred: { row: string; route: string; act: (page: Page, mode: Mode) => Promise<void>; message: RegExp; expected: (string | RegExp)[]; focusInToast: boolean }[] = [
   { row: 'Section Remove, listed', route: kitchen, message: /^Removed the .+ section\.$/, expected: ['Undo', 'Open archive', 'Dismiss'], focusInToast: true,
-    act: (page, mode) => press(listed(page), mode) },
+    act: async (page, mode) => press(await listed(page), mode) },
   { row: 'Section Remove, unlisted', route: kitchen, message: /^Removed the Progress section\.$/, expected: ['Undo', 'Dismiss'], focusInToast: true,
-    act: (page, mode) => press(page.getByRole('button', { name: 'Remove section Progress', exact: true }), mode) },
+    act: async (page, mode) => press((await sectionRemove(page, /Progress$/)).control, mode) },
   { row: 'Task Delete', route: kitchen, message: /^Removed “.+”\.$/, expected: ['Undo', 'Open archive', 'Dismiss'], focusInToast: true,
     act: (page, mode) => press(page.locator('[data-task-delete]').first(), mode) },
   { row: 'Project archive from More', route: '/projects/project-garden', message: /^Archived Garden\.$/, expected: ['Undo', 'Dismiss'], focusInToast: false,
@@ -192,7 +207,7 @@ const starred: { row: string; route: string; act: (page: Page, mode: Mode) => Pr
     } },
   { row: 'Header Undo result', route: kitchen, message: /^Undone: /, expected: ['Dismiss'], focusInToast: false,
     act: async (page, mode) => {
-      await press(listed(page), mode);
+      await press(await listed(page), mode);
       await expect(toast(page)).toBeVisible();
       await expect(page.locator('[data-history-undo]')).not.toHaveAttribute('aria-disabled', 'true');
       await press(page.locator('[data-history-undo]'), mode);
@@ -224,7 +239,8 @@ for (const mode of ['keyboard', 'pointer', 'touch'] as const) {
         await act(page, mode);
         await expect(toast(page)).toHaveCount(1);
         await expect(toast(page).locator('.toast__message')).toHaveText(message);
-        const names = (await toast(page).locator('button, a').allTextContents()).map(text => text.trim());
+        // Slice 85.1 C4: below 48rem Dismiss is an icon button, named by its aria-label.
+        const names = await toast(page).locator('button, a').evaluateAll(elements => elements.map(element => element.textContent?.trim() || element.getAttribute('aria-label') || ''));
         for (const name of expected) {
           expect(names.some(text => typeof name === 'string' ? text === name : name.test(text)), `${row}: ${String(name)} in ${names.join(', ')}`).toBe(true);
         }
@@ -240,7 +256,7 @@ test.describe('Feedback beside other lifts at 1440', () => {
 
   test('the toast sits beside an open drawer, and Escape in the toast closes only the toast', async ({ page }) => {
     await page.goto(kitchen);
-    await listed(page).click();
+    await (await listed(page)).click();
     await expect(toast(page)).toBeVisible();
     await page.getByRole('button', { name: /, open details$/ }).first().click();
     const drawer = page.locator('[data-task-drawer]');
@@ -256,7 +272,7 @@ test.describe('Feedback beside other lifts at 1440', () => {
 
   test('the insertion dialog suppresses the toast, which returns when the dialog closes', async ({ page }) => {
     await page.goto(kitchen);
-    await listed(page).click();
+    await (await listed(page)).click();
     await expect(toast(page)).toBeVisible();
     await page.getByRole('button', { name: 'Add a section', exact: true }).click();
     await expect(page.getByRole('dialog')).toBeVisible();
@@ -270,7 +286,7 @@ test.describe('Feedback beside other lifts at 1440', () => {
 test('the phone navigation drawer hides the toast, which returns when it closes', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto(kitchen);
-  await listed(page).click();
+  await (await listed(page)).click();
   await expect(toast(page)).toBeVisible();
   await page.getByRole('button', { name: 'Menu', exact: true }).click();
   await expect(toast(page)).toHaveCount(0);
@@ -289,7 +305,7 @@ test('the toasts’ live regions never make the document itself scroll on a long
 test('an untouched status toast closes after 8 s', async ({ page }) => {
   await page.clock.install();
   await page.goto(kitchen);
-  await listed(page).click();
+  await (await listed(page)).click();
   await expect(toast(page)).toBeVisible();
   await page.getByRole('heading', { level: 1 }).focus();
   await page.mouse.move(0, 0);

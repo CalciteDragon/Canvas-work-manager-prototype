@@ -5,9 +5,10 @@ the labelled ghost button. Its end identity remains available to existing browse
 only before/gap points paint insertion overlays.
 
 On touch (Slice 82.2) a before point stands in the flow above its section and shows "Add section"; a
-gap point keeps its grid space and shows the same word. Section and shortcut tools carry an
-`aria-hidden` `.tool__word` that `_controls.scss` shows only under the touch query, where the tools
-rest at full opacity. `ProjectPageStore.removalPaintedAt` changes when a section or shortcut removal
+gap point keeps its grid space and shows the same word. Since Slice 85.1 R8 a
+section or shortcut on touch renders one Section button and menu (`SectionToolsMenu`) in place of its
+tool row, and the insertion lines take the muted ink; the `.tool__word` rule in `_controls.scss` now
+serves the Design Lab's specimen. `ProjectPageStore.removalPaintedAt` changes when a section or shortcut removal
 paints; `ProjectCanvas` then sets `data-removal-settling`, which takes the pointer from every removal
 control until the pointer moves 8 px from its last `pointerdown` or 700 ms pass.
 
@@ -83,7 +84,10 @@ settings." or "Couldn’t open Add workstream.", Reload page at the current URL)
 `showPopover()` as the `page-settings--sheet`, and focuses the first enabled toggle. Its required row
 names the root (`rootName`, "Home renovation is required"); Archive's toggle is "Show Archive in navigation",
 with a quiet "Archive stays open from More › Open archive." under it, which is the checkbox's
-`aria-describedby` (Slice 82.3 R1.5, R2.1). Escape or a
+`aria-describedby` (Slice 82.3 R1.5, R2.1). Since Slice 85.1 R2 it is a non-modal `role="dialog"` named by its
+"Pages" heading, its host is `display: contents` (it renders inside the workspace grid, where a block host added a
+row and a 24 px gap above the canvas), it ends with **Done**, which closes as Escape does, and `guardLightDismiss`
+keeps the press that light-dismisses it from acting beneath. Done, Escape or a
 navigation returns focus to `returnFocus` (`LiftFocus`, falling back to `main`); a light dismiss
 leaves focus where the person put it; every close emits `closed` once and the shell clears the
 request. Pending toggles use aria-disabled and reset refused native state so the pressed toggle
@@ -467,7 +471,8 @@ clears it too. The frame's alert describes Collapse.
 - [tasks](../tasks/overview.md) — `TaskListStore`, `TaskRow`, `TaskDetailDrawer` inside
   the Task List section; `TaskDrawerCoordinator` provides shell-scoped selection ownership.
   Todos owns its separate task row and store.
-- `shared/lifts` — `LiftFocus`, `LiftStack` and `menuKeys` for focus, one-open ownership
+- `shared/lifts` — `LiftFocus`, `LiftStack`, `menuKeys`, `wrapTab` (the create dialogs) and
+  `guardLightDismiss` (More, Pages, the Section menu) for focus, one-open ownership
   and menu keyboard movement; no transport or domain dependency.
 - `shared/feedback` — presentational `Toast` and root `ToastSlot` for one confirmation, timer,
   navigation dismissal and modal suppression; no feature or core-store dependency.
@@ -534,6 +539,9 @@ pnpm e2e                                # project-history (header Undo/Redo), we
 
 ## Changing it
 
+- **A dialog that keeps Tab inside itself:** call `wrapTab(surface, event)` from its `keydown`, with the focusable
+  surface (the `tabindex="-1"` section), not the component host; never write another focusable selector. A source's
+  Preview `summary` is a stop, so Tab and Shift+Tab walk every source (Slice 85.1 R1, C85-W3-006).
 - **A new section type:** copy `sections/markdown/` (a view) or `sections/tasks/` (a
   container). Implement `SectionContentComponent`; add one line to `SECTION_REGISTRY`;
   declare its recovery capability in contracts (and `proseKey` for config prose); a spec and, if it renders states worth seeing, a
@@ -744,3 +752,7 @@ the name had about 120 px beside them and broke inside words; now no header name
 375 on Home renovation, Kitchen, Archive, Reflections and Legacy attic (`narrow-layouts.spec.ts` J6), and the
 phone header is one name line taller. The DOM order is unchanged (icon, name, actions), so the Tab order still
 runs path, actions; only the route focus on the `h1` sits below the actions it precedes in the DOM.
+
+**Slice 85.1 (R9, R17): the phone header's rows and the labelled history.** `ProjectHeader`'s DOM is read in the phone's order: path row, icon, `h1`, More (`.project-header__actions`), the facts line (`[data-project-summary]`, drawn only below 48rem: the status pill, the due or target date and the Details toggle), the details region (whose Status and date facts, `.project-header__fact--summarised`, are hidden below 48rem because the facts line shows them) and the history slot (`.project-header__history`, holding the projected `[projectHistoryControls]`). Above 48rem the grid areas put history on the name row before More, its column `minmax(0, max-content)` beside a name column of at least 12rem, and `reading-flow: grid-rows` keeps Tab in the seen order. `Breadcrumb`'s `parentOnlyNarrow` input adds `breadcrumb--parent-narrow`, which below 48rem draws only the second-to-last step, "‹ Parent", on one line. `ProjectHistoryControls` renders each control's name as `.history-control__label` (aria-hidden; the button's `aria-label` is the same string) and the labels shrink to an ellipsis rather than wrap. The top bar's product name is a visually hidden full name plus two aria-hidden forms, the short "Canvas" drawn below `breakpoints.$product-name-short` (22rem). Covered by `project-header.spec.ts` ("phone rows"), `top-bar.spec.ts`, `project-history-controls.spec.ts`, `history-feedback.spec.ts` and `apps/e2e/comb-fixes-85.spec.ts` J9 and J17.
+
+**Slice 85.1 (R8): touch section chrome.** `coarsePointer()` (`canvas-chrome/coarse-pointer.ts`) is a signal of the app's touch query, `(hover: none), (any-pointer: coarse)`, false without `matchMedia`. Under it `ProjectSectionFrame` and `ShortcutFrame` render `SectionToolsMenu` (`canvas-chrome/section-tools-menu.ts`) in place of the toolbar: a `[data-section-menu-open]` button ("Section", named "Section tools for &lt;name&gt;", `popovertarget` to its own auto-popover `[data-section-menu]` with `lift--gutter-narrow`, anchored by a per-instance anchor name, keyboard by `menuKeys`, guarded by `guardLightDismiss`). Each frame builds its `toolItems()` (`SectionToolItem`: key, words, an unavailable reason) and maps the chosen key onto its existing intents (`toggleCollapsed`, `moveRequested`, `beginRename`, `toggleConfig`, `requestRemoval`). The canvas passes each item's `first` and `last`, disables `cdkDrag` under the touch query, and after a keyboard move focuses the moved item's grip or, on touch, its Section button. `insertion-point.scss` draws the touch lines in the muted ink, the ones between sections in a 24 px band whose button is itself the 44 px target, overhanging the band into the gap with negative block margins, so the control census and WCAG 2.5.8 measure the target the finger gets (Step 6, after the first sheet run counted the 24 px box). The UX rig's `collapsed` and `remove-feedback` states use the menu when the page shows one (`sectionTool` in `apps/e2e/ux/capture.ts`).

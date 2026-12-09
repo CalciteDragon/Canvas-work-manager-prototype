@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, inject, input, output, signal, type OutputEmitterRef } from '@angular/core';
+import { guardLightDismiss } from '../../../shared/lifts/dismiss-guard';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, afterNextRender, inject, input, output, signal, type OutputEmitterRef } from '@angular/core';
 import { Icon } from '../../../shared/components/icon/icon';
 import { menuKeys } from '../../../shared/lifts/menu-keys';
 
@@ -36,6 +37,13 @@ export class EditProjectMenu {
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly injector = inject(Injector);
+
+  constructor() {
+    // 85.1 F1: a tap that closes the menu never acts beneath it.
+    let unguard: (() => void) | null = null;
+    afterNextRender(() => { unguard = guardLightDismiss(this.menu()); });
+    inject(DestroyRef).onDestroy(() => unguard?.());
+  }
 
   protected toggled(event: Event): void {
     this.open.set((event as ToggleEvent).newState === 'open');

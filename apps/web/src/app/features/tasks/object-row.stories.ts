@@ -8,7 +8,6 @@ import type { Meta, StoryObj } from '@storybook/angular-vite';
   template: `
     <article class="object-row" id="object-row-story"
       [class.object-row--static]="variant() === 'static' || variant() === 'read-only'"
-      [class.object-row--high-priority]="variant() === 'high-priority'"
       [class.object-row--overdue]="variant() === 'overdue' || variant() === 'arrived'"
       [attr.data-task-arrived]="variant() === 'arrived' ? '' : null"
       [class.object-row--finished]="variant() === 'finished'">
@@ -40,6 +39,7 @@ type Story = StoryObj<ObjectRowSpecimen>;
 
 export const LinkTitle: Story = {};
 export const Static: Story = { args: { variant: 'static', meta: '24 Oct 2026' } };
+// 85.1 R7: high priority is its word; only overdue colours the edge.
 export const HighPriority: Story = { args: { variant: 'high-priority', meta: 'High priority · Due 24 Oct 2026' } };
 export const Overdue: Story = { args: { variant: 'overdue', meta: 'Due 20 Oct 2026 · Overdue' } };
 export const Finished: Story = { args: { variant: 'finished', meta: 'Done · Completed 21 Oct 2026' } };

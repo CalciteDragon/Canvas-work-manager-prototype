@@ -89,3 +89,5 @@ is saving ("Saving priority…") as well as saved. A field is `aria-invalid` onl
 input was refused (`invalidInput()` in `shared/feedback/failure.ts`, today the empty title); a failed
 connection or a refusal that is not about the input describes the field and leaves it valid. A failed
 complete, reopen or delete keeps its verb on the row, whose message offers Try again to repeat it.
+
+**Amended, 2026-12-07 — Slice 85.1 R4.** The stuck add-task bar's solid plate is set by script, not by the `scroll-state(stuck: top)` query: a sentinel before the bar, watched by an `IntersectionObserver` rooted at the shell's scroller, sets `data-stuck`, and the plate paints `--plane-sheet-solid` with a hairline under it. Rows keep clear of the bar: their scroll margin is the bar's measured height plus `--space-2`, so an arrival or a focus scroll never lands a row under it (C85-W2-004, L1-021). L2-028's asymmetry with the Reflections composer stays. See [Slice 85.1](../roadmap/completed/85.1-comb-fixes-2.md).

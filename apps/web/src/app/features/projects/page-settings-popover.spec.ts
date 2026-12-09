@@ -71,6 +71,28 @@ describe('PageSettingsPopover (Slice 81, R2: the column gear’s popover, opened
     expect(document.activeElement).toBe(query('[data-page-toggle-kind="todos"] input'));
   });
 
+  it('is a non-modal dialog named Pages, whose host adds no box to the workspace grid (85.1 R2, L5-006, W2-007)', async () => {
+    const { fixture, panel, query } = await render();
+
+    expect(panel.getAttribute('role')).toBe('dialog');
+    expect(panel.hasAttribute('aria-modal')).toBe(false);
+    expect(document.getElementById(panel.getAttribute('aria-labelledby')!)?.textContent).toBe('Pages');
+    expect(query('h2')!.textContent).toBe('Pages');
+    expect(getComputedStyle(fixture.nativeElement).display).toBe('contents');
+  });
+
+  it('closes on Done, as Escape does: focus returns to the opener and closed is sent once (85.1 R2, W2-008, L3-016)', async () => {
+    const { fixture, opener, popover, closed, query } = await render();
+    const done = query<HTMLButtonElement>('[data-page-settings-done]')!;
+
+    expect(done.textContent?.trim()).toBe('Done');
+    done.click();
+    fixture.detectChanges();
+    expect(popover.hide).toHaveBeenCalledTimes(1);
+    expect(closed).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).toBe(opener);
+  });
+
   it('opens from the phone drawer with no source, as a sheet placed by its own styles', async () => {
     const { panel, popover } = await render({ source: null });
 

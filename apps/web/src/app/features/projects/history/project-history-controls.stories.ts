@@ -45,7 +45,7 @@ export const BlockedByArchivedAncestor: Story = {
 export const Saving: Story = {
   args: {
     undo: { name: 'Undoing…', enabled: false },
-    redo: { name: 'Saving a change…', enabled: false },
+    redo: { name: 'Redo: saving a change…', enabled: false },
   },
 };
 

@@ -1,3 +1,8 @@
+// 85.1 R2 (C85-W2-007): the host is rendered inside the workspace grid; it must add no row or gap.
+:host {
+  display: contents;
+}
+
 // The column gear's popover styles, moved with it (Slice 81, step 6).
 .page-settings h2 {
   margin: 0;
@@ -64,4 +69,8 @@
   .page-settings__control {
     min-block-size: var(--size-hit-target);
   }
+}
+
+.page-settings__actions {
+  margin-block-start: var(--space-3);
 }

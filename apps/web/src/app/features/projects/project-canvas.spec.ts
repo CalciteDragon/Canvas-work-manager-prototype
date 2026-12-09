@@ -833,6 +833,31 @@ describe('ProjectCanvas (§27, §31, §32)', () => {
     expect(query(fixture, '[data-section-error] details')?.textContent).toContain('resize could not be saved');
   });
 
+  // Slice 85.1 R8 (C85-W2-011): on touch, Move down in the Section menu takes the keyboard move's path,
+  // so it records the same history step and says where the section went; the drag is off on touch.
+  it('moves a section from its touch Section menu through the keyboard move', async () => {
+    const original = globalThis.matchMedia;
+    Object.defineProperty(globalThis, 'matchMedia', { configurable: true, writable: true, value: (query: string) => ({
+      matches: query.includes('pointer: coarse'), media: query, addEventListener: () => {}, removeEventListener: () => {},
+    }) });
+    try {
+      const { fixture, gateway } = await render();
+      const move = vi.spyOn(fixture.componentInstance, 'moveWithKeyboard');
+      const first = query(fixture, '[data-section-item]')!;
+      expect(first.classList).toContain('cdk-drag-disabled');
+      const up = first.querySelector<HTMLElement>('[data-section-menu-item="move-up"]')!;
+      expect(up.getAttribute('aria-disabled')).toBe('true');
+      first.querySelector<HTMLElement>('[data-section-menu-item="move-down"]')!.click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(move).toHaveBeenCalledWith('section-text', 'next');
+      expect(gateway.argumentTo('sections.move')).toEqual({ id: 'section-text', input: { position: 1 } });
+      expect(query(fixture, '[data-canvas-live-region]')?.textContent).toContain('Moved Markdown to position 2 of 2');
+    } finally {
+      Object.defineProperty(globalThis, 'matchMedia', { configurable: true, writable: true, value: original });
+    }
+  });
+
   it('moves a section by keyboard, announces its position, and restores focus', async () => {
     const { fixture, gateway } = await render();
     const firstGrip = query(fixture, '[data-section-item] [data-section-drag-handle]')!;

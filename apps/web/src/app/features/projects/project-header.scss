@@ -9,12 +9,17 @@
 // is a section frame's, so its first column (path, icon) starts on the content's edge.
 .project-header {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  // Slice 85.1 R17: the name keeps at least 12rem beside the history labels, which shrink to their
+  // ellipsis before it does.
+  grid-template-columns: auto minmax(min(100%, 12rem), 1fr) minmax(0, max-content) auto;
   grid-template-areas:
-    'path path path'
-    'icon name actions'
-    '. details .'
-    'error error error';
+    'path path path path'
+    'icon name history actions'
+    '. details details .'
+    'error error error error';
+  // History follows the details in the DOM (the phone's row order) but sits before More above 48rem:
+  // focus follows the rows as seen where the browser supports it.
+  reading-flow: grid-rows;
   align-items: start;
   // Rows are spaced by their own margins: an empty row (no path, no error, the folded facts) adds nothing.
   gap: 0 var(--space-4);
@@ -99,6 +104,16 @@
   color: var(--color-text-muted);
 }
 
+.project-header__history {
+  grid-area: history;
+  min-inline-size: 0;
+}
+
+.project-header__summary {
+  display: none;
+  grid-area: summary;
+}
+
 .project-header__actions {
   grid-area: actions;
   display: flex;
@@ -117,61 +132,59 @@
   margin: var(--space-3) 0 0;
 }
 
-// Q10 (a), below 48rem (the drawer's breakpoint): the history controls and More stay on the name
-// row, and the description and facts fold behind Details, so the header ends inside a quarter of
-// a 375 × 812 screen (L1-014). The name takes the narrower type step, so a short name keeps one line.
+// Below 48rem (the drawer's breakpoint) the header is four rows (Slice 85.1 R9, Open question 7 (a),
+// amending Q10 (a) and Slice 81.1): (1) the path, one line, its parent step only; (2) the icon and the
+// h1, with only More (44 px) sharing the row, so no word breaks at 320; (3) the facts line: the status
+// pill, the date and Details, which unfolds the description and progress; (4) the history row, where
+// Undo and Redo show their labels. The h1 is the second row on every page.
 @media (max-width: breakpoints.$shell-narrow) {
-  // Slice 81.1 (Gate 2, the user: "i still see word wrap in at least one spot"): the name takes a line of its
-  // own under the icon and the actions, across the header, rather than the track left between them, which at
-  // 320 broke "Reflect|ions", "Archiv|e" and "Home renova|tion" inside the word. The header grows by the
-  // name's line; `overflow-wrap: anywhere` stays only for a single word longer than the header.
   .project-header {
+    grid-template-columns: auto minmax(0, 1fr) auto;
     grid-template-areas:
       'path path path'
-      'icon . actions'
-      'name name name'
-      'toggle toggle toggle'
+      'icon name actions'
+      'summary summary summary'
       'details details details'
+      'history history history'
       'error error error';
     column-gap: var(--space-2);
-    padding-block: var(--space-4);
+    padding-block: var(--space-3) var(--space-4);
   }
 
-  .project-header__icon {
-    align-self: center;
+  .project-header__path-row {
+    margin-block-end: var(--space-1);
   }
 
   .project-header__icon,
   .project-header__name {
+    align-self: center;
     font-size: var(--font-size-lg);
   }
 
-  .project-header__actions {
-    gap: 0;
+  .project-header__summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-3);
+    margin: var(--space-1) 0 0;
+  }
+
+  .project-header__summary-date {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
   }
 
   .project-header__details-toggle {
     display: inline-flex;
+    margin-block-start: 0;
   }
 
-  .project-header__details:not([data-open]) {
+  .project-header__details:not([data-open]),
+  .project-header__fact--summarised {
     display: none;
   }
 
-  // Slice 82.3 R5.3 (C82-CL-22, Open question 4 (a)): with a path, Details ends the path row (it sits in
-  // the path row's flex box) and the header gives back the toggle's own row. A long path that wraps
-  // keeps it on its last line.
-  .project-header--has-path {
-    grid-template-areas:
-      'path path path'
-      'icon . actions'
-      'name name name'
-      'details details details'
-      'error error error';
-  }
-
-  .project-header__path-row .project-header__details-toggle {
-    flex: none;
-    margin-block: 0;
+  .project-header__history {
+    margin-block-start: var(--space-2);
   }
 }

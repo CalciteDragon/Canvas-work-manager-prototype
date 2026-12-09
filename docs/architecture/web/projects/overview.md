@@ -54,15 +54,19 @@ schema-version-6 converter was removed in Slice 66.
   `RECEIPT_UNDO` for the component-owned toast; pure `history-feedback.ts` words every confirmation.
 - `ProjectHeader`, `ProjectMoreMenu`, `ProjectDetailsDialog`, `ProjectArchiveConfirm`: the
   path above the name (the shell's `headerPath`: a workstream's ancestors, or the root and the page on
-  a root's other pages, none on its first page); below 48rem Undo, Redo and More on the name row
-  and the description and facts behind "Details" (Slice 81, Q10 (a)); the
+  a root's other pages, none on its first page); below 48rem the path shows only its parent step, the
+  name row holds only More, a facts line shows the status, the date and "Details" (which folds the
+  description and progress), and Undo and Redo, labelled, take the last row; above 48rem history sits
+  on the name row before More (Slice 81, Q10 (a); Slice 85.1 R9, R17); the
   native menu, single-commit details draft and archive confirmation, with focus returned to More.
   More also offers "Pages of &lt;root&gt;…" and Add workstream, which the header hands to
   `NavigationContext` with More as anchor and focus return (Slice 81).
   Over live workstreams the confirmation lists them, nested, and a press names what it shows (Slice 80).
 - `PageSettingsPopover`: a root's optional-page toggles, opened from the tree's pencil menu or
   More. A native popover shown under the menu's button (`position-anchor: auto`), or as a sheet
-  when opened from the phone drawer; pending toggles retain focus.
+  when opened from the phone drawer; pending toggles retain focus. Since Slice 85.1 R2 it is a
+  non-modal dialog named "Pages" that ends with Done (as Escape), and a light dismiss swallows its
+  closing press (`guardLightDismiss`).
 - `WorkCreateDialog`: Name and an explicit live Parent for a new workstream, with draft retention
   on refusal. The form is `novalidate`: a blank name is refused beside the field with "Enter a
   name." and focus kept there, before anything is sent. The shell supplies the callback; the workspace store uses the existing project create.
@@ -71,7 +75,8 @@ schema-version-6 converter was removed in Slice 66.
   one-gesture removal (live rows cascade with their owner), removal feedback with Undo, plus canonical navigation to
   `#section-<id>`. Every canvas write reports its receipt to the header's history; the canvas
   retains the removal report for its receipt-specific toast Undo.
-  Section headings name their regions, tools form one roving toolbar, and a persistent Add a
+  Section headings name their regions, tools form one roving toolbar on a fine pointer and one labelled Section menu on touch
+  (with Move up and Move down, Slice 85.1 R8), and a persistent Add a
   section follows the drop list. Collapse and width are optimistic placement fields; collapse
   failures are reported on their own frame.
 - `SECTION_REGISTRY` and the section types: Markdown, Task List,

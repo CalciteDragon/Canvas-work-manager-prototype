@@ -18,17 +18,9 @@
             "hidden": false
           },
           {
-            "id": "widget-demo-fact",
-            "type": "fun_fact",
-            "position": 1,
-            "size": "medium",
-            "config": {},
-            "hidden": false
-          },
-          {
             "id": "widget-demo-upcoming",
             "type": "upcoming",
-            "position": 2,
+            "position": 1,
             "size": "medium",
             "config": {
               "days": 7
@@ -38,7 +30,7 @@
           {
             "id": "widget-demo-digest",
             "type": "daily_digest",
-            "position": 3,
+            "position": 2,
             "size": "medium",
             "config": {},
             "hidden": false
@@ -46,7 +38,7 @@
           {
             "id": "widget-demo-projects",
             "type": "active_projects",
-            "position": 4,
+            "position": 3,
             "size": "wide",
             "config": {},
             "hidden": false
@@ -54,7 +46,7 @@
           {
             "id": "widget-demo-recent",
             "type": "recent_progress",
-            "position": 5,
+            "position": 4,
             "size": "medium",
             "config": {
               "days": 7
@@ -64,8 +56,16 @@
           {
             "id": "widget-demo-agents",
             "type": "recent_agent_activity",
-            "position": 6,
+            "position": 5,
             "size": "wide",
+            "config": {},
+            "hidden": false
+          },
+          {
+            "id": "widget-demo-fact",
+            "type": "fun_fact",
+            "position": 6,
+            "size": "small",
             "config": {},
             "hidden": false
           }

@@ -444,7 +444,10 @@ for (const device of ['desktop', 'phone'] as const) {
     await expect(crumbs.locator('li')).toHaveText(['Home renovation', /Kitchen/, /Cabinets/]);
     await expect(crumbs.locator('li').last().locator('[aria-current="page"]')).toHaveText('Cabinets');
     const links = crumbs.getByRole('link');
-    await expect(links).toHaveCount(2);
+    // Slice 85.1 R9 changes this with intent: a phone header shows only the parent step ("‹ Kitchen"); the
+    // full trail is in the sidebar, and the other steps are not drawn here.
+    if (device === 'phone') await expect(links).toHaveText(['Kitchen']);
+    else await expect(links).toHaveCount(2);
     for (const link of await links.all()) {
       const rest = await link.evaluate((element) => {
         const style = getComputedStyle(element);

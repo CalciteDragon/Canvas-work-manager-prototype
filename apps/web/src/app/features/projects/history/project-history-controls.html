@@ -1,4 +1,6 @@
-<div id="history-controls" tabindex="-1" class="history-controls" role="group" aria-label="Project history">
+<!-- Slice 85.1 F1: a press on Undo or Redo is aimed at, not beneath, an open lift: Undo right after a
+     Pages toggle is the natural next step, so the guard lets it act (data-light-dismiss-passes). -->
+<div id="history-controls" tabindex="-1" class="history-controls" role="group" aria-label="Project history" data-light-dismiss-passes>
   <button
     data-history-undo
     type="button"
@@ -11,10 +13,9 @@
     (click)="requestUndo()"
   >
     <app-icon name="undo" />
-    <!-- Slice 82.2 R2.4: the word shows only while the name begins with it (WCAG 2.5.3). -->
-    @if (undo().name.startsWith('Undo')) {
-      <span class="history-control__word" aria-hidden="true">Undo</span>
-    }
+    <!-- Slice 85.1 R17: the visible label is the name itself, the step or the reason, so the
+         accessible name begins with what is seen (WCAG 2.5.3); CSS truncates it. -->
+    <span class="history-control__label" aria-hidden="true">{{ undo().name }}</span>
   </button>
   <button
     data-history-redo
@@ -28,9 +29,7 @@
     (click)="requestRedo()"
   >
     <app-icon name="redo" />
-    @if (redo().name.startsWith('Redo')) {
-      <span class="history-control__word" aria-hidden="true">Redo</span>
-    }
+    <span class="history-control__label" aria-hidden="true">{{ redo().name }}</span>
   </button>
   @if (retryAvailable()) {
     <button data-history-retry type="button" class="button" (click)="retryRequested.emit()">

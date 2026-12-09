@@ -1,3 +1,4 @@
+import { wrapTab } from '../../shared/lifts/focus-wrap';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -124,27 +125,8 @@ export class SectionCreateDialog {
       this.close();
       return;
     }
-    if (event.key !== 'Tab') return;
-    const focusable = [...this.host.nativeElement.querySelectorAll<HTMLElement>(
-      'button:not([disabled]), input:not([disabled]), select:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])',
-    )];
-    if (focusable.length === 0) {
-      event.preventDefault();
-      this.host.nativeElement.querySelector<HTMLElement>('[data-section-create-dialog]')?.focus();
-      return;
-    }
-    const first = focusable[0]!;
-    const last = focusable.at(-1)!;
-    const activeIndex = focusable.indexOf(document.activeElement as HTMLElement);
-    if (activeIndex === -1) {
-      event.preventDefault();
-      (event.shiftKey ? last : first).focus();
-    } else if (event.shiftKey && activeIndex === 0) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && activeIndex === focusable.length - 1) {
-      event.preventDefault();
-      first.focus();
-    }
+    // 85.1 R1: one stop rule for every lift that wraps Tab; a source's Preview summary is a stop.
+    const surface = this.host.nativeElement.querySelector<HTMLElement>('[data-section-create-dialog]');
+    if (surface) wrapTab(surface, event);
   }
 }

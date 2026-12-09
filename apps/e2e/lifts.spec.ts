@@ -200,7 +200,11 @@ for (const theme of ['dark', 'light'] as const) {
         await page.goto(`/projects/${ROOT}`);
         await expect(page.locator('[data-project-name]')).toHaveText('Home renovation');
         const brief = page.locator('[data-section-item][data-section-id="section-project-renovation-brief"]');
-        await brief.locator('[data-section-remove]').click();
+        // Slice 85.1 R8 (changed with intent): on touch Remove sits in the section's Section menu.
+        if (width === 375) {
+          await brief.locator('[data-section-menu-open]').click();
+          await page.locator('[data-section-menu]:popover-open [data-section-menu-item="remove"]').click();
+        } else await brief.locator('[data-section-remove]').click();
         await page.locator('[data-toast]:popover-open [data-open-archive]').click();
         await expect(page.locator('h1[data-page-heading]')).toBeFocused();
 

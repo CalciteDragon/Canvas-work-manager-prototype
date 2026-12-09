@@ -62,6 +62,17 @@
   cursor: pointer;
 }
 
+// 85.1 R18 (C85-L3-010): a title that opens details looks like the way in. At rest it carries the
+// link's underline in the muted text colour (no --color-border-strong token exists); hover and focus darken it to the text. A finished row's
+// strike-through (below) replaces it.
+button.object-row__title {
+  text-decoration-line: underline;
+  text-decoration-color: var(--color-text-muted);
+  text-decoration-thickness: var(--border-hairline);
+  text-underline-offset: var(--space-1);
+}
+button.object-row__title:is(:hover, :focus-visible) { text-decoration-color: var(--color-text); }
+
 .object-row__meta {
   grid-column: 3;
   grid-row: 1;
@@ -91,8 +102,11 @@
   gap: var(--space-1);
 }
 
-.object-row--high-priority { border-inline-start-color: var(--color-warning); }
+// 85.1 R7 (C85-L1-005): only overdue colours the edge. High priority is its "High priority" word, so
+// colour never carries it alone, and two dark reds no longer mean two things.
 .object-row--overdue { border-inline-start-color: var(--color-danger); }
+// The word "Overdue" in any row's meta (Task Lists, the dashboard, Todos) reads as the edge does.
+.object-row__overdue { color: var(--color-danger); }
 // Slice 82.3 R5.1 (Gate 1 L1-011): a finished row recedes. Its edge is the plain one again, after the
 // priority and overdue rules; an archived page's static row keeps every border transparent.
 .object-row--finished:not(.object-row--static) { border-inline-start-color: var(--color-border); }
@@ -823,8 +837,8 @@ button.link {
 }
 
 // Slice 82.2 R3.2: forced colours drop the selected ring and fill, and the row edges' hue. Pressed,
-// checked and open-row buttons paint the system selection; an overdue or high-priority row draws
-// its inline-start edge double (two lines need more than the 2px focus width); the text cues stay.
+// checked and open-row buttons paint the system selection; an overdue row draws
+// its inline-start edge double (85.1 R7: high priority has no edge) (two lines need more than the 2px focus width); the text cues stay.
 @media (forced-colors: active) {
   :is(.button, .icon-button, .tool):is([aria-pressed='true'], [aria-checked='true']),
   .button--row[aria-expanded='true'] {
@@ -833,8 +847,7 @@ button.link {
     color: SelectedItemText;
   }
 
-  .object-row--overdue:not(.object-row--finished),
-  .object-row--high-priority:not(.object-row--finished) {
+  .object-row--overdue:not(.object-row--finished) {
     border-inline-start-style: double;
     border-inline-start-width: var(--space-1);
   }

@@ -17,6 +17,8 @@ import type { Failure } from '../../../shared/feedback/failure';
 import { PinnedFailureDirective } from '../../../shared/feedback/pinned-failure.directive';
 import { toolbarKeydown, toolbarFocusin } from '../canvas-chrome/toolbar-keys';
 import { moveDirectionFor } from '../canvas-chrome/move-keys';
+import { coarsePointer } from '../canvas-chrome/coarse-pointer';
+import { SectionToolsMenu, type SectionToolItem } from '../canvas-chrome/section-tools-menu';
 import type { OwnerLink } from '../../../shared/projects/task-link';
 import { shortcutSourceLocation } from './shortcut-source-location';
 
@@ -24,7 +26,7 @@ import { shortcutSourceLocation } from './shortcut-source-location';
 @Component({
   selector: 'app-shortcut-frame',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CdkDragHandle, NgComponentOutlet, RouterLink, Icon, FailureMessage, PinnedFailureDirective],
+  imports: [CdkDragHandle, NgComponentOutlet, RouterLink, Icon, FailureMessage, PinnedFailureDirective, SectionToolsMenu],
   templateUrl: './shortcut-frame.html',
   styleUrl: './shortcut-frame.scss',
   // Content names itself from what this frame displays (slice 72, L5-004).
@@ -38,6 +40,23 @@ export class ShortcutFrame {
   readonly toolbarFocusin = toolbarFocusin;
   readonly movePending = input(false);
   readonly moveAllowed = input(true);
+  /** First or last on its canvas (Slice 85.1 R8). */
+  readonly first = input(false);
+  readonly last = input(false);
+  /** Slice 85.1 R8: on touch the tool row is one "Section" button and its menu. */
+  protected readonly touch = coarsePointer();
+  /** A shortcut's menu: Collapse, Move up, Move down, Remove (Slice 85.1 R8). */
+  readonly toolItems = computed<readonly SectionToolItem[]>(() => {
+    const collapse: SectionToolItem = { key: 'collapse', label: this.effectiveCollapsed() ? 'Expand' : 'Collapse' };
+    if (this.readOnly()) return [collapse];
+    const moveReason = this.movePending() ? 'Moving…' : this.moveAllowed() ? null : 'Order still loading';
+    return [
+      collapse,
+      { key: 'move-up', label: 'Move up', reason: this.first() ? 'Already first' : moveReason },
+      { key: 'move-down', label: 'Move down', reason: this.last() ? 'Already last' : moveReason },
+      { key: 'remove', label: 'Remove', danger: true },
+    ];
+  });
   readonly projectDataRevision = input.required<number>();
   readonly projectHierarchyRevision = input.required<number>();
   /**
@@ -113,6 +132,13 @@ export class ShortcutFrame {
       if (!this.readOnly()) return;
       this.host.nativeElement.querySelector<HTMLElement>('[data-shortcut-collapse]')?.setAttribute('tabindex', '0');
     });
+  }
+
+  toolChosen(key: SectionToolItem['key']): void {
+    if (key === 'collapse') this.toggleCollapsed();
+    else if (key === 'move-up') this.moveRequested.emit('previous');
+    else if (key === 'move-down') this.moveRequested.emit('next');
+    else if (key === 'remove') this.removeRequested.emit(this.shortcut().id);
   }
 
   toggleCollapsed(): void {

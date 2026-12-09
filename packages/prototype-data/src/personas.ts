@@ -36,22 +36,23 @@ export const PERSONAS: DeepReadonly<ReadonlyArray<Readonly<{ user: User; workspa
         // configuration: the day first, then the week, then the AI-shaped commentary.
         dashboardWidgets: [
           { id: 'widget-demo-today', type: 'today', position: 0, size: 'wide', config: {}, hidden: false },
-          { id: 'widget-demo-fact', type: 'fun_fact', position: 1, size: 'medium', config: {}, hidden: false },
-          { id: 'widget-demo-upcoming', type: 'upcoming', position: 2, size: 'medium', config: { days: 7 }, hidden: false },
-          { id: 'widget-demo-digest', type: 'daily_digest', position: 3, size: 'medium', config: {}, hidden: false },
+          { id: 'widget-demo-upcoming', type: 'upcoming', position: 1, size: 'medium', config: { days: 7 }, hidden: false },
+          { id: 'widget-demo-digest', type: 'daily_digest', position: 2, size: 'medium', config: {}, hidden: false },
           {
             id: 'widget-demo-projects',
             type: 'active_projects',
-            position: 4,
+            position: 3,
             size: 'wide',
             config: {},
             hidden: false,
           },
-          { id: 'widget-demo-recent', type: 'recent_progress', position: 5, size: 'medium', config: { days: 7 }, hidden: false },
+          { id: 'widget-demo-recent', type: 'recent_progress', position: 4, size: 'medium', config: { days: 7 }, hidden: false },
           // Slice 13's tile. Demo User carries it so §24's agent activity is visible with
           // no configuration; Alex and Sam deliberately do not, which keeps "switch persona
           // changes the dashboard" true.
-          { id: 'widget-demo-agents', type: 'recent_agent_activity', position: 6, size: 'wide', config: {}, hidden: false },
+          { id: 'widget-demo-agents', type: 'recent_agent_activity', position: 5, size: 'wide', config: {}, hidden: false },
+          // Slice 85.1 (C85-L1-002): the fact is small and last, so the work comes first, on a phone too.
+          { id: 'widget-demo-fact', type: 'fun_fact', position: 6, size: 'small', config: {}, hidden: false },
         ],
       },
       createdAt: CREATED_AT,

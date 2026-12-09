@@ -334,13 +334,13 @@ test('6. controls are pending through a write and its re-read, and a stale tab i
     response.request().method() === 'PATCH' && response.url().endsWith('/api/sections/section-project-renovation-progress'));
   await progress.locator('[data-section-collapse]').click();
   await expect(historyControl(page, 'undo')).toHaveAttribute('aria-disabled', 'true');
-  await expect(historyControl(page, 'undo')).toHaveAttribute('aria-label', 'Saving a change…');
+  await expect(historyControl(page, 'undo')).toHaveAttribute('aria-label', 'Undo: saving a change…'); // Slice 85.1 R17: the pending name begins with its verb.
   await expect(historyControl(page, 'redo')).toHaveAttribute('aria-disabled', 'true');
   release();
   await writeAnswered;
   // The write has answered; its re-read has not. The controls must not offer the pre-write state.
   await expect(progress.locator('[data-section-collapse]')).toHaveAttribute('aria-expanded', 'false');
-  await expect(historyControl(page, 'undo')).toHaveAttribute('aria-label', 'Saving a change…');
+  await expect(historyControl(page, 'undo')).toHaveAttribute('aria-label', 'Undo: saving a change…'); // Slice 85.1 R17: the pending name begins with its verb.
   await expect(historyControl(page, 'undo')).toHaveAttribute('aria-disabled', 'true');
   releaseRead();
   await expect(historyControl(page, 'undo')).toHaveAttribute('aria-label', 'Undo: Collapsed the Progress section');

@@ -10,7 +10,7 @@ A candidate starts with `node scripts/roadmap.mjs start docs/roadmap/planned/<fi
 which moves it to `active/` where the full plan is written. Create a new one with
 `node scripts/roadmap.mjs new <id> <slug> --title "…" --summary "…"`.
 
-The seven candidates are §82's candidate list as the original build order staged it
+Seven of the eight candidates are §82's candidate list as the original build order staged it
 (Slices 18–24). Their numbers are reserved; their order on the board is numeric and says
 nothing about priority.
 
@@ -23,5 +23,8 @@ completed on 2026-12-04. [Slice 84 — Vocabulary](../completed/84-vocabulary.md
 widget and activity rows put the title above the meta at every width
 ([decision](../../decisions/2026-12-widget-rows-put-the-title-above-the-meta.md)). [Slice 81.1 — Dashboard and
 Archive layouts](../completed/81.1-dashboard-and-archive-layouts.md), the last routed slice, completed on 2026-12-05.
-Next is the fresh §8 comb (a Slice 82-style plan); it has no plan file yet (see the umbrella's
+[Slice 85 — Protocol §8 comb, second pass](../completed/85-overhaul-comb-2.md) completed on 2026-12-07.
+[Slice 85.1 — Comb fixes](../completed/85.1-comb-fixes-2.md) is in `active/`;
+[Slice 85.2 — Comb fixes: navigation, words and states](85.2-comb-fixes-navigation-words-states.md) holds the routes
+85.1's Open question 1 (a) split off, and comes next after it, before the targeted close-out (see the umbrella's
 [handoff](../active/70-ui-ux-overhaul.md#next-chat-handoff--phase-3-slice-plan)).

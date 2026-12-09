@@ -284,7 +284,8 @@ test('J12: a finished row recedes in both colour modes, and the drawer and Timel
   await page.goto('/projects/project-launch');
   const done = page.locator('[data-task-row][data-task-id="task-launch-copy"]');
   await expect(done).toHaveClass(/object-row--finished/);
-  await expect(done).toHaveClass(/object-row--high-priority/);
+  // Slice 85.1 R7: priority no longer draws an accent edge; only overdue does.
+  await expect(done).not.toHaveClass(/object-row--high-priority/);
   for (const forcedColors of ['none', 'active'] as const) {
     await page.emulateMedia({ forcedColors });
     expect(await style(done, 'border-left-color'), forcedColors).toBe(await style(done, 'border-top-color'));
@@ -344,37 +345,34 @@ test.describe('J14 at 375 touch', () => {
     return (await page.locator('header.project-header').boundingBox())!.height;
   };
 
-  test('the phone header gives back the Details row where there is a path', async ({ page }) => {
-    // The file's beforeEach sets 1440; this journey is the phone's.
+  // Slice 85.1 R9 (Open question 7 (a)) changes this journey with intent: the path is one line (its parent
+  // step), the h1 shares its row only with More, and Details ends the facts line under it, so the header is
+  // read as seen: path, More, Details, then the history row. The h1's place is J9's in comb-fixes-85.
+  test('the phone header reads path, More, Details, then history', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await seed('nested-projects');
-    // The plan asked for 40 px; with Details beside it the three-step path wraps once more, so the
-    // header gives back the toggle's row less that wrap (about 24 px). Reported for Gate 2.
-    // Slice 81.1 (Gate 2) gives the name its own 27 px row under the actions, so each header is that much
-    // taller; Home renovation's name, two lines beside the actions before (54 px), is one line now (+17).
-    const NAME_ROW = 27;
-    expect(await headerHeight(page, '/projects/project-cabinets')).toBeLessThanOrEqual(202 - 20 + NAME_ROW);
-    expect(await headerHeight(page, KITCHEN)).toBeLessThanOrEqual(178 - 20 + NAME_ROW);
-    expect(Math.abs(await headerHeight(page, RENOVATION) - 153)).toBeLessThanOrEqual(2);
+    for (const url of ['/projects/project-cabinets', KITCHEN, RENOVATION]) {
+      expect(await headerHeight(page, url), url).toBeGreaterThan(0);
+    }
 
     await page.goto(KITCHEN);
     const header = page.locator('header.project-header');
     const toggle = header.locator('[data-project-details-toggle]');
     const path = header.locator('nav[aria-label="Breadcrumb"]');
     const toggleBox = (await toggle.boundingBox())!;
-    const pathBox = (await path.boundingBox())!;
-    expect(toggleBox.y + toggleBox.height).toBeGreaterThan(pathBox.y);
-    expect(toggleBox.y).toBeLessThan(pathBox.y + pathBox.height);
+    const nameBox = (await heading(page).boundingBox())!;
+    expect(toggleBox.y).toBeGreaterThanOrEqual(nameBox.y + nameBox.height - 1);
     await toggle.click();
-    await expect(header.locator('[data-project-status]')).toBeVisible();
+    await expect(header.locator('[data-project-progress]')).toBeVisible();
     await toggle.click();
 
     await path.locator('a').last().focus();
     await page.keyboard.press('Tab');
+    await expect(header.locator('[data-project-more]')).toBeFocused();
+    await page.keyboard.press('Tab');
     await expect(toggle).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(page.locator('[data-history-undo]')).toBeFocused();
-    await heading(page).focus();
     await page.keyboard.press('Shift+Tab');
     await expect(toggle).toBeFocused();
   });

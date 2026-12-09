@@ -1,3 +1,4 @@
+import { wrapTab } from '../../shared/lifts/focus-wrap';
 import {
   ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, afterNextRender,
   computed, effect, inject, input, output, signal,
@@ -146,20 +147,8 @@ export class WorkCreateDialog {
       this.close();
       return;
     }
-    if (event.key !== 'Tab') return;
-    const dialog = this.host.nativeElement.querySelector<HTMLElement>('[data-work-create-dialog]');
-    const focusable = [...this.host.nativeElement.querySelectorAll<HTMLElement>(
-      'button:not([disabled]), input:not([disabled]), select:not([disabled])',
-    )];
-    const first = focusable[0];
-    const last = focusable.at(-1);
-    const activeIndex = focusable.indexOf(document.activeElement as HTMLElement);
-    if (!first || !last) {
-      event.preventDefault();
-      dialog?.focus();
-    } else if (activeIndex === -1 || (event.shiftKey && activeIndex === 0) || (!event.shiftKey && activeIndex === focusable.length - 1)) {
-      event.preventDefault();
-      (event.shiftKey ? last : first).focus();
-    }
+    // 85.1 R1: one stop rule for every lift that wraps Tab.
+    const surface = this.host.nativeElement.querySelector<HTMLElement>('[data-work-create-dialog]');
+    if (surface) wrapTab(surface, event);
   }
 }

@@ -1,3 +1,4 @@
+import { isOverdue } from '../../tasks/task-overdue';
 import { taskMeta, taskStatusLabel } from '../../tasks/task-meta';
 import { calendarDate } from '../../../shared/dates/date-words';
 import { hiddenCountSentence } from './hidden-count';
@@ -15,7 +16,7 @@ import {
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import type { ProjectId, ProjectLayoutMode, ProjectPageId, ProjectTodoItem } from '@cwm/contracts';
+import type { ProjectId, ProjectLayoutMode, ProjectPageId, ProjectTodoItem, Task } from '@cwm/contracts';
 import { Icon } from '../../../shared/components/icon/icon';
 import { Toast } from '../../../shared/feedback/toast';
 import { FailureMessage } from '../../../shared/feedback/failure-message';
@@ -49,6 +50,8 @@ import { projectStatusLabel } from '../../../shared/projects/project-status-labe
 })
 export class TodosPage {
   readonly taskMeta = taskMeta;
+  /** 85.1 R7: an overdue task row takes the danger edge and the word, as a Task List row does. */
+  readonly overdue = (task: Task): boolean => isOverdue(task, Date.now());
   readonly projectId = input.required<ProjectId>();
   /** The Todos page record. Nothing here reads it: the chronology is scoped by the root (§34). */
   readonly pageId = input.required<ProjectPageId>();

@@ -291,7 +291,9 @@ for (const touch of [false, true]) {
       await fail(page, /^\/api\/sections\/[^/]+$/, 'PATCH', 'Collapse failed');
       await page.goto(KITCHEN);
       const name = (await page.locator(`${BRIEF} [data-section-title]`).first().innerText()).trim();
-      await page.locator(`${BRIEF} [data-section-collapse]`).click();
+      // Slice 85.1 R8 (changed with intent): on touch Collapse sits in the Section menu.
+      if (touch) { await page.locator(`${BRIEF} [data-section-menu-open]`).click(); await page.locator('[data-section-menu]:popover-open [data-section-menu-item="collapse"]').click(); }
+      else await page.locator(`${BRIEF} [data-section-collapse]`).click();
       await expect(page.locator(`${BRIEF} [data-failure-sentence]`)).toBeVisible();
       await scrollPortOf(page, BRIEF, 'bottom');
       await expectPinned(page, 'top', name);
@@ -302,7 +304,8 @@ for (const touch of [false, true]) {
       await seed('nested-projects');
       await fail(page, /^\/api\/shortcuts\/[^/]+$/, 'PATCH', 'Collapse failed');
       await page.goto('/projects/project-renovation');
-      await page.locator(`${SHORTCUT} [data-shortcut-collapse]`).click();
+      if (touch) { await page.locator(`${SHORTCUT} [data-section-menu-open]`).click(); await page.locator('[data-section-menu]:popover-open [data-section-menu-item="collapse"]').click(); }
+      else await page.locator(`${SHORTCUT} [data-shortcut-collapse]`).click();
       await expect(page.locator(`${SHORTCUT} [data-failure-sentence]`)).toBeVisible();
       await scrollPortOf(page, SHORTCUT, 'top');
       await expect(page.locator(PIN)).toHaveCount(1);

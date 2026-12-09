@@ -32,4 +32,6 @@ export interface BreadcrumbItem {
 export class Breadcrumb {
   readonly items = input.required<readonly BreadcrumbItem[]>();
   readonly variant = input<'navigation' | 'inline'>('navigation');
+  /** Slice 85.1 R9: below 48rem a navigation path shows only its parent step, "‹ Parent", on one line. */
+  readonly parentOnlyNarrow = input(false);
 }

@@ -245,4 +245,37 @@ describe('Toast', () => {
     vi.advanceTimersByTime(1);
     expect(dismissed).toHaveBeenCalledOnce();
   });
+
+  // Slice 85.1 C4 (C85-L1-026, L3-020, L4-011): below 48rem the toast is one row: the message (with View
+  // details inside it as a link-styled button), the owner's Undo, then an icon Dismiss named "Dismiss".
+  describe('below 48rem', () => {
+    let original: typeof globalThis.matchMedia;
+    beforeEach(() => {
+      original = globalThis.matchMedia;
+      Object.defineProperty(globalThis, 'matchMedia', { configurable: true, writable: true, value: (query: string) => ({
+        matches: query === '(width < 48rem)', media: query, addEventListener: () => {}, removeEventListener: () => {},
+      }) });
+    });
+    afterEach(() => { Object.defineProperty(globalThis, 'matchMedia', { configurable: true, writable: true, value: original }); });
+
+    it('puts View details in the message and makes Dismiss an icon button', () => {
+      const { fixture, popover } = setup();
+      withDetails(fixture);
+      expect(popover.classList).toContain('lift--toast-narrow');
+      const body = popover.querySelector('.toast__body')!;
+      const details = viewDetails(popover)!;
+      expect(body.contains(details)).toBe(true);
+      expect(popover.querySelector('.toast__message')?.textContent?.trim()).toBe('Couldn’t undo.');
+      expect(details.classList).toContain('link');
+      expect(details.textContent?.trim()).toBe('View details');
+      const dismiss = popover.querySelector<HTMLButtonElement>('[data-toast-dismiss]')!;
+      expect(dismiss.getAttribute('aria-label')).toBe('Dismiss');
+      expect(dismiss.classList).toContain('icon-button');
+      expect(dismiss.querySelector('app-icon')).not.toBeNull();
+      expect(dismiss.textContent?.trim()).toBe('');
+      const actions = popover.querySelector('.toast__actions')!;
+      expect(actions.contains(details)).toBe(false);
+      expect(actions.lastElementChild).toBe(dismiss);
+    });
+  });
 });

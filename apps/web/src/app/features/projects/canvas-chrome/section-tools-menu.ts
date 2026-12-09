@@ -1,0 +1,99 @@
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, inject, input, output, signal, viewChild } from '@angular/core';
+import { Icon } from '../../../shared/components/icon/icon';
+import { guardLightDismiss } from '../../../shared/lifts/dismiss-guard';
+import { menuKeys } from '../../../shared/lifts/menu-keys';
+
+/** One tool in the Section menu: its words, and the reason it cannot act now, if any. */
+export interface SectionToolItem {
+  readonly key: 'collapse' | 'move-up' | 'move-down' | 'rename' | 'settings' | 'remove';
+  readonly label: string;
+  readonly reason?: string | null;
+  readonly danger?: boolean;
+}
+
+let nextId = 0;
+
+/**
+ * Slice 85.1 R8 (C85-L1-006, W2-011, W2-012; Open question 2 (a)): on touch a section's or shortcut's
+ * tools are one "Section" button (the `more` glyph and its word, 44 px) at the heading's end, whose menu
+ * names each tool in words before it acts. Move up and Move down replace the drag-only Move. An
+ * unavailable item stays focusable, `aria-disabled`, with its reason in words. The menu is an auto
+ * popover, so a dismissing tap acts on nothing beneath it (F1).
+ */
+@Component({
+  selector: 'app-section-tools-menu',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [Icon],
+  template: `
+    <button #opener type="button" class="button button--ghost section-tools__open" data-section-menu-open
+      [attr.aria-label]="'Section tools for ' + name()" aria-haspopup="menu" [attr.aria-expanded]="open()"
+      [attr.popovertarget]="menuId" [style.anchor-name]="anchor">
+      <app-icon name="more" /><span aria-hidden="true">Section</span>
+    </button>
+    <div #menu [id]="menuId" popover="auto" role="menu" data-section-menu
+      class="lift lift--popover lift--gutter-narrow menu section-tools__menu" [style.position-anchor]="anchor"
+      [attr.aria-label]="name() + ' tools'" (toggle)="toggled($event)" (keydown)="keydown($event)">
+      @for (item of items(); track item.key) {
+        @if (item.danger) {
+          <div class="menu__separator" role="separator"></div>
+        }
+        <button type="button" role="menuitem" tabindex="-1" class="menu__item" [class.menu__item--danger]="item.danger"
+          [attr.data-section-menu-item]="item.key" [attr.aria-disabled]="item.reason ? 'true' : null" (click)="choose(item)">
+          <span class="menu__label">{{ item.label }}</span>
+          @if (item.reason; as reason) {
+            <span class="menu__reason">{{ reason }}</span>
+          }
+        </button>
+      }
+    </div>
+  `,
+  styles: `
+    :host { display: contents; }
+    .section-tools__open { flex: none; gap: var(--space-1); min-block-size: var(--size-hit-target); }
+    .menu__reason { margin-inline-start: auto; color: var(--color-text-muted); font-size: var(--font-size-sm); }
+  `,
+})
+export class SectionToolsMenu {
+  readonly name = input.required<string>();
+  readonly items = input.required<readonly SectionToolItem[]>();
+  readonly chosen = output<SectionToolItem['key']>();
+  protected readonly open = signal(false);
+  protected readonly menuId = `section-tools-${nextId++}`;
+  protected readonly anchor = `--${this.menuId}`;
+  private readonly opener = viewChild.required<ElementRef<HTMLButtonElement>>('opener');
+  private readonly menu = viewChild.required<ElementRef<HTMLElement>>('menu');
+
+  constructor() {
+    let unguard: (() => void) | null = null;
+    afterNextRender(() => { unguard = guardLightDismiss(this.menu().nativeElement); });
+    inject(DestroyRef).onDestroy(() => unguard?.());
+  }
+
+  protected toggled(event: Event): void {
+    const open = (event as ToggleEvent).newState === 'open';
+    this.open.set(open);
+    if (open) this.menuItems()[0]?.focus();
+  }
+
+  protected keydown(event: KeyboardEvent): void {
+    menuKeys(event, this.menuItems(), () => this.close(true));
+  }
+
+  protected choose(item: SectionToolItem): void {
+    if (item.reason) return;
+    // Rename takes focus into its field and Remove hands it to the canvas; the rest come back here.
+    this.close(item.key !== 'rename' && item.key !== 'remove');
+    this.chosen.emit(item.key);
+  }
+
+  private close(restore: boolean): void {
+    const menu = this.menu().nativeElement;
+    if (this.open()) menu.hidePopover?.();
+    this.open.set(false);
+    if (restore) this.opener().nativeElement.focus();
+  }
+
+  private menuItems(): HTMLElement[] {
+    return [...this.menu().nativeElement.querySelectorAll<HTMLElement>('[role="menuitem"]')];
+  }
+}

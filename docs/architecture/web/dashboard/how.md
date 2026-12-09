@@ -17,11 +17,19 @@
    Agent Activity widget reuses `ActivityFeed`, so a removed row displays its captured historical
    label supplied by the host rather than disappearing.
 6. In an empty workspace (Slice 79) the page's optional `SHELL_COMMANDS` says
-   `workspaceEmpty()`, and its `@defer (when shell?.workspaceEmpty())` loads `FirstRunBlock` above
-   the widgets. New project calls `requestCreate()`: the shell opens its sidebar form, through the
+   `workspaceEmpty()`, and its `@defer (when shell?.workspaceEmpty())` loads `FirstRunBlock`. Since
+   Slice 85.1 R6 the block renders alone while the workspace is empty: the page's failure, loading
+   and widget grid sit under `@if (!shell?.workspaceEmpty())`, so the block's "Start your first
+   project" heading is the first after the h1, with New project and "or connect an agent"
+   (`data-first-run-agents`, to `/settings/agents`). New project calls `requestCreate()`: the shell opens its sidebar form, through the
    Menu when narrow. A `when` trigger loads once and never unloads, so the block itself hides
    when the first project arrives. Outside `AppShell` (stories, specs) the token is absent and
    there is no first run.
+
+   Tile widths (Slice 85.1 R5): `DashboardPage.spans` is `tileSpans(sizes)` from `tile-spans.ts`,
+   which packs tiles into rows of twelve in order, closes a row when the next tile does not fit, and
+   stretches each row's last tile to its edge. Each tile sets `--tile-span`, and `.dashboard__tile`
+   takes `grid-column: span var(--tile-span)`; below `$workspace-narrow` every tile spans twelve.
 7. The digest renders its prose, then up to five of `today.overdue` as `data-digest-overdue`
    rows linking through `taskOwnerLink` (`shared/projects/task-link.ts`), then "and N more overdue" when there are more
    (Slice 79). Like every widget row, it stacks its title, meta and project on their own lines. A `null` digest never mounts the widget, so the failure shows alone.
@@ -35,6 +43,7 @@
 | `DashboardPage` | component | The page | [API](../../../api/components/DashboardPage.html) |
 | `DashboardStore` | injectable | Layout ⋈ content | [API](../../../api/injectables/DashboardStore.html) |
 | `FirstRunBlock` | component | Home's first run, deferred | [API](../../../api/components/FirstRunBlock.html) |
+| `tileSpans` | function | Packs §25's minimum spans into full rows (Slice 85.1) | [API](../../../api/miscellaneous/functions.html#tileSpans) |
 | `DASHBOARD_WIDGET_REGISTRY` | const | Type → component, `queryFrom` and `failureOf` | [API](../../../api/miscellaneous/variables.html#DASHBOARD_WIDGET_REGISTRY) |
 | `DashboardWidgetDefinition`, `DashboardWidgetComponent`, `DashboardWidgetInputs` | interfaces | The widget contract | [API](../../../api/interfaces/DashboardWidgetDefinition.html) |
 | `taskOwnerLink` | const | A task's owner link naming the task, shared by every widget's task rows (Slice 82.1) | [API](../../../api/miscellaneous/variables.html#taskOwnerLink) |

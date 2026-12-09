@@ -1,10 +1,9 @@
 <header class="project-header" [class.project-header--has-path]="breadcrumb().length > 0">
   @if (breadcrumb().length > 0) {
-    <!-- Slice 82.3 R5.3 (C82-CL-22): with a path, Details ends the path row, and comes right after it
-         in the DOM, so reading and Tab order match what is seen. -->
+    <!-- Slice 85.1 R9 (C85-L1-007): below 48rem the path is one line, the parent step only; the full
+         trail is the sidebar's. Details moved to the facts line. -->
     <div class="project-header__path-row">
-      <app-breadcrumb class="project-header__path" [items]="breadcrumb()" />
-      <ng-container [ngTemplateOutlet]="detailsToggle" />
+      <app-breadcrumb class="project-header__path" [items]="breadcrumb()" [parentOnlyNarrow]="true" />
     </div>
   }
 
@@ -17,8 +16,6 @@
   <h1 data-page-heading [attr.data-project-name]="heading() === null ? '' : null" data-route-focus data-route-page-focus data-recovery-focus tabindex="-1" class="project-header__name">{{ heading() ?? project().name }}</h1>
 
   <div class="project-header__actions">
-    <!-- §26's Undo and Redo (Slice 41), projected by the shell, which owns the history store. -->
-    <ng-content select="[projectHistoryControls]" />
     <!-- §26's "More": rename, description, status, date and archive (§81). -->
     <button
       data-project-more
@@ -34,11 +31,18 @@
     </button>
   </div>
 
-  <!-- Q10 (a): below 48rem the description and facts fold behind Details; above it the button is
-       not drawn and they always show. With no path it keeps its own row after the name row. -->
-  @if (breadcrumb().length === 0) {
+  <!-- Slice 85.1 R9 (Open question 7 (a)): below 48rem the facts line, the status pill, then the
+       date, then Details, which still opens the description and progress. Above 48rem it is not drawn
+       and the details always show. -->
+  <p class="project-header__summary" data-project-summary>
+    <span class="pill project-header__status" data-project-summary-status>{{ statusLabel(project().status) }}</span>
+    @if (project().targetDate; as targetDate) {
+      <span class="project-header__summary-date" data-project-summary-date>
+        {{ isWorkUnit() ? 'Due' : 'Target' }} <time [attr.datetime]="targetDate">{{ targetDate | calendarDate }}</time>
+      </span>
+    }
     <ng-container [ngTemplateOutlet]="detailsToggle" />
-  }
+  </p>
 
   <div id="project-header-details" data-project-details class="project-header__details" [attr.data-open]="factsShown() ? '' : null">
     @if (project().description; as description) {
@@ -46,7 +50,7 @@
     }
 
     <dl class="project-header__facts">
-      <div>
+      <div class="project-header__fact--summarised">
         <dt>Status</dt>
         <dd data-project-status class="pill project-header__status">
           {{ statusLabel(project().status) }}
@@ -74,7 +78,7 @@
           }
         </dd>
       </div>
-      <div>
+      <div class="project-header__fact--summarised">
         <!-- §26 labels the same date **Due date** on a unit of work. One stored field, one
              relabelling: a deadline does not become a second column because the thing holding
              it is smaller. -->
@@ -98,6 +102,13 @@
     </dl>
   </div>
 
+  <!-- §26's Undo and Redo (Slice 41), projected by the shell, which owns the history store. Slice 85.1
+       R17: below 48rem they are the header's last row, where their labels have the width; above it they
+       sit on the name row before More (the grid's reading-flow keeps Tab in that order). -->
+  <div class="project-header__history">
+    <ng-content select="[projectHistoryControls]" />
+  </div>
+
     <app-project-more-menu
       #menuHost
       id="project-more-menu"
@@ -105,7 +116,7 @@
       popover="auto"
       role="menu"
       [attr.aria-label]="isWorkUnit() ? 'Workstream actions' : 'Project actions'"
-      class="lift lift--popover menu"
+      class="lift lift--popover lift--gutter-narrow menu"
       [project]="project()"
       (toggle)="moreToggled($event)"
       (editDetailsRequested)="editDetails()"

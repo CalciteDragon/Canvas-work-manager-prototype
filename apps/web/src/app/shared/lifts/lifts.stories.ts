@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, ElementRef, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, inject, input } from '@angular/core';
 import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { expect, userEvent, within } from 'storybook/test';
+import { guardLightDismiss } from './dismiss-guard';
 import { LiftFocus } from './lift-focus';
 
 /** Native top-layer specimens, with the same paint and focus helper as the product. */
@@ -55,3 +56,27 @@ export const Side: Story = { args: { kind: 'side' }, play: interaction };
 export const Sheet: Story = { args: { kind: 'sheet' }, play: interaction };
 export const Popover: Story = { args: { kind: 'popover' }, play: interaction };
 export const Dialog: Story = { args: { kind: 'dialog' }, play: interaction };
+
+/** Slice 85.1 F1: a popover that guards its light dismiss, over a counter it covers nothing of. */
+@Component({
+  selector: 'app-dismiss-guard-specimen',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <button class="button" type="button" popovertarget="guarded-popover">Open popover</button>
+    <button class="button" type="button" data-beneath (click)="count = count + 1; host.nativeElement.querySelector('output')!.textContent = String(count)">Beneath</button>
+    <output>0</output>
+    <div id="guarded-popover" class="lift lift--popover" popover="auto" role="dialog" aria-label="Guarded popover">
+      <p>Tap outside to close; the tap does nothing else.</p>
+    </div>`,
+})
+class DismissGuardSpecimen {
+  protected readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  protected count = 0;
+  constructor() {
+    afterNextRender(() => guardLightDismiss(this.host.nativeElement.querySelector<HTMLElement>('[popover]')!));
+  }
+}
+
+export const LightDismissGuard: StoryObj<DismissGuardSpecimen> = {
+  render: () => ({ template: '<app-dismiss-guard-specimen />', moduleMetadata: { imports: [DismissGuardSpecimen] } }),
+};

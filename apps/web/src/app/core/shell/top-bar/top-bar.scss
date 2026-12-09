@@ -27,6 +27,20 @@
   white-space: nowrap;
 }
 
+.product__short {
+  display: none;
+}
+
+@media (max-width: breakpoints.$product-name-short) {
+  .product__full {
+    display: none;
+  }
+
+  .product__short {
+    display: inline;
+  }
+}
+
 .identity {
   display: flex;
   flex: none;

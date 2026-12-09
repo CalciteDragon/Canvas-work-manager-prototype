@@ -269,6 +269,15 @@ closed on answer 4, the prior records that routed C85 records match are `open-ro
 item 1 is routed to 85.1. [`tally.json`](tally.json), regenerated, gives open S2 **35**; the stop rule
 still fails on open S2, core tasks and axe until 85.1 and the close-out.
 
+**Amended, 2026-12-07 — Slice 85.1 splits.** The owner (Tyler) answered the Slice 85.1 plan's Open question 1 (a) on
+2026-12-07 at 08:54Z ("go with recommended"): Slice 85.1 keeps the canvas, overlay and layout records, and
+[Slice 85.2](../../planned/85.2-comb-fixes-navigation-words-states.md) takes navigation, words and states (14 S2
+records, C85-CL-01 and 42 S3 records). The ledger's prior records follow their C85 record (`route` 85.2 for nine of
+them), comb item 1 is routed to 85.2, and the targeted close-out follows 85.2's Gate 2
+([routing](../../../decisions/2026-12-second-comb-routes-to-85-1.md),
+[close-out](../../../decisions/2026-12-targeted-close-out-after-85-1.md), both amended). The answers above are
+unchanged.
+
 ## Evidence crops
 
 The crop paths are relative to `apps/e2e`, and each S2 record has one. The source frame keeps the

@@ -223,7 +223,9 @@ test.describe('coarse pointer Task List Delete', () => {
     await expect(page.locator('[data-task-row]')).toHaveCount(0);
     const recovery = page.locator('[data-toast]:popover-open');
     await expect(recovery).toContainText('Tap recovery task');
-    await expect(recovery).toContainText(/archived/i);
+    // Slice 85.1 C4 changes this with intent: /archived/i matched "Open archive" + "Dismiss" run together
+    // ("archiveD"); below 48rem Dismiss is an icon, so the cue is named by its own words.
+    await expect(recovery.getByRole('button', { name: 'Open archive', exact: true })).toBeVisible();
     expect(await recovery.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
   });
 });

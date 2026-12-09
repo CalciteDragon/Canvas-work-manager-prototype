@@ -202,6 +202,22 @@ const rowFor = (fixture: Fixture, id: string) =>
   queryAll(fixture, '[data-todo-row]').find((row) => row.getAttribute('data-todo-id') === id)!;
 
 describe('TodosPage (§34)', () => {
+  it('colours only an overdue row\'s edge and says Overdue; high priority is its word (85.1 R7, C85-L1-005)', async () => {
+    const { fixture } = await render({ items: [
+      taskItem('task-late', { dueAt: '2020-01-01T09:00:00.000Z', priority: 'high' }),
+      taskItem('task-later', { dueAt: '2999-01-01T09:00:00.000Z', priority: 'high' }),
+    ] });
+    const late = rowFor(fixture, 'task-late');
+    const later = rowFor(fixture, 'task-later');
+    expect(late.classList.contains('object-row--overdue')).toBe(true);
+    expect(late.querySelector('.object-row__overdue')?.textContent?.trim()).toBe('Overdue');
+    expect(later.classList.contains('object-row--overdue')).toBe(false);
+    for (const row of [late, later]) {
+      expect(row.classList.contains('object-row--high-priority')).toBe(false);
+      expect(row.textContent).toContain('High priority');
+    }
+  });
+
   it('keeps its pending Undo toast when a live refresh returns the deleted task first', async () => {
     let resolveUndo!: (value: { tone: 'status'; message: string }) => void;
     const undo = vi.fn(() => new Promise<{ tone: 'status'; message: string }>(resolve => { resolveUndo = resolve; }));

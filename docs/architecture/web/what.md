@@ -103,7 +103,7 @@ header's history (Slice 41).
 | Placeholders | `src/app/features/calendar/`, `features/search/`, `shared/components/placeholder-page/` | `CalendarPage`, `SearchPage`, `PlaceholderPage`, `NotFoundPage` |
 | Unavailable page | `src/app/shared/components/unavailable-page/` | `UnavailablePage` — the shared layout of an unavailable project and the `**` page: route-focus heading, one sentence, Go to Home, no Try again or Details; a caller may project one more control |
 | Markdown renderer | `src/app/shared/components/markdown-renderer/` | `renderMarkdown` and `MarkdownRenderer`, loaded with the section body |
-| Breadcrumb | `src/app/shared/components/breadcrumb/` | `Breadcrumb`, `BreadcrumbItem`: `nav aria-label="Breadcrumb"` over an `ol`, ancestors as themed pill links (no underline, 44 px on touch with wrapped rows `--space-1` apart, a `ButtonBorder` under forced colours), the current item last as text with `aria-current="page"`; the `inline` variant has no landmark and nothing current, its links `.link--inline` (Slice 81) |
+| Breadcrumb | `src/app/shared/components/breadcrumb/` | `Breadcrumb`, `BreadcrumbItem`: `nav aria-label="Breadcrumb"` over an `ol`, ancestors as themed pill links (no underline, 44 px on touch with wrapped rows `--space-1` apart, a `ButtonBorder` under forced colours), the current item last as text with `aria-current="page"`; the `inline` variant has no landmark and nothing current, its links `.link--inline` (Slice 81); `parentOnlyNarrow` draws only "‹ Parent" below 48rem (Slice 85.1 R9) |
 | Icons | `src/app/shared/components/icon/` | `Icon` and `ICON_NAMES`: the one monochrome SVG set for app-owned marks; the owning control or text carries the accessible name |
 | Tokens and base styles | `src/styles/_tokens.scss`, `_base.scss` | §21's custom properties, both themes, the knob layer |
 | Control primitives | `src/styles/_controls.scss`, `_control-states.scss` | Slice 72's global control classes and their shared state mixins; `.state-message` in its loading, failed, empty and archived variants (slices 78, 79) |
@@ -112,7 +112,7 @@ header's history (Slice 41).
 | Task owner link | `src/app/shared/projects/task-link.ts` | `taskOwnerLink`, `OwnerLink` (Slice 82.1): route, `section-` fragment and `?task=` for every task title outside its list |
 | Project status label | `src/app/shared/projects/project-status-label.ts` | `projectStatusLabel`, `PROJECT_STATUS_LABELS` (Slice 82.3): one display casing per project status ("On hold") for the header's chip, More, the archive confirmation, Todos, Reflections' workstream subjects, the restore choice and the restore toast |
 | Restore choice | `src/app/shared/projects/` | `RestoreStatusChoice` (slice 79): one option list in one casing, Active preselected and visible, emits the status; Archive's workstream rows and Settings › Archived projects render it |
-| Lift primitives | `src/styles/_lifts.scss`, `src/app/shared/lifts/` | Native lift paint, opener/fallback focus, single transient owner and menu keys |
+| Lift primitives | `src/styles/_lifts.scss`, `src/app/shared/lifts/` | Native lift paint, opener/fallback focus, single transient owner, menu keys, the dialogs' Tab wrap (`focus-wrap`) and the light-dismiss guard (`dismiss-guard`) |
 | Storybook | `.storybook/` | `@storybook/angular-vite`; stories beside components |
 | Lints | `scripts/check-design-tokens.mjs`, `scripts/expect-failure.mjs` | The token lint and its self-test |
 

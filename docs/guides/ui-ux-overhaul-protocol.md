@@ -245,6 +245,12 @@ re-capture, the core tasks, the axe tally and a live re-check of the routed reco
 comb's severity mix (188 of 216 S3) stands for "mostly S3", and the umbrella closes if the rest
 holds. See [A targeted close-out follows Slice 85.1](../decisions/2026-12-targeted-close-out-after-85-1.md).
 
+**Slice 85.1 plan note (2026-12-07).** The owner split the routed records: Slice 85.1 takes the
+canvas, overlay and layout records, and Slice 85.2 takes navigation, words and states, each with
+its own Gate 2. The targeted close-out follows 85.2's Gate 2. See the amendments to [the
+routing](../decisions/2026-12-second-comb-routes-to-85-1.md) and [the
+close-out](../decisions/2026-12-targeted-close-out-after-85-1.md).
+
 Close the umbrella with an outcome that links the baseline and final contact sheets.
 
 ---

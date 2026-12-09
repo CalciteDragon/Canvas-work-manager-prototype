@@ -10,56 +10,63 @@
     }
   </header>
 
-  <!-- Slice 79: first run, above the widgets (Q3 (a)), its chunk loaded only for an empty
-       workspace (Q6 (a)). -->
+  <!-- Slice 79: first run, its chunk loaded only for an empty workspace (Q6 (a)). Slice 85.1 R6
+       (Open question 6 (a)): while the workspace is empty it renders alone, and the widgets wait for
+       the first project, which the shell's live re-read brings. -->
   @defer (when shell?.workspaceEmpty(); prefetch on idle) {
     <app-first-run-block />
+  } @error {
+    <!-- Step 7 review: if the first-run chunk cannot load, Home still offers New project. -->
+    <button type="button" class="button button--primary" data-first-run-fallback (click)="shell?.requestCreate()">New project</button>
   }
 
-  <!-- The failure first: Try again keeps it on screen, busy, until the read answers. -->
-  @if (store.error(); as failure) {
-    <app-failure-message
-      data-dashboard-error
-      [failure]="failure"
-      live="alert"
-      recovery="try-again"
-      [pending]="store.loading()"
-      (retry)="retry()"
-    />
-  } @else if (store.loading()) {
-    <p data-dashboard-loading class="dashboard__muted">Loading your dashboard…</p>
-  } @else if (store.dashboard(); as dashboard) {
-    @if (store.tiles().length === 0) {
-      <p data-dashboard-empty class="dashboard__muted">
-        This persona has no visible widgets. Widget configuration arrives in Slice 23.
-      </p>
-    } @else {
-      <div class="dashboard__grid">
-        @for (tile of store.tiles(); track tile.widget.id) {
-          <div
-            data-dashboard-tile
-            class="dashboard__tile"
-            [attr.data-widget-type]="tile.widget.type"
-            [attr.data-widget-size]="tile.widget.size"
-          >
-            @if (tile.definition; as definition) {
-              <app-dashboard-widget-frame
-                [widget]="tile.widget"
-                [definition]="definition"
-                [dashboard]="dashboard"
-                [pending]="store.digestPending()"
-                (retry)="store.retryDigest()"
-              />
-            } @else {
-              <!-- §24 names nine widgets; this slice builds six. A persona carrying one of
-                   the others gets an honest note rather than a blank tile. -->
-              <p data-widget-unavailable class="dashboard__unavailable">
-                The {{ tile.widget.type.replaceAll('_', ' ') }} widget is not built yet.
-              </p>
-            }
-          </div>
-        }
-      </div>
+  @if (!shell?.workspaceEmpty()) {
+    <!-- The failure first: Try again keeps it on screen, busy, until the read answers. -->
+    @if (store.error(); as failure) {
+      <app-failure-message
+        data-dashboard-error
+        [failure]="failure"
+        live="alert"
+        recovery="try-again"
+        [pending]="store.loading()"
+        (retry)="retry()"
+      />
+    } @else if (store.loading()) {
+      <p data-dashboard-loading class="dashboard__muted">Loading your dashboard…</p>
+    } @else if (store.dashboard(); as dashboard) {
+      @if (store.tiles().length === 0) {
+        <p data-dashboard-empty class="dashboard__muted">
+          This persona has no visible widgets. Widget configuration arrives in Slice 23.
+        </p>
+      } @else {
+        <div class="dashboard__grid">
+          @for (tile of store.tiles(); track tile.widget.id) {
+            <div
+              data-dashboard-tile
+              class="dashboard__tile"
+              [style.--tile-span]="spans()[$index]"
+              [attr.data-widget-type]="tile.widget.type"
+              [attr.data-widget-size]="tile.widget.size"
+            >
+              @if (tile.definition; as definition) {
+                <app-dashboard-widget-frame
+                  [widget]="tile.widget"
+                  [definition]="definition"
+                  [dashboard]="dashboard"
+                  [pending]="store.digestPending()"
+                  (retry)="store.retryDigest()"
+                />
+              } @else {
+                <!-- §24 names nine widgets; this slice builds six. A persona carrying one of
+                     the others gets an honest note rather than a blank tile. -->
+                <p data-widget-unavailable class="dashboard__unavailable">
+                  The {{ tile.widget.type.replaceAll('_', ' ') }} widget is not built yet.
+                </p>
+              }
+            </div>
+          }
+        </div>
+      }
     }
   }
 </section>

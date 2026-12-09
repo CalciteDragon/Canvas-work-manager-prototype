@@ -149,6 +149,7 @@ caller can move elsewhere on a commit.
   navigation drawer; the shell renders `PinnedFailureSlot` inside `.workspace`, which finds that
   port as its nearest scrolling ancestor. Shared feedback imports no core store or feature.
 - `shared/lifts/menu-keys` (Slice 81) — the tree's pencil menu keys, as More's. A pure function.
+- `shared/lifts/dismiss-guard` (Slice 85.1 F1) — the pencil menu's light dismiss acts on nothing beneath it, as More's and Pages'.
 
 **Depended on by**
 
