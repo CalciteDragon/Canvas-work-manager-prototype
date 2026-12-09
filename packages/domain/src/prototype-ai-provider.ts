@@ -27,8 +27,9 @@ export class PrototypeAIProvider implements AIProvider {
     if (context.nearestDeadline !== undefined) {
       const { projectName, noun, targetDate, daysAway } = context.nearestDeadline;
       // A passed date is not a deadline to come (Slice 85.2, Open question 2 (a)): it says how overdue.
+      // The deadline is the nearest in time, not the most overdue, so the sentence claims no superlative.
       if (daysAway < 0) {
-        lines.push(`The ${projectName} ${noun} is the most overdue — its date was ${dateWords(targetDate)}, ${count(-daysAway, 'day')} ago.`);
+        lines.push(`The ${projectName} ${noun} is overdue: its date was ${dateWords(targetDate)}, ${count(-daysAway, 'day')} ago.`);
       } else {
         const when = daysAway === 0 ? 'due today' : `due in ${count(daysAway, 'day')}, on ${dateWords(targetDate)}`;
         lines.push(`The ${projectName} ${noun} has the closest deadline — ${when}.`);

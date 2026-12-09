@@ -268,6 +268,18 @@ describe('DashboardService.load', () => {
     expect(contexts.at(-1)?.nearestDeadline).toEqual({ projectName: 'Comms', noun: 'workstream', targetDate: '2026-08-27', daysAway: 3 });
   });
 
+  it('says the nearest overdue project is overdue, not the most overdue, when several are (Slice 85.2)', async () => {
+    const harness = buildHarness();
+    await harness.projectService.update(harness.actor, MINE, { status: 'active', targetDate: '2026-08-21' });
+    await harness.projectService.create(harness.actor, { kind: 'root', workspaceId: harness.actor.workspaceId, name: 'Older', status: 'active', targetDate: '2026-08-14' });
+
+    const text = (await harness.dashboardService.load(harness.actor, {})).dailyDigest?.lines.join(NEWLINE);
+
+    // Two passed dates: the digest names the nearest (3 days ago), so a superlative would be false.
+    expect(text).toContain('The Project project-mine project is overdue: its date was 21 Aug 2026, 3 days ago.');
+    expect(text).not.toContain('most overdue');
+  });
+
   it('feeds the digest the same counts the widgets render', async () => {
     const harness = buildHarness();
     await harness.projectService.update(harness.actor, MINE, { targetDate: '2026-08-28' });

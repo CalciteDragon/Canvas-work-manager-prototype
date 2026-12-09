@@ -104,7 +104,9 @@ describe('PrototypeAIProvider.generateDailyDigest', () => {
 
     expect(today.lines.join('\n')).toContain('due today');
     // Slice 85.2, Open question 2 (a) (note-2026-12-09-003): a passed date is not "the closest deadline".
-    expect(passed.lines).toContain('The Portfolio project is the most overdue — its date was 21 Aug 2026, 3 days ago.');
+    // The deadline is the nearest one, not the most overdue, so the sentence claims no superlative.
+    expect(passed.lines).toContain('The Portfolio project is overdue: its date was 21 Aug 2026, 3 days ago.');
+    expect(passed.lines.join('\n')).not.toContain('most overdue');
     expect(passed.lines.join('\n')).not.toContain('closest deadline');
     expect([today, passed].map((digest) => digest.lines.join('\n'))).not.toContainEqual(expect.stringMatching(/\d{4}-\d{2}-\d{2}/));
   });
