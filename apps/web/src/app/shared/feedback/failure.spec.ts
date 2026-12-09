@@ -44,7 +44,7 @@ describe('failure (Slice 78, §24, §63)', () => {
     expect(headedReadFailure(new GatewayError('unreachable', 0, 'fetch failed')))
       .toEqual({ sentence: 'Couldn’t reach your workspace.', reason: 'fetch failed' });
     expect(headedReadFailure(new GatewayError('internal_error', 500, 'boom')))
-      .toEqual({ sentence: 'Something went wrong while it was loading.', reason: 'boom' });
+      .toEqual({ sentence: 'Its sections and tasks didn’t load.', reason: 'boom' });
     expect(headedReadFailure(new GatewayError('internal_error', 500, REASON)).sentence).not.toMatch(/task-kitchen-1|404|"/);
   });
 

@@ -29,6 +29,10 @@ export class AgentConnectionsPage {
 
   protected readonly store = inject(AgentConnectionsStore);
   protected readonly revokedSentence = REVOKED_SENTENCE;
+  /** Modify tasks held without Read tasks (Slice 85.2 C3): the card says what that allows. */
+  protected tasksWithoutRead(connection: AgentConnection): boolean {
+    return connection.permissions.includes('tasks.write') && !connection.permissions.includes('tasks.read');
+  }
   /**
    * The dialog while it is open (Slice 83): opened by Connect agent (R1.5), or by a live card's
    * Connection setup with that connection's setup to read (R2.2).

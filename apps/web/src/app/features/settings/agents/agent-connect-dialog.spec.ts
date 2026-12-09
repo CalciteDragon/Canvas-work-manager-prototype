@@ -161,7 +161,7 @@ describe('AgentConnectDialog (Slice 83 R1.5, R2.1)', () => {
     // Real use (Step 7): stdio is refused while the host owns the data file, reads included
     // (one writer per data file), so the note says so rather than naming writes only.
     expect(element.querySelector('.agent-connect__note')?.textContent?.trim()).toBe(
-      'Run it from this checkout, with the host stopped: while the host runs, every stdio call is refused, so use the HTTP settings beside it.',
+      'Stdio clients start the app themselves. Stop the running app first, or use the HTTP settings above.',
     );
     expect(element.textContent).toContain('This token only works on this computer, while the prototype runs.');
     expect([...element.querySelectorAll('.lift__actions button')].map((button) => button.textContent?.trim())).toEqual(['Done']);

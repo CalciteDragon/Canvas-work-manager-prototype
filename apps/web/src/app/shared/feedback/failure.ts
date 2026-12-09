@@ -55,7 +55,7 @@ export const readFailure = (error: unknown, subject: string): Failure => {
  * sentence says only what the heading does not. `not_found` is not here; it has its own page.
  */
 export const headedReadFailure = (error: unknown): Failure => ({
-  sentence: field(error, 'code') === 'unreachable' ? 'Couldn’t reach your workspace.' : 'Something went wrong while it was loading.',
+  sentence: field(error, 'code') === 'unreachable' ? 'Couldn’t reach your workspace.' : 'Its sections and tasks didn’t load.',
   reason: reasonOf(error),
 });
 

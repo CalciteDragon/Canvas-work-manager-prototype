@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { historyControl } from './history-controls';
+import { historyControl, historyFeedback } from './history-controls';
 import { api, createProject, seed, setClock } from './seed';
 
 /**
@@ -389,4 +389,80 @@ test('J21: under a project archived meanwhile, a refused add names it, from a re
   await dialog.getByRole('button', { name: 'Create', exact: true }).click();
   await expect(dialog.getByRole('alert')).toHaveText('Couldn’t add the Markdown section. “Kitchen” is archived, so nothing can be added to it.');
   await expect(dialog.locator('details')).toContainText('archived');
+});
+
+for (const via of ['tree', 'reload'] as const) {
+  test(`J20 (${via}): a failed Kitchen names itself and keeps its place, with Workspace alone in the action row (L4-001)`, async ({ page }) => {
+    await seed('nested-projects');
+    const failRead = (route: import('@playwright/test').Route) => route.request().method() === 'GET'
+      ? route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: 'internal_error', message: 'J20: project read failed' }) })
+      : route.fallback();
+    if (via === 'tree') {
+      await page.goto('/projects/project-renovation');
+      const link = page.locator('app-sidebar [data-nav-work-id="project-kitchen"] > .tree-row a');
+      await link.waitFor();
+      await page.route('**/api/projects/project-kitchen', failRead);
+      await link.click();
+    } else {
+      await page.route('**/api/projects/project-kitchen', failRead);
+      await page.goto(KITCHEN);
+    }
+
+    await expect(page.locator('main h1')).toHaveText('Couldn’t load Kitchen');
+    await expect(page.locator('[data-project-failure-within]')).toHaveText('In Home renovation');
+    await expect(page.locator('[data-project-error] [data-failure-sentence]')).toHaveText('Its sections and tasks didn’t load.');
+    const sidebar = page.locator('app-sidebar');
+    await expect(sidebar.locator('[data-nav-root]')).toContainText('Home renovation');
+    await expect(sidebar.locator('[data-nav-work-id="project-kitchen"] > .tree-row a')).toHaveAttribute('aria-current', 'page');
+    await expect(sidebar.locator('[data-nav-actions] button')).toHaveText(['Workspace']);
+  });
+}
+
+test('JC2: a task link’s arrived row says it was opened from the link (W1-016, W2-010)', async ({ page }) => {
+  await seed('overdue-chaos');
+  await page.goto('/app');
+  const link = page.locator('app-dashboard-widget-frame', { has: page.locator('[data-widget-title]:text-is("Today")') })
+    .getByRole('link', { name: 'Notify stakeholders', exact: true }).first();
+  await link.click();
+  await expect(page).toHaveURL(/#section-/);
+  const arrived = page.locator('[data-task-arrived]');
+  await expect(arrived.locator('[data-task-linked]')).toHaveText('Opened from link');
+  await expect(arrived.locator('[data-task-title]')).toHaveAccessibleDescription('Opened from link');
+});
+
+test('JC3: agent setup speaks to the person; a revoked card says Revoked once; Modify tasks alone is explained (C3)', async ({ page }) => {
+  await seed('agent-heavy');
+  await api.patch('/api/agent-connections/agent-cursor', { permissions: ['projects.read', 'tasks.write'] });
+  await page.goto('/settings/agents');
+  const cursor = page.locator('[data-agent-connection]').filter({ hasText: 'Cursor' }).first();
+  await expect(cursor.locator('[data-agent-tasks-without-read]'))
+    .toHaveText('Without Read tasks it can add tasks and change one whose id it has, but it can’t list or look up tasks.');
+  await expect(cursor.getByRole('checkbox', { name: 'Modify reflections', exact: true })).toHaveCount(1);
+  await expect(cursor.locator('.permission-groups__note')).toHaveText('Lets the agent read summaries of every project and task, not just counts.');
+
+  await cursor.locator('[data-agent-setup-open]').click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.locator('.agent-connect__note')).toHaveText('Stdio clients start the app themselves. Stop the running app first, or use the HTTP settings above.');
+  await expect(dialog).not.toContainText(/checkout|stdio call/);
+  await dialog.locator('[data-agent-setup-done]').click();
+
+  await cursor.locator('[data-agent-revoke]').click();
+  await page.locator('[data-agent-revoke-confirm-yes]').click();
+  await expect(cursor.locator('[data-agent-revoked]')).toHaveText('Revoked');
+  await expect(cursor).toContainText('It can’t make calls, and none of its permissions apply.');
+  expect((await cursor.textContent())!.match(/Revoked/g)).toHaveLength(1);
+});
+
+test('JC5: Undo of a removal says the section is back; Redo keeps “Redone:” (W1-011, W4-003)', async ({ page }) => {
+  await seed('nested-projects');
+  await page.goto(KITCHEN);
+  await page.getByRole('button', { name: /^Remove section / }).first().click();
+  const toast = page.locator('[data-toast][data-toast-open]');
+  const removed = (await toast.locator('.toast__message').textContent())!.trim();
+  const name = /^Removed the (.+) section\.$/.exec(removed)![1];
+  await toast.getByRole('button', { name: 'Undo', exact: true }).click();
+  await expect(toast.locator('.toast__message')).toHaveText(`The ${name} section is back.`);
+  // Redo keeps its word; another step's Undo says "Undid:" (navigation-tree, work-navigation, section-edit-undo).
+  await historyControl(page, 'redo').click();
+  await expect(historyFeedback(page)).toHaveText(`Redone: Removed the ${name} section.`);
 });

@@ -52,7 +52,7 @@ describe('AgentConnectionsStore (§53, Slice 78)', () => {
     await store.load();
     await store.revoke(claude.id);
     expect(store.connections()[0]?.revoked).toBe(true);
-    expect(store.statusOf(claude.id)).toBe('Revoked. It can’t make calls, and none of its permissions apply.');
+    expect(store.statusOf(claude.id)).toBe('It can’t make calls, and none of its permissions apply.');
   });
 
   it('connects through the gateway and adds the new connection to the list (Slice 83 R1.5)', async () => {

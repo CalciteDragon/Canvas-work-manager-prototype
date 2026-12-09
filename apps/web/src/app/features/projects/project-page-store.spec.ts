@@ -1537,6 +1537,23 @@ describe('ProjectPageStore (§19, §26)', () => {
     expect(remove).toHaveBeenCalledTimes(2);
   });
 
+  // Slice 85.2 R21 (step 7's remainder): a refused removal offers no Retry remove, so the guard names only Dismiss.
+  it('asks only to dismiss an unresolved refused removal before removing another section', async () => {
+    const first = section('section-text', 'markdown', 0);
+    const next = section('section-tasks', 'task-list', 1);
+    const remove = vi.fn<WorkManagerGateway['sections']['remove']>()
+      .mockRejectedValueOnce(new GatewayError('permission_denied', 403, 'not allowed'));
+    const { store } = setup({ sectionOverrides: { remove } });
+    await store.load(PROJECT, PAGE);
+
+    expect(await store.removeSection(first.id)).toBe(false);
+    expect(store.failedRemoval()?.failure.refused).toBe(true);
+    expect(await store.removeSection(next.id)).toBe(false);
+
+    expect(store.sectionError()).toEqual({ sentence: 'Dismiss the unresolved removal above before removing another section.', reason: null });
+    expect(store.sectionError()?.sentence).not.toContain('Retry');
+  });
+
   it('keeps the prior notice after a failed remove and retries the same section explicitly', async () => {
     const first = section('section-text', 'markdown', 0);
     const next = section('section-tasks', 'task-list', 1);

@@ -134,13 +134,16 @@ describe('history feedback (Slice 41)', () => {
       operation: 'section.remove', outcome, section: {}, restoredRowCount: 0,
       placement: { pageId: 'page-2', index: 0, pageEnabled, strategy },
     }) as unknown as UndoResult;
+    // Slice 85.2 C5 (W1-011, W4-003): a removal's Undo says what is true now, that it is back.
     expect(transitionResultFeedback('undo', 'Removed the Notes section', removal('restored', 'previous')).message)
-      .toBe('Undone: Removed the Notes section.');
+      .toBe('The Notes section is back.');
     expect(transitionResultFeedback('undo', 'Removed the Notes section', removal('partial', 'fallback-page')).message)
-      .toBe('Undone: Removed the Notes section. It landed on another page.');
+      .toBe('The Notes section is back. It landed on another page.');
     // 82.3 R3.4 (C82-CL-08): no raw page id.
     expect(transitionResultFeedback('undo', 'Removed the Notes section', removal('restored', 'previous', false)).message)
-      .toBe('Undone: Removed the Notes section. It is on a page that is switched off. Turn that page on to see it.');
+      .toBe('The Notes section is back. It is on a page that is switched off. Turn that page on to see it.');
+    expect(transitionResultFeedback('undo', 'Removed the Tasks shortcut', { operation: 'section-shortcut.remove' } as never).message)
+      .toBe('The Tasks shortcut is back.');
     expect(transitionResultFeedback('redo', 'Renamed "A" to "B"', { operation: 'project.update' } as never).message).toBe('Redone: Renamed “A” to “B”.');
   });
 
@@ -148,14 +151,14 @@ describe('history feedback (Slice 41)', () => {
     const removed = { operation: 'project.add', outcome: 'removed', projectId: 'project-1' } as unknown as UndoResult;
     const restored = { operation: 'project.add', outcome: 'reapplied' } as unknown as UndoResult;
     expect(transitionResultFeedback('undo', 'Created "Recoverable project"', removed).message)
-      .toBe('Undone: Created “Recoverable project”.');
+      .toBe('Undid: Created “Recoverable project”.');
     expect(transitionResultFeedback('redo', 'Created "Recoverable project"', restored).message)
       .toBe('Redone: Created “Recoverable project”.');
   });
 
   it('says a task removal’s history as Removed, as its row and toast do (Slice 84 R6.1, Open question 2 (b))', () => {
     const archive = (outcome: 'restored' | 'reapplied') => ({ operation: 'task.archive', outcome }) as unknown as UndoResult;
-    expect(transitionResultFeedback('undo', 'Archived "Tile"', archive('restored')).message).toBe('Undone: Removed “Tile”.');
+    expect(transitionResultFeedback('undo', 'Archived "Tile"', archive('restored')).message).toBe('“Tile” is back.');
     expect(transitionResultFeedback('redo', 'Archived "Tile"', archive('reapplied')).message).toBe('Redone: Removed “Tile”.');
     const removal: OperationHistoryEntry = { ...entry('Archived "Tile"'), operation: 'task.archive' };
     expect(historyControl({ direction: 'undo', readState: 'ready', entry: removal, transitionPending: null, writePending: false }).name)
@@ -163,7 +166,7 @@ describe('history feedback (Slice 41)', () => {
     expect(transitionRefusalFeedback('undo', 'Archived "Tile"', REFUSALS[6]!, 'task.archive').reason)
       .toBe('Removed “Tile”. It can no longer be undone, so it was skipped.');
     // Only the task's removal: a reflection or a project archive keeps its own word.
-    expect(transitionResultFeedback('undo', 'Archived "Notes"', { operation: 'reflection.archive' } as never).message).toBe('Undone: Archived “Notes”.');
+    expect(transitionResultFeedback('undo', 'Archived "Notes"', { operation: 'reflection.archive' } as never).message).toBe('Undid: Archived “Notes”.');
     expect(historyControl({ direction: 'undo', readState: 'ready', entry: { ...entry('Archived "Kitchen"'), operation: 'project.archive' }, transitionPending: null, writePending: false }).name)
       .toBe('Undo: Archived "Kitchen"');
   });

@@ -52,7 +52,7 @@
         [createError]="store.createError()"
         [hasArchived]="store.hasArchived()"
         [projectPlace]="navigation.place()"
-        [projectActions]="navigation.hasHandlers()"
+        [projectActions]="projectActions()"
         (createRequested)="createProject($event)"
         (retryRequested)="store.load()"
         (pageSettingsRequested)="toPlace($event, 'openPageSettings')"

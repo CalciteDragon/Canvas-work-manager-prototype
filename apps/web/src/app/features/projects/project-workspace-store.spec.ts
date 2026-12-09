@@ -310,7 +310,7 @@ describe('ProjectWorkspaceStore — the project context (§23, §26)', () => {
     await store.load('project-renovation' as ProjectId);
 
     expect(store.missing()).toBe(false);
-    expect(store.error()).toEqual({ sentence: 'Something went wrong while it was loading.', reason: 'disk on fire' });
+    expect(store.error()).toEqual({ sentence: 'Its sections and tasks didn’t load.', reason: 'disk on fire' });
   });
 
   it('keeps the failure on screen while Try again re-reads the same project, then clears it', async () => {
@@ -320,7 +320,7 @@ describe('ProjectWorkspaceStore — the project context (§23, §26)', () => {
 
     const retry = store.retry();
     expect(store.loading()).toBe(true);
-    expect(store.error()?.sentence).toBe('Something went wrong while it was loading.');
+    expect(store.error()?.sentence).toBe('Its sections and tasks didn’t load.');
     await retry;
 
     expect(store.error()).toBeNull();

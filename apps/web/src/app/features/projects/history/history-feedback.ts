@@ -146,6 +146,17 @@ export const createdSubjectOf = (label: string): string =>
   label.startsWith('Created ') ? label.slice('Created '.length) : label;
 
 /**
+ * Undo says what is true now (Slice 85.2 C5): a removal's Undo says the thing is back ("The Notes
+ * section is back.", "“Tile” is back."); any other Undo says "Undid:" and the label; Redo "Redone:".
+ */
+const transitionDone = (direction: OperationHistoryDirection, spoken: string): string => {
+  if (direction === 'redo') return `Redone: ${spoken}.`;
+  if (!spoken.startsWith('Removed ')) return `Undid: ${spoken}.`;
+  const subject = spoken.slice('Removed '.length);
+  return `${subject.startsWith('the ') ? `The ${subject.slice('the '.length)}` : subject} is back.`;
+};
+
+/**
  * What a successful transition says. The label is the held entry's, so the sentence names the
  * step the person clicked. A removal Undo that could not return the section to its own place says
  * where it landed, because the header's changed label would not (the Slice 38 note).
@@ -155,7 +166,7 @@ export const transitionResultFeedback = (
   label: string,
   result: UndoResult | RedoResult,
 ): HistoryFeedback => {
-  const done = `${direction === 'undo' ? 'Undone' : 'Redone'}: ${curly(spokenLabel(result.operation, label))}.`;
+  const done = transitionDone(direction, curly(spokenLabel(result.operation, label)));
   if (direction === 'undo' && result.operation === 'section.remove' && 'placement' in result) {
     const { placement } = result;
     if (!placement.pageEnabled) {

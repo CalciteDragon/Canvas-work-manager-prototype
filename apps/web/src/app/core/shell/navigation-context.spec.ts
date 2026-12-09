@@ -81,12 +81,35 @@ describe('NavigationContext', () => {
     expect(context.place()).toBeNull();
   });
 
-  it('a failed or not-found load clears the root’s pages and current', async () => {
+  it('a not-found load clears the root’s pages and current', async () => {
     const { context } = await setup();
     context.publish(ready());
-    context.publish({ projectId: ROOT.id, status: 'missing', root: null, ancestors: [], current: null, pages: [], currentKind: null, addBlockedReason: null });
+    context.publish({ projectId: ROOT.id, status: 'missing', missingReason: 'not-found', root: null, ancestors: [], current: null, pages: [], currentKind: null, addBlockedReason: null });
 
     expect(context.place()).toMatchObject({ status: 'missing', root: null, pages: [], current: null, currentKind: null });
+  });
+
+  // Slice 85.2 R20: a failed load keeps the place's rows, and still reads as the failure it is.
+  it('a failed load after a ready place keeps its rows and still reads missing and failed', async () => {
+    const { context } = await setup();
+    context.publish(ready());
+    context.publish({ projectId: KITCHEN.id, status: 'loading', root: null, ancestors: [], current: null, pages: [], currentKind: null, addBlockedReason: null });
+    context.publish({ projectId: KITCHEN.id, status: 'missing', missingReason: 'failed', root: null, ancestors: [], current: null, pages: [], currentKind: null, addBlockedReason: null });
+
+    expect(context.place()).toMatchObject({
+      projectId: KITCHEN.id,
+      status: 'missing',
+      missingReason: 'failed',
+      root: ROOT,
+      pages: [{ kind: 'todos', label: 'Todos' }],
+    });
+  });
+
+  it('a failed load with no earlier place keeps nothing', async () => {
+    const { context } = await setup();
+    context.publish({ projectId: KITCHEN.id, status: 'missing', missingReason: 'failed', root: null, ancestors: [], current: null, pages: [], currentKind: null, addBlockedReason: null });
+
+    expect(context.place()).toMatchObject({ projectId: KITCHEN.id, status: 'missing', missingReason: 'failed', root: null, pages: [] });
   });
 
   it('does not call a handler that was registered and then disposed', async () => {

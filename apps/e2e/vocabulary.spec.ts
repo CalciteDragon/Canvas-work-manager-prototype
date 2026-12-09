@@ -190,11 +190,11 @@ test('J8: the revoked card says it once, before and after a reload', async ({ pa
   await cursor.getByRole('button', { name: 'Revoke Cursor', exact: true }).click();
   await page.getByRole('dialog', { name: 'Revoke “Cursor”?' }).getByRole('button', { name: 'Revoke', exact: true }).click();
   await expect(cursor.locator('[data-agent-revoked]')).toBeVisible();
-  const sentences = async () => ((await cursor.textContent()) ?? '').match(/Revoked\./g)?.length ?? 0;
-  await expect(cursor).toContainText('Revoked. It can’t make calls, and none of its permissions apply.');
+  const sentences = async () => ((await cursor.textContent()) ?? '').match(/can’t make calls/g)?.length ?? 0;
+  await expect(cursor).toContainText('It can’t make calls, and none of its permissions apply.');
   expect(await sentences()).toBe(1);
   await page.reload();
-  await expect(cursor).toContainText('Revoked. It can’t make calls, and none of its permissions apply.');
+  await expect(cursor).toContainText('It can’t make calls, and none of its permissions apply.');
   expect(await sentences()).toBe(1);
 });
 

@@ -638,6 +638,16 @@ describe('Sidebar — tree interaction (Slice 81, step 5)', () => {
     expect(element.querySelector('[data-nav-actions], [data-nav-up], [data-nav-add-workstream], [data-nav-choose-pages]')).toBeNull();
   });
 
+  // Slice 85.2 R20: on a failed place the shell passes `projectActions` false; Workspace stays alone.
+  it('with projectActions false draws Workspace and neither + Workstream nor Choose pages…', async () => {
+    const failed = place({ projectId: KITCHEN.id, status: 'missing', missingReason: 'failed' });
+    const { element } = await renderAttached('/projects/project-kitchen', failed, { projectActions: false });
+
+    const row = element.querySelector('[data-nav-actions]')!;
+    expect([...row.querySelectorAll('button')].map((button) => button.textContent?.trim())).toEqual(['Workspace']);
+    expect(element.querySelector('[data-nav-add-workstream], [data-nav-choose-pages]')).toBeNull();
+  });
+
   it('goes up a level from the chevron without navigating, with focus on the current root’s row', async () => {
     const { element, settle, current } = await renderAttached('/projects/project-cabinets', CABINETS_PLACE());
     const url = TestBed.inject(Router).url;
@@ -871,6 +881,15 @@ describe('Sidebar — tree interaction (Slice 81, step 5)', () => {
 
   it('expands the current item’s ancestors', async () => {
     const { element, disclosure } = await renderAttached('/projects/project-cabinets', CABINETS_PLACE());
+
+    expect(disclosure('Kitchen')!.getAttribute('aria-expanded')).toBe('true');
+    expect(element.querySelector('[data-nav-work-id="project-cabinets"] a')?.getAttribute('aria-current')).toBe('page');
+  });
+
+  // Slice 85.2 R20 (L4-001): a failed load keeps the place; a failed nested project is drawn open and current.
+  it('opens a failed nested place’s ancestors and marks it current', async () => {
+    const failed = CABINETS_PLACE({ status: 'missing', missingReason: 'failed', ancestors: [HOME_RENOVATION], current: HOME_RENOVATION });
+    const { element, disclosure } = await renderAttached('/projects/project-cabinets', failed);
 
     expect(disclosure('Kitchen')!.getAttribute('aria-expanded')).toBe('true');
     expect(element.querySelector('[data-nav-work-id="project-cabinets"] a')?.getAttribute('aria-current')).toBe('page');

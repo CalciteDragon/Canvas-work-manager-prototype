@@ -114,7 +114,7 @@ test('Add workstream creates once and opens it, its toast Undo returns to the pa
   await expect(page.locator('h1[data-project-name]')).toHaveText('Home renovation');
   await expect(page.locator('h1[data-project-name]')).toBeFocused();
   await expect(treeWork(page, child.id)).toHaveCount(0);
-  await expect(toast).toContainText('Undone: Created “Paint samples”.');
+  await expect(toast).toContainText('Undid: Created “Paint samples”.');
   await expect(toast.locator('[data-toast-undo]')).toHaveCount(0);
   await expect(toast.locator('[data-toast-open]')).toHaveText('Open Paint samples to redo');
   await toast.locator('[data-toast-open]').click();

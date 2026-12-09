@@ -448,7 +448,7 @@ test('Todos Delete points to the true owner, and existing Undo and Archive recov
   expect(rootUndo.undo.label).toBe('Archived "Root recovery task"');
   await undoFromHeader(page, 'Removed "Root recovery task"');
   await expect(row(rootTask.id)).toHaveCount(1);
-  await expect(recovery).toContainText('Undone:');
+  await expect(recovery).toContainText('“Root recovery task” is back.');
 
   await row(childTask.id).locator('[data-todo-delete]').click();
   await expect(row(childTask.id)).toHaveCount(0);
@@ -459,7 +459,7 @@ test('Todos Delete points to the true owner, and existing Undo and Archive recov
   await recovery.locator('[data-toast-undo]').click();
   await expect(row(childTask.id)).toHaveCount(1);
   expect(childUndo.undo.label).toBe('Archived "Kitchen recovery task"');
-  await expect(recovery).toContainText('Undone: Removed “Kitchen recovery task”.');
+  await expect(recovery).toContainText('“Kitchen recovery task” is back.');
   await expect(page).toHaveURL(new RegExp(`/projects/${root}/pages/todos$`));
 
   await row(childTask.id).locator('[data-todo-delete]').click();

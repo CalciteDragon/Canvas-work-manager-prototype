@@ -164,7 +164,7 @@ test('canvas gestures and the Reflections page are undone from the header, and s
   if (added === undefined) throw new Error('The contextual section was not created');
   // Slice 41: a forward write shows no notice; the header's label is its confirmation.
   await undoFromHeader(page, 'Added the Contextual add section');
-  await expect(historyFeedback(page)).toHaveText('Undone: Added the Contextual add section.');
+  await expect(historyFeedback(page)).toHaveText('Undid: Added the Contextual add section.');
   await expect(page.locator(`[data-section-item][data-section-id="${added.id}"]`)).toHaveCount(0);
 
   const notesFrame = page.locator(`[data-section-item][data-section-id="${notes.id}"]`);

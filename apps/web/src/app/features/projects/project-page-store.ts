@@ -31,6 +31,11 @@ const FAILED_REMOVAL_GUARD: Failure = {
   sentence: 'Retry or dismiss the unresolved removal above before removing another section.',
   reason: null,
 };
+/** A refused removal offers no Retry remove (Slice 85.2 R21), so its guard names only Dismiss. */
+const REFUSED_REMOVAL_GUARD: Failure = {
+  sentence: 'Dismiss the unresolved removal above before removing another section.',
+  reason: null,
+};
 
 /** A canvas write's sentence, in slice 75's frame: "Couldn’t <verb> “X”."; `writeFailure` finishes it (Slice 85.2 R21). */
 const placementWrite = (verb: string, placement: string): string => `Couldn’t ${verb} ${placement}.`;
@@ -855,7 +860,7 @@ export class ProjectPageStore {
     if (this.removalPendingState()) return Promise.resolve(false);
     const unresolved = this.failedRemovalState();
     if (unresolved !== null && !this.isSameFailedRemoval(unresolved, id)) {
-      this.sectionErrorState.set(FAILED_REMOVAL_GUARD);
+      this.sectionErrorState.set(unresolved.failure.refused ? REFUSED_REMOVAL_GUARD : FAILED_REMOVAL_GUARD);
       return Promise.resolve(false);
     }
     const name = this.sectionsState().find((section) => section.id === id);
@@ -955,7 +960,8 @@ export class ProjectPageStore {
   /** Dismisses only the failed remove message; any recovery notice stays. */
   dismissFailedRemoval(): void {
     this.failedRemovalState.set(null);
-    if (this.sectionErrorState() === FAILED_REMOVAL_GUARD) this.sectionErrorState.set(null);
+    const error = this.sectionErrorState();
+    if (error === FAILED_REMOVAL_GUARD || error === REFUSED_REMOVAL_GUARD) this.sectionErrorState.set(null);
   }
 
   private clearFailedRemovalFor(id: SectionId): void {

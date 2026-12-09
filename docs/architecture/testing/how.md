@@ -360,7 +360,7 @@ pnpm storybook                                        # :6006
   specs cover task and unit-of-work rows, all four Archive item kinds and root-owned omission.
 - **Task Delete recovery feedback** lives in `row-history.spec.ts` and `todos.spec.ts`:
   a Task List and the root chronology raise the shared toast after the row leaves; the
-  journeys check its local Undo and the "Undone:" morph, Open archive and Restore,
+  journeys check its local Undo and the Undo morph ("… is back.", Slice 85.2 C5), Open archive and Restore,
   keyboard/touch activation, failure and 375 px themes. The focused web component specs drive pending, refusal, final-row
   and route-generation boundaries before those browser journeys.
 - **Task interaction** lives in `task-interaction.spec.ts`: isolated `nested-projects` scratch
@@ -624,7 +624,7 @@ run by hand at each comb step, never by `pnpm test`.
 ### Feedback toast (Slice 74)
 
 `feedback.spec.ts` drives the shared toast at 1440 with the keyboard and at 375 on touch:
-removal Undo first, the "Undone:" morph and restored-heading focus, the paused timer,
+removal Undo first, the Undo morph ("… is back.") and restored-heading focus, the paused timer,
 replacement by a newer write, closing on navigation, an Open archive visit that writes
 nothing, hidden-Archive direct routes for Alex and Sam, a stale cross-owner receipt refused
 without replacing the displayed history, and a long task title that keeps Undo and Dismiss

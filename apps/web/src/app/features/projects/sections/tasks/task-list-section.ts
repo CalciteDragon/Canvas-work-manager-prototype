@@ -85,7 +85,7 @@ export class TaskListSection {
   readonly arrival = input<TaskArrival | null>(null);
   readonly reportArrival = input<((key: string, outcome: ArrivalOutcome, fromDestroy?: true) => void) | null>(null);
   readonly arrivalMayMove = input<(() => boolean) | null>(null);
-  /** The row a task link landed on, marked "Linked" until the person acts in the list (R2.3). */
+  /** The row a task link landed on, marked "Opened from link" until the person acts in the list (R2.3). */
   readonly arrivedTaskId = signal<TaskId | null>(null);
   /** The last arrival key given, kept after the input turns `null` so the destroy report can name it. */
   private arrivalKey: string | null = null;

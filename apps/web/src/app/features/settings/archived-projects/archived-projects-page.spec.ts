@@ -124,7 +124,7 @@ describe('ArchivedProjectsPage (Slice 44)', () => {
     host.querySelector<HTMLButtonElement>('[data-restore-undo]')!.click();
     await fixture.whenStable(); fixture.detectChanges();
     expect(gateway.calls.some(({ method }) => method === 'history.transition')).toBe(true);
-    expect(host.querySelector('[data-toast] .toast__message')?.textContent?.trim()).toBe('Undone: Restored “Past launch”.');
+    expect(host.querySelector('[data-toast] .toast__message')?.textContent?.trim()).toBe('Undid: Restored “Past launch”.');
     expect(host.querySelector('[data-archived-project]')).not.toBeNull();
   });
   it('shows the history store\'s own refusal when Undo is refused', async () => {
@@ -197,7 +197,7 @@ describe('ArchivedProjectsPage (Slice 44)', () => {
     const { fixture, gateway } = await render(new FakeWorkManagerGateway({ failOn: { 'projects.archived': new GatewayError('unreachable', 503, 'Offline') } }));
     const host = fixture.nativeElement as HTMLElement;
     const error = host.querySelector('[data-archived-error]')!;
-    expect(error.querySelector('[data-failure-sentence]')?.textContent?.trim()).toBe('Couldn’t reach your workspace, so this list didn’t load.');
+    expect(error.querySelector('[data-failure-sentence]')?.textContent?.trim()).toBe('Couldn’t reach your workspace, so archived projects didn’t load.');
     expect(error.querySelector('[data-failure-sentence]')?.getAttribute('role')).toBe('alert');
     expect(error.querySelector('details')?.textContent).toContain('Offline');
     expect(error.querySelector('[data-recovery]')?.textContent?.trim()).toBe('Try again');

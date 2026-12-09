@@ -395,7 +395,7 @@ describe('TaskRow — arrived by a task link (Slice 82.1, R2.3)', () => {
     const row = element.querySelector<HTMLElement>('[data-task-row]')!;
     expect(row.hasAttribute('data-task-arrived')).toBe(true);
     const pill = element.querySelector<HTMLElement>('[data-task-linked]')!;
-    expect(pill.textContent?.trim()).toBe('Linked');
+    expect(pill.textContent?.trim()).toBe('Opened from link');
     expect(pill.classList).toContain('pill--accent');
     expect(element.querySelector('.object-row__meta')!.firstElementChild).toBe(pill);
     const title = element.querySelector<HTMLElement>('button[data-task-title]')!;
@@ -411,7 +411,7 @@ describe('TaskRow — arrived by a task link (Slice 82.1, R2.3)', () => {
     await fixture.whenStable();
     const span = element.querySelector<HTMLElement>('span[data-task-title]')!;
     expect(span.getAttribute('tabindex')).toBe('-1');
-    expect(span.querySelector('.visually-hidden')?.textContent?.trim()).toBe('Linked:');
+    expect(span.querySelector('.visually-hidden')?.textContent?.trim()).toBe('Opened from link:');
     fixture.componentRef.setInput('arrived', false);
     await fixture.whenStable();
     expect(span.hasAttribute('tabindex')).toBe(false);

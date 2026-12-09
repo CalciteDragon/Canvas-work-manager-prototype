@@ -263,8 +263,8 @@ focus, and dismissal falls back to a surviving row control or the heading.
    focuses its heading, and transiently expands a collapsed container. A task link also carries
    `?task=<id>` (Slice 82.1): when the target's type is `arrival: true`, `ProjectCanvas` neither
    scrolls nor focuses but hands the frame a keyed `TaskArrival`, and the Task List answers through
-   `reportArrival` once its own read settles. `found` marks the row (`data-task-arrived`, a "Linked"
-   pill), centres it and focuses its title; `missing` shows the frame's arrival note ("The task this
+   `reportArrival` once its own read settles. `found` marks the row (`data-task-arrived`, an "Opened from link"
+   pill, Slice 85.2 C2), centres it and focuses its title; `missing` shows the frame's arrival note ("The task this
    link points at isn’t in this list any more.") and focuses the heading; `unavailable` focuses the
    heading and leaves the arrival waiting for Try again or a live refresh, which mark the row without
    moving anything. Before any delayed move the list asks `arrivalMayMove`, which is false once the
@@ -293,9 +293,10 @@ shared [`UnavailablePage`](../../../api/components/UnavailablePage.html) (`data-
 Home, with the history Retry projected beside it when the summary read failed. It has no Try again,
 no Details and no id, so another persona's project reads the same as a removed one (W4-024). The
 Any other failure replaces the
-page with the route-focus h1 "Couldn’t load this project" over a `FailureMessage` whose sentence
-(`headedReadFailure`) says only what the heading does not: "Something went wrong while it was
-loading.", or "Couldn’t reach your workspace."; Try again (the shell's `retryProject()`, which
+page with the route-focus h1 "Couldn’t load Kitchen" — the project's name and, under it, "In Home
+renovation", from `ShellCommands.projectNamed` (Slice 85.2 R20); "Couldn’t load this project" when the
+shell's read does not list it — over a `FailureMessage` whose sentence (`headedReadFailure`) says only
+what the heading does not: "Its sections and tasks didn’t load.", or "Couldn’t reach your workspace."; Try again (the shell's `retryProject()`, which
 re-reads the project and, when its read failed too, the history, so no bare header Retry is left
 behind) and the reason under Details.
 A re-read of the same project keeps the failure on screen, its Try again busy, until the read

@@ -96,7 +96,7 @@ const verbOf = (action: string): string => {
   // A task's removal is said as its row action and toast say it (Slice 84 R6.1, Open question 2 (b));
   // the stored action stays `task.archived`.
   if (action === 'task.archived') return 'Removed';
-  // Its Undo and Redo too, as their toasts say "Undone: Removed “X”." (Slice 84 real use).
+  // Its Undo and Redo too, as their toasts say "“X” is back." and "Redone: Removed “X”." (Slice 84 real use; Slice 85.2 C5).
   if (action === 'task.task_archive_undone') return 'Task removal undone';
   if (action === 'task.task_archive_redone') return 'Task removal redone';
   const verb = (action.split('.')[1] ?? action).replace(/_/g, ' ');

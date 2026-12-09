@@ -155,3 +155,12 @@ section or a workstream re-reads the project and its owners (an archived one: "�
 to it.") and, for a section, its page ("The Reflections page is turned off, …"); otherwise, or when that read fails,
 the generic clause. Sentences worded by code keep their words (the late archive refusal, the restore's two). A pinned
 copy strips only "Try again.", so a refused sentence is pinned whole.
+
+**Amended, 2026-12-09 — Slice 85.2 R20 (L4-001, L4-002, L2-025).** A failed project names itself and keeps the place.
+The heading is "Couldn’t load Kitchen", with "In Home renovation" under it, when the shell's projects read lists the
+project (`ShellCommands.projectNamed`); otherwise "Couldn’t load this project". The sentence under it is "Its sections
+and tasks didn’t load." (unreachable keeps "Couldn’t reach your workspace."). The tree keeps the project's root level
+with the failed project current: after a click in the same root its pages stay; after a reload the root and its
+workstreams come from the tree, with no pages. + Workstream and Choose pages… are not drawn on a failed place. Archived
+projects and Todos say "Couldn’t load archived projects" and "Couldn’t load Home renovation’s todos". See
+[Slice 85.2](../roadmap/active/85.2-comb-fixes-navigation-words-states.md).

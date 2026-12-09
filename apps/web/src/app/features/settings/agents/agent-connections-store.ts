@@ -4,8 +4,11 @@ import { WORK_MANAGER_GATEWAY } from '../../../core/gateway/work-manager-gateway
 import { failureCode, readFailure, type Failure } from '../../../shared/feedback/failure';
 import { TOAST_DISMISS_MS } from '../../../shared/feedback/toast';
 const messageOf = (e: unknown) => e instanceof Error ? e.message : String(e);
-/** What a revoked card says, once: announced in its status line after Revoke, drawn statically on load (Slice 84 R8). */
-export const REVOKED_SENTENCE = 'Revoked. It can’t make calls, and none of its permissions apply.';
+/**
+ * What a revoked card says, once, after its Revoked pill (Slice 85.2 C3, L4-012): announced in its status
+ * line after Revoke, drawn statically on load (Slice 84 R8).
+ */
+export const REVOKED_SENTENCE = 'It can’t make calls, and none of its permissions apply.';
 
 /** §53's page state. Component-scoped (§20) — it belongs to the page, not the app. */
 @Injectable()

@@ -36,6 +36,13 @@
   margin: 0 0 var(--space-3);
 }
 
+// Slice 85.2 C3: what Modify tasks allows without Read tasks, under the grants.
+.agents__note {
+  margin: var(--space-2) 0 var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
 // Each card's status line (Slice 83): empty and taking no room until there is something to say.
 .agents__status {
   margin: 0 0 var(--space-3);

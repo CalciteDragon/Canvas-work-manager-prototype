@@ -134,6 +134,23 @@ describe('AppShell', () => {
     expect(element.querySelector('app-sidebar [data-projects-label]')).not.toBeNull();
   });
 
+  // Slice 85.2 R20: a failed place's handlers can do nothing until a root loads, so neither control is drawn.
+  it('passes projectActions false for a missing place, though a shell listens', async () => {
+    const root = { id: 'project-1' as ProjectId, name: 'Personal workspace', status: 'active' as const };
+    const { fixture, element } = await renderShell({ projects: [ProjectSchema.parse({ id: root.id, workspaceId: 'workspace-demo', kind: 'root', name: root.name, status: 'active', projectLayoutMode: 'flow', createdAt: '2026-08-01T16:00:00.000Z', updatedAt: '2026-08-01T16:00:00.000Z' })] });
+    const context = TestBed.inject(NavigationContext);
+    context.register({ openPageSettings: vi.fn(), openAddWorkstream: vi.fn() });
+
+    context.publish({ projectId: root.id, status: 'ready', root, ancestors: [], current: root, pages: [], currentKind: 'home', addBlockedReason: null });
+    await fixture.whenStable();
+    expect(element.querySelector('app-sidebar [data-nav-add-workstream]')).not.toBeNull();
+
+    context.publish({ projectId: root.id, status: 'missing', missingReason: 'failed', root: null, ancestors: [], current: null, pages: [], currentKind: null, addBlockedReason: null });
+    await fixture.whenStable();
+    expect(element.querySelector('app-sidebar [data-nav-root]')).not.toBeNull();
+    expect(element.querySelector('app-sidebar [data-nav-add-workstream], app-sidebar [data-nav-choose-pages]')).toBeNull();
+  });
+
   it('keeps the explicit theme when a different persona loads (§22)', async () => {
     localStorage.setItem('cwm.theme', 'dark');
 
@@ -194,6 +211,21 @@ describe('AppShell — ShellCommands', () => {
     read();
     await request;
     expect(resolved).toBe(true);
+  });
+
+  // Slice 85.2 R20: a failed project's page names it from the shell's read, without injecting ShellStore.
+  it('projectNamed names a listed project and its parent, and null for an unlisted one', async () => {
+    const project = (id: string, name: string, parentProjectId?: string) => ProjectSchema.parse({
+      id, workspaceId: 'workspace-demo', kind: parentProjectId === undefined ? 'root' : 'subproject', name, status: 'active', projectLayoutMode: 'flow',
+      ...(parentProjectId === undefined ? {} : { parentProjectId }),
+      createdAt: '2026-08-01T16:00:00.000Z', updatedAt: '2026-08-01T16:00:00.000Z',
+    });
+    const { fixture } = await renderShell({ projects: [project('project-home', 'Home renovation'), project('project-kitchen', 'Kitchen', 'project-home')] });
+    const commands = fixture.debugElement.injector.get(SHELL_COMMANDS);
+
+    expect(commands.projectNamed('project-kitchen' as ProjectId)).toEqual({ name: 'Kitchen', within: 'Home renovation' });
+    expect(commands.projectNamed('project-home' as ProjectId)).toEqual({ name: 'Home renovation', within: null });
+    expect(commands.projectNamed('project-elsewhere' as ProjectId)).toBeNull();
   });
 
   it('reopens the one form on each request, never a second', async () => {

@@ -24,7 +24,7 @@ const note = (page: Page) => page.locator('[data-section-arrival-note]');
 /** The row is marked, wholly in view, and its title focused; nothing selected it. */
 const landed = async (page: Page, taskId: string) => {
   await expect(row(page, taskId)).toHaveAttribute('data-task-arrived', '');
-  await expect(row(page, taskId).locator('[data-task-linked]')).toHaveText('Linked');
+  await expect(row(page, taskId).locator('[data-task-linked]')).toHaveText('Opened from link');
   await expect(row(page, taskId).locator('[data-task-title]')).toBeFocused();
   await expect(row(page, taskId)).toBeInViewport({ ratio: 1 });
   await expect(page.locator('[data-task-drawer]')).toHaveCount(0);

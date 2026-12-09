@@ -570,7 +570,7 @@ for (const input of ['mouse', 'touch', 'keyboard'] as const) {
     await expect(heading(page)).toHaveText('Kitchen');
     await expect(heading(page)).toBeFocused();
     await expect(page.locator(`app-sidebar li[data-nav-work-id="${pantry}"]`)).toHaveCount(0);
-    await expect(toastOf(page)).toContainText('Undone: Created “Pantry”.');
+    await expect(toastOf(page)).toContainText('Undid: Created “Pantry”.');
     const redo = toastOf(page).locator('[data-toast-open]');
     await expect(redo).toHaveText('Open Pantry to redo');
     await (input === 'touch' ? redo.tap() : input === 'keyboard' ? redo.press('Enter') : redo.click());

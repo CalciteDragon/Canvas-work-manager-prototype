@@ -26,13 +26,13 @@ export class PrototypeAIProvider implements AIProvider {
 
     if (context.nearestDeadline !== undefined) {
       const { projectName, noun, targetDate, daysAway } = context.nearestDeadline;
-      const when =
-        daysAway === 0
-          ? 'due today'
-          : daysAway > 0
-            ? `due in ${count(daysAway, 'day')}, on ${dateWords(targetDate)}`
-            : `due ${count(-daysAway, 'day')} ago, on ${dateWords(targetDate)}`;
-      lines.push(`The ${projectName} ${noun} has the closest deadline — ${when}.`);
+      // A passed date is not a deadline to come (Slice 85.2, Open question 2 (a)): it says how overdue.
+      if (daysAway < 0) {
+        lines.push(`The ${projectName} ${noun} is the most overdue — its date was ${dateWords(targetDate)}, ${count(-daysAway, 'day')} ago.`);
+      } else {
+        const when = daysAway === 0 ? 'due today' : `due in ${count(daysAway, 'day')}, on ${dateWords(targetDate)}`;
+        lines.push(`The ${projectName} ${noun} has the closest deadline — ${when}.`);
+      }
     } else if (context.activeProjectCount > 0) {
       // The count includes active workstreams (Slice 84 R4.2), so the sentence names both.
       lines.push('None of your active projects or workstreams has a target date.');

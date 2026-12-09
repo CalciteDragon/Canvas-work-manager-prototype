@@ -26,7 +26,7 @@
       <div class="agent-connect__part">
         <h3 class="control-label" id="agent-setup-stdio-title">Stdio clients</h3>
         <pre class="agent-connect__code" data-agent-setup-stdio tabindex="0" aria-labelledby="agent-setup-stdio-title">{{ snippets.stdio }}</pre>
-        <p class="agent-connect__note">Run it from this checkout, with the host stopped: while the host runs, every stdio call is refused, so use the HTTP settings beside it.</p>
+        <p class="agent-connect__note">Stdio clients start the app themselves. Stop the running app first, or use the HTTP settings above.</p>
         <div class="agent-connect__row">
           <button type="button" class="button" data-agent-setup-copy="stdio" (click)="copy('stdio', snippets.stdio)">Copy command</button>
           <span class="field-status" data-agent-setup-copied="stdio" role="status">{{ copied() === 'stdio' ? 'Copied' : '' }}</span>

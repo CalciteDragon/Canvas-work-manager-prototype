@@ -232,16 +232,21 @@ export class Sidebar {
     });
     // A loaded place opens its ancestors and itself (Slice 82.3 R4.1), so work added under the current
     // item arrives in view: the person's own choices stay within a root. Keyed, so a republished place
-    // or a refreshed tree (any live write) does not reopen one they closed.
+    // or a refreshed tree (any live write) does not reopen one they closed. A failed place opens its
+    // path from the tree too (Slice 85.2 R20), so the failed project is visible and current.
     effect(() => {
       const key = this.ancestorsKey();
       if (key === null) return;
       untracked(() => {
         const place = this.projectPlace();
+        const level = this.rootLevel();
         const rootId = key.rootId;
         const open = new Set(rootId === this.expandedRootId ? this.expanded() : []);
-        for (const { id } of place?.status === 'ready' ? place.ancestors : []) open.add(id);
+        // The root too, as a ready place's ancestors always held it (the workspace level draws its disclosure).
+        if (place !== null && place.status !== 'loading') open.add(rootId);
+        for (const id of place?.status === 'loading' ? [] : level?.currentPath ?? []) open.add(id);
         if (place?.status === 'ready' && place.current !== null) open.add(place.current.id);
+        if (place?.status === 'missing' && level?.currentWorkId != null) open.add(level.currentWorkId);
         this.expandedRootId = rootId;
         this.expanded.set(open);
       });
@@ -279,7 +284,8 @@ export class Sidebar {
   private readonly ancestorsKey = computed(
     () => {
       const rootId = this.rootLevel()?.root.id;
-      // A failed load has no root level; the person's choices wait for the retry.
+      // No root level (outside a project, not found, or a failed project the tree does not list):
+      // the person's choices wait for one.
       if (rootId === undefined) return null;
       const place = this.projectPlace();
       return { rootId, place: place === null ? '' : place.projectId, loading: place?.status === 'loading' };

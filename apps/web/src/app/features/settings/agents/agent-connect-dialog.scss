@@ -52,7 +52,9 @@
 .agent-connect__code {
   margin: 0;
   padding: var(--space-3);
-  overflow-x: auto;
+  /* Slice 85.2 C3 (L3-023): long values wrap rather than clip. */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   border: var(--border-hairline) solid var(--color-border);
   border-radius: var(--radius-md);
   background: var(--color-surface-sunken);

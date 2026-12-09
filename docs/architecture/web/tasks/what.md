@@ -55,7 +55,7 @@ sequenceDiagram
 
 | Part | Path | Role |
 |---|---|---|
-| `TaskRow` | `task-row.ts`, `.html`, `.scss`, `.stories.ts` | The Task List row and six §4 variants, plus the `arrived` mark (`data-task-arrived`, a "Linked" pill that describes the title; Slice 82.1); the completion control is the shared `.checkbox` (still a native input) and Remove task the quiet trash `.tool` (slice 72; Delete before Slice 84); it emits intent and shows the archive write pending state |
+| `TaskRow` | `task-row.ts`, `.html`, `.scss`, `.stories.ts` | The Task List row and six §4 variants, plus the `arrived` mark (`data-task-arrived`, an "Opened from link" pill that describes the title; Slice 82.1, worded by Slice 85.2 C2); the completion control is the shared `.checkbox` (still a native input) and Remove task the quiet trash `.tool` (slice 72; Delete before Slice 84); it emits intent and shows the archive write pending state |
 | `PendingTaskRow` | `pending-task-row.ts`, `.stories.ts` | The "Adding…" row, `aria-busy`, no controls, sharing `task-row.scss` |
 | `TaskDetailDrawer` | `task-detail-drawer.ts`, `.html`, `.scss` | Native side lift or modal sheet editing, with contained Lab mode, dirty-title Escape protection, Status and Description fields (Slice 85.2 R19), a typed day-first Due date that commits once (`DateField`, `flushDueDate`, the refusal line; Slice 85.2 R22), the autosave line and per-field save status; status, priority, owner and estimate in product words (Slice 84) |
 | Write state | `task-write-state.ts`, `task-overdue.ts` | `PendingTaskCreate`, `TaskCreateOutcome`, `TaskFieldSaves`; the shared overdue rule |

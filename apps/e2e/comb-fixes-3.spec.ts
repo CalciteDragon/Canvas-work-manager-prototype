@@ -162,7 +162,7 @@ test('J5: every restore toast says Restored X as S., Go to it and Undo', async (
   await expect(undo).toHaveAttribute('aria-label', 'Undo');
   await expect(undo).not.toHaveAttribute('aria-disabled', 'true');
   await undo.click();
-  await expect(toast.locator('.toast__message')).toContainText('Undone');
+  await expect(toast.locator('.toast__message')).toContainText('Undid');
   await expect.poll(async () => (await api.get<{ status: string }>('/api/projects/project-garden')).status).toBe('archived');
   await expect(garden).toBeVisible();
 

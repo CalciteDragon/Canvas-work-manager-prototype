@@ -354,6 +354,12 @@ export class ProjectWorkspaceShell {
   private readonly onProjectHierarchyChange = (): void => this.store.notifyHierarchyChanged();
   private readonly onOpenArchive = (returnTo: HTMLElement): void => void this.openArchive(returnTo);
 
+  /**
+   * The failed project's name and where it sits, from the shell's projects read (Slice 85.2 R20), so
+   * the failure heading names it; `null` when the read does not list it, and the heading stays general.
+   */
+  protected readonly failedName = computed(() => this.shellCommands?.projectNamed(this.projectId()) ?? null);
+
   readonly rendererInputs = computed<ProjectPageRendererInputs | null>(() => {
     const rendered = this.rendered();
     const project = this.store.project();

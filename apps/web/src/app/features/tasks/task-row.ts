@@ -46,7 +46,7 @@ export class TaskRow {
   /** A projection opens its canonical section, naming the task, instead of selecting a local task (§34, Slice 82.1). */
   readonly link = input<OwnerLink | null>(null);
   /**
-   * A task link landed here (Slice 82.1, R2.3): `data-task-arrived`, a "Linked" pill first in the meta
+   * A task link landed here (Slice 82.1, R2.3): `data-task-arrived`, an "Opened from link" pill first in the meta (Slice 85.2 C2)
    * that the title's description names, and on a read-only title span `tabindex="-1"` so arrival can
    * focus it. The list owns when the mark goes.
    */

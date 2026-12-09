@@ -43,6 +43,10 @@
           <app-agent-permission-groups [legend]="'What ' + connection.name + ' may do'" [idPrefix]="'agent-' + connection.id"
             [granted]="connection.permissions" [busy]="store.isBusy(connection.id)" [describedBy]="permissionFailure(connection)"
             (toggled)="toggle(connection.id, $event)" />
+          @if (tasksWithoutRead(connection)) {
+            <!-- Slice 85.2 C3 (W4-011, L3-019): checked against the tool registry; a write needs no read grant. -->
+            <p data-agent-tasks-without-read class="agents__note">Without Read tasks it can add tasks and change one whose id it has, but it can’t list or look up tasks.</p>
+          }
           @if (permissionFailure(connection); as failure) {
             <app-failure-message data-agent-permission-error class="agents__card-error" weight="inline" [failure]="failure.failure" live="alert" [sentenceId]="failure.id" />
           }

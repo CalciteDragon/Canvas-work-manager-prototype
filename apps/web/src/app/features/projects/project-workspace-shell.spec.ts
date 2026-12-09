@@ -664,7 +664,7 @@ describe('ProjectWorkspaceShell — §23’s workspace and §68’s routes', () 
     expect(heading?.getAttribute('tabindex')).toBe('-1');
     expect(heading?.closest('section')?.getAttribute('aria-labelledby')).toBe(heading?.id);
     expect(heading?.closest('section')?.contains(failure)).toBe(true);
-    expect(failure?.querySelector('[data-failure-sentence]')?.textContent?.trim()).toBe('Something went wrong while it was loading.');
+    expect(failure?.querySelector('[data-failure-sentence]')?.textContent?.trim()).toBe('Its sections and tasks didn’t load.');
     expect(failure?.querySelector('[data-failure-sentence]')?.getAttribute('role')).toBe('alert');
     expect(failure?.querySelector('details')?.open).toBe(false);
     expect(failure?.querySelector('details')?.textContent).toContain('disk on fire');
@@ -682,6 +682,41 @@ describe('ProjectWorkspaceShell — §23’s workspace and §68’s routes', () 
     expect(projectGet.mock.calls.length).toBe(reads + 1);
     expect(query(harness, '[data-project-error]')).toBeNull();
     expect(query(harness, '[data-project-name]')?.textContent).toContain('Home renovation');
+  });
+
+  // Slice 85.2 R20 (L4-001): the heading names the project the shell's read lists, and where it sits.
+  it('names a failed project and its parent in the heading when the shell lists it', async () => {
+    const shell: ShellCommands = {
+      workspaceEmpty: signal(false),
+      requestCreate: vi.fn(),
+      refreshProjects: vi.fn(async () => undefined),
+      projectNamed: (id) => id === 'project-kitchen' ? { name: 'Kitchen', within: 'Home renovation' } : null,
+    };
+    const { harness } = await open('/projects/project-kitchen', {
+      shell,
+      failOn: { 'projects.get': new GatewayError('internal_error', 500, 'disk on fire') },
+    });
+
+    const heading = query(harness, 'h1');
+    expect(heading?.textContent?.trim()).toBe('Couldn’t load Kitchen');
+    expect(query(harness, '[data-project-failure-within]')?.textContent?.trim()).toBe('In Home renovation');
+    expect(heading?.closest('section')?.getAttribute('aria-labelledby')).toBe(heading?.id);
+  });
+
+  it('keeps “Couldn’t load this project” for a project the shell does not list', async () => {
+    const shell: ShellCommands = {
+      workspaceEmpty: signal(false),
+      requestCreate: vi.fn(),
+      refreshProjects: vi.fn(async () => undefined),
+      projectNamed: () => null,
+    };
+    const { harness } = await open('/projects/project-kitchen', {
+      shell,
+      failOn: { 'projects.get': new GatewayError('internal_error', 500, 'disk on fire') },
+    });
+
+    expect(query(harness, 'h1')?.textContent?.trim()).toBe('Couldn’t load this project');
+    expect(query(harness, '[data-project-failure-within]')).toBeNull();
   });
 
   // Real use (Acceptance check 7): with every read failing, the history read fails beside the
@@ -1835,7 +1870,7 @@ describe('Slice 81: the project place for the navigation tree (R2)', () => {
 describe('Slice 81: creating a workstream opens it (W2-007, Q13 (b))', () => {
   const PANTRY = 'project-created';
   const shellCommands = (refresh: () => Promise<void> = async () => undefined): ShellCommands =>
-    ({ workspaceEmpty: signal(false), requestCreate: vi.fn(), refreshProjects: vi.fn(refresh) });
+    ({ workspaceEmpty: signal(false), requestCreate: vi.fn(), refreshProjects: vi.fn(refresh), projectNamed: () => null });
   const entryOf = (receipt: OperationReceipt): OperationHistoryEntry =>
     ({ actionId: receipt.actionId, operation: 'project.add', label: receipt.label, expiresAt: receipt.expiresAt, blockedBy: null });
   const undoneSummary = (receipt: OperationReceipt): OperationHistorySummary => ({
@@ -1969,7 +2004,7 @@ describe('Slice 81: creating a workstream opens it (W2-007, Q13 (b))', () => {
     expect(navigate.mock.calls.at(-1)?.[1]?.replaceUrl).toBeFalsy();
     expect(heading(harness)?.textContent?.trim()).toBe('Kitchen');
     expect(document.activeElement).toBe(heading(harness));
-    expect(toastText(harness)).toContain('Undone: Created “Pantry”.');
+    expect(toastText(harness)).toContain('Undid: Created “Pantry”.');
     expect(toastUndo(harness)).toBeNull();
     const redo = query(harness, 'app-project-workspace-shell > app-toast a[data-toast-open]');
     expect(redo?.textContent?.trim()).toBe('Open Pantry to redo');

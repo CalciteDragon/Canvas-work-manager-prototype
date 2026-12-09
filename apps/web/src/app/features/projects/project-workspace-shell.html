@@ -28,7 +28,14 @@
     </app-unavailable-page>
   } @else {
     <section class="project-workspace__failure" aria-labelledby="project-failure-heading">
-      <h1 id="project-failure-heading" data-route-focus tabindex="-1">Couldn’t load this project</h1>
+      @if (failedName(); as named) {
+        <h1 id="project-failure-heading" data-route-focus tabindex="-1">Couldn’t load {{ named.name }}</h1>
+        @if (named.within; as within) {
+          <p data-project-failure-within class="project-workspace__within">In {{ within }}</p>
+        }
+      } @else {
+        <h1 id="project-failure-heading" data-route-focus tabindex="-1">Couldn’t load this project</h1>
+      }
       <app-failure-message
         data-project-error
         [failure]="failure"

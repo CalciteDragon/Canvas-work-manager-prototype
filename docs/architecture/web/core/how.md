@@ -49,7 +49,13 @@ returning it. `projects.update(id, { status })` is the existing Restore write us
    The sidebar draws B's two levels from that tree and `AppShell`'s `projectPlace` input, read
    from `NavigationContext`, which `ProjectWorkspaceShell` publishes: `rootLevelOf`
    (`sidebar/tree-model.ts`) is the whole rule for the root level, including the loading case and
-   the current item's path drawn in where the read does not list it (Q11 (a)). Destinations mark
+   the current item's path drawn in where the read does not list it (Q11 (a)). A failed load keeps
+   the place (Slice 85.2 R20): `NavigationContext.publish` carries the previous place's rows into a
+   `missing`/`failed` place (still `missing`, so the document title and `projectActions` see it), and
+   `rootLevelOf` places the failed project with `treePathOf` (the root-to-project chain in the shell's
+   tree), drawing the root's workstreams from the tree after a reload, with no pages. `RootLevel.currentPath`
+   is the current item's ancestors below the root; the sidebar opens it. Not-found and undone places,
+   and a failed project the read does not list, keep no root level. Destinations mark
    themselves with `routerLinkActive` + `ariaCurrentWhenActive`; the root level marks from the
    place. Trap: Settings' own link needs `exact`, or every Settings child marks two items.
    `ProjectWorkspaceShell.place` reads a new `projectId` before its load effect sets `loading`, so
@@ -58,7 +64,8 @@ returning it. `projects.update(id, { status })` is the existing Restore write us
    marker's bar and weight in a browser, both themes and forced colours.
    The root level opens with an action row: Workspace (the chevron with its word since Slice 85.2 R12, named "Workspace: Home, projects and Settings") calls `showTopLevel()` and focuses the
    current root's row (the Projects label while the read has failed or not answered); + Workstream (`data-nav-add-workstream`, the action row's end) and Choose pages… (`data-nav-choose-pages`, the page list's last row; Slice 85.2 R16, which removed the pencil `EditProjectMenu`) are drawn only when `AppShell` passes
-   `navigation.hasHandlers()` as `projectActions` — true while a `ProjectWorkspaceShell` is
+   `projectActions` — `navigation.hasHandlers()` and not a `missing` place (Slice 85.2 R20: a failed
+   place's handlers can do nothing until a root loads) — true while a `ProjectWorkspaceShell` is
    mounted, since it registers `{ openPageSettings, openAddWorkstream }` and disposes them on
    destroy — and their requests are the sidebar's `pageSettingsRequested` /
    `addWorkstreamRequested` outputs, each with its own button, which `AppShell.toPlace` hands to the context (+ Workstream emits nothing while an archived root's reason blocks it). At desktop
