@@ -278,6 +278,10 @@ them), comb item 1 is routed to 85.2, and the targeted close-out follows 85.2's 
 [close-out](../../../decisions/2026-12-targeted-close-out-after-85-1.md), both amended). The answers above are
 unchanged.
 
+**Note, 2026-12-09 — where the prior records close.** The `open-routed` prior records above close in the targeted
+close-out's own ledger state, not in this folder's `ledger.json`, which stays at C85
+([close-out](../../../decisions/2026-12-targeted-close-out-after-85-1.md), amended 2026-12-09).
+
 ## Evidence crops
 
 The crop paths are relative to `apps/e2e`, and each S2 record has one. The source frame keeps the

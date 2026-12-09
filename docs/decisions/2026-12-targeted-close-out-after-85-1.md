@@ -52,3 +52,14 @@ does not look for.
 the close-out fails again.
 
 **Amended, 2026-12-07 — the close-out follows Slice 85.2.** Owner decision (Tyler), 2026-12-07 08:54Z, "go with recommended", on the [Slice 85.1 plan](../roadmap/completed/85.1-comb-fixes-2.md#open-questions), Open question 1 (a): the routed records are split between Slice 85.1 and [Slice 85.2](../roadmap/active/85.2-comb-fixes-navigation-words-states.md), so the targeted close-out runs after 85.2's Gate 2, not 85.1's. What it covers and when the umbrella closes are unchanged.
+
+**Amended, 2026-12-09 — the close-out closes the routed prior records.** Planning Slice 85.2
+([plan](../roadmap/active/85.2-comb-fixes-navigation-words-states.md), review round 1) found that
+`comb-85/ledger.json` still marks 15 prior records `open-routed` (9 to 85.2, 6 to 85.1), and that 85.1's
+plan expected each to close "in the Outcome of the slice that closes it". That file is the comb-85 input
+as of `C85`: `build-comb.mjs`'s `classification-ledger` check requires every C85 record classified *still
+open* to match a prior record the ledger marks open, so editing it after the fact would break the comb's own
+checks and its `counts` and `tally.json`. So `comb-85/ledger.json` stays at C85, and the targeted close-out
+closes the 15 in a ledger state of its own, on the evidence of its live re-check of the routed records, with
+85.1's and 85.2's Findings closed as inputs. What the close-out covers and when the umbrella closes are
+unchanged.
