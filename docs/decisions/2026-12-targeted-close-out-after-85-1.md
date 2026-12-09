@@ -51,4 +51,4 @@ does not look for.
 85.1's real use or Gate 2 finds new S1 or S2 problems on surfaces the close-out does not re-check, or
 the close-out fails again.
 
-**Amended, 2026-12-07 — the close-out follows Slice 85.2.** Owner decision (Tyler), 2026-12-07 08:54Z, "go with recommended", on the [Slice 85.1 plan](../roadmap/completed/85.1-comb-fixes-2.md#open-questions), Open question 1 (a): the routed records are split between Slice 85.1 and [Slice 85.2](../roadmap/planned/85.2-comb-fixes-navigation-words-states.md), so the targeted close-out runs after 85.2's Gate 2, not 85.1's. What it covers and when the umbrella closes are unchanged.
+**Amended, 2026-12-07 — the close-out follows Slice 85.2.** Owner decision (Tyler), 2026-12-07 08:54Z, "go with recommended", on the [Slice 85.1 plan](../roadmap/completed/85.1-comb-fixes-2.md#open-questions), Open question 1 (a): the routed records are split between Slice 85.1 and [Slice 85.2](../roadmap/active/85.2-comb-fixes-navigation-words-states.md), so the targeted close-out runs after 85.2's Gate 2, not 85.1's. What it covers and when the umbrella closes are unchanged.
