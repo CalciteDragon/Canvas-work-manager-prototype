@@ -334,10 +334,10 @@ describe('TaskListSection (§30, §66)', () => {
   });
   describe('a dirty typed date is flushed by a close that does not blur (Slice 82.1, R1.1)', () => {
     const typeDate = (fixture: Awaited<ReturnType<typeof render>>['fixture'], next: string) => {
+      // Slice 85.2 R22: a typed entry in the day-first text field.
       const field = query(fixture, '[data-task-due-date]') as HTMLInputElement;
-      field.dispatchEvent(new KeyboardEvent('keydown', { key: '1', bubbles: true }));
       field.value = next;
-      field.dispatchEvent(new Event('change', { bubbles: true }));
+      field.dispatchEvent(new Event('input', { bubbles: true }));
     };
 
     it('a breakpoint crossing flushes the dirty date once', async () => {
@@ -352,7 +352,7 @@ describe('TaskListSection (§30, §66)', () => {
       const write = vi.spyOn(store, 'updateDueDate');
       query(fixture, 'button[data-task-title]')!.click();
       await fixture.whenStable();
-      typeDate(fixture, '2026-09-04');
+      typeDate(fixture, '4 Sep 2026');
       expect(write).not.toHaveBeenCalled();
       changed({ matches: true });
       await fixture.whenStable();
@@ -365,7 +365,7 @@ describe('TaskListSection (§30, §66)', () => {
       const write = vi.spyOn(store, 'updateDueDate');
       query(fixture, 'button[data-task-title]')!.click();
       await fixture.whenStable();
-      typeDate(fixture, '2026-09-05');
+      typeDate(fixture, '5/9/2026');
       TestBed.inject(LiftStack).open(vi.fn());
       await fixture.whenStable();
       expect(write.mock.calls).toEqual([['task-1', '2026-09-05']]);
@@ -1412,5 +1412,71 @@ describe('TaskListSection — Slice 82.2 forms and recovery (R4.2, R4.3, R5.1, R
     expect(query(fixture, '[data-task-row]')?.textContent).toContain('Task task-new');
     expect(sentence()).toBe('Your new tasks are saved. The rest of this list didn’t load.');
     expect(query(fixture, '[data-tasks-error] [data-recovery="try-again"]')).not.toBeNull();
+  });
+});
+
+describe('TaskListSection — the drawer’s Status (Slice 85.2 R19)', () => {
+  const chooseStatus = async (fixture: Awaited<ReturnType<typeof render>>['fixture'], status: string) => {
+    (query(fixture, 'button[data-task-title]') as HTMLButtonElement).click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const select = query(fixture, 'select[data-task-status]') as HTMLSelectElement;
+    select.value = status;
+    select.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+  };
+  const firstRow = (fixture: Awaited<ReturnType<typeof render>>['fixture']) => query(fixture, '[data-task-row]')!;
+
+  it('the row is busy while a Done status save is pending, and not while a To do → Blocked one is', async () => {
+    const gateway = new FakeWorkManagerGateway({ tasks: [task('task-1')] });
+    let answer!: (value: TaskWriteResult) => void;
+    gateway.tasks.update = vi.fn(() => new Promise<TaskWriteResult>((resolve) => { answer = resolve; }));
+    const { fixture } = await render(gateway);
+    await chooseStatus(fixture, 'done');
+    expect(gateway.tasks.update).toHaveBeenCalledWith('task-1', { status: 'done' });
+    expect(firstRow(fixture).getAttribute('aria-busy')).toBe('true');
+    answer({ task: { ...task('task-1'), status: 'done', completedAt: AT }, operation: null });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(firstRow(fixture).getAttribute('aria-busy')).toBe('false');
+
+    const blocked = new FakeWorkManagerGateway({ tasks: [task('task-1')] });
+    TestBed.resetTestingModule();
+    blocked.tasks.update = vi.fn(() => new Promise<TaskWriteResult>(() => undefined));
+    const second = await render(blocked);
+    await chooseStatus(second.fixture, 'blocked');
+    expect(blocked.tasks.update).toHaveBeenCalledWith('task-1', { status: 'blocked' });
+    expect(firstRow(second.fixture).getAttribute('aria-busy')).toBe('false');
+  });
+
+  it('a successful status change tells the page once; a failed one does not', async () => {
+    const gateway = new FakeWorkManagerGateway({ tasks: [task('task-1')] });
+    gateway.tasks.update = vi.fn(async () => ({ task: { ...task('task-1'), status: 'in_progress' as const }, operation: null }));
+    const { fixture, onProjectDataChange } = await render(gateway);
+    await chooseStatus(fixture, 'in_progress');
+    await fixture.whenStable();
+    expect(onProjectDataChange).toHaveBeenCalledOnce();
+
+    TestBed.resetTestingModule();
+    const failing = new FakeWorkManagerGateway({ tasks: [task('task-1')] });
+    failing.tasks.update = vi.fn(async () => { throw new Error('offline'); });
+    const second = await render(failing);
+    await chooseStatus(second.fixture, 'in_progress');
+    await second.fixture.whenStable();
+    expect(failing.tasks.update).toHaveBeenCalledOnce();
+    expect(second.onProjectDataChange).not.toHaveBeenCalled();
+  });
+
+  it('a description committed in the drawer saves through the store', async () => {
+    const { fixture, gateway } = await render();
+    (query(fixture, 'button[data-task-title]') as HTMLButtonElement).click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const description = query(fixture, 'textarea[data-task-description]') as HTMLTextAreaElement;
+    description.value = 'Bring the samples.';
+    description.dispatchEvent(new Event('input'));
+    description.dispatchEvent(new FocusEvent('blur'));
+    await fixture.whenStable();
+    expect(gateway.argumentTo('tasks.update')).toEqual({ id: 'task-1', input: { description: 'Bring the samples.' } });
   });
 });

@@ -282,3 +282,67 @@ test('JCL: AI & Agents’ Connect agent ends at the cards’ end edge', async ({
   const action = (await page.locator('[data-agent-connect]').boundingBox())!;
   expect(Math.abs(action.x + action.width - (card.x + card.width))).toBeLessThanOrEqual(1);
 });
+
+const taskRow = (page: Page, title: string) => page.locator('[data-task-row]', { hasText: title });
+const openTaskDrawer = async (page: Page, title: string) => {
+  await page.getByRole('button', { name: `${title}, open details`, exact: true }).click();
+  await expect(page.locator('[data-task-drawer]')).toBeVisible();
+};
+
+test('J19: Status is a field: In progress from the drawer shows on the row and Undo reverses it; Done moves Progress (L3-011, L6-006, L1-025)', async ({ page }) => {
+  await seed('nested-projects');
+  await page.goto(KITCHEN);
+  const row = taskRow(page, 'Choose appliance finishes');
+  const figure = progressOf(page).locator('.progress-section__summary strong');
+  await expect(figure).toHaveText('50%');
+  await openTaskDrawer(page, 'Choose appliance finishes');
+  const drawer = page.locator('[data-task-drawer]');
+  const status = drawer.getByRole('combobox', { name: 'Status', exact: true });
+  await expect(status).toHaveValue('todo');
+  // Description sits under Status, and its empty state is the field's placeholder.
+  await expect(drawer.getByRole('textbox', { name: 'Description', exact: true })).toHaveAttribute('placeholder', 'Add a description');
+
+  await status.selectOption('in_progress');
+  await expect(row.locator('.object-row__meta')).toContainText('In progress');
+  await expect(drawer.locator('[data-field-status="status"]')).toHaveText('Saved');
+  await historyControl(page, 'undo').click();
+  await expect(row.locator('.object-row__meta')).not.toContainText('In progress');
+  await expect(status).toHaveValue('todo');
+
+  // Done through the select is a completion: the row's checkbox and Progress follow.
+  await status.selectOption('done');
+  await expect(row.getByRole('checkbox', { name: 'Reopen task Choose appliance finishes' })).toBeChecked();
+  await expect(figure).toHaveText('100%');
+  await status.selectOption('todo');
+  await expect(row.getByRole('checkbox', { name: 'Complete Choose appliance finishes' })).not.toBeChecked();
+  await expect(figure).toHaveText('50%');
+});
+
+test('J22: a date field reads day first; a typed date saves once on Enter (L6-005)', async ({ page }) => {
+  await seed('nested-projects');
+  const writes: string[] = [];
+  page.on('request', request => { if (request.method() === 'PATCH' && /\/api\/tasks\/[^/]+$/.test(new URL(request.url()).pathname)) writes.push(request.url()); });
+  await page.goto(KITCHEN);
+  const row = taskRow(page, 'Choose appliance finishes');
+  await expect(row).toContainText('Due 18 Sep 2026');
+  await openTaskDrawer(page, 'Choose appliance finishes');
+  const due = page.getByRole('textbox', { name: 'Due date', exact: true });
+  await expect(due).toHaveValue('18 Sep 2026');
+  await expect(page.getByRole('button', { name: 'Choose due date', exact: true })).toBeVisible();
+
+  await due.fill('25/9/2026');
+  expect(writes).toHaveLength(0);
+  await due.press('Enter');
+  await expect(row).toContainText('Due 25 Sep 2026');
+  await expect(due).toHaveValue('25 Sep 2026');
+  await expect(due).toBeFocused();
+  await page.keyboard.press('Tab');
+  await page.waitForLoadState('networkidle');
+  expect(writes).toHaveLength(1);
+  await page.keyboard.press('Escape');
+
+  // Project details' date reads the same way.
+  await page.getByRole('button', { name: /^More (project|workstream) actions$/ }).click();
+  await page.locator('[data-project-edit-details]').click();
+  await expect(page.locator('[data-project-target-date-input]')).toHaveValue('4 Sep 2026');
+});

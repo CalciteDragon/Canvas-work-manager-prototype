@@ -1213,3 +1213,84 @@ describe('TaskListStore after review (Slice 75)', () => {
     expect(store.fieldSave(task().id, 'dueAt')?.state).toBe('failed');
   });
 });
+
+describe('TaskListStore status and description (Slice 85.2 R19)', () => {
+  it('updateStatus sends the status once, paints it at call time and reverts with a failure', async () => {
+    const update = vi.fn<WorkManagerGateway['tasks']['update']>(async () => { throw new GatewayError('unreachable', 0, 'offline'); });
+    const { store } = setup({ update });
+    await store.load(section());
+
+    const editing = store.updateStatus(task().id, 'blocked');
+    expect(store.tasks()[0]?.status).toBe('blocked');
+    expect(store.fieldSave(task().id, 'status')).toEqual({ state: 'saving' });
+    expect(await editing).toBe(false);
+    expect(update.mock.calls).toEqual([[task().id, { status: 'blocked' }]]);
+    expect(store.tasks()[0]?.status).toBe('todo');
+    expect(store.fieldSave(task().id, 'status')).toEqual({ state: 'failed', failure: { sentence: 'Not saved. Try again.', reason: 'offline' } });
+  });
+
+  it("updateStatus('done') sends { status: 'done' } once and holds the completion lock while pending", async () => {
+    const answer = deferred<TaskWriteResult>();
+    const update = vi.fn<WorkManagerGateway['tasks']['update']>(() => answer.promise);
+    const { store, gateway } = setup({ update });
+    await store.load(section());
+
+    const editing = store.updateStatus(task().id, 'done');
+    expect(store.completingIds().has(task().id)).toBe(true);
+    expect(await store.complete(task().id)).toBe(false);
+    expect(await store.reopen(task().id)).toBe(false);
+    expect(gateway.tasks.complete).not.toHaveBeenCalled();
+
+    answer.resolve(resultOf(task({ status: 'done', completedAt: AT })));
+    expect(await editing).toBe(true);
+    expect(update.mock.calls).toEqual([[task().id, { status: 'done' }]]);
+    expect(store.completingIds().has(task().id)).toBe(false);
+    expect(store.tasks()[0]?.completedAt).toBe(AT);
+  });
+
+  it('leaving Done takes the lock too and clears completedAt', async () => {
+    const answer = deferred<TaskWriteResult>();
+    const { store } = setup({ tasks: [task({ status: 'done', completedAt: AT })], update: vi.fn(() => answer.promise) });
+    await store.load(section());
+
+    const editing = store.updateStatus(task().id, 'in_progress');
+    expect(store.completingIds().has(task().id)).toBe(true);
+    expect(store.tasks()[0]?.completedAt).toBeUndefined();
+    answer.resolve(resultOf(task({ status: 'in_progress' })));
+    expect(await editing).toBe(true);
+    expect(store.completingIds().size).toBe(0);
+  });
+
+  it('To do → Blocked takes no lock', async () => {
+    const answer = deferred<TaskWriteResult>();
+    const { store } = setup({ update: vi.fn(() => answer.promise) });
+    await store.load(section());
+
+    const editing = store.updateStatus(task().id, 'blocked');
+    expect(store.completingIds().size).toBe(0);
+    answer.resolve(resultOf(task({ status: 'blocked' })));
+    expect(await editing).toBe(true);
+  });
+
+  it('updateStatus waits out a checkbox write in flight', async () => {
+    const answer = deferred<TaskWriteResult>();
+    const { store, gateway } = setup({ complete: vi.fn(() => answer.promise) });
+    await store.load(section());
+    const completing = store.complete(task().id);
+    expect(await store.updateStatus(task().id, 'blocked')).toBe(false);
+    expect(gateway.tasks.update).not.toHaveBeenCalled();
+    answer.resolve(resultOf(task({ status: 'done', completedAt: AT })));
+    await completing;
+  });
+
+  it('updateDescription trims, clears an empty one, and saves as its own field', async () => {
+    const update = vi.fn<WorkManagerGateway['tasks']['update']>(async (id, input) => resultOf(task({ id, description: input.description ?? undefined })));
+    const { store } = setup({ update });
+    await store.load(section());
+
+    expect(await store.updateDescription(task().id, '  Use the notes.  ')).toBe(true);
+    expect(store.fieldSave(task().id, 'description')).toEqual({ state: 'saved' });
+    expect(await store.updateDescription(task().id, '   ')).toBe(true);
+    expect(update.mock.calls).toEqual([[task().id, { description: 'Use the notes.' }], [task().id, { description: null }]]);
+  });
+});

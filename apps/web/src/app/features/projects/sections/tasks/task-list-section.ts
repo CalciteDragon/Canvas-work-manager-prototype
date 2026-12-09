@@ -16,7 +16,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { isSubproject, nameOf, type ProjectSection, type SectionConfig, type SectionId, type Task, type TaskId, type TaskPriority } from '@cwm/contracts';
+import { isSubproject, nameOf, type ProjectSection, type SectionConfig, type SectionId, type Task, type TaskId, type TaskPriority, type TaskStatus } from '@cwm/contracts';
 import { TaskDetailDrawer, type TaskOwner } from '../../../tasks/task-detail-drawer';
 import { TaskDrawerCoordinator } from '../../../tasks/task-drawer-coordinator';
 import { PendingTaskRow } from '../../../tasks/pending-task-row';
@@ -556,6 +556,20 @@ export class TaskListSection {
       this.onProjectDataChange()();
       void this.store.refresh();
     }
+  }
+
+  /**
+   * The drawer's Status (Slice 85.2 R19). Done and back move progress, as `complete` and `reopen` do,
+   * so a successful save tells the page; a failed one changed nothing.
+   */
+  async changeStatus(event: { id: TaskId; status: TaskStatus }): Promise<void> {
+    if (this.readOnly()) return;
+    if (await this.store.updateStatus(event.id, event.status)) this.onProjectDataChange()();
+  }
+
+  changeDescription(event: { id: TaskId; description: string }): void {
+    if (this.readOnly()) return;
+    void this.store.updateDescription(event.id, event.description);
   }
 
   async changeEstimate(event: { id: TaskId; estimate: number | null }): Promise<void> {

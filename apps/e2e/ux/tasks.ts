@@ -144,10 +144,16 @@ async function execute(page: Page, id: string, c: TaskCounter) {
       await expect(overdue).toBeVisible();
       const taskName = await overdue.getByRole('button',{name:/, open details$/}).getAttribute('aria-label');
       await click(overdue.getByRole('button',{name:/, open details$/}),'Open overdue task details','Task List');
-      await c.step('Set due date using native date input (physical key count unavailable)','Task drawer',{},()=>page.getByLabel('Due date',{exact:true}).fill('2026-09-01'));
+      const due = page.getByLabel('Due date',{exact:true});
+      // Slice 85.2 R22: the day-first text field is typed into and Enter saves: 10 characters and
+      // Enter, no focusing click (the field is filled, as the native step counted none). The baseline's
+      // native date input keeps its uncounted fill, so the before run still measures.
+      const native = await due.getAttribute('type') === 'date';
+      if (native) await c.step('Set due date using native date input (physical key count unavailable)','Task drawer',{},()=>due.fill('2026-09-01'));
+      else await c.step('Type the due date','Task drawer',{keystrokes:11},async()=>{ await due.fill('1 Sep 2026'); await due.press('Enter'); });
       await page.waitForLoadState('networkidle'); await page.reload();
       await button(taskName!).click();
-      await c.step('Verify saved due date after reload (verification actions excluded from task cost)','Task drawer',{},()=>expect(page.getByLabel('Due date',{exact:true})).toHaveValue('2026-09-01')); break; }
+      await c.step('Verify saved due date after reload (verification actions excluded from task cost)','Task drawer',{},()=>expect(page.getByLabel('Due date',{exact:true})).toHaveValue(native ? '2026-09-01' : '1 Sep 2026')); break; }
     case 'T05': {
       const removedName = await button(/^Remove section /).first().getAttribute('aria-label');
       await click(button(/^Remove section /).first(),'Remove first section','Work canvas');
@@ -253,7 +259,7 @@ export async function runCoreTasks(browser: Browser, outputDir: string, ids?: re
     try{await page.goto(`${process.env['CWM_E2E_WEB']??'http://localhost:4200'}${task.route}`);await expect(page.locator('[data-identity-name]')).toHaveText('Demo User');await page.waitForLoadState('networkidle');await execute(page,task.id,counter);await page.waitForLoadState('networkidle');}
     catch(e){status='blocked';error=String(e); if(counter.steps.at(-1)?.status !== 'blocked') { try { await counter.step('Verify task postcondition',task.title,{},async()=>{throw e;}); } catch { /* The failure is now recorded. */ } }}
     await page.screenshot({path:resolve(outputDir,`${task.id}.png`),fullPage:true}); await writeFile(resolve(outputDir,`${task.id}.aria.yml`),await page.locator('body').ariaSnapshot());
-    results.push({...task,status,error,...counter.summary(),steps:counter.steps,discoverability:'pending independent walkthrough',counting:'Completed pointer actions and typed characters/chords. Native selects count as one selection; native date physical keystrokes unmeasured. Setup navigation excluded.',persona:'user-demo',viewport:'1440x900'});
+    results.push({...task,status,error,...counter.summary(),steps:counter.steps,discoverability:'pending independent walkthrough',counting:'Completed pointer actions and typed characters/chords. Native selects count as one selection; the native date input’s physical keystrokes unmeasured (the baseline’s; since Slice 85.2 the typed date counts its characters and Enter). Setup navigation excluded.',persona:'user-demo',viewport:'1440x900'});
     await writeFile(resolve(outputDir,'tasks.json'),JSON.stringify(results,null,2));await context.close();
   }
 }

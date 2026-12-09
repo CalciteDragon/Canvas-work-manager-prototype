@@ -22,10 +22,6 @@
     </div>
   </header>
 
-  <p data-task-description class="drawer__description">
-    {{ task().description || 'No description yet.' }}
-  </p>
-
   <div class="drawer__field-group">
     <label class="control-label drawer__field">
       <span class="control-label__row">
@@ -55,6 +51,70 @@
     }
   </div>
 
+  <!-- Slice 85.2 R19: Status and Description are fields, under the title, saving on their own. -->
+  <div class="drawer__field-group">
+    <label class="control-label drawer__field">
+      <span class="control-label__row">
+        <span class="drawer__label">
+          <span>Status</span>
+          @if (overdue()) {
+            <!-- L1-025: beside Status, out of the select's name and in its description. -->
+            <span data-task-overdue class="drawer__overdue" aria-hidden="true" [id]="overdueId()">Overdue</span>
+          }
+        </span>
+        @if (fieldStatus()('status'); as status) {
+          <span data-field-status="status" aria-hidden="true" class="field-status" [class.field-status--saved]="status.state === 'saved'" [class.field-status--failed]="status.state === 'failed'" [id]="status.id">{{ status.text }}</span>
+        }
+      </span>
+      <select
+        #statusSelect
+        class="select"
+        data-task-status
+        [attr.aria-busy]="statusBusy() ? 'true' : null"
+        [attr.aria-invalid]="fieldStatus()('status')?.invalid ? 'true' : null"
+        [attr.aria-describedby]="((overdue() ? overdueId() : '') + (fieldStatus()('status')?.state === 'failed' ? ' ' + fieldStatus()('status')!.id : '')).trim() || null"
+        [value]="task().status"
+        (change)="changeStatus($any($event.target).value, statusSelect)"
+      >
+        @for (status of statuses; track status) {
+          <option [value]="status" [selected]="status === task().status">{{ statusLabel(status) }}</option>
+        }
+        @if (task().status === 'cancelled') {
+          <option value="cancelled" disabled selected>{{ statusLabel('cancelled') }}</option>
+        }
+      </select>
+    </label>
+    @if (fieldStatus()('status')?.reason; as reason) {
+      <details data-field-details="status" class="state-message__details"><summary>Details</summary><p>{{ reason }}</p></details>
+    }
+  </div>
+
+  <div class="drawer__field-group">
+    <label class="control-label drawer__field">
+      <span class="control-label__row">
+        <span>Description</span>
+        @if (fieldStatus()('description'); as status) {
+          <span data-field-status="description" aria-hidden="true" class="field-status" [class.field-status--saved]="status.state === 'saved'" [class.field-status--failed]="status.state === 'failed'" [id]="status.id">{{ status.text }}</span>
+        }
+      </span>
+      <textarea
+        class="field drawer__description"
+        data-task-description
+        rows="3"
+        placeholder="Add a description"
+        [value]="descriptionDraft()"
+        [attr.aria-invalid]="fieldStatus()('description')?.invalid ? 'true' : null"
+        [attr.aria-describedby]="fieldStatus()('description')?.state === 'failed' ? fieldStatus()('description')!.id : null"
+        (input)="updateDescription($any($event.target).value)"
+        (blur)="commitDescription()"
+        (keydown.escape)="escapeDescription($event)"
+      ></textarea>
+    </label>
+    @if (fieldStatus()('description')?.reason; as reason) {
+      <details data-field-details="description" class="state-message__details"><summary>Details</summary><p>{{ reason }}</p></details>
+    }
+  </div>
+
   <div class="drawer__field-group">
     <label class="control-label drawer__field">
       <span class="control-label__row">
@@ -81,35 +141,34 @@
     }
   </div>
 
+  <!-- Slice 85.2 R22: one day-first field; its calendar button sits outside the label, so the name stays "Due date". -->
   <div class="drawer__field-group">
-    <label class="control-label drawer__field">
+    <div class="control-label drawer__field">
       <span class="control-label__row">
-        <span>Due date</span>
-        @if (!dueDateError() && dueDirtyFor() === task().id) {
+        <label [for]="dueInputId()">Due date</label>
+        @if (!dueDateError() && dueField()?.dirty()) {
           <!-- Slice 82.2 R4.4: a typed date is not saved until the field is left or Enter is pressed. -->
           <span data-field-status="dueAt" data-due-not-saved aria-hidden="true" class="field-status">Not saved yet</span>
         } @else if (dueDateError() ? null : fieldStatus()('dueAt'); as status) {
           <span data-field-status="dueAt" aria-hidden="true" class="field-status" [class.field-status--saved]="status.state === 'saved'" [class.field-status--failed]="status.state === 'failed'" [id]="status.id">{{ status.text }}</span>
         }
       </span>
-      <input
-        #dueInput
-        class="field"
-        data-task-due-date
-        [attr.aria-invalid]="dueDateError() !== null || fieldStatus()('dueAt')?.invalid ? 'true' : null"
-        [attr.aria-describedby]="dueDateError() !== null ? 'task-due-date-error-' + task().id : fieldStatus()('dueAt')?.state === 'failed' ? fieldStatus()('dueAt')!.id : null"
-        type="date"
-        (keydown)="dueKeydown($event)"
-        (pointerdown)="duePointerdown()"
-        (change)="dueChange()"
-        (blur)="commitDueDate()"
-        (keydown.enter)="commitDueDate()"
-        (keydown.escape)="escapeDueDate($event)"
+      <app-date-field
+        hook="data-task-due-date"
+        pickerLabel="Choose due date"
+        [inputId]="dueInputId()"
+        [value]="dueDate()"
+        [invalid]="dueDateError() !== null || fieldStatus()('dueAt')?.invalid === true"
+        [describedBy]="dueDateError() !== null ? 'task-due-date-error-' + task().id : fieldStatus()('dueAt')?.state === 'failed' ? fieldStatus()('dueAt')!.id : null"
+        (committed)="commitDueDate($event)"
+        (refused)="refuseDueDate()"
+        (typed)="clearDueRefusal()"
+        (restored)="clearDueRefusal()"
       />
       @if (dueDateError(); as error) {
         <span class="drawer__error" role="alert" data-due-date-error [id]="'task-due-date-error-' + task().id">{{ error }}</span>
       }
-    </label>
+    </div>
     @if (fieldStatus()('dueAt')?.reason; as reason) {
       <details data-field-details="dueAt" class="state-message__details"><summary>Details</summary><p>{{ reason }}</p></details>
     }
@@ -133,13 +192,9 @@
       <details data-field-details="estimate" class="state-message__details"><summary>Details</summary><p>{{ reason }}</p></details>
     }
   </div>
-  <p data-task-save-announcement class="visually-hidden" aria-live="polite" aria-atomic="true">{{ dueNotice() || announcement() }}</p>
+  <p data-task-save-announcement class="visually-hidden" aria-live="polite" aria-atomic="true">{{ announcement() }}</p>
 
   <dl class="drawer__facts">
-    <div>
-      <dt>Status</dt>
-      <dd data-task-status>{{ statusLabel(task().status) }}@if (overdue()) { · <span class="drawer__overdue">Overdue</span>}</dd>
-    </div>
     @if (owner(); as owner) {
       <div data-task-owner>
         <dt>{{ owner.kind }}</dt>

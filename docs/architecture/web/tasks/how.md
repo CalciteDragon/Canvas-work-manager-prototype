@@ -46,6 +46,16 @@
    [projects / how](../projects/how.md).
    Field edits (`updateFields`) claim, paint and raise `pendingMutations` at call time, and a
    failure restores `confirmedFields`, never an older optimistic value.
+   Status and Description are drawer fields (Slice 85.2 R19), under the title, with the same
+   Saving…/Saved and revert. `updateStatus` sends `tasks.update({ status })`; Done through it is a
+   completion in the domain, as the checkbox's. A change that enters or leaves Done holds the row's
+   `completingIds` lock for its life (the row is `aria-busy` and `complete`/`reopen` stand down);
+   one between To do, In progress and Blocked takes none; nothing is sent while the checkbox's own
+   write runs, and the select is `aria-busy` then. Cancelled is not offered; a cancelled task shows
+   it as a disabled selected option. A successful status save calls `onProjectDataChange`, so
+   Progress re-reads. `updateDescription` trims and clears an empty one; the drawer commits it on
+   blur once, and Escape on a dirty description restores it. Overdue sits beside Status, in the
+   select's description; the foot keeps only the owner fact.
    The drawer says product words (Slice 84 R1): Status by `taskStatusLabel`, the Priority options
    by `taskPriorityLabel` (each option's value stays the stored one), the owner fact from its
    optional `owner` input (`TaskOwner`, the kind and name; `TaskListSection` supplies it from the
@@ -57,16 +67,15 @@
    live refreshes. Dirty compares against its last synced base title. Escape discards a dirty
    draft before blur; otherwise it closes. Blur after Enter does not send a second PATCH;
    explicit Enter retries a failed write.
-   The drawer owns its Due date input's value (Slice 82.1; no `[value]` binding, so a live frame
-   never rewrites typing). A `keydown` other than Tab, Enter, Escape or a bare modifier marks the
-   field as typed in and dirty for that task; a `change` while marked waits, and one with no key (the
-   picker, `fill()`) commits at once. Blur, Enter, `flushDueDate()` (called first by
-   `TaskListSection.closeDrawer`, for closes that never blur) and a task switch read the live
-   element through `committableDate` and emit once, or nothing when it equals the saved date; a
-   partial or out-of-range entry is refused with "Enter a full date, such as 4 Sep 2026." (blur and
-   Enter only; a flush drops it). Escape on a dirty or refused field restores the saved date and
-   keeps the drawer open. Trap: Chromium fires `change` only when `value` changes, so nothing is
-   decided at `change` time.
+   The Due date is `DateField` (Slice 85.2 R22): a text field reading "18 Sep 2026", parsed day
+   first by `parseDayFirst`, with a calendar button (outside the label, so the name stays "Due
+   date") that opens a visually hidden native date input's picker. Typing marks the field dirty
+   and keeps its text through live frames ("Not saved yet" beside the label); blur, Enter,
+   `flushDueDate()` (called first by `TaskListSection.closeDrawer`, for closes that never blur)
+   and a task switch commit once, or nothing when the date equals the saved one; a picked date
+   commits at once. A partial or out-of-range entry is refused with "Enter a full date, such as 4
+   Sep 2026." (blur and Enter only; a flush drops it). Escape on a dirty or refused field restores
+   the saved date and keeps the drawer open.
    Every write failure is a `Failure` (Slice 78): `rowErrors` ("Couldn’t complete “X”.", reopen
    and delete alike, each with its verb in `rowRetryVerbs`, which the row's Try again repeats
    through `retryRow`; Slice 82.2), `createError` (a refused add, the uncertain-commit

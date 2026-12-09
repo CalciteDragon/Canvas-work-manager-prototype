@@ -263,7 +263,7 @@ describe('ProjectHeader lifts (§26)', () => {
     await settle(fixture);
     expect((query(fixture, '[data-project-rename-input]') as HTMLInputElement).value).toBe('My draft');
     expect((query(fixture, '[data-project-description-input]') as HTMLInputElement).value).toBe('New');
-    expect((query(fixture, '[data-project-target-date-input]') as HTMLInputElement).value).toBe('2026-10-20');
+    expect((query(fixture, '[data-project-target-date-input]') as HTMLInputElement).value).toBe('20 Oct 2026');
   });
 
   it('asks to discard on a backdrop click and blocks dismissal while saving', async () => {

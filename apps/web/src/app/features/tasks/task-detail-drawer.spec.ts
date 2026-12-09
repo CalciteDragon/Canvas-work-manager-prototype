@@ -180,9 +180,9 @@ describe('TaskDetailDrawer', () => {
     expect(drawer?.getAttribute('role')).toBe('dialog');
     expect(drawer?.getAttribute('aria-labelledby')).toBe('task-drawer-title');
     expect(element.querySelector('#task-drawer-title')?.textContent).toContain(value.title);
-    expect(element.querySelector('[data-task-description]')?.textContent).toContain('research notes');
+    expect(element.querySelector<HTMLTextAreaElement>('[data-task-description]')?.value).toContain('research notes');
     expect(element.querySelector<HTMLSelectElement>('[data-task-priority]')?.value).toBe('medium');
-    expect(element.querySelector<HTMLInputElement>('[data-task-due-date]')?.value).toBe('2026-09-03');
+    expect(element.querySelector<HTMLInputElement>('[data-task-due-date]')?.value).toBe('3 Sep 2026');
     expect(element.querySelector<HTMLInputElement>('[data-task-estimate]')?.value).toBe('');
   });
 
@@ -202,10 +202,12 @@ describe('TaskDetailDrawer', () => {
     priorityControl.dispatchEvent(new Event('change', { bubbles: true }));
 
     const dueControl = element.querySelector<HTMLInputElement>('[data-task-due-date]')!;
-    dueControl.value = '2026-09-10';
-    dueControl.dispatchEvent(new Event('change', { bubbles: true }));
+    dueControl.value = '10 Sep 2026';
+    dueControl.dispatchEvent(new Event('input', { bubbles: true }));
+    blur(dueControl);
     dueControl.value = '';
-    dueControl.dispatchEvent(new Event('change', { bubbles: true }));
+    dueControl.dispatchEvent(new Event('input', { bubbles: true }));
+    blur(dueControl);
     element.querySelector<HTMLButtonElement>('[data-close-drawer]')?.click();
     const estimateControl = element.querySelector<HTMLInputElement>('[data-task-estimate]')!;
     estimateControl.value = '5'; estimateControl.dispatchEvent(new Event('change', { bubbles: true }));
@@ -291,14 +293,17 @@ it('says its edits save automatically (Slice 75, L3-008)', async () => {
   });
 
   describe('product words (Slice 84 R1)', () => {
-    it('says the status as a word, with Overdue after it', async () => {
+    it('says the status as a word, with Overdue beside it', async () => {
       const { fixture, element } = await render();
       fixture.componentRef.setInput('now', Date.parse('2026-09-10T00:00:00.000Z'));
       await fixture.whenStable();
-      expect(element.querySelector('[data-task-status]')?.textContent?.replace(/\s+/g, ' ').trim()).toBe('To do · Overdue');
+      const status = element.querySelector<HTMLSelectElement>('[data-task-status]')!;
+      expect(status.selectedOptions[0]?.textContent?.trim()).toBe('To do');
+      expect(element.querySelector('[data-task-overdue]')?.textContent?.trim()).toBe('Overdue');
       fixture.componentRef.setInput('task', { ...value, status: 'in_progress' });
       await fixture.whenStable();
-      expect(element.querySelector('[data-task-status]')?.textContent?.replace(/\s+/g, ' ').trim()).toBe('In progress · Overdue');
+      expect(status.selectedOptions[0]?.textContent?.trim()).toBe('In progress');
+      expect(element.querySelector('[data-task-overdue]')).not.toBeNull();
     });
 
     it('names each priority option as a word and keeps the stored value', async () => {
@@ -337,25 +342,26 @@ it('says its edits save automatically (Slice 75, L3-008)', async () => {
     });
   });
 
-  it('reads Overdue in the Status fact with the row’s own rule', async () => {
+  it('reads Overdue beside Status with the row’s own rule', async () => {
     const { fixture, element } = await render();
     fixture.componentRef.setInput('now', Date.parse('2026-09-10T00:00:00.000Z'));
     await fixture.whenStable();
-    expect(element.querySelector('[data-task-status]')?.textContent).toContain('Overdue');
+    expect(element.querySelector('[data-task-overdue]')).not.toBeNull();
 
     fixture.componentRef.setInput('task', { ...value, dueAt: '2026-09-30T23:59:59.999Z' });
     await fixture.whenStable();
-    expect(element.querySelector('[data-task-status]')?.textContent).not.toContain('Overdue');
+    expect(element.querySelector('[data-task-overdue]')).toBeNull();
   });
 
-  describe('a typed due date saves once (Slice 82.1, R1)', () => {
+  describe('a typed due date saves once (Slice 82.1, R1; the day-first field since Slice 85.2 R22)', () => {
     const due = (element: HTMLElement) => element.querySelector<HTMLInputElement>('[data-task-due-date]')!;
-    const key = (control: HTMLElement, k: string) => control.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
-    /** A typed digit: the key, then the value Chromium settles on, then its `change`. */
-    const typed = (control: HTMLInputElement, next: string) => { key(control, '1'); control.value = next; control.dispatchEvent(new Event('change', { bubbles: true })); };
-    const picked = (control: HTMLInputElement, next: string) => { control.value = next; control.dispatchEvent(new Event('change', { bubbles: true })); };
-    const partial = (control: HTMLInputElement) => { key(control, '1'); control.value = ''; Object.defineProperty(control, 'validity', { configurable: true, value: { badInput: true } }); };
-    const whole = (control: HTMLInputElement) => Object.defineProperty(control, 'validity', { configurable: true, value: { badInput: false } });
+    const key = (control: HTMLElement, k: string) => { const event = new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }); control.dispatchEvent(event); return event; };
+    const typed = (control: HTMLInputElement, next: string) => { control.value = next; control.dispatchEvent(new Event('input', { bubbles: true })); };
+    const picked = (element: HTMLElement, next: string) => {
+      const picker = element.querySelector<HTMLInputElement>('app-date-field input[type="date"]')!;
+      picker.value = next;
+      picker.dispatchEvent(new Event('change', { bubbles: true }));
+    };
     const setup = async () => {
       const r = await render();
       const emitted = vi.fn();
@@ -363,73 +369,62 @@ it('says its edits save automatically (Slice 75, L3-008)', async () => {
       return { ...r, emitted, control: due(r.element) };
     };
 
-    it('change after keydown emits nothing; blur then emits once; blur after Enter emits nothing more', async () => {
-      const { control, emitted } = await setup();
-      typed(control, '2026-09-20');
-      typed(control, '0002-09-04');
-      expect(emitted).not.toHaveBeenCalled();
-      typed(control, '2026-09-04');
-      blur(control);
-      expect(emitted.mock.calls).toEqual([[{ id: value.id, dueDate: '2026-09-04' }]]);
-      typed(control, '2026-09-05');
-      enter(control);
-      blur(control);
-      expect(emitted.mock.calls).toEqual([[{ id: value.id, dueDate: '2026-09-04' }], [{ id: value.id, dueDate: '2026-09-05' }]]);
+    it('is a text field named Due date that reads the date day first', async () => {
+      const { control, element } = await setup();
+      expect(control.type).toBe('text');
+      expect(control.value).toBe('3 Sep 2026');
+      const label = element.querySelector<HTMLLabelElement>(`label[for="${control.id}"]`);
+      expect(label?.textContent).toContain('Due date');
     });
 
-    it('says "Not saved yet" while dirty, and the first Tab of a dirty spell announces once (Slice 82.2 R4.4)', async () => {
+    it('typing emits nothing; blur then emits once; blur after Enter emits nothing more', async () => {
+      const { control, emitted } = await setup();
+      typed(control, '20/9');
+      typed(control, '20/9/2026');
+      expect(emitted).not.toHaveBeenCalled();
+      blur(control);
+      expect(emitted.mock.calls).toEqual([[{ id: value.id, dueDate: '2026-09-20' }]]);
+      typed(control, '5 Sep 2026');
+      enter(control);
+      blur(control);
+      expect(emitted.mock.calls).toEqual([[{ id: value.id, dueDate: '2026-09-20' }], [{ id: value.id, dueDate: '2026-09-05' }]]);
+    });
+
+    it('says "Not saved yet" while dirty, and a commit clears it (Slice 82.2 R4.4)', async () => {
       const { fixture, control, element, emitted } = await setup();
       const status = () => element.querySelector('[data-field-status="dueAt"]')?.textContent?.trim() ?? null;
-      const region = () => element.querySelector('[data-task-save-announcement]')?.textContent?.trim();
       expect(status()).toBeNull();
-      typed(control, '2026-09-20');
+      typed(control, '20 Sep 2026');
       await fixture.whenStable();
       expect(status()).toBe('Not saved yet');
-      key(control, 'Tab');
-      await fixture.whenStable();
-      expect(emitted).not.toHaveBeenCalled();
-      expect(region()).toBe('Due date not saved yet. Leave the field or press Enter to save.');
-      // Once per spell: a later Tab says nothing new and still saves nothing.
-      key(control, 'Tab');
-      await fixture.whenStable();
-      expect(emitted).not.toHaveBeenCalled();
       blur(control);
       await fixture.whenStable();
       expect(emitted).toHaveBeenCalledTimes(1);
       expect(status()).not.toBe('Not saved yet');
-      expect(region()).not.toContain('not saved yet');
     });
 
-    it('change with no preceding key (the picker) emits at once, and a later blur emits nothing', async () => {
-      const { control, emitted } = await setup();
-      picked(control, '2026-10-01');
+    it('the picker emits at once, and a later blur emits nothing', async () => {
+      const { control, emitted, element } = await setup();
+      picked(element, '2026-10-01');
       blur(control);
       expect(emitted.mock.calls).toEqual([[{ id: value.id, dueDate: '2026-10-01' }]]);
     });
 
-    it('a committed value equal to the saved date emits nothing and clears dirty, so a live update then writes the input', async () => {
+    it('a committed value equal to the saved date emits nothing, so a live update then writes the field', async () => {
       const { fixture, control, emitted } = await setup();
-      typed(control, '2026-09-03');
+      typed(control, '3/9/2026');
       blur(control);
       expect(emitted).not.toHaveBeenCalled();
       fixture.componentRef.setInput('task', { ...value, dueAt: '2026-09-09T23:59:59.999Z' });
       await fixture.whenStable();
-      expect(control.value).toBe('2026-09-09');
-    });
-
-    it('a bare Shift does not dirty the field', async () => {
-      const { fixture, control } = await setup();
-      key(control, 'Shift');
-      fixture.componentRef.setInput('task', { ...value, dueAt: '2026-09-09T23:59:59.999Z' });
-      await fixture.whenStable();
-      expect(control.value).toBe('2026-09-09');
+      expect(control.value).toBe('9 Sep 2026');
     });
 
     it('flushDueDate emits once when dirty and is a no-op when clean', async () => {
       const { component, control, emitted } = await setup();
       component.flushDueDate();
       expect(emitted).not.toHaveBeenCalled();
-      typed(control, '2026-09-12');
+      typed(control, '12 Sep 2026');
       component.flushDueDate();
       component.flushDueDate();
       expect(emitted.mock.calls).toEqual([[{ id: value.id, dueDate: '2026-09-12' }]]);
@@ -437,52 +432,34 @@ it('says its edits save automatically (Slice 75, L3-008)', async () => {
 
     it('flushDueDate after destroy does nothing', async () => {
       const { fixture, component, control, emitted } = await setup();
-      typed(control, '2026-09-12');
+      typed(control, '12 Sep 2026');
       fixture.destroy();
       component.flushDueDate();
       expect(emitted).not.toHaveBeenCalled();
     });
 
-    it('a full typed date, then pointerdown in the field, then blur, emits once', async () => {
-      const { control, emitted } = await setup();
-      typed(control, '2026-09-14');
-      control.dispatchEvent(new Event('pointerdown', { bubbles: true }));
-      blur(control);
-      expect(emitted.mock.calls).toEqual([[{ id: value.id, dueDate: '2026-09-14' }]]);
-    });
-
-    it('a keyboard picker choice (keydown, then change) waits for Enter; pointerdown clears the typing mark', async () => {
-      const { control, emitted } = await setup();
-      key(control, 'ArrowDown');
-      picked(control, '2026-09-15');
-      expect(emitted).not.toHaveBeenCalled();
-      enter(control);
-      expect(emitted.mock.calls).toEqual([[{ id: value.id, dueDate: '2026-09-15' }]]);
-      key(control, '1');
-      control.dispatchEvent(new Event('pointerdown', { bubbles: true }));
-      picked(control, '2026-09-16');
-      expect(emitted.mock.calls.at(-1)).toEqual([{ id: value.id, dueDate: '2026-09-16' }]);
-    });
-
-    it('Escape on a dirty field restores the saved date, stops the event and keeps the drawer open; a second Escape emits closed', async () => {
+    it('Escape on a dirty field restores the saved date and keeps the drawer open; a second Escape emits closed', async () => {
       const { fixture, component, control, emitted, element } = await setup();
       const closed = vi.fn();
       component.closed.subscribe(closed);
-      typed(control, '2026-09-20');
+      typed(control, '20 Sep');
+      blur(control);
+      await fixture.whenStable();
+      expect(element.querySelector('[data-due-date-error]')).not.toBeNull();
       key(control, 'Escape');
       await fixture.whenStable();
-      expect(control.value).toBe('2026-09-03');
+      expect(control.value).toBe('3 Sep 2026');
+      expect(element.querySelector('[data-due-date-error]')).toBeNull();
       expect(closed).not.toHaveBeenCalled();
       key(control, 'Escape');
       expect(closed).toHaveBeenCalledOnce();
       blur(control);
       expect(emitted).not.toHaveBeenCalled();
-      expect(element.querySelector('[data-due-date-error]')).toBeNull();
     });
 
     it('a partial or out-of-range commit shows the alert and aria-invalid and emits nothing; the next keystroke clears it', async () => {
       const { fixture, control, emitted, element } = await setup();
-      partial(control);
+      typed(control, '4 9');
       blur(control);
       await fixture.whenStable();
       const alert = element.querySelector<HTMLElement>('[data-due-date-error]')!;
@@ -490,13 +467,10 @@ it('says its edits save automatically (Slice 75, L3-008)', async () => {
       expect(alert.textContent?.trim()).toBe('Enter a full date, such as 4 Sep 2026.');
       expect(control.getAttribute('aria-invalid')).toBe('true');
       expect(control.getAttribute('aria-describedby')).toBe(alert.id);
-      key(control, '2');
+      typed(control, '4 9 2');
       await fixture.whenStable();
       expect(element.querySelector('[data-due-date-error]')).toBeNull();
       expect(control.getAttribute('aria-invalid')).toBeNull();
-      whole(control);
-      // jsdom drops a value it cannot parse, so the out-of-range year is a stub value on the element.
-      Object.defineProperty(control, 'value', { configurable: true, get: () => '0202-09-04', set: () => undefined });
       enter(control);
       await fixture.whenStable();
       expect(element.querySelector('[data-due-date-error]')).not.toBeNull();
@@ -508,68 +482,51 @@ it('says its edits save automatically (Slice 75, L3-008)', async () => {
       fixture.componentRef.setInput('saveStates', { dueAt: { state: 'saved' } });
       await fixture.whenStable();
       expect(element.querySelector('[data-field-status="dueAt"]')).not.toBeNull();
-      partial(control);
+      typed(control, '4 9');
       blur(control);
       await fixture.whenStable();
       expect(element.querySelector('[data-field-status="dueAt"]')).toBeNull();
-      key(control, '2');
+      key(control, 'Escape');
       await fixture.whenStable();
-      expect(element.querySelector('[data-field-status="dueAt"]')).not.toBeNull();
+      expect(element.querySelector('[data-field-status="dueAt"]')?.textContent?.trim()).toBe('Saved');
     });
 
-    it('clearing every part then blur emits an empty date once; typing parts into an empty field then blur refuses', async () => {
-      const { fixture, control, emitted, element } = await setup();
+    it('emptying the field then blur emits an empty date once', async () => {
+      const { control, emitted } = await setup();
       typed(control, '');
       blur(control);
       expect(emitted.mock.calls).toEqual([[{ id: value.id, dueDate: '' }]]);
-      fixture.componentRef.setInput('task', { ...value, dueAt: null });
-      await fixture.whenStable();
-      partial(control);
-      blur(control);
-      await fixture.whenStable();
-      expect(element.querySelector('[data-due-date-error]')).not.toBeNull();
-      expect(emitted).toHaveBeenCalledOnce();
     });
 
-    it('switching task with a dirty date emits for the old id only; neither the refusal nor the mark survives; the new date is in the input', async () => {
+    it('switching task with a dirty date emits for the old id only; neither the refusal nor the entry survives', async () => {
       const { fixture, control, emitted, element } = await setup();
-      typed(control, '2026-09-22');
+      typed(control, '22 Sep 2026');
       fixture.componentRef.setInput('task', { ...value, id: 'task-b', dueAt: '2026-10-10T23:59:59.999Z' });
       await fixture.whenStable();
       expect(emitted.mock.calls).toEqual([[{ id: value.id, dueDate: '2026-09-22' }]]);
-      expect(control.value).toBe('2026-10-10');
-      partial(control);
+      expect(control.value).toBe('10 Oct 2026');
+      typed(control, '4 9');
       blur(control);
       await fixture.whenStable();
       expect(element.querySelector('[data-due-date-error]')).not.toBeNull();
-      whole(control);
       fixture.componentRef.setInput('task', value);
       await fixture.whenStable();
       expect(element.querySelector('[data-due-date-error]')).toBeNull();
-      expect(control.value).toBe('2026-09-03');
-      // The mark did not carry over: a picker change on the new task commits at once.
-      picked(control, '2026-09-30');
-      expect(emitted.mock.calls.at(-1)).toEqual([{ id: value.id, dueDate: '2026-09-30' }]);
+      expect(control.value).toBe('3 Sep 2026');
+      expect(emitted).toHaveBeenCalledOnce();
     });
 
-    it('a task switch while a partial entry is dirty emits nothing for the old id, never an empty date', async () => {
-      const { fixture, control, emitted } = await setup();
-      partial(control);
-      fixture.componentRef.setInput('task', { ...value, id: 'task-b' });
-      await fixture.whenStable();
-      expect(emitted).not.toHaveBeenCalled();
-    });
-
-    it('a live task update while the field is dirty does not rewrite the input; on a clean field it does', async () => {
+    it('a live task update while the field is dirty does not rewrite it; on a clean field it does', async () => {
       const { fixture, control } = await setup();
-      typed(control, '2026-09-25');
+      typed(control, '25/9');
       fixture.componentRef.setInput('task', { ...value, title: 'Renamed', dueAt: '2026-09-26T23:59:59.999Z' });
       await fixture.whenStable();
-      expect(control.value).toBe('2026-09-25');
+      expect(control.value).toBe('25/9');
+      typed(control, '25/9/2026');
       blur(control);
       fixture.componentRef.setInput('task', { ...value, dueAt: '2026-09-27T23:59:59.999Z' });
       await fixture.whenStable();
-      expect(control.value).toBe('2026-09-27');
+      expect(control.value).toBe('27 Sep 2026');
     });
 
     it('a save failure keeps its description and Details, and is not aria-invalid (Slice 82.2 R4.3)', async () => {
@@ -579,6 +536,118 @@ it('says its edits save automatically (Slice 75, L3-008)', async () => {
       expect(control.getAttribute('aria-invalid')).toBeNull();
       expect(control.getAttribute('aria-describedby')).toBe(`task-field-status-${value.id}-dueAt`);
       expect(element.querySelector('[data-field-details="dueAt"]')).not.toBeNull();
+    });
+  });
+
+  describe('Status and Description are fields (Slice 85.2 R19)', () => {
+    const statusField = (element: HTMLElement) => element.querySelector<HTMLSelectElement>('[data-task-status]')!;
+    const descriptionField = (element: HTMLElement) => element.querySelector<HTMLTextAreaElement>('[data-task-description]')!;
+    const choose = (control: HTMLSelectElement, next: string) => { control.value = next; control.dispatchEvent(new Event('change', { bubbles: true })); };
+
+    it('Status and Description sit under the title, in that order', async () => {
+      const { element } = await render();
+      const fields = [...element.querySelectorAll('[data-task-drawer-title], [data-task-status], [data-task-description], [data-task-priority]')];
+      expect(fields.map((field) => field.tagName)).toEqual(['INPUT', 'SELECT', 'TEXTAREA', 'SELECT']);
+    });
+
+    it('offers To do, In progress, Blocked and Done, and emits a change once', async () => {
+      const { fixture, component, element } = await render();
+      const emitted = vi.fn();
+      component.statusChanged.subscribe(emitted);
+      const control = statusField(element);
+      expect([...control.options].map((option) => [option.value, option.textContent?.trim()])).toEqual([
+        ['todo', 'To do'], ['in_progress', 'In progress'], ['blocked', 'Blocked'], ['done', 'Done'],
+      ]);
+      expect(control.value).toBe('todo');
+      choose(control, 'in_progress');
+      choose(control, 'todo');
+      expect(emitted.mock.calls).toEqual([[{ id: value.id, status: 'in_progress' }]]);
+      fixture.componentRef.setInput('task', { ...value, status: 'in_progress' });
+      fixture.componentRef.setInput('now', Date.parse('2026-09-01T00:00:00.000Z'));
+      await fixture.whenStable();
+      expect(control.value).toBe('in_progress');
+      expect(control.closest('label')?.querySelector('.control-label__row > span')?.textContent?.trim()).toBe('Status');
+    });
+
+    it('shows a cancelled task as Cancelled, a disabled option', async () => {
+      const { fixture, element } = await render();
+      fixture.componentRef.setInput('task', { ...value, status: 'cancelled' });
+      await fixture.whenStable();
+      const control = statusField(element);
+      expect(control.value).toBe('cancelled');
+      const cancelled = [...control.options].find((option) => option.value === 'cancelled')!;
+      expect(cancelled.textContent?.trim()).toBe('Cancelled');
+      expect(cancelled.disabled).toBe(true);
+      fixture.componentRef.setInput('task', value);
+      await fixture.whenStable();
+      expect([...control.options].some((option) => option.value === 'cancelled')).toBe(false);
+    });
+
+    it('is busy while the checkbox’s write runs, and sends nothing then', async () => {
+      const { fixture, component, element } = await render();
+      const emitted = vi.fn();
+      component.statusChanged.subscribe(emitted);
+      fixture.componentRef.setInput('statusBusy', true);
+      await fixture.whenStable();
+      const control = statusField(element);
+      expect(control.getAttribute('aria-busy')).toBe('true');
+      choose(control, 'blocked');
+      await fixture.whenStable();
+      expect(emitted).not.toHaveBeenCalled();
+      expect(control.value).toBe('todo');
+      fixture.componentRef.setInput('statusBusy', false);
+      await fixture.whenStable();
+      expect(control.getAttribute('aria-busy')).toBeNull();
+    });
+
+    it('puts Overdue beside Status, describing the select', async () => {
+      const { fixture, element } = await render();
+      fixture.componentRef.setInput('now', Date.parse('2026-09-01T00:00:00.000Z'));
+      await fixture.whenStable();
+      expect(element.querySelector('[data-task-overdue]')).toBeNull();
+      fixture.componentRef.setInput('now', Date.parse('2026-09-10T00:00:00.000Z'));
+      await fixture.whenStable();
+      const flag = element.querySelector<HTMLElement>('[data-task-overdue]')!;
+      expect(flag.textContent?.trim()).toBe('Overdue');
+      expect(statusField(element).getAttribute('aria-describedby')).toBe(flag.id);
+      expect(statusField(element).closest('label')).toBe(flag.closest('label'));
+    });
+
+    it('the description commits on blur once, not on input; an empty one shows the placeholder', async () => {
+      const { fixture, component, element } = await render();
+      const emitted = vi.fn();
+      component.descriptionChanged.subscribe(emitted);
+      const control = descriptionField(element);
+      expect(control.value).toBe('Use the research notes.');
+      expect(control.placeholder).toBe('Add a description');
+      control.value = 'Use the research notes and the interviews.';
+      control.dispatchEvent(new Event('input', { bubbles: true }));
+      expect(emitted).not.toHaveBeenCalled();
+      blur(control);
+      blur(control);
+      expect(emitted.mock.calls).toEqual([[{ id: value.id, description: 'Use the research notes and the interviews.' }]]);
+      fixture.componentRef.setInput('task', { ...value, description: undefined });
+      await fixture.whenStable();
+      expect(control.value).toBe('');
+    });
+
+    it('Escape on a dirty description restores it and keeps the drawer open', async () => {
+      const { fixture, component, element } = await render();
+      const emitted = vi.fn();
+      const closed = vi.fn();
+      component.descriptionChanged.subscribe(emitted);
+      component.closed.subscribe(closed);
+      const control = descriptionField(element);
+      control.value = 'Draft';
+      control.dispatchEvent(new Event('input', { bubbles: true }));
+      escape(control);
+      await fixture.whenStable();
+      expect(control.value).toBe('Use the research notes.');
+      expect(closed).not.toHaveBeenCalled();
+      blur(control);
+      expect(emitted).not.toHaveBeenCalled();
+      escape(control);
+      expect(closed).toHaveBeenCalledOnce();
     });
   });
 });

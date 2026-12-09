@@ -29,7 +29,7 @@ test.describe('J1: the drawer speaks product words', () => {
 
   const expectWords = async (page: Page, task: { title: string; priority: string }) => {
     await openDrawer(page, task.title);
-    await expect(drawer(page).locator('[data-task-status]')).toHaveText(/^In progress/);
+    await expect(drawer(page).locator('[data-task-status]')).toHaveValue('in_progress');
     const priority = drawer(page).locator('[data-task-priority]');
     expect(await priority.locator('option').allTextContents()).toEqual(['Low', 'Medium', 'High']);
     await expect(priority).toHaveValue(task.priority);
@@ -67,7 +67,9 @@ test.describe('J1: the drawer speaks product words', () => {
     await page.goto('/projects/project-alex-private');
     await openDrawer(page, 'Book the ferry');
     await expect(drawer(page).locator('[data-task-owner]')).toHaveText(/Project\s*Alex private plan/);
-    await expect(drawer(page).locator('[data-task-status]')).toHaveText(/^To do\s*·\s*Overdue$/);
+    // Slice 85.2 R19: Status is a select, with Overdue beside it.
+    await expect(drawer(page).locator('[data-task-status]')).toHaveValue('todo');
+    await expect(drawer(page).locator('[data-task-overdue]')).toHaveText('Overdue');
     expect(await drawer(page).textContent()).not.toMatch(NO_STORED_WORDS);
   });
 
