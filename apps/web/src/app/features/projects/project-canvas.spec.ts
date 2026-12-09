@@ -1200,6 +1200,9 @@ describe('ProjectCanvas (§27, §31, §32)', () => {
     const before = gateway.calls.filter(({ method }) => method === 'progress.get').length;
     const progressSections = queryAll(fixture, '[data-section-frame][data-section-type="progress"]');
 
+    // Slice 85.2 R15: the formula is behind Change.
+    progressSections[0]!.querySelector<HTMLButtonElement>('[data-progress-change]')!.click();
+    fixture.detectChanges();
     const weighted = [...progressSections[0]!.querySelectorAll<HTMLButtonElement>('button')]
       .find((button) => button.textContent?.trim() === 'Estimate points');
     expect(weighted).toBeDefined();
@@ -1211,11 +1214,8 @@ describe('ProjectCanvas (§27, §31, §32)', () => {
     // Each Progress view owns a project-keyed store. They still agree on one project, but the
     // second view performs its own read instead of sharing a canvas-scoped store.
     expect(after - before).toBe(3);
-    expect(progressSections.map((region) =>
-      [...region.querySelectorAll<HTMLButtonElement>('button')]
-        .find((button) => button.textContent?.trim() === 'Estimate points')
-        ?.getAttribute('aria-pressed'),
-    )).toEqual(['true', 'true']);
+    expect(progressSections.map((region) => region.querySelector('[data-progress-measure]')?.textContent))
+      .toEqual([expect.stringContaining('Measured by estimate points'), expect.stringContaining('Measured by estimate points')]);
     expect(progressSections.map((region) => region.textContent)).toEqual([
       expect.stringContaining('2 of 10 estimate points complete'),
       expect.stringContaining('2 of 10 estimate points complete'),

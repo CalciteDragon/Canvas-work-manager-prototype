@@ -18,7 +18,7 @@ type Story = StoryObj;
 const row = 'display:flex;flex-wrap:wrap;gap:var(--space-2);align-items:center';
 const stack = 'display:grid;gap:var(--space-3)';
 
-/** The four ranks in both sizes, a pressed set, a disabled button and two list rows. */
+/** The four ranks in both sizes, a pressed set, the F2 choice group (Slice 85.2), a disabled button and two list rows. */
 export const Buttons: Story = {
   render: () => ({
     template: `
@@ -41,6 +41,18 @@ export const Buttons: Story = {
           <!-- Slice 82.2 R3.1: selected (Count, text-coloured edge) beside focused (Weighted, accent ring). -->
           <button type="button" class="button button--sm" aria-pressed="false" style="outline: var(--focus-ring-width) solid var(--focus-ring-color); outline-offset: var(--focus-ring-offset)">Weighted</button>
           <button type="button" class="button button--sm" aria-pressed="false">Manual</button>
+        </div>
+        <!-- Slice 85.2 F2: the choice group, one joined control; the pressed segment carries the check. -->
+        <div style="${row}">
+          <div class="choice-group" role="group" aria-label="Progress formula, as a choice group">
+            <button type="button" class="button button--sm" aria-pressed="false">Tasks done</button>
+            <button type="button" class="button button--sm" aria-pressed="true"><app-icon name="check" />Estimate points</button>
+            <button type="button" class="button button--sm" aria-pressed="false">Percentage</button>
+          </div>
+          <div class="choice-group" role="group" aria-label="What to add">
+            <button type="button" class="button button--sm" aria-pressed="true"><app-icon name="check" />Section</button>
+            <button type="button" class="button button--sm" aria-pressed="false">Shortcut</button>
+          </div>
         </div>
         <div>
           <button type="button" class="button button--row" aria-expanded="false"><span class="pill pill--accent">Milestone</span> Launch review</button>

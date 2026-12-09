@@ -305,6 +305,36 @@ button.object-row__title:is(:hover, :focus-visible) { text-decoration-color: var
   --control-fill: var(--control-selected-fill);
 }
 
+// F2 (Slice 85.2): a choice reads as chosen. A `role="group"` row of `aria-pressed` buttons drawn as
+// one joined control; the pressed segment takes the selected fill and (inset) ring above and a leading
+// check icon in its markup, the others keep the secondary fill. Segments share one edge rather than
+// overlap, so nothing is stacked and each keeps its own focus ring.
+.choice-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  max-inline-size: 100%;
+}
+
+.choice-group > :is(.button, .icon-button) {
+  border-radius: 0;
+  --control-ink: var(--color-text);
+}
+
+.choice-group > :is(.button, .icon-button) + :is(.button, .icon-button) {
+  border-inline-start-width: 0;
+}
+
+.choice-group > :is(.button, .icon-button):first-child {
+  border-start-start-radius: var(--control-radius);
+  border-end-start-radius: var(--control-radius);
+}
+
+.choice-group > :is(.button, .icon-button):last-child {
+  border-start-end-radius: var(--control-radius);
+  border-end-end-radius: var(--control-radius);
+}
+
 // ── Fields and selects. ──
 
 .field,

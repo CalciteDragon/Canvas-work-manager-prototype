@@ -157,6 +157,18 @@ describe('DesignLabPage (§22, §67)', () => {
     expect(choice.querySelector('button')?.getAttribute('aria-label')).toBe('Restore Legacy attic');
   });
 
+  // Slice 85.2 F2: the choice group's specimen, one joined control whose pressed segment carries the check.
+  it('shows the F2 choice group with its pressed segment checked', async () => {
+    const { element } = await render();
+
+    const group = element.querySelector<HTMLElement>('[data-panel="controls"] .choice-group[role="group"]')!;
+    expect(group).not.toBeNull();
+    const buttons = [...group.querySelectorAll<HTMLButtonElement>('button')];
+    expect(buttons.map((button) => button.textContent?.trim())).toEqual(['Tasks done', 'Estimate points', 'Percentage']);
+    expect(buttons.map((button) => button.getAttribute('aria-pressed'))).toEqual(['true', 'false', 'false']);
+    expect(buttons.map((button) => button.querySelector('app-icon') !== null)).toEqual([true, false, false]);
+  });
+
   it('shows the header count beside a short and a truncating name (Slice 79, L4-023)', async () => {
     const { element } = await render();
 

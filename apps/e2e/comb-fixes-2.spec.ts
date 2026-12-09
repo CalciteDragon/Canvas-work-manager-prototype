@@ -51,7 +51,8 @@ test('J7: selected reads apart from focus, and forced colours keep every state',
   const group = progress.getByRole('group', { name: 'Progress formula' });
   const count = group.getByRole('button', { name: 'Tasks done', exact: true });
   const weighted = group.getByRole('button', { name: 'Estimate points', exact: true });
-  await count.click();
+  // Slice 85.2 R15: the formula is a setting behind Change; Tasks done is Renovation's own.
+  await progress.locator('[data-progress-change]').click();
   await expect(count).toHaveAttribute('aria-pressed', 'true');
 
   // Focus elsewhere (the section heading): Count shows its selected edge and no outline.

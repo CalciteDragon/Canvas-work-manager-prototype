@@ -128,7 +128,7 @@
         [attr.aria-describedby]="estimateHintId() + (fieldStatus()('estimate')?.state === 'failed' ? ' ' + fieldStatus()('estimate')!.id : '')"
         (change)="changeEstimate($any($event.target).value)" />
     </label>
-    <span class="drawer__hint" data-task-estimate-hint [id]="estimateHintId()">Progress by Estimate points adds these up. A task without one counts as 1.</span>
+    <span class="drawer__hint" data-task-estimate-hint [id]="estimateHintId()">How big this task is. When progress is measured by estimate points, a task without an estimate counts as 1.</span>
     @if (fieldStatus()('estimate')?.reason; as reason) {
       <details data-field-details="estimate" class="state-message__details"><summary>Details</summary><p>{{ reason }}</p></details>
     }

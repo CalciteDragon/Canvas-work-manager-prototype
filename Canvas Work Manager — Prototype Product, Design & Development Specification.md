@@ -1785,6 +1785,9 @@ choice named "What to add": two pressed buttons, **Section** and **Shortcut**, t
 line under it, "A shortcut shows a section from elsewhere in [root] here, without copying it." Pressing one keeps
 focus on it; the shortcut footer's Back returns to the section form's type select
 ([decision](docs/decisions/2026-12-add-a-section-offers-a-shortcut-choice.md)).
+*Slice 85.2 (2026-12-09), C1.* The line follows the choice that is made: in Section mode it reads "A section adds
+new content to this page."; in Shortcut mode it keeps the shortcut sentence. The pair is one joined choice group
+whose pressed segment carries a check ([decision](docs/decisions/2026-12-add-a-section-offers-a-shortcut-choice.md)).
 
 *Landed in Slice 37.* Every placement write is undoable. Adding, resizing, collapsing, moving and
 removing a shortcut each return an operation receipt and record one action in the **destination**
@@ -2746,6 +2749,12 @@ leave the manual formula without a value refuses rather than invent one
 *Amended 2026-12-04, Slice 84 (§39).* The formula controls say what each measures: **Tasks done** (count),
 **Estimate points** (weighted), a **Percentage** field with "%" and **Use percentage** (manual). The stored formula
 values are unchanged.
+
+*Amended 2026-12-09, Slice 85.2 R15 (§39).* At rest the Progress section shows the figure, its explanation and one
+line, "Measured by tasks done · Change" ("Measured by estimate points", "Entered by hand"). **Change** discloses a
+choice group of Tasks done, Estimate points and Percentage, the current one pressed with a check: the first two write
+at once and close; Percentage shows its field, prefilled with the current figure, with its own Save. Escape closes
+the choice onto Change ([decision](docs/decisions/2026-08-progress-formula-experiment.md)).
 
 # 40. Search
 

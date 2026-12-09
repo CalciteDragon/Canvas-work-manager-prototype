@@ -330,7 +330,7 @@ it('says its edits save automatically (Slice 75, L3-008)', async () => {
       expect(estimate.closest('label')?.querySelector('.control-label__row > span')?.textContent?.trim()).toBe('Estimate (points)');
       const hintId = estimate.getAttribute('aria-describedby')!;
       expect(element.querySelector(`#${hintId}`)?.textContent?.trim())
-        .toBe('Progress by Estimate points adds these up. A task without one counts as 1.');
+        .toBe('How big this task is. When progress is measured by estimate points, a task without an estimate counts as 1.');
       fixture.componentRef.setInput('saveStates', { estimate: { state: 'failed', failure: { sentence: 'Not saved. Try again.', reason: 'offline' } } });
       await fixture.whenStable();
       expect(estimate.getAttribute('aria-describedby')?.split(' ')).toEqual([hintId, `task-field-status-${value.id}-estimate`]);

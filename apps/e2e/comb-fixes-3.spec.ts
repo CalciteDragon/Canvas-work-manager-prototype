@@ -387,12 +387,14 @@ test('J15: Add a section offers Section or Shortcut as a visible choice', async 
   const shortcut = choice.getByRole('button', { name: 'Shortcut', exact: true });
   await expect(section).toHaveAttribute('aria-pressed', 'true');
   await expect(shortcut).toHaveAttribute('aria-pressed', 'false');
-  await expect(page.getByText('A shortcut shows a section from elsewhere in Home renovation here, without copying it.')).toBeVisible();
+  // Slice 85.2 C1: the help line follows the choice that is made.
+  await expect(page.getByText('A section adds new content to this page.')).toBeVisible();
   const dialog = page.locator('[data-section-create-dialog]');
   await expect(dialog.getByRole('button', { name: 'Add shortcut', exact: true })).toHaveCount(0);
 
   await shortcut.click();
   await expect(shortcut).toBeFocused();
+  await expect(page.getByText('A shortcut shows a section from elsewhere in Home renovation here, without copying it.')).toBeVisible();
   await expect(shortcut).toHaveAttribute('aria-pressed', 'true');
   await expect(dialog.getByRole('heading', { name: 'Add a shortcut', exact: true })).toBeVisible();
   await expect(page.locator('[data-shortcut-source-group]').first()).toBeVisible();

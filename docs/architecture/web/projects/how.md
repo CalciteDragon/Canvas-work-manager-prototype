@@ -380,8 +380,11 @@ The trap: `take` removes, so the store holds a draft only while no editor has it
 shown twice (its canonical frame and a shortcut) shares one slot, so the last draft kept wins.
 
 **Accessible names and state.** Progress's formula controls say what each measures (Slice 84 R7): Tasks done
-(`count`), Estimate points (`weighted`), a Percentage field with a visible, `aria-hidden` "%" and Use percentage
-(`manual`); the stored formula values are unchanged. Recent Activity uses the feed's default empty sentence,
+(`count`), Estimate points (`weighted`) and Percentage (`manual`); the stored formula values are unchanged. Since
+Slice 85.2 R15 they sit behind the measure line's **Change** (`aria-expanded`, `data-progress-change`) as an F2
+`.choice-group`: Tasks done and Estimate points write at once and close, Percentage shows its field (prefilled with
+the current figure, a visible `aria-hidden` "%") and its own Save, and Escape anywhere in the section closes the
+choice onto Change. The Add a section dialog's help line follows its Section/Shortcut choice (C1). Recent Activity uses the feed's default empty sentence,
 "Nothing has happened here yet." Timeline uses `.object-row` over shared subgrid columns.
 Task titles link to their owning section and workstream titles to their project; project and
 milestone rows are static. Each row's status is said in its kind's words (Slice 84 R2.2): a task's by

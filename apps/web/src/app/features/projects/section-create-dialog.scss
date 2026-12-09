@@ -45,9 +45,9 @@
   font-size: var(--font-size-lg);
 }
 
+// The pair is an F2 `.choice-group` (Slice 85.2 C1); this only keeps it off the heading's line end.
 .section-create-dialog__choice {
-  display: flex;
-  gap: var(--space-2);
+  flex: none;
 }
 
 .section-create-dialog__help {

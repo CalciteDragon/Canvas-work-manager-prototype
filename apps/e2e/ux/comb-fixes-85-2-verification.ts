@@ -142,7 +142,16 @@ const CONTEXTS: Context[] = [
       await expect(page).toHaveURL(/#section-/);
       await settle(page);
       const row = page.locator('[data-task-row][data-task-arrived]').first();
-      return { arrived: await row.count(), row: text(await row.textContent().catch(() => null)),
+      // A row's tool another element covers (the dark 375 baseline's axe `target-size`): what covers it.
+      const obscured = await page.evaluate(() => [...document.querySelectorAll('[data-task-row] button')].flatMap(b => {
+        const r = b.getBoundingClientRect();
+        if (!r.width || r.bottom < 0 || r.top > innerHeight) return [];
+        const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+        if (!top || b.contains(top)) return [];
+        const cover = top.closest('[class]');
+        return [{ button: b.getAttribute('aria-label'), top: Math.round(r.top), bottom: Math.round(r.bottom), by: cover ? `${cover.tagName.toLowerCase()}.${[...cover.classList].join('.')}` : top.tagName }];
+      }));
+      return { arrived: await row.count(), obscured, row: text(await row.textContent().catch(() => null)),
         title: text(await row.locator('[data-task-title]').textContent().catch(() => null)) };
     } },
   // C3 (W4-011, L3-019): Cursor holds Modify tasks without Read tasks.
@@ -204,7 +213,7 @@ test('comb fixes 85.2 runtime contexts', async ({ browser }) => {
       // Viewport, not full page: what is in view with the state is the evidence.
       await page.screenshot({ path: resolve(out, String(entry['screenshot'])) });
       const scan = await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze();
-      entry['axe'] = { violations: scan.violations.map(v => ({ id: v.id, impact: v.impact, nodes: v.nodes.map(n => n.target) })) };
+      entry['axe'] = { violations: scan.violations.map(v => ({ id: v.id, impact: v.impact, nodes: v.nodes.map(n => ({ target: n.target, summary: n.failureSummary })) })) };
     } catch (error) { entry['error'] = String(error); }
     finally {
       entry['consoleErrors'] = consoleErrors;
