@@ -8,58 +8,64 @@
   background: var(--color-surface);
 }
 
-.archived-region__note,
-.archived-region__meta {
+.archived-region__note {
   margin: 0;
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
 }
 
-.archived-region__meta {
-  overflow-wrap: anywhere;
-}
-
-[data-archived-history-link] {
-  font-size: var(--font-size-sm);
-}
-
 .archived-region__list {
   display: grid;
+}
+
+// Slice 85.2 R10 (L1-013, L5-004): one unit per item, a hairline between items.
+.archived-region__entry {
+  display: grid;
   gap: var(--space-2);
+  padding-block: var(--space-3);
+
+  & + & {
+    border-block-start: var(--border-hairline) solid var(--color-border);
+  }
+
+  &:first-child { padding-block-start: 0; }
+  &:last-child { padding-block-end: 0; }
+}
+
+// The name and its restore control share the first row. The name keeps its own width and the control sits at
+// the row's end; with no room for both the control wraps under the name, so the name is never squeezed (Slice
+// 81.1 R1's reason for one column). The screen order is the DOM's, and so the Tab order.
+.archived-region__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+}
+
+// A word longer than the row breaks inside the row (`anywhere` lets the flex item shrink below that word);
+// an ordinary name keeps its own width and the control wraps under it instead.
+.archived-region__name {
   margin: 0;
-  padding: 0;
-  list-style: none;
+  font-size: var(--font-size-md);
+  overflow-wrap: anywhere;
 }
 
 .archived-region__identity {
   display: grid;
   gap: var(--space-1);
 }
-.archived-region__name { overflow-wrap: anywhere; }
 
-// Slice 81.1 R1 (Open question 1 (a); C82-L1-002, C82-W2-001): an item is one column at every width, as
-// Home's widget rows are. The name takes row 1 across the row, the facts row 2, the restore control row 3 at
-// the row's start, whichever primitive class it carries (`object-row__meta` for a workstream's choice,
-// `object-row__tools` for Restore). Beside the control's one-line `auto` column the name was left 1 px at
-// 375 ("Markdown" one letter per line), and the primitive's empty control column stood before it. Scoped to
-// this row's children, so the shared `.object-row` and every other row are unchanged; the screen order is
-// now the DOM's, and so the Tab order.
-.archived-region__entry {
-  grid-template-columns: minmax(0, 1fr);
-}
+// Each line's parts wrap, a middle dot between them.
+.archived-region__line {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  overflow-wrap: anywhere;
 
-.archived-region__entry > .object-row__title,
-.archived-region__entry > .object-row__context,
-.archived-region__entry > .object-row__meta,
-.archived-region__entry > .object-row__tools {
-  grid-column: 1;
-}
-
-.archived-region__entry > .object-row__title { grid-row: 1; }
-.archived-region__entry > .object-row__context { grid-row: 2; }
-
-.archived-region__entry > .object-row__meta,
-.archived-region__entry > .object-row__tools {
-  grid-row: 3;
-  justify-self: start;
+  // Decorative: the dot is not part of any part's name.
+  > * + *::before {
+    content: '·' / '';
+    margin-inline: var(--space-1);
+  }
 }

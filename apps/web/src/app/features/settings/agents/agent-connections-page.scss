@@ -2,8 +2,10 @@
   margin-bottom: var(--space-5);
 }
 
-// The heading and Connect agent share a line, and Connect agent wraps below it when there is no room.
+// The heading and Connect agent share a line, and Connect agent wraps below it when there is no room. Slice
+// 85.2 RCL (L2-019): the line is as wide as the cards, so Connect agent ends at their end edge.
 .agents__title {
+  max-inline-size: var(--layout-reading-width);
   display: flex;
   flex-wrap: wrap;
   align-items: center;

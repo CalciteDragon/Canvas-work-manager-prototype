@@ -2,8 +2,8 @@
   display: grid;
   gap: var(--space-3);
   justify-items: start;
+  // Slice 85.2 RCL (L1-012): no gutter of its own; the workspace's is the page's one gutter.
   max-width: var(--layout-reading-width);
-  padding: var(--space-5);
 }
 
 h1 {

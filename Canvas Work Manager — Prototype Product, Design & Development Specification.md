@@ -2666,6 +2666,13 @@ for a fresh assignment
 
 *Slice 82.2 (2026-12-01).* On the Reflections page the Subject select is part of the "Write a reflection" form, above Add reflection, rather than a card of its own (C82-L1-005).
 
+*Amended 2026-12-09, Slice 85.2 R13 and RCL (§36).* The journal's origin names an entry's page: "Reflections page",
+"Home renovation › Home · Reflections" on the root's first page, or "Kitchen · Notes" on a workstream. An empty
+Reflections section on a root's first page says "No reflections here yet." and links "3 more on the Reflections page"
+when that page is on. The page reads "Reflections", "All of this project’s reflections, newest first.", "3
+reflections" and "Write a reflection on this page", with no gutter of its own
+([decision](docs/decisions/2026-09-reflection-subjects-and-the-journal-feed.md)).
+
 ---
 
 # 37. Calendar

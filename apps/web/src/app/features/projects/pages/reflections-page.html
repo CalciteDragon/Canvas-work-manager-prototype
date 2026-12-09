@@ -2,13 +2,11 @@
 <section class="reflections-page" data-reflections-page aria-label="Reflections" tabindex="-1">
   <header class="reflections-page__header">
     <div>
-      <p class="reflections-page__eyebrow">Project journal</p>
-      <p class="reflections-page__description">
-        Notes from this project’s canvases, gathered in one chronology.
-      </p>
+      <p class="reflections-page__eyebrow">Reflections</p>
+      <p class="reflections-page__description">All of this project’s reflections, newest first.</p>
     </div>
     @if (!store.journalLoading() && store.items().length > 0) {
-      <span data-reflections-count class="reflections-page__count">{{ store.items().length }} entries</span>
+      <span data-reflections-count class="reflections-page__count">{{ countLabel() }}</span>
     }
   </header>
 
@@ -26,9 +24,8 @@
   @if (!pageWritesBlocked()) {
     <section data-reflections-composer-region class="reflections-page__region" aria-labelledby="reflections-compose-title">
       <div class="reflections-page__region-heading">
-        <h2 id="reflections-compose-title" tabindex="-1" data-recovery-focus>Write a reflection</h2>
-        @if (store.container(); as container) {
-          <span data-reflections-container-name class="reflections-page__muted">{{ container.title ?? 'Reflections' }}</span>
+        <h2 id="reflections-compose-title" tabindex="-1" data-recovery-focus>Write a reflection on this page</h2>
+        @if (store.container()) {
           @if (store.containerCount() > 1) {
             <span data-reflections-container-note class="reflections-page__muted">
               Other Reflections containers are included in the journal below.
@@ -125,7 +122,7 @@
                 [routerLink]="ownerLink(entry)"
                 [fragment]="ownerFragment(entry)"
               >
-                {{ entry.origin.breadcrumb[entry.origin.breadcrumb.length - 1]?.name }} · {{ entry.origin.sectionName }}
+                {{ originLabel(entry) }}
               </a>
               @if (entry.reflection.updatedAt !== entry.reflection.createdAt) {
                 <small>Edited <time [attr.datetime]="entry.reflection.updatedAt">{{ entry.reflection.updatedAt | instant }}</time></small>

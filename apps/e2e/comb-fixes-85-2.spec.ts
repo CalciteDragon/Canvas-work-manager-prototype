@@ -189,3 +189,86 @@ for (const device of ['desktop', 'phone'] as const) {
     await context.close();
   });
 }
+
+const widths = { 1440: { width: 1440, height: 900 }, 375: { width: 375, height: 812 }, 320: { width: 320, height: 640 } } as const;
+const contextAt = (browser: import('@playwright/test').Browser, width: keyof typeof widths) =>
+  browser.newContext(width === 1440 ? { viewport: widths[width] } : { viewport: widths[width], hasTouch: true, isMobile: true });
+
+for (const width of [1440, 375, 320] as const) {
+  test(`J10 (${width}): each archived item is one unit, a heading with its restore control before its facts (L1-013, L2-026)`, async ({ browser }) => {
+    await seed('nested-projects');
+    const context = await contextAt(browser, width);
+    const page = await context.newPage();
+    await page.goto('/projects/project-renovation/pages/archive');
+    const items = page.locator('[data-archived-item]');
+    await expect(items.first()).toBeVisible();
+    const count = await items.count();
+    // One heading per item in the accessibility tree, each naming its article.
+    await expect(page.locator('[data-archive-page]').getByRole('heading', { level: 2 })).toHaveCount(count);
+    await expect(page.getByRole('article')).toHaveCount(count);
+    for (let index = 0; index < count; index += 1) {
+      const item = items.nth(index);
+      const name = (await item.locator('[data-archived-name]').textContent())!.trim();
+      await expect(item).toHaveAccessibleName(name);
+      const control = item.locator('[data-archived-restore], app-restore-status-choice').first();
+      const [box, controlBox, facts] = [(await item.boundingBox())!, (await control.boundingBox())!, (await item.locator('.archived-region__identity').boundingBox())!];
+      if (width === 1440) expect(controlBox.y - box.y, `${name}: Restore in the item's first row`).toBeLessThanOrEqual(48);
+      expect(controlBox.y, `${name}: Restore above the facts`).toBeLessThan(facts.y);
+      const restore = item.locator('[data-archived-restore]');
+      if (await restore.count()) await expect(restore).not.toHaveClass(/button--sm/);
+    }
+    await context.close();
+  });
+}
+
+test('J13: Reflections tells the first page’s section from the Reflections page, and the empty section points there (L7-003, L6-021)', async ({ page }) => {
+  await seed('nested-projects');
+  await page.goto('/projects/project-renovation');
+  const section = page.locator('app-reflections-section').first();
+  const empty = section.locator('[data-reflections-empty]');
+  await expect(empty).toHaveText('No reflections here yet. 3 more on the Reflections page.');
+  await expect(empty.getByRole('link', { name: '3 more on the Reflections page' })).toHaveAttribute('href', '/projects/project-renovation/pages/reflections');
+
+  await section.locator('[data-reflection-body]').fill('Written on the first page.');
+  await section.getByRole('button', { name: 'Add reflection', exact: true }).click();
+  await expect(section.locator('[data-reflection-entry]')).toHaveCount(1);
+
+  await page.locator('app-sidebar [data-nav-page="reflections"]').click();
+  const reflections = page.locator('[data-reflections-page]');
+  await expect(reflections.locator('[data-reflections-count]')).toHaveText('4 reflections');
+  await expect(reflections.locator('.reflections-page__eyebrow')).toHaveText('Reflections');
+  const entry = (text: string) => reflections.locator('[data-reflections-entry]', { hasText: text }).locator('[data-reflections-owner-link]');
+  await expect(entry('Written on the first page.')).toHaveText('Home renovation › Home · Reflections');
+  await expect(entry('A clear decision')).toHaveText('Reflections page');
+  await expect(entry('Written on the first page.')).toHaveAttribute('href', /\/pages\/home#section-/);
+  await expect(entry('A clear decision')).toHaveAttribute('href', /\/pages\/reflections#section-/);
+  await expect(reflections.getByRole('heading', { name: 'Write a reflection on this page', exact: true })).toBeVisible();
+});
+
+for (const width of [1440, 375, 320] as const) {
+  test(`JCL (${width}): Todos, Archive and Reflections share one column from the header card’s edge (C85-CL-01, L1-012, L2-019)`, async ({ browser }) => {
+    await seed('nested-projects');
+    const context = await contextAt(browser, width);
+    const page = await context.newPage();
+    const columns: { x: number; width: number }[] = [];
+    for (const [kind, root] of [['todos', '[data-todos-page]'], ['archive', '[data-archive-page]'], ['reflections', '[data-reflections-page]']] as const) {
+      await page.goto(`/projects/project-renovation/pages/${kind}`);
+      const block = page.locator(`${root} > :first-child`);
+      await expect(block).toBeVisible();
+      const header = (await page.locator('header.project-header').boundingBox())!;
+      const box = (await block.boundingBox())!;
+      expect(Math.abs(box.x - header.x), `${kind}: starts at the header card's edge`).toBeLessThanOrEqual(1);
+      columns.push({ x: box.x, width: (await page.locator(root).boundingBox())!.width });
+    }
+    for (const column of columns) expect(Math.abs(column.width - columns[0]!.width), 'one column width').toBeLessThanOrEqual(1);
+    await context.close();
+  });
+}
+
+test('JCL: AI & Agents’ Connect agent ends at the cards’ end edge', async ({ page }) => {
+  await seed('agent-heavy');
+  await page.goto('/settings/agents');
+  const card = (await page.locator('[data-agent-connection]').first().boundingBox())!;
+  const action = (await page.locator('[data-agent-connect]').boundingBox())!;
+  expect(Math.abs(action.x + action.width - (card.x + card.width))).toBeLessThanOrEqual(1);
+});

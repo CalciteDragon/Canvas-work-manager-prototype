@@ -109,6 +109,21 @@ export class ReflectionsPage implements ProjectPageRenderer {
     return subject.kind === 'subproject' ? projectStatusLabel(subject.status) : taskStatusLabel(subject.status);
   }
 
+  /** "3 reflections", "1 reflection" (Slice 85.2 R13, L6-021). */
+  readonly countLabel = computed(() => { const count = this.store.items().length; return `${count} ${count === 1 ? 'reflection' : 'reflections'}`; });
+
+  /**
+   * Where an entry lives (Slice 85.2 R13, L7-003): the Reflections page's own container, a section on the root's
+   * first page ("Home renovation › Home · Reflections"), or a workstream's section ("Kitchen · Notes").
+   */
+  originLabel(entry: ProjectJournalEntry): string {
+    const { origin } = entry;
+    if (origin.pageKind === 'reflections') return 'Reflections page';
+    const owner = origin.breadcrumb[origin.breadcrumb.length - 1]?.name ?? '';
+    if (origin.pageKind === 'home' && origin.breadcrumb.length <= 1) return `${owner} › Home · ${origin.sectionName}`;
+    return `${owner} · ${origin.sectionName}`;
+  }
+
   ownerLink(entry: ProjectJournalEntry): unknown[] {
     if (entry.origin.pageKind === 'home' || entry.origin.pageKind === 'reflections') {
       return ['/projects', entry.origin.projectId, 'pages', entry.origin.pageKind];

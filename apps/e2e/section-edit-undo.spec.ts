@@ -229,7 +229,8 @@ test('canvas gestures and the Reflections page are undone from the header, and s
   await expect(page.locator('[data-reflections-page]')).toBeVisible();
   await expect(page.locator('[data-reflections-no-container]')).toBeVisible();
   await page.locator('[data-reflections-add-container]').click();
-  await expect(page.locator('[data-reflections-container-name]')).toBeVisible();
+  // Slice 85.2 R13 (L6-021): the composer no longer carries the container's name; the composer shows it exists.
+  await expect(page.locator('[data-reflections-composer-region] [data-reflection-create]')).toBeVisible();
   await expect(page.locator('[data-toast]:popover-open')).toHaveCount(0);
   // The container add's live frame returns the page to its prompt without a reload.
   await undoFromHeader(page, 'Added the Reflections section');

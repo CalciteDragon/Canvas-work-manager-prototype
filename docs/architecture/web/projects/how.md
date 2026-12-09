@@ -14,11 +14,14 @@ control until the pointer moves 8 px from its last `pointerdown` or 700 ms pass.
 
 `ArchivePageStore` passes the root's ready-only projection to `ArchivedRegion`. The component
 words the supplied origin, cause and recovery counts without determining eligibility. Each item is an
-`.object-row` that `archived-region.scss` lays out in one column at every width (Slice 81.1 R1): the name on row 1,
-the facts on row 2 and the restore control on row 3 at the row's start, by rules on the row's own children, so the
-shared primitive is untouched and the screen order is the Tab order
-([decision](../../../decisions/2026-12-widget-rows-put-the-title-above-the-meta.md)). `.archive-page` sets no padding: the project
-track's is its one gutter, as on Todos and the canvas ([decision](../../../decisions/2026-12-pages-keep-one-gutter.md)). Restore
+`article` named by its `h2` (Slice 85.2 R10): a wrapping flex head holds the name at its own width and the restore
+control (a full-size `.button`, or a workstream's whole `RestoreStatusChoice`) at the row's end, which wraps under a
+name with no room beside it, so the name is never squeezed and the screen order is the Tab order; the facts follow as
+two muted lines (what it is, where from, its history link and how it was archived; then what comes back and where),
+parts joined by a decorative `·`, and a hairline divides items
+([decision](../../../decisions/2026-10-archive-is-always-visitable.md)). `.archive-page` sets no padding: the project
+track's is its one gutter, and it is at most the reading width, the column Todos and Reflections share (Slice 85.2
+RCL, [decision](../../../decisions/2026-12-pages-keep-one-gutter.md)). Restore
 uses the canonical project, section, task or reflection write and then re-reads; independent
 archived children become visible only once their owner has returned. `ArchivePageStore.error()` is
 an `ArchiveError` (a `Failure` with a `kind`), one of four states in precedence: a committed

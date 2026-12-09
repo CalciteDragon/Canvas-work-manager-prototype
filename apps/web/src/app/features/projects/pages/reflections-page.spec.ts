@@ -140,7 +140,6 @@ describe('ReflectionsPage (§36)', () => {
     const { fixture } = await render();
 
     expect(query(fixture, '[data-reflections-page]')).not.toBeNull();
-    expect(query(fixture, '[data-reflections-container-name]')?.textContent).toContain('Launch notes');
     expect(query(fixture, '[data-reflections-entry]')?.textContent).toContain('Release notes');
     expect(query(fixture, '[data-reflections-subject]')?.textContent).toContain('Ship release');
     expect(query(fixture, '[data-reflections-owner-link]')?.getAttribute('href')).toBe(
@@ -306,4 +305,31 @@ describe('ReflectionsPage (§36)', () => {
       expect(empty(none.fixture)).toBe('No reflections yet.');
     }
   });
+
+  // Slice 85.2 R13 (L7-003, L6-021): each entry says which page it lives on, and the page speaks of reflections.
+  it('tells a first-page section’s entry from the Reflections page’s own, and names a workstream’s by its section', async () => {
+    const base = journal.items[0]!;
+    const entry = (id: string, origin: Record<string, unknown>): unknown => ({ ...base, subject: undefined, reflection: { ...base.reflection, id, subject: undefined }, origin: { ...base.origin, ...origin } });
+    const three = ProjectJournalResultSchema.parse({ projectId: PROJECT, items: [
+      entry('reflection-page-own', {}),
+      entry('reflection-first-page', { pageId: 'page-home', pageKind: 'home', sectionId: 'section-home-reflections', sectionName: 'Reflections' }),
+      entry('reflection-work', { projectId: 'project-kitchen', pageId: 'page-kitchen', pageKind: 'work', breadcrumb: [{ projectId: PROJECT, name: root.name }, { projectId: 'project-kitchen', name: 'Kitchen' }], sectionId: 'section-kitchen', sectionName: 'Notes' }),
+    ] });
+    const { fixture } = await render({ journal: three });
+    const origins = [...fixture.nativeElement.querySelectorAll('[data-reflections-owner-link]')].map((link: Element) => link.textContent?.replace(/\s+/g, ' ').trim());
+
+    expect(origins).toEqual(['Reflections page', 'Product launch › Home · Reflections', 'Kitchen · Notes']);
+    expect(query(fixture, '[data-reflections-count]')?.textContent?.trim()).toBe('3 reflections');
+  });
+
+  it('says one reflection in the singular, and speaks of reflections, not a journal of canvases', async () => {
+    const { fixture } = await render();
+
+    expect(query(fixture, '[data-reflections-count]')?.textContent?.trim()).toBe('1 reflection');
+    expect(query(fixture, '.reflections-page__eyebrow')?.textContent?.trim()).toBe('Reflections');
+    expect(query(fixture, '.reflections-page__description')?.textContent?.trim()).toBe('All of this project’s reflections, newest first.');
+    expect(query(fixture, '#reflections-compose-title')?.textContent?.trim()).toBe('Write a reflection on this page');
+    expect(query(fixture, '[data-reflections-container-name]')).toBeNull();
+  });
 });
+

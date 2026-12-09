@@ -84,3 +84,12 @@ zero ([archived pages are read-only](2026-11-archived-pages-are-read-only.md)).
 line, empty sentence and failure, is projected into `ReflectionComposer` above Add reflection, so the
 subject is part of the reflection it describes (C82-L1-005). The separate "About completed work" card
 and heading are gone; the wrapper keeps `data-reflections-picker`.
+
+**Amended, 2026-12-09 — Slice 85.2 R13 (C85-L7-003, L6-021).** The journal's origin line names the page an entry
+lives on: "Reflections page" for the page's own container, "Home renovation › Home · Reflections" for a section on
+the root's first page, and "Kitchen · Notes" for a workstream's section, so two places called Reflections no longer
+read alike. An empty Reflections section on a root's first page says "No reflections here yet." and, when the
+Reflections page is on and the project has reflections elsewhere, "3 more on the Reflections page" as a link; the
+count comes from the journal the page reads, and a failed count read shows the plain line. The page speaks of
+reflections ("3 reflections", "Write a reflection on this page"). See
+[Slice 85.2](../roadmap/active/85.2-comb-fixes-navigation-words-states.md).

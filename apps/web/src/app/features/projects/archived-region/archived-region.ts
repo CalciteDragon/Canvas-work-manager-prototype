@@ -261,6 +261,11 @@ export class ArchivedRegion {
     return count === 1 ? singular : `${singular}s`;
   }
 
+  /** The item's `h2` id, which names its `article` (Slice 85.2 R10). */
+  nameId(item: ProjectArchiveItem): string {
+    return `archived-name-${this.idOf(item)}`;
+  }
+
   idOf(item: ProjectArchiveItem): string {
     switch (item.kind) {
       case 'subproject':

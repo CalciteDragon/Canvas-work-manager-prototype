@@ -41,3 +41,9 @@ A page needs a wider inset than the workspace's for its content (a reading width
 second gutter), or the fresh comb finds the Reflections page's padding squeezing it.
 
 **Amended, 2026-12-05 (Slice 81.1 Gate 2).** The user passed Gate 2, which confirms this decision as built (Open question 2 (a), on its recommendation). Real use on four seeds at 320 and 1440 found Home's grid and heading on the workspace's content edge at its full width ([Slice 81.1](../roadmap/completed/81.1-dashboard-and-archive-layouts.md), `note-2026-12-05-002`).
+
+**Amended, 2026-12-09 — Slice 85.2 RCL (C85-CL-01, L1-012, L2-019).** The Reflections page and the not-found page
+add no gutter of their own either. Todos, Archive and Reflections share one content column: it starts at the
+header card's edge and is at most `--layout-reading-width` wide. On AI & Agents, Connect agent ends at the cards'
+end edge. The Design Lab is scaffolding and is left. See
+[Slice 85.2](../roadmap/active/85.2-comb-fixes-navigation-words-states.md).
