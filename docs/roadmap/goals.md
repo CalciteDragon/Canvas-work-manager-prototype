@@ -182,8 +182,8 @@ the name above the facts and the restore control, Home and the Archive page keep
 in view, and the phone project header gives the name its own row; it closes its 25 routed records and was the last
 routed slice. [Slice 85 — Protocol §8 comb, second pass](completed/85-overhaul-comb-2.md) completed on 2026-12-07 (Gate 3 passed,
 the owner's "go with recommended"): a fresh comb at one commit admitted 216 findings, mostly S3 (188), and the stop
-rule fails on 35 open S2 records, a keyboard dead end in T07 and the Design Lab's axe contrast. **Active: [Slice
-85.1 — Comb fixes](active/85.1-comb-fixes-2.md)**, accepted on 2026-12-07 with the owner's split (Open question 1 (a)):
+rule fails on 35 open S2 records, a keyboard dead end in T07 and the Design Lab's axe contrast. **Closed 2026-12-09: [Slice
+85.1 — Comb fixes](completed/85.1-comb-fixes-2.md)** (Gate 2 passed), accepted on 2026-12-07 with the owner's split (Open question 1 (a)):
 85.1 builds the canvas, overlay and layout records, the T07 dead end (C85-W3-006) first, and then
 [Slice 85.2](planned/85.2-comb-fixes-navigation-words-states.md) builds navigation, words and states; together they take
 the 26 routed S2 records, C85-CL-01 and 63 S3 records that ride along, each with its own Gate 2.
