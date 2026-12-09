@@ -128,6 +128,8 @@ const CONTEXTS: Context[] = [
       return { rowsBefore, url: new URL(page.url()).pathname,
         heading: text(await page.locator('main h1, main h2').first().textContent()),
         failure: text(await page.locator('[data-project-error]').textContent()),
+        // R20's parent line sits under the heading, outside the failure region.
+        within: text(await page.locator('[data-project-failure-within]').textContent().catch(() => null)),
         title: await page.title(),
         rootLevel: await page.locator('app-sidebar [data-nav-root-level]').count(),
         actions: await page.locator('app-sidebar [data-nav-actions] button').evaluateAll(bs => bs.map(b => (b.getAttribute('aria-label') || b.textContent || '').replace(/\s+/g, ' ').trim())),

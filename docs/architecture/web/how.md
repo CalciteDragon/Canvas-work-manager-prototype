@@ -77,7 +77,7 @@ a link-styled button inside it; then the owner's actions (Undo) and an icon Dism
 Failures are a `Failure { sentence, reason }` from `readFailure(error, subject)`,
 `headedReadFailure(error)` (for a read whose heading already says "Couldn’t load …") or
 `writeFailure(error, sentence, options)` in `shared/feedback/failure.ts`, which reads `code` and `message`
-structurally and imports nothing from `core/`. A write's sentence is "Couldn’t <verb> “X”." and `writeFailure`
+structurally and imports nothing from `core/`. A write's sentence is "Couldn’t &lt;verb&gt; “X”." and `writeFailure`
 finishes it: "Try again." for a transient failure (none with `retry: 'button'` or `'none'`), or, for the five refusal
 codes (`conflict` is transient), why in product words and that trying again won't change it, with `refused: true`,
 which hides the retry beside it (Slice 85.2 R21). A caller that re-reads the rule a `rule_violation` broke passes it
