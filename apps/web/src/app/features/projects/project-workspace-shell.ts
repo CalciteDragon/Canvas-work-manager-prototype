@@ -465,6 +465,8 @@ export class ProjectWorkspaceShell {
       const loading = this.store.loading();
       const rootId = this.store.root()?.id ?? null;
       if (loading || rootId !== this.workCreateRootId) {
+        // A forced close leaves no lift on the stack (step 11's review).
+        if (untracked(this.workCreateOpen)) { this.releaseWorkLift?.(); this.releaseWorkLift = null; }
         this.workCreateOpen.set(false);
         this.pageSettingsRequest.set(null);
       }
@@ -616,9 +618,13 @@ export class ProjectWorkspaceShell {
     this.pageSettingsRequest.set(request);
   }
 
-  /** The tree's + Workstream or More requests the dialog; the loaded root determines whether creation is available. */
+  /**
+   * The tree's + Workstream or More requests the dialog; the loaded root determines whether creation is available.
+   * Not without a root: a failed load (or a held request it answered) opens nothing.
+   */
   openWorkCreate(request: ProjectPlaceRequest): void {
     if (this.holdWhileLoading('work', request)) return;
+    if (this.store.root() === null) return;
     if (this.workCreateBlocked() === null) {
       this.claimRoot();
       // A page-settings request left set (its chunk failed, so no `closed`) must not word this one's failure.

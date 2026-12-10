@@ -92,11 +92,11 @@ const addReceipt: OperationReceipt = {
   expiresAt: '2026-09-06T10:00:00.000Z',
 };
 
-const render = async (options: { withSection?: boolean; onData?: () => void; completedWork?: typeof completedWork; journal?: typeof journal; readOnly?: boolean } = {}) => {
+const render = async (options: { withSection?: boolean; sections?: typeof section[]; onData?: () => void; completedWork?: typeof completedWork; journal?: typeof journal; readOnly?: boolean } = {}) => {
   const gateway = new FakeWorkManagerGateway({
     projects: [root],
     pages: [page],
-    sections: options.withSection === false ? [] : [section],
+    sections: options.sections ?? (options.withSection === false ? [] : [section]),
     journal: options.journal ?? journal,
     completedWork: options.completedWork ?? completedWork,
   });
@@ -318,7 +318,8 @@ describe('ReflectionsPage (§36)', () => {
     const { fixture } = await render({ journal: three });
     const origins = [...fixture.nativeElement.querySelectorAll('[data-reflections-owner-link]')].map((link: Element) => link.textContent?.replace(/\s+/g, ' ').trim());
 
-    expect(origins).toEqual(['Reflections page', 'Product launch › Home · Reflections', 'Kitchen · Notes']);
+    // Spec §23: a root's first page is named by its project, never "Home" (step 11's review).
+    expect(origins).toEqual(['Reflections page', 'Product launch · Reflections', 'Kitchen · Notes']);
     expect(query(fixture, '[data-reflections-count]')?.textContent?.trim()).toBe('3 reflections');
   });
 
@@ -330,6 +331,16 @@ describe('ReflectionsPage (§36)', () => {
     expect(query(fixture, '.reflections-page__description')?.textContent?.trim()).toBe('All of this project’s reflections, newest first.');
     expect(query(fixture, '#reflections-compose-title')?.textContent?.trim()).toBe('Write a reflection on this page');
     expect(query(fixture, '[data-reflections-container-name]')).toBeNull();
+  });
+
+  // Spec §36: the composer names the container it writes into; with one, the heading's "this page" does
+  // (step 11's review). With several, the one written into is named.
+  it('names the container the composer writes into when the page has more than one', async () => {
+    const second = ProjectSectionSchema.parse({ ...section, id: 'section-journal-second', title: 'Retro notes', position: 1 });
+    const { fixture } = await render({ sections: [section, second] });
+
+    expect(query(fixture, '[data-reflections-container-name]')?.textContent?.trim()).toBe('Writing into Launch notes');
+    expect(query(fixture, '[data-reflections-container-note]')).not.toBeNull();
   });
 });
 

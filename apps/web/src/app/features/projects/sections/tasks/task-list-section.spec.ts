@@ -370,6 +370,20 @@ describe('TaskListSection (§30, §66)', () => {
       await fixture.whenStable();
       expect(write.mock.calls).toEqual([['task-1', '2026-09-05']]);
     });
+
+    // Step 11's review: the description is flushed beside the date.
+    it('a lift-stack close flushes a dirty description once', async () => {
+      const { fixture, store } = await render();
+      const write = vi.spyOn(store, 'updateDescription');
+      query(fixture, 'button[data-task-title]')!.click();
+      await fixture.whenStable();
+      const field = query(fixture, '[data-task-description]') as HTMLTextAreaElement;
+      field.value = 'Typed, never blurred';
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+      TestBed.inject(LiftStack).open(vi.fn());
+      await fixture.whenStable();
+      expect(write.mock.calls).toEqual([['task-1', 'Typed, never blurred']]);
+    });
   });
 
   it('focuses the drawer heading after a title selection and has no drawer column', async () => {

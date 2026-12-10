@@ -248,7 +248,7 @@ test('J13: Reflections tells the first page’s section from the Reflections pag
   await expect(reflections.locator('[data-reflections-count]')).toHaveText('4 reflections');
   await expect(reflections.locator('.reflections-page__eyebrow')).toHaveText('Reflections');
   const entry = (text: string) => reflections.locator('[data-reflections-entry]', { hasText: text }).locator('[data-reflections-owner-link]');
-  await expect(entry('Written on the first page.')).toHaveText('Home renovation › Home · Reflections');
+  await expect(entry('Written on the first page.')).toHaveText('Home renovation · Reflections');
   await expect(entry('A clear decision')).toHaveText('Reflections page');
   await expect(entry('Written on the first page.')).toHaveAttribute('href', /\/pages\/home#section-/);
   await expect(entry('A clear decision')).toHaveAttribute('href', /\/pages\/reflections#section-/);

@@ -25,8 +25,10 @@
     <section data-reflections-composer-region class="reflections-page__region" aria-labelledby="reflections-compose-title">
       <div class="reflections-page__region-heading">
         <h2 id="reflections-compose-title" tabindex="-1" data-recovery-focus>Write a reflection on this page</h2>
-        @if (store.container()) {
+        @if (store.container(); as container) {
           @if (store.containerCount() > 1) {
+            <!-- Spec §36: with several containers, the composer names the one it writes into (step 11's review). -->
+            <span data-reflections-container-name class="reflections-page__muted">Writing into {{ container.title ?? 'Reflections' }}</span>
             <span data-reflections-container-note class="reflections-page__muted">
               Other Reflections containers are included in the journal below.
             </span>

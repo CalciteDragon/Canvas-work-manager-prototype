@@ -631,6 +631,63 @@ it('says its edits save automatically (Slice 75, L3-008)', async () => {
       expect(control.value).toBe('');
     });
 
+    // Step 11's review: as Title's refused draft, a failed description save keeps what was typed, dirty,
+    // for a retry; and a close or task switch that does not blur the field still sends it.
+    it('a failed description save keeps the typed draft, dirty, and blur retries it', async () => {
+      const { fixture, component, element } = await render();
+      const emitted = vi.fn();
+      component.descriptionChanged.subscribe(emitted);
+      const control = descriptionField(element);
+      control.value = 'Typed and lost';
+      control.dispatchEvent(new Event('input', { bubbles: true }));
+      blur(control);
+      fixture.componentRef.setInput('saveStates', { description: { state: 'failed', failure: { sentence: 'Couldn’t save the description. Try again.', reason: 'offline' } } });
+      fixture.componentRef.setInput('task', { ...value });
+      await fixture.whenStable();
+      expect(component.descriptionDraft()).toBe('Typed and lost');
+      expect(control.value).toBe('Typed and lost');
+      blur(control);
+      expect(emitted.mock.calls).toEqual([
+        [{ id: value.id, description: 'Typed and lost' }],
+        [{ id: value.id, description: 'Typed and lost' }],
+      ]);
+    });
+
+    it('flushDescription emits a dirty description once and is a no-op when clean or destroyed', async () => {
+      const { fixture, component, element } = await render();
+      const emitted = vi.fn();
+      component.descriptionChanged.subscribe(emitted);
+      component.flushDescription();
+      expect(emitted).not.toHaveBeenCalled();
+      const control = descriptionField(element);
+      control.value = 'Not blurred';
+      control.dispatchEvent(new Event('input', { bubbles: true }));
+      component.flushDescription();
+      component.flushDescription();
+      expect(emitted.mock.calls).toEqual([[{ id: value.id, description: 'Not blurred' }]]);
+      control.value = 'After destroy';
+      control.dispatchEvent(new Event('input', { bubbles: true }));
+      fixture.destroy();
+      component.flushDescription();
+      expect(emitted).toHaveBeenCalledOnce();
+    });
+
+    it('switching task with a dirty description emits it for the old id, then shows the new task’s', async () => {
+      const { fixture, component, element } = await render();
+      const emitted = vi.fn();
+      component.descriptionChanged.subscribe(emitted);
+      const control = descriptionField(element);
+      control.value = 'Typed for task A';
+      control.dispatchEvent(new Event('input', { bubbles: true }));
+      fixture.componentRef.setInput('task', { ...value, id: 'task-b', description: 'Task B’s notes.' });
+      await fixture.whenStable();
+      expect(emitted.mock.calls).toEqual([[{ id: value.id, description: 'Typed for task A' }]]);
+      expect(control.value).toBe('Task B’s notes.');
+      fixture.componentRef.setInput('task', value);
+      await fixture.whenStable();
+      expect(emitted).toHaveBeenCalledOnce();
+    });
+
     it('Escape on a dirty description restores it and keeps the drawer open', async () => {
       const { fixture, component, element } = await render();
       const emitted = vi.fn();

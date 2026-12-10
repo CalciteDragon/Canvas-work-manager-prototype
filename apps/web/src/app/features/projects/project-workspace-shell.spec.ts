@@ -24,6 +24,7 @@ import { signal } from '@angular/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GatewayError } from '../../core/gateway/gateway-error';
 import { NavigationContext } from '../../core/shell/navigation-context';
+import { LiftStack } from '../../shared/lifts/lift-stack';
 import { SHELL_COMMANDS, type ShellCommands } from '../../core/shell/shell-commands';
 import { FakeWorkManagerGateway, fakeIdentityProvider } from '../../core/gateway/testing/fake-gateway';
 import { testIdentity } from '../../core/gateway/testing/shell-test-providers';
@@ -202,6 +203,8 @@ const opener = (): HTMLElement => {
   button.setAttribute('data-test-opener', '');
   return button;
 };
+const shellOf = (harness: RouterTestingHarness) =>
+  harness.fixture.debugElement.query(By.directive(ProjectWorkspaceShell)).componentInstance as ProjectWorkspaceShell;
 const requestWork = async (harness: RouterTestingHarness, from: HTMLElement = opener()) => {
   TestBed.inject(NavigationContext).openAddWorkstream({ source: from, returnFocus: from });
   await settle(harness);
@@ -473,6 +476,49 @@ describe('ProjectWorkspaceShell — §23’s workspace and §68’s routes', () 
     } finally {
       Reflect.deleteProperty(HTMLElement.prototype, 'showPopover');
     }
+  });
+
+  // Step 11's review: a failed load has no root, so a held + Workstream press opens nothing (no dialog,
+  // no lift left on the stack), and a load that closes an open dialog releases its lift.
+  it('serves no work request held while the project’s load fails: no dialog and no lift', async () => {
+    const other = project('project-other', 'Other');
+    const { harness, router, projectGet, } = await open('/projects/project-renovation', { projects: [...defaults().projects, other] });
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    projectGet.mockImplementationOnce(async () => { await held; throw new GatewayError('internal_error', 500, 'disk on fire'); });
+    void router.navigateByUrl('/projects/project-other');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    harness.fixture.detectChanges();
+    const from = opener();
+    TestBed.inject(NavigationContext).openAddWorkstream({ source: from, returnFocus: from });
+    release();
+    await settle(harness);
+    expect(shellOf(harness).workCreateOpen()).toBe(false);
+    expect((TestBed.inject(LiftStack) as unknown as { current: unknown }).current).toBeNull();
+  });
+
+  it('opens no work creation after a failed load', async () => {
+    const { harness, } = await open('/projects/project-renovation', {
+      failOn: { 'projects.get': new GatewayError('internal_error', 500, 'disk on fire') },
+    });
+    await requestWork(harness);
+    expect(shellOf(harness).workCreateOpen()).toBe(false);
+    expect((TestBed.inject(LiftStack) as unknown as { current: unknown }).current).toBeNull();
+  });
+
+  it('releases the dialog’s lift when a load closes it', async () => {
+    const { harness, gateway, live, } = await open('/projects/project-renovation');
+    await requestWork(harness);
+    expect(shellOf(harness).workCreateOpen()).toBe(true);
+    let release!: (value: Project) => void;
+    const held = new Promise<Project>((resolve) => { release = resolve; });
+    const read = gateway.projects.get;
+    gateway.projects.get = () => held;
+    live.emit({ type: 'prototype.reloaded', workspaceId: RENOVATION.workspaceId, at: AT } as never);
+    harness.fixture.detectChanges();
+    expect(shellOf(harness).workCreateOpen()).toBe(false);
+    expect((TestBed.inject(LiftStack) as unknown as { current: unknown }).current).toBeNull();
+    gateway.projects.get = read; release(RENOVATION); await settle(harness);
   });
 
   it('registers its handlers while mounted and disposes them when the route leaves the project', async () => {

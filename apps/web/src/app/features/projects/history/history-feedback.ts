@@ -153,7 +153,8 @@ const transitionDone = (direction: OperationHistoryDirection, spoken: string): s
   if (direction === 'redo') return `Redone: ${spoken}.`;
   if (!spoken.startsWith('Removed ')) return `Undid: ${spoken}.`;
   const subject = spoken.slice('Removed '.length);
-  return `${subject.startsWith('the ') ? `The ${subject.slice('the '.length)}` : subject} is back.`;
+  // The sentence starts with a capital whatever the noun: "The Notes section", "A shortcut", "“Tile”".
+  return `${subject.charAt(0).toUpperCase()}${subject.slice(1)} is back.`;
 };
 
 /**

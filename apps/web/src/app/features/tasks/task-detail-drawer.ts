@@ -124,6 +124,8 @@ export class TaskDetailDrawer {
   readonly descriptionDraft = signal('');
   private baseDescription = '';
   private descriptionTaskId: TaskId | null = null;
+  /** The description last sent, so a failed save keeps it rather than following the reverted task. */
+  private lastEmittedDescription: string | null = null;
 
   /** The native lift, shared by desktop's manual popover and the phone's modal sheet. */
   get element(): HTMLDialogElement {
@@ -171,13 +173,21 @@ export class TaskDetailDrawer {
         field.reset(task.dueAt?.slice(0, 10) ?? '');
       });
     });
+    // Switching task sends the old task's dirty description first, as the date does; a failed save
+    // reverts the task, and the draft it failed on stays, dirty, for a retry (as Title's refused draft).
     effect(() => {
       const task = this.task();
+      const descriptionFailed = this.saveStates().description?.state === 'failed';
       untracked(() => {
         const saved = task.description ?? '';
         if (task.id !== this.descriptionTaskId) {
+          const old = this.descriptionTaskId;
+          if (old !== null && !this.destroyed) this.sendDescription(old);
           this.descriptionTaskId = task.id;
           this.descriptionDraft.set(saved);
+          this.lastEmittedDescription = null;
+        } else if (descriptionFailed && this.descriptionDraft() === this.lastEmittedDescription) {
+          // Kept: the base follows the reverted task, so the draft reads dirty.
         } else if (this.descriptionDraft() === this.baseDescription) {
           this.descriptionDraft.set(saved);
         }
@@ -261,11 +271,25 @@ export class TaskDetailDrawer {
 
   /** The description commits on blur, once, when it differs from the saved one (Slice 85.2 R19). */
   commitDescription(): void {
+    this.sendDescription(this.task().id);
+  }
+
+  /**
+   * Commits a dirty description for a close that does not blur the field (a breakpoint crossing, a
+   * coordinator hand-off, a lift opened by a shortcut), beside `flushDueDate` (step 11's review).
+   */
+  flushDescription(): void {
+    if (this.destroyed) return;
+    this.sendDescription(this.task().id);
+  }
+
+  private sendDescription(id: TaskId): void {
     const description = this.descriptionDraft().trim();
     if (description === this.baseDescription.trim()) return;
     this.baseDescription = description;
+    this.lastEmittedDescription = description;
     this.descriptionDraft.set(description);
-    this.descriptionChanged.emit({ id: this.task().id, description });
+    this.descriptionChanged.emit({ id, description });
   }
 
   /** Escape on a dirty description restores it and keeps the drawer open; on a clean one it closes. */

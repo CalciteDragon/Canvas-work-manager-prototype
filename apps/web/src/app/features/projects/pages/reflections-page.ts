@@ -114,13 +114,13 @@ export class ReflectionsPage implements ProjectPageRenderer {
 
   /**
    * Where an entry lives (Slice 85.2 R13, L7-003): the Reflections page's own container, a section on the root's
-   * first page ("Home renovation › Home · Reflections"), or a workstream's section ("Kitchen · Notes").
+   * first page, named by its project as §23 names that page ("Home renovation · Reflections"), or a workstream's
+   * section ("Kitchen · Notes").
    */
   originLabel(entry: ProjectJournalEntry): string {
     const { origin } = entry;
     if (origin.pageKind === 'reflections') return 'Reflections page';
     const owner = origin.breadcrumb[origin.breadcrumb.length - 1]?.name ?? '';
-    if (origin.pageKind === 'home' && origin.breadcrumb.length <= 1) return `${owner} › Home · ${origin.sectionName}`;
     return `${owner} · ${origin.sectionName}`;
   }
 

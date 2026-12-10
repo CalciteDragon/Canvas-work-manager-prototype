@@ -144,6 +144,10 @@ describe('history feedback (Slice 41)', () => {
       .toBe('The Notes section is back. It is on a page that is switched off. Turn that page on to see it.');
     expect(transitionResultFeedback('undo', 'Removed the Tasks shortcut', { operation: 'section-shortcut.remove' } as never).message)
       .toBe('The Tasks shortcut is back.');
+    // Step 11's review: a sentence starts with a capital whatever the label's noun ("a shortcut", the
+    // unreadable source's fallback, Slice 74).
+    expect(transitionResultFeedback('undo', 'Removed a shortcut', { operation: 'section-shortcut.remove' } as never).message)
+      .toBe('A shortcut is back.');
     expect(transitionResultFeedback('redo', 'Renamed "A" to "B"', { operation: 'project.update' } as never).message).toBe('Redone: Renamed “A” to “B”.');
   });
 
