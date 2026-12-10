@@ -102,6 +102,7 @@ describe('DashboardResultSchema', () => {
         targetDate: '2026-08-28',
         openTasks: 2,
         completedTasks: 1,
+        formula: 'count',
         percentage: 33,
         daysToTarget: 4,
       },
@@ -144,9 +145,18 @@ it('requires a canonical task origin and project ancestors (slice 77, §24)', ()
   expect(DashboardTaskSchema.safeParse(withoutOrigin).success).toBe(false);
   const origin = { projectId: 'project-1', pageId: 'page-1', pageKind: 'home', sectionId: 'section-1', sectionName: 'Tasks', breadcrumb: [{ projectId: 'project-1', name: 'Website launch' }] };
   expect(DashboardTaskSchema.parse({ ...dashboardTask, origin })).toHaveProperty('origin', origin);
-  const project = { id: 'project-1', name: 'Kitchen', status: 'active', openTasks: 0, completedTasks: 0, percentage: null, daysToTarget: null };
+  const project = { id: 'project-1', name: 'Kitchen', status: 'active', openTasks: 0, completedTasks: 0, formula: 'count', percentage: null, daysToTarget: null };
   expect(DashboardProjectSchema.safeParse(project).success).toBe(false);
   expect(DashboardProjectSchema.parse({ ...project, breadcrumb: ['Renovation', 'Downstairs'] }).breadcrumb).toEqual(['Renovation', 'Downstairs']);
   expect(DashboardProjectSchema.parse({ ...project, breadcrumb: [] }).breadcrumb).toEqual([]);
 });
 
+
+it('carries the project’s own progress formula beside its percentage (Slice 85.2 R14, §39)', () => {
+  const project = { id: 'project-1', name: 'Website launch', breadcrumb: [], status: 'active', openTasks: 1, completedTasks: 1, percentage: 20, daysToTarget: null };
+  expect(DashboardProjectSchema.safeParse(project).success).toBe(false);
+  for (const formula of ['count', 'weighted', 'manual'] as const) {
+    expect(DashboardProjectSchema.parse({ ...project, formula }).formula).toBe(formula);
+  }
+  expect(DashboardProjectSchema.safeParse({ ...project, formula: 'average' }).success).toBe(false);
+});

@@ -23,7 +23,9 @@ export interface PlacePage {
  * - `loading`: the route names `projectId` and its load has not answered. The context keeps the
  *   previous place's rows, so a move between the two project route configs draws no empty frame.
  * - `ready`: everything below is the loaded project's.
- * - `missing`: a failed or not-found load. No root, no pages, nothing current.
+ * - `missing`: a failed, not-found or undone load. A failed one (`missingReason: 'failed'`) keeps
+ *   the previous place's rows, as `loading` does, so the tree keeps the person's place around the
+ *   failed project (Slice 85.2 R20); the others have their own page, and keep nothing.
  */
 export interface ProjectPlace {
   /** The project the route names, known before its load answers. */
@@ -94,11 +96,19 @@ export class NavigationContext {
   /**
    * The shell's place. A `loading` place keeps the previous place's rows (its root, pages and
    * path) and takes only what the route already says, so the tree keeps drawing while the load runs.
+   * A failed place keeps them too, still `missing` and `failed`, so the document title and the
+   * project actions still see the failure (Slice 85.2 R20).
    */
   publish(place: ProjectPlace): void {
     const previous = this.placeState();
     if (place.status === 'loading' && previous !== null && previous.root !== null) {
-      this.placeState.set({ ...previous, projectId: place.projectId, status: 'loading', currentKind: place.currentKind });
+      // A retry after a failure loads again: the kept rows stay, the failure's reason does not.
+      const { missingReason: _reason, ...rows } = previous;
+      this.placeState.set({ ...rows, projectId: place.projectId, status: 'loading', currentKind: place.currentKind });
+      return;
+    }
+    if (place.status === 'missing' && place.missingReason === 'failed' && previous !== null && previous.root !== null) {
+      this.placeState.set({ ...previous, projectId: place.projectId, status: 'missing', missingReason: 'failed', currentKind: place.currentKind });
       return;
     }
     this.placeState.set(place);

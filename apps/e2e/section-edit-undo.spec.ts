@@ -164,7 +164,7 @@ test('canvas gestures and the Reflections page are undone from the header, and s
   if (added === undefined) throw new Error('The contextual section was not created');
   // Slice 41: a forward write shows no notice; the header's label is its confirmation.
   await undoFromHeader(page, 'Added the Contextual add section');
-  await expect(historyFeedback(page)).toHaveText('Undone: Added the Contextual add section.');
+  await expect(historyFeedback(page)).toHaveText('Undid: Added the Contextual add section.');
   await expect(page.locator(`[data-section-item][data-section-id="${added.id}"]`)).toHaveCount(0);
 
   const notesFrame = page.locator(`[data-section-item][data-section-id="${notes.id}"]`);
@@ -229,7 +229,8 @@ test('canvas gestures and the Reflections page are undone from the header, and s
   await expect(page.locator('[data-reflections-page]')).toBeVisible();
   await expect(page.locator('[data-reflections-no-container]')).toBeVisible();
   await page.locator('[data-reflections-add-container]').click();
-  await expect(page.locator('[data-reflections-container-name]')).toBeVisible();
+  // Slice 85.2 R13 (L6-021): the composer no longer carries the container's name; the composer shows it exists.
+  await expect(page.locator('[data-reflections-composer-region] [data-reflection-create]')).toBeVisible();
   await expect(page.locator('[data-toast]:popover-open')).toHaveCount(0);
   // The container add's live frame returns the page to its prompt without a reload.
   await undoFromHeader(page, 'Added the Reflections section');

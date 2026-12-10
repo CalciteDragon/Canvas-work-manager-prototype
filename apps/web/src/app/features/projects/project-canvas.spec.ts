@@ -1200,6 +1200,9 @@ describe('ProjectCanvas (§27, §31, §32)', () => {
     const before = gateway.calls.filter(({ method }) => method === 'progress.get').length;
     const progressSections = queryAll(fixture, '[data-section-frame][data-section-type="progress"]');
 
+    // Slice 85.2 R15: the formula is behind Change.
+    progressSections[0]!.querySelector<HTMLButtonElement>('[data-progress-change]')!.click();
+    fixture.detectChanges();
     const weighted = [...progressSections[0]!.querySelectorAll<HTMLButtonElement>('button')]
       .find((button) => button.textContent?.trim() === 'Estimate points');
     expect(weighted).toBeDefined();
@@ -1211,11 +1214,8 @@ describe('ProjectCanvas (§27, §31, §32)', () => {
     // Each Progress view owns a project-keyed store. They still agree on one project, but the
     // second view performs its own read instead of sharing a canvas-scoped store.
     expect(after - before).toBe(3);
-    expect(progressSections.map((region) =>
-      [...region.querySelectorAll<HTMLButtonElement>('button')]
-        .find((button) => button.textContent?.trim() === 'Estimate points')
-        ?.getAttribute('aria-pressed'),
-    )).toEqual(['true', 'true']);
+    expect(progressSections.map((region) => region.querySelector('[data-progress-measure]')?.textContent))
+      .toEqual([expect.stringContaining('Measured by estimate points'), expect.stringContaining('Measured by estimate points')]);
     expect(progressSections.map((region) => region.textContent)).toEqual([
       expect.stringContaining('2 of 10 estimate points complete'),
       expect.stringContaining('2 of 10 estimate points complete'),
@@ -1457,6 +1457,20 @@ describe('ProjectCanvas — read-only (Slice 79, §26, §31)', () => {
 
     expect(gateway.calls.slice(before)).toEqual([]);
     expect(fixture.componentInstance.createDialogOpen()).toBe(false);
+  });
+
+  // Slice 85.2 R21: a refused removal would be refused again, so the toast offers no Retry remove.
+  it('offers no Retry remove after a refused removal, and says it was refused', async () => {
+    const { fixture, gateway } = await render();
+    gateway.sections.remove = async () => { throw new GatewayError('rule_violation', 409, 'project "project-a" is archived'); };
+    query(fixture, '[data-section-id="section-tasks"] [data-section-remove]')!.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(query(fixture, '[data-toast] .toast__message')?.textContent)
+      .toMatch(/^Couldn’t remove the .+ section\. The project’s rules don’t allow it, so trying again won’t change it\.$/);
+    expect(query(fixture, '[data-retry-remove]')).toBeNull();
+    expect(query(fixture, '[data-toast-dismiss]')).not.toBeNull();
   });
 
   it('withdraws a failed removal’s Retry remove when the page turns read-only, and retrying writes nothing', async () => {

@@ -74,6 +74,21 @@ class TestInspector {
   readonly sourceLink = input(null);
 }
 
+@Component({
+  selector: 'app-test-field-inspector',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `<label>Limit <input data-test-field /></label>`,
+})
+class TestFieldInspector {
+  readonly section = input.required<ProjectSection>();
+  readonly onConfigChange = input.required<(config: SectionConfig) => void>();
+  readonly onProjectDataChange = input.required<() => void>();
+  readonly projectDataRevision = input.required<number>();
+  readonly projectHierarchyRevision = input.required<number>();
+  readonly readOnly = input(false);
+  readonly sourceLink = input(null);
+}
+
 /** A content type marked `summary: true`: the only kind that declares `reportSummary` (Slice 79). */
 @Component({
   selector: 'app-test-summary-content',
@@ -813,6 +828,41 @@ describe('ProjectSectionFrame on touch (85.1 R8)', () => {
     byName('Rename').click();
     fixture.detectChanges();
     expect((fixture.nativeElement as HTMLElement).querySelector('[data-section-name]')).not.toBeNull();
+  });
+
+  // Slice 85.2 K2: the Settings item says its state, takes focus into the panel, and Collapse names its error.
+  it('reads Hide settings while the panel is open', () => {
+    const fixture = render({}, { inspectorComponent: TestFieldInspector });
+    const settings = () => items(fixture).find((item) => item.getAttribute('data-section-menu-item') === 'settings')!;
+    expect(settings().querySelector('.menu__label')?.textContent?.trim()).toBe('Settings');
+    settings().click();
+    fixture.detectChanges();
+    expect(settings().querySelector('.menu__label')?.textContent?.trim()).toBe('Hide settings');
+  });
+
+  it('moves focus into the panel’s first field when Settings opens it, and back to the opener when it closes', async () => {
+    const fixture = render({}, { inspectorComponent: TestFieldInspector });
+    document.body.append(fixture.nativeElement);
+    const settings = () => items(fixture).find((item) => item.getAttribute('data-section-menu-item') === 'settings')!;
+    settings().click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(document.activeElement).toBe((fixture.nativeElement as HTMLElement).querySelector('[data-test-field]'));
+
+    settings().click();
+    await fixture.whenStable();
+    expect(document.activeElement).toBe((fixture.nativeElement as HTMLElement).querySelector('[data-section-menu-open]'));
+    (fixture.nativeElement as HTMLElement).remove();
+  });
+
+  it('describes the Collapse item by the collapse error while it shows', () => {
+    const fixture = render({}, { inspectorComponent: TestInspector });
+    const collapse = () => items(fixture).find((item) => item.getAttribute('data-section-menu-item') === 'collapse')!;
+    expect(collapse().hasAttribute('aria-describedby')).toBe(false);
+    fixture.componentRef.setInput('collapseError', { sentence: 'Couldn’t collapse the section. Try again.', reason: 'offline' });
+    fixture.detectChanges();
+    expect(collapse().getAttribute('aria-describedby')).toBe('section-collapse-error-section-a');
+    expect((fixture.nativeElement as HTMLElement).querySelector('#section-collapse-error-section-a')).not.toBeNull();
   });
 
   it('offers a read-only section only Collapse', () => {

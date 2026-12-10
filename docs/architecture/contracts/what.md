@@ -120,3 +120,5 @@ historical identity on events and feed entries.
 Slice 77 read models: dashboard.ts imports TodoTaskOriginSchema from project-todos.ts; timeline.ts adds optional link identity; section-shortcut.ts adds ProjectSectionSchema to ShortcutSourceSchema. workspace.ts continues to reuse DashboardTaskSchema.
 
 Slice 78: `DashboardResultSchema.dailyDigest` is nullable — `null` means the AI provider failed. No reason travels with it.
+
+Slice 85.2 R14: `DashboardProjectSchema` carries `formula` (the existing `ProgressFormulaSchema`), and its `percentage` is the project's own figure by that formula — the number its header shows — not a task count.

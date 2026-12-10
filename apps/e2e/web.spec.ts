@@ -68,11 +68,14 @@ test('create a project, add a task list, add a task, and see it on Today', async
   await page.locator('[data-task-title]').first().click();
   await expect(page.locator('[data-task-drawer]')).toBeVisible();
   await page.locator('[data-task-due-date]').fill(DUE_DATE);
+  await page.locator('[data-task-due-date]').press('Enter');
 
-  // Wait for the write to land before navigating. `fill` dispatches the `change` the drawer
-  // binds, but `page.goto` cancels in-flight fetches from the old document — so without this
-  // the assertion below races the PATCH that makes it true. The row is the drawer's own
-  // read-back, so seeing the date there means the store has the server's record.
+  // The due date is a day-first text field (Slice 85.2 R22): `fill` types the text, which reads
+  // the ISO form too, and a typed date saves only at Enter or on leaving the field, so Enter
+  // commits it. Wait for the write to land before navigating: `page.goto` cancels in-flight
+  // fetches from the old document, so without this the assertion below races the PATCH that
+  // makes it true. The row is the drawer's own read-back, so seeing the date there means the
+  // store has the server's record.
   await expect(page.locator('[data-task-row]').first()).toContainText('Due 15 Sep 2026');
 
   await page.goto('/app');
@@ -251,7 +254,7 @@ test('a person can manage optional pages, re-enable a disabled route, and keep t
     return pages.find((candidate) => candidate.kind === kind);
   };
 
-  // Slice 81: page settings is the pencil's popover, rendered when it opens.
+  // Slice 81: page settings is a popover, rendered when it opens (from Choose pages…, Slice 85.2 R16).
   await fromPencil(page, 'pages');
   await expect(page.locator('[data-page-toggle-kind="home"] input')).toBeDisabled();
   for (const kind of ['todos', 'archive', 'reflections'] as const) await expect(pageToggle(kind)).not.toBeChecked();

@@ -156,8 +156,12 @@ describe('SectionCreateDialog (§27)', () => {
     expect(shortcut.textContent?.trim()).toBe('Shortcut');
     expect(section.getAttribute('aria-pressed')).toBe('true');
     expect(shortcut.getAttribute('aria-pressed')).toBe('false');
-    expect(query(root, '[data-create-shortcut-help]')?.textContent?.trim())
-      .toBe('A shortcut shows a section from elsewhere in Home renovation here, without copying it.');
+    // Slice 85.2 C1: the help line follows the mode, and the pair is one F2 choice group whose
+    // pressed segment carries the check.
+    expect(group.classList).toContain('choice-group');
+    expect(section.querySelector('app-icon')).not.toBeNull();
+    expect(shortcut.querySelector('app-icon')).toBeNull();
+    expect(query(root, '[data-create-shortcut-help]')?.textContent?.trim()).toBe('A section adds new content to this page.');
     expect(query(root, 'h2')?.textContent?.trim()).toBe('Add a section');
 
     shortcut.focus();
@@ -170,6 +174,10 @@ describe('SectionCreateDialog (§27)', () => {
     expect(query(root, '[data-shortcut-picker]')).not.toBeNull();
     expect(query(root, '[data-create-section-type]')).toBeNull();
     expect(document.activeElement).toBe(shortcut);
+    expect(query(root, '[data-create-shortcut-help]')?.textContent?.trim())
+      .toBe('A shortcut shows a section from elsewhere in Home renovation here, without copying it.');
+    expect(shortcut.querySelector('app-icon')).not.toBeNull();
+    expect(section.querySelector('app-icon')).toBeNull();
 
     section.focus();
     section.click();

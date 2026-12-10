@@ -46,6 +46,16 @@
    [projects / how](../projects/how.md).
    Field edits (`updateFields`) claim, paint and raise `pendingMutations` at call time, and a
    failure restores `confirmedFields`, never an older optimistic value.
+   Status and Description are drawer fields (Slice 85.2 R19), under the title, with the same
+   Saving…/Saved and revert. `updateStatus` sends `tasks.update({ status })`; Done through it is a
+   completion in the domain, as the checkbox's. A change that enters or leaves Done holds the row's
+   `completingIds` lock for its life (the row is `aria-busy` and `complete`/`reopen` stand down);
+   one between To do, In progress and Blocked takes none; nothing is sent while the checkbox's own
+   write runs, and the select is `aria-busy` then. Cancelled is not offered; a cancelled task shows
+   it as a disabled selected option. A successful status save calls `onProjectDataChange`, so
+   Progress re-reads. `updateDescription` trims and clears an empty one; the drawer commits it on
+   blur once, and Escape on a dirty description restores it. Overdue sits beside Status, in the
+   select's description; the foot keeps only the owner fact.
    The drawer says product words (Slice 84 R1): Status by `taskStatusLabel`, the Priority options
    by `taskPriorityLabel` (each option's value stays the stored one), the owner fact from its
    optional `owner` input (`TaskOwner`, the kind and name; `TaskListSection` supplies it from the
@@ -57,16 +67,19 @@
    live refreshes. Dirty compares against its last synced base title. Escape discards a dirty
    draft before blur; otherwise it closes. Blur after Enter does not send a second PATCH;
    explicit Enter retries a failed write.
-   The drawer owns its Due date input's value (Slice 82.1; no `[value]` binding, so a live frame
-   never rewrites typing). A `keydown` other than Tab, Enter, Escape or a bare modifier marks the
-   field as typed in and dirty for that task; a `change` while marked waits, and one with no key (the
-   picker, `fill()`) commits at once. Blur, Enter, `flushDueDate()` (called first by
-   `TaskListSection.closeDrawer`, for closes that never blur) and a task switch read the live
-   element through `committableDate` and emit once, or nothing when it equals the saved date; a
-   partial or out-of-range entry is refused with "Enter a full date, such as 4 Sep 2026." (blur and
-   Enter only; a flush drops it). Escape on a dirty or refused field restores the saved date and
-   keeps the drawer open. Trap: Chromium fires `change` only when `value` changes, so nothing is
-   decided at `change` time.
+   The Due date is `DateField` (Slice 85.2 R22): a text field reading "18 Sep 2026", parsed day
+   first by `parseDayFirst`, with a calendar button (outside the label, so the name stays "Due
+   date") that opens a visually hidden native date input's picker. Typing marks the field dirty
+   and keeps its text through live frames ("Not saved yet" beside the label); blur, Enter,
+   `flushDueDate()` (called first by `TaskListSection.closeDrawer`, for closes that never blur)
+   and a task switch commit once, or nothing when the date equals the saved one; a picked date
+   commits at once. A partial or out-of-range entry is refused with "Enter a full date, such as 4
+   Sep 2026." (blur and Enter only; a flush drops it). Escape on a dirty or refused field restores
+   the saved date and keeps the drawer open.
+   The Description commits on blur once; `flushDescription()` (beside `flushDueDate()` in
+   `closeDrawer`) and a task switch send a dirty one too, for the task it was typed on. A failed
+   save reverts the task but keeps the draft it failed on, dirty, as Title's refused draft does,
+   so the next blur retries it (Slice 85.2, step 11's review).
    Every write failure is a `Failure` (Slice 78): `rowErrors` ("Couldn’t complete “X”.", reopen
    and delete alike, each with its verb in `rowRetryVerbs`, which the row's Try again repeats
    through `retryRow`; Slice 82.2), `createError` (a refused add, the uncertain-commit
@@ -199,9 +212,11 @@ tick another, watch it revert with the error and no `completedAt` in `data.json`
 Slice 77 adds [taskMeta](../../../api/miscellaneous/variables.html#taskMeta), the pure status/priority/date/overdue formatter shared by TaskRow, Todos and dashboard widgets. TaskRow's optional link input renders its title as a RouterLink and refuses selection. Its two-level editable title ancestry, toggle reset and Remove behavior remain intact. The row body uses display: contents to retain the DOM hooks on the global object-row grid. Since Slice 81.1's real use, below 40rem the title spans the row after the checkbox and Remove task sits under it beside the metadata (at 320 "Approve the cabinet measurements" had 107 px and broke inside its last word; it now has 159 px and wraps only at spaces).
 
 **Slice 82.2.** The drawer's region also says "Saving &lt;field&gt;…" while the latest save is pending. A
-typed date's status reads "Not saved yet" while `dueDirtyFor` (a signal) is set, and the first Tab of
-that spell sets `dueNotice` once. Quick-add refocuses its field after a submit and after the empty
+typed date's status reads "Not saved yet" while the date field is dirty; Tab leaves the field and commits it
+(Slice 85.2 R22). Quick-add refocuses its field after a submit and after the empty
 title's refusal. A cancelled row is `object-row--finished` and keeps "Complete". An arrived row's
 title shows the focus ring on script focus.
 
 **Slice 85.1 (R4, R7, R18).** The Task List's quick-add bar stays sticky, but its stuck state no longer comes from a `scroll-state(stuck: top)` container query. A zero-height `[data-quick-create-sentinel]` sits before the form; `TaskListSection.watchStuck()` (after the first render) watches it with an `IntersectionObserver` rooted at the shell's `main.workspace` and sets `data-stuck` on `.quick-create` while the sentinel is above the scroll port (its `rootMargin` reaches far below the scroller, so a jump from below to above, such as a removal's scroll hold, still crosses an edge; the watcher is an effect on the sentinel's `viewChild`, so a bar that renders after the list's read is watched too), and `.quick-create[data-stuck] .quick-create__plate` paints `--plane-sheet-solid` with a hairline under it. A `ResizeObserver` publishes the bar's measured block size as `--quick-create-block-size` on the host, and `[data-task-row]` takes `scroll-margin-block-start: calc(var(--quick-create-block-size, 0rem) + var(--space-2))`, so `scrollIntoView` and focus scrolls stop below the bar. Step 0 found Chromium's query did match; the script keeps the plate right where the query is not supported and gives rows their clearance. Only overdue now colours a row's start edge: the four dashboard widgets, Todos (`TodosPage.overdue(task)`, `isOverdue` against now) and the Task List mark the edge with `object-row--overdue` and the word with `.object-row__overdue`; high priority keeps its "High priority" word from `taskMeta` and no class. `button.object-row__title` is underlined at rest (`_controls.scss`). Covered by `task-list-section.spec.ts`, `task-row.spec.ts`, `todos-page.spec.ts`, `dashboard-page.spec.ts`, `daily-digest-widget.spec.ts` and `apps/e2e/comb-fixes-85.spec.ts` J4, J7 and J18.
+
+**Slice 85.2 (K4).** A task link's arrival still centres its row, then `TaskListSection.clearStickyEdge` makes the stuck bar's lower edge fall between rows: `passUnderBar` (`sections/tasks/sticky-edge.ts`, pure) scrolls on so the row the edge cuts passes wholly under the bar, or, when that would put the arrived row under the bar or the page has no room left, scrolls back so the cut row comes wholly out. A row control left partly under the bar was the dark 375 baseline's serious axe `target-size`. Covered by `sticky-edge.spec.ts` and `apps/e2e/task-arrival.spec.ts` K4 (ten heights at 375).

@@ -75,9 +75,9 @@ test('browser row commits record once and HTTP history updates Home, Todos, Arch
   // Slice 84 R6.1: the header says the stored `Archived "X"` of a task's removal as Removed.
   expect((await history(root.id)).undo!.label).toBe('Archived "Committed title"');
   await undoFromHeader(page, 'Removed "Committed title"');
-  await expect(recovery).toContainText('Undone: Removed “Committed title”.');
+  await expect(recovery).toContainText('“Committed title” is back.');
   await expect(page.locator('[data-task-title]')).toHaveText('Committed title');
-  await expect(recovery).toContainText('Undone:');
+  await expect(recovery).toContainText('is back.');
   await expect(archive.getByText('Committed title', { exact: true })).toHaveCount(0);
   await deleteTask.focus();
   await deleteTask.press('Space');

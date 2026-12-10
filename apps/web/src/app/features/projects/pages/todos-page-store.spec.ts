@@ -168,6 +168,14 @@ describe('TodosPageStore — reading (§34, §62)', () => {
     expect(store.error()).toBeNull();
   });
 
+  // Slice 85.2 R20 (L4-002): the failure names whose todos did not load, when the page knows the root's name.
+  it('names the root’s todos in a failed read when given its name', async () => {
+    const { store } = setup({ todosGet: async () => { throw new GatewayError('internal_error', 500, 'boom'); } });
+
+    await store.load(ROOT, 'Home renovation');
+    expect(store.error()?.sentence).toBe('Couldn’t load Home renovation’s todos.');
+  });
+
   it('reports a failed read and recovers on retry', async () => {
     let reads = 0;
     const { store } = setup({

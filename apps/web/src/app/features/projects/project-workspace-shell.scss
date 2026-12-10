@@ -69,6 +69,12 @@
   font-size: var(--font-size-xl);
 }
 
+/* Slice 85.2 R20: where the failed project sits, under its name. */
+.project-workspace__within {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
 .project-workspace__error {
   margin: 0;
   padding: var(--space-3) var(--space-4);

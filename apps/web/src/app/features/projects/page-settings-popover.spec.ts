@@ -41,7 +41,7 @@ const render = async (options: { pages?: ProjectPage[]; source?: 'opener' | null
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({ providers: [provideRouter([])] });
   const opener = document.body.appendChild(document.createElement('button'));
-  opener.textContent = 'Pages and workstreams';
+  opener.textContent = 'Choose pages…';
   const request: ProjectPlaceRequest = { source: options.source === null ? null : opener, returnFocus: opener };
   const fixture = TestBed.createComponent(PageSettingsPopover);
   document.body.appendChild(fixture.nativeElement);

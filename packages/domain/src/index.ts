@@ -27,6 +27,7 @@ export * from './project-todos-service';
 export * from './project-journal-service';
 export * from './project-visibility';
 export * from './prototype-ai-provider';
+export * from './progress-formula';
 export * from './progress-service';
 // Named, not `*`: the row-history modules' capture helpers are for their own services, and their
 // executors for `OperationHistoryService`. Only the shapes a caller assembles are public.

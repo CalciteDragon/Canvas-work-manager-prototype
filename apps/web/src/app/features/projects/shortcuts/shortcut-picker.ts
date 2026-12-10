@@ -92,7 +92,7 @@ export class ShortcutPicker {
     } catch (error) {
       this.createError.set({
         sourceSectionId: source.sourceSectionId,
-        failure: writeFailure(error, `Couldn’t add a shortcut to “${source.name}”. Try again.`),
+        failure: writeFailure(error, `Couldn’t add a shortcut to “${source.name}”.`),
       });
     } finally {
       this.pending.set(false);

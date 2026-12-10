@@ -21,7 +21,6 @@ const SEED_NOW = '2026-08-24T16:00:00.000Z';
 const TOUCH = { hasTouch: true, isMobile: true } as const;
 const style = (locator: Locator, property: string) =>
   locator.evaluate((element, name) => getComputedStyle(element).getPropertyValue(name), property);
-const pencil = (page: Page) => page.locator('app-sidebar').getByRole('button', { name: 'Pages and workstreams', exact: true });
 
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -102,8 +101,7 @@ test('J2: a switched-off source says so, and every fallback notices', async ({ p
 test('J3: the root’s first page has one name in page settings and shortcut sources', async ({ page }) => {
   await seed('nested-projects');
   await page.goto(KITCHEN);
-  await pencil(page).click();
-  await page.getByRole('menuitem', { name: 'Pages of Home renovation…', exact: true }).click();
+  await page.locator('app-sidebar').getByRole('button', { name: 'Choose pages…', exact: true }).click();
   const settings = page.locator('[data-project-page-manager]');
   const required = settings.locator('[data-page-toggle-kind="home"]');
   await expect(required.locator('span')).toHaveText('Home renovation');
@@ -164,7 +162,7 @@ test('J5: every restore toast says Restored X as S., Go to it and Undo', async (
   await expect(undo).toHaveAttribute('aria-label', 'Undo');
   await expect(undo).not.toHaveAttribute('aria-disabled', 'true');
   await undo.click();
-  await expect(toast.locator('.toast__message')).toContainText('Undone');
+  await expect(toast.locator('.toast__message')).toContainText('Undid');
   await expect.poll(async () => (await api.get<{ status: string }>('/api/projects/project-garden')).status).toBe('archived');
   await expect(garden).toBeVisible();
 
@@ -387,12 +385,14 @@ test('J15: Add a section offers Section or Shortcut as a visible choice', async 
   const shortcut = choice.getByRole('button', { name: 'Shortcut', exact: true });
   await expect(section).toHaveAttribute('aria-pressed', 'true');
   await expect(shortcut).toHaveAttribute('aria-pressed', 'false');
-  await expect(page.getByText('A shortcut shows a section from elsewhere in Home renovation here, without copying it.')).toBeVisible();
+  // Slice 85.2 C1: the help line follows the choice that is made.
+  await expect(page.getByText('A section adds new content to this page.')).toBeVisible();
   const dialog = page.locator('[data-section-create-dialog]');
   await expect(dialog.getByRole('button', { name: 'Add shortcut', exact: true })).toHaveCount(0);
 
   await shortcut.click();
   await expect(shortcut).toBeFocused();
+  await expect(page.getByText('A shortcut shows a section from elsewhere in Home renovation here, without copying it.')).toBeVisible();
   await expect(shortcut).toHaveAttribute('aria-pressed', 'true');
   await expect(dialog.getByRole('heading', { name: 'Add a shortcut', exact: true })).toBeVisible();
   await expect(page.locator('[data-shortcut-source-group]').first()).toBeVisible();

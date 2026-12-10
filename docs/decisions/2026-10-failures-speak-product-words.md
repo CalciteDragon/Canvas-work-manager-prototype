@@ -133,3 +133,34 @@ workstreams", the rule's word, since a Completed workstream is live; and a marke
 names both projects by name and id (`project "Cabinets" [project-cabinets] was archived with "Home renovation"
 [project-renovation]; restore "Home renovation" to bring it back`). The write freeze's marked message stays ids
 only, because it also refuses `tasks.write` agents that need not hold `projects.read`.
+
+**Amended, 2026-12-09 — a refusal says it was refused, and why; `conflict` is not one.** Owner decision (Tyler),
+2026-12-09 06:13Z, "go with recommended", on the [Slice 85.2 plan](../roadmap/completed/85.2-comb-fixes-navigation-words-states.md#open-questions),
+Open question 3 (b), for C85-L4-003. `writeFailure` reads the code: `invalid_request`, `not_found`,
+`rule_violation`, `unauthorized` and `permission_denied` are refusals, which the same request meets again, so the
+sentence says why in product words and that trying again won't change it, and no retry is offered beside it.
+`conflict` (409) comes only from `RepositoryConflictError`, a duplicate id, and the domain mints ids at random, so a
+retry can succeed: it stays transient and ends "Try again." with every other code. The host's message stays under
+Details. Built in Slice 85.2 (R21).
+
+*As built (Slice 85.2 step 7).* Callers hand `writeFailure` the sentence without "Try again."; it appends that for a
+transient failure, or one clause per refusal code: `not_found` "&lt;Subject&gt; is no longer there" (or "It’s"),
+`permission_denied` and `unauthorized` "You don’t have permission for this", `invalid_request` "Something in it wasn’t
+accepted", `rule_violation` "The project’s rules don’t allow it", each ending ", so trying again won’t change it." A
+refusal's `Failure` carries `refused: true`, and it hides every retry beside a write: the task row's Try again (which
+is a button, so the row passes `retry: 'button'` and its transient sentence has no suffix), the canvas's Retry remove,
+Revoke's Try again (Cancel alone stays, focused) and the owner restore's (`retryable` is false for any refusal). A rule
+is named only where the caller reads it again itself after a `rule_violation`, never from the message: adding a
+section or a workstream re-reads the project and its owners (an archived one: "“X” is archived, so nothing can be added
+to it.") and, for a section, its page ("The Reflections page is turned off, …"); otherwise, or when that read fails,
+the generic clause. Sentences worded by code keep their words (the late archive refusal, the restore's two). A pinned
+copy strips only "Try again.", so a refused sentence is pinned whole.
+
+**Amended, 2026-12-09 — Slice 85.2 R20 (L4-001, L4-002, L2-025).** A failed project names itself and keeps the place.
+The heading is "Couldn’t load Kitchen", with "In Home renovation" under it, when the shell's projects read lists the
+project (`ShellCommands.projectNamed`); otherwise "Couldn’t load this project". The sentence under it is "Its sections
+and tasks didn’t load." (unreachable keeps "Couldn’t reach your workspace."). The tree keeps the project's root level
+with the failed project current: after a click in the same root its pages stay; after a reload the root and its
+workstreams come from the tree, with no pages. + Workstream and Choose pages… are not drawn on a failed place. Archived
+projects and Todos say "Couldn’t load archived projects" and "Couldn’t load Home renovation’s todos". See
+[Slice 85.2](../roadmap/completed/85.2-comb-fixes-navigation-words-states.md).

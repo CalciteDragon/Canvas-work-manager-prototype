@@ -2,7 +2,7 @@ import * as z from 'zod';
 import { ActivityFeedEntrySchema } from './activity';
 import { IsoDateSchema, IsoDateTimeSchema, PositionSchema } from './common';
 import { ProjectIdSchema, TaskIdSchema } from './ids';
-import { ProjectStatusSchema } from './project';
+import { ProgressFormulaSchema, ProjectStatusSchema } from './project';
 import { TaskPrioritySchema, TaskStatusSchema } from './task';
 import { TodoTaskOriginSchema } from './project-todos';
 
@@ -77,7 +77,12 @@ export const DashboardProjectSchema = z.object({
   targetDate: IsoDateSchema.optional(),
   openTasks: z.number().int().nonnegative(),
   completedTasks: z.number().int().nonnegative(),
-  /** Count-based, like the project header. `null` when there is nothing to measure. */
+  /** The project's own §39 formula, so a reader can say what `percentage` measures. */
+  formula: ProgressFormulaSchema,
+  /**
+   * The project's own figure by its own formula — the same number its header shows
+   * (Slice 85.2 R14). `null` when there is nothing to measure.
+   */
   percentage: z.number().min(0).max(100).nullable(),
   /** Whole days from today to the target date; negative when the date has passed. */
   daysToTarget: z.number().int().nullable(),

@@ -15,17 +15,20 @@
       <h2 id="section-create-title" tabindex="-1" data-recovery-focus>{{ mode() === 'section' ? 'Add a section' : 'Add a shortcut' }}</h2>
       @if (shortcutsAllowed()) {
         <!-- Slice 82.3 R6 (Gate 1 W4-016): what to add is a visible choice; busy, the pair stays focusable. -->
-        <div class="section-create-dialog__choice" role="group" aria-label="What to add">
+        <!-- Slice 85.2 C1: one F2 choice group; the pressed segment carries the check. -->
+        <div class="section-create-dialog__choice choice-group" role="group" aria-label="What to add">
           <button data-create-section-mode type="button" class="button button--sm" [attr.aria-pressed]="mode() === 'section'"
-            [attr.aria-disabled]="busy() ? 'true' : null" (click)="switchToSection(false)">Section</button>
+            [attr.aria-disabled]="busy() ? 'true' : null" (click)="switchToSection(false)">@if (mode() === 'section') {<app-icon name="check" />}Section</button>
           <button data-create-shortcut-mode type="button" class="button button--sm" [attr.aria-pressed]="mode() === 'shortcut'"
-            [attr.aria-disabled]="busy() ? 'true' : null" (click)="switchToShortcut()">Shortcut</button>
+            [attr.aria-disabled]="busy() ? 'true' : null" (click)="switchToShortcut()">@if (mode() === 'shortcut') {<app-icon name="check" />}Shortcut</button>
         </div>
       }
     </header>
     @if (shortcutsAllowed()) {
+      <!-- Slice 85.2 C1: the help line explains the choice that is made. -->
       <p class="section-create-dialog__help" data-create-shortcut-help>
-        A shortcut shows a section from elsewhere{{ rootName() === '' ? '' : ' in ' + rootName() }} here, without copying it.
+        @if (mode() === 'section') {A section adds new content to this page.}
+        @else {A shortcut shows a section from elsewhere{{ rootName() === '' ? '' : ' in ' + rootName() }} here, without copying it.}
       </p>
     }
 

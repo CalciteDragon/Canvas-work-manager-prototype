@@ -25,8 +25,8 @@ type Story = StoryObj<Sidebar>;
 export const Projects: Story = {};
 
 /**
- * Slice 81, B's root level inside Kitchen: the action row (the chevron up, the pencil and its menu),
- * the root's pages, and a workstream's disclosure, opened because it holds the current item.
+ * Slice 81, B's root level inside Kitchen: the action row (Workspace and + Workstream, Slice 85.2 R16),
+ * the root's pages ending in Choose pages…, and a workstream's disclosure, opened because it holds the current item.
  */
 export const RootLevel: Story = {
   args: {
@@ -42,8 +42,9 @@ export const RootLevel: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByRole('button', { name: 'All projects' })).toBeVisible();
-    await expect(canvas.getByRole('button', { name: 'Pages and workstreams' })).toHaveAttribute('aria-haspopup', 'menu');
+    await expect(canvas.getByRole('button', { name: 'Workspace: Home, projects and Settings' })).toHaveTextContent('Workspace');
+    await expect(canvas.getByRole('button', { name: 'Add workstream' })).toHaveTextContent('Workstream');
+    await expect(canvas.getByRole('button', { name: 'Choose pages…' })).toBeVisible();
     await expect(canvas.getByRole('link', { name: 'Cabinets' })).toHaveAttribute('aria-current', 'page');
   },
 };

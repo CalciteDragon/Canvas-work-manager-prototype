@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page, type Route } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 import type { ProjectSection, SectionAddResult } from '@cwm/contracts';
 import { api, seed, setClock } from './seed';
 
@@ -24,7 +25,7 @@ const note = (page: Page) => page.locator('[data-section-arrival-note]');
 /** The row is marked, wholly in view, and its title focused; nothing selected it. */
 const landed = async (page: Page, taskId: string) => {
   await expect(row(page, taskId)).toHaveAttribute('data-task-arrived', '');
-  await expect(row(page, taskId).locator('[data-task-linked]')).toHaveText('Linked');
+  await expect(row(page, taskId).locator('[data-task-linked]')).toHaveText('Opened from link');
   await expect(row(page, taskId).locator('[data-task-title]')).toBeFocused();
   await expect(row(page, taskId)).toBeInViewport({ ratio: 1 });
   await expect(page.locator('[data-task-drawer]')).toHaveCount(0);
@@ -320,3 +321,43 @@ test('A9: another persona’s stale link shows the unavailable page, no sentence
   await expect(page.locator('[data-task-arrived]')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+/**
+ * Slice 85.2 K4: the controls of rows the sticky Add bar has passed over, after an arrival scroll. A
+ * control straddling the bar's lower edge is partly covered (axe's `target-size` counts what is left).
+ */
+const straddlingBar = (page: Page) => page.evaluate(() => {
+  const arrived = document.querySelector('[data-task-row][data-task-arrived]');
+  const bar = arrived?.closest('[data-section-item]')?.querySelector('.quick-create');
+  if (!arrived || !bar) return ['no arrival or bar'];
+  const edge = bar.getBoundingClientRect().bottom;
+  return [...document.querySelectorAll<HTMLElement>('[data-task-row] button, [data-task-row] input, [data-task-row] a')]
+    .filter((control) => bar.compareDocumentPosition(control) & Node.DOCUMENT_POSITION_FOLLOWING)
+    .flatMap((control) => {
+      const box = control.getBoundingClientRect();
+      return box.height > 0 && box.top < edge - 0.5 && box.bottom > edge + 0.5
+        ? [`${control.getAttribute('aria-label') ?? control.textContent?.trim()}: ${Math.round(box.top)}–${Math.round(box.bottom)} across ${Math.round(edge)}`]
+        : [];
+    });
+});
+
+for (const height of [812, 790, 770, 750, 730, 710, 690, 670, 650, 630]) {
+  test.describe(`K4 at 375 by ${height}, touch, dark`, () => {
+    test.use({ viewport: { width: 375, height }, hasTouch: true, isMobile: true, colorScheme: 'dark', contextOptions: { reducedMotion: 'reduce' } });
+
+    // Slice 85.2 K4 (the dark 375 baseline's axe `target-size`): the arrival leaves no row control partly
+    // under the sticky Add bar. Heights vary where the centred row puts the bar's edge.
+    test(`K4 (${height}): no row control straddles the bar after a task link’s arrival, and axe finds no target-size result`, async ({ page }) => {
+      await seed('overdue-chaos');
+      await page.goto('/app');
+      await todayLink(page, 'Notify stakeholders').click();
+      await expect(page).toHaveURL(/#section-/);
+      await expect(page.locator('[data-task-row][data-task-arrived] [data-task-title]')).toBeFocused();
+      await expect(page.locator('[data-task-row][data-task-arrived]')).toBeInViewport({ ratio: 1 });
+      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      expect(await straddlingBar(page)).toEqual([]);
+      const results = await new AxeBuilder({ page }).withRules(['target-size']).analyze();
+      expect(results.violations.flatMap((violation) => violation.nodes.map((node) => node.target.join(' ')))).toEqual([]);
+    });
+  });
+}

@@ -100,6 +100,7 @@ Undo, Redo, Restore and Duplicate reproduce existing state and are not checked
 | `AgentConnectionService` | class | Create (Slice 83), permissions, revocation, `lastUsedAt` | [API](../../api/classes/AgentConnectionService.html) |
 | `DashboardService` | class | §24's derived read | [API](../../api/classes/DashboardService.html) |
 | `ProgressService` | class | §39's three formulas | [API](../../api/classes/ProgressService.html) |
+| `progressOf` | function | §39's arithmetic, pure: the project header and Home's Active Projects quote it (Slice 85.2 R14) | [API](../../api/miscellaneous/variables.html#progressOf) |
 | `TimelineService` | class | §38's derived ranges | [API](../../api/classes/TimelineService.html) |
 | `taskOrigin` | function | Pure canonical task container and root-first owner path for derived reads | [API](../../api/miscellaneous/variables.html#taskOrigin) |
 | `WorkspaceService` | class | Search and upcoming work under one grant | [API](../../api/classes/WorkspaceService.html) |
@@ -119,7 +120,9 @@ repository or a clock. Todos, dashboard, upcoming work and Timeline use the same
 Dashboard and upcoming work omit unresolved tasks before selecting buckets or counting their
 digest; every returned task therefore has a usable origin. `DashboardService` catches only the
 `AIProvider` digest rejection, answering `dailyDigest: null` with no reason; a repository failure
-still rejects the read. Dashboard project breadcrumbs contain
+still rejects the read. An Active Projects percentage is the project's own: `progressOf` over every
+live task of the project (the set `ProgressService` reads), with its `formula`; only the open and
+completed counts keep to routable tasks (Slice 85.2 R14). Dashboard project breadcrumbs contain
 ancestors only, root first. Timeline task links name the section, workstream links name the Work
 canvas, and project and milestone rows have no link. These services depend directly on section
 and page repository interfaces; their asserted grants remain `workspace.read` for dashboard and

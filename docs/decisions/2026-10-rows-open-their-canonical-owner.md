@@ -62,3 +62,5 @@ mark clears on the next click, Tab out of the row, or selection. Covered by `app
 (A1–A9). Spec §24, §34 and §38 carry dated notes. See [Slice 82.1](../roadmap/completed/82.1-comb-fixes.md).
 
 **Amended, 2026-12-07 — Slice 85.1 R7.** Only overdue uses an accent edge. High priority is its "High priority" word and draws no coloured edge, so the two no longer read as the same red (C85-L1-005, W1-010). Every row that shows "Overdue" (Task List, Todos and the dashboard widgets) draws it in `--color-danger` from one class, `.object-row__overdue`; under forced colours the double edge is for overdue only. See [Slice 85.1](../roadmap/completed/85.1-comb-fixes-2.md).
+
+**Amended, 2026-12-09 — Slice 85.2 C2 (W1-016, W2-010, W3-004, W4-002).** The arrived row's pill reads "Opened from link", and the read-only title's hidden prefix "Opened from link:", so the mark says why it is there. Its release rules are unchanged. See [Slice 85.2](../roadmap/completed/85.2-comb-fixes-navigation-words-states.md).

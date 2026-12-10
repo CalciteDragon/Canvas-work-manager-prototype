@@ -271,12 +271,16 @@ still fails on open S2, core tasks and axe until 85.1 and the close-out.
 
 **Amended, 2026-12-07 — Slice 85.1 splits.** The owner (Tyler) answered the Slice 85.1 plan's Open question 1 (a) on
 2026-12-07 at 08:54Z ("go with recommended"): Slice 85.1 keeps the canvas, overlay and layout records, and
-[Slice 85.2](../../planned/85.2-comb-fixes-navigation-words-states.md) takes navigation, words and states (14 S2
+[Slice 85.2](../../completed/85.2-comb-fixes-navigation-words-states.md) takes navigation, words and states (14 S2
 records, C85-CL-01 and 42 S3 records). The ledger's prior records follow their C85 record (`route` 85.2 for nine of
 them), comb item 1 is routed to 85.2, and the targeted close-out follows 85.2's Gate 2
 ([routing](../../../decisions/2026-12-second-comb-routes-to-85-1.md),
 [close-out](../../../decisions/2026-12-targeted-close-out-after-85-1.md), both amended). The answers above are
 unchanged.
+
+**Note, 2026-12-09 — where the prior records close.** The `open-routed` prior records above close in the targeted
+close-out's own ledger state, not in this folder's `ledger.json`, which stays at C85
+([close-out](../../../decisions/2026-12-targeted-close-out-after-85-1.md), amended 2026-12-09).
 
 ## Evidence crops
 

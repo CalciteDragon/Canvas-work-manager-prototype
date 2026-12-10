@@ -398,33 +398,55 @@ describe('ArchivedRegion', () => {
     });
   });
 
-  // Slice 81.1 R1 (Open question 1 (a); C82-L1-002, C82-W2-001): an item is one column at every width — the
-  // name across the row, the facts under it, the restore control under those — so nothing squeezes the name
-  // and the order on screen is the Tab order. The control sits at the row's start, whichever class it carries.
-  const place = (node: Element | null) => {
-    const style = getComputedStyle(node as HTMLElement);
-    return [style.getPropertyValue('grid-row'), style.getPropertyValue('grid-column'), style.getPropertyValue('justify-self')];
-  };
+  // Slice 85.2 R10 (L1-013; L5-004, L2-026): each item reads as one unit. An `article` named by its `h2`, the
+  // name and its restore control on the item's first row (the control wraps under the name when the row is too
+  // narrow, so the name is never squeezed: 81.1's reason for one column), then the facts as two muted lines.
   const row = (fixture: Awaited<ReturnType<typeof render>>, kind: string) =>
     fixture.nativeElement.querySelector(`[data-archived-kind="${kind}"]`) as HTMLElement;
+  const before = (a: Element | null, b: Element | null) => Boolean(a && b && a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
 
-  it('lays a section item out in one column: the name, then the facts, then Restore at the start (R1.1)', async () => {
-    const item = row(await render(), 'section');
+  it('draws each item as an article named by its h2', async () => {
+    const fixture = await render();
+    const articles = all(fixture, '[data-archived-item]');
 
-    expect(getComputedStyle(item).gridTemplateColumns).toBe('minmax(0, 1fr)');
-    expect(place(item.querySelector('[data-archived-name]')).slice(0, 2)).toEqual(['1', '1']);
-    expect(place(item.querySelector('.archived-region__identity')).slice(0, 2)).toEqual(['2', '1']);
-    expect(place(item.querySelector('[data-archived-restore]'))).toEqual(['3', '1', 'start']);
+    expect(articles.length).toBe(items.length);
+    for (const article of articles) {
+      const name = article.querySelector('[data-archived-name]')!;
+      expect(article.tagName).toBe('ARTICLE');
+      expect(name.tagName).toBe('H2');
+      expect(article.getAttribute('aria-labelledby')).toBe(name.id);
+      expect(name.id).not.toBe('');
+    }
   });
 
-  it('gives a workstream item’s RestoreStatusChoice row 3 the same way, with the history link in the facts (R1.1, R1.2)', async () => {
-    const item = row(await render(), 'subproject');
+  it.each([['section', '[data-archived-restore]'], ['subproject', 'app-restore-status-choice']])('puts a %s item’s name and restore control on its first row, before the facts', async (kind, control) => {
+    const item = row(await render(), kind);
+    const head = item.querySelector('[data-archived-head]')!;
 
-    expect(getComputedStyle(item).gridTemplateColumns).toBe('minmax(0, 1fr)');
-    expect(place(item.querySelector('[data-archived-name]')).slice(0, 2)).toEqual(['1', '1']);
-    expect(place(item.querySelector('.archived-region__identity')).slice(0, 2)).toEqual(['2', '1']);
-    expect(place(item.querySelector('app-restore-status-choice'))).toEqual(['3', '1', 'start']);
-    expect(item.querySelector('.archived-region__identity [data-archived-history-link]')).not.toBeNull();
+    expect(head.firstElementChild).toBe(item.querySelector('[data-archived-name]'));
+    expect(head.querySelector(control)).not.toBeNull();
+    expect(before(item.querySelector(control), item.querySelector('.archived-region__identity'))).toBe(true);
+    expect(getComputedStyle(head).flexWrap).toBe('wrap');
+  });
+
+  it('gives Restore the banner’s full-size button, not a small one', async () => {
+    const restore = row(await render(), 'section').querySelector('[data-archived-restore]')!;
+
+    expect(restore.classList).toContain('button');
+    expect(restore.classList).not.toContain('button--sm');
+  });
+
+  it('says the facts as two lines: what it is and where from, then what comes back', async () => {
+    const fixture = await render();
+    const item = row(fixture, 'section');
+    const lines = [...item.querySelectorAll('.archived-region__identity > [data-archived-line]')];
+
+    expect(lines.map((line) => line.getAttribute('data-archived-line'))).toEqual(['facts', 'outcome']);
+    for (const marker of ['[data-archived-type]', '[data-archived-origin]', '[data-archived-cause]']) {
+      expect(lines[0]!.querySelector(marker), marker).not.toBeNull();
+    }
+    expect(lines[1]!.querySelector('[data-archived-cascade-count]')).not.toBeNull();
+    expect(row(fixture, 'subproject').querySelector('[data-archived-line="facts"] [data-archived-history-link]')).not.toBeNull();
   });
 
   it('disables all restore controls when the root project is archived', async () => {

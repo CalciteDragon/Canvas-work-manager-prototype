@@ -8,8 +8,11 @@
   <!-- Cancel, then the committing action at the end (dialog actions end with the commit). -->
   <div class="lift__actions">
     <button type="button" class="button" data-agent-revoke-cancel [attr.aria-disabled]="pending() ? 'true' : null" (click)="close()">Cancel</button>
-    <button type="button" class="button button--danger" data-agent-revoke-confirm-yes [attr.aria-disabled]="pending() ? 'true' : null" (click)="confirm()">
-      {{ pending() ? 'Revoking…' : error() ? 'Try again' : 'Revoke' }}
-    </button>
+    <!-- A refusal would be refused again (Slice 85.2 R21): Cancel alone closes it. -->
+    @if (!error()?.refused) {
+      <button type="button" class="button button--danger" data-agent-revoke-confirm-yes [attr.aria-disabled]="pending() ? 'true' : null" (click)="confirm()">
+        {{ pending() ? 'Revoking…' : error() ? 'Try again' : 'Revoke' }}
+      </button>
+    }
   </div>
 </dialog>

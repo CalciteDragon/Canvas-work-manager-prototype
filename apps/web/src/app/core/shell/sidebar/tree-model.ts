@@ -32,17 +32,22 @@ export interface RootLevel {
   readonly work: readonly WorkRow[];
   /** The workstream that is the current item, or `null` on a root page. */
   readonly currentWorkId: ProjectId | null;
+  /** The current item's ancestors below the root, root side first; the sidebar opens them (Slice 85.2 R20). */
+  readonly currentPath: readonly ProjectId[];
 }
 
 /**
  * The root level for a project place over the shell's projects read, or `null` where there is
- * none: outside a project, after a failed or not-found load, or while an unlisted project loads.
+ * none: outside a project, after a not-found or undone load, for a failed project the read does
+ * not list, or while an unlisted project loads.
  *
  * While a project loads, the previous root's rows stay if the loading project is in that root (or
  * cannot be placed), and otherwise the new root's row shows alone until its pages arrive (R2).
+ * A failed load keeps the place (Slice 85.2 R20): see `failedRootLevel`.
  */
 export const rootLevelOf = (place: ProjectPlace | null, tree: readonly ProjectTreeNode[]): RootLevel | null => {
-  if (place === null || place.status === 'missing') return null;
+  if (place === null) return null;
+  if (place.status === 'missing') return place.missingReason === 'failed' ? failedRootLevel(place, tree) : null;
   const loadingRootId = place.status === 'loading' ? rootIdOf(place.projectId, tree) : undefined;
   if (place.root === null || (loadingRootId !== undefined && loadingRootId !== place.root.id)) {
     const node = tree.find(({ project }) => project.id === loadingRootId);
@@ -54,6 +59,7 @@ export const rootLevelOf = (place: ProjectPlace | null, tree: readonly ProjectTr
       pages: [],
       work: [],
       currentWorkId: null,
+      currentPath: [],
     };
   }
 
@@ -69,6 +75,31 @@ export const rootLevelOf = (place: ProjectPlace | null, tree: readonly ProjectTr
     pages: place.pages.map(({ kind: pageKind, label }) => ({ kind: pageKind, label, current: onRoot && kind === pageKind })),
     work: workRows(node?.children ?? [], chain),
     currentWorkId: onRoot ? null : place.projectId,
+    currentPath: place.status === 'ready' ? place.ancestors.slice(1).map(({ id }) => id) : [],
+  };
+};
+
+/**
+ * A failed project's root level (Slice 85.2 R20), placed by the shell's tree: its root's row and
+ * workstreams, with the failed project current inside its parents. The root's pages stay only when
+ * the context kept them from a place in the same root (a click in the tree); a reload has none, since
+ * pages come only from a loaded root.
+ */
+const failedRootLevel = (place: ProjectPlace, tree: readonly ProjectTreeNode[]): RootLevel | null => {
+  const path = treePathOf(place.projectId, tree);
+  const [root] = path;
+  if (root === undefined) return null;
+  const node = tree.find(({ project }) => project.id === root.id);
+  const kept = place.root !== null && place.root.id === root.id;
+  const onRoot = place.projectId === root.id;
+  const kind = place.currentKind ?? 'home';
+  return {
+    root: { ...(kept ? place.root! : root), icon: node?.project.icon ?? null },
+    rootCurrent: onRoot && kind === 'home',
+    pages: kept ? place.pages.map(({ kind: pageKind, label }) => ({ kind: pageKind, label, current: onRoot && kind === pageKind })) : [],
+    work: workRows(node?.children ?? [], path.slice(1)),
+    currentWorkId: onRoot ? null : place.projectId,
+    currentPath: path.slice(1, -1).map(({ id }) => id),
   };
 };
 
@@ -93,4 +124,15 @@ const workRows = (nodes: readonly ProjectTreeNode[], chain: readonly PlaceProjec
 const rootIdOf = (projectId: ProjectId, tree: readonly ProjectTreeNode[]): ProjectId | undefined => {
   const holds = (node: ProjectTreeNode): boolean => node.project.id === projectId || node.children.some(holds);
   return tree.find(holds)?.project.id;
+};
+
+/** The root-to-project chain in the shell's tree, root first; empty when the tree does not list it (Slice 85.2 R20). */
+export const treePathOf = (projectId: ProjectId, tree: readonly ProjectTreeNode[]): PlaceProject[] => {
+  for (const { project, children } of tree) {
+    const here: PlaceProject = { id: project.id, name: project.name, status: project.status };
+    if (project.id === projectId) return [here];
+    const below = treePathOf(projectId, children);
+    if (below.length > 0) return [here, ...below];
+  }
+  return [];
 };

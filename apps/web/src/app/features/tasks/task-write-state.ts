@@ -18,8 +18,8 @@ export interface PendingTaskCreate {
  */
 export type TaskCreateOutcome = 'added' | 'refused' | 'failed' | 'unconfirmed' | 'stale';
 
-/** The drawer fields that save on their own. */
-export type TaskDrawerField = 'title' | 'priority' | 'dueAt' | 'estimate';
+/** The drawer fields that save on their own; status and description since Slice 85.2 (R19). */
+export type TaskDrawerField = 'title' | 'status' | 'description' | 'priority' | 'dueAt' | 'estimate';
 
 export type TaskFieldSave =
   | { readonly state: 'saving' }

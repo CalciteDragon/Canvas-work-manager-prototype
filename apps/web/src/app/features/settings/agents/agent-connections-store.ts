@@ -1,19 +1,25 @@
 import { DestroyRef, Injectable, PendingTasks, inject, signal } from '@angular/core';
 import type { AgentConnection, AgentConnectionId, AgentConnectionSetup, AgentPermission, CreateAgentConnectionInput } from '@cwm/contracts';
 import { WORK_MANAGER_GATEWAY } from '../../../core/gateway/work-manager-gateway';
-import { readFailure, type Failure } from '../../../shared/feedback/failure';
+import { failureCode, readFailure, type Failure } from '../../../shared/feedback/failure';
 import { TOAST_DISMISS_MS } from '../../../shared/feedback/toast';
 const messageOf = (e: unknown) => e instanceof Error ? e.message : String(e);
-/** What a revoked card says, once: announced in its status line after Revoke, drawn statically on load (Slice 84 R8). */
-export const REVOKED_SENTENCE = 'Revoked. It can’t make calls, and none of its permissions apply.';
+/**
+ * What a revoked card says, once, after its Revoked pill (Slice 85.2 C3, L4-012): announced in its status
+ * line after Revoke, drawn statically on load (Slice 84 R8).
+ */
+export const REVOKED_SENTENCE = 'It can’t make calls, and none of its permissions apply.';
 
 /** §53's page state. Component-scoped (§20) — it belongs to the page, not the app. */
 @Injectable()
 export class AgentConnectionsStore {
   private readonly gateway = inject(WORK_MANAGER_GATEWAY); private readonly pendingTasks = inject(PendingTasks);
   private readonly itemsState = signal<AgentConnection[]>([]); private readonly loadingState = signal(false); private readonly errorState = signal<Failure | null>(null); private readonly busyState = signal<ReadonlySet<AgentConnectionId>>(new Set());
-  /** A refused permission change, per connection, said in that connection's card (Slice 75, L4-005). */
-  private readonly permissionFailuresState = signal<ReadonlyMap<AgentConnectionId, { permission: AgentPermission; reason: string }>>(new Map());
+  /**
+   * A refused permission change, per connection, said in that connection's card (Slice 75, L4-005).
+   * The code stays beside the reason, so the card can say a refusal was refused (Slice 85.2 R21).
+   */
+  private readonly permissionFailuresState = signal<ReadonlyMap<AgentConnectionId, { permission: AgentPermission; reason: string; code: string | null }>>(new Map());
   readonly permissionFailures = this.permissionFailuresState.asReadonly();
   readonly connections = this.itemsState.asReadonly(); readonly loading = this.loadingState.asReadonly();
 
@@ -77,8 +83,8 @@ export class AgentConnectionsStore {
     const permissions = granted
       ? [...current.permissions, permission]
       : current.permissions.filter((held) => held !== permission);
-    return this.write(id, () => this.gateway.agents.setPermissions(id, permissions), (reason) =>
-      this.permissionFailuresState.update((failures) => new Map(failures).set(id, { permission, reason })));
+    return this.write(id, () => this.gateway.agents.setPermissions(id, permissions), (reason, code) =>
+      this.permissionFailuresState.update((failures) => new Map(failures).set(id, { permission, reason, code })));
   }
 
   /** Revokes once confirmed (Slice 83 R3); a failure reaches the confirmation dialog, which keeps it. */
@@ -93,7 +99,7 @@ export class AgentConnectionsStore {
   }
 
   /** A permission write; its failure is said in that connection's card. */
-  private async write(id: AgentConnectionId, operation: () => Promise<AgentConnection>, failed: (reason: string) => void): Promise<boolean> {
+  private async write(id: AgentConnectionId, operation: () => Promise<AgentConnection>, failed: (reason: string, code: string | null) => void): Promise<boolean> {
     if (this.busyState().has(id)) return false;
     this.busyState.update((busy) => new Set(busy).add(id));
     this.setStatus(id, 'Saving…');
@@ -107,7 +113,7 @@ export class AgentConnectionsStore {
       this.setStatus(id, `Saved. ${updated.name}’s next call uses it.`);
       this.savedTimers.set(id, setTimeout(() => { this.savedTimers.delete(id); this.setStatus(id, ''); }, TOAST_DISMISS_MS));
       return true;
-    } catch (e) { this.setStatus(id, ''); failed(messageOf(e)); return false; } finally {
+    } catch (e) { this.setStatus(id, ''); failed(messageOf(e), failureCode(e)); return false; } finally {
       settled();
       this.busyState.update((busy) => { const next = new Set(busy); next.delete(id); return next; });
     }

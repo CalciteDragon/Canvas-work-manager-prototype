@@ -6,7 +6,7 @@ import { FailureMessage } from '../../../shared/feedback/failure-message';
 import { AgentConnectDialog } from './agent-connect-dialog';
 import { AgentRevokeConfirm } from './agent-revoke-confirm';
 import { AgentPermissionGroups, agentPermissionLabel, type AgentPermissionToggle } from './agent-permission-groups';
-import type { Failure } from '../../../shared/feedback/failure';
+import { writeFailure, type Failure } from '../../../shared/feedback/failure';
 
 /**
  * §53's Settings → AI & Agents: Connect agent and each live connection's setup (Slice 83), the
@@ -29,6 +29,10 @@ export class AgentConnectionsPage {
 
   protected readonly store = inject(AgentConnectionsStore);
   protected readonly revokedSentence = REVOKED_SENTENCE;
+  /** Modify tasks held without Read tasks (Slice 85.2 C3): the card says what that allows. */
+  protected tasksWithoutRead(connection: AgentConnection): boolean {
+    return connection.permissions.includes('tasks.write') && !connection.permissions.includes('tasks.read');
+  }
   /**
    * The dialog while it is open (Slice 83): opened by Connect agent (R1.5), or by a live card's
    * Connection setup with that connection's setup to read (R2.2).
@@ -76,7 +80,8 @@ export class AgentConnectionsPage {
     return {
       id: `agent-permission-error-${connection.id}`,
       permission: failure.permission,
-      failure: { sentence: `Couldn’t change ${label} for ${connection.name}. Try again.`, reason: failure.reason },
+      // Read structurally by `writeFailure`: a refusal is said as refused (Slice 85.2 R21).
+      failure: writeFailure({ code: failure.code, message: failure.reason }, `Couldn’t change ${label} for ${connection.name}.`),
     };
   }
 

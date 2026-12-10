@@ -48,11 +48,11 @@ const tooltipOf = (control: Locator) =>
     return { display: style.display, content: style.content };
   });
 
-/** The pencil only renders once a project shell registers handlers (step 6); the Lab shows it now. */
+/** + Workstream only renders once a project shell registers handlers (step 6); the Lab shows it now. */
 const labRootLevel = async (page: Page) => {
   await page.goto('/prototype/design');
   const tree = page.locator('[data-panel="navigation"] app-sidebar[data-lab-root-level]');
-  await expect(tree.locator('[data-edit-project]')).toBeVisible();
+  await expect(tree.locator('[data-nav-add-workstream]')).toBeVisible();
   return tree;
 };
 
@@ -68,13 +68,16 @@ test('decision 2: nothing in the tree is underlined at rest, at either level', a
   expect(await underlined()).toEqual([]);
 });
 
-test('the chevron is a 32 px icon button with its tooltip on hover and keyboard focus; Enter goes up with focus on the root’s row', async ({ page }) => {
+// Slice 85.2 R12: the chevron became Workspace, a 32 px tall ghost button showing its word; its tooltip says
+// where it goes.
+test('Workspace shows its word, 32 px tall, with its tooltip on hover and keyboard focus; Enter goes up with focus on the root’s row', async ({ page }) => {
   await seed('nested-projects');
   await page.goto('/projects/project-cabinets');
-  const chevron = page.getByRole('button', { name: 'All projects' });
+  const chevron = page.getByRole('button', { name: 'Workspace: Home, projects and Settings' });
+  await expect(chevron).toHaveText('Workspace');
   const box = (await chevron.boundingBox())!;
-  expect([box.width, box.height]).toEqual([32, 32]);
-  expect(await tooltipOf(chevron)).toEqual({ display: 'none', content: '"All projects"' });
+  expect(box.height).toBe(32);
+  expect(await tooltipOf(chevron)).toEqual({ display: 'none', content: '"Workspace: Home, projects and Settings"' });
 
   await chevron.hover();
   expect((await tooltipOf(chevron)).display).toBe('block');
@@ -134,38 +137,31 @@ for (const theme of ['dark', 'light'] as const) {
   });
 }
 
-test('the pencil: 32 px, centred with the chevron on one row, its tooltip and its menu under it (Lab)', async ({ page }) => {
+// Slice 85.2 R16: one icon, one action. + Workstream ends Workspace's row; Choose pages… ends the page list.
+test('+ Workstream: 32 px tall, centred with Workspace at the row’s end; Choose pages… the page list’s last row (Lab)', async ({ page }) => {
   const tree = await labRootLevel(page);
-  const chevron = tree.getByRole('button', { name: 'All projects' });
-  const pencil = tree.getByRole('button', { name: 'Pages and workstreams' });
-  const [a, b] = [(await chevron.boundingBox())!, (await pencil.boundingBox())!];
-  expect([b.width, b.height]).toEqual([32, 32]);
-  expect(Math.abs(a.y + a.height / 2 - (b.y + b.height / 2))).toBeLessThanOrEqual(2);
-  expect(b.x).toBeGreaterThan(a.x);
+  const row = (await tree.locator('[data-nav-actions]').boundingBox())!;
+  const workspace = (await tree.getByRole('button', { name: 'Workspace: Home, projects and Settings' }).boundingBox())!;
+  const add = tree.getByRole('button', { name: 'Add workstream', exact: true });
+  await expect(add).toHaveText('Workstream');
+  const box = (await add.boundingBox())!;
+  expect(box.height).toBe(32);
+  expect(Math.abs(workspace.y + workspace.height / 2 - (box.y + box.height / 2))).toBeLessThanOrEqual(2);
+  expect(Math.abs(box.x + box.width - (row.x + row.width))).toBeLessThanOrEqual(1);
+  await expect(tree.getByRole('menu')).toHaveCount(0);
 
-  await pencil.hover();
-  expect(await tooltipOf(pencil)).toEqual({ display: 'block', content: '"Pages and workstreams"' });
-
-  await pencil.click();
-  const first = tree.getByRole('menuitem', { name: 'Pages of Website launch…' });
-  await expect(first).toBeFocused();
-  // Measured after the click, which may have scrolled the Lab page.
-  const opener = (await pencil.boundingBox())!;
-  const menu = (await tree.locator('[data-edit-project-menu]').boundingBox())!;
-  expect(menu.y - (opener.y + opener.height)).toBeGreaterThanOrEqual(0);
-  expect(menu.y - (opener.y + opener.height)).toBeLessThanOrEqual(16);
-  await page.keyboard.press('ArrowDown');
-  await expect(tree.getByRole('menuitem', { name: 'Add workstream' })).toBeFocused();
-  await page.keyboard.press('Escape');
-  await expect(pencil).toBeFocused();
-  await expect(pencil).toHaveAttribute('aria-expanded', 'false');
+  const choose = (await tree.getByRole('button', { name: 'Choose pages…', exact: true }).boundingBox())!;
+  const lastPage = (await tree.locator('[data-nav-page]').last().boundingBox())!;
+  expect(choose.y).toBeGreaterThanOrEqual(lastPage.y + lastPage.height);
+  const firstWork = (await tree.locator('[data-nav-work]').first().boundingBox())!;
+  expect(choose.y + choose.height).toBeLessThanOrEqual(firstWork.y);
 });
 
-test('forced colours keep a border on the chevron, the pencil and New project', async ({ page }) => {
+test('forced colours keep a border on Workspace, + Workstream, Choose pages… and New project', async ({ page }) => {
   await page.emulateMedia({ forcedColors: 'active' });
   const tree = await labRootLevel(page);
   const panel = page.locator('[data-panel="navigation"]');
-  for (const control of [tree.locator('[data-nav-up]'), tree.locator('[data-edit-project]'), panel.locator('[data-new-project]').first()]) {
+  for (const control of [tree.locator('[data-nav-up]'), tree.locator('[data-nav-add-workstream]'), tree.locator('[data-nav-choose-pages]'), panel.locator('[data-new-project]').first()]) {
     const edge = await control.evaluate((element) => {
       const style = getComputedStyle(element);
       return { width: parseFloat(style.borderTopWidth), transparent: style.borderTopColor === 'rgba(0, 0, 0, 0)' };
@@ -175,36 +171,40 @@ test('forced colours keep a border on the chevron, the pencil and New project', 
   }
 });
 
-test('on touch the action row’s buttons are 44 px', async ({ browser }) => {
+test('on touch the action row’s buttons and Choose pages… are 44 px tall', async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, hasTouch: true, isMobile: false });
   const page = await context.newPage();
   const tree = await labRootLevel(page);
-  for (const name of ['All projects', 'Pages and workstreams']) {
-    const box = (await tree.getByRole('button', { name }).boundingBox())!;
-    expect([box.width, box.height], name).toEqual([44, 44]);
+  for (const name of ['Workspace: Home, projects and Settings', 'Add workstream', 'Choose pages…']) {
+    const box = (await tree.getByRole('button', { name, exact: true }).boundingBox())!;
+    // Slice 85.2 R12, R16: each shows its word, so only its height is the hit target's.
+    expect(box.height, name).toBe(44);
+    expect(box.width, name).toBeGreaterThanOrEqual(44);
   }
   await context.close();
 });
 
-test('R3: indentation stops growing after four levels', async ({ page }) => {
+// Slice 85.2 R11 (L1-014, L7-001): indentation never stops; deeper levels step less (J11 measures text).
+test('R3: indentation steps at every level, by less after four', async ({ page }) => {
   await seed('nested-projects');
   let parent = 'project-cabinets';
   const { workspace } = await api.get<{ workspace: { id: string } }>('/api/me');
   for (const level of [1, 2, 3, 4, 5]) parent = (await createProject({ workspaceId: workspace.id, kind: 'subproject', parentProjectId: parent, name: `Level ${level}` } as never)).id;
   await page.goto(`/projects/${parent}`);
   const left = async (name: string) => (await page.locator('app-sidebar').getByRole('link', { name, exact: true }).boundingBox())!.x;
-  // Kitchen is depth 1, Cabinets 2, Level 1 3, Level 2 4; Level 3 and deeper keep that indent.
+  // Kitchen is depth 1, Cabinets 2, Level 1 3, Level 2 4; Level 3 and deeper step by a smaller amount.
   await expect(page.locator('app-sidebar').getByRole('link', { name: 'Level 5', exact: true })).toHaveAttribute('aria-current', 'page');
-  const [kitchen, cabinets, level2, level3, level5] = [await left('Kitchen'), await left('Cabinets'), await left('Level 2'), await left('Level 3'), await left('Level 5')];
+  const [kitchen, cabinets, level2, level3, level4] = [await left('Kitchen'), await left('Cabinets'), await left('Level 2'), await left('Level 3'), await left('Level 4')];
   expect(cabinets).toBeGreaterThan(kitchen);
-  expect(level3).toBe(level2);
-  expect(level5).toBe(level2);
+  expect(level3).toBeGreaterThan(level2);
+  expect(level4).toBeGreaterThan(level3);
+  expect(level4 - level3).toBeLessThan(cabinets - kitchen);
 });
 
 /**
  * J7 (Acceptance item 4, step 9's part; the breadcrumb and the header's height join at step 12): at
  * 375 by touch one navigation control, Menu; the drawer opens on the root level with the current
- * item in view, the chevron and the pencil on its top row and nothing named "Close" (decision 4).
+ * item in view, Workspace and + Workstream on its top row and nothing named "Close" (decision 4).
  */
 test('J7: the phone drawer opens on the root level with Cabinets current, its action row on top, and every dismissal returns to Menu', async ({ browser }) => {
   await seed('nested-projects');
@@ -229,11 +229,11 @@ test('J7: the phone drawer opens on the root level with Cabinets current, its ac
   await expect(cabinets).toBeInViewport();
   await expect(drawer.locator('[data-nav-root]')).toHaveAccessibleName(/Home renovation/);
   await expect(drawer.getByRole('button', { name: 'Close', exact: true })).toHaveCount(0);
-  const up = (await drawer.getByRole('button', { name: 'All projects' }).boundingBox())!;
-  const pencil = (await drawer.getByRole('button', { name: 'Pages and workstreams' }).boundingBox())!;
-  for (const box of [up, pencil]) expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
-  expect(Math.abs(up.y + up.height / 2 - (pencil.y + pencil.height / 2))).toBeLessThanOrEqual(2);
-  expect(up.x).toBeLessThan(pencil.x);
+  const up = (await drawer.getByRole('button', { name: 'Workspace: Home, projects and Settings' }).boundingBox())!;
+  const add = (await drawer.getByRole('button', { name: 'Add workstream', exact: true }).boundingBox())!;
+  for (const box of [up, add]) expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+  expect(Math.abs(up.y + up.height / 2 - (add.y + add.height / 2))).toBeLessThanOrEqual(2);
+  expect(up.x).toBeLessThan(add.x);
   const firstRow = (await drawer.locator('[data-nav-root]').boundingBox())!;
   expect(up.y + up.height).toBeLessThanOrEqual(firstRow.y);
 
@@ -400,7 +400,7 @@ test('J1: Q5 (d): the root’s first page is called by its project, not "Home", 
 test('J1: the chevron shows Home renovation as the location with nothing current; Kitchen’s pill returns to the root level', async ({ page }) => {
   await seed('nested-projects');
   await page.goto('/projects/project-cabinets');
-  await page.getByRole('button', { name: 'All projects' }).click();
+  await page.getByRole('button', { name: 'Workspace: Home, projects and Settings' }).click();
   await expect(navTree(page).locator('[aria-current="location"]')).toHaveAccessibleName(/Home renovation/);
   await expect(navTree(page).locator('[aria-current="page"]')).toHaveCount(0);
   await page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Kitchen' }).click();
@@ -483,7 +483,8 @@ for (const device of ['desktop', 'phone'] as const) {
 
 const dialogOf = (page: Page) => page.getByRole('dialog', { name: 'Add workstream' });
 const parentOf = (page: Page) => dialogOf(page).locator('[data-create-work-parent]');
-const pencilOf = (page: Page) => page.locator('app-sidebar [data-edit-project]');
+const addOf = (page: Page) => page.locator('app-sidebar [data-nav-add-workstream]');
+const choosePagesOf = (page: Page) => page.locator('app-sidebar [data-nav-choose-pages]');
 const moreOf = (page: Page) => page.locator('[data-project-more]');
 const toastOf = (page: Page) => page.locator('[data-toast]:popover-open');
 
@@ -493,14 +494,19 @@ const arrowTo = async (page: Page, item: Locator) => {
   await expect(item).toBeFocused();
 };
 
-/** Opens Add workstream from the pencil or from More, by mouse, touch or keys. */
-const openAdd = async (page: Page, from: 'pencil' | 'more', input: 'mouse' | 'touch' | 'keyboard') => {
-  if (input === 'touch' && from === 'pencil') await openDrawer(page);
-  const opener = from === 'pencil' ? pencilOf(page) : moreOf(page);
-  const item = page.locator(from === 'pencil' ? '[data-edit-project-add]' : '[data-project-add-workstream]');
+/** Opens Add workstream from the tree's + Workstream (Slice 85.2 R16) or from More, by mouse, touch or keys. */
+const openAdd = async (page: Page, from: 'tree' | 'more', input: 'mouse' | 'touch' | 'keyboard') => {
+  if (from === 'tree') {
+    if (input === 'touch') await openDrawer(page);
+    await (input === 'keyboard' ? addOf(page).press('Enter') : input === 'touch' ? addOf(page).tap() : addOf(page).click());
+    await expect(dialogOf(page)).toBeVisible();
+    return;
+  }
+  const opener = moreOf(page);
+  const item = page.locator('[data-project-add-workstream]');
   if (input === 'keyboard') {
     await opener.press('Enter');
-    await expect(page.locator(from === 'pencil' ? '[data-edit-project-pages]' : '[data-project-edit-details]')).toBeFocused();
+    await expect(page.locator('[data-project-edit-details]')).toBeFocused();
     await arrowTo(page, item);
     await page.keyboard.press('Enter');
   } else if (input === 'touch') {
@@ -518,11 +524,11 @@ for (const input of ['mouse', 'touch', 'keyboard'] as const) {
     test.setTimeout(120_000);
     await seed('nested-projects');
     const { context, page } = await open(browser, input === 'touch' ? 'phone' : 'desktop');
-    const returnTarget = (from: 'pencil' | 'more') => (input === 'touch' && from === 'pencil' ? menuButton(page) : from === 'pencil' ? pencilOf(page) : moreOf(page));
+    const returnTarget = (from: 'tree' | 'more') => (input === 'touch' && from === 'tree' ? menuButton(page) : from === 'tree' ? addOf(page) : moreOf(page));
     for (const [url, parent] of [['/projects/project-kitchen', 'project-kitchen'], [`/projects/${ROOT}`, ROOT], ['/projects/project-legacy-child', ROOT]] as const) {
       await page.goto(url);
       await expect(heading(page)).toBeVisible();
-      for (const from of ['pencil', 'more'] as const) {
+      for (const from of ['tree', 'more'] as const) {
         await openAdd(page, from, input);
         await expect(parentOf(page), `${url} ${from}`).toHaveValue(parent);
         await page.keyboard.press('Escape');
@@ -532,7 +538,7 @@ for (const input of ['mouse', 'touch', 'keyboard'] as const) {
     }
 
     await page.goto('/projects/project-kitchen');
-    await openAdd(page, 'pencil', input);
+    await openAdd(page, 'tree', input);
     const name = dialogOf(page).locator('[data-create-work-name]');
     await name.fill('Pantry');
     // A refused create (host fault) keeps the dialog, the draft and focus.
@@ -564,7 +570,7 @@ for (const input of ['mouse', 'touch', 'keyboard'] as const) {
     await expect(heading(page)).toHaveText('Kitchen');
     await expect(heading(page)).toBeFocused();
     await expect(page.locator(`app-sidebar li[data-nav-work-id="${pantry}"]`)).toHaveCount(0);
-    await expect(toastOf(page)).toContainText('Undone: Created “Pantry”.');
+    await expect(toastOf(page)).toContainText('Undid: Created “Pantry”.');
     const redo = toastOf(page).locator('[data-toast-open]');
     await expect(redo).toHaveText('Open Pantry to redo');
     await (input === 'touch' ? redo.tap() : input === 'keyboard' ? redo.press('Enter') : redo.click());
@@ -582,31 +588,29 @@ for (const input of ['mouse', 'touch', 'keyboard'] as const) {
 }
 
 for (const input of ['mouse', 'touch', 'keyboard'] as const) {
-  test(`J6 (${input}): page settings from the pencil, anchored under it, and from More; Reflections joins after Todos and Archive`, async ({ browser }) => {
+  test(`J6 (${input}): page settings from Choose pages…, anchored under it, and from More; Reflections joins after Todos and Archive`, async ({ browser }) => {
     test.setTimeout(120_000);
     await seed('nested-projects');
     await setPageEnabled(ROOT, 'reflections', false);
     const { context, page } = await open(browser, input === 'touch' ? 'phone' : 'desktop');
     const panel = page.locator('[data-project-page-manager]');
     const reflections = panel.locator('[data-page-toggle-kind="reflections"] input');
-    const pages = page.locator('[data-edit-project-pages]');
+    const pages = choosePagesOf(page);
     const kinds = () => page.locator('app-sidebar [data-nav-page]').evaluateAll((links) => links.map((link) => link.getAttribute('data-nav-page')));
     await page.goto('/projects/project-kitchen');
     await expect(heading(page)).toHaveText('Kitchen');
 
     if (input === 'touch') await openDrawer(page);
     await expect(pages).toHaveCount(1);
-    if (input === 'keyboard') {
-      await pencilOf(page).press('Enter');
-      await expect(pages).toBeFocused();
-    } else await (input === 'touch' ? pencilOf(page).tap() : pencilOf(page).click());
-    await expect(pages).toHaveAccessibleName('Pages of Home renovation…');
+    await expect(pages).toHaveAccessibleName('Choose pages…');
+    // Slice 85.2 R16: the page list's last row, no menu between.
+    await expect(page.locator('app-sidebar [data-nav-page]').last().locator('xpath=ancestor::ul[1]/li[last()]')).toContainText('Choose pages…');
     await (input === 'touch' ? pages.tap() : input === 'keyboard' ? pages.press('Enter') : pages.click());
     await expect(panel).toBeVisible();
     if (input === 'touch') {
       await expect(drawer(page)).not.toHaveAttribute('role', 'dialog');
     } else {
-      const opener = (await pencilOf(page).boundingBox())!;
+      const opener = (await pages.boundingBox())!;
       const box = (await panel.boundingBox())!;
       expect(box.y - (opener.y + opener.height)).toBeGreaterThanOrEqual(0);
       expect(box.y - (opener.y + opener.height)).toBeLessThanOrEqual(16);
@@ -618,7 +622,7 @@ for (const input of ['mouse', 'touch', 'keyboard'] as const) {
     await expect.poll(kinds).toEqual(['todos', 'archive', 'reflections']);
     await page.keyboard.press('Escape');
     await expect(panel).toBeHidden();
-    await expect.poll(() => isFocused(input === 'touch' ? menuButton(page) : pencilOf(page))).toBe(true);
+    await expect.poll(() => isFocused(input === 'touch' ? menuButton(page) : pages)).toBe(true);
 
     // The same item in More, its focus returning to More.
     if (input === 'keyboard') {
@@ -706,7 +710,7 @@ for (const device of ['desktop', 'phone'] as const) {
   });
 }
 
-test('J9 (keyboard): Tab runs chevron, pencil, root, pages, then each workstream and its expand button; disclosures, chevron and pencil by keys', async ({ page }) => {
+test('J9 (keyboard): Tab runs Workspace, + Workstream, root, pages, Choose pages…, then each workstream and its expand button; disclosures and the tree’s actions by keys', async ({ page }) => {
   await seed('nested-projects');
   const { workspace } = await api.get<{ workspace: { id: string } }>('/api/me');
   await createProject({ workspaceId: workspace.id, kind: 'subproject', parentProjectId: 'project-garden', name: 'Raised beds' } as never);
@@ -726,12 +730,14 @@ test('J9 (keyboard): Tab runs chevron, pencil, root, pages, then each workstream
   expect(visited.slice(0, actions.length)).toEqual(actions);
   expect(visited.slice(actions.length)).toEqual(stops);
   expect(visited[0]).toContain('data-nav-up');
-  expect(visited[1]).toContain('data-edit-project');
+  expect(visited[1]).toContain('data-nav-add-workstream');
   expect(visited[2]).toContain('data-nav-root');
   // Step 14 review: the walk names its stops, so a missing page link or disclosure fails.
   const count = (marker: string) => stops.filter((stop) => stop.includes(marker)).length;
   expect(stops.filter((stop) => /data-nav-root(?!-)/.test(stop))).toHaveLength(1);
   expect(count('data-nav-page')).toBeGreaterThanOrEqual(1);
+  const pageStops = stops.flatMap((stop, index) => (stop.includes('data-nav-page') ? [index] : []));
+  expect(stops.findIndex((stop) => stop.includes('data-nav-choose-pages'))).toBe(pageStops[pageStops.length - 1]! + 1);
   expect(count('data-nav-disclosure')).toBe(2);
   for (const id of ['project-kitchen', 'project-cabinets', 'project-garden']) expect(stops.some((stop) => stop.includes(`/projects/${id}"`))).toBe(true);
 
@@ -747,45 +753,22 @@ test('J9 (keyboard): Tab runs chevron, pencil, root, pages, then each workstream
   await expect(page).toHaveURL(/\/pages\/todos$/);
   await expect(garden).toHaveAttribute('aria-expanded', 'true');
 
+  // Slice 85.2 R16: each of the tree's actions opens its lift on Enter, and Escape returns to it.
   await page.goto('/projects/project-cabinets');
-  const pencil = pencilOf(page);
-  await pencil.focus();
-  await page.keyboard.press('Shift+Tab');
-  await page.keyboard.press('Tab');
-  await expect(pencil).toBeFocused();
-  expect((await tooltipOf(pencil)).display).toBe('block');
-  await page.keyboard.press('Enter');
-  await expect(page.locator('[data-edit-project-pages]')).toBeFocused();
-  await page.keyboard.press('ArrowDown');
-  await expect(page.locator('[data-edit-project-add]')).toBeFocused();
-  await page.keyboard.press('ArrowUp');
-  await expect(page.locator('[data-edit-project-pages]')).toBeFocused();
+  await expect(heading(page)).toHaveText('Cabinets');
+  await addOf(page).press('Enter');
+  await expect(dialogOf(page)).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(pencil).toBeFocused();
-  await expect(pencil).toHaveAttribute('aria-expanded', 'false');
-  await page.keyboard.press('Enter');
-  await expect(page.locator('[data-edit-project-pages]')).toBeFocused();
-  await page.keyboard.press('Tab');
-  await expect(pencil).toHaveAttribute('aria-expanded', 'false');
-  await expect(page.locator('[data-edit-project-menu]')).toBeHidden();
-  await pencil.hover();
-  expect((await tooltipOf(pencil)).display).toBe('block');
+  await expect(dialogOf(page)).toHaveCount(0);
+  await expect(addOf(page)).toBeFocused();
+  await choosePagesOf(page).press('Enter');
+  await expect(page.locator('[data-project-page-manager]')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('[data-project-page-manager]')).toBeHidden();
+  await expect(choosePagesOf(page)).toBeFocused();
 
   await page.locator('[data-nav-up]').press('Enter');
   await expect(page.locator('app-sidebar [data-project-id="project-renovation"] a')).toBeFocused();
-});
-
-test('J9: at 375 in the open drawer, Escape in the pencil menu closes only the menu', async ({ browser }) => {
-  await seed('nested-projects');
-  const { context, page } = await open(browser, 'phone');
-  await page.goto('/projects/project-cabinets');
-  await openDrawer(page);
-  await pencilOf(page).press('Enter');
-  await expect(page.locator('[data-edit-project-pages]')).toBeFocused();
-  await page.keyboard.press('Escape');
-  await expect(drawer(page)).toHaveAttribute('role', 'dialog');
-  await expect.poll(() => isFocused(pencilOf(page))).toBe(true);
-  await context.close();
 });
 
 test('J10: five levels under Cabinets: the deepest current, its ancestors open, and the breadcrumb names all eight', async ({ page }) => {

@@ -112,20 +112,27 @@ describe('ProjectDetailsDialog — failures (Slice 78, §24, §63)', () => {
   });
 });
 
-describe('ProjectDetailsDialog — a typed date (Slice 82.1, R1.3)', () => {
+describe('ProjectDetailsDialog — a typed date (Slice 82.1, R1.3; the day-first field since Slice 85.2 R22)', () => {
   const dateInput = (fixture: Awaited<ReturnType<typeof render>>['fixture']) =>
     (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>('[data-project-target-date-input]')!;
-  /** Chromium's partly filled date: no value, `badInput` true. jsdom cannot reach it, so `validity` is stubbed. */
-  const partial = (input: HTMLInputElement, badInput = true) => {
-    input.value = '';
-    Object.defineProperty(input, 'validity', { configurable: true, value: { badInput } });
+  const type = (input: HTMLInputElement, text: string) => {
+    input.value = text;
     input.dispatchEvent(new Event('input', { bubbles: true }));
   };
 
-  it('Save with a partial year sends nothing, shows the sentence under the date and focuses it; a full year saves once', async () => {
+  it('reads the date day first in a text field named by its label', async () => {
+    const { fixture } = await render({ targetDate: '2026-09-18' });
+    const input = dateInput(fixture);
+    expect(input.type).toBe('text');
+    expect(input.value).toBe('18 Sep 2026');
+    expect((fixture.nativeElement as HTMLElement).querySelector<HTMLLabelElement>('label[for="project-target-date"]')?.textContent).toContain('Target date');
+    expect(input.id).toBe('project-target-date');
+  });
+
+  it('Save with a partial date sends nothing, shows the sentence under the date and focuses it; a full date saves once', async () => {
     const { fixture, save } = await render();
     const input = dateInput(fixture);
-    partial(input);
+    type(input, '18 Sep');
     await fixture.componentInstance.submit(new Event('submit'));
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
@@ -135,9 +142,7 @@ describe('ProjectDetailsDialog — a typed date (Slice 82.1, R1.3)', () => {
     expect(document.activeElement).toBe(input);
     expect(input.getAttribute('aria-invalid')).toBe('true');
     expect(input.getAttribute('aria-describedby')).toBe(refusal.querySelector('[data-failure-sentence]')!.id);
-    Object.defineProperty(input, 'validity', { configurable: true, value: { badInput: false } });
-    input.value = '2026-09-18';
-    input.dispatchEvent(new Event('input', { bubbles: true }));
+    type(input, '18 Sep 2026');
     fixture.detectChanges();
     // Fixing the date clears the refusal before Save.
     expect(element.querySelector('[data-project-date-error]')).toBeNull();
@@ -146,13 +151,30 @@ describe('ProjectDetailsDialog — a typed date (Slice 82.1, R1.3)', () => {
     expect(save).toHaveBeenCalledExactlyOnceWith({ targetDate: '2026-09-18' });
   });
 
+  it('a stored ISO date typed over the field still saves (callers that fill it)', async () => {
+    const { fixture, save } = await render();
+    type(dateInput(fixture), '2026-10-02');
+    await fixture.componentInstance.submit(new Event('submit'));
+    expect(save).toHaveBeenCalledExactlyOnceWith({ targetDate: '2026-10-02' });
+  });
+
+  it('a picked date sets the field and Save sends it', async () => {
+    const { fixture, save } = await render();
+    const picker = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>('app-date-field input[type="date"]')!;
+    picker.value = '2026-11-20';
+    picker.dispatchEvent(new Event('change', { bubbles: true }));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(dateInput(fixture).value).toBe('20 Nov 2026');
+    await fixture.componentInstance.submit(new Event('submit'));
+    expect(save).toHaveBeenCalledExactlyOnceWith({ targetDate: '2026-11-20' });
+  });
+
   it('a stored date the rule would refuse, left untouched, does not block saving the name', async () => {
     const { fixture, save } = await render();
     fixture.componentRef.setInput('project', { ...fixture.componentInstance.project(), targetDate: '0202-09-04' });
     fixture.detectChanges();
     await fixture.whenStable();
-    const input = dateInput(fixture);
-    expect(input.value).toBe('0202-09-04');
     const name = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>('[data-project-rename-input]')!;
     name.value = 'Kitchen renamed';
     name.dispatchEvent(new Event('input', { bubbles: true }));
@@ -160,16 +182,16 @@ describe('ProjectDetailsDialog — a typed date (Slice 82.1, R1.3)', () => {
     expect(save).toHaveBeenCalledExactlyOnceWith({ name: 'Kitchen renamed' });
   });
 
-  it('Clear after a partial entry empties the input, and Save then clears the date once', async () => {
+  it('Clear after a partial entry empties the field, and Save then clears the date once', async () => {
     const { fixture, save } = await render();
     fixture.componentRef.setInput('project', { ...fixture.componentInstance.project(), targetDate: '2026-09-04' });
     fixture.detectChanges();
     await fixture.whenStable();
     const input = dateInput(fixture);
-    partial(input);
+    type(input, '4 Sep 20');
     (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('[data-project-target-date-clear]')!.click();
+    fixture.detectChanges();
     expect(input.value).toBe('');
-    Object.defineProperty(input, 'validity', { configurable: true, value: { badInput: false } });
     await fixture.componentInstance.submit(new Event('submit'));
     expect(save).toHaveBeenCalledExactlyOnceWith({ targetDate: null });
   });

@@ -216,7 +216,7 @@ describe('Toast', () => {
     const { fixture, dismissed } = setup();
     vi.advanceTimersByTime(TOAST_DISMISS_MS - 1);
     expect(dismissed).not.toHaveBeenCalled();
-    fixture.componentRef.setInput('message', 'Undone: Removed the Notes section.');
+    fixture.componentRef.setInput('message', 'The Notes section is back.');
     fixture.detectChanges();
     vi.advanceTimersByTime(TOAST_DISMISS_MS - 1);
     expect(dismissed).not.toHaveBeenCalled();

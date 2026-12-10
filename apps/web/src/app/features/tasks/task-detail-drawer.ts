@@ -13,19 +13,19 @@ import {
   viewChild,
 } from '@angular/core';
 import { Icon } from '../../shared/components/icon/icon';
-import { committableDate, PARTIAL_DATE_SENTENCE } from '../../shared/controls/date-entry';
-import { TaskPrioritySchema, type Task, type TaskId, type TaskPriority } from '@cwm/contracts';
+import { DateField, PARTIAL_DATE_SENTENCE } from '../../shared/controls/date-field';
+import { TaskPrioritySchema, type Task, type TaskId, type TaskPriority, type TaskStatus } from '@cwm/contracts';
 import { isOverdue } from './task-overdue';
 import { taskPriorityLabel, taskStatusLabel } from './task-meta';
 import type { TaskDrawerField, TaskFieldSave, TaskFieldSaves } from './task-write-state';
 
-const FIELD_NAMES: Record<TaskDrawerField, string> = { title: 'Title', priority: 'Priority', dueAt: 'Due date', estimate: 'Estimate' };
+const FIELD_NAMES: Record<TaskDrawerField, string> = { title: 'Title', status: 'Status', description: 'Description', priority: 'Priority', dueAt: 'Due date', estimate: 'Estimate' };
 
-/** Keys that never mark the date field as being typed in (Slice 82.1, R1.1). */
-const NOT_TYPING = new Set(['Tab', 'Enter', 'Escape', 'Shift', 'Control', 'Alt', 'Meta']);
-
-/** Said once per dirty spell on the first Tab out of a typed date (Slice 82.2 R4.4). */
-const DUE_NOT_SAVED_NOTICE = 'Due date not saved yet. Leave the field or press Enter to save.';
+/**
+ * The statuses a person sets in the drawer (Slice 85.2 R19). Cancelled is not offered, as the checkbox
+ * never sets it; a cancelled task shows it as a disabled selected option.
+ */
+const SETTABLE_STATUSES: readonly TaskStatus[] = ['todo', 'in_progress', 'blocked', 'done'];
 
 /** What a field's own write says beside its label (Slice 75). */
 const statusText = (save: TaskFieldSave): string =>
@@ -41,7 +41,7 @@ export interface TaskOwner {
 }
 
 @Component({
-  imports: [Icon],
+  imports: [Icon, DateField],
   selector: 'app-task-detail-drawer',
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './task-detail-drawer.html',
@@ -56,17 +56,24 @@ export class TaskDetailDrawer {
   readonly now = input(Date.now());
   /** The task's project or workstream by name; no Owner fact is drawn when null (Slice 84 R1.3). */
   readonly owner = input<TaskOwner | null>(null);
+  /** The row's checkbox has a write in flight, so Status waits (Slice 85.2 R19). */
+  readonly statusBusy = input(false);
   readonly titleChanged = output<{ id: TaskId; title: string }>();
+  readonly statusChanged = output<{ id: TaskId; status: TaskStatus }>();
+  readonly descriptionChanged = output<{ id: TaskId; description: string }>();
   readonly priorityChanged = output<{ id: TaskId; priority: TaskPriority }>();
   readonly dueDateChanged = output<{ id: TaskId; dueDate: string }>();
   readonly estimateChanged = output<{ id: TaskId; estimate: number | null }>();
   readonly closed = output<void>();
 
+  readonly statuses = SETTABLE_STATUSES;
   readonly priorities = TaskPrioritySchema.options;
   readonly priorityLabel = taskPriorityLabel;
   readonly statusLabel = taskStatusLabel;
   /** The estimate's hint, which says what the points are for (Slice 84 R1.4). */
   readonly estimateHintId = computed(() => `task-estimate-hint-${this.task().id}`);
+  readonly overdueId = computed(() => `task-overdue-${this.task().id}`);
+  readonly dueInputId = computed(() => `task-due-date-${this.task().id}`);
   readonly dueDate = computed(() => this.task().dueAt?.slice(0, 10) ?? '');
   readonly overdue = computed(() => isOverdue(this.task(), this.now()));
   /**
@@ -107,20 +114,18 @@ export class TaskDetailDrawer {
 
   /** The drawer's own refusal of a partial or out-of-range typed date (Slice 82.1, R1.2). */
   readonly dueDateError = signal<string | null>(null);
-  private readonly dueInput = viewChild<ElementRef<HTMLInputElement>>('dueInput');
-  /** A `keydown` marked the field as being typed in, so its `change` waits for a commit point. */
-  private dueTyping = false;
-  /**
-   * The task whose typed date is not yet committed. Only this is stored; the value is read at
-   * commit. A signal since Slice 82.2 (R4.4): the field says "Not saved yet" while it is set.
-   */
-  readonly dueDirtyFor = signal<TaskId | null>(null);
-  /** The one spoken reminder per dirty spell that Tab does not save (Slice 82.2 R4.4). */
-  readonly dueNotice = signal('');
-  /** The task, and its saved date, that the date input currently holds. */
+  /** Slice 85.2 R22: the day-first field, which holds the typed entry until a commit point. */
+  readonly dueField = viewChild(DateField);
+  /** The task whose date the field currently holds, so a task switch flushes the old one's entry. */
   private dueTaskId: TaskId | null = null;
-  private dueSaved = '';
   private destroyed = false;
+
+  /** The description being edited, its saved value, and the task it belongs to (Slice 85.2 R19). */
+  readonly descriptionDraft = signal('');
+  private baseDescription = '';
+  private descriptionTaskId: TaskId | null = null;
+  /** The description last sent, so a failed save keeps it rather than following the reverted task. */
+  private lastEmittedDescription: string | null = null;
 
   /** The native lift, shared by desktop's manual popover and the phone's modal sheet. */
   get element(): HTMLDialogElement {
@@ -150,29 +155,43 @@ export class TaskDetailDrawer {
 
   constructor() {
     inject(DestroyRef).onDestroy(() => (this.destroyed = true));
-    // The drawer owns the date input's value (Slice 82.1, R1.1): a live frame must not rewrite what
-    // the person is typing, and switching task flushes the old task's entry before showing the new one.
+    // Switching task flushes the old task's typed date before the field shows the new one (Slice 82.1,
+    // R1.1); the field itself keeps a dirty entry through a live frame.
     effect(() => {
       const task = this.task();
-      const element = this.dueInput()?.nativeElement;
-      const saved = task.dueAt?.slice(0, 10) ?? '';
+      const field = this.dueField();
       untracked(() => {
-        if (task.id !== this.dueTaskId) {
-          const old = this.dueTaskId;
-          if (old !== null && element && this.dueDirtyFor() === old) {
-            const verdict = committableDate(element);
-            if (verdict !== null && verdict !== this.dueSaved) this.dueDateChanged.emit({ id: old, dueDate: verdict });
-          }
-          this.dueTaskId = task.id;
-          this.dueDirtyFor.set(null);
-          this.dueNotice.set('');
-          this.dueTyping = false;
-          this.dueDateError.set(null);
-          if (element) element.value = saved;
-        } else if (element && this.dueDirtyFor() !== task.id && this.dueDateError() === null) {
-          element.value = saved;
+        if (task.id === this.dueTaskId) return;
+        const old = this.dueTaskId;
+        this.dueTaskId = task.id;
+        this.dueDateError.set(null);
+        if (field === undefined) return;
+        if (old !== null && field.dirty()) {
+          const verdict = field.read();
+          if (verdict !== null && verdict !== field.value()) this.dueDateChanged.emit({ id: old, dueDate: verdict });
         }
-        this.dueSaved = saved;
+        field.reset(task.dueAt?.slice(0, 10) ?? '');
+      });
+    });
+    // Switching task sends the old task's dirty description first, as the date does; a failed save
+    // reverts the task, and the draft it failed on stays, dirty, for a retry (as Title's refused draft).
+    effect(() => {
+      const task = this.task();
+      const descriptionFailed = this.saveStates().description?.state === 'failed';
+      untracked(() => {
+        const saved = task.description ?? '';
+        if (task.id !== this.descriptionTaskId) {
+          const old = this.descriptionTaskId;
+          if (old !== null && !this.destroyed) this.sendDescription(old);
+          this.descriptionTaskId = task.id;
+          this.descriptionDraft.set(saved);
+          this.lastEmittedDescription = null;
+        } else if (descriptionFailed && this.descriptionDraft() === this.lastEmittedDescription) {
+          // Kept: the base follows the reverted task, so the draft reads dirty.
+        } else if (this.descriptionDraft() === this.baseDescription) {
+          this.descriptionDraft.set(saved);
+        }
+        this.baseDescription = saved;
       });
     });
     effect(() => {
@@ -236,52 +255,66 @@ export class TaskDetailDrawer {
     this.priorityChanged.emit({ id: this.task().id, priority });
   }
 
-  /** A key in the date field marks it as typed in; the refusal goes on the next keystroke. */
-  dueKeydown(event: KeyboardEvent): void {
-    // Tab moves between the date's parts (and onto its calendar button) without saving; the first
-    // Tab of a dirty spell says so once (Slice 82.2 R4.4).
-    if (event.key === 'Tab' && this.dueDirtyFor() === this.task().id && this.dueNotice() === '') {
-      this.dueNotice.set(DUE_NOT_SAVED_NOTICE);
+  /** A status chosen in the drawer; none while the checkbox's own write runs (Slice 85.2 R19). */
+  changeStatus(status: TaskStatus, control: HTMLSelectElement): void {
+    if (this.statusBusy()) {
+      control.value = this.task().status;
+      return;
     }
-    if (NOT_TYPING.has(event.key)) return;
-    this.dueTyping = true;
-    this.dueDirtyFor.set(this.task().id);
-    this.dueDateError.set(null);
+    if (status === this.task().status) return;
+    this.statusChanged.emit({ id: this.task().id, status });
   }
 
-  /** A pointer in the field (the picker's button) ends typing; it never drops a typed entry. */
-  duePointerdown(): void {
-    this.dueTyping = false;
+  updateDescription(description: string): void {
+    this.descriptionDraft.set(description);
+  }
+
+  /** The description commits on blur, once, when it differs from the saved one (Slice 85.2 R19). */
+  commitDescription(): void {
+    this.sendDescription(this.task().id);
   }
 
   /**
-   * A `change` that follows typing waits for blur, Enter or a flush (Chromium fires one per settled
-   * part, through years like 0202). One that does not — the native picker, or `fill()` — commits now.
+   * Commits a dirty description for a close that does not blur the field (a breakpoint crossing, a
+   * coordinator hand-off, a lift opened by a shortcut), beside `flushDueDate` (step 11's review).
    */
-  dueChange(): void {
-    this.dueDirtyFor.set(this.task().id);
-    if (this.dueTyping) return;
-    this.commitDueDate(true);
+  flushDescription(): void {
+    if (this.destroyed) return;
+    this.sendDescription(this.task().id);
   }
 
-  /** Blur and Enter commit, showing a refusal. */
-  commitDueDate(showRefusal = true): void {
-    const element = this.dueInput()?.nativeElement;
-    if (!element || this.dueDirtyFor() !== this.task().id) return;
-    const verdict = committableDate(element);
-    if (verdict === null) {
-      if (showRefusal) {
-        this.dueDateError.set(PARTIAL_DATE_SENTENCE);
-        // The refusal replaces "Leave the field or press Enter", which is no longer true.
-        this.dueNotice.set('');
-      }
-      return;
-    }
-    this.dueDirtyFor.set(null);
-    this.dueNotice.set('');
-    this.dueTyping = false;
+  private sendDescription(id: TaskId): void {
+    const description = this.descriptionDraft().trim();
+    if (description === this.baseDescription.trim()) return;
+    this.baseDescription = description;
+    this.lastEmittedDescription = description;
+    this.descriptionDraft.set(description);
+    this.descriptionChanged.emit({ id, description });
+  }
+
+  /** Escape on a dirty description restores it and keeps the drawer open; on a clean one it closes. */
+  escapeDescription(event: Event): void {
+    if (this.descriptionDraft() === this.baseDescription) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const saved = this.task().description ?? '';
+    this.baseDescription = saved;
+    this.descriptionDraft.set(saved);
+    (event.target as HTMLTextAreaElement).value = saved;
+  }
+
+  /** The field committed a typed or picked date for this task. */
+  commitDueDate(dueDate: string): void {
     this.dueDateError.set(null);
-    if (verdict !== this.dueDate()) this.dueDateChanged.emit({ id: this.task().id, dueDate: verdict });
+    this.dueDateChanged.emit({ id: this.task().id, dueDate });
+  }
+
+  refuseDueDate(): void {
+    this.dueDateError.set(PARTIAL_DATE_SENTENCE);
+  }
+
+  clearDueRefusal(): void {
+    this.dueDateError.set(null);
   }
 
   /**
@@ -290,22 +323,7 @@ export class TaskDetailDrawer {
    */
   flushDueDate(): void {
     if (this.destroyed) return;
-    this.commitDueDate(false);
-  }
-
-  /** Escape discards a dirty or refused date and keeps the drawer open; a second Escape closes it. */
-  escapeDueDate(event: Event): void {
-    const element = this.dueInput()?.nativeElement;
-    if (!element) return;
-    const dirty = this.dueDirtyFor() === this.task().id && (element.value !== this.dueDate() || element.validity?.badInput === true);
-    if (!dirty && this.dueDateError() === null) return;
-    event.preventDefault();
-    event.stopPropagation();
-    element.value = this.dueDate();
-    this.dueDirtyFor.set(null);
-    this.dueNotice.set('');
-    this.dueTyping = false;
-    this.dueDateError.set(null);
+    this.dueField()?.flush();
   }
 
   changeEstimate(value: string): void {

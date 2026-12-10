@@ -114,15 +114,19 @@ export class ProjectSectionFrame {
   readonly override = computed(() => this.section().title?.trim() ?? '');
   /** The Section menu's items, in the tool row's order, each named in words (Slice 85.1 R8). */
   readonly toolItems = computed<readonly SectionToolItem[]>(() => {
-    const collapse: SectionToolItem = { key: 'collapse', label: this.effectiveCollapsed() ? 'Expand' : 'Collapse' };
+    // Slice 85.2 K2: Collapse is described by its error while it shows, as the desktop button is.
+    const collapse: SectionToolItem = { key: 'collapse', label: this.effectiveCollapsed() ? 'Expand' : 'Collapse',
+      describedBy: this.collapseError() ? `section-collapse-error-${this.section().id}` : null };
     if (this.readOnly()) return [collapse];
     const moveReason = this.movePending() ? 'Moving…' : this.moveAllowed() ? null : 'Order still loading';
+    const open = this.configOpen();
     return [
       collapse,
       { key: 'move-up', label: 'Move up', reason: this.first() ? 'Already first' : moveReason },
       { key: 'move-down', label: 'Move down', reason: this.last() ? 'Already last' : moveReason },
       { key: 'rename', label: 'Rename', reason: this.renamePending() ? 'Saving…' : null },
-      ...(this.definition().inspectorComponent ? [{ key: 'settings', label: 'Settings' } as const] : []),
+      // K2: Settings says its state, and opening takes focus into the panel (closing returns it to the opener).
+      ...(this.definition().inspectorComponent ? [{ key: 'settings', label: open ? 'Hide settings' : 'Settings', takesFocus: !open } as const] : []),
       { key: 'remove', label: 'Remove', reason: this.removalPending() ? 'Removing…' : null, danger: true },
     ];
   });
@@ -179,13 +183,20 @@ export class ProjectSectionFrame {
       case 'move-up': this.moveRequested.emit('previous'); break;
       case 'move-down': this.moveRequested.emit('next'); break;
       case 'rename': this.beginRename(); break;
-      case 'settings': this.toggleConfig(); break;
+      case 'settings': this.toggleConfig(); if (this.configOpen()) this.focusConfigField(); break;
       case 'remove': this.requestRemoval(); break;
     }
   }
 
   requestRemoval(): void {
     if (!this.removalPending()) this.removeRequested.emit(this.section().id);
+  }
+
+  /** Slice 85.2 K2: the panel's first field takes focus once it has rendered. */
+  private focusConfigField(): void {
+    afterNextRender(() => {
+      this.host.nativeElement.querySelector<HTMLElement>('[data-section-inspector] :is(input, select, textarea, button, [tabindex]:not([tabindex="-1"]))')?.focus();
+    }, { injector: this.injector });
   }
 
   toggleConfig(): void {

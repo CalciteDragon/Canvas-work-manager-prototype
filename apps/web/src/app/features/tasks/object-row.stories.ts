@@ -21,7 +21,7 @@ import type { Meta, StoryObj } from '@storybook/angular-vite';
       } @else {
         <a class="object-row__title" href="#object-row-story">Draft the launch announcement</a>
       }
-      <span class="object-row__meta">@if (variant() === 'arrived') {<span class="pill pill--accent">Linked</span> }{{ meta() }}</span>
+      <span class="object-row__meta">@if (variant() === 'arrived') {<span class="pill pill--accent">Opened from link</span> }{{ meta() }}</span>
       @if (variant() !== 'static' && variant() !== 'read-only') {
         <span class="object-row__tools"><button class="button button--ghost button--sm" type="button">Delete</button></span>
       }
@@ -44,5 +44,5 @@ export const HighPriority: Story = { args: { variant: 'high-priority', meta: 'Hi
 export const Overdue: Story = { args: { variant: 'overdue', meta: 'Due 20 Oct 2026 · Overdue' } };
 export const Finished: Story = { args: { variant: 'finished', meta: 'Done · Completed 21 Oct 2026' } };
 export const ReadOnly: Story = { args: { variant: 'read-only', meta: 'Blocked · Due 24 Oct 2026' } };
-/** A task link landed here (Slice 82.1): a "Linked" pill first in the meta, text rather than a tint or an edge. */
+/** A task link landed here (Slice 82.1): an "Opened from link" pill first in the meta, text rather than a tint or an edge. */
 export const Arrived: Story = { args: { variant: 'arrived', meta: 'Due 21 Aug 2026 · Overdue' } };

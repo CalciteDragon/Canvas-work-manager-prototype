@@ -14,6 +14,7 @@ import {
 import type { ProjectId, ProjectPageId, ShortcutSource } from '@cwm/contracts';
 import type { SectionDefinition } from './sections/registry';
 import { ShortcutPicker } from './shortcuts/shortcut-picker';
+import { Icon } from '../../shared/components/icon/icon';
 import { ToastSlot } from '../../shared/feedback/toast-slot';
 import { FailureMessage } from '../../shared/feedback/failure-message';
 import { writeFailure, type Failure } from '../../shared/feedback/failure';
@@ -22,7 +23,7 @@ import { writeFailure, type Failure } from '../../shared/feedback/failure';
 @Component({
   selector: 'app-section-create-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ShortcutPicker, FailureMessage],
+  imports: [ShortcutPicker, FailureMessage, Icon],
   templateUrl: './section-create-dialog.html',
   styleUrl: './section-create-dialog.scss',
 })
@@ -95,7 +96,7 @@ export class SectionCreateDialog {
       if (error === null) this.closed.emit();
       else this.error.set(error);
     } catch (error) {
-      this.error.set(writeFailure(error, 'Couldn’t add the section. Try again.'));
+      this.error.set(writeFailure(error, 'Couldn’t add the section.'));
     } finally {
       this.pending.set(false);
     }

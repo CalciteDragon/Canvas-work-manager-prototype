@@ -39,7 +39,7 @@
     @if (link(); as owner) {
       <a data-task-title class="link task-row__title object-row__title" [routerLink]="owner.route" [fragment]="owner.fragment" [queryParams]="owner.queryParams">{{ task().title }}</a>
     } @else if (readOnly()) {
-      <span data-task-title class="task-row__title object-row__title" [attr.tabindex]="arrived() ? -1 : null">@if (arrived()) {<span class="visually-hidden">Linked: </span>}{{ task().title }}</span>
+      <span data-task-title class="task-row__title object-row__title" [attr.tabindex]="arrived() ? -1 : null">@if (arrived()) {<span class="visually-hidden">Opened from link: </span>}{{ task().title }}</span>
     } @else {
       <button
         data-task-title
@@ -56,7 +56,7 @@
 
     <div class="task-row__metadata object-row__meta">
       @if (arrived()) {
-        <span data-task-linked class="pill pill--accent" [id]="'task-linked-' + task().id">Linked</span>
+        <span data-task-linked class="pill pill--accent" [id]="'task-linked-' + task().id">Opened from link</span>
       }
       @for (item of meta(); track item.kind) {
         @if (item.datetime) { <time [attr.datetime]="item.datetime">{{ item.text }}</time> }

@@ -50,3 +50,9 @@ matches the rule: Archive's checkbox is named **Show Archive in navigation**, an
 `/pages/archive` still redirects to its Work canvas, and its notice now says where Archive is ("Archive is
 Home renovation’s: choose Open archive under More."). Every fallback redirect shows its notice, including one
 that lands on the page already shown; a focus it drops to `body` lands on the page heading.
+
+**Amended, 2026-12-09 — Slice 85.2 R10 (C85-L1-013; L5-004, L2-026).** Each archived item reads as one unit: an
+`article` named by its `h2`, the name and its restore control on the item's first row (the control wraps under a
+name with no room beside it, so the name is never squeezed), then two muted lines of facts, with a hairline between
+items. Restore is the full-size button the banner and a workstream's choice use. Slice 81.1's order of items is
+kept. See [Slice 85.2](../roadmap/completed/85.2-comb-fixes-navigation-words-states.md).

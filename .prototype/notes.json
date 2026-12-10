@@ -1757,6 +1757,30 @@
       "projectId": null,
       "slice": 85.1,
       "note": "Slice 85.1 real use (host on 4363 with a scratch data file and the production web build of 927092f on 4263, driven by Playwright; clock 24 Aug 2026). Home: overdue-chaos at 1024 puts each Today title on its own line above the meta, overdue rows keep the red edge and red \"Overdue\", High priority is plain text; overdue-chaos at 375, empty and busy-week at 1440 have no sideways scroll. The empty workspace shows one card, \"Start your first project\", with New project and \"or connect an agent\" (R6). Outside 85.1's scope: the Daily Digest on overdue-chaos says the Client migration project \"has the closest deadline — due 3 days ago\", which reads oddly for an overdue date (words, 85.2's territory)."
+    },
+    {
+      "id": "note-2026-12-10-001",
+      "createdAt": "2026-12-10T04:00:00.000Z",
+      "route": "/projects/project-kitchen",
+      "projectId": "project-kitchen",
+      "slice": 85.2,
+      "note": "Slice 85.2 real use (host on 4364 with a scratch data file and the production web build of c4fe25c on 4264, driven by Playwright with /opt/pw-browsers/chromium; clock 24 Aug 2026). nested-projects, Kitchen at 1440 by keyboard, and at 375 dark and 320 on touch from the drawer: the action row reads \"‹ Workspace\" and \"+ Workstream\"; Enter on + Workstream opens Add workstream with focus in Name and Kitchen as parent, and Create opens the new workstream with \"Created Pantry 1440 under Kitchen.\" (R16). \"Choose pages…\" is the page list's last row; it opens Pages under itself at 1440, and as a sheet at 375 and 320; Escape returns focus to Choose pages…. The tree steps each level right with one text column (R11). Archive at 1440, 375 and 320: each item is one unit, its name and restore control first, then its facts, with no sideways scroll (R10). Writing a reflection in Home renovation's first-page section, then opening Reflections: \"4 reflections\", the new one's origin \"Home renovation · Reflections\", the rest \"Reflections page\"; one container, so no \"Writing into\" (R13, step 11's fix). No console errors. Friction: none. Screenshots taken right after a press catch the lifts' entrance fade (the page shows through Pages for a moment); settled, they are opaque."
+    },
+    {
+      "id": "note-2026-12-10-002",
+      "createdAt": "2026-12-10T04:01:00.000Z",
+      "route": "/projects/project-client-migration",
+      "projectId": "project-client-migration",
+      "slice": 85.2,
+      "note": "Slice 85.2 real use (host on 4364 with a scratch data file and the production web build of c4fe25c on 4264, driven by Playwright with /opt/pw-browsers/chromium; clock 24 Aug 2026). overdue-chaos, Export legacy records at 1440 and 375: the drawer shows Title, then Status (\"In progress\", with Overdue beside its label), then Description (\"Add a description\"); Blocked saves and the row says Blocked (R19). A description typed and then closed with the drawer's Close, never blurred, is there on reopening (step 11's flush). Due date reads \"18 Aug 2026\"; \"3 9 2026\" and Enter saves \"3 Sep 2026\" on the row; \"3/9\" and Enter says \"Enter a full date, such as 4 Sep 2026.\" (R22). With the task PATCH answering a rule_violation 409, the description keeps \"A refused description.\" and says \"Not saved. The project’s rules don’t allow it, so trying again won’t change it.\" with Details (R21, step 11's fix). Home: busy-week at 1440 reads \"Website launch 20% · by estimate points · 2 open · in 4 days\" and its header \"20% complete\" (R14); overdue-chaos at 375 and agent-heavy at 320 have no sideways scroll. Friction (S3, for the targeted close-out to judge): in Active Projects a workstream with no tasks (busy-week's Launch communications, nested-projects' Cabinets) shows no figure (\"0 open · in 3 days\") beside rows that do, so the column of figures is ragged."
+    },
+    {
+      "id": "note-2026-12-10-003",
+      "createdAt": "2026-12-10T04:02:00.000Z",
+      "route": "/projects/project-kitchen",
+      "projectId": "project-kitchen",
+      "slice": 85.2,
+      "note": "Slice 85.2 real use (host on 4364 with a scratch data file and the production web build of c4fe25c on 4264, driven by Playwright with /opt/pw-browsers/chromium; clock 24 Aug 2026). A refused add (Kitchen's Add a section, its POST answering a rule_violation 409) at 1440 and 320 dark reads \"Couldn’t add the Markdown section. The project’s rules don’t allow it, so trying again won’t change it.\" without the host's text (R21). Cabinets' read failing after a click in the tree, at 1440 and 320: \"Couldn’t load Cabinets\", \"In Kitchen\", \"Its sections and tasks didn’t load.\" with Try again; the tree keeps Home renovation with Kitchen open and Cabinets current, and the action row shows Workspace alone (R20). agent-heavy's AI & Agents: \"Lets the agent read summaries of every project and task, not just counts.\" and the revoked card's sentence once (C3). At 375, More opened, a tap outside, then Enter on a focused Menu opens the drawer (K1). Friction (S3): after a refusal the dialog's Create stays enabled although the sentence says trying again won’t change it; pressing it repeats the refusal. No real phone was available, so 85.1's deviations 1 and 9 stay for a real-device check."
     }
   ]
 }

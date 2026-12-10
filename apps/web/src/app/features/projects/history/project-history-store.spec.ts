@@ -141,7 +141,7 @@ describe('receipt Undo (Slice 74)', () => {
     expect(transition).toHaveBeenCalledWith(HISTORY, { actionId: 'operation-3', direction: 'undo', expectedRevision: 3 });
     transitions[0]!.resolve({ direction: 'undo', actionId: 'operation-3' as OperationActionId, result: { operation: 'section.update' } as never, summary: summaryOf({ revision: 4, undo: null }) });
     // Slice 81, Q13 (b): a committed Undo is marked, because its tone alone cannot tell it from a stale one.
-    expect(await undoing).toMatchObject({ message: 'Undone: Completed “Tile”.', committed: true });
+    expect(await undoing).toMatchObject({ message: 'Undid: Completed “Tile”.', committed: true });
     expect(store.feedback()).toBeNull(); expect(store.offer(root)).toBe('unavailable');
   });
   it('reads cross-owner revision, excludes header transitions and never adopts', async () => {
@@ -466,7 +466,7 @@ describe('ProjectHistoryStore — transitions', () => {
       summary: summaryOf({ revision: 4, undo: null, redo: entry('operation-3', 'Resized the Notes section') }),
     });
     await undoing;
-    expect(store.feedback()?.message).toBe('Undone: Resized the Notes section.');
+    expect(store.feedback()?.message).toBe('Undid: Resized the Notes section.');
     expect(store.undoControl().name).toBe('Nothing to undo');
     expect(store.redoControl()).toEqual({ name: 'Redo: Resized the Notes section', enabled: true });
   });

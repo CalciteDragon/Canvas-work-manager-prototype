@@ -14,6 +14,8 @@ export const ICON_NAMES = [
   'markdown', 'task-list', 'progress', 'timeline', 'activity',
   // Dashboard widgets.
   'today', 'upcoming', 'projects', 'trend', 'digest', 'idea',
+  // The date field's picker button (Slice 85.2 R22).
+  'calendar',
   // Activity actors.
   'user', 'agent', 'system',
 ] as const;
@@ -183,6 +185,12 @@ export type IconName = (typeof ICON_NAMES)[number];
         <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24">
           <circle cx="12" cy="12" r="3.5" />
           <path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4" />
+        </svg>
+      }
+      @case ('calendar') {
+        <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+          <rect x="3.5" y="5" width="17" height="15" rx="2" />
+          <path d="M3.5 10h17M8 3v4M16 3v4" />
         </svg>
       }
       @case ('upcoming') {

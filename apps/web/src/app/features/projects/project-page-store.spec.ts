@@ -40,6 +40,7 @@ const AT = '2026-08-27T16:00:00.000Z';
 const PROJECT = 'project-a' as ProjectId;
 const PAGE = `page-${PROJECT}` as ProjectPageId;
 const OTHER_PAGE = 'page-project-b' as ProjectPageId;
+const GENERIC_RULE = 'The project’s rules don’t allow it, so trying again won’t change it.';
 
 const project = (overrides: Record<string, unknown> = {}): Project =>
   ProjectSchema.parse({
@@ -880,18 +881,91 @@ describe('ProjectPageStore (§19, §26)', () => {
     const sectionError = store.sectionError();
     const before = store.placements();
 
-    // Slice 78: a product sentence, the host's reason kept for Details.
+    // Slice 78: a product sentence, the host's reason kept for Details; Slice 85.2 R21: a refusal
+    // says it was refused, and why where the store's own re-read knows (here it finds neither rule).
     expect(await store.addSection(definition())).toEqual({
       ok: false,
-      failure: { sentence: 'Couldn’t add the Markdown section. Try again.', reason: 'section create refused' },
+      failure: { sentence: `Couldn’t add the Markdown section. ${GENERIC_RULE}`, reason: 'section create refused', refused: true },
     });
     expect(await store.addSection(definition(), { title: 'Research' })).toEqual({
       ok: false,
-      failure: { sentence: 'Couldn’t add “Research”. Try again.', reason: 'section create refused' },
+      failure: { sentence: `Couldn’t add “Research”. ${GENERIC_RULE}`, reason: 'section create refused', refused: true },
     });
 
     expect(store.placements()).toEqual(before);
     expect(store.sectionError()).toBe(sectionError);
+  });
+
+  describe('a refused add says why from the store’s own re-read (Slice 85.2 R21)', () => {
+    const refusedCreate = () => ({
+      sectionOverrides: { create: vi.fn(async () => { throw new GatewayError('rule_violation', 409, `project "${PROJECT}" is archived and cannot take new work`); }) },
+    });
+    const pageRecord = (enabled: boolean) => ({ id: PAGE, projectId: PROJECT, kind: 'reflections' as const, enabled, createdAt: AT, updatedAt: AT });
+
+    it('names the project when the re-read finds it archived', async () => {
+      const { store, gateway } = setup(refusedCreate());
+      await store.load(PROJECT, PAGE);
+      gateway.projects.get = vi.fn(async () => project({ status: 'archived' }));
+      expect(await store.addSection(definition())).toEqual({
+        ok: false,
+        failure: {
+          sentence: 'Couldn’t add the Markdown section. “Website launch” is archived, so nothing can be added to it.',
+          reason: `project "${PROJECT}" is archived and cannot take new work`,
+          refused: true,
+        },
+      });
+    });
+
+    it('names an archived owner of a workstream', async () => {
+      const { store, gateway } = setup(refusedCreate());
+      await store.load(PROJECT, PAGE);
+      const owner = project({ id: 'project-owner', name: 'Home renovation', status: 'archived' });
+      gateway.projects.get = vi.fn(async (id) => id === PROJECT
+        ? project({ kind: 'subproject', parentProjectId: 'project-owner', name: 'Kitchen' })
+        : owner);
+      expect((await store.addSection(definition())) as unknown).toMatchObject({
+        failure: { sentence: 'Couldn’t add the Markdown section. “Home renovation” is archived, so nothing can be added to it.', refused: true },
+      });
+    });
+
+    it('names the page when the re-read finds it turned off', async () => {
+      const { store, gateway } = setup(refusedCreate());
+      await store.load(PROJECT, PAGE);
+      gateway.pages.list = vi.fn(async () => [pageRecord(false)]);
+      expect((await store.addSection(definition())) as unknown).toMatchObject({
+        failure: { sentence: 'Couldn’t add the Markdown section. The Reflections page is turned off, so nothing can be added to it.', refused: true },
+      });
+    });
+
+    it('keeps the generic clause when the re-read finds neither rule', async () => {
+      const { store, gateway } = setup(refusedCreate());
+      await store.load(PROJECT, PAGE);
+      gateway.pages.list = vi.fn(async () => [pageRecord(true)]);
+      expect((await store.addSection(definition())) as unknown).toMatchObject({
+        failure: { sentence: `Couldn’t add the Markdown section. ${GENERIC_RULE}`, refused: true },
+      });
+    });
+
+    it('keeps the generic clause when the re-read fails', async () => {
+      const { store, gateway } = setup(refusedCreate());
+      await store.load(PROJECT, PAGE);
+      gateway.projects.get = vi.fn(async () => { throw new GatewayError('unreachable', 0, 'offline'); });
+      expect((await store.addSection(definition())) as unknown).toMatchObject({
+        failure: { sentence: `Couldn’t add the Markdown section. ${GENERIC_RULE}`, reason: `project "${PROJECT}" is archived and cannot take new work`, refused: true },
+      });
+    });
+
+    it('re-reads nothing after a transient failure, which ends Try again', async () => {
+      const { store, gateway } = setup({ sectionOverrides: { create: vi.fn(async () => { throw new GatewayError('conflict', 409, 'Reload and retry.'); }) } });
+      await store.load(PROJECT, PAGE);
+      const get = vi.mocked(gateway.projects.get);
+      get.mockClear();
+      expect(await store.addSection(definition())).toEqual({
+        ok: false,
+        failure: { sentence: 'Couldn’t add the Markdown section. Try again.', reason: 'Reload and retry.' },
+      });
+      expect(get).not.toHaveBeenCalled();
+    });
   });
 
   it('refuses positioned creates while a shortcut-allowed canvas order is incomplete', async () => {
@@ -1012,7 +1086,7 @@ describe('ProjectPageStore (§19, §26)', () => {
       columnSpan: 8,
     }, 'Brief')).toEqual({
       ok: false,
-      failure: { sentence: 'Couldn’t add a shortcut to “Brief”. Try again.', reason: 'shortcut refused' },
+      failure: { sentence: `Couldn’t add a shortcut to “Brief”. ${GENERIC_RULE}`, reason: 'shortcut refused', refused: true },
     });
     expect(store.sectionError()).toBeNull();
   });
@@ -1037,7 +1111,8 @@ describe('ProjectPageStore (§19, §26)', () => {
 
     const failure = await store.updateConfig('section-text' as SectionId, { markdown: 'edited' });
 
-    expect(failure?.sentence).toMatch(/^Couldn’t save .+\. Try again\.$/);
+    // Slice 85.2 R21: a refused save says it was refused.
+    expect(failure?.sentence).toMatch(new RegExp(`^Couldn’t save .+\\. ${GENERIC_RULE}$`));
     expect(failure?.reason).toBe('config refused');
     expect(store.sectionError()).toBe(unrelated);
 
@@ -1090,7 +1165,10 @@ describe('ProjectPageStore (§19, §26)', () => {
       expect(await store.setCollapsed(id, true)).toBe(false);
       expect(store.sections()[0].collapsed).toBe(false);
       expect(calls(gateway.sections.list)).toBe(code === 'rule_violation' ? 1 : 2);
-      expect(store.collapseErrors()[id]).toEqual({ sentence: expect.stringMatching(/^Couldn’t (collapse|expand) “.+”\. Try again\.$/), reason: expect.stringContaining('refused') });
+      // Slice 85.2 R21: a rule_violation says it was refused; the uncertain failures end Try again.
+      expect(store.collapseErrors()[id]).toEqual(code === 'rule_violation'
+        ? { sentence: expect.stringMatching(new RegExp(`^Couldn’t (collapse|expand) “.+”\\. ${GENERIC_RULE}$`)), reason: expect.stringContaining('refused'), refused: true }
+        : { sentence: expect.stringMatching(/^Couldn’t (collapse|expand) “.+”\. Try again\.$/), reason: expect.stringContaining('refused') });
       expect(store.sectionError()).toBeNull();
       live.emit({ type: 'project.updated', entityId: PROJECT, projectId: PROJECT }); await settleLive();
       expect(store.collapseErrors()[id]?.reason).toContain('refused');
@@ -1459,6 +1537,23 @@ describe('ProjectPageStore (§19, §26)', () => {
     expect(remove).toHaveBeenCalledTimes(2);
   });
 
+  // Slice 85.2 R21 (step 7's remainder): a refused removal offers no Retry remove, so the guard names only Dismiss.
+  it('asks only to dismiss an unresolved refused removal before removing another section', async () => {
+    const first = section('section-text', 'markdown', 0);
+    const next = section('section-tasks', 'task-list', 1);
+    const remove = vi.fn<WorkManagerGateway['sections']['remove']>()
+      .mockRejectedValueOnce(new GatewayError('permission_denied', 403, 'not allowed'));
+    const { store } = setup({ sectionOverrides: { remove } });
+    await store.load(PROJECT, PAGE);
+
+    expect(await store.removeSection(first.id)).toBe(false);
+    expect(store.failedRemoval()?.failure.refused).toBe(true);
+    expect(await store.removeSection(next.id)).toBe(false);
+
+    expect(store.sectionError()).toEqual({ sentence: 'Dismiss the unresolved removal above before removing another section.', reason: null });
+    expect(store.sectionError()?.sentence).not.toContain('Retry');
+  });
+
   it('keeps the prior notice after a failed remove and retries the same section explicitly', async () => {
     const first = section('section-text', 'markdown', 0);
     const next = section('section-tasks', 'task-list', 1);
@@ -1635,7 +1730,7 @@ describe('ProjectPageStore (§19, §26)', () => {
 
     expect(await store.renameSection('section-tasks' as SectionId, 'Backlog')).toBe(false);
     expect(store.sections()).toEqual(before);
-    expect(store.sectionError()).toEqual({ sentence: expect.stringMatching(/^Couldn’t rename “.+”\. Try again\.$/), reason: 'nope' });
+    expect(store.sectionError()).toEqual({ sentence: expect.stringMatching(new RegExp(`^Couldn’t rename “.+”\\. ${GENERIC_RULE}$`)), reason: 'nope', refused: true });
   });
 
   it('removes a live-row container with one ID-only write and refreshes owned data', async () => {
@@ -1676,6 +1771,22 @@ describe('ProjectPageStore (§19, §26)', () => {
       expect(store.failedRemoval()?.failure.reason).toContain('still holds 3 tasks');
       expect(store.sectionError()).toBeNull();
     }
+  });
+
+  it('offers no retry of a refused removal: retrying writes nothing (Slice 85.2 R21)', async () => {
+    const { store, gateway } = setup({
+      sectionOverrides: { remove: vi.fn(async () => { throw new GatewayError('rule_violation', 409, 'still holds 3 tasks'); }) },
+    });
+    await store.load(PROJECT, PAGE);
+    expect(await store.removeSection('section-tasks' as SectionId)).toBe(false);
+    expect(store.failedRemoval()?.failure).toEqual({
+      sentence: expect.stringMatching(new RegExp(`^Couldn’t remove the .+ section\\. ${GENERIC_RULE}$`)),
+      reason: 'still holds 3 tasks',
+      refused: true,
+    });
+    const calls = vi.mocked(gateway.sections.remove).mock.calls.length;
+    expect(await store.retryFailedRemoval()).toBe(false);
+    expect(vi.mocked(gateway.sections.remove).mock.calls.length).toBe(calls);
   });
 
   it('moves through the gateway and reconciles every authoritative sibling position (§32)', async () => {

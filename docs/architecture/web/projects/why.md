@@ -2,8 +2,8 @@
 
 ## The problem it solves
 
-Page settings and Add workstream open from the navigation tree's pencil "Pages and workstreams" menu and
-from the header's More, with an explicit Parent that defaults to the open workstream ([creation defaults](../../../decisions/2026-10-creation-defaults-follow-the-open-work.md)) and the child's existing history
+Page settings and Add workstream open from the navigation tree's Choose pages… and + Workstream (Slice 85.2
+R16; a pencil "Pages and workstreams" menu before) and from the header's More, with an explicit Parent that defaults to the open workstream ([creation defaults](../../../decisions/2026-10-creation-defaults-follow-the-open-work.md)) and the child's existing history
 feedback; they replaced the column's root-name gear and Work plus in Slice 81
 ([navigation controls](../../../decisions/2026-09-project-navigation-gear-and-work-create.md)).
 Nested `subproject` work is called a workstream in user prose
@@ -54,7 +54,7 @@ reasoning survives in the shape that replaced it: the shell publishes its place 
 `NavigationContext` and registers handlers, so the tree draws the root's pages and work without
 `ShellStore` holding them, and the lifts the tree asks for stay in this feature
 ([decision](../../../decisions/2026-11-navigation-reads-project-place-from-a-context.md)).
-The optional-page toggles open from the pencil and More
+The optional-page toggles open from the tree's Choose pages… and More
 ([decision](../../../decisions/2026-09-optional-page-management-lives-in-project-navigation.md)).
 
 **Page resolution is a positive rule** — root, navigable kind, renderable, and enabled except for Archive — so
@@ -234,7 +234,7 @@ undo its own receipt after checking that it remains next
 - [An existing project's writes are one action family](../../../decisions/2026-09-project-update-operation-history.md) — the project envelope every caller unwraps, and root projections re-reading on project-record frames from any root
 - [Project creation belongs to the created project's history and can be recovered at its URL](../../../decisions/2026-09-project-creation-history.md) — the same-URL recovery state and creator-only summary after Undo
 - [The project header offers Undo and Redo of the displayed project's history, and nothing else does](../../../decisions/2026-09-project-header-history-controls.md) — header controls, per-step blockers, write reporting, archive stays on the project; amended for receipt Undo; amended in Slice 81.1: below 48rem the name has its own row under the actions
-- [Below 48rem the global sidebar is a modal drawer](../../../decisions/2026-09-phone-navigation-drawer.md) — the drawer's pencil opens page settings and Add workstream as lifts returning to Menu; the column's narrow re-collapse is gone with the column (Slice 81)
+- [Below 48rem the global sidebar is a modal drawer](../../../decisions/2026-09-phone-navigation-drawer.md) — the drawer's Choose pages… and + Workstream (its pencil before Slice 85.2) open page settings and Add workstream as lifts returning to Menu; the column's narrow re-collapse is gone with the column (Slice 81)
 - [Titles name the place most specific first, the h1 names the current page](../../../decisions/2026-11-document-titles-and-skip-link.md) — the header's `h1` names a root's other pages; Todos, Archive and Reflections draw no heading
 - [A root's first page is named by its project](../../../decisions/2026-11-a-root-first-page-is-named-by-its-project.md) — fallback notices, Archive origins, restore toasts and shortcut sources
 - [Add a section offers Section or Shortcut as a visible choice](../../../decisions/2026-12-add-a-section-offers-a-shortcut-choice.md) — the dialog's "What to add" pair and help line

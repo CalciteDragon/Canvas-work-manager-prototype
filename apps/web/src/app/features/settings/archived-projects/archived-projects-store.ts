@@ -89,7 +89,8 @@ export class ArchivedProjectsStore {
         this.errorState.update((held) =>
           held?.kind === 'committed-unrefreshed' || (held?.kind === 'refused' && options.handover !== true) ? held
           : this.resultState() !== null ? { kind: 'stale', ...readFailure(error, 'this list'), sentence: 'This list may be out of date.' }
-          : { kind: 'load', ...readFailure(error, 'this list') });
+          // Slice 85.2 R20 (L4-002): the load failure names the list; the stale one keeps "This list".
+          : { kind: 'load', ...readFailure(error, 'archived projects') });
       }
       return false;
     }).finally(() => {

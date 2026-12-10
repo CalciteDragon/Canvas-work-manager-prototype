@@ -10,6 +10,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { GatewayError } from '../../../../core/gateway/gateway-error';
 import { WORK_MANAGER_GATEWAY } from '../../../../core/gateway/work-manager-gateway';
 import { FakeWorkManagerGateway } from '../../../../core/gateway/testing/fake-gateway';
+import { signal } from '@angular/core';
+import { provideRouter } from '@angular/router';
+import { ProjectJournalResultSchema, ProjectPageSchema } from '@cwm/contracts';
+import { ProjectWorkspaceStore } from '../../project-workspace-store';
 import { ReflectionsSection } from './reflections-section';
 
 const section = (): ProjectSection =>
@@ -247,4 +251,69 @@ describe('ReflectionsSection (§36)', () => {
     expect(query(fixture, '[data-reflection-compose-error] details')?.textContent).toContain('create broke');
     expect(query(fixture, '[data-reflections-error]')?.textContent).not.toContain('create broke');
   });
+
+  // Slice 85.2 R13 (L7-003): an empty section on a root's first page says how many reflections the project
+  // has elsewhere and links to the Reflections page, when that page is on; otherwise a plain line.
+  describe('on a root’s first page (Slice 85.2 R13)', () => {
+    const AT = '2026-08-20T16:00:00.000Z';
+    const pageOf = (kind: 'home' | 'reflections', enabled = true) => ProjectPageSchema.parse({ id: kind === 'home' ? 'page-project-a' : 'page-project-a-reflections', projectId: 'project-a', kind, enabled, createdAt: AT, updatedAt: AT });
+    const journal = (count: number) => ProjectJournalResultSchema.parse({
+      projectId: 'project-a',
+      items: Array.from({ length: count }, (_, index) => ({
+        reflection: { id: `reflection-elsewhere-${index}`, projectId: 'project-a', sectionId: 'section-page', body: 'Elsewhere', createdAt: AT, updatedAt: AT },
+        origin: { projectId: 'project-a', pageId: 'page-project-a-reflections', pageKind: 'reflections', breadcrumb: [{ projectId: 'project-a', name: 'Home renovation' }], sectionId: 'section-page', sectionName: 'Reflections' },
+      })),
+    });
+    const renderFirstPage = async (gateway: FakeWorkManagerGateway, reflectionsEnabled = true) => {
+      TestBed.configureTestingModule({
+        providers: [
+          provideRouter([]),
+          { provide: WORK_MANAGER_GATEWAY, useValue: gateway },
+          { provide: ProjectWorkspaceStore, useValue: { root: signal({ id: 'project-a', name: 'Home renovation' }), pages: signal([pageOf('home'), pageOf('reflections', reflectionsEnabled)]) } },
+        ],
+      });
+      const fixture = TestBed.createComponent(ReflectionsSection);
+      fixture.componentRef.setInput('section', section());
+      fixture.componentRef.setInput('onConfigChange', vi.fn());
+      fixture.componentRef.setInput('onProjectDataChange', vi.fn());
+      fixture.componentRef.setInput('projectDataRevision', 0);
+      fixture.componentRef.setInput('projectHierarchyRevision', 0);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      return fixture;
+    };
+    const words = (element: Element | null) => element?.textContent?.replace(/\s+/g, ' ').trim();
+
+    it('counts the reflections elsewhere and links to the Reflections page', async () => {
+      const fixture = await renderFirstPage(new FakeWorkManagerGateway({ reflections: [], journal: journal(3) }));
+      const empty = fixture.nativeElement.querySelector('[data-reflections-empty]');
+      const link = empty?.querySelector('a[data-reflections-elsewhere]') as HTMLAnchorElement | null;
+
+      expect(words(empty)).toBe('No reflections here yet. 3 more on the Reflections page.');
+      expect(link?.getAttribute('href')).toBe('/projects/project-a/pages/reflections');
+    });
+
+    it('says one reflection in the singular', async () => {
+      const fixture = await renderFirstPage(new FakeWorkManagerGateway({ reflections: [], journal: journal(1) }));
+      expect(words(fixture.nativeElement.querySelector('[data-reflections-empty]'))).toBe('No reflections here yet. 1 more on the Reflections page.');
+    });
+
+    it('has no link when the Reflections page is off', async () => {
+      const fixture = await renderFirstPage(new FakeWorkManagerGateway({ reflections: [], journal: journal(3) }), false);
+      expect(words(fixture.nativeElement.querySelector('[data-reflections-empty]'))).toBe('No reflections here yet.');
+      expect(fixture.nativeElement.querySelector('[data-reflections-elsewhere]')).toBeNull();
+    });
+
+    it('says the plain line, quietly, when the count read fails', async () => {
+      const gateway = new FakeWorkManagerGateway({ reflections: [] });
+      gateway.journal.get = vi.fn().mockRejectedValue(new GatewayError('unreachable', 0, 'offline'));
+      const fixture = await renderFirstPage(gateway);
+      expect(words(fixture.nativeElement.querySelector('[data-reflections-empty]'))).toBe('No reflections here yet.');
+      expect(fixture.nativeElement.querySelector('[data-reflections-error]')).toBeNull();
+    });
+  });
 });
+

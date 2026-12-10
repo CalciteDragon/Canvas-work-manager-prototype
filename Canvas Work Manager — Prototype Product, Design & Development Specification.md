@@ -1017,6 +1017,19 @@ reads the root's pages and work from a `NavigationContext` the project route pub
 [decision](docs/decisions/2026-11-navigation-reads-project-place-from-a-context.md)). The workspace
 is one track: the header, with the breadcrumb above its `h1` (§26), then any notice, then the page.
 
+*Amended 2026-12-09, Slice 85.2 R11 and R12 (§23).* The indent is no longer capped: levels one to four step
+`--space-4` and deeper levels `--space-2`, each nested list drawing a hairline guide on its start edge; rows share a
+leading icon column, so pages and workstreams start their text at one x, and a done mark shares the disclosure's
+trailing column. The chevron shows its word: "‹ Workspace", named "Workspace: Home, projects and Settings"; it still
+goes up a level without navigating ([decision](docs/decisions/2026-10-one-navigation-tree.md)).
+
+*Amended 2026-12-09, Slice 85.2 R16 (§23, §26).* One icon, one action: the pencil and its menu are gone, and the
+pencil glyph means Rename everywhere. The action row ends in "+ Workstream" (named "Add workstream", described by its
+root), which opens Add workstream directly; the root's page list ends in a quiet "Choose pages…" row, which opens
+page settings under itself. Both are drawn only while the project route listens. From the phone drawer each closes
+the drawer and opens its lift with Menu as its return. More keeps "Pages of Home renovation…" and "Add workstream"
+([decision](docs/decisions/2026-10-one-navigation-tree.md)).
+
 *Corrected in Slice 60 (2026-09-30).* The gear beside the root name opens the same root-scoped
 page settings from every route. Since Slice 73 it is a native auto popover with fixed Home,
 optional Todos/Archive/Reflections, pending/refusal/retry states and Escape focus return. Opening
@@ -1136,6 +1149,14 @@ no re-collapse hand-off. The 768 px sentence above was wrong: the query is `max-
 
 *Slice 82.2 (2026-12-01), continued.* On touch the drawer shows its Close navigation button, and its backdrop is hidden from assistive technology. When the tree flips from the top level into a root and a tree link held focus, focus follows to the current item; the top level, reached with the chevron from inside a project, starts with "Back to &lt;root&gt;", which returns without navigating. The pencil and its menu are named "Pages and workstreams", which is what they open (C82-L6-014); the tooltip follows and the four-click T08 path is unchanged.
 
+*Amended 2026-12-10, Slice 85.2 R20 (§23).* A project that fails to load keeps its place in the tree. After a
+place in the same root, the tree keeps that root's pages and workstreams with the failed project as the current row,
+its parents open; after a reload it draws the root and its workstreams from the projects list, without pages. A
+failed project the list does not know, a missing one and an undone creation fall back to the workspace level, as
+before. The page names the project, "Couldn’t load Kitchen" with "In Home renovation" under it, and says "Its
+sections and tasks didn’t load."; the action row shows Workspace alone, since nothing can be added to a project that
+did not load ([decision](docs/decisions/2026-10-failures-speak-product-words.md)).
+
 ---
 
 # 24. Home Dashboard
@@ -1155,6 +1176,10 @@ Work approaching within configurable range.
 ### Active Projects
 
 Active project overview.
+
+*Amended 2026-12-09, Slice 85.2 R14 (§24, §39).* Each project's percentage is its own, by its own formula: the
+number its header shows. A non-count figure names its measure, "20% · by estimate points" or "50% · entered by
+hand"; a count figure stands alone ([decision](docs/decisions/2026-08-progress-formula-experiment.md)).
 
 ### Calendar
 
@@ -1197,6 +1222,9 @@ shows ancestor names. Task metadata shares status, high priority, date and Overd
 *Slice 79 (§24).* The Daily Digest's overdue line leads to the tasks: under its prose it lists up to five overdue tasks from the same dashboard context, each linking to its owner section as Today's rows do, then a muted "and N more overdue" with no link. A failed digest shows only its failure ([decision](docs/decisions/2026-11-digest-overdue-line-leads-to-the-tasks.md)).
 
 *Amended 2026-11-30, Slice 82.1 (§24).* Today, Upcoming, Recent Progress and the Daily Digest's overdue rows link to the task, not only its section: the link carries `?task=<id>`, and the owner Task List marks the row "Linked", brings it into view and focuses its title, with task details closed. If the task has left that list, the section says "The task this link points at isn’t in this list any more." and focuses its heading; nothing searches for it ([decision](docs/decisions/2026-10-rows-open-their-canonical-owner.md)).
+
+*Amended 2026-12-10, Slice 85.2 C2 (§24, §34).* The arrived row's mark reads "Opened from link", which says why it
+is marked; its release rules are unchanged ([decision](docs/decisions/2026-10-rows-open-their-canonical-owner.md)).
 
 *Amended 2026-12-04, Slice 81.1 (§23, §24).* Home adds no gutter of its own: the workspace's padding is the page's one gutter, so on a phone the tiles take the workspace's width, and Home's heading starts where a project page's header does ([decision](docs/decisions/2026-12-pages-keep-one-gutter.md)).
 
@@ -1785,6 +1813,9 @@ choice named "What to add": two pressed buttons, **Section** and **Shortcut**, t
 line under it, "A shortcut shows a section from elsewhere in [root] here, without copying it." Pressing one keeps
 focus on it; the shortcut footer's Back returns to the section form's type select
 ([decision](docs/decisions/2026-12-add-a-section-offers-a-shortcut-choice.md)).
+*Slice 85.2 (2026-12-09), C1.* The line follows the choice that is made: in Section mode it reads "A section adds
+new content to this page."; in Shortcut mode it keeps the shortcut sentence. The pair is one joined choice group
+whose pressed segment carries a check ([decision](docs/decisions/2026-12-add-a-section-offers-a-shortcut-choice.md)).
 
 *Landed in Slice 37.* Every placement write is undoable. Adding, resizing, collapsing, moving and
 removing a shortcut each return an operation receipt and record one action in the **destination**
@@ -2471,6 +2502,16 @@ Saved or "Not saved. Try again." beside each field ([why](docs/decisions/2026-10
 
 *Amended 2026-11-30, Slice 82.1:* a typed Due date saves once. A picker choice still saves at once; a date typed part by part saves when the person leaves the field, presses Enter, or the drawer closes or changes task, so one gesture is one write and one Undo step (§26, §31, §63). A partial entry or a year outside 1000–9999 is not sent: the field says "Enter a full date, such as 2026-09-04." until the next keystroke, and Escape restores the saved date and keeps the drawer open ([decision](docs/decisions/2026-11-a-typed-date-saves-once.md)).
 
+*Amended 2026-12-10, Slice 85.2 R19 and R22 (§34).* The drawer's Status and Description are fields, in that order
+under the title, with the field-save rule above. Status is a select of To do, In progress, Blocked and Done (a
+cancelled task shows Cancelled, disabled); Done through it is a completion, one Undo step, as the checkbox's, and the
+row is busy while it saves. Overdue sits beside Status. The description commits on blur once, says "Add a
+description" when empty, and Escape on a dirty one restores it; a failed save keeps what was typed, and a close or a
+task switch that does not blur it still saves it. Due date is a text field that reads "18 Sep 2026" and reads a typed
+date day first ("18 Sep 2026", "18 9 2026", "18/9/2026"), with a "Choose due date" button for the calendar; typing
+commits on blur, Enter or Tab, and the partial-entry sentence reads "Enter a full date, such as 4 Sep 2026."
+([decision](docs/decisions/2026-12-dates-read-one-way.md)).
+
 ## The Todos page
 
 A root's optional **Todos** page answers one question: *what is coming up, across everything
@@ -2544,6 +2585,9 @@ lasts, instead of taking a line above the list, so the rows do not move
 ([decision](docs/decisions/2026-11-task-list-shows-its-count.md)).
 
 *Amended 2026-11-30, Slice 82.1 (§34).* A Todos, Timeline, shortcut or dashboard title that opens the owner now lands on the task's own row in the owner Task List: the row is marked "Linked" and its title focused, and the mark clears on the next click, Tab out of the row or selection. The drawer does not open. A failed read focuses the heading, and the row is marked when a retry or live refresh finds it; if the person has scrolled or moved focus meanwhile, nothing moves ([decision](docs/decisions/2026-10-rows-open-their-canonical-owner.md)).
+
+*Amended 2026-12-10, Slice 85.2 C2 (§34).* The mark reads "Opened from link" (its hidden prefix "Opened from
+link:"), not "Linked"; it clears as before ([decision](docs/decisions/2026-10-rows-open-their-canonical-owner.md)).
 
 # 35. Milestones
 
@@ -2650,6 +2694,15 @@ for a fresh assignment
 
 *Slice 82.2 (2026-12-01).* On the Reflections page the Subject select is part of the "Write a reflection" form, above Add reflection, rather than a card of its own (C82-L1-005).
 
+*Amended 2026-12-09, Slice 85.2 R13 and RCL (§36).* The journal's origin names an entry's page: "Reflections page",
+"Home renovation · Reflections" on the root's first page (named by its project, never "Home", §23; corrected
+2026-12-10 at step 11's review), or "Kitchen · Notes" on a workstream. An empty
+Reflections section on a root's first page says "No reflections here yet." and links "3 more on the Reflections page"
+when that page is on. The page reads "Reflections", "All of this project’s reflections, newest first.", "3
+reflections" and "Write a reflection on this page", with no gutter of its own. With more than one Reflections
+container the composer still names the one it writes into ("Writing into Launch notes"); with one, the heading does
+([decision](docs/decisions/2026-09-reflection-subjects-and-the-journal-feed.md)).
+
 ---
 
 # 37. Calendar
@@ -2746,6 +2799,16 @@ leave the manual formula without a value refuses rather than invent one
 *Amended 2026-12-04, Slice 84 (§39).* The formula controls say what each measures: **Tasks done** (count),
 **Estimate points** (weighted), a **Percentage** field with "%" and **Use percentage** (manual). The stored formula
 values are unchanged.
+
+*Amended 2026-12-09, Slice 85.2 R15 (§39).* At rest the Progress section shows the figure, its explanation and one
+line, "Measured by tasks done · Change" ("Measured by estimate points", "Entered by hand"). **Change** discloses a
+choice group of Tasks done, Estimate points and Percentage, the current one pressed with a check: the first two write
+at once and close; Percentage shows its field, prefilled with the current figure, with its own Save. Escape closes
+the choice onto Change ([decision](docs/decisions/2026-08-progress-formula-experiment.md)).
+
+*Amended 2026-12-09, Slice 85.2 R14 (§39).* One project, one number: the header, the Progress section and Home's
+Active Projects all quote the same arithmetic over the project's live tasks, so no screen measures a project by a
+formula other than its own ([decision](docs/decisions/2026-08-progress-formula-experiment.md)).
 
 # 40. Search
 
@@ -2937,6 +3000,11 @@ deadline tomorrow
 ```
 
 This makes dashboard and calendar testing dramatically easier.
+
+*Amended 2026-12-10, Slice 85.2 R22 (§45).* Dates a person types read day first too: the drawer's Due date and
+Project details' date are one text field that shows "18 Sep 2026" and reads "18 Sep 2026", "18 9 2026", "18/9/2026"
+or "2026-09-18" whatever the browser's locale, with a calendar button. Only the dev panel's simulated day stays a
+native date input (§71) ([decision](docs/decisions/2026-12-dates-read-one-way.md)).
 
 ---
 
@@ -3195,6 +3263,13 @@ Revoke asks first and says it can’t be undone; a revoked card says it can’t 
 *Slice 77 (§53).* workspace.read includes aggregate task/project content and each returned
 task’s canonical page/section identity and root-first breadcrumb for dashboard and upcoming work.
 It does not newly require projects.read or tasks.read.
+
+*Amended 2026-12-10, Slice 85.2 C3 (§53).* Agent setup speaks to the person: the stdio note reads "Stdio clients
+start the app themselves. Stop the running app first, or use the HTTP settings above."; long setup values wrap rather
+than clip; a revoked card says "It can’t make calls, and none of its permissions apply." once; Reflections' write is
+"Modify reflections"; and with Modify tasks but not Read tasks the card says "Without Read tasks it can add tasks
+and change one whose id it has, but it can’t list or look up tasks."
+([decision](docs/decisions/2026-10-agent-connections-are-a-product-surface.md)).
 
 # 54. Initial MCP Tools
 
@@ -3954,6 +4029,20 @@ the write as committed only for a same-title task whose id was absent at submit.
 
 
 *Slice 82.2 (2026-12-01).* Only invalid input sets `aria-invalid`: a connection failure is a failure, not a wrong value (`invalidInput()` in `shared/feedback`).
+
+*Amended 2026-12-10, Slice 85.2 R20, R21, C5 and K1 (§63).* A refusal says it was refused, and why, in the sentence
+itself: after the caller's "Couldn’t …", `rule_violation` reads "The project’s rules don’t allow it, so trying
+again won’t change it." (or the rule the caller knows from its own state, such as "“Kitchen” is archived, so nothing
+can be added to it." or "The Reflections page is turned off, so nothing can be added to it."), `not_found` "It’s
+no longer there, …" (or its subject: "The Kitchen workstream is no longer there, …"), `permission_denied` and
+`unauthorized` "You don’t have permission for this, …", and `invalid_request` "Something in it wasn’t accepted, …";
+a refusal offers no retry. `conflict` is transient, a duplicate id a retry mints anew, and ends "Try again." as every
+other failure does. The host's message never enters the sentence. A failed project read names the project (R20,
+§23). A removal's Undo says the thing is back ("The Notes section is back.", "“Tile” is back.", "A shortcut is
+back."); any other Undo says "Undid:" and its label, Redo "Redone:". A keyboard press (a `click` with `detail` 0)
+right after a tap outside closes a lift goes through; only the pointer's own click is swallowed
+([decision](docs/decisions/2026-10-failures-speak-product-words.md),
+[toasts](docs/decisions/2026-11-toasts-say-it-short-with-view-details.md)).
 
 ---
 

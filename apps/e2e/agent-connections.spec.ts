@@ -198,9 +198,9 @@ test.describe('J4 at 1440', () => {
     await expect(confirm).toBeHidden();
     await expect(cursor.getByRole('heading', { name: 'Cursor', exact: true })).toBeFocused();
     await expect(cursor.locator('[data-agent-revoked]')).toHaveText('Revoked');
-    await expect(cursor).toContainText('Revoked. It can’t make calls, and none of its permissions apply.');
+    await expect(cursor).toContainText('It can’t make calls, and none of its permissions apply.');
     // Slice 84 R8: the status line says the card's one sentence.
-    await expect(cursor.locator('[data-agent-status]')).toHaveText('Revoked. It can’t make calls, and none of its permissions apply.');
+    await expect(cursor.locator('[data-agent-status]')).toHaveText('It can’t make calls, and none of its permissions apply.');
     await expect(cursor.getByRole('checkbox')).toHaveCount(0);
     await expect(cursor.getByRole('button', { name: /Revoke/ })).toHaveCount(0);
 
@@ -213,7 +213,7 @@ test.describe('J4 at 1440', () => {
 
     // C82-L6-008: the seeded revoked connection is drawn the same way.
     const retired = card(page, 'Retired assistant');
-    await expect(retired).toContainText('Revoked. It can’t make calls, and none of its permissions apply.');
+    await expect(retired).toContainText('It can’t make calls, and none of its permissions apply.');
     await expect(retired.getByRole('checkbox')).toHaveCount(0);
     await expect(retired.getByRole('button')).toHaveCount(0);
   });
@@ -238,7 +238,7 @@ test.describe('J5 at 1440', () => {
     await expect(claude.locator('[data-agent-status]')).toHaveText('Saving…', { timeout: 100 });
 
     // Cursor's card stays operable while Claude's write is out.
-    const cursorBox = cursor.getByRole('checkbox', { name: 'Write reflections', exact: true });
+    const cursorBox = cursor.getByRole('checkbox', { name: 'Modify reflections', exact: true });
     await expect(cursorBox).not.toHaveAttribute('aria-disabled', 'true');
     const cursorWrite = page.waitForResponse((response) => response.url().endsWith('/api/agent-connections/agent-cursor') && response.request().method() === 'PATCH');
     await cursorBox.click();

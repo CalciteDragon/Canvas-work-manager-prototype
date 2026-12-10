@@ -86,12 +86,12 @@ export const Empty: Story = {
   },
 };
 
-/** A task link landed on "Order the hinges" (Slice 82.1): marked "Linked" and focused; the drawer stays closed. */
+/** A task link landed on "Order the hinges" (Slice 82.1): marked "Opened from link" and focused; the drawer stays closed. */
 export const Arrived: Story = {
   decorators: [withTasks(tasks)],
   args: { arrival: { key: 'story', taskId: 'task-b' as Task['id'] }, reportArrival: fn(), arrivalMayMove: () => true },
   play: async ({ args, canvasElement }) => {
-    await within(canvasElement).findByText('Linked');
+    await within(canvasElement).findByText('Opened from link');
     await expect(args.reportArrival).toHaveBeenCalledWith('story', 'found');
   },
 };

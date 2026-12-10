@@ -28,7 +28,14 @@
     </app-unavailable-page>
   } @else {
     <section class="project-workspace__failure" aria-labelledby="project-failure-heading">
-      <h1 id="project-failure-heading" data-route-focus tabindex="-1">Couldn’t load this project</h1>
+      @if (failedName(); as named) {
+        <h1 id="project-failure-heading" data-route-focus tabindex="-1">Couldn’t load {{ named.name }}</h1>
+        @if (named.within; as within) {
+          <p data-project-failure-within class="project-workspace__within">In {{ within }}</p>
+        }
+      } @else {
+        <h1 id="project-failure-heading" data-route-focus tabindex="-1">Couldn’t load this project</h1>
+      }
       <app-failure-message
         data-project-error
         [failure]="failure"
@@ -97,7 +104,7 @@
         </p>
       }
 
-      <!-- Slice 81 (R2): the tree's pencil and More open these through the handlers this shell
+      <!-- Slice 81 (R2): the tree's two actions (Slice 85.2 R16) and More open these through the handlers this shell
            registers. Both deferred, so neither is in the initial bundle; a failed chunk says so
            with Reload page, the cure for a lazy chunk that failed to load (Slice 78). -->
       @defer (when pageSettingsRequest() || workCreateOpen(); prefetch on idle) {

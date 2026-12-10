@@ -708,6 +708,150 @@ test('profile 85.1 fails a moved held cell, an unmoved Must cell, a failed conte
   }
 });
 
+// Profile 85.2: seven runtime contexts (the failed project at 1440 in both themes), the project-level sidebar and the
+// named states as Must change (the archive, the drawers and a Progress section must move), the rest held, T02, T04
+// and T08 at their measured paths, and no serious or critical axe node in the after matrix or its 320 run.
+const COMB852 = [['tree-at-depth', 'light', 1440], ['tree-at-depth', 'dark', 375], ['undo-removal-feedback', 'light', 1440], ['undo-removal-feedback', 'dark', 375],
+  ['project-failed-from-tree', 'light', 1440], ['project-failed-from-tree', 'dark', 1440], ['task-arrival', 'light', 1440], ['task-arrival', 'dark', 375],
+  ['agent-modify-without-read', 'light', 1440], ['agent-modify-without-read', 'dark', 375], ['refused-conflict', 'light', 1440], ['refused-conflict', 'dark', 375],
+  ['refused-rule-violation', 'light', 1440], ['refused-rule-violation', 'dark', 375]];
+const tree852 = after => [
+  { kind: 'root', name: 'Home renovation', depth: 0, textX: 46.7, doneRight: null, disclosureRight: null },
+  { kind: 'page', name: 'Todos', depth: 1, textX: after ? 62.7 : 36, doneRight: null, disclosureRight: null },
+  { kind: 'work', name: 'Kitchen', depth: 1, textX: 62.7, doneRight: null, disclosureRight: 227 },
+  { kind: 'work', name: 'Garden', depth: 1, textX: 62.7, doneRight: after ? 227 : 139, disclosureRight: null },
+  { kind: 'work', name: 'Cabinets', depth: 2, textX: 78.7, doneRight: null, disclosureRight: 227 },
+  ...[1, 2, 3, 4, 5].map(level => ({ kind: 'work', name: `Level ${level}`, depth: level + 2, textX: after ? 94.7 + Math.min(level - 1, 2) * 16 + Math.max(level - 3, 0) * 8 : Math.min(94.7 + (level - 1) * 16, 110.7), doneRight: null, disclosureRight: level < 5 ? 227 : null, current: level === 5 ? 'page' : null })),
+];
+const comb852Entry = (context, theme, width, after) => {
+  const base = { context, theme, width, screenshot: `comb-fixes-85-2-${context}-${theme}-${width}.png`, consoleErrors: [], axe: { violations: [] } };
+  const refusal = /^refused-/.test(context) ? ['Failed to load resource: the server responded with a status of 409 (Conflict)'] : [];
+  return { ...base, consoleErrors: context === 'project-failed-from-tree' ? ['Failed to load resource: the server responded with a status of 500 (Internal Server Error)'] : refusal, ...({
+    'tree-at-depth': { rows: tree852(after) },
+    'undo-removal-feedback': { removed: 'Removed the Markdown section.', undone: after ? 'The Markdown section is back.' : 'Undone: Removed the Markdown section.' },
+    'project-failed-from-tree': { url: '/projects/project-kitchen', heading: after ? 'Couldn’t load Kitchen' : 'Couldn’t load this project', failure: after ? 'Its sections and tasks didn’t load.Try again' : 'Something went wrong while it was loading.Try again', within: after ? 'In Home renovation' : '',
+      rootLevel: after ? 1 : 0, actions: after ? ['Workspace: Home, projects and Settings'] : [], rows: after ? [{ kind: 'work', name: 'Kitchen', depth: 1, textX: 62.7, current: 'page' }] : [] },
+    'task-arrival': { arrived: 1, obscured: [], row: after ? 'Notify stakeholders Opened from linkHigh priority' : 'Notify stakeholders LinkedHigh priority' },
+    'agent-modify-without-read': { card: after ? 'Cursor … Without Read tasks it can add tasks and change one whose id it has, but it can’t list or look up tasks. Revoke' : 'Cursor … Revoke' },
+    'refused-conflict': { code: 'conflict', alert: 'Couldn’t add the Markdown section. Try again.' },
+    'refused-rule-violation': { code: 'rule_violation', alert: after ? 'Couldn’t add the Markdown section. This page doesn’t accept it, so trying again won’t change it.' : 'Couldn’t add the Markdown section. Try again.' },
+  })[context] };
+};
+const menu852 = { text: 'Menu', class: 'button button--sm', scope: 'product', x: 12, y: 2, width: 53, height: 44 };
+const tree852Controls = after => [menu852, ...(after
+  ? [['Workspace: Home, projects and Settings', 'button button--ghost button--sm nav-action nav-up', 12, 105], ['Add workstream', 'button button--ghost button--sm nav-action', 117, 110]]
+  : [['All projects', 'icon-button icon-button--sm nav-action', 12, 44], ['Pages and workstreams', 'icon-button icon-button--sm nav-action', 183, 44]]).map(([text, cls, x, w]) => ({ text, class: cls, scope: 'product', x, y: 16, width: w, height: 44 })),
+  { text: 'Kitchen', class: 'tree-link', scope: 'product', x: after ? 29 : 28, y: after ? 164 : 120, width: 198, height: 44 },
+  ...(after ? [{ text: 'Choose pages…', class: 'button button--ghost button--sm nav-action tree-choose-pages', scope: 'product', x: 29, y: 120, width: 143, height: 44 }] : [])];
+const comb852Contexts = after => COMB852.map(([context, theme, width]) => comb852Entry(context, theme, width, after));
+const comb852Tasks = (edit = {}) => vocab84Tasks({ T02: { clicks: 2 }, T04: { keystrokes: 11 }, T08: { clicks: 3 }, ...edit });
+async function comb852Sheet(t, { contexts = comb852Contexts(true), before = comb852Contexts(false), tasks = comb852Tasks(), tasksBefore = vocab84Tasks(), moved = false, cellId = 'search-dark-375', width = 375, texts = ['Cancel', 'Cancel'], route = '/search', axe = [[], []], narrow = [[], []], noNarrow = false, controls = null } = {}) {
+  const f = await fixture(t);
+  f.cell.id = cellId;
+  f.cell.route = route;
+  f.cell.viewport = { width, height: 900 };
+  for (const phase of [0, 1]) await f.json(phase, 'index.json', { commit: phase ? 'after' : 'before', cells: [f.cell] });
+  for (const phase of [0, 1]) await f.json(phase, 'layout.json', { ...f.layout, viewport: width, document: width, immutable: [], planes: [{ ...f.layout.planes[0], width, y: 0 }], controls: [{ text: texts[phase], scope: 'product', x: phase && moved ? 40 : 0, y: 0, width: 80, height: 44 }] });
+  if (controls) for (const phase of [0, 1]) await f.json(phase, 'layout.json', { ...f.layout, viewport: width, document: width, immutable: [], planes: [{ ...f.layout.planes[0], width, y: 0 }], controls: controls[phase] });
+  for (const phase of [0, 1]) await f.json(phase, 'axe.json', { violations: axe[phase], incomplete: [] });
+  // The 320 run sits beside each matrix directory, as `<commit>-w320`.
+  for (const phase of noNarrow ? [] : [0, 1]) {
+    const dir = f.dirs[phase] + '-w320';
+    await mkdir(dir, { recursive: true });
+    t.after(() => rm(dir, { recursive: true, force: true }));
+    await writeFile(join(dir, 'index.json'), JSON.stringify({ commit: phase ? 'after' : 'before', cells: [{ id: 'kitchen-more-light-320', status: 'captured', artifacts: { axe: 'axe.json' } }] }));
+    await writeFile(join(dir, 'axe.json'), JSON.stringify({ violations: narrow[phase], incomplete: [] }));
+  }
+  await f.json(0, 'comb-fixes-85-2-contexts.json', { commit: 'before', before: true, entries: before });
+  await f.json(0, 'comb-fixes-85-2-verification.json', { commit: 'before', before: true, tasks: tasksBefore });
+  for (const e of [...before, ...contexts]) for (const phase of [0, 1]) await writeFile(join(f.dirs[phase], e.screenshot), 'context image');
+  await f.json(1, 'comb-fixes-85-2-contexts.json', { commit: 'after', before: false, entries: contexts });
+  await f.json(1, 'comb-fixes-85-2-verification.json', { commit: 'after', before: false, tasks });
+  const result = spawnSync(process.execPath, [builder, ...f.dirs, '--profile', '85.2'], { encoding: 'utf8' });
+  return { result, dirs: f.dirs, report: await readFile(join(f.dirs[2], 'report.json'), 'utf8').catch(() => result.stderr) };
+}
+
+test('profile 85.2 accepts the context pairs, a held cell, moved Must cells, an unmoved Must cell, the measured tasks and a clean axe run, and shows them', async t => {
+  const held = await comb852Sheet(t);
+  assert.equal(held.result.status, 0, held.report);
+  const html = await readFile(join(held.dirs[2], 'index.html'), 'utf8');
+  assert.match(html, /<title>Slice 85\.2 · Comb fixes: navigation, words and states · Gate 2<\/title>/);
+  for (const [context, theme, width] of COMB852) for (const phase of ['before', 'after']) assert.ok(html.includes(`${phase}-comb-fixes-85-2-${context}-${theme}-${width}.png`), `${phase} ${context} ${theme} ${width}`);
+  assert.doesNotMatch(html, /Missing evidence/);
+  assert.match(html, /<th>T04<\/th><td>1 \/ 0 \(after at most 1 \/ 11\)<\/td><td>1 \/ 0<\/td><td>1 \/ 11<\/td><td>completed<\/td>/);
+  assert.match(html, /<th>T02<\/th><td>3 \/ 19 \(after at most 2 \/ 19\)<\/td><td>3 \/ 19<\/td><td>2 \/ 19<\/td>/);
+  assert.match(html, /Serious and critical axe nodes[\s\S]*320 run \(1 cells\)<\/th><td>0<\/td><td>0<\/td>/);
+  for (const [cellId, width, route] of [['nested-projects-project-light-1440', 1440, '/projects/project-renovation'], ['agent-heavy-project-dark-1024', 1024, '/projects/project-work-manager'],
+    ['archive-dark-375', 375, '/projects/project-renovation/pages/archive'], ['kitchen-task-drawer-dark-375', 375, '/projects/project-kitchen'], ['kitchen-error-light-375', 375, '/projects/project-kitchen'],
+    ['busy-week-dashboard-dark-375', 375, '/app'], ['overdue-chaos-dashboard-light-1024', 1024, '/app'], ['settings-agents-light-375', 375, '/settings/agents'], ['not-a-route-dark-1440', 1440, '/not-a-route']]) {
+    const moved = await comb852Sheet(t, { moved: true, cellId, width, route });
+    assert.equal(moved.result.status, 0, `${cellId}: ${moved.report}`);
+    assert.match(await readFile(join(moved.dirs[2], 'index.html'), 'utf8'), new RegExp(`Must change and May change matrix cells[\\s\\S]*${cellId}`));
+  }
+  const still = await comb852Sheet(t, { cellId: 'kitchen-refused-light-1440', width: 1440, route: '/projects/project-kitchen' });
+  assert.equal(still.result.status, 0, still.report);
+  // At 375 the closed drawer's tree controls are measured; in a held phone cell they are set aside and reported.
+  const kitchen375 = { cellId: 'kitchen-loading-dark-375', width: 375, route: '/projects/project-kitchen' };
+  const drawer = await comb852Sheet(t, { ...kitchen375, controls: [tree852Controls(false), tree852Controls(true)] });
+  assert.equal(drawer.result.status, 0, drawer.report);
+  assert.match(drawer.report, /the closed drawer’s tree controls \(R11, R12, R16\)[\s\S]*All projects[\s\S]*Workspace: Home, projects and Settings/);
+  // R22's hidden native picker (1 px, tabindex -1, aria-hidden) is a census exception, not a small target.
+  const picker = { text: '', class: 'date-field__picker', scope: 'product', x: 0, y: 0, width: 1, height: 1 };
+  const drawn = await comb852Sheet(t, { cellId: 'kitchen-task-drawer-light-1440', width: 1440, route: '/projects/project-kitchen', controls: [[menu852], [menu852, picker]] });
+  assert.equal(drawn.result.status, 0, drawn.report);
+  assert.match(await readFile(join(drawn.dirs[2], 'index.html'), 'utf8'), /kitchen-task-drawer-light-1440 ·  · slice 85\.2 R22/);
+  // A colour-contrast node the baseline's 320 run had is counted before, not failed after.
+  const was = await comb852Sheet(t, { narrow: [[{ id: 'color-contrast', impact: 'serious', nodes: [{ target: ['.muted'] }] }], []] });
+  assert.equal(was.result.status, 0, was.report);
+  assert.match(await readFile(join(was.dirs[2], 'index.html'), 'utf8'), /320 run \(1 cells\)<\/th><td>1<\/td><td>0<\/td>/);
+});
+
+test('profile 85.2 fails a moved held cell, an unmoved moving cell, a failed context check, a missing context, a costlier task, a serious axe node and a missing 320 run', async t => {
+  const swap = (context, edit, width) => comb852Contexts(true).map(e => e.context === context && (width === undefined || e.width === width) ? { ...e, ...edit } : e);
+  const serious = [{ id: 'target-size', impact: 'serious', nodes: [{ target: ['.task-row__delete'] }] }];
+  for (const [options, reason] of [
+    [{ moved: true }, /"changes"/],
+    [{ moved: true, cellId: 'empty-dashboard-light-1440', width: 1440, route: '/app' }, /"changes"/],
+    [{ moved: true, cellId: 'phone-menu-dark-375', width: 375, route: '/app' }, /"changes"/],
+    [{ moved: true, cellId: 'agent-heavy-project-light-375', width: 375, route: '/projects/project-work-manager' }, /"changes"/],
+    [{ moved: true, cellId: 'kitchen-loading-dark-375', width: 375, route: '/projects/project-kitchen' }, /"changes"/],
+    [{ cellId: 'archive-light-1440', width: 1440, route: '/projects/project-renovation/pages/archive' }, /archive-light-1440[\s\S]*?Must change cell did not move/],
+    [{ cellId: 'kitchen-task-drawer-dark-375', width: 375, route: '/projects/project-kitchen' }, /kitchen-task-drawer-dark-375[\s\S]*?Must change cell did not move/],
+    [{ contexts: swap('tree-at-depth', { rows: tree852(false) }, 1440) }, /tree-at-depth\|light\|1440[\s\S]*?context check failed/],
+    [{ contexts: swap('undo-removal-feedback', { undone: 'Undone: Removed the Markdown section.' }, 375) }, /undo-removal-feedback\|dark\|375[\s\S]*?context check failed/],
+    [{ contexts: swap('project-failed-from-tree', { heading: 'Couldn’t load this project' }, 1440) }, /project-failed-from-tree\|light\|1440[\s\S]*?context check failed/],
+    [{ contexts: swap('project-failed-from-tree', { within: '' }, 1440) }, /project-failed-from-tree\|light\|1440[\s\S]*?context check failed/],
+    [{ contexts: swap('project-failed-from-tree', { rootLevel: 0 }, 1440) }, /project-failed-from-tree\|light\|1440[\s\S]*?context check failed/],
+    [{ contexts: swap('task-arrival', { row: 'Notify stakeholders LinkedHigh priority' }, 1440) }, /task-arrival\|light\|1440[\s\S]*?context check failed/],
+    [{ contexts: swap('task-arrival', { obscured: [{ button: 'Export legacy records, open details', by: 'label.quick-create__title' }] }, 375) }, /task-arrival\|dark\|375[\s\S]*?context check failed/],
+    [{ contexts: swap('agent-modify-without-read', { card: 'Cursor … Revoke' }, 1440) }, /agent-modify-without-read\|light\|1440[\s\S]*?context check failed/],
+    [{ contexts: swap('refused-conflict', { alert: 'Couldn’t add the Markdown section. This page doesn’t accept it, so trying again won’t change it.' }, 1440) }, /refused-conflict\|light\|1440[\s\S]*?context check failed/],
+    [{ contexts: swap('refused-rule-violation', { alert: 'Couldn’t add the Markdown section. Try again.' }, 375) }, /refused-rule-violation\|dark\|375[\s\S]*?context check failed/],
+    [{ contexts: swap('refused-rule-violation', { alert: 'Couldn’t add the Markdown section. Audit refusal: closed, so trying again won’t change it.' }, 375) }, /refused-rule-violation\|dark\|375[\s\S]*?context check failed/],
+    [{ contexts: comb852Contexts(true).filter(e => e.context !== 'agent-modify-without-read') }, /agent-modify-without-read\|light\|1440[\s\S]*?context missing/],
+    [{ before: comb852Contexts(false).filter(e => e.context !== 'tree-at-depth') }, /tree-at-depth\|light\|1440[\s\S]*?before context missing/],
+    [{ contexts: swap('tree-at-depth', { axe: { violations: [{ id: 'aria-required-children', nodes: [['[data-nav-choose-pages]']] }] } }, 1440) }, /axe aria-required-children on this slice’s nodes/],
+    [{ contexts: swap('undo-removal-feedback', { consoleErrors: ['TypeError: x'] }, 1440) }, /undo-removal-feedback\|light\|1440[\s\S]*?console errors/],
+    [{ contexts: swap('undo-removal-feedback', { consoleErrors: ['Failed to load resource: the server responded with a status of 409 (Conflict)'] }, 1440) }, /undo-removal-feedback\|light\|1440[\s\S]*?console errors/],
+    [{ tasks: comb852Tasks({ T02: { clicks: 3 } }) }, /T02 is above its baseline/],
+    [{ tasks: comb852Tasks({ T04: { keystrokes: 12 } }) }, /T04 is above its baseline/],
+    [{ tasks: comb852Tasks({ T07: { clicks: 4 } }) }, /T07 is above its baseline/],
+    [{ tasks: comb852Tasks({ T10: { keystrokes: 4 } }) }, /T10 is above its baseline/],
+    [{ tasksBefore: vocab84Tasks({ T04: { keystrokes: 11 } }) }, /T04: the before run differs from step 0/],
+    [{ axe: [[], serious] }, /serious or critical axe target-size/],
+    [{ axe: [serious, serious] }, /serious or critical axe target-size/],
+    [{ narrow: [[], serious] }, /320 run: serious or critical axe target-size/],
+    [{ noNarrow: true }, /320 run missing/],
+    // Outside the drawer's tree a held phone cell is still gated, and a visible 1 px control is still a small target.
+    [{ cellId: 'kitchen-loading-dark-375', width: 375, route: '/projects/project-kitchen', controls: [tree852Controls(false), [...tree852Controls(true), { text: 'Retry', class: 'button', scope: 'product', x: 12, y: 500, width: 80, height: 44 }]] }, /"count"/],
+    [{ cellId: 'kitchen-task-drawer-light-1440', width: 1440, route: '/projects/project-kitchen', controls: [[menu852], [menu852, { text: '', class: 'date-field__input', scope: 'product', x: 0, y: 0, width: 1, height: 1 }]] }, /target under 24 px/],
+  ]) {
+    const { result, report } = await comb852Sheet(t, options);
+    assert.notEqual(result.status, 0, String(reason));
+    assert.match(report, reason, String(reason));
+  }
+});
+
 async function feedbackSheet(t,{ changed = false, open = false, overflow = false, badGeometry = false, missingFocus = false } = {}) {
   const f = await fixture(t);
   f.cell.state = open ? 'remove-feedback' : 'populated';

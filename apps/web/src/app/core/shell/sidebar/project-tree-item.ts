@@ -14,7 +14,8 @@ import type { WorkRow } from './tree-model';
  * sidebar's state, handed down as `expanded`; a toggle bubbles up as `toggled`.
  *
  * Its data attributes are the tree's own (`data-nav-work`). Unstyled: the row is the global
- * `.tree-link` (`_controls.scss`), one copy for the whole tree, which also caps the indent.
+ * `.tree-link` (`_controls.scss`), one copy for the whole tree, which also indents every level (Slice 85.2 R11:
+ * a leading `.tree-icon` column and a trailing `.tree-done` column shared with the disclosure).
  */
 @Component({
   // The host is the list item, so each `ul` holds `li`s directly (axe `list`/`listitem`).
@@ -31,11 +32,11 @@ import type { WorkRow } from './tree-model';
         [routerLink]="['/projects', row().id]"
         [attr.aria-current]="row().id === currentId() ? 'page' : null"
       >
-        <span aria-hidden="true">{{ row().icon ?? '🧩' }}</span>
+        <span class="tree-icon" aria-hidden="true">{{ row().icon ?? '🧩' }}</span>
         <!-- The mark flows with the name's words, so a narrow row wraps between words, not inside one. -->
         <span class="name">{{ row().name }}@if (row().archived) {<!-- The leading space keeps the name "Legacy attic Archived", not one word. --><span class="tree-mark"> Archived</span>}</span>
         @if (!row().archived && row().completed) {
-          <span role="img" aria-label="Completed"><app-icon name="check" /></span>
+          <span class="tree-done" role="img" aria-label="Completed"><app-icon name="check" /></span>
         }
       </a>
       @if (row().children.length > 0) {

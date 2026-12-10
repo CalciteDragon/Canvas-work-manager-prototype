@@ -51,7 +51,7 @@ const populated = (): DashboardResult =>
   },
   upcoming: { days: 7, throughDate: '2026-08-31', tasks: [task('task-soon', 'Replace air filter', { dueAt: '2026-08-27T02:00:00.000Z' })] },
   activeProjects: [
-    { id: 'project-1', name: 'Website launch', breadcrumb: [], icon: '🚀', status: 'active', targetDate: '2026-08-28', openTasks: 2, completedTasks: 1, percentage: 33, daysToTarget: 4 },
+    { id: 'project-1', name: 'Website launch', breadcrumb: [], icon: '🚀', status: 'active', targetDate: '2026-08-28', openTasks: 2, completedTasks: 1, formula: 'count', percentage: 33, daysToTarget: 4 },
   ],
   recentProgress: { days: 7, sinceDate: '2026-08-17', tasks: [task('task-done', 'Approve homepage copy', { status: 'done', completedAt: '2026-08-21T18:30:00.000Z' })] },
   dailyDigest: { lines: ['You have 1 task scheduled today.', '1 task is overdue.'], source: 'prototype', generatedAt: at },
@@ -458,7 +458,7 @@ it('gives only an overdue row the coloured edge; high priority is its word (85.1
 // Slice 79 (W1-001, W4-001, L4-020): an empty workspace's Home says what the product is for and
 // offers New project, above the widgets, which stay below with their own empty sentences (Q3 (a)).
 describe('DashboardPage — first run', () => {
-  const commands = (empty: boolean) => ({ workspaceEmpty: signal(empty), requestCreate: vi.fn(), refreshProjects: vi.fn(async () => undefined) });
+  const commands = (empty: boolean) => ({ workspaceEmpty: signal(empty), requestCreate: vi.fn(), refreshProjects: vi.fn(async () => undefined), projectNamed: () => null });
   const settle = async (fixture: Awaited<ReturnType<typeof renderPage>>['fixture']) => {
     await fixture.whenStable();
     fixture.detectChanges();

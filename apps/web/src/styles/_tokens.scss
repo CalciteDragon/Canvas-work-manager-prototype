@@ -171,6 +171,8 @@
   --layout-drawer-width: 22rem;
   // Slice 85.1 R17: the widest a header history label runs before its ellipsis.
   --layout-history-label: 16rem;
+  /* Slice 85.2 K3: the project header's name keeps at least this beside the history labels. */
+  --layout-header-name-min: 12rem;
   // §46's development panel: wide enough for a persona row without hiding the canvas.
   --layout-dev-panel-width: 26rem;
   --layout-top-bar-height: 3rem;

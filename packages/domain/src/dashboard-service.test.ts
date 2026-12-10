@@ -168,6 +168,42 @@ describe('DashboardService.load', () => {
     expect(project).toMatchObject({ id: MINE, openTasks: 2, completedTasks: 1, percentage: 33, daysToTarget: 4 });
   });
 
+  it('quotes a weighted project’s own percentage and formula, the same as ProgressService (Slice 85.2 R14)', async () => {
+    const harness = buildHarness();
+    await harness.projectService.update(harness.actor, MINE, { progressFormula: 'weighted' });
+    await harness.taskService.create(harness.actor, { projectId: MINE, title: 'Small', status: 'done', estimate: 1 });
+    await harness.taskService.create(harness.actor, { projectId: MINE, title: 'Big', estimate: 4 });
+
+    const [project] = (await harness.dashboardService.load(harness.actor, {})).activeProjects;
+    const own = await harness.progressService.calculate(harness.actor, MINE);
+
+    expect(own.percentage).toBe(20);
+    expect(project).toMatchObject({ id: MINE, formula: 'weighted', percentage: own.percentage, openTasks: 1, completedTasks: 1 });
+  });
+
+  it('quotes a manual project’s entered figure (Slice 85.2 R14)', async () => {
+    const harness = buildHarness();
+    await harness.projectService.update(harness.actor, MINE, { progressFormula: 'manual', manualProgress: 50 });
+    await harness.taskService.create(harness.actor, { projectId: MINE, title: 'Open' });
+
+    const [project] = (await harness.dashboardService.load(harness.actor, {})).activeProjects;
+
+    expect(project).toMatchObject({ id: MINE, formula: 'manual', percentage: 50, openTasks: 1, completedTasks: 0 });
+  });
+
+  it('counts a task with no route in the percentage as ProgressService does, but not in the counts (Slice 85.2 R14)', async () => {
+    const harness = buildHarness();
+    const valid = await harness.taskService.create(harness.actor, { projectId: MINE, title: 'Valid', status: 'done' });
+    const list = harness.tasks.list.bind(harness.tasks);
+    harness.tasks.list = async (...args) => [...await list(...args), { ...valid, id: 'unroutable' as typeof valid.id, status: 'todo', sectionId: 'missing' as typeof valid.sectionId }];
+
+    const [project] = (await harness.dashboardService.load(harness.actor, {})).activeProjects;
+    const own = await harness.progressService.calculate(harness.actor, MINE);
+
+    expect(own.percentage).toBe(50);
+    expect(project).toMatchObject({ id: MINE, formula: 'count', percentage: 50, openTasks: 0, completedTasks: 1 });
+  });
+
   it('omits projects that are not active and never leaks another workspace', async () => {
     const harness = buildHarness();
     await harness.taskService.create(harness.other, { projectId: THEIRS, title: 'Not mine', dueAt: '2026-08-21T17:00:00.000Z' });
@@ -230,6 +266,18 @@ describe('DashboardService.load', () => {
     await harness.projectService.create(harness.actor, { kind: 'subproject', workspaceId: harness.actor.workspaceId, parentProjectId: MINE, name: 'Comms', status: 'active', targetDate: '2026-08-27' });
     await harness.dashboardService.load(harness.actor, {});
     expect(contexts.at(-1)?.nearestDeadline).toEqual({ projectName: 'Comms', noun: 'workstream', targetDate: '2026-08-27', daysAway: 3 });
+  });
+
+  it('says the nearest overdue project is overdue, not the most overdue, when several are (Slice 85.2)', async () => {
+    const harness = buildHarness();
+    await harness.projectService.update(harness.actor, MINE, { status: 'active', targetDate: '2026-08-21' });
+    await harness.projectService.create(harness.actor, { kind: 'root', workspaceId: harness.actor.workspaceId, name: 'Older', status: 'active', targetDate: '2026-08-14' });
+
+    const text = (await harness.dashboardService.load(harness.actor, {})).dailyDigest?.lines.join(NEWLINE);
+
+    // Two passed dates: the digest names the nearest (3 days ago), so a superlative would be false.
+    expect(text).toContain('The Project project-mine project is overdue: its date was 21 Aug 2026, 3 days ago.');
+    expect(text).not.toContain('most overdue');
   });
 
   it('feeds the digest the same counts the widgets render', async () => {

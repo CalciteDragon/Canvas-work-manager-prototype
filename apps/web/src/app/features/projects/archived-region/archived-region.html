@@ -8,63 +8,70 @@
       </p>
     }
 
-    <ul class="archived-region__list">
+    <!-- Slice 85.2 R10 (L1-013): each item is one unit, an article named by its h2. The name and its restore
+         control share the first row (the control wraps under a name with no room beside it); the facts follow
+         as two muted lines, and a hairline divides items. -->
+    <div class="archived-region__list">
       @for (item of items(); track idOf(item)) {
-        <li
+        <article
           data-archived-item
           [attr.data-archived-kind]="item.kind"
           [attr.data-archived-id]="idOf(item)"
-          class="archived-region__entry object-row object-row--static"
+          [attr.aria-labelledby]="nameId(item)"
+          class="archived-region__entry"
         >
-          <strong data-archived-name class="archived-region__name object-row__title">{{ label(item) }}</strong>
-          <div class="archived-region__identity object-row__context">
-            <span data-archived-type class="archived-region__meta">{{ typeLabel(item) }}</span>
-            <span data-archived-origin class="archived-region__meta">
-              Origin: <app-breadcrumb variant="inline" [items]="originPaths().get(item) ?? []" />
-            </span>
-            @if (historyOwner(item); as owner) {
-              <a class="link" data-archived-history-link [routerLink]="owner.route" fragment="history-controls">
-                Open {{ owner.name }} history
-              </a>
-            }
-            <span data-archived-cause class="archived-region__meta">{{ causeLabel(item) }}</span>
-            @if (contentLabel(item); as content) {
-              <span data-archived-content class="archived-region__meta">{{ content }}</span>
-            }
-            @if (cascadeLabel(item); as cascade) {
-              <span data-archived-cascade-count class="archived-region__meta">{{ cascade }}</span>
-            }
-            @if (placementHint(item); as placement) {
-              <span data-archived-placement class="archived-region__meta">{{ placement }}</span>
-            }
-            @if (recoveryGuidance(item); as guidance) {
-              <span data-archived-recovery-guidance class="archived-region__meta">{{ guidance }}</span>
+          <div data-archived-head class="archived-region__head">
+            <h2 data-archived-name class="archived-region__name" [id]="nameId(item)">{{ label(item) }}</h2>
+            @if (item.kind === 'subproject') {
+              <app-restore-status-choice
+                [subjectLabel]="label(item)"
+                [status]="projectStatus(item)"
+                (statusChange)="selectProjectStatus(item, $event)"
+                [pending]="isRestoring(item)"
+                [disabled]="!canRestore(item) && !isRestoring(item)"
+                (restore)="restore(item, $event)"
+              />
+            } @else {
+              <button
+                data-archived-restore
+                type="button"
+                class="button"
+                [disabled]="!canRestore(item)"
+                [attr.aria-label]="restoreActionAriaLabel(item)"
+                (click)="restore(item)"
+              >
+                {{ restoreActionLabel(item) }}
+              </button>
             }
           </div>
-          @if (item.kind === 'subproject') {
-            <app-restore-status-choice
-              class="object-row__meta"
-              [subjectLabel]="label(item)"
-              [status]="projectStatus(item)"
-              (statusChange)="selectProjectStatus(item, $event)"
-              [pending]="isRestoring(item)"
-              [disabled]="!canRestore(item) && !isRestoring(item)"
-              (restore)="restore(item, $event)"
-            />
-          } @else {
-            <button
-              data-archived-restore
-              type="button"
-              class="button button--sm object-row__tools"
-              [disabled]="!canRestore(item)"
-              [attr.aria-label]="restoreActionAriaLabel(item)"
-              (click)="restore(item)"
-            >
-              {{ restoreActionLabel(item) }}
-            </button>
-          }
-        </li>
+          <div class="archived-region__identity">
+            <p data-archived-line="facts" class="archived-region__line">
+              <span data-archived-type>{{ typeLabel(item) }}</span>
+              <span data-archived-origin>Origin: <app-breadcrumb variant="inline" [items]="originPaths().get(item) ?? []" /></span>
+              @if (historyOwner(item); as owner) {
+                <span><a class="link" data-archived-history-link [routerLink]="owner.route" fragment="history-controls">Open {{ owner.name }} history</a></span>
+              }
+              <span data-archived-cause>{{ causeLabel(item) }}</span>
+            </p>
+            @if (contentLabel(item) || cascadeLabel(item) || placementHint(item) || recoveryGuidance(item)) {
+              <p data-archived-line="outcome" class="archived-region__line">
+                @if (contentLabel(item); as content) {
+                  <span data-archived-content>{{ content }}</span>
+                }
+                @if (cascadeLabel(item); as cascade) {
+                  <span data-archived-cascade-count>{{ cascade }}</span>
+                }
+                @if (placementHint(item); as placement) {
+                  <span data-archived-placement>{{ placement }}</span>
+                }
+                @if (recoveryGuidance(item); as guidance) {
+                  <span data-archived-recovery-guidance>{{ guidance }}</span>
+                }
+              </p>
+            }
+          </div>
+        </article>
       }
-    </ul>
+    </div>
   </div>
 }

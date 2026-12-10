@@ -9,6 +9,10 @@ export interface SectionToolItem {
   readonly label: string;
   readonly reason?: string | null;
   readonly danger?: boolean;
+  /** The id of what describes the item now (a collapse error, Slice 85.2 K2), or `null`. */
+  readonly describedBy?: string | null;
+  /** The frame moves focus itself after this item (Settings opening its panel, K2), so the menu does not. */
+  readonly takesFocus?: boolean;
 }
 
 let nextId = 0;
@@ -38,7 +42,8 @@ let nextId = 0;
           <div class="menu__separator" role="separator"></div>
         }
         <button type="button" role="menuitem" tabindex="-1" class="menu__item" [class.menu__item--danger]="item.danger"
-          [attr.data-section-menu-item]="item.key" [attr.aria-disabled]="item.reason ? 'true' : null" (click)="choose(item)">
+          [attr.data-section-menu-item]="item.key" [attr.aria-disabled]="item.reason ? 'true' : null"
+          [attr.aria-describedby]="item.describedBy ?? null" (click)="choose(item)">
           <span class="menu__label">{{ item.label }}</span>
           @if (item.reason; as reason) {
             <span class="menu__reason">{{ reason }}</span>
@@ -82,7 +87,7 @@ export class SectionToolsMenu {
   protected choose(item: SectionToolItem): void {
     if (item.reason) return;
     // Rename takes focus into its field and Remove hands it to the canvas; the rest come back here.
-    this.close(item.key !== 'rename' && item.key !== 'remove');
+    this.close(item.key !== 'rename' && item.key !== 'remove' && !item.takesFocus);
     this.chosen.emit(item.key);
   }
 

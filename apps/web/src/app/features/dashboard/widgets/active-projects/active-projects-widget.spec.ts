@@ -6,7 +6,7 @@ import { ActiveProjectsWidget } from './active-projects-widget';
 
 const project = (overrides: Partial<DashboardProject>): DashboardProject => ({
   id: 'project-launch', name: 'Website launch', breadcrumb: [], status: 'active', targetDate: '2026-09-30',
-  openTasks: 2, completedTasks: 1, percentage: 33, daysToTarget: 4, ...overrides,
+  openTasks: 2, completedTasks: 1, formula: 'count', percentage: 33, daysToTarget: 4, ...overrides,
 } as DashboardProject);
 
 const render = async (projects: DashboardProject[]) => {
@@ -29,5 +29,21 @@ describe('ActiveProjectsWidget (§24)', () => {
     expect(rows[0]!.querySelector('.object-row__context')).toBeNull();
     expect(rows[1]!.querySelector('.object-row__context')?.textContent?.trim()).toBe('Workstream in Website launch');
     expect(rows[2]!.querySelector('.object-row__context')?.textContent?.trim()).toBe('Workstream in Home renovation / Kitchen');
+  });
+
+  it('quotes each project’s own figure, naming the measure unless it counts tasks (Slice 85.2 R14)', async () => {
+    const element = await render([
+      project({}),
+      project({ id: 'project-weighted' as DashboardProject['id'], formula: 'weighted', percentage: 20, openTasks: 1 }),
+      project({ id: 'project-manual' as DashboardProject['id'], formula: 'manual', percentage: 50, daysToTarget: null }),
+      project({ id: 'project-empty' as DashboardProject['id'], formula: 'weighted', percentage: null, openTasks: 0, completedTasks: 0 }),
+    ]);
+    const meta = [...element.querySelectorAll('[data-widget-project] .object-row__meta')].map((node) => node.textContent?.replace(/\s+/g, ' ').trim());
+    expect(meta).toEqual([
+      '33% · 2 open · in 4 days',
+      '20% · by estimate points · 1 open · in 4 days',
+      '50% · entered by hand · 2 open · No target date',
+      '0 open · in 4 days',
+    ]);
   });
 });

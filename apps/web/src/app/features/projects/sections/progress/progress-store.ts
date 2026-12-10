@@ -4,7 +4,7 @@ import { WORK_MANAGER_GATEWAY } from '../../../../core/gateway/work-manager-gate
 import { OPERATION_HISTORY_REPORTER, reportedWrite } from '../../../../core/history/operation-history-reporter';
 import { readFailure, writeFailure, type Failure } from '../../../../shared/feedback/failure';
 
-const FORMULA_FAILED = 'Couldn’t change how progress is measured. Try again.';
+const FORMULA_FAILED = 'Couldn’t change how progress is measured.';
 /** A failed re-read over a result still on screen: polite, never "Couldn’t load" (Slice 78). */
 const staleFailure = (error: unknown): Failure => ({ ...readFailure(error, 'progress'), sentence: 'This progress may be out of date.' });
 interface ActiveRead { generation: number; promise: Promise<void>; queued: boolean; }

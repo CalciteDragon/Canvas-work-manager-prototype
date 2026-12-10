@@ -49,28 +49,34 @@ returning it. `projects.update(id, { status })` is the existing Restore write us
    The sidebar draws B's two levels from that tree and `AppShell`'s `projectPlace` input, read
    from `NavigationContext`, which `ProjectWorkspaceShell` publishes: `rootLevelOf`
    (`sidebar/tree-model.ts`) is the whole rule for the root level, including the loading case and
-   the current item's path drawn in where the read does not list it (Q11 (a)). Destinations mark
+   the current item's path drawn in where the read does not list it (Q11 (a)). A failed load keeps
+   the place (Slice 85.2 R20): `NavigationContext.publish` carries the previous place's rows into a
+   `missing`/`failed` place (still `missing`, so the document title and `projectActions` see it), and
+   `rootLevelOf` places the failed project with `treePathOf` (the root-to-project chain in the shell's
+   tree), drawing the root's workstreams from the tree after a reload, with no pages. `RootLevel.currentPath`
+   is the current item's ancestors below the root; the sidebar opens it. Not-found and undone places,
+   and a failed project the read does not list, keep no root level. Destinations mark
    themselves with `routerLinkActive` + `ariaCurrentWhenActive`; the root level marks from the
    place. Trap: Settings' own link needs `exact`, or every Settings child marks two items.
    `ProjectWorkspaceShell.place` reads a new `projectId` before its load effect sets `loading`, so
    it calls anything not yet `missing` or failed "loading"; reading `loading()` alone published
    `missing` for a frame on every same-root move. `apps/e2e/navigation-tree.spec.ts` checks the
    marker's bar and weight in a browser, both themes and forced colours.
-   The root level opens with an action row: the chevron calls `showTopLevel()` and focuses the
-   current root's row (the Projects label while the read has failed or not answered); the pencil (`EditProjectMenu`) is drawn only when `AppShell` passes
-   `navigation.hasHandlers()` as `projectActions` — true while a `ProjectWorkspaceShell` is
+   The root level opens with an action row: Workspace (the chevron with its word since Slice 85.2 R12, named "Workspace: Home, projects and Settings") calls `showTopLevel()` and focuses the
+   current root's row (the Projects label while the read has failed or not answered); + Workstream (`data-nav-add-workstream`, the action row's end) and Choose pages… (`data-nav-choose-pages`, the page list's last row; Slice 85.2 R16, which removed the pencil `EditProjectMenu`) are drawn only when `AppShell` passes
+   `projectActions` — `navigation.hasHandlers()` and not a `missing` place (Slice 85.2 R20: a failed
+   place's handlers can do nothing until a root loads) — true while a `ProjectWorkspaceShell` is
    mounted, since it registers `{ openPageSettings, openAddWorkstream }` and disposes them on
-   destroy — and its two requests are the sidebar's `pageSettingsRequested` /
-   `addWorkstreamRequested` outputs, which `AppShell.toPlace` hands to the context. At desktop
-   width the pencil is the request's `source` and `returnFocus`; from the drawer `toPlace` closes
+   destroy — and their requests are the sidebar's `pageSettingsRequested` /
+   `addWorkstreamRequested` outputs, each with its own button, which `AppShell.toPlace` hands to the context (+ Workstream emits nothing while an archived root's reason blocks it). At desktop
+   width that button is the request's `source` and `returnFocus`; from the drawer `toPlace` closes
    the drawer first, focuses Menu (`TopBar.menuElement()`), then calls the handler with no source
-   and Menu as `returnFocus`, since the drawer's pencil is hidden and inert behind the lift. Disclosure state is the sidebar's
+   and Menu as `returnFocus`, since the drawer's buttons are hidden and inert behind the lift. Disclosure state is the sidebar's
    `expanded` set: a loaded place adds its ancestors, another root starts afresh (a `missing`
-   frame keeps it). The indent cap is a CSS descendant rule on `.tree-children`. Tooltips are CSS
+   frame keeps it). Indentation is CSS on `.tree-children`: `--space-4` per level with a hairline guide, and `--space-2` from the fifth nested list (Slice 85.2 R11, no cap); `.tree-icon` gives every row one leading icon column (empty on a page row) and `.tree-done` puts the done mark in the disclosure's trailing column. Tooltips are CSS
    drawing a `data-tooltip` control's `aria-label`, flush under it (a gap would lose `:hover`);
    the sidebar hides a showing one on Escape (stopping that Escape only then) and, from the
-   document, a merely hovered one; leaving or blurring clears it, and the pencil keeps its tooltip
-   down after its menu closes, so the next Escape reaches the drawer. Traps: `.icon-button` is 40 px, the tree's 32 px is
+   document, a merely hovered one; leaving or blurring clears it. Traps: `.icon-button` is 40 px, the tree's 32 px is
    `.icon-button--sm`; a `popovertarget` menu without `position-anchor: auto` falls to the viewport
    corner (step 1's probe); measure every addition to the initial bundle.
    `navigation-tree.spec.ts` checks underlines, tooltips, sizes (32 and 44 px), the archived
@@ -126,7 +132,6 @@ caller can move elsewhere on a commit.
 | `PrototypeLiveUpdates` | injectable | `EventSource` client with reconnect | [API](../../../api/injectables/PrototypeLiveUpdates.html) |
 | `PrototypeSettings`, `PrototypeFlags` | injectable / interface | §47 flags, delay, failure | [API](../../../api/injectables/PrototypeSettings.html) |
 | `ThemeService` | injectable | `data-theme` | [API](../../../api/injectables/ThemeService.html) |
-| `EditProjectMenu` | component | The tree's pencil menu (Slice 81) | [API](../../../api/components/EditProjectMenu.html) |
 | `AppShell`, `Sidebar`, `ProjectTreeItem`, `TopBar` | components | §23, and the phone drawer; `ProjectTreeItem`'s host is its `li` (`li[app-project-tree-item]`), so each list holds list items directly | [API](../../../api/components/AppShell.html) |
 | `SHELL_NARROW_QUERY` | constant | The drawer query, built from the shared breakpoint checked against Sass | [API](../../../api/miscellaneous/variables.html#SHELL_NARROW_QUERY) |
 | `SHELL_NARROW_BREAKPOINT`, `WORKSPACE_NARROW_BREAKPOINT` | constants | Shell and workspace thresholds, equal to the CSS-free Sass partial by token-lint check; no component reads `WORKSPACE_NARROW_BREAKPOINT` since the column was deleted (Slice 81), and it stays because the lint pins it against `$workspace-narrow`, which the dashboard uses | [API](../../../api/miscellaneous/variables.html#SHELL_NARROW_BREAKPOINT) |
@@ -143,13 +148,11 @@ caller can move elsewhere on a commit.
 - [prototype-host / api](../../prototype-host/api/overview.md) and
   [live-updates](../../prototype-host/live-updates/overview.md) — over HTTP.
 - `@angular/core`, `router`, `common`.
-- `shared/components/icon` (slice 72) — the sidebar's New project plus, the chevron and the pencil.
+- `shared/components/icon` (slice 72) — the sidebar's New project plus, Workspace's chevron and + Workstream's plus.
   It imports nothing from `core`, `features` or `prototype`.
 - `shared/feedback` — `ToastSlot` ownership used by `ReceiptToast` and suppression in the phone
   navigation drawer; the shell renders `PinnedFailureSlot` inside `.workspace`, which finds that
   port as its nearest scrolling ancestor. Shared feedback imports no core store or feature.
-- `shared/lifts/menu-keys` (Slice 81) — the tree's pencil menu keys, as More's. A pure function.
-- `shared/lifts/dismiss-guard` (Slice 85.1 F1) — the pencil menu's light dismiss acts on nothing beneath it, as More's and Pages'.
 
 **Depended on by**
 

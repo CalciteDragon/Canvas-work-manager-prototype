@@ -97,4 +97,22 @@ describe('AgentRevokeConfirm (Slice 83 R3)', () => {
     expect(revoke).toHaveBeenCalledTimes(2);
     expect(closed).toHaveBeenCalledWith(true);
   });
+
+  // Slice 85.2 R21: a refusal would be refused again, so the committing button goes and Cancel closes.
+  it('after a refused revoke, says it was refused and leaves Cancel as the only button, focused', async () => {
+    const revoke = vi.fn<() => Promise<void>>().mockRejectedValue(new GatewayError('permission_denied', 403, 'not the owner'));
+    const { element, closed, settle } = await render(revoke);
+
+    confirm(element).focus();
+    confirm(element).click();
+    await settle();
+
+    expect(element.querySelector('[data-agent-revoke-error] [data-failure-sentence]')?.textContent?.trim())
+      .toBe('Couldn’t revoke Cursor. You don’t have permission for this, so trying again won’t change it.');
+    expect([...element.querySelectorAll('.lift__actions button')].map((button) => button.textContent?.trim())).toEqual(['Cancel']);
+    expect(document.activeElement).toBe(element.querySelector('[data-agent-revoke-cancel]'));
+    element.querySelector<HTMLElement>('[data-agent-revoke-cancel]')!.click();
+    expect(closed).toHaveBeenCalledWith(false);
+    expect(revoke).toHaveBeenCalledOnce();
+  });
 });

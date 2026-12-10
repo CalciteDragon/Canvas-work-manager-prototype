@@ -1,5 +1,5 @@
 import { Injectable, PendingTasks, computed, inject, signal } from '@angular/core';
-import type { ProjectId, ProjectSection, SectionId, Task, TaskId, TaskPriority, TaskWriteResult, UpdateTaskInput } from '@cwm/contracts';
+import type { ProjectId, ProjectSection, SectionId, Task, TaskId, TaskPriority, TaskStatus, TaskWriteResult, UpdateTaskInput } from '@cwm/contracts';
 import { WORK_MANAGER_GATEWAY } from '../../core/gateway/work-manager-gateway';
 import { OPERATION_HISTORY_REPORTER, reportedWrite, type OperationWriteReport } from '../../core/history/operation-history-reporter';
 import { invalidInput, readFailure, writeFailure, type Failure } from '../../shared/feedback/failure';
@@ -12,8 +12,12 @@ type MutableTaskField = keyof Pick<
 
 const readFailed = (error: unknown): Failure => readFailure(error, 'this task list');
 
-/** Slice 75's failure copy: what did not happen, to which task. The row's Try again says what to do (Slice 82.2). */
-const failedOn = (verb: string, title: string, error: unknown): Failure => writeFailure(error, `Couldn’t ${verb} “${title}”.`);
+/**
+ * Slice 75's failure copy: what did not happen, to which task. The row's Try again button says what
+ * to do (Slice 82.2); a refusal says it was refused and gets no button (Slice 85.2 R21).
+ */
+const failedOn = (verb: string, title: string, error: unknown): Failure =>
+  writeFailure(error, `Couldn’t ${verb} “${title}”.`, { retry: 'button', subject: `“${title}”` });
 
 /** A row write the row's Try again can repeat (Slice 82.2 R5.1). */
 export type RowRetryVerb = 'complete' | 'reopen' | 'delete';
@@ -349,12 +353,12 @@ export class TaskListStore {
             this.errorState.set(null);
           }
           if (committed !== undefined) return 'added';
-          this.createErrorState.set(writeFailure(error, `Couldn’t add “${title}”. Try again.`));
+          this.createErrorState.set(writeFailure(error, `Couldn’t add “${title}”.`));
           return 'failed';
         } catch {
           if (!ours()) return 'stale';
           this.pendingCreateState.set(null);
-          this.createErrorState.set(writeFailure(error, `Couldn’t confirm “${title}” was added. Check the list before adding it again.`));
+          this.createErrorState.set(writeFailure(error, `Couldn’t confirm “${title}” was added. Check the list before adding it again.`, { retry: 'none' }));
           return 'unconfirmed';
         }
       }
@@ -368,6 +372,36 @@ export class TaskListStore {
       return Promise.resolve(false);
     }
     return this.updateFields(id, 'title', { title }, ['title', 'updatedAt']);
+  }
+
+  /**
+   * The drawer's Status (Slice 85.2 R19). Done through it is `tasks.update({ status: 'done' })`, which
+   * the domain records as a completion, as the checkbox's. A change that enters or leaves Done takes
+   * the row's completion lock for its life, so the checkbox's `complete` and `reopen` stand down
+   * rather than race the claim on `status` and `completedAt`; one between To do, In progress and
+   * Blocked takes none. Nothing is sent while the checkbox's own write runs.
+   */
+  updateStatus(id: TaskId, status: TaskStatus): Promise<boolean> {
+    const current = this.tasksState().find((task) => task.id === id);
+    if (current === undefined || current.status === status || this.completingIdsState().has(id)) return Promise.resolve(false);
+    const crossesDone = (current.status === 'done') !== (status === 'done');
+    const preview = withInput(current, { status });
+    if (status !== 'done') delete (preview as { completedAt?: string }).completedAt;
+    if (!crossesDone) return this.updateFields(id, 'status', { status }, ['status', 'completedAt', 'updatedAt'], preview);
+    this.completingIdsState.update((ids) => new Set([...ids, id]));
+    return this.updateFields(id, 'status', { status }, ['status', 'completedAt', 'updatedAt'], preview).finally(() => {
+      this.completingIdsState.update((ids) => {
+        const next = new Set(ids);
+        next.delete(id);
+        return next;
+      });
+    });
+  }
+
+  /** The drawer's Description (Slice 85.2 R19): trimmed, and an empty one clears it. */
+  updateDescription(id: TaskId, rawDescription: string): Promise<boolean> {
+    const description = rawDescription.trim();
+    return this.updateFields(id, 'description', { description: description === '' ? null : description }, ['description', 'updatedAt']);
   }
 
   updatePriority(id: TaskId, priority: TaskPriority): Promise<boolean> {
@@ -470,7 +504,7 @@ export class TaskListStore {
         this.rereadAfterWrite();
         return true;
       } catch (error) {
-        this.receiveErrorState.set(writeFailure(error, 'Couldn’t move the task into this list. Try again.'));
+        this.receiveErrorState.set(writeFailure(error, 'Couldn’t move the task into this list.'));
         return false;
       }
     }));
@@ -527,6 +561,7 @@ export class TaskListStore {
     field: TaskDrawerField,
     input: UpdateTaskInput,
     fields: MutableTaskField[],
+    preview?: Task,
   ): Promise<boolean> {
     const current = this.tasksState().find((task) => task.id === id);
     if (current === undefined) return Promise.resolve(false);
@@ -535,7 +570,7 @@ export class TaskListStore {
     confirmed.pending += 1;
     this.confirmedFields.set(key, confirmed);
     const operationRevision = this.claim(id, fields);
-    this.patchCurrent(id, withInput(current, input), fields, operationRevision);
+    this.patchCurrent(id, preview ?? withInput(current, input), fields, operationRevision);
     this.setFieldSave(id, field, { state: 'saving' });
     const latest = () => this.fieldRevisions.get(id)?.get(fields[0]!) === operationRevision;
 
@@ -549,7 +584,7 @@ export class TaskListStore {
       } catch (error) {
         if (latest()) {
           this.patchCurrent(id, confirmed.task, fields, operationRevision);
-          this.setFieldSave(id, field, { state: 'failed', failure: writeFailure(error, 'Not saved. Try again.') });
+          this.setFieldSave(id, field, { state: 'failed', failure: writeFailure(error, 'Not saved.') });
         }
         return false;
       } finally {
@@ -567,11 +602,13 @@ export class TaskListStore {
       else next.set(id, failure);
       return next;
     });
+    // A refusal would be refused again, so the row offers no Try again for it (Slice 85.2 R21).
+    const retry = failure?.refused ? null : verb;
     this.rowRetryVerbsState.update((verbs) => {
-      if (verb === null && !verbs.has(id)) return verbs;
+      if (retry === null && !verbs.has(id)) return verbs;
       const next = new Map(verbs);
-      if (verb === null) next.delete(id);
-      else next.set(id, verb);
+      if (retry === null) next.delete(id);
+      else next.set(id, retry);
       return next;
     });
   }

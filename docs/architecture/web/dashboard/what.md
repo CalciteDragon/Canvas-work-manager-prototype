@@ -49,4 +49,4 @@ flowchart LR
 The common widget frame also owns the sheet-plane paint; every widget inherits the same token treatment.
 
 
-Task widgets compose RouterLink, the global object-row slots and tasks/task-meta.ts. Their gateway/store read path is unchanged. Active Projects adds an ancestor context line to the same row anatomy.
+Task widgets compose RouterLink, the global object-row slots and tasks/task-meta.ts. Their gateway/store read path is unchanged. Active Projects adds an ancestor context line to the same row anatomy, and its percentage is the project's own, naming a non-count measure from `DashboardProject.formula` (Slice 85.2 R14).

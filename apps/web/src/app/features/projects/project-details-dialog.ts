@@ -7,14 +7,14 @@ import { LiftFocus } from '../../shared/lifts/lift-focus';
 import { LiftStack } from '../../shared/lifts/lift-stack';
 import { FailureMessage } from '../../shared/feedback/failure-message';
 import { writeFailure, type Failure } from '../../shared/feedback/failure';
-import { committableDate, PARTIAL_DATE_SENTENCE } from '../../shared/controls/date-entry';
+import { DateField, PARTIAL_DATE_SENTENCE } from '../../shared/controls/date-field';
 
-const notSavedSentence = (name: string): string => `Couldn’t save the details of “${name}”. Try again.`;
+const notSavedSentence = (name: string): string => `Couldn’t save the details of “${name}”.`;
 
 /** A single-commit project details draft with field-level live refresh and guarded dismissal. */
 @Component({
   selector: 'app-project-details-dialog',
-  imports: [FailureMessage],
+  imports: [FailureMessage, DateField],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './project-details-dialog.html',
   styleUrl: './project-details-dialog.scss',
@@ -43,11 +43,12 @@ export class ProjectDetailsDialog {
     const error = this.error();
     if (error !== null) return error;
     if (!this.failed()) return null;
-    return { failure: this.writeError() ?? { sentence: notSavedSentence(this.project().name), reason: null }, describes: 'save' };
+    return { failure: this.writeError() ?? { sentence: `${notSavedSentence(this.project().name)} Try again.`, reason: null }, describes: 'save' };
   });
   readonly isWorkUnit = computed(() => isSubproject(this.project()));
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
-  private readonly dateInput = viewChild.required<ElementRef<HTMLInputElement>>('dateInput');
+  /** Slice 85.2 R22: the day-first field, read at Save. */
+  private readonly dateField = viewChild.required(DateField);
   private readonly injector = inject(Injector);
   private readonly stack = inject(LiftStack);
   private base = { name: '', description: '', targetDate: '' };
@@ -86,21 +87,29 @@ export class ProjectDetailsDialog {
     });
   }
 
-  setField(field: 'name' | 'description' | 'targetDate', event: Event): void {
+  setField(field: 'name' | 'description', event: Event): void {
     if (this.pending()) return;
     this[field].set((event.target as HTMLInputElement).value);
-    if (field === 'targetDate' && this.error()?.describes === 'date') this.error.set(null);
   }
 
-  /**
-   * After a partial entry `targetDate` is already `''`, so the binding would not touch the field and
-   * Chromium would keep its half-typed parts; Clear empties the element itself (Slice 82.1, R1.3).
-   */
+  /** A picked or committed date. */
+  setDate(date: string): void {
+    if (this.pending()) return;
+    this.targetDate.set(date);
+    this.clearDateRefusal();
+  }
+
+  /** A keystroke in the date clears its refusal (Slice 82.1, R1.3). */
+  clearDateRefusal(): void {
+    if (this.error()?.describes === 'date') this.error.set(null);
+  }
+
+  /** Clear empties the field and drops whatever was typed in it (Slice 82.1, R1.3). */
   clearDate(): void {
     if (this.pending()) return;
     this.targetDate.set('');
-    this.dateInput().nativeElement.value = '';
-    if (this.error()?.describes === 'date') this.error.set(null);
+    this.dateField().reset('');
+    this.clearDateRefusal();
   }
 
   async submit(event: Event): Promise<void> {
@@ -112,12 +121,11 @@ export class ProjectDetailsDialog {
     // refused here rather than sent as year 0202 or as a silent clear. Nothing else is saved either.
     // A stored date this rule would refuse (a year below 1000, set before 82.1 or by an agent) is not the
     // person's entry: left untouched, it never blocks saving the name or description.
-    const field = this.dateInput().nativeElement;
-    const untouched = !field.validity?.badInput && field.value === this.base.targetDate;
-    const date = untouched ? this.base.targetDate : committableDate(field);
+    const field = this.dateField();
+    const date = field.dirty() ? field.read() : this.targetDate();
     if (date === null) {
       this.error.set({ failure: { sentence: PARTIAL_DATE_SENTENCE, reason: null }, describes: 'date' });
-      this.dateInput().nativeElement.focus();
+      field.focus();
       return;
     }
     this.targetDate.set(date);

@@ -16,7 +16,7 @@ properties, and it depends on the host **only** through gateway interfaces and o
 **Code:** `apps/web/src/app` · **Styles:** `apps/web/src/styles/_tokens.scss`,
 `_base.scss`, `_controls.scss`, `_lifts.scss` · **Tests:** `*.spec.ts` beside each file, run by `ng test` (vitest under
 `@angular/build:unit-test`); `*.stories.ts` for Storybook · **Package:** `web` ·
-**Depends on:** `@angular/*`, `@angular/cdk`, `@cwm/contracts`, `zod`, lazy `markdown-it`. Within the app, `core` imports only `shared/components/icon`, `shared/feedback`, `shared/lifts/menu-keys` (the tree's pencil menu, Slice 81) and `shared/lifts/dismiss-guard` (its light dismiss, Slice 85.1) from outside itself.
+**Depends on:** `@angular/*`, `@angular/cdk`, `@cwm/contracts`, `zod`, lazy `markdown-it`. Within the app, `core` imports only `shared/components/icon` and `shared/feedback` from outside itself (the tree's pencil menu, which used `shared/lifts`, went in Slice 85.2).
 
 ## Responsibilities
 
@@ -77,8 +77,9 @@ Smaller features that do not earn a folder of their own:
 - `shared/components/icon` — `Icon`, the one monochrome SVG set for app-owned marks (chrome glyphs,
   page kinds, section types, widgets, activity actors), listed in `ICON_NAMES`. User-chosen
   project emoji are content and never pass through it.
-- `shared/controls/date-entry.ts` — `committableDate` (Slice 82.1): what a typed `<input type="date">`
-  may commit, read from the live element; the drawer's Due date and Project details share it.
+- `shared/controls/date-field.ts` — `DateField` and `parseDayFirst` (Slice 85.2 R22): a text field
+  that reads "18 Sep 2026" and parses day first, with a calendar button over the native picker; the
+  drawer's Due date and Project details share it, and a typed date commits once (Slice 82.1's rule).
 - `shared/feedback` — `Toast` (one short message; a longer reason opens from its View details,
   slice 79) and `ToastSlot`; slice 78's `Failure` (`failure.ts`, the one
   translation from an error to a product sentence, its raw reason kept apart) and `FailureMessage`,

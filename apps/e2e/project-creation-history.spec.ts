@@ -79,7 +79,7 @@ test('project creation Undo and Redo recover roots and workstreams at the same U
   await expect(page.locator('[data-projects-empty]')).toHaveCount(0);
   expect((await api.get<ProjectPage[]>(`/api/projects/${root.id}/pages`)).map(({ id }) => id)).toEqual([rootPage!.id]);
 
-  // Create from the pencil's Add workstream while another tab's tree watches the root's live frames.
+  // Create from the tree's + Workstream while another tab's tree watches the root's live frames.
   const watcher = await page.context().newPage();
   observeBrowser(watcher);
   const watcherStream = watcher.waitForResponse((response) => response.url().includes('/prototype/events') && response.status() === 200);

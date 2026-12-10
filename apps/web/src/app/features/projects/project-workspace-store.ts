@@ -20,20 +20,24 @@ import { LIVE_UPDATES } from '../../core/live/live-updates';
 import { GatewayError } from '../../core/gateway/gateway-error';
 import { failureCode, headedReadFailure, readFailure, writeFailure, type Failure } from '../../shared/feedback/failure';
 import type { ProgressFact } from './project-header';
+import { archivedHolder, archivedRule } from './refused-add';
 
 /**
- * What a refused project write was for, by the fields it carried (Slice 78). An archive refused
- * as a `rule_violation` says what to do instead (Slice 80): the list the confirmation named was not
- * the live subtree, so choosing Archive again shows the current one. It never says Try again. Under
- * an archived owner no tree holds what is live, so that list would stay empty and the sentence would
- * loop; the owner's restore is what can help there. Every other archive failure can succeed on retry.
+ * An archive refused as a `rule_violation` says what to do instead (Slice 80): the list the
+ * confirmation named was not the live subtree, so choosing Archive again shows the current one. It
+ * never says Try again. Under an archived owner no tree holds what is live, so that list would stay
+ * empty and the sentence would loop; the owner's restore is what can help there. `null` for any
+ * other failure, which `projectWriteSentence` and `writeFailure` word.
  */
-const projectWriteSentence = (input: UpdateProjectInput, name: string, code: string | null, ownerName: string | undefined): string => {
-  if (input.status === 'archived' && code === 'rule_violation') {
-    return ownerName === undefined
-      ? `Nothing was archived: the workstreams under “${name}” changed since the list was shown. Choose Archive again to see the current list.`
-      : `Restore “${ownerName}” first.`;
-  }
+const archiveRefusalSentence = (input: UpdateProjectInput, name: string, code: string | null, ownerName: string | undefined): string | null => {
+  if (input.status !== 'archived' || code !== 'rule_violation') return null;
+  return ownerName === undefined
+    ? `Nothing was archived: the workstreams under “${name}” changed since the list was shown. Choose Archive again to see the current list.`
+    : `Restore “${ownerName}” first.`;
+};
+
+/** What a failed project write was for, by the fields it carried (Slice 78); `writeFailure` finishes it (Slice 85.2 R21). */
+const projectWriteSentence = (input: UpdateProjectInput, name: string): string => {
   const fields = Object.keys(input);
   const verb = input.status === 'archived' ? 'archive'
     : fields.length !== 1 ? 'save the details of'
@@ -41,13 +45,13 @@ const projectWriteSentence = (input: UpdateProjectInput, name: string, code: str
     : input.status !== undefined ? 'change the status of'
     : input.description !== undefined ? 'change the description of'
     : 'change the date of';
-  return `Couldn’t ${verb} “${name}”. Try again.`;
+  return `Couldn’t ${verb} “${name}”.`;
 };
 
 /**
  * A failed restore of the archived owner, kept apart from the header's `writeError` (Slice 79).
- * `retryable` is false when Try again could not help: a `rule_violation` or a `not_found`, after
- * which a context refresh moves `archivedOwner` to whatever owner is now true.
+ * `retryable` is false when Try again could not help: any refusal (Slice 85.2 R21). After a
+ * `rule_violation` or a `not_found` a context refresh moves `archivedOwner` to whatever owner is now true.
  */
 export interface OwnerRestoreFailure extends Failure {
   readonly ownerId: ProjectId;
@@ -396,7 +400,18 @@ export class ProjectWorkspaceStore {
         if (!this.destroyed && generation === this.loadGeneration) this.refreshContext();
         return report;
       } catch (error) {
-        return writeFailure(error, `Couldn’t add “${name}”. Try again.`);
+        // Slice 85.2 R21: a rule refused it, so say which, from a re-read of the parent and its owners.
+        // Only read: the dialog keeps the parent the person chose (a live frame moves the tree).
+        let rule: string | undefined;
+        if (failureCode(error) === 'rule_violation') {
+          try {
+            const holder = await archivedHolder((id) => this.gateway.projects.get(id), parentId);
+            if (holder !== null) rule = archivedRule(holder.name);
+          } catch {
+            // The generic clause.
+          }
+        }
+        return writeFailure(error, `Couldn’t add “${name}”.`, { rule });
       } finally {
         if (this.workCreateGeneration === generation) this.workCreateGeneration = null;
       }
@@ -490,7 +505,7 @@ export class ProjectWorkspaceStore {
             (written) => ({ projectId: written.page.projectId, projectName: root.name, receipt: written.operation }));
         } catch (error) {
           if (this.pageOperationCurrent(generation, epoch, routedProjectId)) {
-            this.setPageOperationError(writeFailure(error, `Couldn’t turn ${enabled ? 'on' : 'off'} the ${pageNameOf(kind)} page. Try again.`));
+            this.setPageOperationError(writeFailure(error, `Couldn’t turn ${enabled ? 'on' : 'off'} the ${pageNameOf(kind)} page.`));
           }
           return false;
         }
@@ -571,7 +586,8 @@ export class ProjectWorkspaceStore {
   }
 
   private pageRefreshError(kind: ConfigurablePageKind, enabled: boolean, error: unknown): Failure {
-    return writeFailure(error, `Turned ${enabled ? 'on' : 'off'} the ${pageNameOf(kind)} page, but navigation couldn’t refresh.`);
+    // Its Retry refresh is a button beside it.
+    return writeFailure(error, `Turned ${enabled ? 'on' : 'off'} the ${pageNameOf(kind)} page, but navigation couldn’t refresh.`, { retry: 'button' });
   }
 
   private resumeQueuedContextRefresh(): void {
@@ -746,7 +762,9 @@ export class ProjectWorkspaceStore {
           if (current()) {
             if (paint !== null) this.projectState.set(before);
             const code = failureCode(error);
-            this.writeErrorState.set(writeFailure(error, projectWriteSentence(input, before.name, code, this.archivedOwner()?.name)));
+            const failure = writeFailure(error, projectWriteSentence(input, before.name));
+            const archiveRefusal = archiveRefusalSentence(input, before.name, code, this.archivedOwner()?.name);
+            this.writeErrorState.set(archiveRefusal === null ? failure : { ...failure, sentence: archiveRefusal });
             // A rule refused it, so the context on screen was stale (for an archive, the tree):
             // re-read it, so the next confirmation says so first. Queued by `whileWriting`.
             if (code === 'rule_violation') this.refreshContext();
@@ -818,14 +836,17 @@ export class ProjectWorkspaceStore {
         } catch (error) {
           if (current()) {
             const code = failureCode(error);
-            const sentence =
+            // The two refusals a refresh can explain keep their own words; the rest follow `writeFailure`.
+            const coded =
               code === 'rule_violation' ? `Couldn’t restore “${owner.name}”. Something above it may have been archived.`
               : code === 'not_found' ? `Couldn’t restore “${owner.name}”. It may have changed elsewhere.`
-              : `Couldn’t restore “${owner.name}”. Try again.`;
-            const retryable = code !== 'rule_violation' && code !== 'not_found';
-            this.restoreFailureState.set({ ownerId: owner.id, ...writeFailure(error, sentence), retryable });
+              : null;
+            const failure = writeFailure(error, `Couldn’t restore “${owner.name}”.`);
+            // Slice 85.2 R21: no Try again for any refusal.
+            const retryable = failure.refused !== true;
+            this.restoreFailureState.set({ ownerId: owner.id, ...failure, ...(coded === null ? {} : { sentence: coded }), retryable });
             // Queued behind this write by `whileWriting`; nothing here waits on it.
-            if (!retryable) this.refreshContext();
+            if (coded !== null) this.refreshContext();
           }
           return null;
         } finally {

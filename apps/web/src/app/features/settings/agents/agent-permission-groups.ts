@@ -23,11 +23,11 @@ export interface AgentPermissionGroup {
 export const AGENT_PERMISSION_GROUPS: readonly AgentPermissionGroup[] = [
   { name: 'Projects', options: [{ key: 'projects.read', label: 'Read projects', short: 'Read' }, { key: 'projects.write', label: 'Modify projects', short: 'Modify' }] },
   { name: 'Tasks', options: [{ key: 'tasks.read', label: 'Read tasks', short: 'Read' }, { key: 'tasks.write', label: 'Modify tasks', short: 'Modify' }] },
-  { name: 'Reflections', options: [{ key: 'reflections.read', label: 'Read reflections', short: 'Read' }, { key: 'reflections.write', label: 'Write reflections', short: 'Write' }] },
+  { name: 'Reflections', options: [{ key: 'reflections.read', label: 'Read reflections', short: 'Read' }, { key: 'reflections.write', label: 'Modify reflections', short: 'Modify' }] },
   {
     name: 'Workspace overview',
     options: [{ key: 'workspace.read', label: 'Read workspace overview', short: 'Read' }],
-    note: 'Includes task and project content in aggregate — a wider grant than it sounds.',
+    note: 'Lets the agent read summaries of every project and task, not just counts.',
   },
 ];
 

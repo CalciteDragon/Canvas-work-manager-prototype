@@ -123,7 +123,7 @@ export class AgentConnectDialog {
       if (refusal !== null) {
         this.nameError.set(refusal);
         afterNextRender(() => this.field('[data-agent-connect-name]')?.focus(), { injector: this.injector });
-      } else this.error.set(writeFailure(error, `Couldn’t connect ${name}. Try again.`));
+      } else this.error.set(writeFailure(error, `Couldn’t connect ${name}.`));
     } finally {
       this.pending.set(false);
     }

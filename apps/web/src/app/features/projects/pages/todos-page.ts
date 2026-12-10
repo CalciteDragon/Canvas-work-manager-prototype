@@ -14,8 +14,10 @@ import {
   inject,
   input,
   signal,
+  untracked,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { SHELL_COMMANDS } from '../../../core/shell/shell-commands';
 import type { ProjectId, ProjectLayoutMode, ProjectPageId, ProjectTodoItem, Task } from '@cwm/contracts';
 import { Icon } from '../../../shared/components/icon/icon';
 import { Toast } from '../../../shared/feedback/toast';
@@ -70,6 +72,7 @@ export class TodosPage {
   readonly onOpenArchive = input<(returnTo: HTMLElement) => void>(() => {});
 
   readonly store = inject(TodosPageStore);
+  private readonly shell = inject(SHELL_COMMANDS, { optional: true });
   readonly toast = new ReceiptToast();
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
@@ -104,7 +107,9 @@ export class TodosPage {
       this.recoveryGeneration += 1;
       this.deleteRecovery.set(null);
       this.toast.close('navigation');
-      void this.store.load(this.projectId());
+      // The root's name, from the shell's read, names a failed read (Slice 85.2 R20, L4-002).
+      const projectId = this.projectId();
+      void this.store.load(projectId, untracked(() => this.shell?.projectNamed(projectId)?.name ?? null));
     });
     effect(() => {
       const recovery = this.deleteRecovery();

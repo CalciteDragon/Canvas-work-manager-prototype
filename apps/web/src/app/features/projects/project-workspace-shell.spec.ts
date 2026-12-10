@@ -24,6 +24,7 @@ import { signal } from '@angular/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GatewayError } from '../../core/gateway/gateway-error';
 import { NavigationContext } from '../../core/shell/navigation-context';
+import { LiftStack } from '../../shared/lifts/lift-stack';
 import { SHELL_COMMANDS, type ShellCommands } from '../../core/shell/shell-commands';
 import { FakeWorkManagerGateway, fakeIdentityProvider } from '../../core/gateway/testing/fake-gateway';
 import { testIdentity } from '../../core/gateway/testing/shell-test-providers';
@@ -193,8 +194,8 @@ const queryAll = (harness: RouterTestingHarness, selector: string) =>
 
 
 /**
- * Slice 81, step 6: the tree's pencil and More's items reach the shell through the handlers it
- * registers on `NavigationContext`. The opener stands in for the menu's button, attached so it
+ * Slice 81, step 6: the tree's actions and More's items reach the shell through the handlers it
+ * registers on `NavigationContext`. The opener stands in for the asking button, attached so it
  * can take focus back.
  */
 const opener = (): HTMLElement => {
@@ -202,6 +203,8 @@ const opener = (): HTMLElement => {
   button.setAttribute('data-test-opener', '');
   return button;
 };
+const shellOf = (harness: RouterTestingHarness) =>
+  harness.fixture.debugElement.query(By.directive(ProjectWorkspaceShell)).componentInstance as ProjectWorkspaceShell;
 const requestWork = async (harness: RouterTestingHarness, from: HTMLElement = opener()) => {
   TestBed.inject(NavigationContext).openAddWorkstream({ source: from, returnFocus: from });
   await settle(harness);
@@ -420,6 +423,104 @@ describe('ProjectWorkspaceShell — §23’s workspace and §68’s routes', () 
     expect(query(harness, '[role="dialog"]')).toBeNull();
   });
 
+  // The tree draws + Workstream and Choose pages… as soon as this route registers its handlers, before
+  // its project has loaded (navigation-tree J5 by keyboard): a press then is served once the load answers.
+  it.each(['work', 'pages'] as const)('serves a %s request made while the project is still loading, once it has', async (which) => {
+    const show = vi.fn();
+    Object.defineProperty(HTMLElement.prototype, 'showPopover', { configurable: true, value: show });
+    try {
+      // Another root, as a fresh load is: the root changes when the load answers.
+      const other = project('project-other', 'Other');
+      const { harness, router, projectGet } = await open('/projects/project-renovation', { projects: [...defaults().projects, other] });
+      let release!: () => void;
+      const held = new Promise<void>((resolve) => (release = resolve));
+      projectGet.mockImplementationOnce(async () => { await held; return other; });
+      void router.navigateByUrl('/projects/project-other');
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      harness.fixture.detectChanges();
+      const from = opener();
+      if (which === 'work') TestBed.inject(NavigationContext).openAddWorkstream({ source: from, returnFocus: from });
+      else TestBed.inject(NavigationContext).openPageSettings({ source: from, returnFocus: from });
+      harness.fixture.detectChanges();
+      expect(query(harness, which === 'work' ? '[role="dialog"]' : '[data-project-page-manager]')).toBeNull();
+      release();
+      await settle(harness);
+      expect(query(harness, which === 'work' ? '[role="dialog"]' : '[data-project-page-manager]')).not.toBeNull();
+    } finally {
+      Reflect.deleteProperty(HTMLElement.prototype, 'showPopover');
+    }
+  });
+
+  // The close-on-root-change effect may not have run when a press lands just after a new root arrives
+  // (work-navigation's Choose pages… by keyboard): what the press opens stays open.
+  it.each(['work', 'pages'] as const)('keeps a %s request made after a new root has loaded but before its effects ran', async (which) => {
+    const show = vi.fn();
+    Object.defineProperty(HTMLElement.prototype, 'showPopover', { configurable: true, value: show });
+    try {
+      const other = project('project-other', 'Other');
+      const { harness, router, projectGet } = await open('/projects/project-renovation', { projects: [...defaults().projects, other] });
+      let release!: () => void;
+      const held = new Promise<void>((resolve) => (release = resolve));
+      projectGet.mockImplementationOnce(async () => { await held; return other; });
+      void router.navigateByUrl('/projects/project-other');
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      harness.fixture.detectChanges();
+      release();
+      // Microtasks only: the load answers, and no change detection runs the effects yet.
+      for (let turn = 0; turn < 50; turn += 1) await Promise.resolve();
+      const from = opener();
+      if (which === 'work') TestBed.inject(NavigationContext).openAddWorkstream({ source: from, returnFocus: from });
+      else TestBed.inject(NavigationContext).openPageSettings({ source: from, returnFocus: from });
+      await settle(harness);
+      expect(query(harness, which === 'work' ? '[role="dialog"]' : '[data-project-page-manager]')).not.toBeNull();
+    } finally {
+      Reflect.deleteProperty(HTMLElement.prototype, 'showPopover');
+    }
+  });
+
+  // Step 11's review: a failed load has no root, so a held + Workstream press opens nothing (no dialog,
+  // no lift left on the stack), and a load that closes an open dialog releases its lift.
+  it('serves no work request held while the project’s load fails: no dialog and no lift', async () => {
+    const other = project('project-other', 'Other');
+    const { harness, router, projectGet, } = await open('/projects/project-renovation', { projects: [...defaults().projects, other] });
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    projectGet.mockImplementationOnce(async () => { await held; throw new GatewayError('internal_error', 500, 'disk on fire'); });
+    void router.navigateByUrl('/projects/project-other');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    harness.fixture.detectChanges();
+    const from = opener();
+    TestBed.inject(NavigationContext).openAddWorkstream({ source: from, returnFocus: from });
+    release();
+    await settle(harness);
+    expect(shellOf(harness).workCreateOpen()).toBe(false);
+    expect((TestBed.inject(LiftStack) as unknown as { current: unknown }).current).toBeNull();
+  });
+
+  it('opens no work creation after a failed load', async () => {
+    const { harness, } = await open('/projects/project-renovation', {
+      failOn: { 'projects.get': new GatewayError('internal_error', 500, 'disk on fire') },
+    });
+    await requestWork(harness);
+    expect(shellOf(harness).workCreateOpen()).toBe(false);
+    expect((TestBed.inject(LiftStack) as unknown as { current: unknown }).current).toBeNull();
+  });
+
+  it('releases the dialog’s lift when a load closes it', async () => {
+    const { harness, gateway, live, } = await open('/projects/project-renovation');
+    await requestWork(harness);
+    expect(shellOf(harness).workCreateOpen()).toBe(true);
+    let release!: (value: Project) => void;
+    const held = new Promise<Project>((resolve) => { release = resolve; });
+    const read = gateway.projects.get;
+    gateway.projects.get = () => held;
+    live.emit({ type: 'prototype.reloaded', workspaceId: RENOVATION.workspaceId, at: AT } as never);
+    harness.fixture.detectChanges();
+    expect(shellOf(harness).workCreateOpen()).toBe(false);
+    expect((TestBed.inject(LiftStack) as unknown as { current: unknown }).current).toBeNull();
+    gateway.projects.get = read; release(RENOVATION); await settle(harness);
+  });
+
   it('registers its handlers while mounted and disposes them when the route leaves the project', async () => {
     const { harness, router } = await open('/projects/project-renovation');
     const navigation = TestBed.inject(NavigationContext);
@@ -609,7 +710,7 @@ describe('ProjectWorkspaceShell — §23’s workspace and §68’s routes', () 
     expect(heading?.getAttribute('tabindex')).toBe('-1');
     expect(heading?.closest('section')?.getAttribute('aria-labelledby')).toBe(heading?.id);
     expect(heading?.closest('section')?.contains(failure)).toBe(true);
-    expect(failure?.querySelector('[data-failure-sentence]')?.textContent?.trim()).toBe('Something went wrong while it was loading.');
+    expect(failure?.querySelector('[data-failure-sentence]')?.textContent?.trim()).toBe('Its sections and tasks didn’t load.');
     expect(failure?.querySelector('[data-failure-sentence]')?.getAttribute('role')).toBe('alert');
     expect(failure?.querySelector('details')?.open).toBe(false);
     expect(failure?.querySelector('details')?.textContent).toContain('disk on fire');
@@ -627,6 +728,41 @@ describe('ProjectWorkspaceShell — §23’s workspace and §68’s routes', () 
     expect(projectGet.mock.calls.length).toBe(reads + 1);
     expect(query(harness, '[data-project-error]')).toBeNull();
     expect(query(harness, '[data-project-name]')?.textContent).toContain('Home renovation');
+  });
+
+  // Slice 85.2 R20 (L4-001): the heading names the project the shell's read lists, and where it sits.
+  it('names a failed project and its parent in the heading when the shell lists it', async () => {
+    const shell: ShellCommands = {
+      workspaceEmpty: signal(false),
+      requestCreate: vi.fn(),
+      refreshProjects: vi.fn(async () => undefined),
+      projectNamed: (id) => id === 'project-kitchen' ? { name: 'Kitchen', within: 'Home renovation' } : null,
+    };
+    const { harness } = await open('/projects/project-kitchen', {
+      shell,
+      failOn: { 'projects.get': new GatewayError('internal_error', 500, 'disk on fire') },
+    });
+
+    const heading = query(harness, 'h1');
+    expect(heading?.textContent?.trim()).toBe('Couldn’t load Kitchen');
+    expect(query(harness, '[data-project-failure-within]')?.textContent?.trim()).toBe('In Home renovation');
+    expect(heading?.closest('section')?.getAttribute('aria-labelledby')).toBe(heading?.id);
+  });
+
+  it('keeps “Couldn’t load this project” for a project the shell does not list', async () => {
+    const shell: ShellCommands = {
+      workspaceEmpty: signal(false),
+      requestCreate: vi.fn(),
+      refreshProjects: vi.fn(async () => undefined),
+      projectNamed: () => null,
+    };
+    const { harness } = await open('/projects/project-kitchen', {
+      shell,
+      failOn: { 'projects.get': new GatewayError('internal_error', 500, 'disk on fire') },
+    });
+
+    expect(query(harness, 'h1')?.textContent?.trim()).toBe('Couldn’t load this project');
+    expect(query(harness, '[data-project-failure-within]')).toBeNull();
   });
 
   // Real use (Acceptance check 7): with every read failing, the history read fails beside the
@@ -1780,7 +1916,7 @@ describe('Slice 81: the project place for the navigation tree (R2)', () => {
 describe('Slice 81: creating a workstream opens it (W2-007, Q13 (b))', () => {
   const PANTRY = 'project-created';
   const shellCommands = (refresh: () => Promise<void> = async () => undefined): ShellCommands =>
-    ({ workspaceEmpty: signal(false), requestCreate: vi.fn(), refreshProjects: vi.fn(refresh) });
+    ({ workspaceEmpty: signal(false), requestCreate: vi.fn(), refreshProjects: vi.fn(refresh), projectNamed: () => null });
   const entryOf = (receipt: OperationReceipt): OperationHistoryEntry =>
     ({ actionId: receipt.actionId, operation: 'project.add', label: receipt.label, expiresAt: receipt.expiresAt, blockedBy: null });
   const undoneSummary = (receipt: OperationReceipt): OperationHistorySummary => ({
@@ -1914,7 +2050,7 @@ describe('Slice 81: creating a workstream opens it (W2-007, Q13 (b))', () => {
     expect(navigate.mock.calls.at(-1)?.[1]?.replaceUrl).toBeFalsy();
     expect(heading(harness)?.textContent?.trim()).toBe('Kitchen');
     expect(document.activeElement).toBe(heading(harness));
-    expect(toastText(harness)).toContain('Undone: Created “Pantry”.');
+    expect(toastText(harness)).toContain('Undid: Created “Pantry”.');
     expect(toastUndo(harness)).toBeNull();
     const redo = query(harness, 'app-project-workspace-shell > app-toast a[data-toast-open]');
     expect(redo?.textContent?.trim()).toBe('Open Pantry to redo');

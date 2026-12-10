@@ -1,4 +1,5 @@
 import { InjectionToken, type Signal } from '@angular/core';
+import type { ProjectId } from '@cwm/contracts';
 
 /**
  * What a routed page may ask of the shell, and the one shell fact it may read (Slice 79, W1-001).
@@ -14,6 +15,11 @@ export interface ShellCommands {
   requestCreate(): void;
   /** Re-reads the tree quietly; resolves once the read has settled (Slice 81, W2-007). */
   refreshProjects(): Promise<void>;
+  /**
+   * A project the shell's read lists, by name, with its parent's name (`null` for a root); `null`
+   * when the read does not list it. A failed project page names itself with it (Slice 85.2 R20).
+   */
+  projectNamed(id: ProjectId): { readonly name: string; readonly within: string | null } | null;
 }
 
 export const SHELL_COMMANDS = new InjectionToken<ShellCommands>('SHELL_COMMANDS');

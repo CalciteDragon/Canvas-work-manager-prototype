@@ -191,6 +191,13 @@ export class ProjectWorkspaceShell {
   private workCreateReturn: HTMLElement | null = null;
   /** The open page settings' request (Slice 81, R2); `null` while closed. */
   readonly pageSettingsRequest = signal<ProjectPlaceRequest | null>(null);
+  /**
+   * A tree request made while this route's project loads. The tree draws + Workstream and Choose
+   * pages… as soon as this shell registers its handlers, before the load answers, so a press then
+   * would otherwise do nothing (navigation-tree J5 by keyboard). Served for the project it was made
+   * on, once that load has answered; the latest request wins.
+   */
+  private readonly heldRequest = signal<{ readonly kind: 'work' | 'pages'; readonly projectId: ProjectId; readonly request: ProjectPlaceRequest } | null>(null);
   private workCreateRootId: ProjectId | null = null;
   readonly workCreateBlocked = computed(() => {
     const root = this.store.root();
@@ -347,6 +354,12 @@ export class ProjectWorkspaceShell {
   private readonly onProjectHierarchyChange = (): void => this.store.notifyHierarchyChanged();
   private readonly onOpenArchive = (returnTo: HTMLElement): void => void this.openArchive(returnTo);
 
+  /**
+   * The failed project's name and where it sits, from the shell's projects read (Slice 85.2 R20), so
+   * the failure heading names it; `null` when the read does not list it, and the heading stays general.
+   */
+  protected readonly failedName = computed(() => this.shellCommands?.projectNamed(this.projectId()) ?? null);
+
   readonly rendererInputs = computed<ProjectPageRendererInputs | null>(() => {
     const rendered = this.rendered();
     const project = this.store.project();
@@ -426,7 +439,7 @@ export class ProjectWorkspaceShell {
       const place = this.place();
       untracked(() => navigation.publish(place));
     });
-    // The tree's pencil and More reach this route through handlers: nothing replays into a
+    // The tree's + Workstream and Choose pages… (Slice 85.2 R16) and More reach this route through handlers: nothing replays into a
     // re-created shell, and the disposer removes only this shell's own (R2).
     inject(DestroyRef).onDestroy(navigation.register({
       openPageSettings: (request) => this.openPageSettings(request),
@@ -452,10 +465,22 @@ export class ProjectWorkspaceShell {
       const loading = this.store.loading();
       const rootId = this.store.root()?.id ?? null;
       if (loading || rootId !== this.workCreateRootId) {
+        // A forced close leaves no lift on the stack (step 11's review).
+        if (untracked(this.workCreateOpen)) { this.releaseWorkLift?.(); this.releaseWorkLift = null; }
         this.workCreateOpen.set(false);
         this.pageSettingsRequest.set(null);
       }
       this.workCreateRootId = rootId;
+      // A tree request held while this project loaded is served once it has, after the close above, and
+      // only for the project it was made on.
+      const held = this.heldRequest();
+      if (held === null || loading) return;
+      untracked(() => {
+        this.heldRequest.set(null);
+        if (held.projectId !== this.projectId() || this.store.loadedFor() !== held.projectId) return;
+        if (held.kind === 'work') this.openWorkCreate(held.request);
+        else this.openPageSettings(held.request);
+      });
     });
     // A direct load resolves asynchronously and a fragment-only navigation can reuse the shell.
     // Inspect the current URL after each render until its matching header exists, then focus once.
@@ -582,22 +607,48 @@ export class ProjectWorkspaceShell {
   navigationReloadUrl(): string { return this.router.url; }
 
   /**
-   * The tree's pencil or More asks for page settings (Slice 81, R2): rendered in a deferred block,
-   * which opens itself under the request's source. Not before the root has loaded.
+   * The tree's Choose pages… or More asks for page settings (Slice 81, R2): rendered in a deferred block,
+   * which opens itself under the request's source. Not before the root has loaded: a request made while
+   * this project loads is held and served once it has (`heldRequest`).
    */
   openPageSettings(request: ProjectPlaceRequest): void {
-    if (!this.store.loading() && this.store.root() !== null) this.pageSettingsRequest.set(request);
+    if (this.holdWhileLoading('pages', request)) return;
+    if (this.store.root() === null) return;
+    this.claimRoot();
+    this.pageSettingsRequest.set(request);
   }
 
-  /** The tree's pencil or More requests the dialog; the loaded root determines whether creation is available. */
+  /**
+   * The tree's + Workstream or More requests the dialog; the loaded root determines whether creation is available.
+   * Not without a root: a failed load (or a held request it answered) opens nothing.
+   */
   openWorkCreate(request: ProjectPlaceRequest): void {
-    if (!this.store.loading() && this.workCreateBlocked() === null) {
+    if (this.holdWhileLoading('work', request)) return;
+    if (this.store.root() === null) return;
+    if (this.workCreateBlocked() === null) {
+      this.claimRoot();
       // A page-settings request left set (its chunk failed, so no `closed`) must not word this one's failure.
       this.pageSettingsRequest.set(null);
       this.workCreateReturn = request.returnFocus;
       this.releaseWorkLift = this.lifts.open(() => this.closeWorkCreate());
       this.workCreateOpen.set(true);
     }
+  }
+
+  /**
+   * An open belongs to the root as it is now. The effect that closes both on a root change may not
+   * have run yet for a root that has just arrived; without this it would close what a press opened
+   * in between (work-navigation's Choose pages… by keyboard).
+   */
+  private claimRoot(): void {
+    this.workCreateRootId = this.store.root()?.id ?? null;
+  }
+
+  /** Holds a tree request while this project loads; `false` once it has, so the caller serves it now. */
+  private holdWhileLoading(kind: 'work' | 'pages', request: ProjectPlaceRequest): boolean {
+    if (!this.store.loading()) return false;
+    this.heldRequest.set({ kind, projectId: this.projectId(), request });
+    return true;
   }
 
   /** A chosen close returns focus to the request's opener after the dialog leaves. Loads move no focus. */

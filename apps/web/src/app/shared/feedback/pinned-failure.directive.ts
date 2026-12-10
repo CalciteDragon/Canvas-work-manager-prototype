@@ -5,8 +5,18 @@ import { PinnedFailures, scrollPortOf, type PinEdge, type PinRegistration } from
 /** Room left between a revealed sentence and the clear edge it was brought to. */
 const REVEAL_GAP_PX = 8;
 
+/**
+ * Whether `control` sits in a popover that is not open (a touch Section menu's item, Slice 85.2 K2): it
+ * cannot take focus there. An engine without `:popover-open` counts every popover as closed.
+ */
+const inClosedPopover = (control: HTMLElement): boolean => {
+  const popover = control.closest('[popover]');
+  if (!popover) return false;
+  try { return !popover.matches(':popover-open'); } catch { return true; }
+};
+
 const usable = (control: HTMLElement): boolean =>
-  control.isConnected && !control.matches(':disabled, [aria-disabled="true"]') && !control.closest('[inert]');
+  control.isConnected && !control.matches(':disabled, [aria-disabled="true"]') && !control.closest('[inert]') && !inClosedPopover(control);
 
 /**
  * Pins this reference's write failure to its scroll port's edge while the failure's sentence is

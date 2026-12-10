@@ -14,11 +14,14 @@ control until the pointer moves 8 px from its last `pointerdown` or 700 ms pass.
 
 `ArchivePageStore` passes the root's ready-only projection to `ArchivedRegion`. The component
 words the supplied origin, cause and recovery counts without determining eligibility. Each item is an
-`.object-row` that `archived-region.scss` lays out in one column at every width (Slice 81.1 R1): the name on row 1,
-the facts on row 2 and the restore control on row 3 at the row's start, by rules on the row's own children, so the
-shared primitive is untouched and the screen order is the Tab order
-([decision](../../../decisions/2026-12-widget-rows-put-the-title-above-the-meta.md)). `.archive-page` sets no padding: the project
-track's is its one gutter, as on Todos and the canvas ([decision](../../../decisions/2026-12-pages-keep-one-gutter.md)). Restore
+`article` named by its `h2` (Slice 85.2 R10): a wrapping flex head holds the name at its own width and the restore
+control (a full-size `.button`, or a workstream's whole `RestoreStatusChoice`) at the row's end, which wraps under a
+name with no room beside it, so the name is never squeezed and the screen order is the Tab order; the facts follow as
+two muted lines (what it is, where from, its history link and how it was archived; then what comes back and where),
+parts joined by a decorative `·`, and a hairline divides items
+([decision](../../../decisions/2026-10-archive-is-always-visitable.md)). `.archive-page` sets no padding: the project
+track's is its one gutter, and it is at most the reading width, the column Todos and Reflections share (Slice 85.2
+RCL, [decision](../../../decisions/2026-12-pages-keep-one-gutter.md)). Restore
 uses the canonical project, section, task or reflection write and then re-reads; independent
 archived children become visible only once their owner has returned. `ArchivePageStore.error()` is
 an `ArchiveError` (a `Failure` with a `kind`), one of four states in precedence: a committed
@@ -73,10 +76,14 @@ still renders the content (R1.2).
 
 Page settings and Add workstream have no invoker in this feature's view (Slice 81). The shell
 registers `{ openPageSettings, openAddWorkstream }` on core's `NavigationContext` and disposes
-them on destroy; the tree's pencil menu reaches them through `AppShell.toPlace`, and More through
+them on destroy; the tree's Choose pages… and + Workstream (Slice 85.2 R16) reach them through `AppShell.toPlace`, and More through
 `ProjectHeader.requestTreeAction`, which closes More and calls the context with the More button
-as `source` and `returnFocus`. Each request is a `ProjectPlaceRequest`. `openPageSettings` sets
-`pageSettingsRequest`; one `@defer (when pageSettingsRequest() || workCreateOpen())` holds both
+as `source` and `returnFocus`. Each request is a `ProjectPlaceRequest`. The tree draws its two
+controls as soon as the handlers are registered, before the project has loaded, so a request made while
+`store.loading()` is held and served once that load answers, for the project it was made on; an open
+claims the current root, so the effect that closes both on a root change, not yet run for a root that
+has just arrived, does not close it. Neither opens without a root, so a request held through a failed load opens
+nothing, and a load's forced close releases the dialog's lift (Slice 85.2, step 11's review). `openPageSettings` sets `pageSettingsRequest`; one `@defer (when pageSettingsRequest() || workCreateOpen())` holds both
 lifts, each under its own `@if`, with one `@error` (`data-lift-error`, "Couldn’t open page
 settings." or "Couldn’t open Add workstream.", Reload page at the current URL). Once rendered,
 `PageSettingsPopover` registers with `LiftStack`, calls `showPopover({ source })` — inline
@@ -257,8 +264,8 @@ focus, and dismissal falls back to a surviving row control or the heading.
    focuses its heading, and transiently expands a collapsed container. A task link also carries
    `?task=<id>` (Slice 82.1): when the target's type is `arrival: true`, `ProjectCanvas` neither
    scrolls nor focuses but hands the frame a keyed `TaskArrival`, and the Task List answers through
-   `reportArrival` once its own read settles. `found` marks the row (`data-task-arrived`, a "Linked"
-   pill), centres it and focuses its title; `missing` shows the frame's arrival note ("The task this
+   `reportArrival` once its own read settles. `found` marks the row (`data-task-arrived`, an "Opened from link"
+   pill, Slice 85.2 C2), centres it and focuses its title; `missing` shows the frame's arrival note ("The task this
    link points at isn’t in this list any more.") and focuses the heading; `unavailable` focuses the
    heading and leaves the arrival waiting for Try again or a live refresh, which mark the row without
    moving anything. Before any delayed move the list asks `arrivalMayMove`, which is false once the
@@ -287,9 +294,10 @@ shared [`UnavailablePage`](../../../api/components/UnavailablePage.html) (`data-
 Home, with the history Retry projected beside it when the summary read failed. It has no Try again,
 no Details and no id, so another persona's project reads the same as a removed one (W4-024). The
 Any other failure replaces the
-page with the route-focus h1 "Couldn’t load this project" over a `FailureMessage` whose sentence
-(`headedReadFailure`) says only what the heading does not: "Something went wrong while it was
-loading.", or "Couldn’t reach your workspace."; Try again (the shell's `retryProject()`, which
+page with the route-focus h1 "Couldn’t load Kitchen" — the project's name and, under it, "In Home
+renovation", from `ShellCommands.projectNamed` (Slice 85.2 R20); "Couldn’t load this project" when the
+shell's read does not list it — over a `FailureMessage` whose sentence (`headedReadFailure`) says only
+what the heading does not: "Its sections and tasks didn’t load.", or "Couldn’t reach your workspace."; Try again (the shell's `retryProject()`, which
 re-reads the project and, when its read failed too, the history, so no bare header Retry is left
 behind) and the reason under Details.
 A re-read of the same project keeps the failure on screen, its Try again busy, until the read
@@ -380,8 +388,11 @@ The trap: `take` removes, so the store holds a draft only while no editor has it
 shown twice (its canonical frame and a shortcut) shares one slot, so the last draft kept wins.
 
 **Accessible names and state.** Progress's formula controls say what each measures (Slice 84 R7): Tasks done
-(`count`), Estimate points (`weighted`), a Percentage field with a visible, `aria-hidden` "%" and Use percentage
-(`manual`); the stored formula values are unchanged. Recent Activity uses the feed's default empty sentence,
+(`count`), Estimate points (`weighted`) and Percentage (`manual`); the stored formula values are unchanged. Since
+Slice 85.2 R15 they sit behind the measure line's **Change** (`aria-expanded`, `data-progress-change`) as an F2
+`.choice-group`: Tasks done and Estimate points write at once and close, Percentage shows its field (prefilled with
+the current figure, a visible `aria-hidden` "%") and its own Save, and Escape anywhere in the section closes the
+choice onto Change. The Add a section dialog's help line follows its Section/Shortcut choice (C1). Recent Activity uses the feed's default empty sentence,
 "Nothing has happened here yet." Timeline uses `.object-row` over shared subgrid columns.
 Task titles link to their owning section and workstream titles to their project; project and
 milestone rows are static. Each row's status is said in its kind's words (Slice 84 R2.2): a task's by
@@ -472,7 +483,7 @@ clears it too. The frame's alert describes Collapse.
   the Task List section; `TaskDrawerCoordinator` provides shell-scoped selection ownership.
   Todos owns its separate task row and store.
 - `shared/lifts` — `LiftFocus`, `LiftStack`, `menuKeys`, `wrapTab` (the create dialogs) and
-  `guardLightDismiss` (More, Pages, the Section menu) for focus, one-open ownership
+  `guardLightDismiss` (More, Pages, the Section menu; since Slice 85.2 K1 a keyboard's click, `detail` 0, goes through) for focus, one-open ownership
   and menu keyboard movement; no transport or domain dependency.
 - `shared/feedback` — presentational `Toast` and root `ToastSlot` for one confirmation, timer,
   navigation dismissal and modal suppression; no feature or core-store dependency.
@@ -756,3 +767,5 @@ runs path, actions; only the route focus on the `h1` sits below the actions it p
 **Slice 85.1 (R9, R17): the phone header's rows and the labelled history.** `ProjectHeader`'s DOM is read in the phone's order: path row, icon, `h1`, More (`.project-header__actions`), the facts line (`[data-project-summary]`, drawn only below 48rem: the status pill, the due or target date and the Details toggle), the details region (whose Status and date facts, `.project-header__fact--summarised`, are hidden below 48rem because the facts line shows them) and the history slot (`.project-header__history`, holding the projected `[projectHistoryControls]`). Above 48rem the grid areas put history on the name row before More, its column `minmax(0, max-content)` beside a name column of at least 12rem, and `reading-flow: grid-rows` keeps Tab in the seen order. `Breadcrumb`'s `parentOnlyNarrow` input adds `breadcrumb--parent-narrow`, which below 48rem draws only the second-to-last step, "‹ Parent", on one line. `ProjectHistoryControls` renders each control's name as `.history-control__label` (aria-hidden; the button's `aria-label` is the same string) and the labels shrink to an ellipsis rather than wrap. The top bar's product name is a visually hidden full name plus two aria-hidden forms, the short "Canvas" drawn below `breakpoints.$product-name-short` (22rem). Covered by `project-header.spec.ts` ("phone rows"), `top-bar.spec.ts`, `project-history-controls.spec.ts`, `history-feedback.spec.ts` and `apps/e2e/comb-fixes-85.spec.ts` J9 and J17.
 
 **Slice 85.1 (R8): touch section chrome.** `coarsePointer()` (`canvas-chrome/coarse-pointer.ts`) is a signal of the app's touch query, `(hover: none), (any-pointer: coarse)`, false without `matchMedia`. Under it `ProjectSectionFrame` and `ShortcutFrame` render `SectionToolsMenu` (`canvas-chrome/section-tools-menu.ts`) in place of the toolbar: a `[data-section-menu-open]` button ("Section", named "Section tools for &lt;name&gt;", `popovertarget` to its own auto-popover `[data-section-menu]` with `lift--gutter-narrow`, anchored by a per-instance anchor name, keyboard by `menuKeys`, guarded by `guardLightDismiss`). Each frame builds its `toolItems()` (`SectionToolItem`: key, words, an unavailable reason) and maps the chosen key onto its existing intents (`toggleCollapsed`, `moveRequested`, `beginRename`, `toggleConfig`, `requestRemoval`). The canvas passes each item's `first` and `last`, disables `cdkDrag` under the touch query, and after a keyboard move focuses the moved item's grip or, on touch, its Section button. `insertion-point.scss` draws the touch lines in the muted ink, the ones between sections in a 24 px band whose button is itself the 44 px target, overhanging the band into the gap with negative block margins, so the control census and WCAG 2.5.8 measure the target the finger gets (Step 6, after the first sheet run counted the 24 px box). The UX rig's `collapsed` and `remove-feedback` states use the menu when the page shows one (`sectionTool` in `apps/e2e/ux/capture.ts`).
+
+**Slice 85.2 K2.** The touch Section menu's items may carry `describedBy` and `takesFocus`: Collapse is described by `section-collapse-error-<id>` (a shortcut's by `shortcut-collapse-error-<id>`) while that error shows, and Settings reads "Hide settings" while its panel is open; choosing it to open moves focus to the panel's first field, and closing returns it to the menu's opener. The header's name column reads `--layout-header-name-min` (K3).

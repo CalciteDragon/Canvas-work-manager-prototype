@@ -26,8 +26,9 @@ afterEach(() => {
 
 const press = (target: Element) => target.dispatchEvent(new Event('pointerdown', { bubbles: true }));
 const close = () => lift.dispatchEvent(Object.assign(new Event('beforetoggle'), { newState: 'closed', oldState: 'open' }));
-const click = (target: Element) => {
-  const event = new MouseEvent('click', { bubbles: true, cancelable: true });
+/** A pointer's click (`detail` 1); a keyboard activation's click has `detail` 0 (Slice 85.2 K1). */
+const click = (target: Element, detail = 1) => {
+  const event = new MouseEvent('click', { bubbles: true, cancelable: true, detail });
   target.dispatchEvent(event);
   return event.defaultPrevented;
 };
@@ -99,6 +100,19 @@ describe('guardLightDismiss (85.1 F1)', () => {
     release();
     expect(click(outside)).toBe(true);
     expect(click(outside)).toBe(false);
+  });
+
+  // Slice 85.2 K1: Enter or Space on a focused button within 700 ms of a tap outside goes through.
+  it('lets a keyboard click (detail 0) through and stays armed for the pointer’s own click', () => {
+    const acted = vi.fn();
+    outside.addEventListener('click', acted);
+    press(outside);
+    close();
+
+    expect(click(outside, 0)).toBe(false);
+    expect(acted).toHaveBeenCalledTimes(1);
+    expect(click(outside, 1)).toBe(true);
+    expect(acted).toHaveBeenCalledTimes(1);
   });
 
   it('stops listening when released', () => {

@@ -41,7 +41,7 @@ for (const touch of [false, true]) {
       await expect(undo).not.toHaveAttribute('aria-disabled', 'true');
       await expect(page.locator('[data-toast]:popover-open')).toHaveCount(1);
       await undo.press('Enter');
-      await expect(toast(page)).toContainText('Undone:');
+      await expect(toast(page)).toContainText(/The .+ section is back\./);
       await expect(page.getByRole('button', { name: label, exact: true })).toBeVisible();
       await expect(page.locator('[data-section-title]:focus')).toHaveCount(1);
     });
@@ -205,7 +205,7 @@ const starred: { row: string; route: string; act: (page: Page, mode: Mode) => Pr
       // The confirmation closes before its toast appears.
       await expect(page.locator('dialog[open]')).toHaveCount(0);
     } },
-  { row: 'Header Undo result', route: kitchen, message: /^Undone: /, expected: ['Dismiss'], focusInToast: false,
+  { row: 'Header Undo result', route: kitchen, message: /^The .+ section is back\./, expected: ['Dismiss'], focusInToast: false,
     act: async (page, mode) => {
       await press(await listed(page), mode);
       await expect(toast(page)).toBeVisible();

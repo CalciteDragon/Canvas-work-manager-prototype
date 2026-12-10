@@ -63,7 +63,7 @@ describe('ArchivedProjectsStore (Slice 44)', () => {
     const { store, gateway } = setup();
     gateway.options.failOn = { 'projects.archived': new GatewayError('unreachable', 0, 'list read failed') };
     expect(await store.load()).toBe(false);
-    expect(store.error()).toEqual({ kind: 'load', sentence: 'Couldn’t reach your workspace, so this list didn’t load.', reason: 'list read failed' });
+    expect(store.error()).toEqual({ kind: 'load', sentence: 'Couldn’t reach your workspace, so archived projects didn’t load.', reason: 'list read failed' });
 
     gateway.options.failOn = {};
     expect(await store.retry()).toBe(true);

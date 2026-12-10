@@ -456,10 +456,11 @@ recaptured everything at `C85` (`7488a64`). It admitted 216 findings: no S1, 28 
 - **Core tasks:** a keyboard dead end in T07 (C85-W3-006).
 - **Axe:** the Design Lab's section tool specimen.
 
-**Closed 2026-12-09: [Slice 85.1 — Comb fixes](../completed/85.1-comb-fixes-2.md)** (Gate 2 passed; [Slice 85.2](../planned/85.2-comb-fixes-navigation-words-states.md) is next), planned from the [planning brief](#slice-851-comb-fixes--planning-brief) below, with
+**Closed 2026-12-09: [Slice 85.1 — Comb fixes](../completed/85.1-comb-fixes-2.md)** (Gate 2 passed), planned from the [planning brief](#slice-851-comb-fixes--planning-brief) below, with
 C85-W3-006 first. Its plan was accepted on 2026-12-07 (the owner, "go with recommended", Open questions 1 to 7 (a)): it
-builds the canvas, overlay and layout records, and [Slice 85.2 — Comb fixes: navigation, words and states](../planned/85.2-comb-fixes-navigation-words-states.md)
-(planned) takes the rest, each with its own Gate 2 ([decision](../../decisions/2026-12-second-comb-routes-to-85-1.md), amended). **Then, after 85.2's Gate 2,
+builds the canvas, overlay and layout records, and [Slice 85.2 — Comb fixes: navigation, words and states](../completed/85.2-comb-fixes-navigation-words-states.md)
+takes the rest, each with its own Gate 2 ([decision](../../decisions/2026-12-second-comb-routes-to-85-1.md), amended). **Closed
+2026-12-10: [Slice 85.2](../completed/85.2-comb-fixes-navigation-words-states.md)** (Gate 2 passed; real use recorded; its Outcome lists the 15 ledger ids). **Next:
 the targeted close-out** ([decision](../../decisions/2026-12-targeted-close-out-after-85-1.md)). It re-captures the
 matrix and the 320 run at one commit, runs the core tasks and the axe tally over all three sets, and re-checks every
 routed record live. This comb's severity mix stands for "mostly S3". If the rest holds, this umbrella closes with an

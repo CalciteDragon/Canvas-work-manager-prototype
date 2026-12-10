@@ -14,6 +14,7 @@ import { assertPermitted, type ActorContext } from './actor';
 import { DAY_MS, isoDayOf, isoDayOfInstant, startOfUtcDay } from './calendar';
 import type { AIProvider, DailyDigestContext } from './ai-provider';
 import type { Clock } from './clock';
+import { progressOf } from './progress-formula';
 import { byDueDate, dashboardTaskFor, isOverdue, OPEN_STATUSES } from './task-windows';
 import { taskOrigin } from './task-origin';
 
@@ -84,9 +85,11 @@ export class DashboardService {
       this.dependencies.tasks.list(), this.dependencies.sections.list(), this.dependencies.pages.list(),
     ]);
     const origins = new Map<string, TodoTaskOrigin>();
-    const tasks = allTasks.filter(
-      (task) => task.archivedAt === undefined && byId.has(task.projectId),
-    ).filter((task) => {
+    // Two sets (Slice 85.2 R14). `live` is every live task of a live project — the set the
+    // project's own header measures, so a percentage here is the header's. `tasks` keeps only
+    // the rows this build can route to; every list and count on the screen reads it.
+    const live = allTasks.filter((task) => task.archivedAt === undefined && byId.has(task.projectId));
+    const tasks = live.filter((task) => {
       const origin = taskOrigin(task, projects, sections, pages);
       if (origin === undefined) return false;
       origins.set(task.id, origin);
@@ -126,7 +129,7 @@ export class DashboardService {
 
     const activeProjects = projects
       .filter((project) => project.status === 'active')
-      .map((project) => this.summarize(project, tasks, todayStart, projects))
+      .map((project) => this.summarize(project, tasks, live, todayStart, projects))
       .sort(
         (a, b) =>
           (a.targetDate ?? '9999-12-31').localeCompare(b.targetDate ?? '9999-12-31') || a.name.localeCompare(b.name),
@@ -193,14 +196,16 @@ export class DashboardService {
   }
 
   /**
-   * Count-based only, deliberately: §39's weighted and manual formulas are a *per project*
-   * experiment, and a dashboard that mixed three scales in one column would compare
-   * nothing. The project page remains where a formula is chosen and read.
+   * The counts read the routable `tasks`, like every other widget. The percentage is the
+   * project's own, by its own §39 formula over `live` — the set `ProgressService` reads —
+   * so Home and the project header can never disagree (Slice 85.2 R14; the formula
+   * decision's "the selected value belongs to the project").
    */
-  private summarize(project: Project, tasks: Task[], todayStart: number, projects: Project[]): DashboardProject {
+  private summarize(project: Project, tasks: Task[], live: Task[], todayStart: number, projects: Project[]): DashboardProject {
     const mine = tasks.filter((task) => task.projectId === project.id);
     const completedTasks = mine.filter(({ status }) => status === 'done').length;
     const openTasks = mine.filter(({ status }) => OPEN_STATUSES.has(status)).length;
+    const { formula, percentage } = progressOf(project, live.filter((task) => task.projectId === project.id));
     const breadcrumb: string[] = [];
     const seen = new Set([project.id]);
     let parentId = project.parentProjectId;
@@ -220,7 +225,8 @@ export class DashboardService {
       ...(project.targetDate === undefined ? {} : { targetDate: project.targetDate }),
       openTasks,
       completedTasks,
-      percentage: mine.length === 0 ? null : Math.round((completedTasks / mine.length) * 100),
+      formula,
+      percentage,
       daysToTarget:
         project.targetDate === undefined
           ? null

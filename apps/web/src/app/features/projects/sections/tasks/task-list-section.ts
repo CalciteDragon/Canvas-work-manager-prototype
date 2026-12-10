@@ -1,4 +1,5 @@
 import type { ArrivalOutcome, SectionContentInputs, TaskArrival } from '../section-contract';
+import { passUnderBar, scrollParentOf } from './sticky-edge';
 import { CdkDrag, CdkDragDrop, CdkDropList } from '@angular/cdk/drag-drop';
 import {
   ChangeDetectionStrategy,
@@ -16,7 +17,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { isSubproject, nameOf, type ProjectSection, type SectionConfig, type SectionId, type Task, type TaskId, type TaskPriority } from '@cwm/contracts';
+import { isSubproject, nameOf, type ProjectSection, type SectionConfig, type SectionId, type Task, type TaskId, type TaskPriority, type TaskStatus } from '@cwm/contracts';
 import { TaskDetailDrawer, type TaskOwner } from '../../../tasks/task-detail-drawer';
 import { TaskDrawerCoordinator } from '../../../tasks/task-drawer-coordinator';
 import { PendingTaskRow } from '../../../tasks/pending-task-row';
@@ -85,7 +86,7 @@ export class TaskListSection {
   readonly arrival = input<TaskArrival | null>(null);
   readonly reportArrival = input<((key: string, outcome: ArrivalOutcome, fromDestroy?: true) => void) | null>(null);
   readonly arrivalMayMove = input<(() => boolean) | null>(null);
-  /** The row a task link landed on, marked "Linked" until the person acts in the list (R2.3). */
+  /** The row a task link landed on, marked "Opened from link" until the person acts in the list (R2.3). */
   readonly arrivedTaskId = signal<TaskId | null>(null);
   /** The last arrival key given, kept after the input turns `null` so the destroy report can name it. */
   private arrivalKey: string | null = null;
@@ -451,9 +452,22 @@ export class TaskListSection {
       if (!row || !title) return;
       // Centre, so a row low in a long list is fully shown under the phone's sticky header too.
       row.scrollIntoView?.({ block: 'center' });
+      this.clearStickyEdge(row);
       title.focus({ preventScroll: true });
       this.arrivalFocused = document.activeElement === title;
     }, { injector: this.injector });
+  }
+
+  /** Slice 85.2 K4: the stuck add bar's lower edge falls between rows, never across a row's controls. */
+  private clearStickyEdge(row: HTMLElement): void {
+    const bar = this.host.nativeElement.querySelector<HTMLElement>('.quick-create');
+    if (bar === null) return;
+    const rows = [...this.host.nativeElement.querySelectorAll<HTMLElement>('[data-task-row]')].map((each) => each.getBoundingClientRect());
+    const port = scrollParentOf(row);
+    const portBottom = port === null || port === document.scrollingElement ? innerHeight : port.getBoundingClientRect().bottom;
+    const room = port === null ? undefined : { on: port.scrollHeight - port.clientHeight - port.scrollTop, back: port.scrollTop };
+    const by = passUnderBar(bar.getBoundingClientRect().bottom, rows, row.getBoundingClientRect(), portBottom, room);
+    if (by !== 0) port?.scrollBy?.({ top: by });
   }
 
   private releaseArrival(): void {
@@ -495,8 +509,10 @@ export class TaskListSection {
     const lost = (active === null || active === document.body) && this.deletesInFlight === 0;
     const returnFocus = lost || (element?.contains(active) ?? false);
     // Some closes never blur the date field (a breakpoint crossing, a coordinator hand-off, a lift
-    // opened by a shortcut), so a typed date is committed here first (Slice 82.1, R1.1).
+    // opened by a shortcut), so a typed date is committed here first (Slice 82.1, R1.1), and so is a
+    // typed description (Slice 85.2, step 11's review).
     drawer?.flushDueDate();
+    drawer?.flushDescription();
     this.openedTaskId = null;
     this.openedDrawer = null;
     this.drawerFocus = null;
@@ -556,6 +572,20 @@ export class TaskListSection {
       this.onProjectDataChange()();
       void this.store.refresh();
     }
+  }
+
+  /**
+   * The drawer's Status (Slice 85.2 R19). Done and back move progress, as `complete` and `reopen` do,
+   * so a successful save tells the page; a failed one changed nothing.
+   */
+  async changeStatus(event: { id: TaskId; status: TaskStatus }): Promise<void> {
+    if (this.readOnly()) return;
+    if (await this.store.updateStatus(event.id, event.status)) this.onProjectDataChange()();
+  }
+
+  changeDescription(event: { id: TaskId; description: string }): void {
+    if (this.readOnly()) return;
+    void this.store.updateDescription(event.id, event.description);
   }
 
   async changeEstimate(event: { id: TaskId; estimate: number | null }): Promise<void> {

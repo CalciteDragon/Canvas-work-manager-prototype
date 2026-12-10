@@ -7,7 +7,7 @@ const SETTLE_MS = 700;
  * `click` to whatever is under the pointer; when the lift closes within 700 ms of a press outside it (and
  * outside any lift's opener, `[popovertarget]`, and outside the controls marked
  * `data-light-dismiss-passes`: the header's Undo and Redo and the development panel), the next `click`
- * anywhere is prevented and stopped once.
+ * anywhere is prevented and stopped once, unless the keyboard made it (`detail` 0, Slice 85.2 K1).
  * The guard lifts on the next press or after 700 ms. Escape, an item and the opener install nothing.
  * Returns the function that stops watching; a guard already armed still takes its one click.
  */
@@ -28,7 +28,12 @@ export function guardLightDismiss(lift: HTMLElement): () => void {
     if ((event as ToggleEvent).newState !== 'closed' || Date.now() - pressedOutsideAt > SETTLE_MS) return;
     pressedOutsideAt = -Infinity;
     disarm?.();
-    const swallow = (click: Event) => { click.preventDefault(); click.stopPropagation(); disarm?.(); };
+    // A keyboard activation's click (`detail` 0: Enter or Space on a focused button) goes through, and the
+    // guard stays armed for the pointer's own click (Slice 85.2 K1).
+    const swallow = (click: Event) => {
+      if ((click as MouseEvent).detail === 0) return;
+      click.preventDefault(); click.stopPropagation(); disarm?.();
+    };
     const timer = setTimeout(() => disarm?.(), SETTLE_MS);
     document.addEventListener('click', swallow, true);
     disarm = () => { clearTimeout(timer); document.removeEventListener('click', swallow, true); disarm = null; };

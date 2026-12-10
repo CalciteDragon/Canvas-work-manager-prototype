@@ -907,8 +907,10 @@ test('inline rename, section removal, shortcut removal and type settings remain 
   await expect(frameAfterRename).not.toHaveClass(/cdk-drag-dragging/);
 
   const progressFrame = page.locator(`[data-section-item][data-section-id="${progress.id}"]`);
+  // Slice 85.2 R15: the formula is behind Change, and the measure line says the choice.
+  await progressFrame.locator('[data-progress-change]').click();
   await progressFrame.getByRole('button', { name: 'Estimate points' }).click();
-  await expect(progressFrame.getByRole('button', { name: 'Estimate points' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(progressFrame.locator('[data-progress-measure]')).toContainText('Measured by estimate points');
   const viewFrame = page.locator(`[data-section-item][data-section-id="${view.id}"]`);
   await viewFrame.locator('[data-markdown-edit]').click();
   await viewFrame.locator('[data-markdown-source]').fill('Body editing is available without a mode.');

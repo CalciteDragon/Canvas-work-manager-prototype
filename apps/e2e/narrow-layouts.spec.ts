@@ -47,9 +47,10 @@ test.beforeEach(async () => {
   await setClock(SEED_NOW);
 });
 
-// J3 (R1, Open question 1 (a)): an Archive row reads name, facts, then its restore control, in one column.
+// J3 (Slice 81.1 R1; Slice 85.2 R10 changes it with intent): an Archive item reads its whole name on its line, its
+// restore control on that row or directly under it, then the facts.
 for (const width of [320, 375, 1024, 1440] as const) {
-  test(`J3: at ${width} each Archive row puts its whole name above its facts and its restore control`, async ({ browser }) => {
+  test(`J3: at ${width} each Archive item keeps its name whole, its restore control beside or under it, and the facts after`, async ({ browser }) => {
     const { context, page } = await open(browser, width);
     await archive(page);
     for (const name of ['Legacy attic', 'Markdown', 'Old permit copy']) {
@@ -62,11 +63,11 @@ for (const width of [320, 375, 1024, 1440] as const) {
         box(row.locator('[data-archived-restore], app-restore-status-choice')), lineHeight(title),
       ]);
       expect(Math.abs(nameBox.x - content.left), `${name}: no empty column before it`).toBeLessThanOrEqual(1);
-      expect(Math.abs(nameBox.width - content.width), `${name}: the row's width`).toBeLessThanOrEqual(1);
       expect(nameBox.height, `${name}: one line`).toBeLessThan(2 * line);
-      expect(facts.y).toBeGreaterThanOrEqual(nameBox.y + nameBox.height - 1);
-      expect(control.y).toBeGreaterThanOrEqual(facts.y + facts.height - 1);
-      expect(Math.abs(control.x - nameBox.x), `${name}: the control at the name's left edge`).toBeLessThanOrEqual(1);
+      const beside = control.y < nameBox.y + nameBox.height && control.x >= nameBox.x + nameBox.width - 1;
+      const under = control.y >= nameBox.y + nameBox.height - 1 && Math.abs(control.x - nameBox.x) <= 1;
+      expect(beside || under, `${name}: the control on the name's row or directly under it`).toBe(true);
+      expect(facts.y, `${name}: the facts after the name and the control`).toBeGreaterThanOrEqual(Math.max(nameBox.y + nameBox.height, control.y + control.height) - 1);
     }
     // T09's path, unchanged: Restore takes the item off the list.
     await page.getByRole('button', { name: 'Restore Old permit copy' }).click();

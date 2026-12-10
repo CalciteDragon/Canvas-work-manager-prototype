@@ -129,8 +129,13 @@ export class TodosPageStore {
     });
   }
 
+  /** The root's name as the page knows it, for a failed read's subject (Slice 85.2 R20, L4-002). */
+  private rootName: string | null = null;
+
   /** The chronology of one root. Called again when the shell routes to another one. */
-  load(projectId: ProjectId): Promise<void> {
+  load(projectId: ProjectId, rootName: string | null = null): Promise<void> {
+    // Slice 85.2 R20 (L4-002): a failed read names whose todos did not load, when the page knows.
+    this.rootName = rootName;
     const generation = ++this.generation;
     // A re-read of the same root keeps its failure on screen until it answers (Slice 78).
     if (this.requestedProjectId !== projectId) this.errorState.set(null);
@@ -154,7 +159,7 @@ export class TodosPageStore {
   retry(): Promise<void> {
     const projectId = this.requestedProjectId;
     if (projectId === undefined) return Promise.resolve();
-    return this.load(projectId);
+    return this.load(projectId, this.rootName);
   }
 
   /** The stale notice's Try again: a quiet read, so the list stays and a failure leaves it stale. */
@@ -234,7 +239,7 @@ export class TodosPageStore {
       // The **exact** prior record, not a guessed `todo`: the row may have been in progress or
       // blocked, and the canvas it lives on still says so.
       this.replace(id, item);
-      this.setRowError(id, writeFailure(error, `Couldn’t complete “${todoTitleOf(item)}”. Try again.`));
+      this.setRowError(id, writeFailure(error, `Couldn’t complete “${todoTitleOf(item)}”.`));
       return false;
     } finally {
       if (current()) {
@@ -295,7 +300,7 @@ export class TodosPageStore {
     } catch (error) {
       if (!current()) return false;
       this.replace(id, item);
-      this.setRowError(id, writeFailure(error, `Couldn’t reopen “${item.task.title}”. Try again.`));
+      this.setRowError(id, writeFailure(error, `Couldn’t reopen “${item.task.title}”.`));
       return false;
     } finally {
       if (current()) {
@@ -345,7 +350,7 @@ export class TodosPageStore {
     } catch (error) {
       if (!current()) return false;
       this.itemsState.set(before);
-      this.writeErrorState.set(writeFailure(error, `Couldn’t remove “${todoTitleOf(item)}”. Try again.`));
+      this.writeErrorState.set(writeFailure(error, `Couldn’t remove “${todoTitleOf(item)}”.`));
       return false;
     } finally {
       if (current()) {
@@ -374,7 +379,7 @@ export class TodosPageStore {
     const projectId = this.requestedProjectId;
     if (projectId === undefined) return;
     if (event.type === 'prototype.reloaded') {
-      void this.load(projectId);
+      void this.load(projectId, this.rootName);
       return;
     }
     if (event.rootProjectId !== projectId && event.projectId !== projectId && !isProjectRecordEvent(event)) return;
@@ -438,7 +443,7 @@ export class TodosPageStore {
         else {
           this.itemsState.set([]);
           this.hiddenCountState.set(0);
-          this.errorState.set(readFailure(error, 'this list'));
+          this.errorState.set(readFailure(error, this.rootName === null ? 'this list' : `${this.rootName}’s todos`));
         }
       } finally {
         if (!quiet && this.current(generation, projectId)) this.loadingState.set(false);

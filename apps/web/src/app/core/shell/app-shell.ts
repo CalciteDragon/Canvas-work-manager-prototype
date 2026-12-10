@@ -15,6 +15,7 @@ import {
   type ElementRef,
 } from '@angular/core';
 import { Router, RouterOutlet } from '@angular/router';
+import type { ProjectId } from '@cwm/contracts';
 import { SHELL_NARROW_BREAKPOINT } from '../layout/breakpoints';
 import { SHELL_COMMANDS, type ShellCommands } from './shell-commands';
 import { NavigationContext, type ProjectPlaceHandlers } from './navigation-context';
@@ -166,14 +167,30 @@ export class AppShell implements ShellCommands {
   /** `ShellCommands.refreshProjects`: the store's quiet re-read (Slice 81). */
   refreshProjects(): Promise<void> { return this.store.refresh(); }
 
+  /** `ShellCommands.projectNamed` (Slice 85.2 R20), from the shell's live projects read. */
+  projectNamed(id: ProjectId): { name: string; within: string | null } | null {
+    const projects = this.store.projects();
+    const project = projects.find((candidate) => candidate.id === id);
+    if (project === undefined) return null;
+    const parentId = project.kind === 'subproject' ? project.parentProjectId : undefined;
+    return { name: project.name, within: projects.find((candidate) => candidate.id === parentId)?.name ?? null };
+  }
+
   /**
-   * The pencil's two items (Slice 81, R2). At desktop width the pencil is the lift's anchor and
-   * focus return. In the drawer the drawer closes first — it is hidden and inert behind a lift,
-   * and its pencil cannot take focus back — and the lift opens with no source, returning to Menu.
+   * The tree's project actions (Slice 85.2 R20): only while a project shell listens, and not on a
+   * failed place, whose handlers can do nothing until a root has loaded. While loading they stay.
    */
-  protected toPlace(pencil: HTMLElement, command: keyof ProjectPlaceHandlers): void {
+  protected readonly projectActions = computed(() => this.navigation.hasHandlers() && this.navigation.place()?.status !== 'missing');
+
+  /**
+   * The tree's two actions, + Workstream and Choose pages… (Slice 81, R2; Slice 85.2 R16). At desktop
+   * width the control is the lift's anchor and focus return. In the drawer the drawer closes first —
+   * it is hidden and inert behind a lift, and its control cannot take focus back — and the lift opens
+   * with no source, returning to Menu.
+   */
+  protected toPlace(control: HTMLElement, command: keyof ProjectPlaceHandlers): void {
     if (!this.drawerOpen()) {
-      this.navigation[command]({ source: pencil, returnFocus: pencil });
+      this.navigation[command]({ source: control, returnFocus: control });
       return;
     }
     this.closeDrawerThen(() => {

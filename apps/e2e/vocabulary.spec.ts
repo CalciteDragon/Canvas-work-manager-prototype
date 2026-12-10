@@ -29,14 +29,14 @@ test.describe('J1: the drawer speaks product words', () => {
 
   const expectWords = async (page: Page, task: { title: string; priority: string }) => {
     await openDrawer(page, task.title);
-    await expect(drawer(page).locator('[data-task-status]')).toHaveText(/^In progress/);
+    await expect(drawer(page).locator('[data-task-status]')).toHaveValue('in_progress');
     const priority = drawer(page).locator('[data-task-priority]');
     expect(await priority.locator('option').allTextContents()).toEqual(['Low', 'Medium', 'High']);
     await expect(priority).toHaveValue(task.priority);
     await expect(drawer(page).locator('[data-task-owner] dt')).toHaveText('Project');
     await expect(drawer(page).locator('[data-task-owner] dd')).toHaveText('Client migration');
     const estimate = drawer(page).getByRole('spinbutton', { name: 'Estimate (points)' });
-    await expect(estimate).toHaveAccessibleDescription(/Progress by Estimate points adds these up/);
+    await expect(estimate).toHaveAccessibleDescription(/^How big this task is\. When progress is measured by estimate points/);
     expect(await drawer(page).textContent()).not.toMatch(NO_STORED_WORDS);
   };
 
@@ -67,7 +67,9 @@ test.describe('J1: the drawer speaks product words', () => {
     await page.goto('/projects/project-alex-private');
     await openDrawer(page, 'Book the ferry');
     await expect(drawer(page).locator('[data-task-owner]')).toHaveText(/Project\s*Alex private plan/);
-    await expect(drawer(page).locator('[data-task-status]')).toHaveText(/^To do\s*·\s*Overdue$/);
+    // Slice 85.2 R19: Status is a select, with Overdue beside it.
+    await expect(drawer(page).locator('[data-task-status]')).toHaveValue('todo');
+    await expect(drawer(page).locator('[data-task-overdue]')).toHaveText('Overdue');
     expect(await drawer(page).textContent()).not.toMatch(NO_STORED_WORDS);
   });
 
@@ -138,14 +140,16 @@ test('J7: Progress says what each formula measures', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(KITCHEN);
   const progress = page.locator('app-progress-section');
+  // Slice 85.2 R15: one line says the measure; Change discloses the choice and Percentage its field.
+  await expect(progress.locator('[data-progress-measure]')).toHaveText('Measured by tasks done · Change');
+  await progress.locator('[data-progress-change]').click();
   const group = progress.getByRole('group', { name: 'Progress formula' });
   await expect(group.getByRole('button', { name: 'Tasks done', exact: true })).toBeVisible();
-  await expect(group.getByRole('spinbutton', { name: 'Percentage', exact: true })).toBeVisible();
-  await expect(group.locator('[data-progress-percent-unit]')).toHaveText('%');
-  await expect(group.getByRole('button', { name: 'Use percentage', exact: true })).toBeVisible();
-  const points = group.getByRole('button', { name: 'Estimate points', exact: true });
-  await points.click();
-  await expect(points).toHaveAttribute('aria-pressed', 'true');
+  await group.getByRole('button', { name: 'Percentage', exact: true }).click();
+  await expect(progress.getByRole('spinbutton', { name: 'Percentage', exact: true })).toBeVisible();
+  await expect(progress.locator('[data-progress-percent-unit]')).toHaveText('%');
+  await group.getByRole('button', { name: 'Estimate points', exact: true }).click();
+  await expect(progress.locator('[data-progress-measure]')).toHaveText('Measured by estimate points · Change');
   await expect(progress.locator('.progress-section__summary span')).toHaveText(/estimate points complete$/);
 });
 
@@ -186,11 +190,11 @@ test('J8: the revoked card says it once, before and after a reload', async ({ pa
   await cursor.getByRole('button', { name: 'Revoke Cursor', exact: true }).click();
   await page.getByRole('dialog', { name: 'Revoke “Cursor”?' }).getByRole('button', { name: 'Revoke', exact: true }).click();
   await expect(cursor.locator('[data-agent-revoked]')).toBeVisible();
-  const sentences = async () => ((await cursor.textContent()) ?? '').match(/Revoked\./g)?.length ?? 0;
-  await expect(cursor).toContainText('Revoked. It can’t make calls, and none of its permissions apply.');
+  const sentences = async () => ((await cursor.textContent()) ?? '').match(/can’t make calls/g)?.length ?? 0;
+  await expect(cursor).toContainText('It can’t make calls, and none of its permissions apply.');
   expect(await sentences()).toBe(1);
   await page.reload();
-  await expect(cursor).toContainText('Revoked. It can’t make calls, and none of its permissions apply.');
+  await expect(cursor).toContainText('It can’t make calls, and none of its permissions apply.');
   expect(await sentences()).toBe(1);
 });
 

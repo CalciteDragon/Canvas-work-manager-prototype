@@ -137,9 +137,10 @@ describe('AgentConnectionsPage (§53)', () => {
     expect(text(fixture, '[data-agent-revoked]')).toBe('Revoked');
     expect(document.activeElement).toBe(host.querySelector('[data-agent-connection] h2'));
     // Slice 84 R8: the sentence once, in the status line; the static sentence waits for a reload.
-    expect(text(fixture, '[data-agent-connection] [data-agent-status]')).toBe('Revoked. It can’t make calls, and none of its permissions apply.');
+    expect(text(fixture, '[data-agent-connection] [data-agent-status]')).toBe('It can’t make calls, and none of its permissions apply.');
     expect(host.querySelector('[data-agent-connection] [data-agent-revoked-sentence]')).toBeNull();
-    expect(host.querySelector('[data-agent-connection]')!.textContent!.match(/Revoked\./g)).toHaveLength(1);
+    expect(host.querySelector('[data-agent-connection]')!.textContent!.match(/Revoked/g)).toHaveLength(1);
+    expect(host.querySelector('[data-agent-connection]')!.textContent!.match(/can’t make calls/g)).toHaveLength(1);
   });
 
   it('draws a revoked card with the pill and one sentence, and no checkbox, Revoke or Connection setup', async () => {
@@ -147,8 +148,9 @@ describe('AgentConnectionsPage (§53)', () => {
     const card = (fixture.nativeElement as HTMLElement).querySelector('[data-agent-connection]')!;
 
     expect(card.querySelector('[data-agent-revoked]')?.textContent?.trim()).toBe('Revoked');
-    expect(card.querySelector('[data-agent-revoked-sentence]')?.textContent?.trim()).toBe('Revoked. It can’t make calls, and none of its permissions apply.');
-    expect(card.textContent!.match(/Revoked\./g)).toHaveLength(1);
+    expect(card.querySelector('[data-agent-revoked-sentence]')?.textContent?.trim()).toBe('It can’t make calls, and none of its permissions apply.');
+    // Slice 85.2 C3 (L4-012): the pill says Revoked once; the sentence after it does not repeat it.
+    expect(card.textContent!.match(/Revoked/g)).toHaveLength(1);
     expect(card.querySelectorAll('input[type="checkbox"]')).toHaveLength(0);
     expect(card.querySelector('[data-agent-revoke]')).toBeNull();
     expect(card.querySelector('[data-agent-setup-open]')).toBeNull();
@@ -209,7 +211,8 @@ describe('AgentConnectionsPage (§53)', () => {
     fixture.detectChanges();
 
     const message = cursor.querySelector<HTMLElement>('[data-agent-permission-error] [data-failure-sentence]')!;
-    expect(message.textContent?.trim()).toBe('Couldn’t change Modify tasks for Cursor. Try again.');
+    // Slice 85.2 R21: a permission refusal says it was refused, and why.
+    expect(message.textContent?.trim()).toBe('Couldn’t change Modify tasks for Cursor. You don’t have permission for this, so trying again won’t change it.');
     expect(message.getAttribute('role')).toBe('alert');
     expect(cursorBox.getAttribute('aria-describedby')).toBe(message.id);
     // Slice 78: the reason waits behind a closed Details, outside the box's description.
@@ -238,9 +241,30 @@ describe('AgentConnectionsPage (§53)', () => {
     expect([...card.querySelectorAll('[data-agent-permission-group] .permission-groups__name')].map((name) => name.textContent?.trim()))
       .toEqual(['Projects', 'Tasks', 'Reflections', 'Workspace overview']);
     expect([...card.querySelectorAll('[data-agent-permission]')].map((input) => input.getAttribute('aria-label')))
-      .toEqual(['Read projects', 'Modify projects', 'Read tasks', 'Modify tasks', 'Read reflections', 'Write reflections', 'Read workspace overview']);
+      .toEqual(['Read projects', 'Modify projects', 'Read tasks', 'Modify tasks', 'Read reflections', 'Modify reflections', 'Read workspace overview']);
     expect(card.querySelector('fieldset legend')?.textContent).toContain('Claude');
     expect(text(fixture, '.agents__intro')).toBe('Connect an agent and choose what it may do. Changes take effect on its next call, with nothing to restart.');
+  });
+
+  // Slice 85.2 C3 (L6-034, W4-011, L3-019): the grant's words, and what Modify tasks alone allows.
+  it('names the overview grant plainly and Reflections’ write as Modify', async () => {
+    const { fixture } = await render();
+    const card = (fixture.nativeElement as HTMLElement).querySelector('[data-agent-connection]')!;
+
+    expect(card.querySelector('.permission-groups__note')?.textContent?.trim()).toBe('Lets the agent read summaries of every project and task, not just counts.');
+    const reflections = [...card.querySelectorAll('[data-agent-permission-group]')].find((group) => group.textContent?.includes('Reflections'))!;
+    expect([...reflections.querySelectorAll('.permission-groups__option')].map((option) => option.textContent?.trim())).toEqual(['Read', 'Modify']);
+  });
+
+  it('says what Modify tasks allows without Read tasks, and nothing when Read tasks is held', async () => {
+    const { fixture } = await render(new FakeWorkManagerGateway({
+      agentConnections: [connection(), connection({ id: 'agent-cursor', name: 'Cursor', permissions: ['projects.read', 'tasks.write'] })],
+    }));
+    const [claude, cursor] = [...(fixture.nativeElement as HTMLElement).querySelectorAll('[data-agent-connection]')];
+
+    expect(claude!.querySelector('[data-agent-tasks-without-read]')).toBeNull();
+    expect(cursor!.querySelector('[data-agent-tasks-without-read]')?.textContent?.trim())
+      .toBe('Without Read tasks it can add tasks and change one whose id it has, but it can’t list or look up tasks.');
   });
 
   // Slice 83 R5.2: busy is per card, and a saving card's boxes keep focus and do not move.

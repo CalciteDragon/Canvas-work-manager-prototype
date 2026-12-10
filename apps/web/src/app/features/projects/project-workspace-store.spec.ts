@@ -180,6 +180,42 @@ describe('ProjectWorkspaceStore — the project context (§23, §26)', () => {
     expect(store.subprojectTree()).toBe(before);
     expect(gateway.calls.filter(({ method }) => method === 'projects.create')).toHaveLength(1);
   });
+  describe('a refused create says why from the store’s own re-read (Slice 85.2 R21)', () => {
+    const refused = { failOn: { 'projects.create': new GatewayError('rule_violation', 409, 'project "project-kitchen" is archived and cannot take new work') } };
+
+    it('names the parent when the re-read finds it archived', async () => {
+      const projects = renovation();
+      const { store } = persisting(projects, refused);
+      await store.load('project-renovation' as ProjectId);
+      set(projects, 'project-kitchen', { status: 'archived' });
+      expect(await store.createWorkstream('project-kitchen' as ProjectId, 'Draft')).toEqual({
+        sentence: 'Couldn’t add “Draft”. “Kitchen” is archived, so nothing can be added to it.',
+        reason: 'project "project-kitchen" is archived and cannot take new work',
+        refused: true,
+      });
+    });
+
+    it('names an archived owner above the parent', async () => {
+      const projects = renovation();
+      const { store } = persisting(projects, refused);
+      await store.load('project-renovation' as ProjectId);
+      set(projects, 'project-renovation', { status: 'archived' });
+      expect(await store.createWorkstream('project-cabinets' as ProjectId, 'Draft')).toMatchObject({
+        sentence: 'Couldn’t add “Draft”. “Home renovation” is archived, so nothing can be added to it.',
+        refused: true,
+      });
+    });
+
+    it('keeps the generic clause when the re-read finds nothing archived', async () => {
+      const { store } = persisting(renovation(), refused);
+      await store.load('project-renovation' as ProjectId);
+      expect(await store.createWorkstream('project-kitchen' as ProjectId, 'Draft')).toMatchObject({
+        sentence: 'Couldn’t add “Draft”. The project’s rules don’t allow it, so trying again won’t change it.',
+        refused: true,
+      });
+    });
+  });
+
   it('loads a root, its pages and the work hierarchy beneath it', async () => {
     const { store } = storeWith({ projects: renovation() });
 
@@ -274,7 +310,7 @@ describe('ProjectWorkspaceStore — the project context (§23, §26)', () => {
     await store.load('project-renovation' as ProjectId);
 
     expect(store.missing()).toBe(false);
-    expect(store.error()).toEqual({ sentence: 'Something went wrong while it was loading.', reason: 'disk on fire' });
+    expect(store.error()).toEqual({ sentence: 'Its sections and tasks didn’t load.', reason: 'disk on fire' });
   });
 
   it('keeps the failure on screen while Try again re-reads the same project, then clears it', async () => {
@@ -284,7 +320,7 @@ describe('ProjectWorkspaceStore — the project context (§23, §26)', () => {
 
     const retry = store.retry();
     expect(store.loading()).toBe(true);
-    expect(store.error()?.sentence).toBe('Something went wrong while it was loading.');
+    expect(store.error()?.sentence).toBe('Its sections and tasks didn’t load.');
     await retry;
 
     expect(store.error()).toBeNull();
@@ -1180,10 +1216,23 @@ describe('ProjectWorkspaceStore — restoring the archived owner (Slice 79, §26
     await flush();
 
     expect(store.restoreFailure()).toEqual({
-      ownerId: 'project-attic', sentence: 'Couldn’t restore “Legacy attic”. Something above it may have been archived.', reason: 'parent is archived', retryable: false,
+      ownerId: 'project-attic', sentence: 'Couldn’t restore “Legacy attic”. Something above it may have been archived.', reason: 'parent is archived', refused: true, retryable: false,
     });
     expect(gateway.calls.filter(({ method }) => method === 'projects.get').length).toBeGreaterThan(3);
     expect(store.archivedOwner()?.id).toBe('project-renovation');
+  });
+
+  it('says any other refused restore was refused, with no Try again (Slice 85.2 R21)', async () => {
+    const { store } = persisting(legacy(), { failOn: { 'projects.update': new GatewayError('permission_denied', 403, 'no grant') } });
+    await store.load('project-shelving' as ProjectId);
+    expect(await store.restoreOwner('project-attic' as ProjectId, 'active')).toBeNull();
+    expect(store.restoreFailure()).toEqual({
+      ownerId: 'project-attic',
+      sentence: 'Couldn’t restore “Legacy attic”. You don’t have permission for this, so trying again won’t change it.',
+      reason: 'no grant',
+      refused: true,
+      retryable: false,
+    });
   });
 
   it('says a not-found restore with no Try again and queues the same refresh', async () => {
@@ -1198,7 +1247,7 @@ describe('ProjectWorkspaceStore — restoring the archived owner (Slice 79, §26
     await flush();
 
     expect(store.restoreFailure()).toEqual({
-      ownerId: 'project-attic', sentence: 'Couldn’t restore “Legacy attic”. It may have changed elsewhere.', reason: 'project was removed', retryable: false,
+      ownerId: 'project-attic', sentence: 'Couldn’t restore “Legacy attic”. It may have changed elsewhere.', reason: 'project was removed', refused: true, retryable: false,
     });
     expect(store.archivedOwner()).toBeNull();
   });
@@ -1415,7 +1464,8 @@ describe('ProjectWorkspaceStore — a group archive and its restore (Slice 80, R
 
     expect(await store.archive(['project-cabinets' as ProjectId])).toBe(false);
 
-    expect(store.writeError()?.sentence).toBe('Couldn’t archive “Kitchen”. Try again.');
+    // Slice 85.2 R21: a permission refusal says it was refused, not Try again.
+    expect(store.writeError()?.sentence).toBe('Couldn’t archive “Kitchen”. You don’t have permission for this, so trying again won’t change it.');
     expect(store.project()?.status).not.toBe('archived');
   });
 
@@ -1490,6 +1540,7 @@ describe('ProjectWorkspaceStore — a group archive and its restore (Slice 80, R
     expect(store.writeError()).toEqual({
       sentence: 'Nothing was archived: the workstreams under “Cabinets” changed since the list was shown. Choose Archive again to see the current list.',
       reason: expect.stringContaining('still has live workstreams'),
+      refused: true,
     });
     expect(gateway.calls.filter(({ method }) => method === 'projects.list').length).toBeGreaterThan(listsBefore);
   });
