@@ -65,4 +65,4 @@ and the [plan](../roadmap/completed/81-one-navigation-tree.md).
 **Amended, 2026-12-09 — Slice 85.2 R16.** Page management stays in project navigation as the root's page list's
 last row, **Choose pages…**, which opens the same Pages popover under itself (from the phone drawer, as a sheet
 returning focus to Menu). The pencil menu that held "Pages of &lt;root&gt;…" is gone; More keeps that item. See
-[one navigation tree](2026-10-one-navigation-tree.md) and [Slice 85.2](../roadmap/active/85.2-comb-fixes-navigation-words-states.md).
+[one navigation tree](2026-10-one-navigation-tree.md) and [Slice 85.2](../roadmap/completed/85.2-comb-fixes-navigation-words-states.md).

@@ -46,4 +46,4 @@ second gutter), or the fresh comb finds the Reflections page's padding squeezing
 add no gutter of their own either. Todos, Archive and Reflections share one content column: it starts at the
 header card's edge and is at most `--layout-reading-width` wide. On AI & Agents, Connect agent ends at the cards'
 end edge. The Design Lab is scaffolding and is left. See
-[Slice 85.2](../roadmap/active/85.2-comb-fixes-navigation-words-states.md).
+[Slice 85.2](../roadmap/completed/85.2-comb-fixes-navigation-words-states.md).

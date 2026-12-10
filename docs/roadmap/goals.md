@@ -185,9 +185,10 @@ the owner's "go with recommended"): a fresh comb at one commit admitted 216 find
 rule fails on 35 open S2 records, a keyboard dead end in T07 and the Design Lab's axe contrast. **Closed 2026-12-09: [Slice
 85.1 — Comb fixes](completed/85.1-comb-fixes-2.md)** (Gate 2 passed), accepted on 2026-12-07 with the owner's split (Open question 1 (a)):
 85.1 builds the canvas, overlay and layout records, the T07 dead end (C85-W3-006) first, and then
-[Slice 85.2](active/85.2-comb-fixes-navigation-words-states.md) builds navigation, words and states; together they take
-the 26 routed S2 records, C85-CL-01 and 63 S3 records that ride along, each with its own Gate 2.
-After 85.2's Gate 2 a targeted close-out (re-capture, core tasks, axe tally, a live re-check of the routed records)
+[Slice 85.2](completed/85.2-comb-fixes-navigation-words-states.md) builds navigation, words and states; together they take
+the 26 routed S2 records, C85-CL-01 and 63 S3 records that ride along, each with its own Gate 2. **Closed 2026-12-10:
+[Slice 85.2 — Comb fixes: navigation, words and states](completed/85.2-comb-fixes-navigation-words-states.md)** (Gate 2 passed; real use recorded).
+Next, a targeted close-out (re-capture, core tasks, axe tally, a live re-check of the routed records)
 decides whether the umbrella closes ([decision](../decisions/2026-12-targeted-close-out-after-85-1.md)). The umbrella
 stays active. The agreed stop rule is fewer than 15 open S2 records, including the 9 still open by decision. See the
 umbrella’s [handoff](active/70-ui-ux-overhaul.md#next-chat-handoff--phase-3-slice-plan).

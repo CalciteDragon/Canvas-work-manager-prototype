@@ -4,7 +4,7 @@ import { api, createProject, seed, setClock } from './seed';
 
 /**
  * Slice 85.2: the second comb's routed records for navigation, words and states. Each journey reseeds
- * first. J-numbers follow the plan (`docs/roadmap/active/85.2-comb-fixes-navigation-words-states.md`).
+ * first. J-numbers follow the plan (`docs/roadmap/completed/85.2-comb-fixes-navigation-words-states.md`).
  */
 
 const KITCHEN = '/projects/project-kitchen';

@@ -135,7 +135,7 @@ names both projects by name and id (`project "Cabinets" [project-cabinets] was a
 only, because it also refuses `tasks.write` agents that need not hold `projects.read`.
 
 **Amended, 2026-12-09 — a refusal says it was refused, and why; `conflict` is not one.** Owner decision (Tyler),
-2026-12-09 06:13Z, "go with recommended", on the [Slice 85.2 plan](../roadmap/active/85.2-comb-fixes-navigation-words-states.md#open-questions),
+2026-12-09 06:13Z, "go with recommended", on the [Slice 85.2 plan](../roadmap/completed/85.2-comb-fixes-navigation-words-states.md#open-questions),
 Open question 3 (b), for C85-L4-003. `writeFailure` reads the code: `invalid_request`, `not_found`,
 `rule_violation`, `unauthorized` and `permission_denied` are refusals, which the same request meets again, so the
 sentence says why in product words and that trying again won't change it, and no retry is offered beside it.
@@ -163,4 +163,4 @@ and tasks didn’t load." (unreachable keeps "Couldn’t reach your workspace.")
 with the failed project current: after a click in the same root its pages stay; after a reload the root and its
 workstreams come from the tree, with no pages. + Workstream and Choose pages… are not drawn on a failed place. Archived
 projects and Todos say "Couldn’t load archived projects" and "Couldn’t load Home renovation’s todos". See
-[Slice 85.2](../roadmap/active/85.2-comb-fixes-navigation-words-states.md).
+[Slice 85.2](../roadmap/completed/85.2-comb-fixes-navigation-words-states.md).

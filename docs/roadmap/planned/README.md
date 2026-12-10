@@ -25,6 +25,6 @@ widget and activity rows put the title above the meta at every width
 Archive layouts](../completed/81.1-dashboard-and-archive-layouts.md), the last routed slice, completed on 2026-12-05.
 [Slice 85 — Protocol §8 comb, second pass](../completed/85-overhaul-comb-2.md) completed on 2026-12-07.
 [Slice 85.1 — Comb fixes](../completed/85.1-comb-fixes-2.md) completed on 2026-12-09;
-[Slice 85.2 — Comb fixes: navigation, words and states](../active/85.2-comb-fixes-navigation-words-states.md), which holds
-the routes 85.1's Open question 1 (a) split off, is in `active/` (started 2026-12-09), before the targeted close-out (see the umbrella's
+[Slice 85.2 — Comb fixes: navigation, words and states](../completed/85.2-comb-fixes-navigation-words-states.md), which held
+the routes 85.1's Open question 1 (a) split off, completed on 2026-12-10 (Gate 2 passed); the targeted close-out is next (see the umbrella's
 [handoff](../active/70-ui-ux-overhaul.md#next-chat-handoff--phase-3-slice-plan)).

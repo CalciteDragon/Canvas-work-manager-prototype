@@ -94,4 +94,4 @@ Reflections page is on and the project has reflections elsewhere, "3 more on the
 count comes from the journal the page reads, and a failed count read shows the plain line. The page speaks of
 reflections ("3 reflections", "Write a reflection on this page"); with more than one Reflections container, the
 composer names the one it writes into ("Writing into Launch notes", spec §36). See
-[Slice 85.2](../roadmap/active/85.2-comb-fixes-navigation-words-states.md).
+[Slice 85.2](../roadmap/completed/85.2-comb-fixes-navigation-words-states.md).

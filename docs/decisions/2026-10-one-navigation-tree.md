@@ -124,7 +124,7 @@ an archived current item gains no rows: a load now repairs that state
 ([repaired on load](2026-12-invalid-states-are-repaired-on-load.md)), so an archived item's workstreams are
 archived with it and come back when it is restored.
 
-**Amended, 2026-12-07 — two of the chosen shapes change (Slice 85.1, Open question 7 (a)).** Owner decision (Tyler), 2026-12-07 08:54Z, "go with recommended", on the [Slice 85.1 plan](../roadmap/completed/85.1-comb-fixes-2.md#open-questions). The second comb filed parts of the shapes chosen in Slice 81 as S2. On the phone header (Q10 (a)), the status pill and due date leave the Details fold and sit on a facts line under the name, and the history controls take their own row; the name keeps its row with only More beside it (C85-L1-007; Slice 85.1, R9 and R17). In the tree's action row (B's "tree actions as icons"), the "All projects" chevron shows its word, "‹ Workspace", and the pencil menu goes: "+ Workstream" opens Add workstream directly, a "Choose pages…" row opens page settings, and the pencil means Rename everywhere (C85-L7-002, C85-L2-008; [Slice 85.2](../roadmap/active/85.2-comb-fixes-navigation-words-states.md), R12 and R16).
+**Amended, 2026-12-07 — two of the chosen shapes change (Slice 85.1, Open question 7 (a)).** Owner decision (Tyler), 2026-12-07 08:54Z, "go with recommended", on the [Slice 85.1 plan](../roadmap/completed/85.1-comb-fixes-2.md#open-questions). The second comb filed parts of the shapes chosen in Slice 81 as S2. On the phone header (Q10 (a)), the status pill and due date leave the Details fold and sit on a facts line under the name, and the history controls take their own row; the name keeps its row with only More beside it (C85-L1-007; Slice 85.1, R9 and R17). In the tree's action row (B's "tree actions as icons"), the "All projects" chevron shows its word, "‹ Workspace", and the pencil menu goes: "+ Workstream" opens Add workstream directly, a "Choose pages…" row opens page settings, and the pencil means Rename everywhere (C85-L7-002, C85-L2-008; [Slice 85.2](../roadmap/completed/85.2-comb-fixes-navigation-words-states.md), R12 and R16).
 
 **Built, 2026-12-07 — Slice 85.1 R9 and R17.** The phone header's new shape (Open question 7 (a), above) is built: path (parent step only), the name row with More, the facts line with Details, and the history row with labelled Undo and Redo. See the [phone navigation drawer](2026-09-phone-navigation-drawer.md) and [header history controls](2026-09-project-header-history-controls.md) entries.
 
@@ -134,7 +134,7 @@ apart from a fourth (C85-L1-014, L7-001). Every row has a leading icon column of
 so pages and workstreams start their text at one x, and a done mark sits in the disclosure's trailing column
 (L1-015). The action row's chevron is now "‹ Workspace", a ghost button showing its word, named "Workspace: Home,
 projects and Settings", which still swaps the level without navigating (C85-L7-002, L3-004). The pencil changes in
-R16 ([Slice 85.2](../roadmap/active/85.2-comb-fixes-navigation-words-states.md)).
+R16 ([Slice 85.2](../roadmap/completed/85.2-comb-fixes-navigation-words-states.md)).
 
 **Built, 2026-12-09 — Slice 85.2 R16.** One icon, one action (C85-L2-008; W1-005, L3-003, L6-032, L7-006): the
 tree's pencil and its "Pages and workstreams" menu are gone. The action row ends in **+ Workstream**, a ghost button
@@ -142,4 +142,4 @@ showing its word, named "Add workstream" and described "in &lt;root&gt;", which 
 itself as the anchor; an archived root keeps it focusable, `aria-disabled` and described by the reason. The root's
 page list ends in a quiet **Choose pages…** row that opens page settings under itself. Both are drawn only while a
 project shell listens, as the pencil was. More keeps "Pages of &lt;root&gt;…" and "Add workstream"; the pencil glyph
-now means Rename everywhere ([Slice 85.2](../roadmap/active/85.2-comb-fixes-navigation-words-states.md)).
+now means Rename everywhere ([Slice 85.2](../roadmap/completed/85.2-comb-fixes-navigation-words-states.md)).

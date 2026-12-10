@@ -49,4 +49,4 @@ their height; J15 checks the help line at 1440 and 375
 describing shortcuts while Section was chosen (C85-W1-006, L1-022, L3-014, L4-004, L6-015). It now reads "A section
 adds new content to this page." in Section mode and keeps the shortcut sentence in Shortcut mode; the pair is the
 shared F2 choice group, its pressed segment checked
-([Slice 85.2](../roadmap/active/85.2-comb-fixes-navigation-words-states.md)).
+([Slice 85.2](../roadmap/completed/85.2-comb-fixes-navigation-words-states.md)).
