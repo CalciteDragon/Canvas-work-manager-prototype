@@ -82,7 +82,8 @@ as `source` and `returnFocus`. Each request is a `ProjectPlaceRequest`. The tree
 controls as soon as the handlers are registered, before the project has loaded, so a request made while
 `store.loading()` is held and served once that load answers, for the project it was made on; an open
 claims the current root, so the effect that closes both on a root change, not yet run for a root that
-has just arrived, does not close it. `openPageSettings` sets `pageSettingsRequest`; one `@defer (when pageSettingsRequest() || workCreateOpen())` holds both
+has just arrived, does not close it. Neither opens without a root, so a request held through a failed load opens
+nothing, and a load's forced close releases the dialog's lift (Slice 85.2, step 11's review). `openPageSettings` sets `pageSettingsRequest`; one `@defer (when pageSettingsRequest() || workCreateOpen())` holds both
 lifts, each under its own `@if`, with one `@error` (`data-lift-error`, "Couldn’t open page
 settings." or "Couldn’t open Add workstream.", Reload page at the current URL). Once rendered,
 `PageSettingsPopover` registers with `LiftStack`, calls `showPopover({ source })` — inline

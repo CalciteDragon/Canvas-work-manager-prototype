@@ -76,6 +76,10 @@
    commits at once. A partial or out-of-range entry is refused with "Enter a full date, such as 4
    Sep 2026." (blur and Enter only; a flush drops it). Escape on a dirty or refused field restores
    the saved date and keeps the drawer open.
+   The Description commits on blur once; `flushDescription()` (beside `flushDueDate()` in
+   `closeDrawer`) and a task switch send a dirty one too, for the task it was typed on. A failed
+   save reverts the task but keeps the draft it failed on, dirty, as Title's refused draft does,
+   so the next blur retries it (Slice 85.2, step 11's review).
    Every write failure is a `Failure` (Slice 78): `rowErrors` ("Couldn’t complete “X”.", reopen
    and delete alike, each with its verb in `rowRetryVerbs`, which the row's Try again repeats
    through `retryRow`; Slice 82.2), `createError` (a refused add, the uncertain-commit
@@ -208,8 +212,8 @@ tick another, watch it revert with the error and no `completedAt` in `data.json`
 Slice 77 adds [taskMeta](../../../api/miscellaneous/variables.html#taskMeta), the pure status/priority/date/overdue formatter shared by TaskRow, Todos and dashboard widgets. TaskRow's optional link input renders its title as a RouterLink and refuses selection. Its two-level editable title ancestry, toggle reset and Remove behavior remain intact. The row body uses display: contents to retain the DOM hooks on the global object-row grid. Since Slice 81.1's real use, below 40rem the title spans the row after the checkbox and Remove task sits under it beside the metadata (at 320 "Approve the cabinet measurements" had 107 px and broke inside its last word; it now has 159 px and wraps only at spaces).
 
 **Slice 82.2.** The drawer's region also says "Saving &lt;field&gt;…" while the latest save is pending. A
-typed date's status reads "Not saved yet" while `dueDirtyFor` (a signal) is set, and the first Tab of
-that spell sets `dueNotice` once. Quick-add refocuses its field after a submit and after the empty
+typed date's status reads "Not saved yet" while the date field is dirty; Tab leaves the field and commits it
+(Slice 85.2 R22). Quick-add refocuses its field after a submit and after the empty
 title's refusal. A cancelled row is `object-row--finished` and keeps "Complete". An arrived row's
 title shows the focus ring on script focus.
 
