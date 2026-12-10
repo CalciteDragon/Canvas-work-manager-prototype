@@ -21,6 +21,10 @@ Phases 0–2 (met at Gate 1): the user can inspect the baseline and its coverage
 
 The umbrella as a whole: every redesign slice in the sequence is complete with Gate 2 accepted, and the protocol §8 stop rule holds after a fresh comb. The closing Outcome links the baseline and final contact sheets.
 
+*Note, 2026-12-10:* after the second comb, a targeted close-out ([Slice 85.3](85.3-targeted-close-out.md)) replaces a
+third fresh comb: a re-capture, the core tasks, the axe tally and a live re-check of the routed records, with the
+second comb's severity mix standing for "mostly S3" ([decision](../../decisions/2026-12-targeted-close-out-after-85-1.md)).
+
 ## Do not
 
 Change domain, contracts, host, persistence, gateway behavior or production page styling. No redesign slices before selection. No unverified audit claims or invented usability metrics.
@@ -467,8 +471,9 @@ routed record live. This comb's severity mix stands for "mostly S3". If the rest
 Outcome that links the baseline and final contact sheets.
 
 The §8 stop rule requires fewer than 15 open S2 records, including the 9 still open by decision, so the close-out
-passes only if at most 5 other S2 records stay open. T08 keeps its accepted four-click exception, and T10's baseline
-is Slice 83's path, 3 clicks and 3 typed characters
+passes only if at most 5 other S2 records stay open. T08's four-click exception lapsed at Slice 85.2 (R16's Choose
+pages… makes its path 3 clicks, at its baseline; [decision](../../decisions/2026-11-t08-baseline-exception.md)), so
+no task stands as an exception, and T10's baseline is Slice 83's path, 3 clicks and 3 typed characters
 ([decision](../../decisions/2026-12-t10-baseline-is-the-connect-path.md)).
 
 ### §8 comb list
