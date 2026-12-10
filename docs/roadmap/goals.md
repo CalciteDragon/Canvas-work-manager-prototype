@@ -188,7 +188,7 @@ rule fails on 35 open S2 records, a keyboard dead end in T07 and the Design Lab'
 [Slice 85.2](completed/85.2-comb-fixes-navigation-words-states.md) builds navigation, words and states; together they take
 the 26 routed S2 records, C85-CL-01 and 63 S3 records that ride along, each with its own Gate 2. **Closed 2026-12-10:
 [Slice 85.2 — Comb fixes: navigation, words and states](completed/85.2-comb-fixes-navigation-words-states.md)** (Gate 2 passed; real use recorded).
-Next, a targeted close-out (re-capture, core tasks, axe tally, a live re-check of the routed records)
+Next, a targeted close-out ([Slice 85.3](active/85.3-targeted-close-out.md), active; step 1 plan written: re-capture, core tasks, axe tally, a live re-check of the routed records)
 decides whether the umbrella closes ([decision](../decisions/2026-12-targeted-close-out-after-85-1.md)). The umbrella
 stays active. The agreed stop rule is fewer than 15 open S2 records, including the 9 still open by decision. See the
 umbrella’s [handoff](active/70-ui-ux-overhaul.md#next-chat-handoff--phase-3-slice-plan).

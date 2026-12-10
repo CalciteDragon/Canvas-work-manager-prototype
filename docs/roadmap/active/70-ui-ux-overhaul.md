@@ -461,7 +461,7 @@ C85-W3-006 first. Its plan was accepted on 2026-12-07 (the owner, "go with recom
 builds the canvas, overlay and layout records, and [Slice 85.2 — Comb fixes: navigation, words and states](../completed/85.2-comb-fixes-navigation-words-states.md)
 takes the rest, each with its own Gate 2 ([decision](../../decisions/2026-12-second-comb-routes-to-85-1.md), amended). **Closed
 2026-12-10: [Slice 85.2](../completed/85.2-comb-fixes-navigation-words-states.md)** (Gate 2 passed; real use recorded; its Outcome lists the 15 ledger ids). **Next:
-the targeted close-out** ([decision](../../decisions/2026-12-targeted-close-out-after-85-1.md)). It re-captures the
+the targeted close-out**, [Slice 85.3](85.3-targeted-close-out.md) (active; step 1 plan written 2026-12-10) ([decision](../../decisions/2026-12-targeted-close-out-after-85-1.md)). It re-captures the
 matrix and the 320 run at one commit, runs the core tasks and the axe tally over all three sets, and re-checks every
 routed record live. This comb's severity mix stands for "mostly S3". If the rest holds, this umbrella closes with an
 Outcome that links the baseline and final contact sheets.

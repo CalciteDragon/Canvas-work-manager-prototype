@@ -26,5 +26,5 @@ Archive layouts](../completed/81.1-dashboard-and-archive-layouts.md), the last r
 [Slice 85 — Protocol §8 comb, second pass](../completed/85-overhaul-comb-2.md) completed on 2026-12-07.
 [Slice 85.1 — Comb fixes](../completed/85.1-comb-fixes-2.md) completed on 2026-12-09;
 [Slice 85.2 — Comb fixes: navigation, words and states](../completed/85.2-comb-fixes-navigation-words-states.md), which held
-the routes 85.1's Open question 1 (a) split off, completed on 2026-12-10 (Gate 2 passed); the targeted close-out is next (see the umbrella's
+the routes 85.1's Open question 1 (a) split off, completed on 2026-12-10 (Gate 2 passed); the targeted close-out, [Slice 85.3](../active/85.3-targeted-close-out.md), is active (see the umbrella's
 [handoff](../active/70-ui-ux-overhaul.md#next-chat-handoff--phase-3-slice-plan)).

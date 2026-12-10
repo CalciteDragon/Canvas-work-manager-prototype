@@ -16,6 +16,7 @@ verification follow-ups rather than feature slices.
 | Slice | Title | Summary | Plan |
 |---|---|---|---|
 | 70 | Slice 70 — UI/UX overhaul — evidence and direction | User-requested frosted-glass redesign: evidence and direction through Gate 1 (done), then the redesign slices in layer order until the protocol's stop rule | [70-ui-ux-overhaul.md](active/70-ui-ux-overhaul.md) |
+| 85.3 | Slice 85.3 — Targeted close-out | The overhaul's targeted close-out: one re-capture, the core tasks, axe, a live re-check of the routed records, the 15 prior records closed in a ledger state of its own, and the §8 stop rule | [85.3-targeted-close-out.md](active/85.3-targeted-close-out.md) |
 
 ### Planned
 
