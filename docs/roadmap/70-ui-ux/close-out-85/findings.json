@@ -1,0 +1,42 @@
+{
+  "method": "Slice 85.3's close-out records: what the orchestrator met at CX (cb37f558033e4cb5c1921e097ee061eb9573b713) outside the routed records, in the finding format (comb-85's fields), with a severity and a reproduction. Not a comb: no auditors, no lenses briefed; the lens field only classifies. Written at step 2a (2026-12-11); step 2b adds what it meets.",
+  "findings": [
+    {
+      "id": "CO85-001",
+      "auditor": "orchestrator (Slice 85.3 step 2a)",
+      "surface": "project workspace › removal toast at phone width (Undo, Open archive, Dismiss)",
+      "inventoryRow": "Section removal/recovery feedback",
+      "seed": "nested-projects",
+      "theme": "both",
+      "viewport": "320x640",
+      "state": "remove-feedback (a section or a task removed, so the toast carries Open archive)",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/cb37f558033e4cb5c1921e097ee061eb9573b713-w320/kitchen-remove-feedback-light-320.png (the capture: \"Removed the Markdown section.\" stacked as Re/mo/ved the Mark/do/wn sect/ion. beside Undo and Open archive)",
+        "apps/e2e/ux-output/cb37f558033e4cb5c1921e097ee061eb9573b713-w320/kitchen-remove-feedback-light-320.layout.json (wordBreaks: span.toast__message, 5 breaks; the only hit in the CX 320 run, 42 cells)",
+        "apps/e2e/ux-output/walk/c853-re-touch/c853-2a-co85-001-section-320.png (live: toast 16,423 288x202, message column 26 px wide)",
+        "apps/e2e/ux-output/walk/c853-re-touch/c853-2a-co85-001-section-320-dark.png (the same in dark)",
+        "apps/e2e/ux-output/walk/c853-re-touch/c853-2a-co85-001-task-320.png (a task removed: toast 288x256, four words broken)",
+        "apps/e2e/ux-output/walk/c853-re-touch/c853-2a-remove-progress-320.png (contrast case: removing Progress gives no Open archive, a 70 px toast, no break)",
+        "apps/e2e/ux-output/walk/c853-re-touch/c853-2a-touch2.json",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09-w320/kitchen-remove-feedback-light-320.png (C85: the same message on one line, 0 word breaks in the C85 320 run)",
+        "apps/e2e/ux-output/927092f48ba5a27a0ffc457a854938cd31aed2e8-w320/kitchen-remove-feedback-light-320.layout.json (the same 5-break hit already in 85.1's captures, from 85.1 C4's one-row toast)"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo on a 320x640 touch phone",
+        "2. open /projects/project-kitchen",
+        "3. tap the Markdown section's Section button, then Remove (or tap a task's Remove)",
+        "4. read the toast at the bottom of the screen"
+      ],
+      "expected": "The toast's message reads as whole words at every supported width; the actions make room for it rather than squeezing it.",
+      "actual": "Below 48rem the toast is one row, and with three actions (Undo, Open archive, an icon Dismiss) the message is left a 26 px column: \"Removed the Markdown section.\" breaks inside \"Removed\", \"Markdown\" and \"section.\", so it reads as syllables stacked over seven lines, and the toast grows to 202 px, a third of the screen; a task removal (\"Removed “Choose appliance finishes”.\") breaks all four words and grows to 256 px. Toasts with one action (Undo, Dismiss) fit in 70 px. The same at once, after 1 s, and in both themes.",
+      "lens": "hierarchy",
+      "heuristic": "Nielsen #8 Aesthetic and minimalist design; WCAG 1.4.10 Reflow",
+      "severity": "S2",
+      "severityNote": "S2 (slows or confuses) by the overhaul's precedent for words broken inside themselves at phone width: C82-L2-008, C82-L3-009, C82-L4-006, C82-L6-009, C82-L7-009, C82-L7-010 and C82-W2-001 were all filed S2. It is the feedback for every removal on a 320 phone, the moment the person decides whether to undo.",
+      "confidence": "observed",
+      "decisionReopened": null,
+      "relatesTo": "C85-L4-011 (regressed at CX: 85.1 C4's one-row toast put this in place of the wrapped Dismiss)"
+    }
+  ]
+}

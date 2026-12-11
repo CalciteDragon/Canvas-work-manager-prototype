@@ -1,0 +1,350 @@
+{
+  "commit": "cb37f558033e4cb5c1921e097ee061eb9573b713",
+  "note": "Slice 85.3 step 2 live re-check at CX. Step 2a (2026-12-11) holds the 34 records routed to Slice 85.1 (13 S2 with C85-N-01, 21 S3); step 2b adds the 57 routed to Slice 85.2 (C85-CL-01 among them). Each verdict compares the CX reading with the record's expected and with its C85 reading (comb-85/reproduction.json).",
+  "records": {
+    "C85-W3-006": {
+      "verdict": "gone",
+      "method": "c853-2a-desk.js key w3006 (walk daemons on the static build of CX (static.mjs apps/web/dist/web/browser 4201): c853-re-desk (host 4366, ctl 5366, 1440x900 mouse, light; theme and width switched in the batch) and c853-re-touch (host 4367, ctl 5367, 375x812 touch, light; 320x640 where read), batches run through c853-run.mjs): nested-projects Kitchen 1440 light, Add a section › Shortcut (9 sources, each Add and a Preview summary): Tab from the first Preview lands on the next source's Add (\"Add Progress, Home renovation\"), Shift+Tab from the second Preview lands on its own Add, focus stays in the dialog. C85: Tab from a Preview went to Section and Shift+Tab to Cancel. With step 1's two T07 keyboard re-walks (dark 1440x900 107 keys, light 375x812 92 keys, 0 dead ends, all 9 sources reachable both ways; close-out-85/core-tasks.json rewalks)",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c853-re-desk/c853-2a-desk.json",
+        "apps/e2e/ux-output/walk/c853-re-desk/c853-2a-w3006-shift-tab.png",
+        "docs/roadmap/70-ui-ux/close-out-85/core-tasks.json (rewalks)",
+        "apps/e2e/ux-output/walk/c853-t07-dark/c853-t07-dark-1440-01-tab-reaches-add-a-section.png",
+        "apps/e2e/ux/walk/repro/c853-2a-desk.js"
+      ]
+    },
+    "C85-W3-007": {
+      "verdict": "gone",
+      "method": "c853-2a-desk3.js key w3007 (walk daemons on the static build of CX (static.mjs apps/web/dist/web/browser 4201): c853-re-desk (host 4366, ctl 5366, 1440x900 mouse, light; theme and width switched in the batch) and c853-re-touch (host 4367, ctl 5367, 375x812 touch, light; 320x640 where read), batches run through c853-run.mjs): Kitchen 1440 light, the page scrolled to its end, then Enter on \"Add section before Markdown\" (focus set without scrolling) and Enter on Create: focus lands on the new frame's h2, the frame's top is at y 64 against the scroller's top (and the top bar's bottom) at 48, a 16 px gap (scroll-margin-block-start 16px on .section-canvas__item). C85: frame top 48, flush with the bar's bottom",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c853-re-desk/c853-2a-desk3.json",
+        "apps/e2e/ux-output/walk/c853-re-desk/c853-2a-w3007-created-top-1440.png",
+        "apps/e2e/ux/walk/repro/c853-2a-desk3.js"
+      ]
+    },
+    "C85-W1-014": {
+      "verdict": "gone",
+      "method": "c853-2a-desk.js key pages1440 (walk daemons on the static build of CX (static.mjs apps/web/dist/web/browser 4201): c853-re-desk (host 4366, ctl 5366, 1440x900 mouse, light; theme and width switched in the batch) and c853-re-touch (host 4367, ctl 5367, 375x812 touch, light; 320x640 where read), batches run through c853-run.mjs): nested-projects Home renovation 1440 light, More › Pages of Home renovation…: the first section's top is 248 before, 248 with Pages open and 248 after; a click on the \"Confirm renovation budget\" row's middle (60% across) closes Pages and opens nothing (0 open dialogs). C85: 248 → 272 → 248 and the same click opened a task drawer",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c853-re-desk/c853-2a-desk.json",
+        "apps/e2e/ux-output/walk/c853-re-desk/c853-2a-pages-open-1440.png",
+        "apps/e2e/ux-output/walk/c853-re-desk/c853-2a-pages-click-outside-1440.png",
+        "apps/e2e/ux/walk/repro/c853-2a-desk.js"
+      ]
+    },
+    "C85-W2-007": {
+      "verdict": "gone",
+      "method": "c853-2a-touch.js key w2007pages, w2007checkbox, w2007more (walk daemons on the static build of CX (static.mjs apps/web/dist/web/browser 4201): c853-re-desk (host 4366, ctl 5366, 1440x900 mouse, light; theme and width switched in the batch) and c853-re-touch (host 4367, ctl 5367, 375x812 touch, light; 320x640 where read), batches run through c853-run.mjs): Home renovation 375 touch: with Pages open (16,137 343x424; the first section stays at y 288) the closing tap on a task checkbox outside it closes Pages and leaves the checkbox as it was (0 changed); with Kitchen's More menu open the same tap closes the menu, completes nothing and opens no Section menu. No Add section line lies outside Pages at 375 (Pages covers them), so the checkbox is the target, as J2 uses. C85: the closing tap opened Add a section, Rename or collapsed a section",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c853-re-touch/c853-2a-touch.json",
+        "apps/e2e/ux-output/walk/c853-re-touch/c853-2a-w2007-pages-open-375.png",
+        "apps/e2e/ux/walk/repro/c853-2a-touch.js"
+      ]
+    },
+    "C85-L5-001": {
+      "verdict": "gone",
+      "method": "c853-2a-desk2.js key l5001 (walk daemons on the static build of CX (static.mjs apps/web/dist/web/browser 4201): c853-re-desk (host 4366, ctl 5366, 1440x900 mouse, light; theme and width switched in the batch) and c853-re-touch (host 4367, ctl 5367, 375x812 touch, light; 320x640 where read), batches run through c853-run.mjs): Kitchen 1440 light, \"Choose appliance finishes\" opened: the drawer is a non-modal dialog (aria-modal false, not :modal) whose ::backdrop is transparent (rgba(0, 0, 0, 0)), and the Markdown frame's sampled pixel is the same as with the drawer closed (no scrim); Tab from Close moves to \"Resize Task List\", \"Add section before Progress\", \"Collapse Progress\", as the Slice 73 decision keeps it. The record's expected (\"a drawer that dims the page behaves as a modal\") holds because nothing non-modal dims (85.1 R3, closed by removing the scrim). C85: a modal scrim over a non-modal drawer",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c853-re-desk/c853-2a-desk2.json",
+        "apps/e2e/ux-output/walk/c853-re-desk/c853-2a-l5001-drawer-1440.png",
+        "apps/e2e/ux/walk/repro/c853-2a-desk2.js"
+      ]
+    },
+    "C85-W2-004": {
+      "verdict": "gone",
+      "method": "c853-2a-touch.js key w2004 (walk daemons on the static build of CX (static.mjs apps/web/dist/web/browser 4201): c853-re-desk (host 4366, ctl 5366, 1440x900 mouse, light; theme and width switched in the batch) and c853-re-touch (host 4367, ctl 5367, 375x812 touch, light; 320x640 where read), batches run through c853-run.mjs): overdue-chaos /app 375 touch, Today › \"Review rejected rows\": the add bar is stuck (data-stuck) at y 58-126 with an opaque plate rgb(255, 255, 255); the first row below it, \"Export legacy records\", starts at 151, and a hit test at its checkbox finds \"Complete Export legacy records\"; no row is under the bar; scrolled to the first row the bar is 48-116 and the row starts at 133. C85: a transparent sticky bar over the first row's checkbox and title",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c853-re-touch/c853-2a-touch.json",
+        "apps/e2e/ux-output/walk/c853-re-touch/c853-2a-w2004-arrived-375.png",
+        "apps/e2e/ux-output/walk/c853-re-touch/c853-2a-w2004-first-row-375.png",
+        "apps/e2e/ux/walk/repro/c853-2a-touch.js"
+      ]
+    },
+    "C85-L1-001": {
+      "verdict": "gone",
+      "method": "c853-2a-desk.js key l1001_1440, l1001_1024 (walk daemons on the static build of CX (static.mjs apps/web/dist/web/browser 4201): c853-re-desk (host 4366, ctl 5366, 1440x900 mouse, light; theme and width switched in the batch) and c853-re-touch (host 4367, ctl 5367, 375x812 touch, light; 320x640 where read), batches run through c853-run.mjs): busy-week /app light: at 1440 five rows (Today 1152; Upcoming 568 + Daily Digest 568; Active Projects 1152; Recent Progress 1152; Recent Agent Activity 763 + Fun Fact 373), every row ending at the grid's right edge 1416 (0 rows short); at 1024 the same five rows end at 1000 (0 short). C85: widths 763/568 from x 264, every row but one ending in a 390-584 px hole",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c853-re-desk/c853-2a-desk.json",
+        "apps/e2e/ux-output/walk/c853-re-desk/c853-2a-dashboard-1440.png",
+        "apps/e2e/ux-output/walk/c853-re-desk/c853-2a-dashboard-1024.png",
+        "apps/e2e/ux/walk/repro/c853-2a-desk.js"
+      ]
+    },
+    "C85-L1-004": {
+      "verdict": "gone",
+      "method": "c853-2a-desk.js key l1004, l1004dark (walk daemons on the static build of CX (static.mjs apps/web/dist/web/browser 4201): c853-re-desk (host 4366, ctl 5366, 1440x900 mouse, light; theme and width switched in the batch) and c853-re-touch (host 4367, ctl 5367, 375x812 touch, light; 320x640 where read), batches run through c853-run.mjs): empty /app 1440, light and dark: no dashboard tile renders (0); the page holds the heading \"Start your first project\", one sentence, New project and the link \"or connect an agent\" (/settings/agents), nothing else. C85: one sentence and a button above seven empty widgets",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c853-re-desk/c853-2a-desk.json",
+        "apps/e2e/ux-output/walk/c853-re-desk/c853-2a-l1004-empty-1440.png",
+        "apps/e2e/ux-output/walk/c853-re-desk/c853-2a-l1004-empty-1440-dark.png",
+        "apps/e2e/ux/walk/repro/c853-2a-desk.js"
+      ]
+    },
+    "C85-L1-005": {
+      "verdict": "gone",
+      "method": "c853-2a-desk.js key l1005_light, l1005_dark, l1005_dashOverdue (walk daemons on the static build of CX (static.mjs apps/web/dist/web/browser 4201): c853-re-desk (host 4366, ctl 5366, 1440x900 mouse, light; theme and width switched in the batch) and c853-re-touch (host 4367, ctl 5367, 375x812 touch, light; 320x640 where read), batches run through c853-run.mjs): busy-week Website launch 1440: \"Run launch QA\" (high priority) has no accent edge (2px rgba(18, 22, 32, 0.1) light, rgba(255, 255, 255, 0.1) dark) and says \"High priority\"; \"Verify analytics events\" (overdue) has the danger edge (rgb(165, 31, 21) light, rgb(255, 156, 156) dark); on the dashboard the row word \"Overdue\" is .object-row__overdue in rgb(165, 31, 21). C85: rgb(147,55,13) vs rgb(165,31,21) in light, and a grey \"Overdue\" on the dashboard",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c853-re-desk/c853-2a-desk.json",
+        "apps/e2e/ux-output/walk/c853-re-desk/c853-2a-l1005-launch-light.png",
+        "apps/e2e/ux-output/walk/c853-re-desk/c853-2a-l1005-launch-dark.png",
+        "apps/e2e/ux/walk/repro/c853-2a-desk.js"
+      ]
+    },
+    "C85-L1-006": {
+      "verdict": "gone",
+      "method": "c853-2a-touch.js key l1006 (walk daemons on the static build of CX (static.mjs apps/web/dist/web/browser 4201): c853-re-desk (host 4366, ctl 5366, 1440x900 mouse, light; theme and width switched in the batch) and c853-re-touch (host 4367, ctl 5367, 375x812 touch, light; 320x640 where read), batches run through c853-run.mjs): busy-week Website launch 375 touch at rest: 5 frames, each with one \"Section\" button (44 px, named \"Section tools for …\"), 0 tool buttons in the headers; the insertion lines are muted (rgb(76, 84, 100), not the accent #1f4fd0); the first task row starts at y 694 of 812, so it is on the first screen. C85: a labelled four-tool row under every heading, accent \"Add section\" lines, no task on the first screen",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c853-re-touch/c853-2a-touch.json",
+        "apps/e2e/ux-output/walk/c853-re-touch/c853-2a-l1006-launch-375.png",
+        "apps/e2e/ux/walk/repro/c853-2a-touch.js"
+      ]
+    },
+    "C85-L1-007": {
+      "verdict": "gone",
+      "method": "c853-2a-touch.js key l1007_kitchen, l1007_todos, l1007_reflections, l1007_archived, l1007_kitchen320 (walk daemons on the static build of CX (static.mjs apps/web/dist/web/browser 4201): c853-re-desk (host 4366, ctl 5366, 1440x900 mouse, light; theme and width switched in the batch) and c853-re-touch (host 4367, ctl 5367, 375x812 touch, light; 320x640 where read), batches run through c853-run.mjs): nested-projects 375 touch: on Kitchen, Todos and Reflections the header is \"‹ Home renovation\", then the icon and the h1 with More, then the facts (status pill, due date, Details), then the history row; the h1's top is at y 142 on all three (and 142 at 320 on Kitchen, no word broken in the header); the archived \"Legacy attic\" shows \"Archived\" in its facts line. C85: the h1 fourth, after a wrapping breadcrumb and the emoji row, status behind Details",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c853-re-touch/c853-2a-touch.json",
+        "apps/e2e/ux-output/walk/c853-re-touch/c853-2a-l1007-kitchen-375.png",
+        "apps/e2e/ux-output/walk/c853-re-touch/c853-2a-l1007-todos-375.png",
+        "apps/e2e/ux-output/walk/c853-re-touch/c853-2a-l1007-reflections-375.png",
+        "apps/e2e/ux-output/walk/c853-re-touch/c853-2a-l1007-archived-375.png",
+        "apps/e2e/ux/walk/repro/c853-2a-touch.js"
+      ]
+    },
+    "C85-L3-001": {
+      "verdict": "partly",
+      "method": "c853-2a-desk.js and c853-2a-touch.js key l3001, l3001_375, l3001_320 (walk daemons on the static build of CX (static.mjs apps/web/dist/web/browser 4201): c853-re-desk (host 4366, ctl 5366, 1440x900 mouse, light; theme and width switched in the batch) and c853-re-touch (host 4367, ctl 5367, 375x812 touch, light; 320x640 where read), batches run through c853-run.mjs): Kitchen, Markdown removed: at 1440 the header button's visible text is the whole step, \"Undo: Removed the Markdown section\" (= its name). On the phone the history row is shared by Undo and Redo and the label is cut with an ellipsis: at 375 the button (193 px) shows \"Undo: Removed the Ma…\", at 320 (155 px) \"Undo: Removed t…\", which no longer says which change it reverses (Redo beside it shows \"Nothing …\" / \"Nothi…\"). 85.1 R17 said the phone's history row \"has the width for the label\"; J17 accepted \"or its ellipsis\". So the defect is gone at 1440 and smaller at 375, and remains at 320, where the step cannot be read before pressing. C85: \"Undo\" at 1440, an icon only at 375 and 320",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c853-re-desk/c853-2a-desk.json",
+        "apps/e2e/ux-output/walk/c853-re-touch/c853-2a-touch.json",
+        "apps/e2e/ux-output/walk/c853-re-desk/c853-2a-l3001-after-remove-1440.png",
+        "apps/e2e/ux-output/walk/c853-re-touch/c853-2a-remove-markdown-375.png",
+        "apps/e2e/ux-output/walk/c853-re-touch/c853-2a-remove-markdown-320.png",
+        "apps/e2e/ux-output/cb37f558033e4cb5c1921e097ee061eb9573b713-w320/kitchen-remove-feedback-light-320.png",
+        "apps/e2e/ux/walk/repro/c853-2a-desk.js",
+        "apps/e2e/ux/walk/repro/c853-2a-touch.js"
+      ]
+    },
+    "C85-L3-010": {
+      "verdict": "gone",
+      "method": "c853-2a-touch.js and c853-2a-desk.js key l3010, l3010desk (walk daemons on the static build of CX (static.mjs apps/web/dist/web/browser 4201): c853-re-desk (host 4366, ctl 5366, 1440x900 mouse, light; theme and width switched in the batch) and c853-re-touch (host 4367, ctl 5367, 375x812 touch, light; 320x640 where read), batches run through c853-run.mjs): Kitchen at rest: the task title \"Choose appliance finishes\" computes text-decoration-line underline, in rgb(76, 84, 100) at 375 touch and rgb(18, 22, 32) at 1440, without hover. C85: plain bold text, underline on mouse hover only",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c853-re-touch/c853-2a-touch.json",
+        "apps/e2e/ux-output/walk/c853-re-desk/c853-2a-desk.json",
+        "apps/e2e/ux-output/walk/c853-re-touch/c853-2a-l3010-kitchen-375.png",
+        "apps/e2e/ux/walk/repro/c853-2a-touch.js"
+      ]
+    },
+    "C85-N-01": {
+      "verdict": "gone",
+      "method": "c853-2a-touch.js key n01 (walk daemons on the static build of CX (static.mjs apps/web/dist/web/browser 4201): c853-re-desk (host 4366, ctl 5366, 1440x900 mouse, light; theme and width switched in the batch) and c853-re-touch (host 4367, ctl 5367, 375x812 touch, light; 320x640 where read), batches run through c853-run.mjs): nested-projects Kitchen 320x640 touch, More (data-project-more-menu): at once the menu is at 61,193, 243x439 (right 304, bottom 632), and 500 ms later at 61,185 (right 304, bottom 624): inside the 320x640 screen in both axes; it scrolls, and every one of its 9 items, scrolled into view inside it, is on the screen with no clipped label (Edit details… to Archive workstream…). C85 (85.1 step 0): x 235, 288 px wide, right edge 523, bottom 684, items cut mid-word and Archive workstream below the screen. Its scroll cue (note-2026-12-09-002) is 2b's friction note, not this record",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c853-re-touch/c853-2a-touch.json",
+        "apps/e2e/ux-output/walk/c853-re-touch/c853-2a-n01-more-320-t0.png",
+        "apps/e2e/ux-output/walk/c853-re-touch/c853-2a-n01-more-320-t500.png",
+        "apps/e2e/ux/walk/repro/c853-2a-touch.js"
+      ]
+    },
+    "C85-W2-008": {
+      "verdict": "gone",
+      "method": "c853-2a-touch.js and c853-2a-desk.js key w2007pages, pages1440, pagesDone1440 (walk daemons on the static build of CX (static.mjs apps/web/dist/web/browser 4201): c853-re-desk (host 4366, ctl 5366, 1440x900 mouse, light; theme and width switched in the batch) and c853-re-touch (host 4367, ctl 5367, 375x812 touch, light; 320x640 where read), batches run through c853-run.mjs): Pages (More › Pages of Home renovation…) holds a Done button, 44 px tall at 375 touch; at 1440 Done closes it and returns focus to \"More project actions\". C85: no button in the popover",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c853-re-touch/c853-2a-touch.json",
+        "apps/e2e/ux-output/walk/c853-re-desk/c853-2a-desk.json",
+        "apps/e2e/ux-output/walk/c853-re-touch/c853-2a-w2007-pages-open-375.png",
+        "apps/e2e/ux/walk/repro/c853-2a-touch.js"
+      ]
+    },
+    "C85-L3-016": {
+      "verdict": "gone",
+      "method": "c853-2a-touch.js and c853-2a-desk.js key w2007pages, pages1440, pagesDone1440 (walk daemons on the static build of CX (static.mjs apps/web/dist/web/browser 4201): c853-re-desk (host 4366, ctl 5366, 1440x900 mouse, light; theme and width switched in the batch) and c853-re-touch (host 4367, ctl 5367, 375x812 touch, light; 320x640 where read), batches run through c853-run.mjs): same reading as C85-W2-008: Pages shows Done (44 px at 375), which closes it and returns focus to More. C85: no Close, Done or X",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c853-re-touch/c853-2a-touch.json",
+        "apps/e2e/ux-output/walk/c853-re-desk/c853-2a-desk.json",
+        "apps/e2e/ux-output/walk/c853-re-desk/c853-2a-pages-open-1440.png",
+        "apps/e2e/ux/walk/repro/c853-2a-desk.js"
+      ]
+    },
+    "C85-W4-009": {
+      "verdict": "gone",
+      "method": "c853-2a-desk.js key pages1440 (walk daemons on the static build of CX (static.mjs apps/web/dist/web/browser 4201): c853-re-desk (host 4366, ctl 5366, 1440x900 mouse, light; theme and width switched in the batch) and c853-re-touch (host 4367, ctl 5367, 375x812 touch, light; 320x640 where read), batches run through c853-run.mjs): the first section's top is 248 before, while and after Pages is open at 1440 (288 at 375 touch, w2007pages). C85: 248 → 272 → 248",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c853-re-desk/c853-2a-desk.json",
+        "apps/e2e/ux-output/walk/c853-re-desk/c853-2a-pages-open-1440.png",
+        "apps/e2e/ux/walk/repro/c853-2a-desk.js"
+      ]
+    },
+    "C85-L5-006": {
+      "verdict": "gone",
+      "method": "c853-2a-desk.js key pages1440 (walk daemons on the static build of CX (static.mjs apps/web/dist/web/browser 4201): c853-re-desk (host 4366, ctl 5366, 1440x900 mouse, light; theme and width switched in the batch) and c853-re-touch (host 4367, ctl 5367, 375x812 touch, light; 320x640 where read), batches run through c853-run.mjs): Pages is found by role dialog with the name \"Pages\" (getByRole('dialog', { name: 'Pages' }) count 1); focus on opening goes to the checkbox \"Show Todos page\" inside it; step 1's axe run reports no serious result on any page-settings cell. C85: a div with aria-labelledby and no role (aria-prohibited-attr)",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c853-re-desk/c853-2a-desk.json",
+        "docs/roadmap/70-ui-ux/close-out-85/axe.json",
+        "apps/e2e/ux/walk/repro/c853-2a-desk.js"
+      ]
+    },
+    "C85-L1-021": {
+      "verdict": "gone",
+      "method": "c853-2a-desk.js key l1021 (walk daemons on the static build of CX (static.mjs apps/web/dist/web/browser 4201): c853-re-desk (host 4366, ctl 5366, 1440x900 mouse, light; theme and width switched in the batch) and c853-re-touch (host 4367, ctl 5367, 375x812 touch, light; 320x640 where read), batches run through c853-run.mjs): agent-heavy Work manager 1440 light, scrolled until the add bar sticks: data-stuck set, the plate opaque rgb(255, 255, 255) at y 48-112; the row passing under it (\"Configure deployment\", top 110) is hidden by the plate, not shown through it. C85: a transparent bar with the row's checkbox and struck title showing through",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c853-re-desk/c853-2a-desk.json",
+        "apps/e2e/ux-output/walk/c853-re-desk/c853-2a-l1021-stuck-1440.png",
+        "apps/e2e/ux/walk/repro/c853-2a-desk.js"
+      ]
+    },
+    "C85-L2-028": {
+      "verdict": "partly",
+      "method": "c853-2a-desk.js key l1021 (walk daemons on the static build of CX (static.mjs apps/web/dist/web/browser 4201): c853-re-desk (host 4366, ctl 5366, 1440x900 mouse, light; theme and width switched in the batch) and c853-re-touch (host 4367, ctl 5367, 375x812 touch, light; 320x640 where read), batches run through c853-run.mjs): the half about covering is gone: the stuck bar is opaque and no row text shows through it (as C85-L1-021). The other half holds: only the Task List's add bar sticks, while composers in sibling sections (Reflections) scroll, so they still do not behave the same; 85.1 R4 kept that asymmetry by decision (feedback stays on the object, the 85.1 amendment: a Task List can be long, a composer sits above a short list)",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c853-re-desk/c853-2a-desk.json",
+        "apps/e2e/ux-output/walk/c853-re-desk/c853-2a-l1021-stuck-1440.png",
+        "docs/roadmap/completed/85.1-comb-fixes-2.md",
+        "apps/e2e/ux/walk/repro/c853-2a-desk.js"
+      ]
+    },
+    "C85-L1-002": {
+      "verdict": "gone",
+      "method": "c853-2a-desk.js and c853-2a-touch.js key l1001_1440, l1001_1024, l1002_375 (walk daemons on the static build of CX (static.mjs apps/web/dist/web/browser 4201): c853-re-desk (host 4366, ctl 5366, 1440x900 mouse, light; theme and width switched in the batch) and c853-re-touch (host 4367, ctl 5367, 375x812 touch, light; 320x640 where read), batches run through c853-run.mjs): busy-week /app: Fun Fact is last and small, 373x118 at 1440 (beside Recent Agent Activity) and 235x141 at 1024; at 375 the order is Today, Upcoming, Daily Digest, Active Projects, Recent Progress, Recent Agent Activity, Fun Fact. C85: 568x376 beside Upcoming, second on the phone",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c853-re-desk/c853-2a-desk.json",
+        "apps/e2e/ux-output/walk/c853-re-touch/c853-2a-touch.json",
+        "apps/e2e/ux-output/walk/c853-re-desk/c853-2a-dashboard-1440.png",
+        "apps/e2e/ux/walk/repro/c853-2a-desk.js"
+      ]
+    },
+    "C85-L4-013": {
+      "verdict": "gone",
+      "method": "c853-2a-desk.js key l1004 (walk daemons on the static build of CX (static.mjs apps/web/dist/web/browser 4201): c853-re-desk (host 4366, ctl 5366, 1440x900 mouse, light; theme and width switched in the batch) and c853-re-touch (host 4367, ctl 5367, 375x812 touch, light; 320x640 where read), batches run through c853-run.mjs): same reading as C85-L1-004: the empty workspace shows only \"Start your first project\" with New project and \"or connect an agent\" (/settings/agents); no empty widget. C85: the full grid of widgets each reporting an absence",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c853-re-desk/c853-2a-desk.json",
+        "apps/e2e/ux-output/walk/c853-re-desk/c853-2a-l1004-empty-1440.png",
+        "apps/e2e/ux/walk/repro/c853-2a-desk.js"
+      ]
+    },
+    "C85-W1-010": {
+      "verdict": "gone",
+      "method": "c853-2a-desk.js key w1010, l1005_light (walk daemons on the static build of CX (static.mjs apps/web/dist/web/browser 4201): c853-re-desk (host 4366, ctl 5366, 1440x900 mouse, light; theme and width switched in the batch) and c853-re-touch (host 4367, ctl 5367, 375x812 touch, light; 320x640 where read), batches run through c853-run.mjs): overdue-chaos Client migration 1440 light: every overdue row has the danger edge rgb(165, 31, 21) with object-row--overdue; the finished row has the plain edge; busy-week's high-priority row has no accent edge (C85-L1-005). C85: 2 px edges of nearly the same red for high priority and overdue",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c853-re-desk/c853-2a-desk.json",
+        "apps/e2e/ux-output/walk/c853-re-desk/c853-2a-l1005-launch-light.png",
+        "apps/e2e/ux/walk/repro/c853-2a-desk.js"
+      ]
+    },
+    "C85-W2-012": {
+      "verdict": "gone",
+      "method": "c853-2a-touch.js key l1006 (walk daemons on the static build of CX (static.mjs apps/web/dist/web/browser 4201): c853-re-desk (host 4366, ctl 5366, 1440x900 mouse, light; theme and width switched in the batch) and c853-re-touch (host 4367, ctl 5367, 375x812 touch, light; 320x640 where read), batches run through c853-run.mjs): same reading as C85-L1-006 at 375 touch: one Section button per frame, no tool row, muted insertion lines, the first task on the first screen. C85: a 44 px row of four labelled tools under every heading",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c853-re-touch/c853-2a-touch.json",
+        "apps/e2e/ux-output/walk/c853-re-touch/c853-2a-l1006-launch-375.png",
+        "apps/e2e/ux/walk/repro/c853-2a-touch.js"
+      ]
+    },
+    "C85-L2-031": {
+      "verdict": "gone",
+      "method": "c853-2a-touch.js key l1006 (walk daemons on the static build of CX (static.mjs apps/web/dist/web/browser 4201): c853-re-desk (host 4366, ctl 5366, 1440x900 mouse, light; theme and width switched in the batch) and c853-re-touch (host 4367, ctl 5367, 375x812 touch, light; 320x640 where read), batches run through c853-run.mjs): same reading as C85-L1-006: at 375 the chrome at rest is one Section button per frame and grey (rgb(76, 84, 100)) insertion lines, not a labelled tool row and accent links. C85: chrome louder than the content at phone width",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c853-re-touch/c853-2a-touch.json",
+        "apps/e2e/ux-output/walk/c853-re-touch/c853-2a-l1006-launch-375.png",
+        "apps/e2e/ux/walk/repro/c853-2a-touch.js"
+      ]
+    },
+    "C85-W2-011": {
+      "verdict": "gone",
+      "method": "c853-2a-touch.js key w2011 (walk daemons on the static build of CX (static.mjs apps/web/dist/web/browser 4201): c853-re-desk (host 4366, ctl 5366, 1440x900 mouse, light; theme and width switched in the batch) and c853-re-touch (host 4367, ctl 5367, 375x812 touch, light; 320x640 where read), batches run through c853-run.mjs): busy-week Website launch 375 touch: the first frame's Section menu lists collapse, move-up (disabled), move-down, rename, remove; tapping Move down moves Markdown below Task List (order Task List, Markdown, Progress). C85: a \"Move\" tool that did nothing on a tap",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c853-re-touch/c853-2a-touch.json",
+        "apps/e2e/ux-output/walk/c853-re-touch/c853-2a-w2011-moved-375.png",
+        "apps/e2e/ux/walk/repro/c853-2a-touch.js"
+      ]
+    },
+    "C85-L6-030": {
+      "verdict": "gone",
+      "method": "c853-2a-touch.js key l6030 (walk daemons on the static build of CX (static.mjs apps/web/dist/web/browser 4201): c853-re-desk (host 4366, ctl 5366, 1440x900 mouse, light; theme and width switched in the batch) and c853-re-touch (host 4367, ctl 5367, 375x812 touch, light; 320x640 where read), batches run through c853-run.mjs): Kitchen 320x640: the top bar shows the short form \"Canvas\" (the full \"Canvas Work Manager\" kept in the DOM for its name), not clipped; the CX 320 capture shows \"Canvas\". C85: \"Canvas Work Ma…\"",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c853-re-touch/c853-2a-touch.json",
+        "apps/e2e/ux-output/cb37f558033e4cb5c1921e097ee061eb9573b713-w320/todos-light-320.png",
+        "apps/e2e/ux/walk/repro/c853-2a-touch.js"
+      ]
+    },
+    "C85-L3-002": {
+      "verdict": "partly",
+      "method": "c853-2a-desk.js and c853-2a-touch.js key l3002, l3002_375, l3001_375, l3001_320 (walk daemons on the static build of CX (static.mjs apps/web/dist/web/browser 4201): c853-re-desk (host 4366, ctl 5366, 1440x900 mouse, light; theme and width switched in the batch) and c853-re-touch (host 4367, ctl 5367, 375x812 touch, light; 320x640 where read), batches run through c853-run.mjs): with nothing to undo the two controls show their reason in words: \"Nothing to undo\", \"Nothing to redo\" at 1440 (in full) and at 375 at rest (137 and 134 px, not clipped). On the phone the words are cut where the row is short: at 320 at rest both read \"Nothing to …\" (the CX 320 capture todos-light-320, so the two look the same again), and after any write Redo reads \"Nothing …\" at 375 and \"Nothi…\" at 320. So the reason is readable at 1440 and 375 at rest and not at 320. C85: two dimmed icons, the reason only in the accessible name",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c853-re-desk/c853-2a-desk.json",
+        "apps/e2e/ux-output/walk/c853-re-touch/c853-2a-touch.json",
+        "apps/e2e/ux-output/walk/c853-re-desk/c853-2a-l3002-rest-1440.png",
+        "apps/e2e/ux-output/walk/c853-re-touch/c853-2a-remove-markdown-375.png",
+        "apps/e2e/ux-output/cb37f558033e4cb5c1921e097ee061eb9573b713-w320/todos-light-320.png",
+        "apps/e2e/ux/walk/repro/c853-2a-desk.js",
+        "apps/e2e/ux/walk/repro/c853-2a-touch.js"
+      ]
+    },
+    "C85-L5-002": {
+      "verdict": "gone",
+      "method": "c853-2a-desk.js key l5002_light, l5002_dark (walk daemons on the static build of CX (static.mjs apps/web/dist/web/browser 4201): c853-re-desk (host 4366, ctl 5366, 1440x900 mouse, light; theme and width switched in the batch) and c853-re-touch (host 4367, ctl 5367, 375x812 touch, light; 320x640 where read), batches run through c853-run.mjs): nested-projects Home renovation 1440, pointer away, no hover or focus: every section tool's effective opacity at rest is 0.7 (--canvas-chrome-rest-opacity .7); the painted contrast of the Markdown Collapse icon against the same pixels with the icon hidden is 3.02:1 in light and 4.35:1 in dark, at or above 3:1. Step 1's axe run finds no serious result in either theme on any cell, prototype-design at 375 and 320 included (C85: color-contrast serious, 26 nodes). C85: opacity 0.55, 2.48:1 in light",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c853-re-desk/c853-2a-desk.json",
+        "apps/e2e/ux-output/walk/c853-re-desk/c853-2a-l5002-rest-light.png",
+        "apps/e2e/ux-output/walk/c853-re-desk/c853-2a-l5002-rest-dark.png",
+        "docs/roadmap/70-ui-ux/close-out-85/axe.json",
+        "apps/e2e/ux/walk/repro/c853-2a-desk.js"
+      ]
+    },
+    "C85-L5-007": {
+      "verdict": "gone",
+      "method": "c853-2a-desk2.js key l5007 (walk daemons on the static build of CX (static.mjs apps/web/dist/web/browser 4201): c853-re-desk (host 4366, ctl 5366, 1440x900 mouse, light; theme and width switched in the batch) and c853-re-touch (host 4367, ctl 5367, 375x812 touch, light; 320x640 where read), batches run through c853-run.mjs): Kitchen 1440 light, the drawer's Priority changed (medium → low) with the write held 2.5 s by a route: the two history buttons read and are named \"Undo: saving a change…\" and \"Redo: saving a change…\", which differ by their first word (the CX 320 capture kitchen-collapsed-light-320 shows \"Undo: savin…\" and \"Redo: savin…\"). C85: both \"Saving a change…\"",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c853-re-desk/c853-2a-desk2.json",
+        "apps/e2e/ux-output/walk/c853-re-desk/c853-2a-l5007-saving-1440.png",
+        "apps/e2e/ux/walk/repro/c853-2a-desk2.js"
+      ]
+    },
+    "C85-L6-028": {
+      "verdict": "gone",
+      "method": "c853-2a-desk2.js key l5007 (walk daemons on the static build of CX (static.mjs apps/web/dist/web/browser 4201): c853-re-desk (host 4366, ctl 5366, 1440x900 mouse, light; theme and width switched in the batch) and c853-re-touch (host 4367, ctl 5367, 375x812 touch, light; 320x640 where read), batches run through c853-run.mjs): same reading as C85-L5-007: while the change saves the names are \"Undo: saving a change…\" and \"Redo: saving a change…\". C85: two buttons both \"Saving a change…\"",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c853-re-desk/c853-2a-desk2.json",
+        "apps/e2e/ux-output/walk/c853-re-desk/c853-2a-l5007-saving-1440.png",
+        "apps/e2e/ux/walk/repro/c853-2a-desk2.js"
+      ]
+    },
+    "C85-L1-026": {
+      "verdict": "partly",
+      "method": "c853-2a-desk.js key toast1440, l3001 (walk daemons on the static build of CX (static.mjs apps/web/dist/web/browser 4201): c853-re-desk (host 4366, ctl 5366, 1440x900 mouse, light; theme and width switched in the batch) and c853-re-touch (host 4367, ctl 5367, 375x812 touch, light; 320x640 where read), batches run through c853-run.mjs): Kitchen 1440 light, Progress removed with the pointer away: the toast now sits at the track's bottom-end corner (1072,760 352x125, the track's right edge 1440) instead of mid-canvas, and covers no control of the Task List; but it still covers the controls of the section that lies under that corner, here Reflections' four header tools (Collapse, Move, Rename, Remove section Reflections) and the right end of its \"Optional title\" field. The same corner after removing Markdown (l3001). C85: the toast over the Progress section's Percentage field and \"Use percentage\", mid-canvas",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c853-re-desk/c853-2a-desk.json",
+        "apps/e2e/ux-output/walk/c853-re-desk/c853-2a-toast-1440.png",
+        "apps/e2e/ux-output/walk/c853-re-desk/c853-2a-l3001-after-remove-1440.png",
+        "apps/e2e/ux/walk/repro/c853-2a-desk.js"
+      ]
+    },
+    "C85-L3-020": {
+      "verdict": "partly",
+      "method": "c853-2a-desk.js key toast1440 (walk daemons on the static build of CX (static.mjs apps/web/dist/web/browser 4201): c853-re-desk (host 4366, ctl 5366, 1440x900 mouse, light; theme and width switched in the batch) and c853-re-touch (host 4367, ctl 5367, 375x812 touch, light; 320x640 where read), batches run through c853-run.mjs): as C85-L1-026: the toast is smaller and in the corner, but it still covers the Reflections section's tools and title field, and with the pointer away it is still shown at 13 s and at 28 s (timing unchanged by decision: one toast with Undo). C85: shown at 13 s and 28 s over the Progress controls",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c853-re-desk/c853-2a-desk.json",
+        "apps/e2e/ux-output/walk/c853-re-desk/c853-2a-toast-1440.png",
+        "apps/e2e/ux/walk/repro/c853-2a-desk.js"
+      ]
+    },
+    "C85-L4-011": {
+      "verdict": "regressed",
+      "method": "c853-2a-touch.js and c853-2a-touch2.js key l3001_320, toast320_progress, section, task, sectionDark (walk daemons on the static build of CX (static.mjs apps/web/dist/web/browser 4201): c853-re-desk (host 4366, ctl 5366, 1440x900 mouse, light; theme and width switched in the batch) and c853-re-touch (host 4367, ctl 5367, 375x812 touch, light; 320x640 where read), batches run through c853-run.mjs): Kitchen 320x640 touch, the record's repro (remove the Markdown section, through the Section menu): the toast is one row, as 85.1 C4 made it, but with Undo, Open archive and Dismiss beside it the message gets a 26 px column, so the toast is 202 px tall (16,423 288x202, a third of the screen) and \"Removed the Markdown section.\" breaks inside three of its four words (Removed and Markdown over 3 lines each, section. over 2), the same at once, after 1 s and in dark; removing a task gives 256 px and four broken words. Removing Progress (no Open archive, JC4's case) gives 70 px and no break. With focus on Undo it is still shown after 35 s (timing unchanged by decision). New defect filed as CO85-001",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c853-re-touch/c853-2a-touch.json",
+        "apps/e2e/ux-output/walk/c853-re-touch/c853-2a-touch2.json",
+        "apps/e2e/ux-output/walk/c853-re-touch/c853-2a-remove-markdown-320.png",
+        "apps/e2e/ux-output/walk/c853-re-touch/c853-2a-co85-001-section-320.png",
+        "apps/e2e/ux-output/walk/c853-re-touch/c853-2a-co85-001-task-320.png",
+        "apps/e2e/ux-output/walk/c853-re-touch/c853-2a-remove-progress-320.png",
+        "apps/e2e/ux-output/cb37f558033e4cb5c1921e097ee061eb9573b713-w320/kitchen-remove-feedback-light-320.png",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09-w320/kitchen-remove-feedback-light-320.png",
+        "apps/e2e/comb-fixes-85.spec.ts",
+        "apps/e2e/ux/walk/repro/c853-2a-touch.js",
+        "apps/e2e/ux/walk/repro/c853-2a-touch2.js"
+      ],
+      "c85Reading": "C85 (7488a64, c85-4b-touch.js at 320x640 and the capture <C85>-w320/kitchen-remove-feedback-light-320): after removing Markdown the toast spans y 444-624 (180 of 640 px), its message \"Removed the Markdown section.\" on one line, Undo and Open archive on one row and Dismiss on its own row; 0 words broken (the C85 320 run has 0 wordBreaks hits); with focus on Undo still shown after 35 s.",
+      "cxReading": "CX (cb37f55, live, c853-2a-touch.js and c853-2a-touch2.js at 320x640 touch, light and dark, and the CX 320 capture): after removing Markdown the toast spans y 423-625 (202 of 640 px) and its message is squeezed into a 26 px column beside Undo, Open archive and an icon Dismiss, so \"Removed\", \"Markdown\" and \"section.\" each break inside the word (capture wordBreaks: span.toast__message, 5 breaks; the only hit in the CX 320 run); a task removal gives a 256 px toast with four broken words. It contradicts 85.1's Gate 2 evidence for C4: JC4 (comb-fixes-85.spec.ts) asserts at most 72 px at 320 but removes Progress, whose toast has no Open archive (70 px here), and the pair kitchen-remove-feedback at 320 already carried the 5 breaks (the 85.1 captures ux-output/927092f…-w320 and c1b969f-w320 have the same wordBreaks hit). Worse than C85: taller, and the message no longer reads as words."
+    }
+  }
+}
