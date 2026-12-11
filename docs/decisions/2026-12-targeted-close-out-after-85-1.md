@@ -63,3 +63,13 @@ checks and its `counts` and `tally.json`. So `comb-85/ledger.json` stays at C85,
 closes the 15 in a ledger state of its own, on the evidence of its live re-check of the routed records, with
 85.1's and 85.2's Findings closed as inputs. What the close-out covers and when the umbrella closes are
 unchanged.
+
+**Amended, 2026-12-11 — a failed close-out routes to Slice 85.4; the close does not wait for a real phone.** Owner
+decision (Tyler), 2026-12-11 03:37Z, "looks good, start the close out", on the
+[Slice 85.3 plan](../roadmap/active/85.3-targeted-close-out.md#open-questions), Open questions 1 (a) and 2 (a). If a
+stop-rule criterion fails at the close-out, its failures are routed to a follow-on Slice 85.4 with its own Gate 2, and
+then only the failed criteria are re-measured, with a re-check of the newly routed records; the other verdicts carry,
+and there is no fresh comb. The owner's sheet offers, for any single S2, to leave it open by decision instead (it then
+counts toward the 15). The umbrella's close does not wait for a real-device check of Slice 85.1's deviations 1 and 9:
+they are re-run in emulation for the sheet, the real-device check joins the touch and real-device follow-up candidate
+the close-out creates, and a check on the owner's own phone is offered on the sheet as optional.

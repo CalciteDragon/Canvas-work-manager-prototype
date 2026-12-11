@@ -22,7 +22,7 @@ corrects part of it. *extended* — later entries add rules on top without contr
 - [T08 keeps its four-click page-settings path](2026-11-t08-baseline-exception.md) — Slice 82 Gate 3, *amended* 2026-12-07 (Slice 85.1 plan acceptance: the exception lapses when Slice 85.2 makes T08 3 clicks).
 - [T10's baseline is Slice 83's connect path: three clicks and three typed characters](2026-12-t10-baseline-is-the-connect-path.md) — Slice 83 Gate 2, current.
 - [The second comb routes its S2 records to Slice 85.1, W3-006 first](2026-12-second-comb-routes-to-85-1.md) — Slice 85 Gate 3, *amended* 2026-12-07 (Slice 85.1 splits; 85.2 takes navigation, words and states).
-- [A targeted close-out follows Slice 85.1, not a third full comb](2026-12-targeted-close-out-after-85-1.md) — Slice 85 Gate 3, *amended* 2026-12-07 (the close-out follows Slice 85.2's Gate 2).
+- [A targeted close-out follows Slice 85.1, not a third full comb](2026-12-targeted-close-out-after-85-1.md) — Slice 85 Gate 3, *amended* 2026-12-07 (the close-out follows Slice 85.2's Gate 2), 2026-12-09 (it closes the 15 routed prior records in a ledger state of its own) and 2026-12-11 (Slice 85.3 plan acceptance: a failure routes to Slice 85.4; the close does not wait for a real phone).
 
 [Section chrome is quiet at rest on every device](2026-10-section-chrome-is-quiet-at-rest.md)
 — Slice 76: plain section headings, one toolbar stop, persistent insertion, full plus hit
