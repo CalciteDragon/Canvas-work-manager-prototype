@@ -295,3 +295,141 @@ export const badFiles85 = {
     { break: f => { delete f['tally.json'].mostlyS3; }, expect: /no mostlyS3 line/ },
   ],
 };
+
+// ── Close-out (Slice 85.3, step 0a) ──────────────────────────────────────────────────────────────
+// One fixture root in miniature: `comb-85/` (the frozen C85 inputs the close-out reads), `close-out-85/`
+// (its own inputs) and a stand-in for 85.2's Outcome at its real path, since the closed entries' sources
+// are resolved against the root. Two prior records are `open-routed` (one carrier and two carriers); nine
+// S2 records are open by decision; C85-L6-001 joins one of them. routed.json's totals are the fixture's
+// own (`CLOSE_OUT_FIXTURE_TOTALS`), not the real 26 / 1 / 63 / C85-N-01.
+
+export const CLOSE_OUT_FIXTURE_TOTALS = { S2: 2, S3: 2, combList: 1, friction: ['C85-N-01'] };
+export const BY_DECISION = ['L1-024', 'L7-011', 'C82-L1-003', 'C82-L2-010', 'C82-L3-006', 'C82-L4-007', 'C82-L5-011', 'C82-L7-005', 'C82-L7-008'];
+const OUTCOME_852 = 'docs/roadmap/completed/85.2-comb-fixes-navigation-words-states.md';
+const verdict85 = (severity, classification, matches) => ({ status: 'reproduced', severity, auditor: 'l1', method: 'fixture', classification, ...(matches ? { matches } : {}) });
+const gone = id => ({ verdict: 'gone', method: `fixture re-check of ${id}`, evidence: [`apps/e2e/ux-output/walk/c853/${id}.png`] });
+const closeOutSet = cells => ({
+  source: 'fixture', cells: cells * 2, perTheme: {
+    dark: { cells, serious: 0, critical: 0, colorContrastIncomplete: cells },
+    light: { cells, serious: 0, critical: 0, colorContrastIncomplete: cells },
+  },
+  cellsWithSeriousOrCritical: [], colorContrastIncomplete: cells * 2, moderateOrMinorByRule: {},
+});
+
+export function goodCloseOut() {
+  const routed = [
+    { id: 'C85-L1-001', slice: '85.1', severity: 'S2' },
+    { id: 'C85-L3-001', slice: '85.1', severity: 'S3' },
+    { id: 'C85-N-01', slice: '85.1', severity: 'S2' },
+    { id: 'C85-L2-008', slice: '85.2', severity: 'S2' },
+    { id: 'C85-W1-005', slice: '85.2', severity: 'S3' },
+    { id: 'C85-CL-01', slice: '85.2', severity: 'S3' },
+  ];
+  return {
+    'comb-85/ledger.json': {
+      rule: 'fixture', counts: {},
+      entries: [
+        { id: 'L1-001', severity: 'S3', status: 'open-routed', source: 'docs/roadmap/70-ui-ux/comb-85/gate3.md:258', note: 'Routed to Slice 85.1, carried by C85-L1-001.', route: '85.1' },
+        { id: 'C82-W1-009', severity: 'S3', status: 'open-routed', source: 'docs/roadmap/70-ui-ux/comb-85/gate3.md:258', note: 'Routed to Slice 85.2, carried by C85-L2-008, C85-W1-005.', route: '85.2' },
+        ...BY_DECISION.map(id => ({ id, severity: 'S2', status: 'open-by-decision', source: 'docs/decisions/2026-10-prototype-scaffolding-stays-for-now.md' })),
+        { id: 'W1-002', severity: 'S3', status: 'closed', basis: 'outcome', source: 'docs/roadmap/completed/81-one-navigation-tree.md:1870' },
+        { id: 'L2-003', severity: 'S3', status: 'open-unrouted', source: 'docs/roadmap/70-ui-ux/themes.json (TH03)' },
+      ],
+    },
+    'comb-85/reproduction.json': {
+      method: 'fixture',
+      friction: [{ noteId: 'note-2026-12-06-001', classification: { record: 'C85-N-01', severity: 'S2', verdict: 'reproduced' } }],
+      verdicts: {
+        'C85-L1-001': verdict85('S2', 'still-open', 'L1-001'),
+        'C85-L2-008': verdict85('S2', 'still-open', 'C82-W1-009'),
+        'C85-W1-005': verdict85('S3', 'still-open', 'C82-W1-009'),
+        'C85-L6-001': verdict85('S2', 'still-open', 'L1-024'),
+        'C85-L3-001': verdict85('S3', 'new'),
+        'C85-L4-009': verdict85('S3', 'new'),
+      },
+    },
+    'comb-85/comb-list.json': { items: [{ item: 1, status: 'open', record: 'C85-CL-01' }], records: [{ id: 'C85-CL-01', severity: 'S3' }] },
+    'comb-85/tally.json': { mostlyS3: { measure: 'Q6 (a): fixture', s3: 188, admitted: 216, holds: true } },
+    [OUTCOME_852]: [
+      '# Slice 85.2 (fixture)', '', 'C85-L1-001 and L1-001 are named before the Outcome.', '', '## Outcome', '',
+      '**Ledger ids for the targeted close-out.**',
+      '- 1 routed to 85.2: C82-W1-009.',
+      '- 1 left by 85.1: L1-001.', '',
+    ].join('\n'),
+    'close-out-85/routed.json': { records: routed },
+    'close-out-85/recheck.json': { commit: 'abcdef0', records: Object.fromEntries(routed.map(r => [r.id, gone(r.id)])) },
+    'close-out-85/findings.json': {
+      findings: [finding('CO85-001', 'orchestrator', { severity: 'S3', lens: 'copy' })],
+    },
+    'close-out-85/answers.json': { answers: [] },
+    'close-out-85/core-tasks.json': {
+      commit: 'abcdef0',
+      tasks: TASKS.map(id => ({
+        id, status: 'completed', clicks: slice811[id], keystrokes: id === 'T10' ? 3 : 0, deadEnds: 0,
+        baselineClicks: id === 'T11' || id === 'T12' ? null : id === 'T10' ? 0 : id === 'T08' ? 3 : slice811[id], slice811Clicks: slice811[id],
+      })).map(t => (t.id === 'T08' ? { ...t, clicks: 3 } : t)),
+      rewalks: [
+        { task: 'T07', inputMode: 'keyboard', viewport: '1440x900', theme: 'dark', outcome: 'completed', deadEnds: 0 },
+        { task: 'T07', inputMode: 'keyboard', viewport: '375x812', theme: 'light', outcome: 'completed', deadEnds: 0 },
+      ],
+    },
+    'close-out-85/axe.json': { method: 'fixture', commit: 'abcdef0', matrix: closeOutSet(97), w320: { ...closeOutSet(21) }, surfaces: closeOutSet(12) },
+    // ledger.json and tally.json are added by the test from computeCloseOutLedger() and computeCloseOutTally().
+  };
+}
+
+/** The close-out's bad files: one change each, and the error its check must give. */
+export const badCloseOut = {
+  'routed': [
+    { break: f => { f['close-out-85/routed.json'].records.pop(); }, expect: /comb-list records: 0 \(want 1\)/ },
+    { break: f => { f['close-out-85/routed.json'].records[1].severity = 'S2'; }, expect: /C85-L3-001: severity S2, but comb-85 has S3/ },
+    { break: f => { f['close-out-85/routed.json'].records = f['close-out-85/routed.json'].records.filter(r => r.id !== 'C85-N-01'); }, expect: /friction records: \[\] \(want \["C85-N-01"\]\)/ },
+    { break: f => { f['close-out-85/routed.json'].records[0].slice = '85.3'; }, expect: /C85-L1-001: slice 85.3/ },
+    { break: f => { f['close-out-85/routed.json'].records.push({ ...f['close-out-85/routed.json'].records[1] }); }, expect: /C85-L3-001: listed 2 times/ },
+  ],
+  'recheck': [
+    { break: f => { delete f['close-out-85/recheck.json'].records['C85-W1-005']; }, expect: /C85-W1-005: routed but has no re-check verdict/ },
+    { break: f => { f['close-out-85/recheck.json'].records['C85-L4-009'] = { verdict: 'gone', method: 'm', evidence: ['e'] }; }, expect: /C85-L4-009: has a verdict but was not routed/ },
+    { break: f => { f['close-out-85/recheck.json'].records['C85-L3-001'].verdict = 'fixed'; }, expect: /C85-L3-001: verdict fixed/ },
+    { break: f => { f['close-out-85/recheck.json'].records['C85-L3-001'].method = ' '; }, expect: /C85-L3-001: no method/ },
+    { break: f => { f['close-out-85/recheck.json'].records['C85-L3-001'].evidence = []; }, expect: /C85-L3-001: no evidence/ },
+    { break: f => { Object.assign(f['close-out-85/recheck.json'].records['C85-L3-001'], { verdict: 'regressed', c85Reading: 'x' }); }, expect: /C85-L3-001: regressed needs a C85 reading and a CX reading/ },
+  ],
+  'carriers': [
+    { break: f => { f['close-out-85/routed.json'].records = f['close-out-85/routed.json'].records.filter(r => r.id !== 'C85-W1-005'); delete f['close-out-85/recheck.json'].records['C85-W1-005']; }, expect: /C85-W1-005 carries C82-W1-009 but has no re-check verdict/ },
+  ],
+  'answers': [
+    { break: f => { f['close-out-85/recheck.json'].records['C85-L1-001'] = { verdict: 'holds', method: 'm', evidence: ['e'] }; f['close-out-85/answers.json'] = { answers: [{ id: 'C85-L1-001', route: '85.4', source: `${OUTCOME_852}:8` }] }; }, expect: /C85-L1-001: .*:8 is not an answer line/ },
+    { break: f => { f['close-out-85/answers.json'] = { answers: [{ id: 'C85-L1-001', route: '85.4', source: 'close-out-85/sheet.md:1' }] }; f['close-out-85/sheet.md'] = '**Answer 1:** route C85-L1-001 to 85.4.\n'; }, expect: /C85-L1-001: answered, but its re-check verdict is gone/ },
+    { break: f => { f['close-out-85/recheck.json'].records['C85-L1-001'] = { verdict: 'holds', method: 'm', evidence: ['e'] }; f['close-out-85/answers.json'] = { answers: [{ id: 'C85-L1-001', route: '85.2', source: 'close-out-85/sheet.md:1' }] }; f['close-out-85/sheet.md'] = '**Answer 1:** route C85-L1-001.\n'; }, expect: /C85-L1-001: route 85.2/ },
+  ],
+  'findings': [
+    { break: f => { f['close-out-85/findings.json'].findings[0].id = 'C85-X-001'; }, expect: /C85-X-001: id should match CO85-nnn/ },
+    { break: f => { f['close-out-85/findings.json'].findings[0].severity = 'S4'; }, expect: /CO85-001: severity S4/ },
+    { break: f => { delete f['close-out-85/findings.json'].findings[0].repro; }, expect: /CO85-001: missing repro/ },
+  ],
+  'core-tasks': [
+    { break: f => { f['close-out-85/core-tasks.json'].tasks.pop(); }, expect: /T12: 0 rows \(want 1\)/ },
+    { break: f => { f['close-out-85/core-tasks.json'].rewalks.pop(); }, expect: /no T07 keyboard re-walk in light at 375x812/ },
+    { break: f => { delete f['close-out-85/core-tasks.json'].commit; }, expect: /core-tasks.json: no commit/ },
+  ],
+  'axe': [
+    { break: f => { delete f['close-out-85/axe.json'].w320; }, expect: /axe.json: no w320 set/ },
+    { break: f => { f['close-out-85/axe.json'].commit = 'fedcba9'; }, expect: /axe.json commit fedcba9 is not core-tasks.json's abcdef0/ },
+  ],
+  'ledger-generated': [
+    { break: f => { f['close-out-85/ledger.json'].entries[0].status = 'closed?'; }, expect: /ledger.json differs from what build-comb.mjs --close-out computes/ },
+    { break: f => { delete f['close-out-85/ledger.json']; }, expect: /recheck.json exists but ledger.json does not/ },
+  ],
+  'ledger-state': [
+    { break: f => { f['close-out-85/ledger.json'].entries[0].source = `${OUTCOME_852}:3`; }, expect: /L1-001: .*:3 is not inside the 85.2 Outcome/ },
+    { break: f => { f['close-out-85/ledger.json'].entries[0].source = `${OUTCOME_852}:8`; }, expect: /L1-001: .*:8 does not name L1-001/ },
+    { break: f => { f[OUTCOME_852] = f[OUTCOME_852].replace('- 1 left by 85.1: L1-001.', ''); f['close-out-85/ledger.json'].entries[0].source = null; }, expect: /L1-001: no source/ },
+    { break: f => { f['close-out-85/ledger.json'].entries[0] = { ...f['close-out-85/ledger.json'].entries[0], status: 'open-routed', route: '85.1' }; }, expect: /L1-001: open-routed to 85.1, a completed slice/ },
+    { break: f => { f['close-out-85/ledger.json'].entries[12].note = 'edited'; }, expect: /L2-003: differs from comb-85\/ledger.json but is not one of the open-routed prior records/ },
+    { break: f => { f['close-out-85/recheck.json'].records['C85-L1-001'].verdict = 'holds'; }, expect: /L1-001: closed, but carrier C85-L1-001 is holds in recheck.json/ },
+  ],
+  'tally': [
+    { break: f => { f['close-out-85/tally.json'].stopRule.openS2 = 'holds?'; }, expect: /tally.json stopRule differs/ },
+  ],
+};

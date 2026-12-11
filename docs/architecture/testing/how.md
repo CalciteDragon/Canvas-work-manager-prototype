@@ -621,6 +621,20 @@ every check against `comb-fixtures.mjs` (a good set per comb, one bad file per c
 and then over the real folders, skipping a check while its inputs are not written. Like `build-sheet.test.mjs` it is
 run by hand at each comb step, never by `pnpm test`.
 
+Slice 85.3's targeted close-out adds two modes that never write into the frozen `comb-82/` or `comb-85/`.
+`--axe <commit> --out <dir>` writes `<dir>/axe.json`, the serious and critical axe counts per colour theme over the
+three sets captured at that commit (the matrix's and the 320 run's cells, from each cell's raw `*.axe.json`, and the
+runtime-surface frames in `comb/surfaces.json`), in C85's shape; it refuses to run without `--out` or into a comb
+folder. Run over `ux-output/7488a64…` it reproduces `comb-85/axe.json`'s hand-counted figures, which `comb.test.mjs`
+checks when that git-ignored capture is on the machine. `--close-out` validates `close-out-85/` against `comb-85/`:
+`routed.json` (the 91 records 85.1 and 85.2 took, by count and severity), `recheck.json` (one live verdict per routed
+record: `gone`, `partly`, `holds` or `regressed`, with a method and evidence), the owner's routing `answers.json`,
+`CO85` findings, the core tasks with their two T07 keyboard re-walks, and `axe.json`. Once `recheck.json` exists it
+writes `ledger.json` (`comb-85/ledger.json` with only the 15 `open-routed` prior records re-decided from their
+carriers' verdicts; a closure cites the 85.2 Outcome line that names it) and `tally.json` (the stop rule's four
+computed verdicts and "mostly S3" carried from C85). `--check` validates without writing; `--evidence` lists the
+re-check's and the `CO85` records' evidence paths that do not exist on this machine.
+
 ### Feedback toast (Slice 74)
 
 `feedback.spec.ts` drives the shared toast at 1440 with the keyboard and at 375 on touch:
