@@ -45,6 +45,16 @@ build and no `UX_BEFORE`; in a container without Playwright's pinned headless sh
 step with its token (`agent-setup`) and the Revoke confirmation (`agent-revoke-confirm`). Its comb-82 surfaces ran
 unchanged after Slice 84's vocabulary. Each capture command runs under `timeout -k 20 590`.
 
+Slice 85.3 (the targeted close-out) uses `ux/slice85-3.config.ts`: Slice 85's rig on its own ports (web 4265, host
+4365; never 4200 or 4310, never beside another rig), `.prototype/ux-slice85-3.json` (copied from
+`prototype/seeds/empty.json` before the run) and `ux-output/slice85-3-capture-results`, one build and no `UX_BEFORE`.
+It reads `UX_CHROMIUM` inline, as 85.1's and 85.2's rigs do, so it needs no `.local-` wrapper; `UX_WIDTH=320` takes
+the 320 run. Two surfaces changed for it in `comb-verification.ts`: since Slice 85.1 R8 a touch frame's tools sit
+behind its Section button, so `toast-undo-section-removal` removes the section through that menu at 375; and Slice
+85.2 R16 removed the tree's pencil menu, so `edit-project-menu-open` is replaced by `choose-pages-open`, the Pages lift
+that the tree's **Choose pages…** opens (in the drawer behind Menu at 375), whose `surfaces.json` entries carry
+`replaces: "edit-project-menu-open"`. The count stays at ten surfaces and 24 frames.
+
 Slice 81 uses `ux/slice81.config.ts` on the same ports (web 4257, host 4357; never with another rig),
 `.prototype/ux-slice81.json` and the `1a0fb0d` baseline in `apps/e2e/ux-output/slice81-baseline-web/browser`,
 built in a temporary worktree. Its `testMatch` is `capture.ts` and `ux/navigation-tree-verification.ts`, which
