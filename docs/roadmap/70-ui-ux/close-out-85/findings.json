@@ -1,5 +1,5 @@
 {
-  "method": "Slice 85.3's close-out records: what the orchestrator met at CX (cb37f558033e4cb5c1921e097ee061eb9573b713) outside the routed records, in the finding format (comb-85's fields), with a severity and a reproduction. Not a comb: no auditors, no lenses briefed; the lens field only classifies. Written at step 2a (2026-12-11); step 2b adds what it meets.",
+  "method": "Slice 85.3's close-out records: what the orchestrator met at CX (cb37f558033e4cb5c1921e097ee061eb9573b713) outside the routed records, in the finding format (comb-85's fields), with a severity and a reproduction. Not a comb: no auditors, no lenses briefed; the lens field only classifies. Written at step 2a (2026-12-11); step 2b adds what it meets (CO85-002 to CO85-004, 2026-12-11).",
   "findings": [
     {
       "id": "CO85-001",
@@ -37,6 +37,103 @@
       "confidence": "observed",
       "decisionReopened": null,
       "relatesTo": "C85-L4-011 (regressed at CX: 85.1 C4's one-row toast put this in place of the wrapped Dismiss)"
+    },
+    {
+      "id": "CO85-002",
+      "auditor": "orchestrator (Slice 85.3 step 2b)",
+      "surface": "project workspace › unavailable project page (\"This project isn’t available\")",
+      "inventoryRow": "Unavailable and not-found pages",
+      "seed": "nested-projects",
+      "theme": "both",
+      "viewport": "all",
+      "state": "a project id that does not exist or is not shared (/projects/project-nope)",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c853-re-desk/c853-2b-not-found-project-1440.png (x 240: 24 px outside the gutter at 264)",
+        "apps/e2e/ux-output/walk/c853-re-touch/c853-2b-unavailable-project-375.png (x 0: heading, sentence and Go to Home flush with the screen edge)",
+        "apps/e2e/ux-output/walk/c853-re-touch/c853-2b-unavailable-project-320.png",
+        "apps/e2e/ux-output/walk/c853-re-desk/c853-2b-not-found-route-1440.png (contrast: the not-found route at 264)",
+        "apps/e2e/ux-output/walk/c853-re-touch/c853-2b-unavailable-route-375.png (contrast: the not-found route at 24)",
+        "apps/e2e/ux-output/walk/c853-re-desk/c853-2b-desk2.json",
+        "apps/e2e/ux-output/walk/c853-re-touch/c853-2b-touch3.json",
+        "apps/web/src/app/shared/components/unavailable-page/unavailable-page.scss (85.2 RCL removed \"padding: var(--space-5)\")"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. open /projects/project-nope at 1440, then on a 375 or 320 touch phone",
+        "3. compare where \"This project isn’t available\" starts with where any project page's header card starts (264 at 1440, 24 on the phone)"
+      ],
+      "expected": "The unavailable project page starts its content at the workspace's one gutter, as every other page and the not-found route do.",
+      "actual": "Its content starts at main's own edge: x 240 at 1440 (24 px left of the gutter), and x 0 at 375 and 320, so the heading, the sentence and Go to Home touch the screen's left edge. 85.2 RCL removed the shared unavailable page's padding so that the not-found route would sit on the gutter, but the project route gives that component no gutter of its own. At C85 the padding put it on the gutter.",
+      "lens": "consistency",
+      "heuristic": "Nielsen #4 Consistency and standards; Gestalt alignment",
+      "severity": "S3",
+      "severityNote": "S3 (cosmetic, does not slow): the words are whole and Go to Home is reachable; a rare state (a removed or unshared project's link). Content touching the screen edge on the phone reads unfinished.",
+      "confidence": "observed",
+      "decisionReopened": null,
+      "relatesTo": "C85-L2-019 (regressed at CX: 85.2 RCL); docs/decisions/2026-12-pages-keep-one-gutter.md"
+    },
+    {
+      "id": "CO85-003",
+      "auditor": "orchestrator (Slice 85.3 step 2b)",
+      "surface": "project workspace › header › More menu at 320",
+      "inventoryRow": "Project header actions",
+      "seed": "nested-projects",
+      "theme": "light",
+      "viewport": "320x640",
+      "state": "More open",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c853-re-touch/c853-2b-more-320.png",
+        "apps/e2e/ux-output/walk/c853-re-touch/c853-2b-touch.json (more320)",
+        "apps/e2e/ux/walk/repro/c853-2b-touch.js"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo on a 320x640 touch phone",
+        "2. open /projects/project-kitchen",
+        "3. tap More",
+        "4. look for a sign that the menu holds more than it shows"
+      ],
+      "expected": "A menu that scrolls shows that it does (a fade, an edge or a visible partial row that reads as \"more\"), so its last items are found.",
+      "actual": "The menu is 439 px tall and scrolls (466 px of content, overflow-y auto); its last item, Archive workstream…, is cut 22 px by the menu's bottom edge, and nothing else marks the overflow (no fade, no mask, no ::after). The cut item is the only cue. Friction note note-2026-12-09-002, carried from 85.1 real use.",
+      "lens": "affordance",
+      "heuristic": "Nielsen #6 Recognition rather than recall",
+      "severity": "S3",
+      "severityNote": "S3, as the note expected: the item is reachable by scrolling and the cut row hints at it. The fix belongs to the touch and real-device follow-up (85.3 Build, \"Follow-up candidate\").",
+      "confidence": "observed",
+      "decisionReopened": null,
+      "relatesTo": "note-2026-12-09-002; C85-N-01 (gone at CX); 85.1 deviation 8"
+    },
+    {
+      "id": "CO85-004",
+      "auditor": "orchestrator (Slice 85.3 step 2b)",
+      "surface": "project workspace › Add a section dialog › after a refusal",
+      "inventoryRow": "Section creation",
+      "seed": "nested-projects",
+      "theme": "light",
+      "viewport": "1440x900",
+      "state": "refused (POST answered 409 rule_violation)",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c853-re-desk/c853-2b-refused-1440.png",
+        "apps/e2e/ux-output/walk/c853-re-desk/c853-2b-desk.json (refused)",
+        "apps/e2e/ux/walk/repro/c853-2b-desk.js"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo, open /projects/project-kitchen",
+        "2. answer the section-create POST with a 409 rule_violation",
+        "3. open Add a section and press Create",
+        "4. read the message, then look at Create and press it again"
+      ],
+      "expected": "After a refusal that says trying again won't change it, the dialog does not offer the same press as its main action (Create is disabled until something changes, or the dialog leads to Cancel).",
+      "actual": "The sentence reads \"Couldn’t add the Markdown section. The project’s rules don’t allow it, so trying again won’t change it.\", but Create stays enabled (no disabled, no aria-disabled) and a second press sends the request again and repeats the same refusal. Friction note note-2026-12-10-003, carried from 85.2 real use.",
+      "lens": "states",
+      "heuristic": "Nielsen #5 Error prevention",
+      "severity": "S3",
+      "severityNote": "S3, as the note expected: the message is clear and the repeat is harmless; the button contradicts it.",
+      "confidence": "observed",
+      "decisionReopened": null,
+      "relatesTo": "note-2026-12-10-003; C85-L4-003 (gone at CX)"
     }
   ]
 }

@@ -1789,6 +1789,14 @@
       "projectId": "project-kitchen",
       "slice": 85.3,
       "note": "Slice 85.3 step 2a live re-check (static build of CX cb37f55 on 4201, walk daemons on hosts 4366 and 4367, nested-projects, clock 24 Aug 2026). Friction met beside the records: at 375 touch the removal toast (Undo, Open archive, an icon Dismiss) leaves its message an 81 px column, so \"Removed the Markdown section.\" wraps onto three lines without breaking a word; at 320 the same column is 26 px and the words break (filed as CO85-001, S2). At 1440 the toast now sits in the track's bottom-end corner, which is where each section frame keeps its tools, so it covers the tools of whichever section lies under that corner (Reflections' after removing Progress); recorded as C85-L1-026 and C85-L3-020 partly. On the phone the history row splits its width between Undo and Redo, so after any write the labels read \"Undo: Removed the Ma…\" and \"Nothing …\" at 375, and at 320 at rest both read \"Nothing to …\" (C85-L3-001 and C85-L3-002 partly). S3 friction beyond those records: none."
+    },
+    {
+      "id": "note-2026-12-11-002",
+      "createdAt": "2026-12-11T06:00:00.000Z",
+      "route": "/projects/project-nope",
+      "projectId": null,
+      "slice": 85.3,
+      "note": "Slice 85.3 step 2b live re-check (static build of CX cb37f55 on 4201, walk daemons on hosts 4366 and 4367, clock 24 Aug 2026). Friction met beside the 85.2 records: an unavailable project (/projects/project-nope) now starts its \"This project isn’t available\" page at main’s edge, 24 px outside the gutter at 1440 and flush against the screen edge at 375 and 320, because 85.2 RCL removed the shared unavailable page’s padding and the project route has no gutter of its own (filed as CO85-002, S3; C85-L2-019 regressed). The carried notes: the 320 More menu still shows that it scrolls only by a cut last item (CO85-003, S3); after a refused add the dialog’s Create stays enabled and repeats the refusal (CO85-004, S3); a workstream with no tasks shows no figure in Active Projects, judged an honest empty state, not filed; the digest’s overdue sentence is fixed. In emulation at 375, a Section button tapped while More is open closes More and opens that Section menu (85.1 deviation 1 as described), and the first tap after a touch resize lands (deviation 9 did not reproduce); both still want a real phone."
     }
   ]
 }
