@@ -9,7 +9,7 @@ routed. The sheet asks the owner to confirm the judgements below and to answer t
 - **Pages.** This sheet is published as a private page, and so is the final contact sheet:
   `apps/e2e/ux-output/cb37f558033e4cb5c1921e097ee061eb9573b713/contact-sheet.html` with the 320 run's
   `apps/e2e/ux-output/cb37f558033e4cb5c1921e097ee061eb9573b713-w320/index.html` (both git-ignored, so they exist only
-  in this container). Final contact-sheet page: *(recorded in the plan's State header once published)*. The reporter's heading on it still reads "Gate 0",
+  in this container). Final contact-sheet page: https://claude.ai/artifact/NAawNbhPSjuUAqZv3DWcvh. The reporter's heading on it still reads "Gate 0",
   because that is the reporter's heading.
 - **Baseline.** The Gate 0 baseline contact sheet:
   [canvas-ux-baseline-oct12](https://canvas-ux-baseline-oct12.wholecup17.chatgpt.site) (owner-private, 2026-10-13).
