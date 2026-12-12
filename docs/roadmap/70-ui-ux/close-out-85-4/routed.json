@@ -1,0 +1,77 @@
+{
+  "rule": "Slice 85.4 routing table (docs/roadmap/active/85.4-close-out-fixes.md, Routed records): group A RU, B RT, C RL, D RP; joins names the open-by-decision record a C85 record joins (comb-85/reproduction.json matches). Severities as the C85, close-out-85, C82 and Gate 1 records give them.",
+  "records": [
+    {
+      "id": "C85-L3-001",
+      "group": "A",
+      "severity": "S2"
+    },
+    {
+      "id": "CO85-001",
+      "group": "B",
+      "severity": "S2"
+    },
+    {
+      "id": "L1-024",
+      "group": "C",
+      "severity": "S2"
+    },
+    {
+      "id": "C82-L1-003",
+      "group": "C",
+      "severity": "S2"
+    },
+    {
+      "id": "C82-L2-010",
+      "group": "C",
+      "severity": "S2"
+    },
+    {
+      "id": "C82-L3-006",
+      "group": "C",
+      "severity": "S2"
+    },
+    {
+      "id": "C82-L4-007",
+      "group": "C",
+      "severity": "S2"
+    },
+    {
+      "id": "C82-L5-011",
+      "group": "C",
+      "severity": "S2"
+    },
+    {
+      "id": "C82-L7-008",
+      "group": "C",
+      "severity": "S2"
+    },
+    {
+      "id": "L7-011",
+      "group": "D",
+      "severity": "S2"
+    },
+    {
+      "id": "C82-L7-005",
+      "group": "D",
+      "severity": "S2"
+    },
+    {
+      "id": "C85-L7-004",
+      "group": "D",
+      "severity": "S2",
+      "joins": "C82-L7-005"
+    },
+    {
+      "id": "C85-L6-001",
+      "group": "D",
+      "severity": "S2",
+      "joins": "C82-L6-016"
+    },
+    {
+      "id": "C82-L6-016",
+      "group": "D",
+      "severity": "S3"
+    }
+  ]
+}

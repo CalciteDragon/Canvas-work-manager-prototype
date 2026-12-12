@@ -658,6 +658,20 @@ carriers' verdicts; a closure cites the 85.2 Outcome line that names it) and `ta
 computed verdicts and "mostly S3" carried from C85). `--check` validates without writing; `--evidence` lists the
 re-check's and the `CO85` records' evidence paths that do not exist on this machine.
 
+Slice 85.4's close-out fixes add `--close-out-fixes` (with `--check`, `--evidence`, `--dir` and, for fixtures,
+`--repo`), which never writes into `comb-82/`, `comb-85/` or `close-out-85/` and refuses a `--dir` naming one. It
+validates `close-out-85-4/`: `routed.json` (exactly the 14 routed ids, each with its group A to D, its severity as
+C85, `close-out-85`'s findings, C82 or Gate 1 records it, and, for C85-L7-004 and C85-L6-001, the open-by-decision
+record it `joins`, as `comb-85` matches it); `recheck.json` (one live verdict per routed id at `CY`, with a method and
+evidence, and its `guards`: axe over the touched cells, T05 and both T07 keyboard re-walks); and `CO854` findings,
+where a failed guard must have a record whose `guard` names it. `--check` writes nothing and prints the tally over a
+dry-run ledger built in memory (step 7b). Without it, once `recheck.json` exists, it writes `ledger.json`
+(`close-out-85/ledger.json` with only the routed ledger ids re-decided: `gone` closes the entry with basis
+`fix-recheck` and the completed 85.4 Outcome line naming it as its source; any other verdict leaves it
+`open-unrouted`, never `open-by-decision`) and `tally.json` (`openS2` at `CY` against a target of 0, with
+`closesUmbrella`; openS1, coreTasks, axe and mostlyS3 carried from `close-out-85/tally.json`; the guards beside them,
+outside the stop rule). `--evidence` lists the records', guards' and `CO854` records' evidence paths that do not exist.
+
 ### Feedback toast (Slice 74)
 
 `feedback.spec.ts` drives the shared toast at 1440 with the keyboard and at 375 on touch:

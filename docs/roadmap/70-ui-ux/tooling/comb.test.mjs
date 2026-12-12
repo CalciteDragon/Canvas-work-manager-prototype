@@ -15,7 +15,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { CHECKS, checkEvidence, computeTally, loadComb, priorIds, runChecks } from './build-comb.mjs';
 import * as tooling from './build-comb.mjs';
-import { BY_DECISION, CLOSE_OUT_FIXTURE_TOTALS, badCloseOut, badFiles, badFiles85, goodCloseOut, goodFiles, goodFiles85 } from './comb-fixtures.mjs';
+import { BY_DECISION, CLOSE_OUT_FIXTURE_TOTALS, FIXES_LEDGER_IDS, FIXES_OUTCOME, badCloseOut, badCloseOutFixes, badFiles, badFiles85, goodCloseOut, goodCloseOutFixes, goodFiles, goodFiles85 } from './comb-fixtures.mjs';
 
 const REPO = resolve(import.meta.dirname, '..', '..', '..', '..');
 const COMB = resolve(import.meta.dirname, '..', 'comb-82');
@@ -553,4 +553,212 @@ test('cli: --close-out --check runs over the real folder', () => {
   const run = spawnSync(process.execPath, [BUILD, '--close-out', '--check'], { encoding: 'utf8' });
   assert.equal(run.status, 0, run.stderr);
   assert.match(run.stdout, /close-out files valid/);
+});
+
+
+// ── Close-out fixes (Slice 85.4, step 1) ─────────────────────────────────────────────────────────
+
+const FIXES = resolve(import.meta.dirname, '..', 'close-out-85-4');
+const FIXES_FROZEN = ['comb-82', 'comb-85', 'close-out-85'];
+const loadFixes = root => tooling.loadCloseOutFixes(join(root, 'close-out-85-4'), { repo: root });
+
+/** The close-out fixes' good set with its ledger and tally generated (edit runs first, so both follow it). */
+function goodFixes(edit = () => {}) {
+  const files = goodCloseOutFixes();
+  edit(files);
+  const root = writeComb(files);
+  try {
+    const c = loadFixes(root);
+    files['close-out-85-4/ledger.json'] = tooling.computeFixesLedger(c);
+    files['close-out-85-4/tally.json'] = tooling.computeFixesTally(c);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+  return files;
+}
+function checkFixes(files, name) {
+  const root = writeComb(files);
+  try { return tooling.runFixesChecks(loadFixes(root), [name])[name]; }
+  finally { rmSync(root, { recursive: true, force: true }); }
+}
+function computeFixes(edit = () => {}, options = {}) {
+  const files = goodCloseOutFixes();
+  edit(files);
+  const root = writeComb(files);
+  try { const c = loadFixes(root); return { ledger: tooling.computeFixesLedger(c, options), tally: tooling.computeFixesTally(c, options) }; }
+  finally { rmSync(root, { recursive: true, force: true }); }
+}
+const fixesVerdict = (id, verdict) => f => { f['close-out-85-4/recheck.json'].records[id] = { verdict, method: `fixture ${verdict}`, evidence: [`apps/e2e/ux-output/walk/c854/${id}-${verdict}.png`] }; };
+const co854 = (n, severity, extra = {}) => ({ ...goodCloseOut()['close-out-85/findings.json'].findings[0], id: `CO854-${String(n).padStart(3, '0')}`, severity, ...extra });
+
+test('close-out fixes: every check is implemented and has a bad fixture', () => {
+  assert.ok(tooling.FIXES_CHECKS, 'FIXES_CHECKS is exported');
+  assert.deepEqual(Object.keys(badCloseOutFixes).sort(), Object.keys(tooling.FIXES_CHECKS).sort());
+  assert.deepEqual(tooling.CLOSE_OUT_FIXES.routed.map(r => r.id).length, 14);
+});
+
+for (const [name, variants] of Object.entries(badCloseOutFixes)) {
+  test(`close-out fixes fixture: ${name} accepts the good set`, () => assert.deepEqual(checkFixes(goodFixes(), name), []));
+  for (const [i, { break: breakFile, expect }] of variants.entries()) {
+    test(`close-out fixes fixture: ${name} rejects bad file ${i + 1} (${expect.source})`, () => {
+      const files = goodFixes();
+      breakFile(files);
+      const errors = checkFixes(files, name) ?? [];
+      assert.ok(errors.some(e => expect.test(e)), `want an error matching ${expect}; got ${JSON.stringify(errors)}`);
+    });
+  }
+}
+
+test('close-out fixes ledger: a gone verdict closes a routed ledger entry on the completed 85.4 Outcome line that names it (basis fix-recheck)', () => {
+  const { ledger } = computeFixes();
+  const l1 = entry(ledger, 'L1-024');
+  assert.deepEqual([l1.status, l1.basis, l1.source], ['closed', 'fix-recheck', `${FIXES_OUTCOME}:8`]);
+  assert.deepEqual(l1.recheck, { file: 'docs/roadmap/70-ui-ux/close-out-85-4/recheck.json', commit: 'c0ffee0', verdict: 'gone' });
+  assert.match(l1.note, /^Closed by the close-out fixes \(Slice 85\.4\): gone at c0ffee0\. Earlier: L1-024 open by decision \(fixture\)$/);
+  assert.equal(entry(ledger, 'C82-L7-005').source, `${FIXES_OUTCOME}:9`);
+  assert.equal(entry(ledger, 'C82-L6-016').source, `${FIXES_OUTCOME}:10`);
+  assert.deepEqual(ledger.changed, FIXES_LEDGER_IDS);
+  assert.deepEqual(ledger.counts, { closed: 11, 'open-by-decision': 1, 'open-unrouted': 1 });
+});
+
+test('close-out fixes ledger: partly, holds or regressed leaves the entry open-unrouted with its reading, never open-by-decision', () => {
+  for (const verdict of ['partly', 'holds', 'regressed']) {
+    const { ledger } = computeFixes(fixesVerdict('C82-L3-006', verdict));
+    const e = entry(ledger, 'C82-L3-006');
+    assert.equal(e.status, 'open-unrouted', verdict);
+    assert.equal(e.basis, undefined);
+    assert.match(e.note, new RegExp(`Still open after the close-out fixes \\(Slice 85\\.4\\): ${verdict} at c0ffee0`));
+    assert.ok(!ledger.entries.some(x => FIXES_LEDGER_IDS.includes(x.id) && x.status === 'open-by-decision'));
+  }
+});
+
+test('close-out fixes ledger: no entry outside routed.json\'s ledger ids changes', () => {
+  const files = goodCloseOutFixes();
+  const { ledger } = computeFixes(fixesVerdict('L7-011', 'holds'));
+  const outside = list => list.filter(e => !FIXES_LEDGER_IDS.includes(e.id));
+  assert.deepEqual(outside(ledger.entries), outside(files['close-out-85/ledger.json'].entries));
+  assert.deepEqual(ledger.entries.map(e => e.id), files['close-out-85/ledger.json'].entries.map(e => e.id));
+  // The open-by-decision S3 outside the routing (L4-021) stays open by decision.
+  assert.equal(entry(ledger, 'L4-021').status, 'open-by-decision');
+});
+
+test('close-out fixes ledger: the dry run (step 7b) leaves every source unresolved and writes nothing', () => {
+  const { ledger, tally } = computeFixes(() => {}, { dryRun: true });
+  for (const id of FIXES_LEDGER_IDS) assert.equal(entry(ledger, id).source, null, id);
+  assert.equal(tally.openS2.total, 0);
+  // Before the Outcome exists the closed entries have no source, which the ledger-state check would refuse.
+  const early = computeFixes(f => { delete f[FIXES_OUTCOME]; }).ledger;
+  assert.equal(entry(early, 'L1-024').source, null);
+});
+
+test('close-out fixes tally: all gone gives 0 and closesUmbrella; each not-gone record or CO854 S2 adds 1', () => {
+  const base = computeFixes().tally;
+  assert.equal(base.openS2.total, 0);
+  assert.equal(base.openS2.target, 0);
+  assert.equal(base.openS2.closesUmbrella, true);
+  assert.equal(base.stopRule.openS2, 'holds');
+  const lab = computeFixes(fixesVerdict('C82-L2-010', 'partly')).tally;
+  assert.deepEqual([lab.openS2.total, lab.openS2.closesUmbrella], [1, false]);
+  assert.deepEqual(lab.openS2.byDecisionNotClosed, ['C82-L2-010']);
+  for (const id of ['C85-L3-001', 'CO85-001']) {
+    const t = computeFixes(fixesVerdict(id, 'holds')).tally;
+    assert.equal(t.openS2.total, 1, id);
+    assert.deepEqual(t.openS2.routedNotGone, [{ id, verdict: 'holds' }]);
+  }
+  // A joined record counts on its own once its anchor is no longer open by decision (closed here).
+  const joined = computeFixes(fixesVerdict('C85-L7-004', 'partly')).tally;
+  assert.equal(joined.openS2.total, 1);
+  assert.deepEqual(joined.openS2.joinedNotGone, [{ id: 'C85-L7-004', joins: 'C82-L7-005', verdict: 'partly' }]);
+  // The S3 anchor does not count.
+  assert.equal(computeFixes(fixesVerdict('C82-L6-016', 'holds')).tally.openS2.total, 0);
+  const filed = computeFixes(f => { f['close-out-85-4/findings.json'] = { findings: [co854(1, 'S2'), co854(2, 'S3')] }; }).tally;
+  assert.deepEqual([filed.openS2.total, filed.openS2.co854], [1, ['CO854-001']]);
+  const s1 = computeFixes(f => { f['close-out-85-4/findings.json'] = { findings: [co854(1, 'S1')] }; }).tally;
+  assert.deepEqual(s1.openS1.co854, ['CO854-001']);
+  assert.equal(s1.stopRule.openS1, 'fails');
+});
+
+test('close-out fixes tally: openS1, coreTasks, axe and mostlyS3 are close-out-85/tally.json\'s, marked carried; guards sit outside the stop rule', () => {
+  const files = goodCloseOutFixes(), from = files['close-out-85/tally.json'];
+  const { tally } = computeFixes();
+  for (const key of ['coreTasks', 'axe', 'mostlyS3']) assert.deepEqual(tally[key], { carried: true, from: 'docs/roadmap/70-ui-ux/close-out-85/tally.json', commit: 'cb37f55', value: from[key] }, key);
+  assert.deepEqual(tally.openS1.carried, { from: 'docs/roadmap/70-ui-ux/close-out-85/tally.json', commit: 'cb37f55', value: from.openS1 });
+  assert.deepEqual(tally.stopRule, { openS1: 'holds', openS2: 'holds', coreTasks: 'holds', axe: 'holds', mostlyS3: 'holds' });
+  assert.deepEqual(tally.guards.failed, []);
+  assert.equal(tally.guards.axe.cells, 2);
+  assert.equal(tally.commit, 'c0ffee0');
+  assert.deepEqual(tally.recheck, { routed: 14, verdicts: { gone: 14 } });
+});
+
+test('close-out fixes tally: a failed guard with its CO854 record passes the guards check, and its S2 counts', () => {
+  const failing = f => {
+    f['close-out-85-4/recheck.json'].guards.t05.clicks = 3;
+    f['close-out-85-4/findings.json'] = { findings: [co854(1, 'S2', { guard: 't05' })] };
+  };
+  assert.deepEqual(checkFixes(goodFixes(failing), 'guards'), []);
+  const { tally } = computeFixes(failing);
+  assert.deepEqual(tally.guards.failed, ['t05']);
+  assert.equal(tally.openS2.total, 1);
+});
+
+test('--close-out-fixes --evidence: one missing path among records, guards and findings reports and exits non-zero', () => {
+  const files = goodCloseOutFixes(), recheck = files['close-out-85-4/recheck.json'];
+  for (const r of Object.values(recheck.records)) r.evidence = ['AGENTS.md'];
+  for (const g of [...recheck.guards.axe, recheck.guards.t05, ...recheck.guards.t07]) g.evidence = ['AGENTS.md'];
+  recheck.guards.t07[1].evidence = ['AGENTS.md', 'apps/e2e/ux-output/walk/c854-guards/nowhere.json (the light re-walk)'];
+  const root = writeComb(files);
+  try {
+    const result = tooling.checkFixesEvidence(loadFixes(root), REPO);
+    assert.deepEqual(result.missing, [{ id: 'guards.t07:light:375x812', path: 'apps/e2e/ux-output/walk/c854-guards/nowhere.json' }]);
+    const cli = spawnSync(process.execPath, [BUILD, '--close-out-fixes', '--evidence', '--dir', join(root, 'close-out-85-4')], { encoding: 'utf8' });
+    assert.notEqual(cli.status, 0);
+    assert.match(cli.stderr, /missing: guards\.t07:light:375x812 apps\/e2e\/ux-output\/walk\/c854-guards\/nowhere\.json/);
+    assert.match(cli.stdout, /1 missing/);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('--close-out-fixes cli: --check writes nothing and reports the dry-run tally; a run writes ledger.json and tally.json only; close-out-85/ is never written', () => {
+  const files = goodCloseOutFixes();
+  const root = writeComb(files);
+  const snapshot = () => Object.fromEntries(FIXES_FROZEN.flatMap(d => existsSync(join(root, d)) ? [[d, JSON.stringify(readFileSync(join(root, d, d === 'close-out-85' ? 'ledger.json' : 'reproduction.json'), 'utf8'))]] : []));
+  try {
+    const before = snapshot();
+    const dir = join(root, 'close-out-85-4');
+    const check = spawnSync(process.execPath, [BUILD, '--close-out-fixes', '--check', '--dir', dir, '--repo', root], { encoding: 'utf8' });
+    assert.equal(check.status, 0, check.stderr);
+    assert.match(check.stdout, /dry run: openS2\.total 0/);
+    assert.ok(!existsSync(join(dir, 'ledger.json')) && !existsSync(join(dir, 'tally.json')));
+    const run = spawnSync(process.execPath, [BUILD, '--close-out-fixes', '--dir', dir, '--repo', root], { encoding: 'utf8' });
+    assert.equal(run.status, 0, run.stderr);
+    assert.match(run.stdout, /close-out fixes files valid/);
+    assert.ok(existsSync(join(dir, 'ledger.json')) && existsSync(join(dir, 'tally.json')));
+    assert.deepEqual(snapshot(), before);
+    const again = spawnSync(process.execPath, [BUILD, '--close-out-fixes', '--check', '--dir', dir, '--repo', root], { encoding: 'utf8' });
+    assert.equal(again.status, 0, again.stderr);
+    for (const frozen of FIXES_FROZEN) {
+      const refused = spawnSync(process.execPath, [BUILD, '--close-out-fixes', '--dir', join(import.meta.dirname, '..', frozen)], { encoding: 'utf8' });
+      assert.equal(refused.status, 2, frozen);
+      assert.match(refused.stderr, new RegExp(`${frozen}/ is frozen`));
+    }
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+// The real close-out-85-4 folder. A check reports null (skipped) while its inputs are absent.
+test('close-out-85-4: the real checks (skipped while each input is absent)', t => {
+  if (!existsSync(FIXES)) return t.skip('close-out-85-4/ does not exist yet');
+  const real = tooling.loadCloseOutFixes(FIXES, { repo: REPO });
+  for (const [name, errors] of Object.entries(tooling.runFixesChecks(real))) if (errors) assert.deepEqual(errors, [], name);
+});
+
+test('close-out-85-4: routed.json holds the 14 routed ids, 13 S2 and the S3 anchor, two of them joined', t => {
+  if (!existsSync(join(FIXES, 'routed.json'))) return t.skip('routed.json not written yet');
+  const real = tooling.loadCloseOutFixes(FIXES, { repo: REPO });
+  assert.equal(real.routed.records.length, 14);
+  assert.deepEqual(real.routed.records.filter(r => r.severity === 'S3').map(r => r.id), ['C82-L6-016']);
+  assert.deepEqual(real.routed.records.filter(r => r.joins).map(r => [r.id, r.joins]), [['C85-L7-004', 'C82-L7-005'], ['C85-L6-001', 'C82-L6-016']]);
+  assert.deepEqual(tooling.fixesLedgerIds(real), FIXES_LEDGER_IDS);
+});
+
+test('cli: --close-out-fixes --check runs over the real folder', () => {
+  const run = spawnSync(process.execPath, [BUILD, '--close-out-fixes', '--check'], { encoding: 'utf8' });
+  assert.equal(run.status, 0, run.stderr);
+  assert.match(run.stdout, /close-out fixes files valid/);
 });
