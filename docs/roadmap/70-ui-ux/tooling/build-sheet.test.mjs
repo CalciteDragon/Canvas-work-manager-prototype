@@ -869,6 +869,82 @@ async function feedbackSheet(t,{ changed = false, open = false, overflow = false
   return { result, dirs: f.dirs, report: await readFile(join(f.dirs[2], 'report.json'), 'utf8').catch(() => result.stderr) };
 }
 
+// Profile 85.4 (Slice 85.4's close-out fixes): the "before" matrix is `CX`'s capture, the `task-remove-feedback`
+// surface's before comes from `--context-before`, and the 320 run beside each matrix is swept for in-word breaks.
+const SURF854 = [['light', 375], ['dark', 375], ['light', 320], ['dark', 320]];
+const surf854 = (theme, width, edit = {}) => ({ surface: 'task-remove-feedback', group: 'feedback', seed: 'nested-projects', theme, width, route: '/projects/project-kitchen', consoleErrors: [],
+  frames: [{ name: 'main', screenshot: `comb/task-remove-feedback-${theme}-${width}.png`, toast: 'Removed “Choose appliance finishes”.', overflow: { document: width, viewport: width }, axe: { violations: [], incomplete: [] } }], ...edit });
+async function sheet854(t, { cellId = 'search-dark-375', width = 375, route = '/search', moved = false, surfaces = SURF854.map(([theme, w]) => surf854(theme, w)), noSurfaces = false, narrowHits = [[], []], narrowSweep = true } = {}) {
+  const f = await fixture(t);
+  f.cell.id = cellId; f.cell.route = route; f.cell.viewport = { width, height: 900 };
+  for (const phase of [0, 1]) await f.json(phase, 'index.json', { commit: phase ? 'after' : 'before', cells: [f.cell] });
+  for (const phase of [0, 1]) await f.json(phase, 'layout.json', { ...f.layout, viewport: width, document: width, immutable: [], planes: [{ ...f.layout.planes[0], width, y: 0 }], controls: [{ text: 'Cancel', scope: 'product', x: phase && moved ? 40 : 0, y: 0, width: 80, height: 44 },
+    // The census asks every Lab cell for its Controls panel.
+    ...(route === '/prototype/design' ? [{ text: 'Primary · Rest', scope: 'product', x: 0, y: 60, width: 120, height: 44 }] : [])] });
+  for (const phase of [0, 1]) await f.json(phase, 'axe.json', { violations: [], incomplete: [] });
+  for (const phase of [0, 1]) {
+    const dir = f.dirs[phase] + '-w320';
+    await mkdir(dir, { recursive: true });
+    t.after(() => rm(dir, { recursive: true, force: true }));
+    await writeFile(join(dir, 'index.json'), JSON.stringify({ commit: phase ? 'after' : 'before', cells: [{ id: 'kitchen-remove-feedback-light-320', status: 'captured', artifacts: { axe: 'axe.json', layout: 'layout.json', screenshot: 'shot.png' } }] }));
+    await writeFile(join(dir, 'axe.json'), JSON.stringify({ violations: [], incomplete: [] }));
+    await writeFile(join(dir, 'layout.json'), JSON.stringify(narrowSweep ? { wordBreaks: narrowHits[phase] } : {}));
+    await writeFile(join(dir, 'shot.png'), 'narrow image');
+  }
+  // The surface's before sits in its own capture (the rig at `<plan-accept>`), named by `--context-before`.
+  const contextBefore = join(f.dirs[0], '..', 'context-before');
+  for (const [dir, list] of [[contextBefore, SURF854.map(([theme, w]) => surf854(theme, w))], [f.dirs[1], noSurfaces ? null : surfaces]]) {
+    await mkdir(join(dir, 'comb'), { recursive: true });
+    if (list) await writeFile(join(dir, 'comb', 'surfaces.json'), JSON.stringify({ entries: list }));
+    for (const [theme, w] of SURF854) await writeFile(join(dir, 'comb', `task-remove-feedback-${theme}-${w}.png`), 'surface image');
+  }
+  const result = spawnSync(process.execPath, [builder, ...f.dirs, '--profile', '85.4', '--context-before', contextBefore], { encoding: 'utf8' });
+  return { result, dirs: f.dirs, report: await readFile(join(f.dirs[2], 'report.json'), 'utf8').catch(() => result.stderr) };
+}
+
+test('profile 85.4 accepts a held cell, moved Must cells, the task-remove-feedback pairs and a clean 320 run, and shows them', async t => {
+  const held = await sheet854(t, { cellId: 'busy-week-project-dark-1440', width: 1440, route: '/projects/project-launch' });
+  assert.equal(held.result.status, 0, held.report);
+  const html = await readFile(join(held.dirs[2], 'index.html'), 'utf8');
+  assert.match(html, /<title>Slice 85\.4 · Close-out fixes · Gate 2<\/title>/);
+  for (const [theme, width] of SURF854) for (const phase of ['before', 'after']) assert.ok(html.includes(`${phase}-task-remove-feedback-${theme}-${width}.png`), `${phase} ${theme} ${width}`);
+  assert.match(html, /In-word breaks in the 320 run[\s\S]*0 after/);
+  for (const [cellId, width, route] of [['calendar-light-1440', 1440, '/calendar'], ['search-dark-375', 375, '/search'], ['prototype-design-light-375', 375, '/prototype/design'],
+    ['kitchen-remove-feedback-dark-375', 375, '/projects/project-kitchen'], ['nested-projects-dashboard-light-1024', 1024, '/app'], ['settings-agents-dark-1440', 1440, '/settings/agents'],
+    ['phone-menu-light-375', 375, '/app'], ['kitchen-collapsed-light-375', 375, '/projects/project-kitchen']]) {
+    const moved = await sheet854(t, { moved: true, cellId, width, route });
+    assert.equal(moved.result.status, 0, `${cellId}: ${moved.report}`);
+    assert.match(await readFile(join(moved.dirs[2], 'index.html'), 'utf8'), new RegExp(`Must change and May change matrix cells[\\s\\S]*${cellId}`));
+  }
+});
+
+test('profile 85.4 fails a moved held cell, an unmoved moving cell, a missing or errored surface, a 320 in-word break and a missing 320 sweep', async t => {
+  for (const [cellId, width, route] of [['busy-week-project-dark-1440', 1440, '/projects/project-launch'], ['settings-agents-dark-375', 375, '/settings/agents'], ['prototype-state-light-1024', 1024, '/prototype/state']]) {
+    const held = await sheet854(t, { moved: true, cellId, width, route });
+    assert.equal(held.result.status, 1, cellId);
+  }
+  for (const [cellId, width, route] of [['prototype-design-light-375', 375, '/prototype/design'], ['kitchen-remove-feedback-dark-375', 375, '/projects/project-kitchen'], ['calendar-dark-1440', 1440, '/calendar']]) {
+    const still = await sheet854(t, { cellId, width, route });
+    assert.equal(still.result.status, 1, cellId);
+    assert.match(still.report, /Must change cell did not move/);
+  }
+  const none = await sheet854(t, { noSurfaces: true });
+  assert.equal(none.result.status, 1);
+  assert.match(none.report, /surfaces\.json missing/);
+  const errored = await sheet854(t, { surfaces: SURF854.map(([theme, w]) => surf854(theme, w, theme === 'dark' && w === 320 ? { error: 'Timeout' } : {})) });
+  assert.equal(errored.result.status, 1);
+  assert.match(errored.report, /task-remove-feedback\|dark\|320[\s\S]*surface missing or errored/);
+  const sideways = await sheet854(t, { surfaces: SURF854.map(([theme, w]) => surf854(theme, w, w === 320 ? { frames: [{ ...surf854(theme, w).frames[0], overflow: { document: 360, viewport: 320 } }] } : {})) });
+  assert.equal(sideways.result.status, 1);
+  assert.match(sideways.report, /scrolls sideways/);
+  const broken = await sheet854(t, { narrowHits: [[], [{ element: 'span.toast__message', text: 'Removed', breaks: 'Re|moved' }]] });
+  assert.equal(broken.result.status, 1);
+  assert.match(broken.report, /in-word break/);
+  const unswept = await sheet854(t, { narrowSweep: false });
+  assert.equal(unswept.result.status, 1);
+  assert.match(unswept.report, /in-word break sweep missing/);
+});
+
 test('profile 74 renders all twenty findings, copies feedback images and reports unpaired visual evidence', async t => {
   const f = await feedbackSheet(t);
   const verification = JSON.parse(await readFile(join(f.dirs[1], 'feedback-verification.json'), 'utf8'));

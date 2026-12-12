@@ -55,6 +55,19 @@ behind its Section button, so `toast-undo-section-removal` removes the section t
 that the tree's **Choose pages…** opens (in the drawer behind Menu at 375), whose `surfaces.json` entries carry
 `replaces: "edit-project-menu-open"`. The count stays at ten surfaces and 24 frames.
 
+Slice 85.4 (the close-out fixes) uses `ux/slice85-4.config.ts`: Slice 85.3's rig on its own ports (web 4266, host
+4368; never 4200 or 4310, never beside another rig), `.prototype/ux-slice85-4.json` (copied from
+`prototype/seeds/empty.json` before each capture) and `ux-output/slice85-4-capture-results`, one build and no
+`UX_BEFORE`: its "before" is `CX`'s capture (`ux-output/cb37f55…` and `…-w320`). It reads `UX_CHROMIUM` inline;
+`UX_WIDTH=320` takes the 320 run. `comb-verification.ts` gains `task-remove-feedback` (a task removal's toast with Undo,
+Open archive and Dismiss, on `nested-projects` Kitchen, light and dark at 375 and 320, from the surface's own `panels`),
+outside `MATRIX`, so the matrix stays 194 cells and the 320 run 42; `UX_COMB=surfaces:<id>` runs one surface. Its
+before was captured on the rig at `<plan-accept>` (`ux-output/49f9f7b…/comb/`). Profile `85.4` in `build-sheet.mjs`
+gates the sheet: `kitchen-remove-feedback` and the Lab at 375 and the Calendar and Search pages are Must change and
+must move; every project cell at 375, the phone menu and the workspace-level sidebar cells are May change; the rest is
+held; the 320 run is swept for in-word breaks and serious or critical axe nodes; and the `task-remove-feedback` pairs
+read the before named by `--context-before` (default the before directory).
+
 Slice 81 uses `ux/slice81.config.ts` on the same ports (web 4257, host 4357; never with another rig),
 `.prototype/ux-slice81.json` and the `1a0fb0d` baseline in `apps/e2e/ux-output/slice81-baseline-web/browser`,
 built in a temporary worktree. Its `testMatch` is `capture.ts` and `ux/navigation-tree-verification.ts`, which

@@ -134,6 +134,7 @@ sequenceDiagram
 | Date lint | `packages/domain/scripts/check-no-direct-date.mjs` | §45; `time-lint.test.ts` proves it |
 | Token lint | `apps/web/scripts/check-design-tokens.mjs`, `expect-failure.mjs` | §21; the self-test pins each fixture |
 | Docs check | `scripts/check-docs.mjs`, `scripts/roadmap.mjs check` | The documentation protocol's rules |
+| Slice 85.4 rig | `apps/e2e/ux/slice85-4.config.ts`, `apps/e2e/ux/comb-verification.ts` (`task-remove-feedback`), `build-sheet.mjs --profile 85.4` | The close-out fixes' Gate 2 sheet on 4266/4368: the after matrix, its 320 run and the task-removal toast at 375 and 320, against `CX`'s capture |
 | Slice 85.3 rig | `apps/e2e/ux/slice85-3.config.ts`, `apps/e2e/ux/comb-verification.ts` (`choose-pages-open` in place of `edit-project-menu-open`) | The targeted close-out's recapture at one commit (`CX`), on 4265/4365: the matrix, its 320 run, the core tasks and the ten runtime surfaces |
 | Slice 85 rig | `apps/e2e/ux/slice85.config.ts`, `apps/e2e/ux/comb-verification.ts` (the `agents` group) | The second comb's recapture at one commit, on 4262/4362: the matrix, its 320 run, the core tasks and the ten runtime surfaces |
 | Slice 82 rig | `apps/e2e/ux/slice82.config.ts`, `apps/e2e/ux/comb-verification.ts` | The comb's recapture at one commit: the whole matrix, the core tasks and the runtime surfaces (`SURFACES`), selected by `UX_COMB` |
