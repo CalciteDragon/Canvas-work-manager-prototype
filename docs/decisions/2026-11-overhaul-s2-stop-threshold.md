@@ -36,7 +36,7 @@ A later gate explicitly revisits the number, for example if the scaffolding deci
   and C85-L7-004 joined their open-by-decision records; without the join rule the count is 13. So the ceiling held.
 - **The owner's answer.** At the [close-out sheet](../roadmap/70-ui-ux/close-out-85/sheet.md#owners-answers), on
   2026-12-12 at 00:47Z, the owner (Tyler) answered "just keep going until you fix all the serious issues, and go with
-  recommended otherwise". All 11 route to [Slice 85.4](../roadmap/planned/85.4-close-out-fixes.md) to be fixed, with
+  recommended otherwise". All 11 route to [Slice 85.4](../roadmap/active/85.4-close-out-fixes.md) to be fixed, with
   the two joined records.
 - **The 9 are no longer open by decision.** The answer supersedes the scaffolding decision's choice to leave them
   open (that entry is amended the same day).

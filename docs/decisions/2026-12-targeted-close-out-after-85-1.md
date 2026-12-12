@@ -89,7 +89,7 @@ records close in the close-out ledger state. L1-005 and W1-007 stay `open-unrout
 The owner (Tyler) answered the [close-out sheet](../roadmap/70-ui-ux/close-out-85/sheet.md#owners-answers) on
 2026-12-12 at 00:47Z, owner decision: "just keep going until you fix all the serious issues, and go with recommended
 otherwise".
-- **Decision 2 (b), for all 11 open S2.** They route to [Slice 85.4](../roadmap/planned/85.4-close-out-fixes.md), with
+- **Decision 2 (b), for all 11 open S2.** They route to [Slice 85.4](../roadmap/active/85.4-close-out-fixes.md), with
   its own Gate 2, to be fixed. That includes the 9 left open by the
   [scaffolding decision](2026-10-prototype-scaffolding-stays-for-now.md) (amended the same day), and the joined
   C85-L6-001 and C85-L7-004.

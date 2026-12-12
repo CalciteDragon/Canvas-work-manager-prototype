@@ -55,7 +55,7 @@ product-only presentation.
   [close-out sheet](../roadmap/70-ui-ux/close-out-85/sheet.md#owners-answers) on 2026-12-12 at 00:47Z: "just keep going
   until you fix all the serious issues, and go with recommended otherwise".
 - **What it supersedes.** This decision left 9 TH12 S2 records open, and the answer supersedes that choice for them.
-  They are routed to [Slice 85.4](../roadmap/planned/85.4-close-out-fixes.md) to be fixed:
+  They are routed to [Slice 85.4](../roadmap/active/85.4-close-out-fixes.md) to be fixed:
   - the Design Lab at phone width: L1-024, C82-L1-003, C82-L2-010, C82-L3-006, C82-L4-007, C82-L5-011 and
     C82-L7-008;
   - the Calendar and Search placeholders: L7-011 and C82-L7-005, with the joined C85-L6-001 and C85-L7-004.

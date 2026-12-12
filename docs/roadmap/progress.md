@@ -16,6 +16,7 @@ verification follow-ups rather than feature slices.
 | Slice | Title | Summary | Plan |
 |---|---|---|---|
 | 70 | Slice 70 — UI/UX overhaul — evidence and direction | User-requested frosted-glass redesign: evidence and direction through Gate 1 (done), then the redesign slices in layer order until the protocol's stop rule | [70-ui-ux-overhaul.md](active/70-ui-ux-overhaul.md) |
+| 85.4 | Slice 85.4 — Close-out fixes | The overhaul's open S2 records, routed by the owner at the close-out sheet: the phone Undo label, the 320 removal toast, the Design Lab at phone width and the Calendar and Search placeholders | [85.4-close-out-fixes.md](active/85.4-close-out-fixes.md) |
 
 ### Planned
 
@@ -28,7 +29,6 @@ verification follow-ups rather than feature slices.
 | 22 | Slice 22 — Agent confirmations | Confirmation before an agent archives or bulk-edits, using MCP's input-required pattern, behind the agentConfirmations flag | [22-agent-confirmations.md](planned/22-agent-confirmations.md) |
 | 23 | Slice 23 — Dashboard configuration | Add, remove, reorder, hide and resize dashboard widgets from the UI, persisted per persona | [23-dashboard-configuration.md](planned/23-dashboard-configuration.md) |
 | 24 | Slice 24 — AI project summaries and tool experiments | AI Summary section behind aiSummarySections, and the §56 tool-shape experiments run against real clients | [24-ai-project-summaries-and-tool-experiments.md](planned/24-ai-project-summaries-and-tool-experiments.md) |
-| 85.4 | Slice 85.4 — Close-out fixes | The overhaul's open S2 records, routed by the owner at the close-out sheet: the phone Undo label, the 320 removal toast, the Design Lab at phone width and the Calendar and Search placeholders | [85.4-close-out-fixes.md](planned/85.4-close-out-fixes.md) |
 | 86 | Slice 86 — Touch and real-device follow-up | The touch work the overhaul deferred: the hybrid-device touch query, a real-device check of 85.1 deviations 1 and 9, the non-Chromium header Tab order and the 320 More menu's scroll cue | [86-touch-and-real-device-follow-up.md](planned/86-touch-and-real-device-follow-up.md) |
 
 ### Completed

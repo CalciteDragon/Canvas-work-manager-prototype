@@ -479,7 +479,7 @@ Its [sheet](../70-ui-ux/close-out-85/sheet.md) and the final contact sheet are p
 answered on 2026-12-12: "just keep going until you fix all the serious issues, and go with recommended otherwise". So
 the umbrella does not close yet.
 
-**Next: [Slice 85.4 — Close-out fixes](../planned/85.4-close-out-fixes.md)** (planned). It takes all 11 open S2 records
+**Next: [Slice 85.4 — Close-out fixes](85.4-close-out-fixes.md)** (active; step 1 plan written 2026-12-12, awaiting review and the owner's answers). It takes all 11 open S2 records
 to be fixed, with its own Gate 2:
 - C85-L3-001, the phone Undo label;
 - CO85-001, the 320 removal toast;

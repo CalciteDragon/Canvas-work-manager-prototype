@@ -16,7 +16,7 @@ device).
 
 Created by [Slice 85.3](../completed/85.3-targeted-close-out.md) at step 5, as its Build ("Follow-up candidate") and
 Open question 2 (a) said. The owner's answer at the close-out sheet (2026-12-12, decisions 5 and 6) kept CO85-003 and
-the real-device check here. The open S2 records went to [Slice 85.4](85.4-close-out-fixes.md), not here.
+the real-device check here. The open S2 records went to [Slice 85.4](../active/85.4-close-out-fixes.md), not here.
 
 - **The hybrid-device touch query.** `apps/web/src/app/features/projects/canvas-chrome/coarse-pointer.ts` decides
   touch section chrome from the primary pointer. A touchscreen laptop gets one answer for both inputs. 85.1 carried
@@ -48,5 +48,5 @@ the real-device check here. The open S2 records went to [Slice 85.4](85.4-close-
 ## Do not
 
 - Take the close-out's open S2 records (C85-L3-001, CO85-001 and the 9 routed with them). They are
-  [Slice 85.4](85.4-close-out-fixes.md)'s.
+  [Slice 85.4](../active/85.4-close-out-fixes.md)'s.
 - Re-open the overhaul's stop rule or run a comb.

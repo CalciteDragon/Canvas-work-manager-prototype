@@ -385,7 +385,7 @@ decision 7, which the answer to 2 changes.
   `ledger.json` still shows the 9 as `open-by-decision`, as measured at `CX`, and `answers.json` cannot name them,
   because they are not routed or `CO85` records. Their routing is recorded here, in the decisions'
   2026-12-12 amendments and in
-  [Slice 85.4's candidate](../../planned/85.4-close-out-fixes.md).
+  [Slice 85.4's candidate](../../active/85.4-close-out-fixes.md).
 
 **What follows.**
 - **Re-measure.** 85.4's close re-measures only the affected criterion, open S2, and re-checks the records routed to
