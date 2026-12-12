@@ -63,10 +63,15 @@ Slice 85.4 (the close-out fixes) uses `ux/slice85-4.config.ts`: Slice 85.3's rig
 Open archive and Dismiss, on `nested-projects` Kitchen, light and dark at 375 and 320, from the surface's own `panels`),
 outside `MATRIX`, so the matrix stays 194 cells and the 320 run 42; `UX_COMB=surfaces:<id>` runs one surface. Its
 before was captured on the rig at `<plan-accept>` (`ux-output/49f9f7b…/comb/`). Profile `85.4` in `build-sheet.mjs`
-gates the sheet: `kitchen-remove-feedback` and the Lab at 375 and the Calendar and Search pages are Must change and
-must move; every project cell at 375, the phone menu and the workspace-level sidebar cells are May change; the rest is
-held; the 320 run is swept for in-word breaks and serious or critical axe nodes; and the `task-remove-feedback` pairs
-read the before named by `--context-before` (default the before directory).
+gates the sheet: the project cells at 375 with a step to undo (`kitchen-remove-feedback`, `kitchen-collapsed`,
+`kitchen-grid`), the Lab at 375 and the Calendar and Search pages are Must change and must move; the phone menu and New
+project at 375 (the open drawer) and the workspace-level sidebar cells at 1440 and 1024 are May change; the rest is
+held, including project cells at 375 with nothing to undo, and a held workspace-level cell sets aside only its closed
+drawer's tree controls (reported). The whole after matrix and the 320 run are swept for in-word breaks; the Lab's 375
+cells and the whole 320 run are in the sideways-scroll census; the 320 run has no serious or critical axe node; and the
+`task-remove-feedback` pairs read the before named by `--context-before` (default the before directory). Since 85.4,
+`capture.ts` waits for the history row to settle after a state's write ("saving a change…"), because `networkidle` is
+already reached when the write begins.
 
 Slice 81 uses `ux/slice81.config.ts` on the same ports (web 4257, host 4357; never with another rig),
 `.prototype/ux-slice81.json` and the `1a0fb0d` baseline in `apps/e2e/ux-output/slice81-baseline-web/browser`,

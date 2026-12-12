@@ -874,11 +874,12 @@ async function feedbackSheet(t,{ changed = false, open = false, overflow = false
 const SURF854 = [['light', 375], ['dark', 375], ['light', 320], ['dark', 320]];
 const surf854 = (theme, width, edit = {}) => ({ surface: 'task-remove-feedback', group: 'feedback', seed: 'nested-projects', theme, width, route: '/projects/project-kitchen', consoleErrors: [],
   frames: [{ name: 'main', screenshot: `comb/task-remove-feedback-${theme}-${width}.png`, toast: 'Removed “Choose appliance finishes”.', overflow: { document: width, viewport: width }, axe: { violations: [], incomplete: [] } }], ...edit });
-async function sheet854(t, { cellId = 'search-dark-375', width = 375, route = '/search', moved = false, surfaces = SURF854.map(([theme, w]) => surf854(theme, w)), noSurfaces = false, narrowHits = [[], []], narrowSweep = true } = {}) {
+async function sheet854(t, { cellId = 'search-dark-375', width = 375, route = '/search', moved = false, surfaces = SURF854.map(([theme, w]) => surf854(theme, w)), noSurfaces = false, narrowHits = [[], []], narrowSweep = true, matrixHits = [[], []], matrixSweep = true, scrollRegions = [], extraControls = [[], []], immutable = [[], []], narrowLayout = {} } = {}) {
   const f = await fixture(t);
   f.cell.id = cellId; f.cell.route = route; f.cell.viewport = { width, height: 900 };
   for (const phase of [0, 1]) await f.json(phase, 'index.json', { commit: phase ? 'after' : 'before', cells: [f.cell] });
-  for (const phase of [0, 1]) await f.json(phase, 'layout.json', { ...f.layout, viewport: width, document: width, immutable: [], planes: [{ ...f.layout.planes[0], width, y: 0 }], controls: [{ text: 'Cancel', scope: 'product', x: phase && moved ? 40 : 0, y: 0, width: 80, height: 44 },
+  // The matrix layouts carry the in-word break sweep (the after matrix is swept too) and the after's scroll regions.
+  for (const phase of [0, 1]) await f.json(phase, 'layout.json', { ...f.layout, viewport: width, document: width, ...(matrixSweep || !phase ? { wordBreaks: matrixHits[phase] } : {}), scrollRegions: phase ? scrollRegions : [], planes: [{ ...f.layout.planes[0], width, y: 0 }], immutable: immutable[phase], controls: [{ text: 'Cancel', scope: 'product', x: phase && moved ? 40 : 0, y: 0, width: 80, height: 44 }, ...extraControls[phase],
     // The census asks every Lab cell for its Controls panel.
     ...(route === '/prototype/design' ? [{ text: 'Primary · Rest', scope: 'product', x: 0, y: 60, width: 120, height: 44 }] : [])] });
   for (const phase of [0, 1]) await f.json(phase, 'axe.json', { violations: [], incomplete: [] });
@@ -888,7 +889,7 @@ async function sheet854(t, { cellId = 'search-dark-375', width = 375, route = '/
     t.after(() => rm(dir, { recursive: true, force: true }));
     await writeFile(join(dir, 'index.json'), JSON.stringify({ commit: phase ? 'after' : 'before', cells: [{ id: 'kitchen-remove-feedback-light-320', status: 'captured', artifacts: { axe: 'axe.json', layout: 'layout.json', screenshot: 'shot.png' } }] }));
     await writeFile(join(dir, 'axe.json'), JSON.stringify({ violations: [], incomplete: [] }));
-    await writeFile(join(dir, 'layout.json'), JSON.stringify(narrowSweep ? { wordBreaks: narrowHits[phase] } : {}));
+    await writeFile(join(dir, 'layout.json'), JSON.stringify({ viewport: 320, document: 320, scrollRegions: [{ class: 'workspace', width: 320, scrollWidth: 320 }], ...(phase ? narrowLayout : {}), ...(narrowSweep ? { wordBreaks: narrowHits[phase] } : {}) }));
     await writeFile(join(dir, 'shot.png'), 'narrow image');
   }
   // The surface's before sits in its own capture (the rig at `<plan-accept>`), named by `--context-before`.
@@ -908,10 +909,28 @@ test('profile 85.4 accepts a held cell, moved Must cells, the task-remove-feedba
   const html = await readFile(join(held.dirs[2], 'index.html'), 'utf8');
   assert.match(html, /<title>Slice 85\.4 · Close-out fixes · Gate 2<\/title>/);
   for (const [theme, width] of SURF854) for (const phase of ['before', 'after']) assert.ok(html.includes(`${phase}-task-remove-feedback-${theme}-${width}.png`), `${phase} ${theme} ${width}`);
-  assert.match(html, /In-word breaks in the 320 run[\s\S]*0 after/);
+  assert.match(html, /In-word breaks in the matrix and the 320 run[\s\S]*2 cells swept · 0 after/);
+  // A held workspace-level cell loses Calendar and Search from its (closed) drawer's tree: set aside and reported (RP).
+  const tree = (text, y) => ({ text, class: 'tree-link', scope: 'product', x: 12, y, width: 215, height: 44 });
+  const drawer = await sheet854(t, { cellId: 'settings-dark-375', route: '/settings', extraControls: [[tree('Home', 16), tree('Calendar', 64), tree('Search', 112), tree('Settings', 341)], [tree('Home', 16), tree('Settings', 245)]] });
+  assert.equal(drawer.result.status, 0, drawer.report);
+  assert.match(drawer.report, /the closed drawer’s tree controls \(RP\)[\s\S]*Calendar/);
+  // A May cell's drawer region that is gone with the two rows is reported, not failed.
+  const box = { id: 'dialog:0:control:7', x: 29, y: 385, width: 198, height: 44 };
+  const menu = await sheet854(t, { moved: true, cellId: 'phone-menu-dark-375', route: '/app', immutable: [[box], []] });
+  assert.equal(menu.result.status, 0, menu.report);
+  // Slice 85.2 R22's hidden native date picker stays a reported census exception.
+  const picker = { text: '', class: 'date-field__picker', tag: 'input', scope: 'product', x: 0, y: 300, width: 1, height: 1 };
+  const drawerPicker = await sheet854(t, { cellId: 'kitchen-task-drawer-light-375', route: '/projects/project-kitchen', extraControls: [[picker], [picker]] });
+  assert.equal(drawerPicker.result.status, 0, drawerPicker.report);
+  assert.match(drawerPicker.report, /hidden native date picker/);
+  // The Lab's 375 cells are in the sideways-scroll census: a region that fits passes.
+  const lab = await sheet854(t, { moved: true, cellId: 'prototype-design-light-375', route: '/prototype/design', scrollRegions: [{ class: 'workspace', width: 375, scrollWidth: 375 }] });
+  assert.equal(lab.result.status, 0, lab.report);
   for (const [cellId, width, route] of [['calendar-light-1440', 1440, '/calendar'], ['search-dark-375', 375, '/search'], ['prototype-design-light-375', 375, '/prototype/design'],
     ['kitchen-remove-feedback-dark-375', 375, '/projects/project-kitchen'], ['nested-projects-dashboard-light-1024', 1024, '/app'], ['settings-agents-dark-1440', 1440, '/settings/agents'],
-    ['phone-menu-light-375', 375, '/app'], ['kitchen-collapsed-light-375', 375, '/projects/project-kitchen']]) {
+    ['phone-menu-light-375', 375, '/app'], ['kitchen-collapsed-light-375', 375, '/projects/project-kitchen'], ['kitchen-grid-dark-375', 375, '/projects/project-kitchen'],
+    ['dev-panel-light-1440', 1440, '/app'], ['new-project-dark-1440', 1440, '/app'], ['new-project-light-375', 375, '/app']]) {
     const moved = await sheet854(t, { moved: true, cellId, width, route });
     assert.equal(moved.result.status, 0, `${cellId}: ${moved.report}`);
     assert.match(await readFile(join(moved.dirs[2], 'index.html'), 'utf8'), new RegExp(`Must change and May change matrix cells[\\s\\S]*${cellId}`));
@@ -919,11 +938,13 @@ test('profile 85.4 accepts a held cell, moved Must cells, the task-remove-feedba
 });
 
 test('profile 85.4 fails a moved held cell, an unmoved moving cell, a missing or errored surface, a 320 in-word break and a missing 320 sweep', async t => {
-  for (const [cellId, width, route] of [['busy-week-project-dark-1440', 1440, '/projects/project-launch'], ['settings-agents-dark-375', 375, '/settings/agents'], ['prototype-state-light-1024', 1024, '/prototype/state']]) {
+  // A project cell at 375 with no step to undo is held (RU wraps the history row only while a step exists).
+  for (const [cellId, width, route] of [['busy-week-project-dark-1440', 1440, '/projects/project-launch'], ['settings-agents-dark-375', 375, '/settings/agents'], ['prototype-state-light-1024', 1024, '/prototype/state'],
+    ['kitchen-more-light-375', 375, '/projects/project-kitchen'], ['nested-projects-project-dark-375', 375, '/projects/project-renovation'], ['dev-panel-dark-375', 375, '/app']]) {
     const held = await sheet854(t, { moved: true, cellId, width, route });
     assert.equal(held.result.status, 1, cellId);
   }
-  for (const [cellId, width, route] of [['prototype-design-light-375', 375, '/prototype/design'], ['kitchen-remove-feedback-dark-375', 375, '/projects/project-kitchen'], ['calendar-dark-1440', 1440, '/calendar']]) {
+  for (const [cellId, width, route] of [['prototype-design-light-375', 375, '/prototype/design'], ['kitchen-remove-feedback-dark-375', 375, '/projects/project-kitchen'], ['calendar-dark-1440', 1440, '/calendar'], ['kitchen-collapsed-dark-375', 375, '/projects/project-kitchen'], ['kitchen-grid-light-375', 375, '/projects/project-kitchen']]) {
     const still = await sheet854(t, { cellId, width, route });
     assert.equal(still.result.status, 1, cellId);
     assert.match(still.report, /Must change cell did not move/);
@@ -943,6 +964,23 @@ test('profile 85.4 fails a moved held cell, an unmoved moving cell, a missing or
   const unswept = await sheet854(t, { narrowSweep: false });
   assert.equal(unswept.result.status, 1);
   assert.match(unswept.report, /in-word break sweep missing/);
+  // The 320 run is in the sideways-scroll census too: the page and its scroll regions fit 320 px.
+  for (const narrowLayout of [{ document: 360 }, { scrollRegions: [{ class: 'workspace', width: 320, scrollWidth: 566 }] }]) {
+    const wide = await sheet854(t, { narrowLayout });
+    assert.equal(wide.result.status, 1, JSON.stringify(narrowLayout));
+    assert.match(wide.report, /kitchen-remove-feedback-light-320[\s\S]*320 run: scrolls sideways/);
+  }
+  // The after matrix is swept as well as the 320 run.
+  const matrixBroken = await sheet854(t, { cellId: 'busy-week-project-dark-1440', width: 1440, route: '/projects/project-launch', matrixHits: [[], [{ element: 'span.toast__message', text: 'Removed', breaks: 'Re|moved' }]] });
+  assert.equal(matrixBroken.result.status, 1);
+  assert.match(matrixBroken.report, /busy-week-project-dark-1440[\s\S]*in-word break/);
+  const matrixUnswept = await sheet854(t, { cellId: 'busy-week-project-dark-1440', width: 1440, route: '/projects/project-launch', matrixSweep: false });
+  assert.equal(matrixUnswept.result.status, 1);
+  assert.match(matrixUnswept.report, /busy-week-project-dark-1440[\s\S]*in-word break sweep missing/);
+  // The Lab's 375 cells are no longer exempt from the scroll-region census (RL); the state page still is.
+  const labSideways = await sheet854(t, { moved: true, cellId: 'prototype-design-dark-375', route: '/prototype/design', scrollRegions: [{ class: 'workspace', width: 375, scrollWidth: 621 }] });
+  assert.equal(labSideways.result.status, 1);
+  assert.match(labSideways.report, /prototype-design-dark-375[\s\S]*scroll region scrolls sideways/);
 });
 
 test('profile 74 renders all twenty findings, copies feedback images and reports unpaired visual evidence', async t => {

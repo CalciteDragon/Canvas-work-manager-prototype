@@ -171,19 +171,22 @@ const mustMove852 = cell => profile === '85.2' && MOVE_852.has(base852(cell));
 const mustChange852 = cell => profile === '85.2' && (MUST_852.has(base852(cell))
   || ((cell.route ?? '').startsWith('/projects/') && !/-375$/.test(cell.id)));
 /**
- * Profile 85.4's cells (Capture scope). Its "before" is `CX`'s capture. Must change: RU's and RT's
- * `kitchen-remove-feedback` and RL's Lab at 375, and RP's two pages at 1440 and 375; each must move. May change: every
- * project cell at 375 (RU's history row where it has a step to undo), the phone menu (RP), and the sidebar of every
- * workspace-level cell at 1440 and 1024 (the dashboards at both; Calendar, Search, Settings, the agents and
- * archived-projects pages, the two `/prototype` pages and the unknown route at 1440). Both are reported; corrupt
- * evidence still fails. Every other cell is held: project cells at 1440 and 1024, and the rest at 375 and 1024.
+ * Profile 85.4's cells (Capture scope). Its "before" is `CX`'s capture. Must change, and each must move: RU's and RT's
+ * `kitchen-remove-feedback` and RU's other project cells at 375 with a step to undo (`kitchen-collapsed`, "Undo:
+ * Collapsed the Markdown section", and `kitchen-grid`, "Undo: Changed the layout…": below 48rem the history row wraps
+ * only while a step exists), RL's Lab at 375, and RP's two pages at 1440 and 375. May change: the phone menu and New
+ * project at 375 (the open drawer, RP), and the sidebar of every workspace-level cell at 1440 and 1024 (the dashboards
+ * at both; Calendar, Search, Settings, the agents and archived-projects pages, the two `/prototype` pages, the unknown
+ * route, the development panel and New project at 1440). Both are reported; corrupt evidence still fails. Every other
+ * cell is held: project cells at 1440 and 1024, project cells at 375 with nothing to undo, and the rest at 375 and 1024,
+ * where a held workspace-level cell sets aside only its closed drawer's tree controls (reported; RP removes two rows).
  */
 const base854 = cell => cell.id.replace(/-(light|dark)-\d+$/, '');
-const MOVE_854 = new Set(['kitchen-remove-feedback', 'prototype-design', 'calendar', 'search']);
-const SIDEBAR_854 = new Set(['calendar', 'search', 'settings', 'settings-agents', 'settings-archived-projects', 'prototype-design', 'prototype-state', 'not-a-route']);
+const MOVE_854 = new Set(['kitchen-remove-feedback', 'kitchen-collapsed', 'kitchen-grid', 'prototype-design', 'calendar', 'search']);
+const SIDEBAR_854 = new Set(['calendar', 'search', 'settings', 'settings-agents', 'settings-archived-projects', 'prototype-design', 'prototype-state', 'not-a-route', 'dev-panel', 'new-project']);
 const mustMove854 = cell => profile === '85.4' && MOVE_854.has(base854(cell)) && (/-375$/.test(cell.id) || ['calendar', 'search'].includes(base854(cell)));
 const mustChange854 = cell => profile === '85.4' && (mustMove854(cell)
-  || (/-375$/.test(cell.id) && ((cell.route ?? '').startsWith('/projects/') || base854(cell) === 'phone-menu'))
+  || (/-375$/.test(cell.id) && ['phone-menu', 'new-project'].includes(base854(cell)))
   || (/-(1440|1024)$/.test(cell.id) && /-dashboard$/.test(base854(cell)))
   || (/-1440$/.test(cell.id) && SIDEBAR_854.has(base854(cell))));
 const mustChange = cell => mustChange822(cell) || mustChange823(cell) || mustChange83(cell) || mustChange84(cell) || mustChange811(cell) || mustChange851(cell) || mustChange852(cell) || mustChange854(cell);
@@ -380,7 +383,8 @@ for (const a of after.cells) {
   const b = before.cells.find(b => b.id === a.id);
   if (!b || a.status !== 'captured' || b.status !== 'captured') { failures.push({ cell: a.id, reason: 'missing or incomplete evidence' }); continue; }
   const [bl, al] = await Promise.all([read(join(beforeDir, b.artifacts.layout)), read(join(afterDir, a.artifacts.layout))]);
-  if (profile === '81.1') sweep811(a, al, bl);
+  // Profile 85.4 sweeps the after matrix as well as its 320 run (no in-word break anywhere after RT).
+  if (profile === '81.1' || profile === '85.4') sweep811(a, al, bl);
   if((profile==='77' && objectCell(a)) || (profile==='78' && objectCell(a) && !stateExempt(a)) || (profile==='79' && objectCell(a) && !eaExempt(a)) || (profile==='80' && objectCell(a) && !cascadeExempt(a)) || (['82.1','82.2','82.3','83','84','81.1','85.1', '85.2', '85.4'].includes(profile) && objectCell(a))) {
     for(const box of bl.planes??[])if(['app-top-bar','app-sidebar','app-project-page-navigation','app-project-header'].includes(box.selector)) {
       const now=al.planes?.find(e=>e.selector===box.selector && e.index===box.index);
@@ -393,7 +397,9 @@ for (const a of after.cells) {
       const now=al.immutable?.find(e=>e.id===box.id);
       // Profile 85.1 R8: on touch (the 375 cells) a frame's tool row folds into its Section menu.
       if(profile==='85.1' && !now && /^frame:\d+:tool:/.test(box.id) && (a.viewport?.width ?? Number(a.id.split('-').at(-1)))===375 && mustChange(a)) { geometryReport.push({cell:a.id,reason:'touch tool folded into the Section menu (R8)',before:box}); continue; }
-      if(!now || ['x','y','width','height'].some(field=>!Number.isFinite(box[field]) || !Number.isFinite(now[field]) || Math.abs(box[field]-now[field])>1))(mustChange(a)&&now?geometryReport:failures).push({cell:a.id,reason:'objects matrix unchanged region moved more than 1 px',before:box,after:now});
+      // Profile 85.4: in a May change cell (the open drawer, the sidebar's New project form) a region that went with
+      // Calendar's and Search's rows is reported too.
+      if(!now || ['x','y','width','height'].some(field=>!Number.isFinite(box[field]) || !Number.isFinite(now[field]) || Math.abs(box[field]-now[field])>1))(mustChange(a)&&(now||profile==='85.4')?geometryReport:failures).push({cell:a.id,reason:'objects matrix unchanged region moved more than 1 px',before:box,after:now});
     }
   }
   if (profile === '81') await nav81Regions(a, b);
@@ -408,6 +414,14 @@ for (const a of after.cells) {
       const tree = c => /\b(nav-action|tree-link|tree-disclosure)\b/.test(c.class ?? '');
       const [was, now] = [old.filter(tree), next.filter(tree)];
       if (was.length || now.length) exceptions.push({ cell: a.id, family, reason: 'the closed drawer’s tree controls (R11, R12, R16)', before: was.map(c => c.text).join(' · '), after: now.map(c => c.text).join(' · ') });
+      old = old.filter(c => !tree(c)); next = next.filter(c => !tree(c));
+    }
+    // Profile 85.4 (RP): a held workspace-level cell's sidebar, or its closed drawer at 375, loses Calendar and Search,
+    // so its tree controls are set aside (reported); every other control is gated.
+    if (profile === '85.4' && family === 'controls' && !mustChange(a) && !(a.route ?? '').startsWith('/projects/')) {
+      const tree = c => /\b(nav-action|tree-link|tree-disclosure)\b/.test(c.class ?? '');
+      const [was, now] = [old.filter(tree), next.filter(tree)];
+      if (was.length || now.length) exceptions.push({ cell: a.id, family, reason: 'the closed drawer’s tree controls (RP)', before: was.map(c => c.text).join(' · '), after: now.map(c => c.text).join(' · ') });
       old = old.filter(c => !tree(c)); next = next.filter(c => !tree(c));
     }
     if (removedRow) {
@@ -589,9 +603,9 @@ for (const a of after.cells) {
     const touch = (a.viewport?.width ?? Number(a.id.split('-').at(-1))) === 375;
     // Profile 81: the skip link and the drawer's "Close navigation" are visually hidden (1 px) until focused;
     // their focused sizes are the skip-link-focused and drawer-dismiss-focused contexts' (and J3, J7).
-    // Profile 85.2, R22: the date field's native picker is a 1 px input with `tabindex="-1"` and `aria-hidden`, opened only
+    // Profiles 85.2 and 85.4, R22: the date field's native picker is a 1 px input with `tabindex="-1"` and `aria-hidden`, opened only
     // by its "Choose due date" button; it is no target. Each is listed as a census exception, not measured.
-    const picker852 = c => profile === '85.2' && /\bdate-field__picker\b/.test(c.class ?? '') && (c.target ?? c).height <= 1 && (c.target ?? c).width <= 1;
+    const picker852 = c => ['85.2', '85.4'].includes(profile) && /\bdate-field__picker\b/.test(c.class ?? '') && (c.target ?? c).height <= 1 && (c.target ?? c).width <= 1;
     for (const c of al.controls.filter(picker852)) censusExceptions.push({ cell: a.id, reason: 'hidden native date picker', text: c.text, class: c.class, owner: 'slice 85.2 R22 (tabindex -1, aria-hidden; opened by Choose due date)' });
     const product = al.controls.filter(c => c.scope === 'product' && !picker852(c) && !(['81', '82.1', '82.2', '82.3', '83', '84', '81.1', '85.1', '85.2', '85.4'].includes(profile) && /\b(skip-link|drawer__dismiss)\b/.test(c.class ?? '') && (c.target ?? c).height <= 1));
     for (const c of product) {
@@ -612,7 +626,8 @@ for (const a of after.cells) {
     }
     if (touch && al.document > al.viewport) censusFailures.push({ cell: a.id, reason: 'scrolls sideways', document: al.document, viewport: al.viewport });
     // The shell scrolls inside its own regions, so the document can fit while a region overflows.
-    for (const region of touch && !a.route.startsWith('/prototype/') ? al.scrollRegions ?? [] : []) {
+    // Profile 85.4 (RL): the Lab reads at phone width, so its cells join the census; the state page stays exempt.
+    for (const region of touch && (!a.route.startsWith('/prototype/') || (profile === '85.4' && a.route === '/prototype/design')) ? al.scrollRegions ?? [] : []) {
       if (region.scrollWidth > region.width + 1) censusFailures.push({ cell: a.id, reason: 'scroll region scrolls sideways', region: region.class, width: region.width, scrollWidth: region.scrollWidth });
     }
     if (a.route === '/prototype/design' && !al.controls.some(c => c.text === 'Primary · Rest')) censusFailures.push({ cell: a.id, reason: 'Lab Controls panel missing' });
@@ -686,8 +701,8 @@ if (profile === '85.2') {
     }
   }
 }
-// Profile 85.4: its moving cells must move; the 320 run (`<after>-w320`) is swept for in-word breaks (0 hits, RT) and
-// has no serious or critical axe node; and the `task-remove-feedback` surface (`comb/surfaces.json`, RT) pairs with its
+// Profile 85.4: its moving cells must move; the 320 run (`<after>-w320`) is swept for in-word breaks (0 hits, RT), does
+// not scroll sideways (RL) and has no serious or critical axe node; and the `task-remove-feedback` surface (`comb/surfaces.json`, RT) pairs with its
 // before, which sits in the rig's capture at `<plan-accept>` (`--context-before`, default the before directory).
 const surfaces854 = [];
 if (profile === '85.4') {
@@ -698,7 +713,11 @@ if (profile === '85.4') {
   for (const cell of narrowIndex?.cells ?? []) {
     if (cell.status !== 'captured') { failures.push({ cell: cell.id, reason: '320 run cell not captured' }); continue; }
     const was = beforeNarrow?.cells?.find(c => c.id === cell.id);
-    sweep811(cell, await read(join(narrow, cell.artifacts.layout)).catch(() => null), was?.status === 'captured' ? await read(join(narrowBefore, was.artifacts.layout)).catch(() => null) : null);
+    const layout = await read(join(narrow, cell.artifacts.layout)).catch(() => null);
+    sweep811(cell, layout, was?.status === 'captured' ? await read(join(narrowBefore, was.artifacts.layout)).catch(() => null) : null);
+    // The 320 run joins the sideways-scroll census: the page and every scroll region fit 320 px (RL's Lab included).
+    if (!(layout?.document <= layout?.viewport)) failures.push({ cell: cell.id, reason: '320 run: scrolls sideways', document: layout?.document, viewport: layout?.viewport });
+    for (const region of layout?.scrollRegions ?? []) if (region.scrollWidth > region.width + 1) failures.push({ cell: cell.id, reason: '320 run: scrolls sideways', region: region.class, width: region.width, scrollWidth: region.scrollWidth });
     const axe = await read(join(narrow, cell.artifacts.axe)).catch(() => null);
     for (const v of (axe?.violations ?? []).filter(v => ['serious', 'critical'].includes(v.impact))) failures.push({ cell: cell.id, reason: '320 run: serious or critical axe ' + v.id, nodes: v.nodes.map(n => n.target) });
   }
@@ -2424,7 +2443,7 @@ if (profile === '85.4') {
   await writeFile(join(output, 'index.html'), '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Slice 85.4 · Close-out fixes · Gate 2</title><style>body{font:16px/1.5 system-ui;margin:24px;background:#11151f;color:#f2f4fa}img{width:100%;max-height:650px;object-fit:contain;object-position:top}.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}figure{margin:0}a{color:#9cc3ff}table{border-collapse:collapse}td,th{border:1px solid #445;padding:4px 8px;text-align:left}</style>'
     + `<h1>Close-out fixes / Slice 85.4</h1><p>${pairs.length} matrix pairs · ${failures.length} gate failures · before: ${esc(before.commit)} · after: ${esc(after.commit)}</p>${failureList}`
     + `<h2>Visual acceptance</h2>${visual.join('')}<h2>New context: task-remove-feedback</h2>${surfaceRows.join('')}`
-    + `<h2>In-word breaks in the 320 run</h2><p>${wordBreaks811.cells} cells swept · ${wordBreaks811.after.length} after · ${wordBreaks811.before.length} before.</p>`
+    + `<h2>In-word breaks in the matrix and the 320 run</h2><p>${wordBreaks811.cells} cells swept · ${wordBreaks811.after.length} after · ${wordBreaks811.before.length} before.</p>`
     + `<h2>Must change and May change matrix cells</h2><ul>${mustPairs.map(p => `<li><a href="after-${esc(p.id)}.png">${esc(p.id)}</a></li>`).join('')}</ul></html>`);
 }
 if (failures.length) process.exitCode = 1;

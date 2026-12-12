@@ -125,7 +125,12 @@ test('capture matrix', async ({ browser }) => {
         await expect(cell.state === 'loading' ? page.getByText('Loading project…', { exact: true }) : page.locator('[data-project-error]')).toBeVisible();
         if (await page.locator('html').getAttribute('data-theme') !== cell.theme) await page.getByRole('button', { name: `Switch to the ${cell.theme} theme` }).click();
         record['networkIdleException'] = cell.state === 'loading' ? 'Deliberately held read, asserted loading text; cannot wait for idle.' : undefined;
-      } else { await state(page, cell); await page.waitForLoadState('networkidle'); }
+      } else {
+        await state(page, cell); await page.waitForLoadState('networkidle');
+        // Slice 85.4: `networkidle` is already reached when a state's write starts, so a frame could catch the history
+        // row mid-save ("Undo: saving a change…", seen in the 320 run's removal); wait for the write to settle.
+        await expect(page.getByRole('button', { name: /saving a change/ })).toHaveCount(0);
+      }
       Object.assign(record, await collectEvidence({
         screenshot: async () => { const file = `${cell.id}.png`; await page.screenshot({ path: resolve(out,file), fullPage: true, animations: 'disabled' }); return file; },
         axe: async () => { const file = `${cell.id}.axe.json`; const scan = await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze(); for (const violation of scan.violations) for (const node of violation.nodes) {
