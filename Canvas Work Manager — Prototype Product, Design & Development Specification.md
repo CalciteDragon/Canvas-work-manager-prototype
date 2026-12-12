@@ -4214,6 +4214,12 @@ the top layer. Four Storybook lift stories exercise native opening, Escape and o
 failed and Adding task-row specimens to the live task-row panel, and a `.field-status` specimen
 (saving, saved, failed) to the primitive panels. The Lab has live knobs for tints, blur and motion, and a Solid planes toggle covering both reduced transparency and the identical no-filter fallback, plus a Reduced motion toggle ([decision](docs/decisions/2026-10-frosted-glass-depth-direction.md)).
 
+*Corrected through Slice 85.4 (2026-12-12).* "Development only" still holds, but the Lab reads at phone width: below
+48rem its rail and catalogue stack, the rail first and not sticky, with a "Go to specimens" link at the rail's top that
+moves to the catalogue; every specimen fits the phone column and nothing scrolls sideways. At desk width the rail stays
+beside the specimens. The 2026-10 choice to leave the Lab's phone layout unbuilt is superseded for it by the owner's
+2026-12-12 answer ([decision](docs/decisions/2026-10-prototype-scaffolding-stays-for-now.md)).
+
 *Corrected at slice 72 (2026-10-15).* Buttons and inputs are the shared primitives, rendered as they are, and a Controls panel shows every primitive in every variant, size and state over a pane and a sheet. Its forced hover, focus and pressed specimens include the same state mixins the real states use. Cards, project cards, the primitive-panel menu examples and states remain representative markup
 labelled not yet a shared component; the plane panel uses the real lift/menu classes.
 

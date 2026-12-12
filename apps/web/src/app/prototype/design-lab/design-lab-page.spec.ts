@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PinnedFailures } from '../../shared/feedback/pinned-failures';
 import { DesignLabPage } from './design-lab-page';
 import { DESIGN_LAB_TOKENS } from './design-lab-tokens';
@@ -258,5 +258,27 @@ describe('DesignLabPage (§22, §67)', () => {
     fixture.detectChanges();
 
     expect(element.querySelector('[data-design-lab-export-output]')).toBeNull();
+  });
+
+  // Slice 85.4 RL: below 48rem the rail comes first, so an in-page link announces the specimens and moves to them.
+  it('links Go to specimens to the catalogue, which takes focus without a navigation', async () => {
+    const { element } = await render();
+
+    const link = [...element.querySelectorAll<HTMLAnchorElement>('a')].find((a) => a.textContent?.trim() === 'Go to specimens')!;
+    expect(link).toBeDefined();
+    const catalogue = element.querySelector<HTMLElement>('.design-lab__catalogue')!;
+    expect(link.getAttribute('href')).toBe(`#${catalogue.id}`);
+    expect(catalogue.id).toBe('design-lab-specimens');
+    expect(catalogue.getAttribute('tabindex')).toBe('-1');
+
+    const scrollIntoView = vi.fn();
+    catalogue.scrollIntoView = scrollIntoView;
+    document.body.append(element);
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true });
+    link.dispatchEvent(click);
+    expect(click.defaultPrevented).toBe(true);
+    expect(scrollIntoView).toHaveBeenCalledExactlyOnceWith({ block: 'start' });
+    expect(document.activeElement).toBe(catalogue);
+    element.remove();
   });
 });

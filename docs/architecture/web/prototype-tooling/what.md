@@ -15,7 +15,7 @@ flowchart TB
   dstore --> settings["PrototypeSettings (core)<br/>delay · failure · flags"]
   dstore --> theme["ThemeService (core)"]
   layout["ProjectLayoutControl"] --> gw["WorkManagerGateway.projects<br/>projectLayoutMode"]
-  route2["/prototype/design"] --> lab["DesignLabPage"]
+  route2["/prototype/design"] --> lab["DesignLabPage<br/>rail beside catalogue; one column with Go to specimens below 48rem"]
   lab --> lstore["DesignLabStore (root)<br/>inline design properties and two fallback toggles"]
   lab --> live["LivePanels<br/>real components over design-lab-fixtures; contained task drawer; failed and Adding task rows"]
   lab --> prim["PrimitivePanels<br/>shared buttons, inputs, object rows, field-status and state messages; cards, menus not yet"]
@@ -51,5 +51,5 @@ flowchart TB
 | `DevPanelStore`, `CURRENT_SLICE`, `StoredSettings` | `dev-panel/dev-panel-store.ts` | Panel state, notes, reload rule |
 | `StateInspectorPage`, `StateInspectorStore`, `ProjectLayoutControl` | `dev-panel/state-inspector-page.ts`, `state-inspector-store.ts`, `project-layout-control.ts` | §68's inspector and §28's list |
 | `DesignLabPage`, `DesignLabStore`, `DesignLabToken`, `DesignLabExport` | `design-lab/` | §67 |
-| `LivePanels`, `PrimitivePanels`, `ControlPanels`, `PlanePanels`, `SectionCanvasFrame`, `StubSectionContent` | `design-lab/panels/`, `design-lab/section-canvas-frame.ts` | The catalogue (the Controls panel shows the F2 `.choice-group`, Slice 85.2); `SectionCanvasFrame` mirrors the canvas wrapper's reveal properties so shared section controls appear correctly |
+| `LivePanels`, `PrimitivePanels`, `ControlPanels`, `PlanePanels`, `SectionCanvasFrame`, `StubSectionContent` | `design-lab/panels/`, `design-lab/section-canvas-frame.ts` | The catalogue (the Controls panel shows the F2 `.choice-group`, Slice 85.2); `SectionCanvasFrame` mirrors the canvas wrapper's reveal properties so shared section controls appear correctly, and its full-width spans below 48rem (Slice 85.4) |
 | Fixtures | `design-lab/design-lab-fixtures.ts` | The data the live panels render |

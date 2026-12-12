@@ -67,6 +67,12 @@
   justify-items: start;
 }
 
+// Slice 85.4 RL: in the Lab's phone column (272 px at 320) the list rows' pill, title and meta were wider than the
+// row (min-content 231 px), so the meta wraps under them; on a wide column the row is one line, as before.
+.control-group .button--row {
+  flex-wrap: wrap;
+}
+
 .control-row__meta {
   margin-inline-start: auto;
   color: var(--color-text-muted);

@@ -1,11 +1,12 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { jsonRequest, seed, setClock } from './seed';
-import { wordBreaks } from './text-breaks';
+import { collectWordBreaks, wordBreaks } from './text-breaks';
 
 /**
  * Slice 85.4: the close-out fixes for the S2 records the targeted close-out left open. Each journey reseeds first.
- * J-letters follow the plan (`docs/roadmap/active/85.4-close-out-fixes.md`): JU (the phone Undo label, C85-L3-001)
- * and JT (the narrow toast's message, CO85-001).
+ * J-letters follow the plan (`docs/roadmap/active/85.4-close-out-fixes.md`): JU (the phone Undo label, C85-L3-001),
+ * JT (the narrow toast's message, CO85-001) and JL (the Design Lab at phone width, L1-024 and its six C82 records).
  */
 
 const KITCHEN = '/projects/project-kitchen';
@@ -181,3 +182,113 @@ for (const width of [320, 375] as const) {
     });
   }
 }
+
+const LAB = '/prototype/design';
+const lab = {
+  main: (page: Page) => page.locator('main#main-content'),
+  rail: (page: Page) => page.locator('.design-lab__rail'),
+  catalogue: (page: Page) => page.locator('.design-lab__catalogue'),
+  link: (page: Page) => page.getByRole('link', { name: 'Go to specimens', exact: true }),
+};
+
+/**
+ * Every element in the catalogue whose content is wider than its own box and draws outside it (step 0's census at
+ * 288 px found `.control-ground`). The sidebar specimen's tree icons are left out: their glyph is 19 px in a 16 px box
+ * at every width, the real component's, not a layout.
+ */
+const spills = (page: Page) => page.evaluate(() => [...document.querySelectorAll('.design-lab__catalogue *')]
+  .filter((e) => !e.classList.contains('tree-icon') && e.clientWidth > 0 && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflowX === 'visible')
+  .map((e) => `${e.closest('[data-panel]')?.getAttribute('data-panel')} ${e.tagName.toLowerCase()}.${[...e.classList].join('.')}: ${e.scrollWidth} in ${e.clientWidth}`));
+
+/** The Lab's radius knob drives a card specimen: its computed radius moves with the knob. */
+const expectKnobDrivesSpecimen = async (page: Page) => {
+  const card = page.locator('[data-panel="cards"] .lab-card').first();
+  const radius = () => card.evaluate((e) => getComputedStyle(e).borderTopLeftRadius);
+  const before = await radius();
+  await page.locator('#design-lab-radius').fill('2');
+  await expect.poll(radius).not.toBe(before);
+};
+
+for (const width of [375, 320] as const) {
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test.describe(`JL at ${width} touch ${colorScheme}`, () => {
+      const height = width === 320 ? 640 : 812;
+      test.use({ viewport: { width, height }, colorScheme, ...TOUCH });
+
+      test('JL: the Design Lab reads at phone width, controls first, then the specimens (L1-024, C82-L1-003, C82-L2-010, C82-L3-006, C82-L4-007, C82-L5-011, C82-L7-008)', async ({ page }) => {
+        await seed('nested-projects');
+        await page.goto(LAB);
+        await page.locator('h1').first().waitFor();
+        await page.waitForLoadState('networkidle');
+        const main = lab.main(page);
+        const fit = await main.evaluate((e) => ({ scroll: e.scrollWidth, client: e.clientWidth }));
+        expect(fit.scroll, 'main does not scroll sideways').toBeLessThanOrEqual(fit.client);
+
+        const [rail, catalogue] = [await box(lab.rail(page)), await box(lab.catalogue(page))];
+        expect(rail.y + rail.height, 'the rail is above the catalogue').toBeLessThanOrEqual(catalogue.y + 0.5);
+        const outside = await page.evaluate((w) => [...document.querySelectorAll('[data-design-lab-control], .design-lab__catalogue [data-panel]')]
+          .map((e) => ({ id: e.getAttribute('data-design-lab-control') ?? e.getAttribute('data-panel'), r: e.getBoundingClientRect() }))
+          .filter(({ r }) => r.left < -0.5 || r.right > w + 0.5)
+          .map(({ id, r }) => `${id}: ${Math.round(r.left)}–${Math.round(r.right)}`), width);
+        expect(outside, 'every control and panel lies inside the viewport').toEqual([]);
+        // Every specimen fits its panel: no visible descendant reaches past the panel's own box (step 0's 288 px census).
+        const past = await page.evaluate(() => [...document.querySelectorAll('.design-lab__catalogue [data-panel]')].flatMap((panel) => {
+          const p = panel.getBoundingClientRect();
+          return [...panel.querySelectorAll('*')].filter((e) => {
+            const r = e.getBoundingClientRect();
+            return r.width > 0 && r.height > 0 && (r.left < p.left - 0.5 || r.right > p.right + 0.5);
+          }).slice(0, 3).map((e) => `${panel.getAttribute('data-panel')} ${e.tagName.toLowerCase()}.${[...e.classList].join('.')}: ${Math.round(e.getBoundingClientRect().right - p.right)} px past`);
+        }));
+        expect(past, 'every specimen fits its panel').toEqual([]);
+        expect(await spills(page), 'no specimen spills past its own box').toEqual([]);
+        expect(await page.evaluate(collectWordBreaks), 'no word breaks inside itself').toEqual([]);
+
+        const axe = await new AxeBuilder({ page }).analyze();
+        expect(axe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')
+          .map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
+
+        // Go to specimens is in the first screen, and takes the reader and focus to the catalogue.
+        const link = lab.link(page);
+        await expect(link).toBeVisible();
+        const l = await box(link);
+        expect(l.y + l.height, 'the link is in the first screen').toBeLessThanOrEqual(height);
+        expect(l.width).toBeGreaterThanOrEqual(44);
+        expect(l.height).toBeGreaterThanOrEqual(44);
+        await link.tap();
+        await expect(lab.catalogue(page)).toBeFocused();
+        await expect(page).toHaveURL(new RegExp(`${LAB}$`));
+        const first = await box(page.locator('.design-lab__catalogue [data-panel]').first());
+        expect(first.y, 'the first panel is in the viewport').toBeGreaterThanOrEqual(0);
+        expect(first.y).toBeLessThan(height);
+
+        // The rail is not sticky: it scrolls away with the page.
+        await main.evaluate((e) => e.scrollTo(0, 0));
+        const top = (await box(lab.rail(page))).y;
+        await main.evaluate((e) => e.scrollBy(0, 1000));
+        expect(top - (await box(lab.rail(page))).y, 'the rail moves with the scroll').toBeGreaterThan(990);
+        await main.evaluate((e) => e.scrollTo(0, 0));
+
+        await expectKnobDrivesSpecimen(page);
+        test.info().annotations.push({ type: 'measure', description: `${width} ${colorScheme}: main ${fit.scroll}/${fit.client}, rail ${Math.round(rail.x)}+${Math.round(rail.width)}×${Math.round(rail.height)}, catalogue ${Math.round(catalogue.x)}+${Math.round(catalogue.width)} at y ${Math.round(catalogue.y)}, link at y ${Math.round(l.y)} ${Math.round(l.width)}×${Math.round(l.height)}, first panel at y ${Math.round(first.y)} after the link` });
+      });
+    });
+  }
+}
+
+test.describe('JL at 1440', () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  test('JL: at 1440 the rail is still beside the catalogue and sticky, and Go to specimens is not shown', async ({ page }) => {
+    await seed('nested-projects');
+    await page.goto(LAB);
+    await page.locator('h1').first().waitFor();
+    const [rail, catalogue] = [await box(lab.rail(page)), await box(lab.catalogue(page))];
+    expect(rail.x + rail.width).toBeLessThanOrEqual(catalogue.x);
+    expect(Math.abs(rail.y - catalogue.y)).toBeLessThan(1);
+    expect(await lab.rail(page).evaluate((e) => getComputedStyle(e).position)).toBe('sticky');
+    await expect(lab.link(page)).toBeHidden();
+    expect(await spills(page)).toEqual([]);
+    await expectKnobDrivesSpecimen(page);
+    test.info().annotations.push({ type: 'measure', description: `1440: rail ${Math.round(rail.x)}+${Math.round(rail.width)}, catalogue ${Math.round(catalogue.x)}+${Math.round(catalogue.width)}` });
+  });
+});

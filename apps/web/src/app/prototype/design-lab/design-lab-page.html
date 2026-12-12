@@ -6,6 +6,7 @@
         <button type="button" data-design-lab-export (click)="onExport()">Copy CSS</button>
         <button type="button" data-design-lab-reset (click)="onReset()">Reset</button>
       </div>
+      <a class="button design-lab__to-specimens" href="#design-lab-specimens" (click)="goToSpecimens($event, specimens)">Go to specimens</a>
     </header>
     <p class="design-lab__hint">
       Values apply to the whole shell and last until the page is reloaded.
@@ -68,7 +69,7 @@
     </label>
   </aside>
 
-  <div class="design-lab__catalogue">
+  <div #specimens class="design-lab__catalogue" id="design-lab-specimens" tabindex="-1">
     <p class="design-lab__hint">
       Live components are the real ones, driven by fixtures. Buttons, inputs and the Controls
       panel are the shared primitives. The other primitives are representative markup; nothing

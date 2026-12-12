@@ -11,7 +11,8 @@ import { ControlPanels } from './panels/control-panels';
 
 /**
  * §22 and §67's Design Lab, at `/prototype/design`: a control rail that writes live tokens,
- * beside a catalogue of what they change.
+ * beside a catalogue of what they change. Below 48rem (Slice 85.4 RL) the two stack, the rail first and not sticky,
+ * and the rail's header offers Go to specimens.
  *
  * **One deviation from §22's wording, stated plainly:** §22 frames the Design Lab as a third
  * *theme* alongside Dark and Light. It is built as a route with live knobs instead, because
@@ -54,6 +55,18 @@ export class DesignLabPage {
       // An export names the theme it was captured in, so it stops being true here too.
       this.exportState.set(null);
     });
+  }
+
+  /**
+   * Go to specimens (Slice 85.4 RL): below 48rem the rail comes first, so this moves the reader to the catalogue and
+   * focus with them. The `href` stays for what a link announces; the default is prevented because the app's
+   * `<base href="/">` would resolve a bare fragment against the root, not this route. jsdom has no `scrollIntoView`,
+   * hence the optional call.
+   */
+  protected goToSpecimens(event: Event, catalogue: HTMLElement): void {
+    event.preventDefault();
+    catalogue.scrollIntoView?.({ block: 'start' });
+    catalogue.focus({ preventScroll: true });
   }
 
   protected onReset(): void {

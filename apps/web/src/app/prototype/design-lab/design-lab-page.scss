@@ -27,6 +27,10 @@
   gap: var(--space-2);
 }
 
+.design-lab__to-specimens {
+  display: none;
+}
+
 .design-lab__rail-header h1 {
   margin: 0;
   font-size: var(--font-size-lg);
@@ -91,4 +95,27 @@
   font-family: ui-monospace, monospace;
   font-size: var(--font-size-sm);
   resize: vertical;
+}
+
+// Go to specimens moves focus here; the ring is the shell's, as the workspace's is.
+.design-lab__catalogue:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+// Slice 85.4 RL: the shell's phone breakpoint (`app-shell.scss`). One column, the rail first and not sticky, and no
+// padding of the Lab's own: the workspace's is the one gutter. Go to specimens announces where the specimens start.
+@media (max-width: breakpoints.$shell-narrow) {
+  .design-lab {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0;
+  }
+
+  .design-lab__rail {
+    position: static;
+  }
+
+  .design-lab__to-specimens {
+    display: inline-flex;
+  }
 }
