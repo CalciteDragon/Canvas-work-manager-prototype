@@ -5,6 +5,7 @@ moved.** This is the owner's Gate 2 sheet for [Slice 85.4](../../active/85.4-clo
 S2 records the targeted close-out left open (with two joined S2 records and one S3 anchor), so the UI/UX overhaul can
 close at 0 open S2. Zero gate failures does not mean visual acceptance: that is the owner's call below.
 
+- **Pages:** the published sheet is https://claude.ai/artifact/M8cu963maKcDwCzNJbFnDP (private).
 - **Before:** `CX` = `cb37f558033e4cb5c1921e097ee061eb9573b713` (85.3's measured commit; the product had not
   changed when 85.4 started), its matrix and 320 run. The new `task-remove-feedback` context's before was captured
   on this slice's rig at `49f9f7b`.
