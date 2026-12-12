@@ -14,6 +14,11 @@ const KITCHEN = '/projects/project-kitchen';
 const SEED_NOW = '2026-08-24T16:00:00.000Z';
 const TOUCH = { hasTouch: true, isMobile: true } as const;
 const LONG_TITLE = 'Confirm the delivery window for the appliance order with the supplier';
+const URL_TITLE = 'https://supplier.example.com/orders/appliance-delivery-window-confirmation-2026';
+const VERY_LONG_TITLE = 'Confirm the delivery window for the appliance order with the supplier, then book the electrician, '
+  + 'the plumber and the countertop installer in that order, and tell the neighbours about the van on the day';
+const LONGEST_TITLE = `${VERY_LONG_TITLE}, and after that collect the old fridge, recycle the boxes, sweep the floor, `
+  + 'photograph the finished kitchen and send the pictures';
 const box = async (locator: Locator) => (await locator.boundingBox())!;
 const toast = (page: Page) => page.locator('[data-toast]:popover-open');
 
@@ -102,6 +107,33 @@ for (const width of [375, 320] as const) {
         await renameAppliances(page, LONG_TITLE);
         await removeTask(page, LONG_TITLE);
         await expectWholeUndo(page, width, new RegExp(`^Undo: Removed .*${LONG_TITLE}`));
+        // The stacked fallback: at its narrowest (min-content), Redo no longer fits beside the step and moves under it.
+        const [undo, redo] = [await box(page.locator('header [data-history-undo]').first()), await box(page.locator('header [data-history-redo]').first())];
+        expect(redo.y).toBeGreaterThanOrEqual(undo.y + undo.height);
+      });
+
+      // Step 6 review: Redo's min-content is its longest word, so a long unbroken title (a URL) must not push Redo past
+      // the row; it is capped at the row and its label breaks inside the word instead.
+      test('JU: a long unbroken word in the Redo step keeps Redo and the page inside the viewport', async ({ page }) => {
+        await seed('nested-projects');
+        await page.goto(KITCHEN);
+        await renameAppliances(page, URL_TITLE);
+        await removeTask(page, URL_TITLE);
+        await page.locator('header [data-history-undo]').first().click();
+        await expect(page.getByRole('button', { name: `Remove task ${URL_TITLE}`, exact: true })).toBeVisible();
+        const redo = page.locator('header [data-history-redo]').first();
+        await expect(redo).toHaveAttribute('aria-label', new RegExp(`^Redo: .*${URL_TITLE.replaceAll('.', '\\.')}`));
+        const row = await box(page.locator('.project-header__history').first());
+        const r = await box(redo);
+        expect(r.x).toBeGreaterThanOrEqual(0);
+        expect(r.x + r.width, 'Redo stays inside its row').toBeLessThanOrEqual(row.x + row.width + 0.5);
+        expect(r.x + r.width, 'Redo stays inside the viewport').toBeLessThanOrEqual(width);
+        const label = await redo.locator('.history-control__label').evaluate((e) => ({ scroll: e.scrollWidth, client: e.clientWidth }));
+        expect(label.scroll, 'the label does not spill out of Redo').toBeLessThanOrEqual(label.client);
+        const scroll = await page.evaluate(() => [document.documentElement, ...document.querySelectorAll('main')]
+          .map((e) => ({ scroll: e.scrollWidth, client: e.clientWidth })));
+        for (const s of scroll) expect(s.scroll, 'no sideways scroll').toBeLessThanOrEqual(s.client);
+        test.info().annotations.push({ type: 'measure', description: `${width}: row ${Math.round(row.width)} px, Redo ${Math.round(r.width)}×${Math.round(r.height)} at x ${Math.round(r.x)}` });
       });
     });
   }
@@ -146,6 +178,35 @@ const expectReadableToast = async (page: Page, width: number, actions: string[],
   return { toast: t, body: b };
 };
 
+/**
+ * Step 6 review: a removal toast naming a very long task keeps its actions inside the toast and the viewport, and
+ * nothing in it is a scroll area a keyboard cannot reach (axe `scrollable-region-focusable`): the message still scrolls
+ * inside the toast's cap (Slice 74), and while it does it is a tab stop.
+ */
+const expectReachableLongToast = async (page: Page, width: number, title: string) => {
+  await seed('nested-projects');
+  await page.goto(KITCHEN);
+  await renameAppliances(page, title);
+  await removeTask(page, title);
+  const open = toast(page);
+  await expect(open).toContainText(title.slice(0, 40));
+  const t0 = await box(open);
+  for (const name of ['Undo', 'Open archive', 'Dismiss']) {
+    const c = await box(open.getByRole('button', { name, exact: true }));
+    expect(c.x + c.width, name).toBeLessThanOrEqual(width);
+    expect(c.y + c.height, `${name} is inside the toast`).toBeLessThanOrEqual(t0.y + t0.height + 0.5);
+  }
+  const body = open.locator('.toast__body');
+  const fit = await body.evaluate((e) => ({ scroll: e.scrollHeight, client: e.clientHeight, tabindex: e.getAttribute('tabindex') }));
+  if (fit.scroll > fit.client + 1) expect(fit.tabindex, 'a scrolling message is a tab stop').toBe('0');
+  else expect(fit.tabindex, 'a message that fits is no tab stop').toBeNull();
+  const axe = await new AxeBuilder({ page }).include('[data-toast]').analyze();
+  expect(axe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')
+    .map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
+  const [t, b] = [await box(open), await box(body)];
+  test.info().annotations.push({ type: 'measure', description: `${width}: toast ${Math.round(t.width)}×${Math.round(t.height)}, body ${Math.round(b.width)}×${Math.round(b.height)} (scroll ${fit.scroll}/${fit.client}, tabindex ${fit.tabindex})` });
+};
+
 for (const width of [320, 375] as const) {
   for (const colorScheme of ['light', 'dark'] as const) {
     test.describe(`JT at ${width} touch ${colorScheme}`, () => {
@@ -180,8 +241,24 @@ for (const width of [320, 375] as const) {
         await expect(details).toBeVisible();
         await expectReadableToast(page, width, ['Dismiss'], 256);
       });
+
+      // Step 6 review: a removal toast naming a ~200-character task fits, with no unreachable scroll area.
+      test('JT: a removal toast with a very long name has no unreachable scroll area (CO85-001)', async ({ page }) => {
+        await expectReachableLongToast(page, width, VERY_LONG_TITLE);
+      });
     });
   }
+}
+
+// A narrow mouse window has the smaller toast cap (12rem, not touch's 16rem), so a longer name reaches it.
+for (const width of [320, 375] as const) {
+  test.describe(`JT at ${width} mouse`, () => {
+    test.use({ viewport: { width, height: 700 } });
+
+    test('JT: a removal toast with a very long name has no unreachable scroll area (CO85-001)', async ({ page }) => {
+      await expectReachableLongToast(page, width, LONGEST_TITLE);
+    });
+  });
 }
 
 const LAB = '/prototype/design';
@@ -257,7 +334,7 @@ for (const width of [375, 320] as const) {
         expect(l.height).toBeGreaterThanOrEqual(44);
         await link.tap();
         await expect(lab.catalogue(page)).toBeFocused();
-        await expect(page).toHaveURL(new RegExp(`${LAB}$`));
+        await expect(page).toHaveURL(new RegExp(`${LAB}#design-lab-specimens$`));
         const first = await box(page.locator('.design-lab__catalogue [data-panel]').first());
         expect(first.y, 'the first panel is in the viewport').toBeGreaterThanOrEqual(0);
         expect(first.y).toBeLessThan(height);

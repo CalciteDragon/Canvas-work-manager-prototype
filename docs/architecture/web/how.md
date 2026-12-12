@@ -70,7 +70,7 @@ and (the canvas) `detail` from its `ReceiptUndoResult`. A long `message` itself 
 a long user title) still shrinks and scrolls inside the cap, slice 74's rule.
 **Where the toast sits (Slice 85.1 C4).** At 48rem and up the anchored toast sits at the track's bottom-end
 corner, `right: calc(anchor(right) + var(--space-4))`, at most `--layout-drawer-width` wide, so it covers no
-mid-canvas control. Below 48rem `Toast.narrow` (from `matchMedia`, false in jsdom) draws one row,
+mid-canvas control. Below 48rem `Toast.narrow` (from `matchMedia`, false in jsdom) draws one row, wrapping as below,
 `.lift--toast-narrow`: `.toast__body` holds the `.toast__message` and, when there are details, View details as
 a link-styled button inside it; then the owner's actions (Undo) and an icon Dismiss (`aria-label="Dismiss"`).
 **The narrow toast wraps (Slice 85.4 RT, CO85-001).** The narrow row is `flex-wrap: wrap`, and `.toast__body`'s
@@ -79,7 +79,9 @@ narrower than that (Undo, Open archive and Dismiss at 320 and 375) go to a secon
 (`margin-inline-start: auto`), and Undo with Dismiss keep one row. The body's `overflow-wrap: anywhere` then breaks
 only a string wider than the toast; on their own row the body's block size is capped above the actions
 (`--toast-max-block-size` less the hit target, the gap and the padding) and scrolls, so the actions stay inside the
-toast. Covered by `apps/e2e/close-out-fixes.spec.ts` JT and `comb-fixes-85.spec.ts` JC4.
+toast. While the message overflows (at any width), `Toast.bodyScrolls` makes it a tab stop (`tabindex="0"`), measured
+after each render and on a `ResizeObserver`, so its scroll area is in a keyboard's reach (Slice 85.4 step 6, axe
+`scrollable-region-focusable`); a message that fits is no tab stop. Covered by `apps/e2e/close-out-fixes.spec.ts` JT and `comb-fixes-85.spec.ts` JC4.
 
 Failures are a `Failure { sentence, reason }` from `readFailure(error, subject)`,
 `headedReadFailure(error)` (for a read whose heading already says "Couldn’t load …") or

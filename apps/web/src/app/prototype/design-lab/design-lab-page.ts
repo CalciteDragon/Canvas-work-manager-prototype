@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { ThemeService } from '../../core/theme/theme-service';
 import { PinnedFailures } from '../../shared/feedback/pinned-failures';
 import { buildDesignLabExport, type DesignLabExport } from './design-lab-export';
@@ -29,7 +30,7 @@ import { ControlPanels } from './panels/control-panels';
 @Component({
   selector: 'app-design-lab-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [LivePanels, PrimitivePanels, ControlPanels, PlanePanels],
+  imports: [RouterLink, LivePanels, PrimitivePanels, ControlPanels, PlanePanels],
   providers: [PinnedFailures],
   templateUrl: './design-lab-page.html',
   styleUrl: './design-lab-page.scss',
@@ -59,9 +60,10 @@ export class DesignLabPage {
 
   /**
    * Go to specimens (Slice 85.4 RL): below 48rem the rail comes first, so this moves the reader to the catalogue and
-   * focus with them. The `href` stays for what a link announces; the default is prevented because the app's
-   * `<base href="/">` would resolve a bare fragment against the root, not this route. jsdom has no `scrollIntoView`,
-   * hence the optional call.
+   * focus with them. The link is `routerLink="." fragment=…`, so its `href` is this route with the fragment for a new
+   * tab or a copied link (a bare `#fragment` resolves against the app's `<base href="/">`, the root). A plain click
+   * moves within the page, so the default is prevented here; `RouterLink` then records the fragment in the URL.
+   * jsdom has no `scrollIntoView`, hence the optional call.
    */
   protected goToSpecimens(event: Event, catalogue: HTMLElement): void {
     event.preventDefault();

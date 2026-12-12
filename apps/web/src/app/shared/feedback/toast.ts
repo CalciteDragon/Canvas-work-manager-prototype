@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, effect, inject, input, output, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterRenderEffect, computed, effect, inject, input, output, signal, viewChild } from '@angular/core';
 import { SHELL_NARROW_BREAKPOINT } from '../../core/layout/breakpoints';
 import { Icon } from '../components/icon/icon';
 
@@ -41,6 +41,12 @@ export class Toast {
   /** Below 48rem (Slice 85.1 C4): one row, View details in the message, an icon Dismiss. `false` without `matchMedia`. */
   protected readonly narrow = signal(false);
   protected readonly headingId = `toast-details-${nextId++}`;
+  /**
+   * The message scrolls inside the toast's cap (Slice 74); while it does, it is a tab stop, so a keyboard can scroll it
+   * (Slice 85.4 step 6, axe `scrollable-region-focusable`). Measured after each render and when its box resizes.
+   */
+  protected readonly bodyScrolls = signal(false);
+  private readonly body = viewChild<ElementRef<HTMLElement>>('body');
   private readonly popover = viewChild<ElementRef<HTMLElement>>('popover');
   private readonly details = viewChild<ElementRef<HTMLDialogElement>>('details');
   private readonly opener = viewChild<ElementRef<HTMLButtonElement>>('opener');
@@ -71,6 +77,23 @@ export class Toast {
       if (this.open() && !this.suppressed()) this.popover()?.nativeElement.querySelector<HTMLElement>('[data-toast-dismiss]')?.focus();
     });
     inject(DestroyRef).onDestroy(() => this.details()?.nativeElement.close?.());
+    const measure = (): void => {
+      const body = this.body()?.nativeElement;
+      this.bodyScrolls.set(!!body && body.scrollHeight > body.clientHeight + 1);
+    };
+    afterRenderEffect(() => {
+      this.message();
+      this.narrow();
+      this.open();
+      measure();
+    });
+    effect((onCleanup) => {
+      const body = this.body()?.nativeElement;
+      if (!body || typeof ResizeObserver === 'undefined') return;
+      const observer = new ResizeObserver(measure);
+      observer.observe(body);
+      onCleanup(() => observer.disconnect());
+    });
     effect((onCleanup) => {
       // Reading the content also restarts the timer when an acknowledged write becomes Undo.
       this.message();

@@ -1358,6 +1358,11 @@ cut with an ellipsis rather than wrapped. Below 48rem the header is four rows: t
 and name with only More beside it, a facts line (status, date and Details), then Undo and Redo; above 48rem they
 sit on the name row before More ([decision](docs/decisions/2026-09-project-header-history-controls.md)).
 
+*Corrected 2026-12-12, Slice 85.4 RU (C85-L3-001).* On the phone the label is not cut: below 48rem it wraps between
+words with no ellipsis and its button grows with it, and a step too long to sit beside Redo takes the row, Redo moving
+under it; at 48rem and up it stays one line with an ellipsis (the decision's 2026-12-12 amendments,
+[decision](docs/decisions/2026-09-project-header-history-controls.md)).
+
 *Since Slice 56,* a descendant-owned row on root Todos or Archive offers a separate
 `Open <owner> history` link to these existing header controls. The `#history-controls` route scrolls and focuses
 the group after the owner loads, including on reload. The link offers the current owner's history,

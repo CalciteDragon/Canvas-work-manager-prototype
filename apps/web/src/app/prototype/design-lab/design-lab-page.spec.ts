@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PinnedFailures } from '../../shared/feedback/pinned-failures';
 import { DesignLabPage } from './design-lab-page';
@@ -267,7 +268,7 @@ describe('DesignLabPage (§22, §67)', () => {
     const link = [...element.querySelectorAll<HTMLAnchorElement>('a')].find((a) => a.textContent?.trim() === 'Go to specimens')!;
     expect(link).toBeDefined();
     const catalogue = element.querySelector<HTMLElement>('.design-lab__catalogue')!;
-    expect(link.getAttribute('href')).toBe(`#${catalogue.id}`);
+    expect(link.getAttribute('href')).toMatch(new RegExp(`#${catalogue.id}$`));
     expect(catalogue.id).toBe('design-lab-specimens');
     expect(catalogue.getAttribute('tabindex')).toBe('-1');
 
@@ -280,5 +281,16 @@ describe('DesignLabPage (§22, §67)', () => {
     expect(scrollIntoView).toHaveBeenCalledExactlyOnceWith({ block: 'start' });
     expect(document.activeElement).toBe(catalogue);
     element.remove();
+  });
+
+  // Slice 85.4 step 6: a bare `#fragment` resolves against `<base href="/">`, so a new tab or a copied link led to `/`.
+  it('resolves Go to specimens to the lab route with the fragment, for a new tab or a copied link', async () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([{ path: 'prototype/design', component: DesignLabPage }])] });
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/prototype/design');
+    const element = harness.routeNativeElement!;
+
+    const link = [...element.querySelectorAll<HTMLAnchorElement>('a')].find((a) => a.textContent?.trim() === 'Go to specimens')!;
+    expect(link.getAttribute('href')).toBe('/prototype/design#design-lab-specimens');
   });
 });

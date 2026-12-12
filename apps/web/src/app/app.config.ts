@@ -26,8 +26,8 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideAppInitializer(() => { inject(ThemeService); }),
     provideAppInitializer(() => { inject(RouteFocus); }),
-    // Lazy routes are fetched once the first navigation settles, so a first click on Settings,
-    // Search or Calendar does not wait for its chunk (`docs/decisions/2026-11-on-demand-loading-and-prefetch.md`).
+    // Lazy routes are fetched once the first navigation settles, so a first click on a lazy route
+    // such as Settings does not wait for its chunk (`docs/decisions/2026-11-on-demand-loading-and-prefetch.md`).
     provideRouter(routes, withComponentInputBinding(), withPreloading(PreloadAllModules)),
     // Slice 81 (Q6 (a)): "Todos · Home renovation · Canvas Work Manager". Not an adapter.
     { provide: TitleStrategy, useExisting: DocumentTitle },

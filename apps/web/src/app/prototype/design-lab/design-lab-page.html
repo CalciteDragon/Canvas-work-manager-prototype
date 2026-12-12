@@ -6,7 +6,7 @@
         <button type="button" data-design-lab-export (click)="onExport()">Copy CSS</button>
         <button type="button" data-design-lab-reset (click)="onReset()">Reset</button>
       </div>
-      <a class="button design-lab__to-specimens" href="#design-lab-specimens" (click)="goToSpecimens($event, specimens)">Go to specimens</a>
+      <a class="button design-lab__to-specimens" routerLink="." fragment="design-lab-specimens" (click)="goToSpecimens($event, specimens)">Go to specimens</a>
     </header>
     <p class="design-lab__hint">
       Values apply to the whole shell and last until the page is reloaded.

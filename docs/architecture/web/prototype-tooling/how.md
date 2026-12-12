@@ -46,9 +46,10 @@
    divergence). `CURRENT_SLICE` is 85.4 for captured friction notes.
    Below 48rem (`breakpoints.$shell-narrow`, the shell's phone breakpoint; Slice 85.4 RL) the Lab is one column: the
    rail first and static, then the catalogue, with no padding of the Lab's own (the workspace's is the one gutter, so
-   the column is 327 px at 375 and 272 px at 320). The rail's header shows **Go to specimens**, an `href` to
-   `#design-lab-specimens` whose click is prevented (the app's `<base href="/">` would resolve a bare fragment against
-   the root) and instead scrolls the catalogue to the top and focuses it (`tabindex="-1"`). Two specimens were made to
+   the column is 327 px at 375 and 272 px at 320). The rail's header shows **Go to specimens**, `routerLink="." fragment="design-lab-specimens"`, so its `href` is
+   `/prototype/design#design-lab-specimens` for a new tab or a copied link (a bare `#fragment` would resolve against
+   the app's `<base href="/">`, the root); a plain click scrolls the catalogue to the top and focuses it
+   (`tabindex="-1"`), and the URL takes the fragment. Two specimens were made to
    fit the phone column: `SectionCanvasFrame` (now `section-canvas-frame.scss`) gives every span the full width below
    48rem, as `project-canvas.scss` does, and the Controls panel's list rows (`.button--row`) wrap their meta under the
    pill and title. At 48rem and up nothing changes and the link is not shown. `close-out-fixes.spec.ts` JL pins it.

@@ -87,8 +87,13 @@
 
   .history-controls .history-control[data-history-redo] {
     flex: 1 1 0;
+    // Capped at the row (Slice 85.4 step 6): a long unbroken word (a URL title) is Redo's min-content and must not
+    // push it past the row, so the label breaks inside that word (`overflow-wrap: break-word`). `min()` takes no
+    // intrinsic keyword, hence `calc-size()`; a browser without it keeps the uncapped line before.
     min-inline-size: min-content;
+    min-inline-size: calc-size(min-content, min(size, 100%));
     max-inline-size: max-content;
+    max-inline-size: calc-size(max-content, min(size, 100%));
   }
 
   .history-controls .history-control {
