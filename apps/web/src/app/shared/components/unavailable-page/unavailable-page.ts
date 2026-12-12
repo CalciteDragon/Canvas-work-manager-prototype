@@ -3,7 +3,8 @@ import { RouterLink } from '@angular/router';
 
 /**
  * §68's way back from a place the user cannot reach: an unavailable project and the `**` route
- * share it (Slice 78, L4-014). A heading that route focus lands on, one sentence, and **Go to
+ * share it (Slice 78, L4-014), and so do the two places not built yet, `/calendar` and `/search`
+ * (Slice 85.4 RP). A heading that route focus lands on, one sentence, and **Go to
  * Home** — no Try again, because nothing to retry would change the answer, and no Details,
  * because the reason would only say whose it is (W4-024). A caller may project one further
  * control, as the workspace keeps its history Retry.

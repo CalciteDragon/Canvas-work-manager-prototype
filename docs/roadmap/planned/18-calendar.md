@@ -15,7 +15,10 @@ twice.
 - Month and agenda views derived from task start dates, task due dates, milestones and
   project deadlines. Week view optional.
 - The Calendar section type, the Calendar dashboard widget, and the `/calendar` route that
-  today is a placeholder (`apps/web/src/app/features/calendar/calendar-page.ts`).
+  today shows the shared unavailable page (`apps/web/src/app/features/calendar/calendar-page.ts`).
+- **Put Calendar back in the sidebar's top level** (`core/shell/sidebar/sidebar.html`), marked
+  current on `/calendar`, when the page replaces the unavailable page: Slice 85.4 (RP) took the
+  entry out until the calendar is built, and corrected §23 to say so.
 - A domain read that derives the calendar the way `TimelineService` derives the timeline
   (§38) — the same rule: **no duplicated event rows**.
 

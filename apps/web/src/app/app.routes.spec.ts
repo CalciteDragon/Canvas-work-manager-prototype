@@ -47,6 +47,7 @@ describe('the §68 route map', () => {
     // The shell decides what an unknown kind means, not the router — §68 asks for a fallback
     // with an explanation, which a 404 route could not give.
     ['/projects/project-1/pages/nonsense', ProjectWorkspaceShell],
+    // Not in the navigation until Slices 18 and 21 build them (Slice 85.4 RP), but the routes stay.
     ['/calendar', CalendarPage],
     ['/search', SearchPage],
     ['/settings', SettingsPage],

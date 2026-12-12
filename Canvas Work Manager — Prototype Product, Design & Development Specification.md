@@ -990,6 +990,15 @@ Project hierarchy should optionally expand inline.
 
 *Slice 79.* The sidebar lists live projects only. With none, it says "No projects yet" only when the workspace has no projects at all; when only archived projects exist it says "No active projects." with the link "View archives" to Settings › Archived projects ([decision](docs/decisions/2026-11-empty-workspace-offers-the-first-project.md)).
 
+*Corrected 2026-12-12, Slice 85.4 RP (§23, §37, §40, §68).* Calendar and Search are not listed until they are built
+(Slice 18 for Calendar, Slice 21 for Search with the command palette); each of those slices puts its entry back. Until
+then the top level is Home, Projects and Settings with its children, here and in the two-level tree below. Their
+routes stay: `/calendar` and `/search` show the shared unavailable page in plain words with Go to Home. The rule
+"exactly one item is current" holds on every place the tree holds; a place it does not hold (the not-found page, or
+a place not built yet) marks no item current, Home included
+([decision](docs/decisions/2026-10-one-navigation-tree.md), 2026-12-12 amendment;
+[scaffolding](docs/decisions/2026-10-prototype-scaffolding-stays-for-now.md)).
+
 ## The project navigation column
 
 *Superseded in Slice 81 (2026-11-16): there is no project navigation column; the sidebar's tree is

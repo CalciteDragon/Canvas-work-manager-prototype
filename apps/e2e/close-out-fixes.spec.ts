@@ -6,7 +6,8 @@ import { collectWordBreaks, wordBreaks } from './text-breaks';
 /**
  * Slice 85.4: the close-out fixes for the S2 records the targeted close-out left open. Each journey reseeds first.
  * J-letters follow the plan (`docs/roadmap/active/85.4-close-out-fixes.md`): JU (the phone Undo label, C85-L3-001),
- * JT (the narrow toast's message, CO85-001) and JL (the Design Lab at phone width, L1-024 and its six C82 records).
+ * JT (the narrow toast's message, CO85-001), JL (the Design Lab at phone width, L1-024 and its six C82 records) and JP
+ * (Calendar and Search leave the navigation until they are built; L7-011, C82-L7-005, C85-L7-004, C85-L6-001).
  */
 
 const KITCHEN = '/projects/project-kitchen';
@@ -292,3 +293,70 @@ test.describe('JL at 1440', () => {
     test.info().annotations.push({ type: 'measure', description: `1440: rail ${Math.round(rail.x)}+${Math.round(rail.width)}, catalogue ${Math.round(catalogue.x)}+${Math.round(catalogue.width)}` });
   });
 });
+
+const PLACES_NOT_BUILT = [
+  ['/calendar', 'Calendar', 'There is no workspace calendar yet. Each task shows its due date on its project’s page.'],
+  ['/search', 'Search', 'There is no workspace search yet. Your projects are listed in the sidebar.'],
+] as const;
+const workspaceNav = (page: Page) => page.getByRole('navigation', { name: 'Workspace' });
+
+/** Opens the phone drawer and waits for its entrance to finish (as `navigation-tree.spec.ts` does). */
+const openDrawer = async (page: Page) => {
+  await page.getByRole('button', { name: 'Menu', exact: true }).tap();
+  await expect(page.locator('#shell-navigation')).toHaveAttribute('role', 'dialog');
+  await page.locator('.side').evaluate((side) => Promise.all(side.getAnimations().map((animation) => animation.finished)));
+};
+
+/** RP: the navigation (open, on the phone) lists neither place and marks no item current, Home included. */
+const expectNothingCurrent = async (page: Page, url: string) => {
+  const nav = workspaceNav(page);
+  await expect(nav.locator('[data-nav-item]').first()).toBeVisible();
+  const items = await nav.locator('[data-nav-item]').allInnerTexts();
+  expect(items.map((t) => t.trim()), url).not.toContain('Calendar');
+  expect(items.map((t) => t.trim()), url).not.toContain('Search');
+  await expect(nav.locator('[aria-current]'), url).toHaveCount(0);
+  await expect(nav.locator('.active'), url).toHaveCount(0);
+  await expect(nav.getByRole('link', { name: 'Home', exact: true }), url).not.toHaveAttribute('aria-current', /.*/);
+};
+
+for (const device of ['desktop', 'phone'] as const) {
+  test.describe(`JP ${device}`, () => {
+    test.use(device === 'desktop' ? { viewport: { width: 1440, height: 900 } } : { viewport: { width: 375, height: 812 }, ...TOUCH });
+
+    test('JP: Calendar and Search are not in the navigation; their routes say so in plain words, lead Home and mark nothing current (L7-011, C82-L7-005, C85-L7-004, C85-L6-001)', async ({ page }) => {
+      await seed('agent-heavy');
+      await page.goto('/app');
+      await expect(page.locator('main h1').first()).toBeVisible();
+      if (device === 'phone') await openDrawer(page);
+      const items = (await workspaceNav(page).locator('[data-nav-item]').allInnerTexts()).map((t) => t.trim());
+      expect(items).toEqual(['Home', 'Settings', 'AI & Agents', 'Archived projects']);
+      await expect(workspaceNav(page).getByRole('link', { name: /^(Calendar|Search)$/ })).toHaveCount(0);
+
+      for (const [url, name, sentence] of PLACES_NOT_BUILT) {
+        await page.goto(url);
+        const heading = page.locator('main h1').first();
+        await expect(heading, url).toHaveText(name);
+        await expect(page.locator('main [data-unavailable-sentence]'), url).toHaveText(sentence);
+        expect(await page.locator('main').innerText(), url).not.toMatch(/Slice|§|not built/i);
+        expect(await page.title(), url).toContain(name);
+        if (device === 'phone') await openDrawer(page);
+        await expectNothingCurrent(page, url);
+        if (device === 'phone') {
+          await page.keyboard.press('Escape');
+          await expect(page.locator('#shell-navigation')).not.toHaveAttribute('role', 'dialog');
+        }
+
+        // Go to Home lands on Home; Back (after a key press, the user's input) returns, and route focus lands on the h1.
+        const home = page.locator('main [data-go-home]');
+        await expect(home).toHaveText('Go to Home');
+        if (device === 'phone') await home.tap(); else await home.click();
+        await expect(page).toHaveURL(/\/app$/);
+        await expect(page.locator('main h1').first()).toBeVisible();
+        await page.keyboard.press('Shift');
+        await page.goBack();
+        await expect(page).toHaveURL(new RegExp(`${url}$`));
+        await expect(heading, url).toBeFocused();
+      }
+    });
+  });
+}

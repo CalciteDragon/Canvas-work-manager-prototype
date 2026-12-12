@@ -328,11 +328,12 @@ const openDrawer = async (page: Page) => {
   await page.locator('.side').evaluate((side) => Promise.all(side.getAnimations().map((animation) => animation.finished)));
 };
 
-/** J1's places: the URL and the current item's name, less any status mark. */
+/**
+ * J1's places: the URL and the current item's name, less any status mark. `/calendar` and `/search` left the list in
+ * Slice 85.4 (RP): the tree does not hold them until they are built, and they mark nothing current (JP).
+ */
 const PLACES = [
   ['/app', 'Home'],
-  ['/calendar', 'Calendar'],
-  ['/search', 'Search'],
   ['/settings', 'Settings'],
   ['/settings/agents', 'AI & Agents'],
   ['/settings/archived-projects', 'Archived projects'],

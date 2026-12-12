@@ -143,3 +143,13 @@ itself as the anchor; an archived root keeps it focusable, `aria-disabled` and d
 page list ends in a quiet **Choose pages…** row that opens page settings under itself. Both are drawn only while a
 project shell listens, as the pencil was. More keeps "Pages of &lt;root&gt;…" and "Add workstream"; the pencil glyph
 now means Rename everywhere ([Slice 85.2](../roadmap/completed/85.2-comb-fixes-navigation-words-states.md)).
+
+**Amended, 2026-12-12 — places not built yet leave the tree (Slice 85.4 RP; Open question 3 (a), owner decision).**
+Under the owner's standing answer (Tyler, 2026-12-12 00:47Z, "just keep going until you fix all the serious issues,
+and go with recommended otherwise"; [Slice 85.4 plan](../roadmap/active/85.4-close-out-fixes.md#open-questions)), the
+top level lists Calendar and Search only once Slices 18 and 21 build them; until then it is Home, the Projects group
+and Settings with its children (L7-011, C82-L7-005, C85-L7-004). Their routes stay and render the shared unavailable
+page in plain words with Go to Home. **One "you are here", amended again:** exactly one item is current on every
+place the tree holds; a place it does not hold (the not-found page, or a place not built yet) marks no item current,
+and Home is not marked. The not-found page already behaved so; `/calendar` and `/search` had marked their own
+entries. Spec §23 is corrected to match, and Slices 18 and 21 each put their entry back.

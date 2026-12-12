@@ -1,3 +1,4 @@
+import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -6,14 +7,17 @@ import { PROTOTYPE_PERSONA_STORAGE_KEY } from '../../core/identity/prototype-ide
 import { PROTOTYPE_CONTROL } from '../control/prototype-control';
 import { FakePrototypeControl, testPrototypeState } from '../control/testing/fake-prototype-control';
 import { CURRENT_SLICE, DevPanelStore } from './dev-panel-store';
-import { PlaceholderPage } from '../../shared/components/placeholder-page/placeholder-page';
+
+/** A route stub: the store only reads the router's URL, never what a route renders. */
+@Component({ selector: 'app-route-stub', template: '' })
+class RouteStub {}
 
 const setup = (control = new FakePrototypeControl()) => {
   TestBed.configureTestingModule({
     providers: [
       provideRouter([
-        { path: 'app', component: PlaceholderPage },
-        { path: 'projects/:projectId', component: PlaceholderPage },
+        { path: 'app', component: RouteStub },
+        { path: 'projects/:projectId', component: RouteStub },
       ]),
       { provide: PROTOTYPE_CONTROL, useValue: control },
     ],

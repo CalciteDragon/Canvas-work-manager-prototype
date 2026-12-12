@@ -66,7 +66,8 @@ describe('Sidebar', () => {
     const { element } = await render();
 
     // Slice 81, B's top level: Projects is a group label between the destinations and Settings.
-    expect(textOf(element, '[data-nav-item]')).toEqual(['Home', 'Calendar', 'Search', 'Settings', 'AI & Agents', 'Archived projects']);
+    // Slice 85.4 RP: Calendar and Search are not listed until Slices 18 and 21 build them.
+    expect(textOf(element, '[data-nav-item]')).toEqual(['Home', 'Settings', 'AI & Agents', 'Archived projects']);
     expect(textOf(element, '[data-projects-label]')).toEqual(['Projects']);
   });
 
@@ -82,10 +83,10 @@ describe('Sidebar', () => {
       ]),
     );
 
+    expect(Object.keys(hrefs)).not.toContain('Calendar');
+    expect(Object.keys(hrefs)).not.toContain('Search');
     expect(hrefs).toMatchObject({
       Home: '/app',
-      Calendar: '/calendar',
-      Search: '/search',
       Settings: '/settings',
       'Personal workspace': '/projects/project-1',
     });
@@ -427,9 +428,11 @@ const renderAt = async (url: string, projectPlace: ProjectPlace | null, projectT
 
 describe('Sidebar — one navigation tree (Slice 81, B)', () => {
   it('lists destinations, Projects with the live roots, and Settings with its children outside a project', async () => {
-    const { element } = await renderAt('/calendar', null);
+    const { element, current } = await renderAt('/calendar', null);
 
-    expect(textOf(element, '[data-nav-item]')).toEqual(['Home', 'Calendar', 'Search', 'Settings', 'AI & Agents', 'Archived projects']);
+    expect(textOf(element, '[data-nav-item]')).toEqual(['Home', 'Settings', 'AI & Agents', 'Archived projects']);
+    // Slice 85.4 RP: a place the tree does not hold (not built yet, like not found) marks no item current.
+    expect(current()).toEqual([]);
     expect(textOf(element, '[data-project]')).toEqual(['Home renovation', 'Website launch']);
     expect(element.querySelector('[data-nav-root]')).toBeNull();
     const hrefs = Object.fromEntries([...element.querySelectorAll('a[data-nav-item]')].map((link) => [link.textContent?.trim(), link.getAttribute('href')]));

@@ -75,3 +75,12 @@ until you fix all the serious issues, and go with recommended otherwise") takes 
   the not-found page, the digest and the agents page stay open by decision under this entry.
 
 These take effect when 85.4 builds them, and its close records the result.
+
+**Built, 2026-12-12 — Slice 85.4 RP (Calendar and Search).** The sidebar no longer lists Calendar or Search, and
+`/calendar` and `/search` render the shared unavailable page: "There is no workspace calendar yet. Each task shows
+its due date on its project’s page." and "There is no workspace search yet. Your projects are listed in the
+sidebar.", each with Go to Home and no slice or § number; on them no navigation item is current
+([one navigation tree](2026-10-one-navigation-tree.md), 2026-12-12 amendment). `PlaceholderPage` is deleted.
+**Spec correction (AGENTS.md §2.5):** §23's top-level list drops Calendar and Search until Slices 18 and 21 build
+them, and its one-current-item rule excepts a place the tree does not hold; the correction note in §23 points here.
+The records' verdicts and this entry's closing amendment wait for 85.4's live re-check and close.

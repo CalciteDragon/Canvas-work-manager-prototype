@@ -18,6 +18,10 @@ placeholder until this one).
 - The `/search` page over `WorkspaceService`'s search, which already backs
   `search_workspace` — reflection text matching may want to move from the service into
   `ReflectionQuery` here ([Slice 14's deferral](../completed/14-tool-registry-contract-tests.md)).
+  It replaces the shared unavailable page `features/search/search-page.ts` shows today.
+- **Put Search back in the sidebar's top level** (`core/shell/sidebar/sidebar.html`), marked
+  current on `/search`, when the page is built: Slice 85.4 (RP) took the entry out until search
+  is built, and corrected §23 to say so.
 - A decision entry recording which actions were used, as §41 asks: that list is evidence
   for which MCP tools should exist.
 
