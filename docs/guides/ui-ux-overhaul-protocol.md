@@ -255,6 +255,13 @@ its own Gate 2. The targeted close-out follows 85.2's Gate 2. See the amendments
 routing](../decisions/2026-12-second-comb-routes-to-85-1.md) and [the
 close-out](../decisions/2026-12-targeted-close-out-after-85-1.md).
 
+**Slice 85.3 close-out note (2026-12-12).** The targeted close-out measured the stop rule at one commit, and all five
+criteria held, with 11 open S2. The owner chose not to close the umbrella yet. All 11 open S2 records, including the
+9 that were open by decision, go to Slice 85.4 to be fixed. The umbrella closes when 85.4, and any slice it splits
+into, leaves 0 open S2, after a re-measure of that criterion alone. See the amendments to [the
+close-out](../decisions/2026-12-targeted-close-out-after-85-1.md) and [the S2
+threshold](../decisions/2026-11-overhaul-s2-stop-threshold.md).
+
 Close the umbrella with an outcome that links the baseline and final contact sheets.
 
 ---

@@ -1,7 +1,7 @@
 # Slice 85.3 close-out sheet
 
 **The stop rule holds: all five criteria hold at `CX`.** This is the owner's sheet for the UI/UX overhaul's targeted
-close-out ([plan](../../active/85.3-targeted-close-out.md), Build 5). Everything below was measured at one commit,
+close-out ([plan](../../completed/85.3-targeted-close-out.md), Build 5). Everything below was measured at one commit,
 `CX` = `cb37f558033e4cb5c1921e097ee061eb9573b713`, with no product change after it. The close-out records and does
 not fix. A failure would be routed to a Slice 85.4 under Open question 1 (a); nothing failed, so nothing must be
 routed. The sheet asks the owner to confirm the judgements below and to answer the [decisions](#decisions-for-the-owner).
@@ -348,6 +348,50 @@ again. Neither happened:
 7. **Close the umbrella.** All five criteria hold, so step 5 closes Slice 85.3 and then the UI/UX overhaul. The
    umbrella's Outcome links the Gate 0 baseline and the final contact-sheet page. Step 5 also creates candidate 86 and
    adds the two decision amendments. *Recommend yes.*
+
+## Owner's answers
+
+The owner (Tyler) answered the sheet on 2026-12-12 at 00:47Z, owner decision: "just keep going until you fix all the
+serious issues, and go with recommended otherwise". The serious issues are the open S2 records the tally counts, so
+answer 2 covers all 11, not only the two the sheet named. Every other decision takes its recommendation, except
+decision 7, which the answer to 2 changes.
+
+1. Answer (a): CO85-001 stays S2, so the open S2 count is 11.
+2. Answer (b), for all 11 open S2 records: they are routed to Slice 85.4, a fix slice with its own Gate 2, to be fixed.
+3. Answer (a): C85-L2-005 is `gone`. The Simulated day stays outside the product's date fields, so C82-W1-018 stays
+   closed.
+4. Answer: accepted. `choose-pages-open` stands in `edit-project-menu-open`'s slot for the surfaces' axe counts.
+5. Answer (a): C85-L2-019, C85-L3-002, CO85-002 and CO85-004 stay open and unrouted in the ledger, outside the stop
+   rule. L1-005 and W1-007 stay `open-unrouted`. No carrier is routed. CO85-003 goes to candidate 86, as planned.
+6. Answer: accepted. The emulated readings stand, and the real-device check goes to candidate 86. The optional phone
+   check was not done.
+7. Answer: not now. The umbrella stays open until Slice 85.4 has fixed the routed S2 records.
+
+**What answer 2 routes.** Under Open question 1 (a), this is the routing of the serious issues to Slice 85.4:
+- **The two the sheet named.** C85-L3-001 (`partly`) is the phone Undo label cut at 375 and 320. CO85-001 is the 320
+  removal toast that breaks its message inside words. Both are in
+  [`answers.json`](answers.json) with `route: "85.4"`. Neither is a prior record, so the generated ledger does not
+  change.
+- **The 9 open by decision.** They are L1-024, L7-011, C82-L1-003, C82-L2-010, C82-L3-006, C82-L4-007, C82-L5-011,
+  C82-L7-005 and C82-L7-008. They were left open under
+  [Prototype scaffolding stays visible during the redesign](../../../decisions/2026-10-prototype-scaffolding-stays-for-now.md)
+  (Slice 70 Gate 1, kept at C82 Gate 3 and C85 Gate 3). This answer supersedes that choice for these 9. They are no
+  longer open by decision but routed to be fixed.
+  - Seven are the Design Lab at phone width.
+  - Two are the Calendar and Search placeholders.
+  - C85-L6-001 and C85-L7-004 go with them. They are the placeholders' C85 records, joined to C82-L6-016 and
+    C82-L7-005.
+- **The ledger.** The close-out ledger state re-decides only the 15 routed prior records (Acceptance check 6). So
+  `ledger.json` still shows the 9 as `open-by-decision`, as measured at `CX`, and `answers.json` cannot name them,
+  because they are not routed or `CO85` records. Their routing is recorded here, in the decisions'
+  2026-12-12 amendments and in
+  [Slice 85.4's candidate](../../planned/85.4-close-out-fixes.md).
+
+**What follows.**
+- **Re-measure.** 85.4's close re-measures only the affected criterion, open S2, and re-checks the records routed to
+  it, as Open question 1 (a) says. The other four verdicts carry from `CX`.
+- **Closing the umbrella.** When 85.4, and any slice it splits into, leaves 0 open S2, the umbrella closes. Its Outcome
+  links the final contact sheet beside the Gate 0 baseline.
 
 ## Evidence crops
 

@@ -49,3 +49,16 @@ product-only presentation.
 **Amended, 2026-12-04 (user request).** The user asked for the "Flow layout" / "Grid layout" card above every project canvas to be removed, so it is gone from product pages. The layout experiment itself stays: the `gridProjectLayout` flag and the per-project switch still live in the development panel (Ctrl/Cmd+Shift+D) and at `/prototype/state`, and the canvas still renders flow or grid as before. The card's TH12 findings close with it; every other TH12 element is unchanged.
 
 **Amended, 2026-12-07 (Slice 85 Gate 3, owner decision, answer 4 (a)).** The second §8 comb re-checked the 12 records open by decision live at `C85` (`7488a64`). Three were gone: Gate 1 L6-001 and L7-013, the canvas's layout banner that the 2026-12-04 amendment above removed, and Gate 1 L6-023, the agents page's seed advice that Slice 83 replaced with product words. The owner (Tyler) closed all three on that evidence ("go with recommended"). Nine S2 records stay open by decision under this entry: L1-024, L7-011, C82-L1-003, C82-L2-010, C82-L3-006, C82-L4-007, C82-L5-011, C82-L7-005 and C82-L7-008. C85-L6-001 and C85-L7-004 joined C82-L6-016 and C82-L7-005 and are not counted again ([Gate 3](../roadmap/70-ui-ux/comb-85/gate3.md#gate-3-answers), [ledger](../roadmap/70-ui-ux/comb-85/ledger.json)). Every other TH12 element is unchanged.
+
+**Amended, 2026-12-12 (Slice 85.3 close-out sheet, owner decision).**
+- **The answer.** The owner (Tyler) answered the
+  [close-out sheet](../roadmap/70-ui-ux/close-out-85/sheet.md#owners-answers) on 2026-12-12 at 00:47Z: "just keep going
+  until you fix all the serious issues, and go with recommended otherwise".
+- **What it supersedes.** This decision left 9 TH12 S2 records open, and the answer supersedes that choice for them.
+  They are routed to [Slice 85.4](../roadmap/planned/85.4-close-out-fixes.md) to be fixed:
+  - the Design Lab at phone width: L1-024, C82-L1-003, C82-L2-010, C82-L3-006, C82-L4-007, C82-L5-011 and
+    C82-L7-008;
+  - the Calendar and Search placeholders: L7-011 and C82-L7-005, with the joined C85-L6-001 and C85-L7-004.
+- **What is unchanged.** The Design Lab, the development panel and the `/prototype` routes stay. The records ask only
+  that the Lab read at 375 and that the placeholders stop presenting as working destinations. 85.4's planning decides
+  how. Every other TH12 element is unchanged, including the S3 records still open under this entry.

@@ -16,7 +16,6 @@ verification follow-ups rather than feature slices.
 | Slice | Title | Summary | Plan |
 |---|---|---|---|
 | 70 | Slice 70 — UI/UX overhaul — evidence and direction | User-requested frosted-glass redesign: evidence and direction through Gate 1 (done), then the redesign slices in layer order until the protocol's stop rule | [70-ui-ux-overhaul.md](active/70-ui-ux-overhaul.md) |
-| 85.3 | Slice 85.3 — Targeted close-out | The overhaul's targeted close-out: one re-capture, the core tasks, axe, a live re-check of the routed records, the 15 prior records closed in a ledger state of its own, and the §8 stop rule | [85.3-targeted-close-out.md](active/85.3-targeted-close-out.md) |
 
 ### Planned
 
@@ -29,6 +28,8 @@ verification follow-ups rather than feature slices.
 | 22 | Slice 22 — Agent confirmations | Confirmation before an agent archives or bulk-edits, using MCP's input-required pattern, behind the agentConfirmations flag | [22-agent-confirmations.md](planned/22-agent-confirmations.md) |
 | 23 | Slice 23 — Dashboard configuration | Add, remove, reorder, hide and resize dashboard widgets from the UI, persisted per persona | [23-dashboard-configuration.md](planned/23-dashboard-configuration.md) |
 | 24 | Slice 24 — AI project summaries and tool experiments | AI Summary section behind aiSummarySections, and the §56 tool-shape experiments run against real clients | [24-ai-project-summaries-and-tool-experiments.md](planned/24-ai-project-summaries-and-tool-experiments.md) |
+| 85.4 | Slice 85.4 — Close-out fixes | The overhaul's open S2 records, routed by the owner at the close-out sheet: the phone Undo label, the 320 removal toast, the Design Lab at phone width and the Calendar and Search placeholders | [85.4-close-out-fixes.md](planned/85.4-close-out-fixes.md) |
+| 86 | Slice 86 — Touch and real-device follow-up | The touch work the overhaul deferred: the hybrid-device touch query, a real-device check of 85.1 deviations 1 and 9, the non-Chromium header Tab order and the 320 More menu's scroll cue | [86-touch-and-real-device-follow-up.md](planned/86-touch-and-real-device-follow-up.md) |
 
 ### Completed
 
@@ -132,4 +133,5 @@ verification follow-ups rather than feature slices.
 | 85 | Slice 85 — Protocol §8 comb, second pass | 2026-12-07 | Completed the second protocol §8 comb at C85 (216 admitted, mostly S3; the stop rule fails on open S2, a T07 dead end and Design Lab axe) and recorded Gate 3: routes to Slice 85.1, then a targeted close-out | [85-overhaul-comb-2.md](completed/85-overhaul-comb-2.md) |
 | 85.1 | Slice 85.1 — Comb fixes | 2026-12-09 | The second comb's canvas, overlay and layout records: W3-006 first, 0 gate failures, Gate 2 passed; navigation, words and states split to 85.2 | [85.1-comb-fixes-2.md](completed/85.1-comb-fixes-2.md) |
 | 85.2 | Slice 85.2 — Comb fixes: navigation, words and states | 2026-12-10 | The second comb's navigation, words and states records: 0 gate failures, Gate 2 passed, real use recorded; the targeted close-out follows | [85.2-comb-fixes-navigation-words-states.md](completed/85.2-comb-fixes-navigation-words-states.md) |
+| 85.3 | Slice 85.3 — Targeted close-out | 2026-12-12 | The overhaul's targeted close-out: all five stop-rule criteria hold at CX (11 open S2); the owner routed the 11 open S2 to Slice 85.4 to be fixed, so the umbrella stays open; Slice 86 holds the touch follow-up | [85.3-targeted-close-out.md](completed/85.3-targeted-close-out.md) |
 <!-- roadmap:end -->

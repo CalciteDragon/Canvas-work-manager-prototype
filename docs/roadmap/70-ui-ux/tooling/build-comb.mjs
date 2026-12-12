@@ -603,7 +603,7 @@ export function computeAxe(uxOutput, commit) {
 // ── --close-out (Slice 85.3, step 0a) ────────────────────────────────────────────────────────────
 
 /**
- * The targeted close-out's rules (docs/roadmap/active/85.3-targeted-close-out.md). `totals` is what routed.json must
+ * The targeted close-out's rules (docs/roadmap/completed/85.3-targeted-close-out.md). `totals` is what routed.json must
  * hold (85.1's and 85.2's Findings closed); `outcome` is the one Outcome that names the 15 routed prior records.
  */
 export const CLOSE_OUT = {

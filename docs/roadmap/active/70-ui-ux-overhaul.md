@@ -21,7 +21,7 @@ Phases 0–2 (met at Gate 1): the user can inspect the baseline and its coverage
 
 The umbrella as a whole: every redesign slice in the sequence is complete with Gate 2 accepted, and the protocol §8 stop rule holds after a fresh comb. The closing Outcome links the baseline and final contact sheets.
 
-*Note, 2026-12-10:* after the second comb, a targeted close-out ([Slice 85.3](85.3-targeted-close-out.md)) replaces a
+*Note, 2026-12-10:* after the second comb, a targeted close-out ([Slice 85.3](../completed/85.3-targeted-close-out.md)) replaces a
 third fresh comb: a re-capture, the core tasks, the axe tally and a live re-check of the routed records, with the
 second comb's severity mix standing for "mostly S3" ([decision](../../decisions/2026-12-targeted-close-out-after-85-1.md)).
 
@@ -464,14 +464,38 @@ recaptured everything at `C85` (`7488a64`). It admitted 216 findings: no S1, 28 
 C85-W3-006 first. Its plan was accepted on 2026-12-07 (the owner, "go with recommended", Open questions 1 to 7 (a)): it
 builds the canvas, overlay and layout records, and [Slice 85.2 — Comb fixes: navigation, words and states](../completed/85.2-comb-fixes-navigation-words-states.md)
 takes the rest, each with its own Gate 2 ([decision](../../decisions/2026-12-second-comb-routes-to-85-1.md), amended). **Closed
-2026-12-10: [Slice 85.2](../completed/85.2-comb-fixes-navigation-words-states.md)** (Gate 2 passed; real use recorded; its Outcome lists the 15 ledger ids). **Next:
-the targeted close-out**, [Slice 85.3](85.3-targeted-close-out.md) (active; step 1 plan written 2026-12-10) ([decision](../../decisions/2026-12-targeted-close-out-after-85-1.md)). It re-captures the
-matrix and the 320 run at one commit, runs the core tasks and the axe tally over all three sets, and re-checks every
-routed record live. This comb's severity mix stands for "mostly S3". If the rest holds, this umbrella closes with an
-Outcome that links the baseline and final contact sheets.
+2026-12-10: [Slice 85.2](../completed/85.2-comb-fixes-navigation-words-states.md)** (Gate 2 passed; real use recorded; its Outcome lists the 15 ledger ids). **Closed
+2026-12-12: the targeted close-out, [Slice 85.3](../completed/85.3-targeted-close-out.md)**
+([decision](../../decisions/2026-12-targeted-close-out-after-85-1.md), amended 2026-12-12). It measured the stop rule at
+`CX` = `cb37f55`, and all five criteria hold:
+- no S1;
+- **11 open S2**, against fewer than 15: the 9 open by decision, C85-L3-001 (`partly`) and CO85-001;
+- T01–T12 at or below baseline, with no dead end;
+- 0 serious or critical axe results;
+- "mostly S3", carried.
 
-The §8 stop rule requires fewer than 15 open S2 records, including the 9 still open by decision, so the close-out
-passes only if at most 5 other S2 records stay open. T08's four-click exception lapsed at Slice 85.2 (R16's Choose
+Its [sheet](../70-ui-ux/close-out-85/sheet.md) and the final contact sheet are published as private pages
+(https://claude.ai/artifact/1xXerDYEXen7newdbcAdKa, https://claude.ai/artifact/NAawNbhPSjuUAqZv3DWcvh). The owner
+answered on 2026-12-12: "just keep going until you fix all the serious issues, and go with recommended otherwise". So
+the umbrella does not close yet.
+
+**Next: [Slice 85.4 — Close-out fixes](../planned/85.4-close-out-fixes.md)** (planned). It takes all 11 open S2 records
+to be fixed, with its own Gate 2:
+- C85-L3-001, the phone Undo label;
+- CO85-001, the 320 removal toast;
+- the 7 Design Lab records at phone width;
+- the Calendar and Search placeholders, L7-011 and C82-L7-005, with the joined C85-L6-001 and C85-L7-004.
+
+The 9 are no longer open by decision
+([scaffolding decision](../../decisions/2026-10-prototype-scaffolding-stays-for-now.md), amended 2026-12-12). 85.4's
+close re-measures only open S2 and re-checks its records (85.3 Open question 1 (a)). When 85.4, and any slice it
+splits into, leaves 0 open S2, this umbrella closes with an Outcome that links the Gate 0 baseline and the final
+contact sheet. The touch and real-device work is
+[Slice 86](../planned/86-touch-and-real-device-follow-up.md) (planned).
+
+The §8 stop rule requires fewer than 15 open S2 records, including the 9 that were open by decision, so the close-out
+passed with 11 (at most 5 other S2 records could stay open). The owner's 2026-12-12 answer goes further: 0 open S2
+before the umbrella closes ([S2 threshold](../../decisions/2026-11-overhaul-s2-stop-threshold.md), amended). T08's four-click exception lapsed at Slice 85.2 (R16's Choose
 pages… makes its path 3 clicks, at its baseline; [decision](../../decisions/2026-11-t08-baseline-exception.md)), so
 no task stands as an exception, and T10's baseline is Slice 83's path, 3 clicks and 3 typed characters
 ([decision](../../decisions/2026-12-t10-baseline-is-the-connect-path.md)).
