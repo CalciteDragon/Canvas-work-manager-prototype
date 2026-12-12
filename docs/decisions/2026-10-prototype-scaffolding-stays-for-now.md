@@ -62,3 +62,16 @@ product-only presentation.
 - **What is unchanged.** The Design Lab, the development panel and the `/prototype` routes stay. The records ask only
   that the Lab read at 375 and that the placeholders stop presenting as working destinations. 85.4's planning decides
   how. Every other TH12 element is unchanged, including the S3 records still open under this entry.
+
+**Amended, 2026-12-12 (Slice 85.4 plan acceptance, owner decision).** The owner's standing answer at the
+[close-out sheet](../roadmap/70-ui-ux/close-out-85/sheet.md#owners-answers) (Tyler, 2026-12-12 00:47Z, "just keep going
+until you fix all the serious issues, and go with recommended otherwise") takes the recommendation of each
+[Slice 85.4 plan](../roadmap/active/85.4-close-out-fixes.md#open-questions) Open question:
+- **The Design Lab (2 (a)).** Below 48rem it stacks: a "Go to specimens" link, the token rail (no longer sticky), then
+  the specimens, with nothing scrolling sideways. It stays a development tool, whole at every width.
+- **Calendar and Search (3 (a)).** They leave the workspace navigation until Slices 18 and 21 build them. Their routes
+  stay and show the shared unavailable page in plain words with Go to Home, and mark no navigation item current.
+- **C82-L6-016 (5 (a)).** It closes with C85-L6-001, which joins it. The other TH12 S3 records on the placeholders,
+  the not-found page, the digest and the agents page stay open by decision under this entry.
+
+These take effect when 85.4 builds them, and its close records the result.
