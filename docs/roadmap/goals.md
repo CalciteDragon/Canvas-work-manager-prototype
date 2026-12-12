@@ -104,6 +104,101 @@ would implement and the scope guards it inherits.
 
 ## Now
 
+**User-requested — UI/UX overhaul (2026-10-12).** [Slice 70](active/70-ui-ux-overhaul.md) starts the [overhaul protocol](../guides/ui-ux-overhaul-protocol.md): a real redesign toward a coherent frosted-glass system, calm layering, purposeful motion and clear action hierarchy. This session covers baseline, independent audits and alternatives through Gate 1 only. AA contrast in both themes over busy backing content, reduced motion/transparency, solid fallback, restrained blur on long canvases and touch, and token-based live tuning are constraints. The user chooses direction and alternatives before any redesign slices are planned. **Gate 1 answered (2026-10-14):** the user chose Depth, held to the eight principles and AA. They also decided that connecting an agent becomes a product surface, that the theme follows the device and persists, that navigation becomes one tree, and that the two creation defaults change. Split accents and the prototype scaffolding stay ([decisions](../decisions/README.md)). Next: plan redesign slices in layer order. **Slice 71 completed (2026-10-14):** [Depth tokens and theme](completed/71-depth-tokens-and-theme.md) put Depth's V2 planes (blurred panes, unblurred sheets), one focus ring and the device-following theme in place; the user accepted it at Gate 2. **Slice 72 completed (2026-10-15):** [Primitives](completed/72-primitives.md) gave every product control one token-built primitive and app-owned marks one SVG set; the user accepted it at Gate 2. **Slice 73 completed (2026-10-17):** [Lifts and focus](completed/73-lifts-and-focus.md) made the task drawer, More and page settings native top-layer lifts that take and return focus, and landed lost focus on the page heading after navigation; the user accepted it at Gate 2. Quick-add no longer opens details; scroll-into-view and feedback remain with redesign slice 4. It closed 57 bytes under the 1050 kB bundle ceiling; the user then raised the ceiling to 1100 kB ([decision](../decisions/2026-08-initial-bundle-budget.md)).
+
+
+**Slice 74 completed — Gate 2 accepted (2026-10-18).** [Feedback toast and Undo](completed/74-feedback-toast-and-undo.md)
+delivers the confirmation half of TH07: one toast in the content track, Undo of the write's
+own receipt, and Archive visits that record no change. The accepted revision keeps the short
+Archive label. Its record contains final review and evidence. [Slice 75](completed/75-feedback-pending-and-placement.md) keeps pending/saved cues
+and new-item placement; it has not started.
+
+**Slice 75 completed — Gate 2 accepted (2026-10-20).** [Feedback: pending, saved and new items in view](completed/75-feedback-pending-and-placement.md)
+completes TH07. Writes show pending at once and failures stay on the object they concern; new
+items come into view with focus; the canvas holds the working list still.
+
+**Slice 76 completed — Gate 2 accepted (2026-10-21).** [Section chrome](completed/76-section-chrome.md)
+delivers quiet visible tools, plain named headings, fewer Tab stops, full insertion targets,
+a persistent Add and immediate collapse. The accepted sheet has 194 pairs and zero gate
+failures. Initial bundle headroom is 1.13 kB. Redesign slice 6, Objects and states, is next;
+inert shortcut rows, the project-header edge and default names retain their later owners.
+
+**Slice 77 completed — Gate 2 accepted (2026-10-25).** [Objects: one row shape, openable rows](completed/77-objects-one-row-shape.md)
+completes TH09. A task takes one row anatomy wherever it is listed, and rows that look openable
+open their canonical owner; MCP dashboard and upcoming-work tasks carry their origin. The
+accepted sheet has 194 pairs and zero gate failures. Redesign slice 6b, States, is next.
+
+**Slice 78 completed — Gate 2 accepted (2026-11-01).** [States: failures and loading](completed/78-failures-and-loading.md),
+redesign slice 6b-1 (TH10). A failed read now shows one failure message, in product words, with
+Try again, and never claims the content is empty. When the read recovers, focus moves to the
+section's heading. The digest can fail without taking the rest of Home with it, and not-found and
+no-access pages lead back to Home. The accepted sheet has 194 pairs and zero gate failures.
+
+**Slice 79 completed — Gate 2 accepted (2026-11-05).** [States: empty, archived and editing](completed/79-empty-archived-and-editing.md),
+redesign slice 6b-2 (TH10). An empty workspace's Home offers the first project. Archived pages are
+read-only, with Restore in place, and an archived root counts what it hides. An archive that would be
+refused says so before the commit. The digest lists overdue tasks, Markdown drafts survive Cancel and
+navigation, and a long reason in a toast opens from View details. The accepted sheet has 194 pairs and
+zero gate failures. The initial bundle is 1,149.69 kB, 0.31 kB under the ceiling. Redesign slice 6b is
+done. Five wording points the user left for later are on the umbrella's
+[§8 comb list](active/70-ui-ux-overhaul.md#8-comb-list).
+
+**Slice 80 completed — Gate 2 accepted (2026-11-09).** [Cascading project archive](completed/80-cascading-project-archive.md)
+(a user decision of 2026-11-05) reverses the no-cascade rule of Slice 25.0 and §31. Archiving a project
+with live workstreams is now one confirmed "Archive X and its N workstreams". The caller names the
+workstreams, in the web by confirming the list and through MCP by passing their ids. They come down marked
+with their statuses. Every restore, Undo and Redo moves exactly that group. The initial bundle is
+1,139.37 kB, under an unchanged 1,150 kB ceiling, because `/settings/archived-projects` became lazy. Real
+use through the web and MCP found no defect. Its wording points join the umbrella's
+[§8 comb list](active/70-ui-ux-overhaul.md#8-comb-list) as items 10–17.
+
+**Slice 81 completed — Gate 2 accepted (2026-11-24).** [One navigation tree](completed/81-one-navigation-tree.md)
+(redesign slice 7) replaces the project column with one sidebar tree. The tree has one current item, a back-chevron
+and a pencil menu for page settings and Add workstream. The phone gets one Menu and a drawer with no Close. Headers
+have breadcrumbs, and pages have titles, a skip link and one `h1`. The initial bundle is 932.25 kB under the
+unchanged 1,150 kB ceiling. Real use across both seeds, three input modes and MCP found one defect, fixed in the
+slice. What else it surfaced joins the [§8 comb list](active/70-ui-ux-overhaul.md#8-comb-list) as items 18–22.
+**Slice 82 completed — Gate 3 passed (2026-11-26).** The [protocol §8 comb](completed/82-overhaul-comb.md)
+recaptured the matrix, repeated the core tasks and routed the verified findings. [Slice 82.1 — Comb fixes](completed/82.1-comb-fixes.md) completed on 2026-12-01 (Gate 2 passed): a typed due
+date saves once, and a task link lands on its row, marked and focused. [Slice 82.2 — Comb fixes: canvas, focus and
+forms](completed/82.2-comb-fixes-continued.md) completed on 2026-12-02 (Gate 2 passed, with the user's tool order
+Collapse, Move, Rename, Settings, Remove): touch chrome says what it does, selection differs from focus, and failures
+offer their retry. [Slice 82.3 — Comb fixes: links, archive and names](completed/82.3-comb-fixes-links-and-names.md)
+completed on 2026-12-02 (Gate 2 passed): links lead where they say, archive and restore say one thing one way,
+invalid states are repaired on load, and archived work's two homes link each other. [Slice 82.4 — Repair-on-load
+comb](completed/82.4-repair-on-load-comb.md) completed on 2026-12-03: a state the repair fixes is also refused at
+commit, so the domain and web code that handled live work under an archived project was deleted. [Slice 83 — Agent
+connections](completed/83-agent-connections.md) (redesign slice 8) completed on 2026-12-04 (Gate 2 passed): a person
+connects an agent in Settings › AI & Agents and is shown how to point an MCP client at it, Revoke is confirmed and
+permanent, and T10 completes in 3 clicks and 3 typed characters, now its baseline. It closes every open S1.
+[Slice 84 — Vocabulary](completed/84-vocabulary.md) (redesign slice 9) completed on 2026-12-04 (Gate 2 passed):
+statuses, owners, kinds of work, removals and activity lines read as product words, every date reads "4 Sep 2026",
+and removing a task is Remove task; it closes Gate 3's 24 TH14 records. The small follow-up the user asked for at that
+gate is done (2026-12-04): Home's Today titles wrapped inside words at 1024 px, and Home's widget and activity rows now put
+the title on its own line above the meta at every width
+([decision](../decisions/2026-12-widget-rows-put-the-title-above-the-meta.md)). [Slice 81.1 — Dashboard and Archive
+layouts](completed/81.1-dashboard-and-archive-layouts.md) completed on 2026-12-05 (Gate 2 passed): Archive rows put
+the name above the facts and the restore control, Home and the Archive page keep one gutter, the Markdown editor opens
+in view, and the phone project header gives the name its own row; it closes its 25 routed records and was the last
+routed slice. [Slice 85 — Protocol §8 comb, second pass](completed/85-overhaul-comb-2.md) completed on 2026-12-07 (Gate 3 passed,
+the owner's "go with recommended"): a fresh comb at one commit admitted 216 findings, mostly S3 (188), and the stop
+rule fails on 35 open S2 records, a keyboard dead end in T07 and the Design Lab's axe contrast. **Closed 2026-12-09: [Slice
+85.1 — Comb fixes](completed/85.1-comb-fixes-2.md)** (Gate 2 passed), accepted on 2026-12-07 with the owner's split (Open question 1 (a)):
+85.1 builds the canvas, overlay and layout records, the T07 dead end (C85-W3-006) first, and then
+[Slice 85.2](completed/85.2-comb-fixes-navigation-words-states.md) builds navigation, words and states; together they take
+the 26 routed S2 records, C85-CL-01 and 63 S3 records that ride along, each with its own Gate 2. **Closed 2026-12-10:
+[Slice 85.2 — Comb fixes: navigation, words and states](completed/85.2-comb-fixes-navigation-words-states.md)** (Gate 2 passed; real use recorded).
+**Closed 2026-12-12: the targeted close-out, [Slice 85.3](completed/85.3-targeted-close-out.md).** It measured the §8
+stop rule at one commit, and all five criteria hold: no S1, 11 open S2 against fewer than 15, the core tasks at or
+below baseline with no dead end, 0 serious or critical axe results, and "mostly S3" carried
+([decision](../decisions/2026-12-targeted-close-out-after-85-1.md), amended). The owner answered its sheet "just keep
+going until you fix all the serious issues". **Next: [Slice 85.4 — Close-out fixes](planned/85.4-close-out-fixes.md)**
+fixes all 11 open S2, including the 9 that were open by decision (the Design Lab at phone width and the Calendar and
+Search placeholders). The umbrella stays active until 85.4 leaves 0 open S2, and then closes with an Outcome that
+links the baseline and final contact sheets. [Slice 86](planned/86-touch-and-real-device-follow-up.md) holds the
+deferred touch and real-device work. See the
+umbrella’s [handoff](active/70-ui-ux-overhaul.md#next-chat-handoff--phase-3-slice-plan).
+
 **Done — two shortcut friction notes.** On 2026-10-09 the user promoted two Slice 65 notes
 after the Markdown and work navigation direction; both are now resolved:
 - [Slice 68 — cross-root move refusal names each placement](completed/68-cross-root-refusal-names-placements.md),
@@ -112,7 +207,7 @@ after the Markdown and work navigation direction; both are now resolved:
 - [Slice 69 — distinguishable names for untitled shortcut sources](completed/69-distinguishable-shortcut-names.md),
   completed 2026-10-09: untitled shortcut frames, controls and new history labels include the
   source owner, with independent diff reviews and real browser/MCP use (`note-2026-10-03-001`).
-  No implementation plan remains active; sustained use can choose the next candidate.
+  That direction is closed; Slice 70 above is the current user-requested work.
 
 **2026-09-30 roadmap close-out.** [Slice 46](completed/46-slice-34-closeout-follow-up.md) and the
 [Slice 34 umbrella](completed/34-undo-redo-and-archive.md) are complete. Slices 47–58 closed
@@ -282,12 +377,12 @@ Signals worth watching for, because §83 needs them answered:
 
 Known friction not yet promoted to a slice, carried in `.prototype/notes.json`:
 
-- The header shows project status as a fact you cannot click, and the More menu is three
-  forms; inline editing is the obvious shape
-  ([entry](../decisions/2026-08-project-create-edit-archive-surface.md)).
-- At 375 px a stacked Task List details drawer opens below the fold after quick create, so
-  nothing visible confirms it opened (`note-2026-09-29-005`); after a title selection its lower
-  fields sit below the fold too (`note-2026-10-01-002`).
+- Status still changes through More; Slice 73 replaces its three forms with a menu and one
+  details dialog ([entry](../decisions/2026-08-project-create-edit-archive-surface.md)).
+  Sustained use must test whether the explicit menu/dialog commit model feels clear.
+- Slice 73 replaces the below-fold stacked Task List details (`note-2026-09-29-005`,
+  `note-2026-10-01-002`) with a modal phone sheet. Its Gate 2 evidence and real use remain
+  the acceptance check for that replacement.
 - A task reopen's generic Updated history label is less explicit than Reopened
   (`note-2026-10-01-002`).
 - Markdown Preview retains the same label when pressed, obscuring the return to source

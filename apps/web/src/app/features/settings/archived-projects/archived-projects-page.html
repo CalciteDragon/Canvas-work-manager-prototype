@@ -1,16 +1,19 @@
 <header class="archived-projects__header">
-  <h1 #heading tabindex="-1">Archived projects</h1>
-  <p>Restore a project to bring it back to the workspace. Its separately archived contents remain in Archive.</p>
+  <app-breadcrumb class="settings-path" [items]="path" />
+  <h1 #heading tabindex="-1" data-route-focus>Archived projects</h1>
+  <p>Restore a project to bring it back to the workspace. Archived sections and tasks are only in their project’s Archive, under More › Open archive.</p>
 </header>
 
-@if (store.error(); as message) {
-  <div class="archived-projects__error" role="alert">
-    <p data-archived-error>{{ message }}</p>
-    <button data-archived-retry type="button" [disabled]="store.busy() !== null" (click)="retry()">Retry list</button>
-  </div>
+<!-- Archive's one message for all four states (Slice 78): the stale notice is polite, the others
+   alerts; Try again keeps focus when a refusal turns stale, and Restore stays paused under each. -->
+@if (store.error(); as error) {
+  <app-failure-message class="archived-projects__failure" data-archived-error [failure]="error"
+    [live]="error.kind === 'stale' ? 'status' : 'alert'"
+    [recovery]="error.kind === 'committed-unrefreshed' ? 'retry-refresh' : 'try-again'"
+    [pending]="store.retryPending()" (retry)="retry()" />
 }
 
-@if (store.loading() && store.items().length === 0) {
+@if (store.loading() && store.items().length === 0 && store.error() === null) {
   <p data-archived-loading role="status">Loading archived projects…</p>
 } @else if (store.items().length === 0 && store.error() === null) {
   <p data-archived-empty>No archived projects are ready to restore in this workspace.</p>
@@ -21,28 +24,45 @@
         <div class="archived-projects__identity">
           <h2>{{ item.project.name }}</h2>
           <p class="archived-projects__breadcrumb">
-            @for (step of item.breadcrumb; track step.projectId; let last = $last) {
+            @if (item.breadcrumb.length <= 1) { Top-level project }
+            @for (step of item.breadcrumb.slice(0, -1); track step.projectId; let last = $last) {
               {{ step.name }}@if (!last) { <span aria-hidden="true"> / </span> }
             }
           </p>
+          @if (item.cascadeCount; as count) {
+            <p class="archived-projects__breadcrumb" data-archived-cascade-count>Comes back with {{ count }} {{ count === 1 ? 'workstream' : 'workstreams' }}</p>
+          }
         </div>
         <div class="archived-projects__actions">
-          <label>
-            Restore as
-            <select data-archived-status [value]="store.statusFor(item.project.id)" [disabled]="store.busy() !== null" (change)="choose(item.project.id, $event)">
-              <option value="">Choose status</option>
-              <option value="planning">Planning</option>
-              <option value="active">Active</option>
-              <option value="on_hold">On hold</option>
-              <option value="completed">Completed</option>
-            </select>
-          </label>
-          <button data-archived-restore type="button" [disabled]="store.statusFor(item.project.id) === '' || store.error() !== null || store.loading() || store.busy() !== null" (click)="restore(item.project.id)">
-            {{ store.busy() === item.project.id ? 'Restoring…' : 'Restore' }}
-          </button>
-          <a data-archived-open [routerLink]="['/projects', item.project.id]">Open project</a>
+          <app-restore-status-choice
+            [subjectLabel]="item.project.name"
+            [status]="store.statusFor(item.project.id)"
+            (statusChange)="store.chooseStatus(item.project.id, $event)"
+            [pending]="store.busy() === item.project.id"
+            [disabled]="store.busy() !== item.project.id && (store.error() !== null || store.loading() || store.busy() !== null)"
+            (restore)="restore(item.project.id)"
+          />
+          <a class="link" data-archived-open [routerLink]="['/projects', item.project.id]">Open project</a>
         </div>
       </li>
     }
   </ul>
 }
+<app-toast [open]="toast.state() !== null" [tone]="toast.state()?.tone ?? 'status'"
+  [message]="toast.state()?.message ?? ''" [reason]="toast.state()?.reason ?? null" [lines]="toast.state()?.lines ?? []"
+  [suppressed]="toast.slot.suppressed()" [pendingUndo]="toast.pendingUndo()" (dismissed)="toast.close()">
+  @if (toast.report() !== null) {
+    @if (restoredProjectId(); as id) {
+      <a class="button button--primary" data-restore-open [routerLink]="['/projects', id]">Go to it</a>
+    }
+  }
+  @if (toast.offer() !== 'unavailable') {
+    <button type="button" class="button" data-restore-undo
+      [attr.aria-disabled]="toast.offer() !== 'ready' || toast.pendingUndo() ? 'true' : null"
+      [attr.aria-label]="toast.offer() === 'saving' ? 'Undo (saving…)' : 'Undo'"
+      (click)="undoRestore()">Undo</button>
+  }
+  @if (toast.state()?.link; as link) {
+    <a class="button" data-toast-open [routerLink]="['/projects', link.projectId]">{{ link.label }}</a>
+  }
+</app-toast>

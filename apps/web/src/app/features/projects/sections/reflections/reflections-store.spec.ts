@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { ProjectSectionSchema, ReflectionSchema, type ProjectSection, type Reflection } from '@cwm/contracts';
+import { ProjectJournalResultSchema, ProjectSectionSchema, ReflectionSchema, type ProjectSection, type Reflection } from '@cwm/contracts';
 import { describe, expect, it, vi } from 'vitest';
 import { GatewayError } from '../../../../core/gateway/gateway-error';
 import {
@@ -135,9 +135,11 @@ describe('ReflectionsStore (§36)', () => {
     await store.load(section());
 
     expect(await store.create('   ')).toBe(false);
-    expect(store.error()).toContain('body');
+    expect(store.createError()).toEqual({ sentence: 'A reflection body is required.', reason: null });
     expect(await store.create('Valid')).toBe(false);
-    expect(store.error()).toContain('host unavailable');
+    expect(store.createError()).toEqual({ sentence: 'Couldn’t add your reflection. Try again.', reason: 'host unavailable' });
+    // Slice 78: a write failure never takes the read's place (§19).
+    expect(store.error()).toBeNull();
     expect(store.reflections()).toEqual([before]);
   });
 
@@ -174,7 +176,68 @@ describe('ReflectionsStore (§36)', () => {
 
     expect(await store.saveEdit('Title', 'Body')).toBe(false);
     expect(store.editingId()).toBe(before.id);
-    expect(store.error()).toContain('save failed');
+    expect(store.editError()).toEqual({ sentence: 'Couldn’t save your changes to this reflection. Try again.', reason: expect.stringContaining('save failed') });
+    expect(store.error()).toBeNull();
+    expect(store.createError()).toBeNull();
+  });
+
+  it('says a failed read in product words and keeps it through Try again until it answers (Slice 78)', async () => {
+    const again = deferred<Reflection[]>();
+    const list = vi.fn<WorkManagerGateway['reflections']['list']>()
+      .mockRejectedValueOnce(new GatewayError('not_found', 404, 'Section section-project-a-reflections was not found'))
+      .mockImplementationOnce(() => again.promise);
+    const store = setup({ reflections: { list } } as unknown as WorkManagerGateway);
+    await store.load(section());
+    expect(store.error()).toEqual({ sentence: 'This journal isn’t available.', reason: 'Section section-project-a-reflections was not found' });
+
+    const retrying = store.retry();
+    expect(store.loading()).toBe(true);
+    expect(store.error()?.sentence).toBe('This journal isn’t available.');
+    again.resolve([reflection()]);
+    await retrying;
+
+    expect(store.error()).toBeNull();
+    expect(store.reflections()).toHaveLength(1);
+  });
+
+  it('keeps a read failure through a failed create, and a successful create re-reads in full (Slice 78)', async () => {
+    const options: ConstructorParameters<typeof FakeWorkManagerGateway>[0] = {
+      reflections: [reflection()],
+      failOn: { 'reflections.list': new GatewayError('internal_error', 500, 'list broke'), 'reflections.create': new GatewayError('internal_error', 500, 'create broke') },
+    };
+    const gateway = new FakeWorkManagerGateway(options);
+    const store = setup(gateway);
+    await store.load(section());
+    expect(store.error()?.sentence).toBe('Couldn’t load this journal.');
+
+    expect(await store.create('A note')).toBe(false);
+    expect(store.error()?.sentence).toBe('Couldn’t load this journal.');
+    expect(store.createError()?.reason).toContain('create broke');
+
+    options.failOn = {};
+    const reads = () => gateway.calls.filter(({ method }) => method === 'reflections.list').length;
+    const before = reads();
+    expect(await store.create('A note')).toBe(true);
+    await Promise.resolve();
+    expect(reads()).toBe(before + 1);
+    expect(store.error()).toBeNull();
+    expect(store.createError()).toBeNull();
+  });
+
+  it('keeps a saved reflection on screen when the re-read after it fails again (Slice 78)', async () => {
+    const options: ConstructorParameters<typeof FakeWorkManagerGateway>[0] = {
+      reflections: [],
+      failOn: { 'reflections.list': new GatewayError('internal_error', 500, 'list broke') },
+    };
+    const store = setup(new FakeWorkManagerGateway(options));
+    await store.load(section());
+
+    expect(await store.create('A note')).toBe(true);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(store.reflections().map(({ body }) => body)).toEqual(['A note']);
+    expect(store.error()?.sentence).toBe('Couldn’t load this journal.');
+    expect(store.loading()).toBe(false);
   });
 
   it('ignores an older load response after navigation', async () => {
@@ -215,4 +278,52 @@ describe('ReflectionsStore reports its writes to the header’s history (Slice 4
       ['project-a', 'reflection.update'],
     ]);
   });
+
+  // Slice 85.2 R13 (L7-003): an empty section on a root's first page counts the root's reflections elsewhere,
+  // from the journal the Reflections page reads; never for a section that has its own, nor on another page.
+  describe('the count of reflections elsewhere (Slice 85.2 R13)', () => {
+    const journal = (count: number) => ProjectJournalResultSchema.parse({
+      projectId: 'project-a',
+      items: Array.from({ length: count }, (_, index) => ({
+        reflection: { id: `reflection-elsewhere-${index}`, projectId: 'project-a', sectionId: 'section-page', body: 'Elsewhere', createdAt: '2026-08-26T16:00:00.000Z', updatedAt: '2026-08-26T16:00:00.000Z' },
+        origin: { projectId: 'project-a', pageId: 'page-reflections', pageKind: 'reflections', breadcrumb: [{ projectId: 'project-a', name: 'Home renovation' }], sectionId: 'section-page', sectionName: 'Reflections' },
+      })),
+    });
+    const journalCalls = (gateway: FakeWorkManagerGateway) => gateway.calls.filter(({ method }) => method === 'journal.get');
+
+    it('reads the journal once its own list is empty and the section is on a root’s first page', async () => {
+      const gateway = new FakeWorkManagerGateway({ reflections: [], journal: journal(3) });
+      const store = setup(gateway);
+      await store.sync(section(), true);
+
+      expect(journalCalls(gateway)).toHaveLength(1);
+      expect(store.elsewhereCount()).toBe(3);
+    });
+
+    it('does not read it for a section with reflections of its own, or on another page', async () => {
+      const own = new FakeWorkManagerGateway({ reflections: [reflection()], journal: journal(3) });
+      const store = setup(own);
+      await store.sync(section(), true);
+      expect(journalCalls(own)).toHaveLength(0);
+      expect(store.elsewhereCount()).toBeNull();
+
+      TestBed.resetTestingModule();
+      const other = new FakeWorkManagerGateway({ reflections: [], journal: journal(3) });
+      const elsewhere = setup(other);
+      await elsewhere.sync(section(), false);
+      expect(journalCalls(other)).toHaveLength(0);
+      expect(elsewhere.elsewhereCount()).toBeNull();
+    });
+
+    it('leaves the read’s error null and the count unset when the count read fails', async () => {
+      const gateway = new FakeWorkManagerGateway({ reflections: [] });
+      gateway.journal.get = vi.fn().mockRejectedValue(new GatewayError('unreachable', 0, 'offline'));
+      const store = setup(gateway);
+      await store.sync(section(), true);
+
+      expect(store.error()).toBeNull();
+      expect(store.elsewhereCount()).toBeNull();
+    });
+  });
 });
+

@@ -1,0 +1,27 @@
+<input
+  #field
+  class="field date-field__text"
+  type="text"
+  autocomplete="off"
+  [id]="inputId()"
+  [value]="text()"
+  [readOnly]="readOnly()"
+  [attr.aria-invalid]="invalid() ? 'true' : null"
+  [attr.aria-describedby]="describedBy()"
+  (input)="onInput($any($event.target).value)"
+  (blur)="commit()"
+  (keydown.enter)="commit()"
+  (keydown.escape)="escape($event)"
+/>
+<button
+  type="button"
+  class="icon-button date-field__calendar"
+  data-date-field-calendar
+  [attr.aria-label]="pickerLabel()"
+  [attr.aria-disabled]="readOnly() ? 'true' : null"
+  (click)="openPicker()"
+>
+  <app-icon name="calendar" />
+</button>
+<!-- Only the picker's anchor: out of the tab order and the tree, under the button it serves. -->
+<input #picker class="date-field__picker" type="date" tabindex="-1" aria-hidden="true" (change)="picked($any($event.target).value)" />

@@ -90,3 +90,40 @@ project URL, the creator sees a recovery section when the project's history has 
 it uses the same header history controls and feedback, while other actors still see *Project
 unavailable*. A landed creation Undo or Redo frame triggers one context reload for that history
 revision, which refreshes the former root's tree too ([project creation history](2026-09-project-creation-history.md)).
+
+**Amended, 2026-10-17 (Slice 74).** Header Undo and Redo remain the full-history controls. They report into the single toast instead of a header row. Local confirmations also offer one receipt-specific Undo; the header is no longer the only browser Undo surface. See [one toast with Undo](2026-10-feedback-is-one-toast-with-undo.md) and [always-visitable Archive](2026-10-archive-is-always-visitable.md).
+
+**Amended, 2026-11-14 (Slice 81, Q10 (a)).** Below 48rem the header's Undo, Redo and More stay on
+the name row instead of moving to a row of their own, and the description and facts fold behind a
+"Details" disclosure, so the header ends inside a quarter of a 375 × 812 screen (L1-014). Above
+48rem nothing changes. The path to the place (a breadcrumb) now sits above the name on a workstream
+and on a root's other pages; the header's inline padding is a section frame's, so its first column
+starts on the content's edge (L1-006). See [one navigation tree](2026-10-one-navigation-tree.md).
+
+**Amended, 2026-12-01 (Slice 82.2, R2.4 and R2.5).** An available control draws the secondary edge,
+so it reads as a button; an unavailable one keeps the shared dimming with no edge (Gate 1 L3-004).
+While its own transition is in flight a control is `aria-busy` and pulses (`history-pending`; held
+still under reduced motion). At 48rem and up a visible "Undo" or "Redo" sits beside the icon while the
+name begins with that word, never otherwise. A transition started from a control that the
+"Creation undone" swap then destroys hands focus to the same control in the branch that rendered,
+or to the recovery heading (C82-CL-20).
+
+**Amended, 2026-12-01 (Slice 82.2, R5.4).** The header's Retry is named "Retry history", apart from a
+canvas's own Try again. History re-reads by itself when the canvas's read recovers with no write: an
+effect in `ProjectCanvas` (which can inject the shell's `ProjectHistoryStore`, optionally) calls
+`retry()` once when the page store's error clears while history is unavailable (C82-CL-06).
+
+**Amended, 2026-12-02 (Slice 82.3, R5.3).** On a phone, Undo and Redo stay on the name row; with a path, the
+Details toggle now precedes them in the DOM, at the end of the path row
+([one navigation tree](2026-10-one-navigation-tree.md)).
+
+**Amended, 2026-12-04 (Slice 81.1, Gate 2).** Below 48rem the name takes a row of its own, across the
+header, under the icon and Undo, Redo and More, which stay on one row. Beside the actions at 320 the name
+had about 120 px and broke inside its words ("Reflect|ions", "Archiv|e", "Home renova|tion"); the user's
+Gate 2 review saw it. The phone header grows by the name's line (Slice 81's accepted height plus one line);
+the actions, the path row and Details do not move. `overflow-wrap: anywhere` stays only for one word
+longer than the header. Above 48rem nothing changes.
+
+**Amended, 2026-12-05 (Slice 81.1 Gate 2).** The user passed Gate 2, which accepts the phone header's name row and its 27 px of extra height. Real use at 320 on ten projects found every name whole on its own row, and a three-line name after a rename; Undo, Redo and More work from the actions row ([Slice 81.1](../roadmap/completed/81.1-dashboard-and-archive-layouts.md), `note-2026-12-05-003`).
+
+**Amended, 2026-12-07 — Slice 85.1 R17 and R9 (C85-L3-001, L3-002, L5-007, L6-028).** Undo and Redo show what they would do, on every device: the visible label is the control's name itself, "Undo: Removed the Markdown section", one line and cut with an ellipsis at `--layout-history-label` (16rem), so the accessible name is exactly the visible text (WCAG 2.5.3). Unavailable, the label is the reason ("Nothing to undo"), muted. While another write is pending the names are "Undo: saving a change…" and "Redo: saving a change…", so the two never share a name. Below 48rem the controls are the header's last row, after the facts line, where the labels have the width; above it they sit on the name row before More, and the name keeps at least 12rem beside them (the labels shrink first). The header's grid sets `reading-flow: grid-rows`, so Tab follows that order where the browser supports it. A press on Undo or Redo that also closes an open lift acts (`data-light-dismiss-passes`, Slice 85.1 F1). See [Slice 85.1](../roadmap/completed/85.1-comb-fixes-2.md).

@@ -1,0 +1,551 @@
+{
+  "method": "The records Slice 85's Gate 3 routed to Slice 85.1, which 85.1's Open question 1 (a) split between 85.1 and 85.2: the rows of each slice's Findings closed table, with the umbrella's planning brief naming the C1, C2, C3 and C5 clusters' records (docs/roadmap/active/70-ui-ux-overhaul.md, Slice 85.1 planning brief, \"Riding along\"; C4's three records are in 85.1's table). Severity as filed (comb-85/reproduction.json; C85-CL-01 from comb-85/comb-list.json; C85-N-01 from reproduction.json's friction classification). C85-L6-001 and C85-L7-004 are not routed: they joined records open by decision. Written at Slice 85.3 step 0a; build-comb.mjs --close-out checks its totals (26 S2, 1 comb-list, 63 S3, C85-N-01) and severities.",
+  "records": [
+    {
+      "id": "C85-W3-006",
+      "slice": "85.1",
+      "severity": "S2",
+      "from": "docs/roadmap/completed/85.1-comb-fixes-2.md § Findings closed"
+    },
+    {
+      "id": "C85-W1-014",
+      "slice": "85.1",
+      "severity": "S2",
+      "from": "docs/roadmap/completed/85.1-comb-fixes-2.md § Findings closed"
+    },
+    {
+      "id": "C85-W2-007",
+      "slice": "85.1",
+      "severity": "S2",
+      "from": "docs/roadmap/completed/85.1-comb-fixes-2.md § Findings closed"
+    },
+    {
+      "id": "C85-L5-001",
+      "slice": "85.1",
+      "severity": "S2",
+      "from": "docs/roadmap/completed/85.1-comb-fixes-2.md § Findings closed"
+    },
+    {
+      "id": "C85-W2-004",
+      "slice": "85.1",
+      "severity": "S2",
+      "from": "docs/roadmap/completed/85.1-comb-fixes-2.md § Findings closed"
+    },
+    {
+      "id": "C85-L1-001",
+      "slice": "85.1",
+      "severity": "S2",
+      "from": "docs/roadmap/completed/85.1-comb-fixes-2.md § Findings closed"
+    },
+    {
+      "id": "C85-L1-004",
+      "slice": "85.1",
+      "severity": "S2",
+      "from": "docs/roadmap/completed/85.1-comb-fixes-2.md § Findings closed"
+    },
+    {
+      "id": "C85-L1-005",
+      "slice": "85.1",
+      "severity": "S2",
+      "from": "docs/roadmap/completed/85.1-comb-fixes-2.md § Findings closed"
+    },
+    {
+      "id": "C85-L1-006",
+      "slice": "85.1",
+      "severity": "S2",
+      "from": "docs/roadmap/completed/85.1-comb-fixes-2.md § Findings closed"
+    },
+    {
+      "id": "C85-L1-007",
+      "slice": "85.1",
+      "severity": "S2",
+      "from": "docs/roadmap/completed/85.1-comb-fixes-2.md § Findings closed"
+    },
+    {
+      "id": "C85-L3-001",
+      "slice": "85.1",
+      "severity": "S2",
+      "from": "docs/roadmap/completed/85.1-comb-fixes-2.md § Findings closed"
+    },
+    {
+      "id": "C85-L3-010",
+      "slice": "85.1",
+      "severity": "S2",
+      "from": "docs/roadmap/completed/85.1-comb-fixes-2.md § Findings closed"
+    },
+    {
+      "id": "C85-W3-007",
+      "slice": "85.1",
+      "severity": "S3",
+      "from": "docs/roadmap/completed/85.1-comb-fixes-2.md § Findings closed"
+    },
+    {
+      "id": "C85-W2-008",
+      "slice": "85.1",
+      "severity": "S3",
+      "from": "docs/roadmap/completed/85.1-comb-fixes-2.md § Findings closed"
+    },
+    {
+      "id": "C85-L3-016",
+      "slice": "85.1",
+      "severity": "S3",
+      "from": "docs/roadmap/completed/85.1-comb-fixes-2.md § Findings closed"
+    },
+    {
+      "id": "C85-W4-009",
+      "slice": "85.1",
+      "severity": "S3",
+      "from": "docs/roadmap/completed/85.1-comb-fixes-2.md § Findings closed"
+    },
+    {
+      "id": "C85-L5-006",
+      "slice": "85.1",
+      "severity": "S3",
+      "from": "docs/roadmap/completed/85.1-comb-fixes-2.md § Findings closed"
+    },
+    {
+      "id": "C85-L1-021",
+      "slice": "85.1",
+      "severity": "S3",
+      "from": "docs/roadmap/completed/85.1-comb-fixes-2.md § Findings closed"
+    },
+    {
+      "id": "C85-L2-028",
+      "slice": "85.1",
+      "severity": "S3",
+      "from": "docs/roadmap/completed/85.1-comb-fixes-2.md § Findings closed"
+    },
+    {
+      "id": "C85-L1-002",
+      "slice": "85.1",
+      "severity": "S3",
+      "from": "docs/roadmap/completed/85.1-comb-fixes-2.md § Findings closed"
+    },
+    {
+      "id": "C85-L4-013",
+      "slice": "85.1",
+      "severity": "S3",
+      "from": "docs/roadmap/completed/85.1-comb-fixes-2.md § Findings closed"
+    },
+    {
+      "id": "C85-W1-010",
+      "slice": "85.1",
+      "severity": "S3",
+      "from": "docs/roadmap/completed/85.1-comb-fixes-2.md § Findings closed"
+    },
+    {
+      "id": "C85-W2-012",
+      "slice": "85.1",
+      "severity": "S3",
+      "from": "docs/roadmap/completed/85.1-comb-fixes-2.md § Findings closed"
+    },
+    {
+      "id": "C85-L2-031",
+      "slice": "85.1",
+      "severity": "S3",
+      "from": "docs/roadmap/completed/85.1-comb-fixes-2.md § Findings closed"
+    },
+    {
+      "id": "C85-W2-011",
+      "slice": "85.1",
+      "severity": "S3",
+      "from": "docs/roadmap/completed/85.1-comb-fixes-2.md § Findings closed"
+    },
+    {
+      "id": "C85-L6-030",
+      "slice": "85.1",
+      "severity": "S3",
+      "from": "docs/roadmap/completed/85.1-comb-fixes-2.md § Findings closed"
+    },
+    {
+      "id": "C85-L3-002",
+      "slice": "85.1",
+      "severity": "S3",
+      "from": "docs/roadmap/completed/85.1-comb-fixes-2.md § Findings closed"
+    },
+    {
+      "id": "C85-L5-007",
+      "slice": "85.1",
+      "severity": "S3",
+      "from": "docs/roadmap/completed/85.1-comb-fixes-2.md § Findings closed"
+    },
+    {
+      "id": "C85-L6-028",
+      "slice": "85.1",
+      "severity": "S3",
+      "from": "docs/roadmap/completed/85.1-comb-fixes-2.md § Findings closed"
+    },
+    {
+      "id": "C85-L1-026",
+      "slice": "85.1",
+      "severity": "S3",
+      "from": "docs/roadmap/completed/85.1-comb-fixes-2.md § Findings closed"
+    },
+    {
+      "id": "C85-L3-020",
+      "slice": "85.1",
+      "severity": "S3",
+      "from": "docs/roadmap/completed/85.1-comb-fixes-2.md § Findings closed"
+    },
+    {
+      "id": "C85-L4-011",
+      "slice": "85.1",
+      "severity": "S3",
+      "from": "docs/roadmap/completed/85.1-comb-fixes-2.md § Findings closed"
+    },
+    {
+      "id": "C85-L5-002",
+      "slice": "85.1",
+      "severity": "S3",
+      "from": "docs/roadmap/completed/85.1-comb-fixes-2.md § Findings closed"
+    },
+    {
+      "id": "C85-N-01",
+      "slice": "85.1",
+      "severity": "S2",
+      "from": "docs/roadmap/completed/85.1-comb-fixes-2.md § Findings closed (`note-2026-12-06-001`, RN; comb-85/reproduction.json friction)"
+    },
+    {
+      "id": "C85-L1-013",
+      "slice": "85.2",
+      "severity": "S2",
+      "from": "docs/roadmap/completed/85.2-comb-fixes-navigation-words-states.md § Findings closed"
+    },
+    {
+      "id": "C85-L1-014",
+      "slice": "85.2",
+      "severity": "S2",
+      "from": "docs/roadmap/completed/85.2-comb-fixes-navigation-words-states.md § Findings closed"
+    },
+    {
+      "id": "C85-L7-001",
+      "slice": "85.2",
+      "severity": "S2",
+      "from": "docs/roadmap/completed/85.2-comb-fixes-navigation-words-states.md § Findings closed"
+    },
+    {
+      "id": "C85-L7-002",
+      "slice": "85.2",
+      "severity": "S2",
+      "from": "docs/roadmap/completed/85.2-comb-fixes-navigation-words-states.md § Findings closed"
+    },
+    {
+      "id": "C85-L7-003",
+      "slice": "85.2",
+      "severity": "S2",
+      "from": "docs/roadmap/completed/85.2-comb-fixes-navigation-words-states.md § Findings closed"
+    },
+    {
+      "id": "C85-L2-001",
+      "slice": "85.2",
+      "severity": "S2",
+      "from": "docs/roadmap/completed/85.2-comb-fixes-navigation-words-states.md § Findings closed"
+    },
+    {
+      "id": "C85-L6-004",
+      "slice": "85.2",
+      "severity": "S2",
+      "from": "docs/roadmap/completed/85.2-comb-fixes-navigation-words-states.md § Findings closed"
+    },
+    {
+      "id": "C85-L3-013",
+      "slice": "85.2",
+      "severity": "S2",
+      "from": "docs/roadmap/completed/85.2-comb-fixes-navigation-words-states.md § Findings closed"
+    },
+    {
+      "id": "C85-L2-008",
+      "slice": "85.2",
+      "severity": "S2",
+      "from": "docs/roadmap/completed/85.2-comb-fixes-navigation-words-states.md § Findings closed"
+    },
+    {
+      "id": "C85-L3-011",
+      "slice": "85.2",
+      "severity": "S2",
+      "from": "docs/roadmap/completed/85.2-comb-fixes-navigation-words-states.md § Findings closed"
+    },
+    {
+      "id": "C85-L6-006",
+      "slice": "85.2",
+      "severity": "S2",
+      "from": "docs/roadmap/completed/85.2-comb-fixes-navigation-words-states.md § Findings closed"
+    },
+    {
+      "id": "C85-L4-001",
+      "slice": "85.2",
+      "severity": "S2",
+      "from": "docs/roadmap/completed/85.2-comb-fixes-navigation-words-states.md § Findings closed"
+    },
+    {
+      "id": "C85-L4-003",
+      "slice": "85.2",
+      "severity": "S2",
+      "from": "docs/roadmap/completed/85.2-comb-fixes-navigation-words-states.md § Findings closed"
+    },
+    {
+      "id": "C85-L6-005",
+      "slice": "85.2",
+      "severity": "S2",
+      "from": "docs/roadmap/completed/85.2-comb-fixes-navigation-words-states.md § Findings closed"
+    },
+    {
+      "id": "C85-CL-01",
+      "slice": "85.2",
+      "severity": "S3",
+      "from": "docs/roadmap/completed/85.2-comb-fixes-navigation-words-states.md § Findings closed (comb-85/comb-list.json item 1)"
+    },
+    {
+      "id": "C85-L5-004",
+      "slice": "85.2",
+      "severity": "S3",
+      "from": "docs/roadmap/completed/85.2-comb-fixes-navigation-words-states.md § Findings closed"
+    },
+    {
+      "id": "C85-L2-026",
+      "slice": "85.2",
+      "severity": "S3",
+      "from": "docs/roadmap/completed/85.2-comb-fixes-navigation-words-states.md § Findings closed"
+    },
+    {
+      "id": "C85-L1-015",
+      "slice": "85.2",
+      "severity": "S3",
+      "from": "docs/roadmap/completed/85.2-comb-fixes-navigation-words-states.md § Findings closed"
+    },
+    {
+      "id": "C85-L3-004",
+      "slice": "85.2",
+      "severity": "S3",
+      "from": "docs/roadmap/completed/85.2-comb-fixes-navigation-words-states.md § Findings closed"
+    },
+    {
+      "id": "C85-L6-021",
+      "slice": "85.2",
+      "severity": "S3",
+      "from": "docs/roadmap/completed/85.2-comb-fixes-navigation-words-states.md § Findings closed"
+    },
+    {
+      "id": "C85-L1-011",
+      "slice": "85.2",
+      "severity": "S3",
+      "from": "docs/roadmap/completed/85.2-comb-fixes-navigation-words-states.md § Findings closed"
+    },
+    {
+      "id": "C85-L4-008",
+      "slice": "85.2",
+      "severity": "S3",
+      "from": "docs/roadmap/completed/85.2-comb-fixes-navigation-words-states.md § Findings closed"
+    },
+    {
+      "id": "C85-L6-023",
+      "slice": "85.2",
+      "severity": "S3",
+      "from": "docs/roadmap/completed/85.2-comb-fixes-navigation-words-states.md § Findings closed"
+    },
+    {
+      "id": "C85-W1-005",
+      "slice": "85.2",
+      "severity": "S3",
+      "from": "docs/roadmap/completed/85.2-comb-fixes-navigation-words-states.md § Findings closed"
+    },
+    {
+      "id": "C85-L3-003",
+      "slice": "85.2",
+      "severity": "S3",
+      "from": "docs/roadmap/completed/85.2-comb-fixes-navigation-words-states.md § Findings closed"
+    },
+    {
+      "id": "C85-L6-032",
+      "slice": "85.2",
+      "severity": "S3",
+      "from": "docs/roadmap/completed/85.2-comb-fixes-navigation-words-states.md § Findings closed"
+    },
+    {
+      "id": "C85-L7-006",
+      "slice": "85.2",
+      "severity": "S3",
+      "from": "docs/roadmap/completed/85.2-comb-fixes-navigation-words-states.md § Findings closed"
+    },
+    {
+      "id": "C85-L1-025",
+      "slice": "85.2",
+      "severity": "S3",
+      "from": "docs/roadmap/completed/85.2-comb-fixes-navigation-words-states.md § Findings closed"
+    },
+    {
+      "id": "C85-L4-002",
+      "slice": "85.2",
+      "severity": "S3",
+      "from": "docs/roadmap/completed/85.2-comb-fixes-navigation-words-states.md § Findings closed"
+    },
+    {
+      "id": "C85-L2-025",
+      "slice": "85.2",
+      "severity": "S3",
+      "from": "docs/roadmap/completed/85.2-comb-fixes-navigation-words-states.md § Findings closed"
+    },
+    {
+      "id": "C85-W1-009",
+      "slice": "85.2",
+      "severity": "S3",
+      "from": "docs/roadmap/completed/85.2-comb-fixes-navigation-words-states.md § Findings closed"
+    },
+    {
+      "id": "C85-W2-006",
+      "slice": "85.2",
+      "severity": "S3",
+      "from": "docs/roadmap/completed/85.2-comb-fixes-navigation-words-states.md § Findings closed"
+    },
+    {
+      "id": "C85-W3-003",
+      "slice": "85.2",
+      "severity": "S3",
+      "from": "docs/roadmap/completed/85.2-comb-fixes-navigation-words-states.md § Findings closed"
+    },
+    {
+      "id": "C85-L1-023",
+      "slice": "85.2",
+      "severity": "S3",
+      "from": "docs/roadmap/completed/85.2-comb-fixes-navigation-words-states.md § Findings closed"
+    },
+    {
+      "id": "C85-L2-005",
+      "slice": "85.2",
+      "severity": "S3",
+      "from": "docs/roadmap/completed/85.2-comb-fixes-navigation-words-states.md § Findings closed"
+    },
+    {
+      "id": "C85-L1-012",
+      "slice": "85.2",
+      "severity": "S3",
+      "from": "docs/roadmap/completed/85.2-comb-fixes-navigation-words-states.md § Findings closed"
+    },
+    {
+      "id": "C85-L2-019",
+      "slice": "85.2",
+      "severity": "S3",
+      "from": "docs/roadmap/completed/85.2-comb-fixes-navigation-words-states.md § Findings closed"
+    },
+    {
+      "id": "C85-W1-006",
+      "slice": "85.2",
+      "severity": "S3",
+      "from": "docs/roadmap/completed/85.2-comb-fixes-navigation-words-states.md § Findings closed (C1 (Section-mode help line))"
+    },
+    {
+      "id": "C85-L1-022",
+      "slice": "85.2",
+      "severity": "S3",
+      "from": "docs/roadmap/completed/85.2-comb-fixes-navigation-words-states.md § Findings closed (C1 (Section-mode help line))"
+    },
+    {
+      "id": "C85-L3-014",
+      "slice": "85.2",
+      "severity": "S3",
+      "from": "docs/roadmap/completed/85.2-comb-fixes-navigation-words-states.md § Findings closed (C1 (Section-mode help line))"
+    },
+    {
+      "id": "C85-L4-004",
+      "slice": "85.2",
+      "severity": "S3",
+      "from": "docs/roadmap/completed/85.2-comb-fixes-navigation-words-states.md § Findings closed (C1 (Section-mode help line))"
+    },
+    {
+      "id": "C85-L6-015",
+      "slice": "85.2",
+      "severity": "S3",
+      "from": "docs/roadmap/completed/85.2-comb-fixes-navigation-words-states.md § Findings closed (C1 (Section-mode help line))"
+    },
+    {
+      "id": "C85-W1-016",
+      "slice": "85.2",
+      "severity": "S3",
+      "from": "docs/roadmap/completed/85.2-comb-fixes-navigation-words-states.md § Findings closed (C2 (\"Linked\" chip))"
+    },
+    {
+      "id": "C85-W2-010",
+      "slice": "85.2",
+      "severity": "S3",
+      "from": "docs/roadmap/completed/85.2-comb-fixes-navigation-words-states.md § Findings closed (C2 (\"Linked\" chip))"
+    },
+    {
+      "id": "C85-W3-004",
+      "slice": "85.2",
+      "severity": "S3",
+      "from": "docs/roadmap/completed/85.2-comb-fixes-navigation-words-states.md § Findings closed (C2 (\"Linked\" chip))"
+    },
+    {
+      "id": "C85-W4-002",
+      "slice": "85.2",
+      "severity": "S3",
+      "from": "docs/roadmap/completed/85.2-comb-fixes-navigation-words-states.md § Findings closed (C2 (\"Linked\" chip))"
+    },
+    {
+      "id": "C85-W1-015",
+      "slice": "85.2",
+      "severity": "S3",
+      "from": "docs/roadmap/completed/85.2-comb-fixes-navigation-words-states.md § Findings closed (C3 (agent setup copy, TH16))"
+    },
+    {
+      "id": "C85-W3-008",
+      "slice": "85.2",
+      "severity": "S3",
+      "from": "docs/roadmap/completed/85.2-comb-fixes-navigation-words-states.md § Findings closed (C3 (agent setup copy, TH16))"
+    },
+    {
+      "id": "C85-W4-006",
+      "slice": "85.2",
+      "severity": "S3",
+      "from": "docs/roadmap/completed/85.2-comb-fixes-navigation-words-states.md § Findings closed (C3 (agent setup copy, TH16))"
+    },
+    {
+      "id": "C85-L6-035",
+      "slice": "85.2",
+      "severity": "S3",
+      "from": "docs/roadmap/completed/85.2-comb-fixes-navigation-words-states.md § Findings closed (C3 (agent setup copy, TH16))"
+    },
+    {
+      "id": "C85-L3-023",
+      "slice": "85.2",
+      "severity": "S3",
+      "from": "docs/roadmap/completed/85.2-comb-fixes-navigation-words-states.md § Findings closed (C3 (agent setup copy, TH16))"
+    },
+    {
+      "id": "C85-L4-012",
+      "slice": "85.2",
+      "severity": "S3",
+      "from": "docs/roadmap/completed/85.2-comb-fixes-navigation-words-states.md § Findings closed (C3 (agent setup copy, TH16))"
+    },
+    {
+      "id": "C85-W4-011",
+      "slice": "85.2",
+      "severity": "S3",
+      "from": "docs/roadmap/completed/85.2-comb-fixes-navigation-words-states.md § Findings closed (C3 (agent setup copy, TH16))"
+    },
+    {
+      "id": "C85-L3-019",
+      "slice": "85.2",
+      "severity": "S3",
+      "from": "docs/roadmap/completed/85.2-comb-fixes-navigation-words-states.md § Findings closed (C3 (agent setup copy, TH16))"
+    },
+    {
+      "id": "C85-L6-034",
+      "slice": "85.2",
+      "severity": "S3",
+      "from": "docs/roadmap/completed/85.2-comb-fixes-navigation-words-states.md § Findings closed (C3 (agent setup copy, TH16))"
+    },
+    {
+      "id": "C85-W1-011",
+      "slice": "85.2",
+      "severity": "S3",
+      "from": "docs/roadmap/completed/85.2-comb-fixes-navigation-words-states.md § Findings closed (C5 (\"Undone: Removed…\" wording))"
+    },
+    {
+      "id": "C85-W4-003",
+      "slice": "85.2",
+      "severity": "S3",
+      "from": "docs/roadmap/completed/85.2-comb-fixes-navigation-words-states.md § Findings closed (C5 (\"Undone: Removed…\" wording))"
+    }
+  ]
+}

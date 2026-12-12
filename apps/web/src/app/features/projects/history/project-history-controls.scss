@@ -1,43 +1,72 @@
+
 :host {
   display: block;
 }
 
 .history-controls {
   display: flex;
-  // Slice 45: at 375 px the header's actions cell is narrower than the pair, so it wraps rather
-  // than overflowing beneath the global sidebar.
-  flex-wrap: wrap;
+  // Slice 85.1 R17: one row; a label shrinks to its ellipsis rather than wrapping the pair.
+  min-inline-size: 0;
   gap: var(--space-1);
   align-items: center;
 }
 
+// Undo and Redo keep the comfortable target they have had at every width since slice 45, not
+// only on touch, so the shared icon button grows here.
+.history-controls .icon-button {
+  inline-size: var(--size-hit-target);
+  block-size: var(--size-hit-target);
+}
+
 .history-controls:focus {
-  outline: var(--border-focus) solid var(--color-accent);
-  outline-offset: var(--border-focus);
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
 }
 
-.history-controls__button,
-.history-controls__retry {
-  display: inline-grid;
-  place-items: center;
+
+// Slice 82.2 R2.4 (Gate 1 L3-004). Available reads as a button: an edge the borderless icon
+// button lacks. Unavailable keeps the shared aria-disabled dimming with no edge.
+.history-control--available {
+  --control-edge: var(--control-secondary-edge);
+}
+
+// In flight: aria-busy, and a slow opacity pulse from the disabled opacity. Reduced motion holds
+// at the disabled opacity, still busy.
+.history-control[aria-busy='true'] {
+  animation: history-pending calc(var(--duration-slow) * 3) var(--ease-out) infinite alternate;
+}
+
+@keyframes history-pending {
+  from { opacity: var(--opacity-disabled); }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .history-control[aria-busy='true'] {
+    animation: none;
+  }
+}
+
+// Slice 85.1 R17 (C85-L3-001): on every device each control shows its name beside the icon, one
+// line, truncated with an ellipsis at `--layout-history-label`. Unavailable, the reason is muted.
+.history-controls .history-control {
+  flex: 0 1 auto;
+  inline-size: auto;
   min-inline-size: var(--size-hit-target);
-  min-block-size: var(--size-hit-target);
-  padding: var(--space-2);
-  border: var(--border-hairline) solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface-raised);
-  color: var(--color-text);
-  font: inherit;
-  cursor: pointer;
+  max-inline-size: 100%;
+  padding-inline: var(--space-2);
+  gap: var(--space-1);
 }
 
-.history-controls__button[aria-disabled='true'] {
+.history-control__label {
+  min-inline-size: 0;
+  font-size: var(--font-size-sm);
+  max-inline-size: var(--layout-history-label);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.history-control[aria-disabled='true'] .history-control__label {
   color: var(--color-text-muted);
-  cursor: default;
-}
-
-.history-controls__button:focus-visible,
-.history-controls__retry:focus-visible {
-  outline: var(--border-focus) solid var(--color-accent);
-  outline-offset: var(--border-focus);
 }

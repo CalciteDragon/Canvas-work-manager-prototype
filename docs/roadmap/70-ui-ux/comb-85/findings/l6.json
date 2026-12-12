@@ -1,0 +1,1093 @@
+{
+  "auditor": "l6",
+  "attestation": "I read the four brief files in docs/roadmap/70-ui-ux/comb-85/briefs/ and kept to common.md § 2. I meant to read AGENTS.md § 1 only, but the session's tooling injected the whole of AGENTS.md into my context when I opened the first brief; I used only § 1 for orientation and acted on nothing else in it. Everything else I read came from the C85 captures (index.json, cell .aria.yml/.png/.layout.json/.axe.json files, comb/ surfaces and surfaces.json) and the -w320 run, apart from a directory listing of the findings folder, which I made to check that it existed; it showed other auditors' file names, and I opened none of them. I opened no task runs, no index.html, no source, no other docs and no git history. I met no earlier audit ids or wording. I called no memory tool, and no memory content (snapshot, recalled note or summary) was in my context when I started. I saved no friction note and called no notes endpoint. I started no daemon or browser, so no ports were held.",
+  "findings": [
+    {
+      "id": "C85-L6-001",
+      "auditor": "l6",
+      "surface": "global shell › Calendar and Search placeholder pages",
+      "inventoryRow": "`/calendar`",
+      "seed": "agent-heavy",
+      "theme": "both",
+      "viewport": "all",
+      "state": "default",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/calendar-light-1440.aria.yml: paragraph \"The workspace calendar arrives in Slice 18 (§37).\"",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/calendar-dark-375.png (body text under the Calendar heading)",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/search-light-1440.aria.yml: paragraph \"Workspace search arrives with the command palette in Slice 21 (§40, §41).\"",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/search-dark-1440.png (body text under the Search heading)",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09-w320/calendar-light-320.png",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09-w320/search-light-320.png"
+      ],
+      "repro": [
+        "1. seed agent-heavy as Demo",
+        "2. choose Calendar in the main navigation",
+        "3. read the page",
+        "4. choose Search and read the page"
+      ],
+      "expected": "Two of the three top navigation items tell a user, in ordinary words, that the place is not ready yet (or what it will do).",
+      "actual": "Calendar says \"The workspace calendar arrives in Slice 18 (§37).\" and Search says \"Workspace search arrives with the command palette in Slice 21 (§40, §41).\" — internal plan numbers and specification section references, meaningless to a user, on pages reached from the primary navigation.",
+      "lens": "copy",
+      "heuristic": "Nielsen #2 Match between system and the real world",
+      "severity": "S2",
+      "confidence": "observed",
+      "decisionReopened": "Prototype scaffolding stays visible during the redesign"
+    },
+    {
+      "id": "C85-L6-002",
+      "auditor": "l6",
+      "surface": "Home › Daily Digest widget › footer line",
+      "inventoryRow": "Dashboard widgets",
+      "seed": "busy-week",
+      "theme": "both",
+      "viewport": "all",
+      "state": "populated",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/busy-week-dashboard-light-1440.aria.yml: paragraph \"Composed locally by the prototype AI provider\"",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/empty-dashboard-light-1440.png (Daily Digest card, last line)",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/agent-heavy-dashboard-light-1440.scroll-0-2.png (top: \"Composed locally by the prototype AI provider\")",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09-w320/nested-projects-dashboard-light-320.scroll-0-1.png (Daily Digest card)"
+      ],
+      "repro": [
+        "1. seed busy-week as Demo",
+        "2. open /app",
+        "3. read the last line of the Daily Digest card"
+      ],
+      "expected": "Any note on where the digest came from reads as product language (or is absent).",
+      "actual": "Every Daily Digest, in every seed, ends with \"Composed locally by the prototype AI provider\" — implementation wording (\"locally\", \"prototype AI provider\") shown to the user on Home.",
+      "lens": "copy",
+      "heuristic": "Nielsen #2 Match between system and the real world",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": "Prototype scaffolding stays visible during the redesign"
+    },
+    {
+      "id": "C85-L6-003",
+      "auditor": "l6",
+      "surface": "Home › Today and Daily Digest widgets › summary sentences",
+      "inventoryRow": "Dashboard widgets",
+      "seed": "overdue-chaos",
+      "theme": "both",
+      "viewport": "all",
+      "state": "populated",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/overdue-chaos-dashboard-light-1440.aria.yml: \"The Client migration project has the closest deadline — due 3 days ago, on 21 Aug 2026.\"",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/empty-dashboard-light-1440.png (Today: \"Nothing is due today, and nothing is running.\"; Digest: \"You completed 0 tasks during the last 7 days.\")",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/busy-week-dashboard-light-1440.aria.yml: \"3 tasks arrive in the next 7 days.\" / \"1 task already in progress.\"",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/nested-projects-dashboard-light-1440.aria.yml: Today \"Nothing is due today, and nothing is running.\" beside Digest \"Nothing is scheduled for today.\""
+      ],
+      "repro": [
+        "1. seed overdue-chaos as Demo",
+        "2. open /app and read the Daily Digest",
+        "3. seed empty, open /app and read Today and the Digest"
+      ],
+      "expected": "The summary sentences use the words the rest of the app uses (due, in progress, overdue) and a missed date is not described as the \"closest deadline\".",
+      "actual": "The Digest calls a date three days in the past \"the closest deadline — due 3 days ago\"; tasks \"arrive\" in the next 7 days; Today says \"nothing is running\" for tasks in progress while the Digest beside it says \"Nothing is scheduled for today\" for the same fact; and with no completions it reads \"You completed 0 tasks\" where every other empty line uses \"Nothing …\".",
+      "lens": "copy",
+      "heuristic": "Nielsen #4 Consistency and standards (Today widget vs Daily Digest)",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L6-004",
+      "auditor": "l6",
+      "surface": "Home › Active Projects widget vs project header › progress percentage",
+      "inventoryRow": "Dashboard widgets",
+      "seed": "busy-week",
+      "theme": "both",
+      "viewport": "all",
+      "state": "populated",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/busy-week-dashboard-light-1440.aria.yml: Active Projects \"Website launch\" — \"33% · 2 open · in 4 days\"",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/busy-week-project-light-1440.aria.yml: header Progress \"20% complete\"; Progress section \"20%\" \"2 of 10 estimate points complete\"",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/busy-week-dashboard-dark-375.png (Active Projects card, scroll frames)",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/busy-week-project-dark-1440.png (header PROGRESS)"
+      ],
+      "repro": [
+        "1. seed busy-week as Demo",
+        "2. open /app and read the Website launch row in Active Projects",
+        "3. open Website launch and read the header Progress"
+      ],
+      "expected": "A project shows one progress figure wherever it is quoted.",
+      "actual": "Home says Website launch is \"33%\" while the project header and its Progress section say \"20% complete\" (\"2 of 10 estimate points complete\"). The dashboard ignores the project's chosen Estimate points formula, so the same project has two different percentages.",
+      "lens": "copy",
+      "heuristic": "Nielsen #4 Consistency and standards (Active Projects widget vs project header)",
+      "severity": "S2",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L6-005",
+      "auditor": "l6",
+      "surface": "task detail drawer and Workstream details dialog › Due date field",
+      "inventoryRow": "Task detail drawer",
+      "seed": "nested-projects",
+      "theme": "both",
+      "viewport": "all",
+      "state": "task-drawer, project-details",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-task-drawer-light-1440.png (Due date field reads \"09/18/2026\" beside the row's \"Due 18 Sep 2026\")",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-project-details-light-1440.png (Due date \"09/04/2026\" beside the header's \"4 Sep 2026\")",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-task-drawer-dark-375.png",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/overdue-chaos-task-drawer-light-1440.png",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-task-drawer-light-1440.aria.yml: textbox \"Due date\": 2026-09-18"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. open Kitchen",
+        "3. open \"Choose appliance finishes\" details",
+        "4. compare the drawer Due date with the row"
+      ],
+      "expected": "A date reads the same way in a field as it does everywhere else (day, short month, year).",
+      "actual": "Every displayed date reads \"18 Sep 2026\", but the date fields show \"09/18/2026\" (month first) and announce \"2026-09-18\"; \"09/04/2026\" in the details dialog reads as 9 April to most non-US readers while the header above it says 4 Sep 2026.",
+      "lens": "copy",
+      "heuristic": "Nielsen #4 Consistency and standards (task row vs drawer field)",
+      "severity": "S2",
+      "confidence": "observed",
+      "decisionReopened": "Dates read one way: day, short month and year"
+    },
+    {
+      "id": "C85-L6-006",
+      "auditor": "l6",
+      "surface": "task detail drawer › description line",
+      "inventoryRow": "Task detail drawer",
+      "seed": "nested-projects",
+      "theme": "both",
+      "viewport": "all",
+      "state": "task-drawer",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-task-drawer-light-1440.png (drawer: \"No description yet.\" with no description field anywhere)",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-task-drawer-light-1440.aria.yml: paragraph \"No description yet.\" followed by Title, Priority, Due date, Estimate only",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/overdue-chaos-task-drawer-dark-1440.png",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/comb/drawer-saving-light-1440.aria.yml"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. open Kitchen",
+        "3. open \"Choose appliance finishes\" details",
+        "4. look for a way to add the description the drawer mentions"
+      ],
+      "expected": "\"No description yet.\" is followed by a place to write one, or the drawer does not imply a description can be added.",
+      "actual": "The drawer says \"No description yet.\" directly under \"Changes save automatically.\", but it has no description field or action: the sentence invites a step the drawer does not offer.",
+      "lens": "copy",
+      "heuristic": "Nielsen #2 Match between system and the real world",
+      "severity": "S2",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L6-007",
+      "auditor": "l6",
+      "surface": "Task List row and Home Today widget › due line",
+      "inventoryRow": "Task row",
+      "seed": "personal-workspace",
+      "theme": "both",
+      "viewport": "all",
+      "state": "populated",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/personal-workspace-dashboard-light-1440.aria.yml: Today \"Plan the week\" time \"Due 23:00\"",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/personal-workspace-project-light-1440.aria.yml: same task row time \"Due 24 Aug 2026\"",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/busy-week-dashboard-light-1440.png (Today: \"Complete type-system module … Due 22:00\")"
+      ],
+      "repro": [
+        "1. seed personal-workspace as Demo",
+        "2. open /app and read the Today row for \"Plan the week\"",
+        "3. open Personal workspace and read the same task's row"
+      ],
+      "expected": "The same due moment is written the same way on Home and in the task list.",
+      "actual": "Home shows \"Due 23:00\" for \"Plan the week\" while its task row shows \"Due 24 Aug 2026\" with no time; the time appears nowhere else (the drawer has only a date field), so a user cannot tell where \"23:00\" comes from or change it.",
+      "lens": "copy",
+      "heuristic": "Nielsen #4 Consistency and standards (Today widget vs task row)",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L6-008",
+      "auditor": "l6",
+      "surface": "Todos page › row meta",
+      "inventoryRow": "`/projects/:root/pages/todos`",
+      "seed": "nested-projects",
+      "theme": "both",
+      "viewport": "all",
+      "state": "populated",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/todos-light-1440.png (rows: \"Task To do High priority 4 Sep 2026\"; done row \"Task Done 4 Sep 2026\")",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/todos-light-1440.aria.yml: \"Approve the lighting plan\" text \"Task Done 4 Sep 2026\"",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/nested-projects-project-light-1440.aria.yml: same task \"Done\" \"Completed 23 Aug 2026\"",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09-w320/todos-light-320.png (meta stacked: \"Task To do / High priority / 4 Sep 2026\")"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. open Home renovation › Todos",
+        "3. read the meta of \"Confirm renovation budget\" and \"Approve the lighting plan\"",
+        "4. compare with the same rows in the Task List"
+      ],
+      "expected": "A date in a row says what it is (Due …, Completed …) as it does in the Task List and on Home.",
+      "actual": "Todos rows show a bare \"4 Sep 2026\" run together with \"Task To do High priority\"; for the completed \"Approve the lighting plan\" it shows its due date \"4 Sep 2026\" where the Task List says \"Completed 23 Aug 2026\". The unlabelled date reads as a completion date.",
+      "lens": "copy",
+      "heuristic": "Nielsen #4 Consistency and standards (Todos page vs Task List section)",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L6-009",
+      "auditor": "l6",
+      "surface": "Recent Activity section and Recent Agent Activity widget › activity line",
+      "inventoryRow": "Recent Activity section and shared feed",
+      "seed": "agent-heavy",
+      "theme": "both",
+      "viewport": "all",
+      "state": "populated",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/agent-heavy-project-light-1440.scroll-0-1.png (lines \"Demo User  Updated “Add retry budget to the sync job”  Work Manager\", \"Demo User  Created “Work Manager”  Work Manager\")",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/agent-heavy-dashboard-light-1440.scroll-0-2.png (\"Claude  Completed “Configure deployment”  Work Manager\")",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/agent-heavy-project-light-1440.aria.yml: text \"You\", strong \"Demo User\", text \"Created “Work Manager” Work Manager\""
+      ],
+      "repro": [
+        "1. seed agent-heavy as Demo",
+        "2. open Work Manager",
+        "3. read the Recent Activity lines"
+      ],
+      "expected": "An activity line reads as one sentence: who did what, with the place named once.",
+      "actual": "Lines read \"Demo User Updated “…”\" and \"Claude Completed “…”\" with a capitalised verb mid-sentence, and the creation line names the project twice: \"Created “Work Manager” Work Manager\". The screen reader hears \"You Demo User Updated …\" because the \"You\" badge shown after the name is read first.",
+      "lens": "copy",
+      "heuristic": "Nielsen #4 Consistency and standards",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L6-010",
+      "auditor": "l6",
+      "surface": "Kitchen › Recent Activity line vs header Undo label",
+      "inventoryRow": "Project history controls and feedback",
+      "seed": "nested-projects",
+      "theme": "both",
+      "viewport": "all",
+      "state": "collapsed, grid",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-collapsed-light-1440.aria.yml: button \"Undo: Collapsed the Markdown section\" and activity \"Updated the Markdown section Kitchen\"",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-grid-light-1440.aria.yml: button 'Undo: Changed the layout of \"Kitchen\"' and activity \"Updated “Kitchen” Kitchen\"",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-grid-light-1440.scroll-0-2.png (Recent Activity: \"Demo User  Updated “Kitchen”\")"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. open Kitchen",
+        "3. collapse the Markdown section",
+        "4. compare the header Undo button name with the new Recent Activity line"
+      ],
+      "expected": "The same action is named the same way in the history (Undo) and in the activity feed.",
+      "actual": "Collapsing a section is \"Collapsed the Markdown section\" on Undo but \"Updated the Markdown section\" in Recent Activity; switching to grid is \"Changed the layout of \\\"Kitchen\\\"\" on Undo but \"Updated “Kitchen”\" in Recent Activity. The feed calls every change \"Updated\", so it does not tell the user what happened.",
+      "lens": "copy",
+      "heuristic": "Nielsen #4 Consistency and standards (header Undo label vs Recent Activity)",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L6-011",
+      "auditor": "l6",
+      "surface": "section frame › toolbar and Edit button accessible names",
+      "inventoryRow": "Canvas insertion and section chrome",
+      "seed": "nested-projects",
+      "theme": "both",
+      "viewport": "all",
+      "state": "populated",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/nested-projects-project-light-1440.aria.yml: button \"Edit Markdown for Markdown\", \"Remove section Markdown\", \"Remove section Task List\", textbox \"Markdown source for Markdown\"",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-markdown-edit-light-1440.aria.yml: textbox \"Markdown source for Markdown\"",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/comb/toast-undo-section-removal-light-1440.aria.yml: \"Removed the Markdown section.\""
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. open Home renovation",
+        "3. listen to the Markdown section's Edit and Remove buttons with a screen reader"
+      ],
+      "expected": "An action's name says what it acts on once, in natural order (\"Edit Markdown\", \"Remove Task List section\").",
+      "actual": "An unnamed section takes its type as its name, so names read \"Edit Markdown for Markdown\", \"Markdown source for Markdown\" and \"Remove section Markdown\"; the toast \"Removed the Markdown section.\" cannot tell two unnamed Markdown sections apart.",
+      "lens": "copy",
+      "heuristic": "WCAG 2.2 SC 2.4.6 Headings and Labels",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L6-012",
+      "auditor": "l6",
+      "surface": "Archive page › item descriptions",
+      "inventoryRow": "`/projects/:root/pages/archive` and archived items",
+      "seed": "nested-projects",
+      "theme": "both",
+      "viewport": "all",
+      "state": "populated",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/archive-light-1440.png (\"PROJECT RECOVERY\"; \"Origin: Home renovation › Legacy attic › Work canvas\"; \"Archived on its own\"; \"Keeps its text\"; \"Restore saved content\" next to \"Restore\")",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/archive-light-1440.aria.yml: button \"Restore saved content for Markdown\"; button \"Restore Legacy attic\": Restore",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/archive-dark-375.png",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09-w320/archive-light-320.png"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. open Home renovation › Archive",
+        "3. read each item"
+      ],
+      "expected": "Each archived item says in plain words where it was and what restoring does, with one name for the restore action.",
+      "actual": "Items are described in internal terms: an eyebrow \"Project recovery\", \"Origin:\", \"Archived on its own\", \"Keeps its text\". The archived workstream \"Legacy attic\" gives itself as its own origin (\"Origin: Home renovation › Legacy attic › Work canvas\"). The same action is \"Restore\" on two items and \"Restore saved content\" on the Markdown one.",
+      "lens": "copy",
+      "heuristic": "Nielsen #2 Match between system and the real world",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L6-013",
+      "auditor": "l6",
+      "surface": "section removal › Remove, toast and Archive wording",
+      "inventoryRow": "Section removal/recovery feedback",
+      "seed": "nested-projects",
+      "theme": "both",
+      "viewport": "all",
+      "state": "remove-feedback",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-remove-feedback-light-1440.aria.yml: status \"Removed the Markdown section.\"; buttons \"Undo\", \"Open archive\", \"Dismiss\"",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/comb/toast-undo-section-removal-light-1440.png (toast \"Removed the Markdown section.\")",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/archive-light-1440.png (archived Markdown section: \"Archived on its own\")",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/nested-projects-project-light-1440.png (toolbar icon for Remove section vs trash icon for Remove task)"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. open Kitchen",
+        "3. remove the Markdown section",
+        "4. read the toast, then open Archive"
+      ],
+      "expected": "Removing a section and finding it again use one word for what happened to it.",
+      "actual": "The control and toast say \"Remove\"/\"Removed the Markdown section.\", but the section is then listed in Archive as \"Archived on its own\". Only the toast's \"Open archive\" button hints that removed means archived; Remove task (trash icon) uses the same verb for a different outcome.",
+      "lens": "copy",
+      "heuristic": "Nielsen #4 Consistency and standards (section toolbar/toast vs Archive page)",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L6-014",
+      "auditor": "l6",
+      "surface": "page settings popover › text and checkbox names",
+      "inventoryRow": "Navigation tree, pencil menu, page settings and breadcrumb (Slice 81)",
+      "seed": "nested-projects",
+      "theme": "both",
+      "viewport": "all",
+      "state": "page-settings",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-page-settings-light-1440.png (popover: \"Choose which optional views appear in this project.\"; \"Archive stays open from More › Open archive.\")",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-page-settings-light-1440.aria.yml: checkbox \"Show Todos page\", \"Show Archive in navigation\", \"Show Reflections page\", \"Home renovation is required\"",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-page-settings-dark-375.png"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. open Kitchen",
+        "3. open More › Pages of Home renovation…",
+        "4. read the popover"
+      ],
+      "expected": "The popover calls pages \"pages\", and says plainly that turning off Archive only hides its navigation link.",
+      "actual": "The heading says \"Pages\" but the sentence says \"optional views\"; the note \"Archive stays open from More › Open archive.\" uses \"stays open\" for \"stays reachable\"; the checkbox names mix three patterns (\"Show Todos page\", \"Show Archive in navigation\", \"Show Reflections page\").",
+      "lens": "copy",
+      "heuristic": "Nielsen #4 Consistency and standards",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L6-015",
+      "auditor": "l6",
+      "surface": "Add a section dialog › Section mode helper text",
+      "inventoryRow": "Section creation dialog",
+      "seed": "nested-projects",
+      "theme": "both",
+      "viewport": "all",
+      "state": "section-create",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-section-create-light-1440.aria.yml: button \"Section\" [pressed] then paragraph \"A shortcut shows a section from elsewhere in Home renovation here, without copying it.\"",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-refused-light-1440.png (Section pressed; helper text about shortcuts)",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-section-create-dark-375.png"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. open Kitchen",
+        "3. choose Add a section",
+        "4. read the text under the Section/Shortcut choice"
+      ],
+      "expected": "The helper text describes the option that is chosen, or both options.",
+      "actual": "With \"Section\" selected, the only explanation shown is \"A shortcut shows a section from elsewhere in Home renovation here, without copying it.\" — it explains the option not chosen and says nothing about what a new section is.",
+      "lens": "copy",
+      "heuristic": "Nielsen #6 Recognition rather than recall",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L6-016",
+      "auditor": "l6",
+      "surface": "Add section controls › naming",
+      "inventoryRow": "Canvas insertion and section chrome",
+      "seed": "nested-projects",
+      "theme": "both",
+      "viewport": "all",
+      "state": "populated",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-grid-light-375.png (insertion points read \"+ Add section\")",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/nested-projects-project-light-1440.scroll-0-5.png (bottom button \"+ Add a section\")",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/nested-projects-project-light-1440.aria.yml: buttons \"Add section before Markdown\" … and \"Add a section\"",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-section-create-light-1440.aria.yml: dialog \"Add a section\" whose commit is \"Create\""
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. open Kitchen at 375 wide",
+        "3. compare the insertion point label with the button at the end of the canvas and the dialog"
+      ],
+      "expected": "One action has one name from trigger to commit.",
+      "actual": "The same action is \"Add section\" (insertion points), \"Add a section\" (end-of-canvas button and dialog title) and \"Create\" (the dialog's commit); \"Add workstream\" also commits with \"Create\".",
+      "lens": "copy",
+      "heuristic": "Nielsen #4 Consistency and standards (insertion point vs end-of-canvas button)",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L6-017",
+      "auditor": "l6",
+      "surface": "shortcut frame › read-only note and link",
+      "inventoryRow": "Shortcut frame",
+      "seed": "nested-projects",
+      "theme": "both",
+      "viewport": "all",
+      "state": "populated",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/nested-projects-project-light-1440.scroll-0-4.png (\"Read-only here. Open the source to change it.\" and link \"Open source\")",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/nested-projects-project-light-1440.aria.yml: link \"Open source\" ×4",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/nested-projects-project-dark-375.png"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. open Home renovation",
+        "3. scroll to the Task List (Kitchen) shortcut"
+      ],
+      "expected": "The link names where it goes in product words (the section or the place it lives).",
+      "actual": "Each shortcut says \"Read-only here. Open the source to change it.\" and ends with a link \"Open source\" — \"source\" is developer vocabulary and \"Open source\" reads as open-source software; the link does not name Kitchen or the section it opens.",
+      "lens": "copy",
+      "heuristic": "Nielsen #2 Match between system and the real world",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L6-018",
+      "auditor": "l6",
+      "surface": "workstream page name \"Work canvas\" and \"canvas\" wording",
+      "inventoryRow": "Home and workstream Work canvases",
+      "seed": "nested-projects",
+      "theme": "both",
+      "viewport": "all",
+      "state": "populated",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/nested-projects-project-light-1440.scroll-0-4.png (shortcut caption \"Home renovation / Kitchen · Work canvas\")",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-shortcut-picker-light-1440.aria.yml: heading \"Home renovation / Garden · Work canvas\"",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/archive-light-1440.png (\"Origin: … › Legacy attic › Work canvas\")",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/comb/skip-link-focused-light-1440.aria.yml: \"This canvas is empty.\"",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-archived-light-1440.aria.yml: \"This page has no sections.\"",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/reflections-light-1440.aria.yml: \"Notes from this project’s canvases, gathered in one chronology.\""
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. open Home renovation and read the shortcut captions",
+        "3. open Kitchen and look for a page called \"Work canvas\" in the navigation or heading"
+      ],
+      "expected": "A page is called by the name the navigation and heading give it.",
+      "actual": "Captions, the shortcut picker and Archive call a workstream's page \"Work canvas\", a name that appears in no navigation item, heading or breadcrumb (the tree and h1 just say \"Kitchen\"). Empty pages say \"This canvas is empty.\" in one place and \"This page has no sections.\" in another; Reflections speaks of \"this project’s canvases\".",
+      "lens": "copy",
+      "heuristic": "Nielsen #4 Consistency and standards (shortcut captions vs navigation)",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L6-019",
+      "auditor": "l6",
+      "surface": "path separators across breadcrumbs, captions and rows",
+      "inventoryRow": "Navigation tree, pencil menu, page settings and breadcrumb (Slice 81)",
+      "seed": "nested-projects",
+      "theme": "both",
+      "viewport": "all",
+      "state": "populated",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-grid-light-1440.png (header breadcrumb \"Home renovation › Kitchen\")",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/todos-light-1440.png (row path \"Home renovation / Kitchen / Task List\")",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-shortcut-picker-light-1440.aria.yml: headings \"Home renovation · Reflections\" and \"Home renovation / Garden · Work canvas\"",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/archive-light-1440.png (\"Origin: Home renovation › Legacy attic › Work canvas\")",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/dev-panel-light-1440.aria.yml: \"Settings → AI & Agents\"; apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/settings-archived-projects-light-1440.aria.yml: \"More › Open archive\""
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. compare the Kitchen breadcrumb, a Todos row path, the shortcut picker headings and the Archive origin"
+      ],
+      "expected": "One separator means \"inside\", and one means \"page of\".",
+      "actual": "Location paths use \"›\" (breadcrumb, Archive), \"/\" (Todos, Active Projects, shortcut captions) and \"·\" (between place and page: \"Home renovation · Reflections\"), and the development dialog uses \"→\" for the same menu path the product writes with \"›\".",
+      "lens": "copy",
+      "heuristic": "Nielsen #4 Consistency and standards",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L6-020",
+      "auditor": "l6",
+      "surface": "Reflections › subject line on the same entry",
+      "inventoryRow": "Reflections section and composer",
+      "seed": "nested-projects",
+      "theme": "both",
+      "viewport": "all",
+      "state": "populated",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/nested-projects-project-light-1440.scroll-0-4.png (Reflections (Home renovation) shortcut: \"About completed work · see Reflections\")",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/reflections-light-1440.aria.yml: same entry \"About Approve the lighting plan · Done\"",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/nested-projects-project-light-1440.aria.yml: text \"About completed work · see Reflections\" (not a link)"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. open Home renovation and read \"A clear decision\" in the Reflections (Home renovation) shortcut",
+        "3. open the Reflections page and read the same entry"
+      ],
+      "expected": "A reflection names its subject the same way wherever it is shown.",
+      "actual": "The same entry reads \"About completed work · see Reflections\" in the shortcut (plain text, not a link, sending the user to the page the entry comes from) and \"About Approve the lighting plan · Done\" on the Reflections page.",
+      "lens": "copy",
+      "heuristic": "Nielsen #4 Consistency and standards (shortcut vs Reflections page)",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L6-021",
+      "auditor": "l6",
+      "surface": "Reflections page › composer and journal headings",
+      "inventoryRow": "`/projects/:root/pages/reflections`",
+      "seed": "nested-projects",
+      "theme": "both",
+      "viewport": "all",
+      "state": "populated",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/reflections-light-1440.png (\"PROJECT JOURNAL\", \"Notes from this project’s canvases, gathered in one chronology.\", \"3 entries\", a lone \"Reflections\" label at the top right of \"Write a reflection\")",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/reflections-light-1440.aria.yml: region \"Write a reflection\" → text \"Reflections\" → textbox \"Optional title\"",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/reflections-dark-375.png"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. open Home renovation › Reflections",
+        "3. read the intro and the composer"
+      ],
+      "expected": "The page calls its items reflections and says in plain words what the composer will add to.",
+      "actual": "The page is \"Reflections\" but its eyebrow says \"Project journal\", the intro speaks of \"canvases\" and \"one chronology\", the count says \"3 entries\", and the composer carries an unexplained \"Reflections\" label beside its heading.",
+      "lens": "copy",
+      "heuristic": "Nielsen #2 Match between system and the real world",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L6-022",
+      "auditor": "l6",
+      "surface": "Reflections composer › title field label",
+      "inventoryRow": "Reflections section and composer",
+      "seed": "nested-projects",
+      "theme": "both",
+      "viewport": "all",
+      "state": "populated",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/nested-projects-project-light-1440.scroll-0-1.png (Reflections: \"Optional title\" field has only a placeholder; Prompt and Reflection have visible labels)",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-section-create-light-1440.aria.yml: \"Name (optional)\" as a visible label"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. open Home renovation",
+        "3. look at the Reflections composer fields"
+      ],
+      "expected": "Optional fields are labelled one way: a visible label like the fields beside it.",
+      "actual": "The reflection title field has no visible label, only the placeholder \"Optional title\", while Prompt and Reflection below it have labels and the section dialog writes \"Name (optional)\".",
+      "lens": "copy",
+      "heuristic": "Nielsen #4 Consistency and standards (Reflections composer vs Add a section dialog)",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L6-023",
+      "auditor": "l6",
+      "surface": "task drawer and Progress section › estimate wording",
+      "inventoryRow": "Progress section",
+      "seed": "busy-week",
+      "theme": "both",
+      "viewport": "all",
+      "state": "populated, task-drawer",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-task-drawer-light-1440.png (drawer: \"Estimate (points)\" with \"Progress by Estimate points adds these up. A task without one counts as 1.\")",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/busy-week-project-light-1440.aria.yml: Progress formula buttons \"Tasks done\", \"Estimate points\", spinbutton \"Percentage\", \"Use percentage\"; text \"2 of 10 estimate points complete\""
+      ],
+      "repro": [
+        "1. seed busy-week as Demo",
+        "2. open Website launch and read the Progress section",
+        "3. open a task's details and read the Estimate help"
+      ],
+      "expected": "The help explains what an estimate is for in a sentence a new user can follow.",
+      "actual": "The drawer help \"Progress by Estimate points adds these up. A task without one counts as 1.\" uses a capitalised button name as a noun and \"these\" with no referent; the Progress controls mix two toggle labels with an unlabelled number field and \"Use percentage\" with no hint that the two buttons choose a formula.",
+      "lens": "copy",
+      "heuristic": "Nielsen #2 Match between system and the real world",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L6-024",
+      "auditor": "l6",
+      "surface": "project header › Target date vs Due date",
+      "inventoryRow": "Project header and More menu",
+      "seed": "nested-projects",
+      "theme": "both",
+      "viewport": "all",
+      "state": "populated",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/nested-projects-project-light-1440.png (root header \"TARGET DATE 15 Dec 2026\")",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-grid-light-1440.aria.yml: workstream header term \"Due date\"",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/overdue-chaos-dashboard-light-1440.aria.yml: Digest \"The Client migration project has the closest deadline — due 3 days ago, on 21 Aug 2026.\" while apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/overdue-chaos-task-drawer-light-1440.aria.yml header says \"Target date 21 Aug 2026\""
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. open Home renovation and read the header",
+        "3. open Kitchen and read the header"
+      ],
+      "expected": "One end-date field has one name for projects and workstreams.",
+      "actual": "The root header says \"Target date\", the workstream header and details dialog say \"Due date\", and the Daily Digest calls the root's target date a \"deadline\" that is \"due\".",
+      "lens": "copy",
+      "heuristic": "Nielsen #4 Consistency and standards (root header vs workstream header)",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L6-025",
+      "auditor": "l6",
+      "surface": "\"project\" used for workstreams",
+      "inventoryRow": "Project header and More menu",
+      "seed": "nested-projects",
+      "theme": "both",
+      "viewport": "all",
+      "state": "populated",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/nested-projects-dashboard-light-1440.png (\"Active Projects\" lists Kitchen and Cabinets, each \"Workstream in …\")",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-grid-light-1440.aria.yml: group \"Project history\" beside button \"More workstream actions\"",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/archive-light-1440.png (\"Archived whole projects, and workstreams too, are also in Settings › Archived projects\")",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-loading-light-1440.aria.yml: \"Loading project…\" on the Kitchen workstream route"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. open /app and read Active Projects",
+        "3. open Kitchen and inspect the Undo/Redo group name"
+      ],
+      "expected": "Workstreams are called workstreams wherever they appear.",
+      "actual": "Workstreams are listed under \"Active Projects\", their Undo/Redo group is announced \"Project history\", they load with \"Loading project…\", and archived workstreams live in \"Settings › Archived projects\".",
+      "lens": "copy",
+      "heuristic": "Nielsen #4 Consistency and standards (More workstream actions vs Project history)",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": "Nested project work is called a workstream"
+    },
+    {
+      "id": "C85-L6-026",
+      "auditor": "l6",
+      "surface": "dashboard and section headings › capitalisation",
+      "inventoryRow": "Dashboard widgets",
+      "seed": "busy-week",
+      "theme": "both",
+      "viewport": "all",
+      "state": "populated",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/busy-week-dashboard-light-1440.png (headings \"Fun Fact\", \"Daily Digest\", \"Active Projects\", \"Recent Progress\", \"Recent Agent Activity\")",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/nested-projects-project-light-1440.aria.yml: headings \"Task List\", \"Recent Activity\"; apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/empty-dashboard-light-1440.aria.yml: \"Archived projects\", \"New project\", \"Get started\"",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-work-create-light-1440.aria.yml: option \"Garden (completed)\" vs status \"Completed\""
+      ],
+      "repro": [
+        "1. seed busy-week as Demo",
+        "2. open /app and read the widget headings",
+        "3. compare with the navigation and settings labels"
+      ],
+      "expected": "Headings and labels share one capitalisation style.",
+      "actual": "Widget and section names use Title Case (\"Fun Fact\", \"Active Projects\", \"Task List\", \"Recent Activity\") while the rest of the app uses sentence case (\"Archived projects\", \"New project\", \"Add workstream\"); the workstream Parent list writes \"Garden (completed)\" lower-case where every status reads \"Completed\".",
+      "lens": "copy",
+      "heuristic": "Nielsen #4 Consistency and standards",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L6-027",
+      "auditor": "l6",
+      "surface": "typography › straight and curly quotes",
+      "inventoryRow": "none",
+      "seed": "busy-week",
+      "theme": "both",
+      "viewport": "all",
+      "state": "populated",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/busy-week-project-light-1440.aria.yml: reflection prompt \"What's blocked?\" (straight apostrophe) vs \"Couldn’t\", \"doesn’t\" elsewhere",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-grid-light-1440.aria.yml: button 'Undo: Changed the layout of \"Kitchen\"' vs activity \"Updated “Kitchen”\"",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/comb/tree-at-depth-light-1440.aria.yml: 'Undo: Created \"Level 5\"'"
+      ],
+      "repro": [
+        "1. seed busy-week as Demo",
+        "2. open Website launch and read the Reflections prompt list",
+        "3. in Kitchen make a change and inspect the Undo button name"
+      ],
+      "expected": "Quotes and apostrophes use one style.",
+      "actual": "The prompt \"What's blocked?\" and the Undo names (Undo: Created \"Level 5\") use straight quotes, while error, dialog and activity text use typographic ones (\"Couldn’t\", “Kitchen”).",
+      "lens": "copy",
+      "heuristic": "Nielsen #4 Consistency and standards (Undo label vs activity line)",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L6-028",
+      "auditor": "l6",
+      "surface": "project history controls › while saving",
+      "inventoryRow": "Project history controls and feedback",
+      "seed": "nested-projects",
+      "theme": "both",
+      "viewport": "all",
+      "state": "drawer saving",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/comb/drawer-saving-light-1440.aria.yml: two buttons both named \"Saving a change…\" [disabled] in the Project history group",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/comb/drawer-saving-dark-375.aria.yml"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. open Kitchen",
+        "3. open a task's details and change Priority",
+        "4. while it saves, list the buttons with a screen reader"
+      ],
+      "expected": "Undo and Redo keep names that tell them apart while a change saves.",
+      "actual": "Both history buttons are announced \"Saving a change…\", so a screen-reader user hears two identical buttons and cannot tell which is Undo.",
+      "lens": "accessibility",
+      "heuristic": "WCAG 2.2 SC 2.4.6 Headings and Labels",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L6-029",
+      "auditor": "l6",
+      "surface": "navigation tree › disclosure names",
+      "inventoryRow": "Navigation tree, pencil menu, page settings and breadcrumb (Slice 81)",
+      "seed": "nested-projects",
+      "theme": "both",
+      "viewport": "all",
+      "state": "tree at depth",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/comb/tree-at-depth-light-1440.aria.yml: button \"Hide Cabinets’s workstreams\"",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-grid-light-1440.aria.yml: button \"Hide Kitchen’s workstreams\""
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. open Cabinets and expand its workstreams",
+        "3. read the disclosure button name"
+      ],
+      "expected": "A name ending in s takes a correct possessive (\"Cabinets’ workstreams\" or \"workstreams in Cabinets\").",
+      "actual": "The disclosure is announced \"Hide Cabinets’s workstreams\".",
+      "lens": "copy",
+      "heuristic": "Nielsen #4 Consistency and standards",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L6-030",
+      "auditor": "l6",
+      "surface": "top bar › product name at 320",
+      "inventoryRow": "Global shell, desktop sidebar, phone navigation drawer, top bar",
+      "seed": "nested-projects",
+      "theme": "light",
+      "viewport": "320x…",
+      "state": "all light cells",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09-w320/todos-light-320.png (top bar \"Canvas Work Ma…\")",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09-w320/nested-projects-dashboard-light-320.scroll-0-1.png (top bar truncated)",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/todos-light-375.png (full \"Canvas Work Manager\" at 375)"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. open any page at 320 px wide",
+        "3. read the top bar"
+      ],
+      "expected": "The product name reads in full, or is replaced by a short form, at phone width.",
+      "actual": "At 320 px the product name is cut to \"Canvas Work Ma…\" on every page.",
+      "lens": "copy",
+      "heuristic": "Nielsen #8 Aesthetic and minimalist design",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L6-031",
+      "auditor": "l6",
+      "surface": "\"Details\" with three meanings",
+      "inventoryRow": "Project header and More menu",
+      "seed": "nested-projects",
+      "theme": "both",
+      "viewport": "375x812",
+      "state": "populated, refused, row failure",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-grid-light-375.png (header button \"Details\" that shows status/progress/date)",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-refused-light-1440.png (error disclosure \"▸ Details\")",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-more-light-1440.png (menu item \"Edit details…\" opening \"Workstream details\")",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/comb/row-failure-light-1440.png (row error \"▸ Details\")"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. open Kitchen at 375 wide",
+        "3. compare the header \"Details\" button with More › Edit details… and an error's Details"
+      ],
+      "expected": "Each \"Details\" control leads to one kind of thing.",
+      "actual": "At phone width the header shows a \"Details\" button that reveals status, progress and date; \"Edit details…\" opens a name/description/date dialog; and every error has a \"Details\" disclosure with the technical reason. Three different things share one word on the same screen.",
+      "lens": "copy",
+      "heuristic": "Nielsen #4 Consistency and standards (header Details vs More › Edit details…)",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L6-032",
+      "auditor": "l6",
+      "surface": "navigation pane › pencil button",
+      "inventoryRow": "Navigation tree, pencil menu, page settings and breadcrumb (Slice 81)",
+      "seed": "nested-projects",
+      "theme": "both",
+      "viewport": "all",
+      "state": "edit-project-menu",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/nested-projects-project-light-1440.png (pencil at top right of the navigation)",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/comb/edit-project-menu-open-light-1440.aria.yml: button \"Pages and workstreams\" → menu \"Pages of Home renovation…\", \"Add workstream\"",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-grid-light-375.png (section toolbar: the pencil is labelled \"Rename\")"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. open Home renovation",
+        "3. compare the navigation pencil with a section's pencil"
+      ],
+      "expected": "One icon means one action.",
+      "actual": "The pencil means \"Rename\" on every section toolbar (visible label at 375), but the same pencil in the navigation is named \"Pages and workstreams\" and opens a menu with \"Pages of Home renovation…\" and \"Add workstream\" — no renaming.",
+      "lens": "copy",
+      "heuristic": "Nielsen #4 Consistency and standards (section toolbar vs navigation)",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L6-033",
+      "auditor": "l6",
+      "surface": "archive confirmation › \"sidebar\" on a phone",
+      "inventoryRow": "Project header and More menu",
+      "seed": "nested-projects",
+      "theme": "both",
+      "viewport": "375x812",
+      "state": "archive-confirm",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-archive-confirm-dark-375.png (\"They leave the sidebar together. You can undo it from the header…\")",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/comb/archive-cascade-confirm-dark-375.aria.yml",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-archive-confirm-light-375.aria.yml: banner button \"Menu\""
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. open Kitchen at 375 wide",
+        "3. More › Archive workstream…",
+        "4. read the dialog"
+      ],
+      "expected": "The confirmation names the navigation the way the screen shows it, and says where Undo is.",
+      "actual": "At phone width the dialog says \"They leave the sidebar together.\" where there is no sidebar (navigation is behind \"Menu\"), and \"You can undo it from the header\" does not name the Undo button.",
+      "lens": "copy",
+      "heuristic": "Nielsen #2 Match between system and the real world",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L6-034",
+      "auditor": "l6",
+      "surface": "Settings › AI & Agents › permission labels",
+      "inventoryRow": "`/settings/agents`",
+      "seed": "agent-heavy",
+      "theme": "both",
+      "viewport": "all",
+      "state": "default",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/settings-agents-light-1440.aria.yml: checkboxes \"Modify projects\", \"Modify tasks\", \"Write reflections\"; note \"Includes task and project content in aggregate — a wider grant than it sounds.\"",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/settings-agents-dark-375.png",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/settings-agents-light-1440.png"
+      ],
+      "repro": [
+        "1. seed agent-heavy as Demo",
+        "2. open Settings › AI & Agents",
+        "3. read the permission checkboxes"
+      ],
+      "expected": "Parallel permissions use the same verb, and the warning says plainly what is shared.",
+      "actual": "Two write permissions say \"Modify\" and the third says \"Write\"; the Workspace overview note \"Includes task and project content in aggregate — a wider grant than it sounds.\" uses \"in aggregate\" and \"grant\" without saying what an agent can see.",
+      "lens": "copy",
+      "heuristic": "Nielsen #4 Consistency and standards",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L6-035",
+      "auditor": "l6",
+      "surface": "Settings › AI & Agents › Set up dialog",
+      "inventoryRow": "`/settings/agents`",
+      "seed": "agent-heavy",
+      "theme": "both",
+      "viewport": "all",
+      "state": "agent setup",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/comb/agent-setup-dark-375.png (\"Run it from this checkout, with the host stopped: while the host runs, every stdio call is refused, so use the HTTP settings beside it.\" — HTTP settings are above, not beside)",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/comb/agent-setup-light-1440.aria.yml"
+      ],
+      "repro": [
+        "1. seed agent-heavy as Demo",
+        "2. open Settings › AI & Agents",
+        "3. Connect agent, name it, finish",
+        "4. read the Stdio clients note"
+      ],
+      "expected": "Setup steps say where to go and point to what is on screen.",
+      "actual": "The note uses developer terms (\"this checkout\", \"the host\", \"stdio call\") and says the HTTP settings are \"beside it\" although they are above it at every width.",
+      "lens": "copy",
+      "heuristic": "Nielsen #2 Match between system and the real world",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L6-036",
+      "auditor": "l6",
+      "surface": "development dialog and Prototype state › choice labels",
+      "inventoryRow": "Global development dialog",
+      "seed": "nested-projects",
+      "theme": "both",
+      "viewport": "all",
+      "state": "dev-panel",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/dev-panel-light-1440.aria.yml: Theme buttons \"dark\", \"light\", \"Match device\"; AI provider \"mock\", \"real\"; seed buttons \"personal-workspace\", \"busy-week\"",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/settings-light-1440.aria.yml: Appearance radios \"Match device\", \"Dark\", \"Light\"",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/prototype-state-light-1440.aria.yml"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. press Ctrl+Shift+D",
+        "3. compare the Theme buttons with Settings › Appearance"
+      ],
+      "expected": "The same theme choice has the same label in both places.",
+      "actual": "The development dialog offers \"dark\" and \"light\" (lower case) beside \"Match device\"; Settings offers \"Dark\" and \"Light\". Other choices are raw values (\"mock\", \"real\", \"personal-workspace\").",
+      "lens": "copy",
+      "heuristic": "Nielsen #4 Consistency and standards (development dialog vs Settings › Appearance)",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L6-037",
+      "auditor": "l6",
+      "surface": "Design Lab › specimen wording",
+      "inventoryRow": "`/prototype/design`",
+      "seed": "agent-heavy",
+      "theme": "both",
+      "viewport": "all",
+      "state": "default",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/prototype-design-light-1440.aria.yml: object row path \"Website launch / Work / Tasks\", row button \"Delete\", menu specimen \"Rename\", \"Target date\", \"Archive project\", card text \"62% · active\", \"Not available · planning\"",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/prototype-design-dark-1440.png"
+      ],
+      "repro": [
+        "1. seed agent-heavy as Demo",
+        "2. open /prototype/design",
+        "3. read the Object rows, Menus and Project cards specimens"
+      ],
+      "expected": "Specimens use the vocabulary the product uses.",
+      "actual": "Specimens say \"Work\" and \"Tasks\" (product: \"Work canvas\", \"Task List\"), \"Delete\" (product: \"Remove task\"), a menu of \"Rename / Target date / Archive project\" (product More menu: \"Edit details…\", \"Archive workstream…\") and lower-case statuses \"active\", \"planning\".",
+      "lens": "copy",
+      "heuristic": "Nielsen #4 Consistency and standards (Design Lab vs project workspace)",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L6-038",
+      "auditor": "l6",
+      "surface": "archived workstream page › empty canvas line",
+      "inventoryRow": "`/projects/:projectId` and `/projects/:projectId/pages/:pageKind` workspace",
+      "seed": "nested-projects",
+      "theme": "both",
+      "viewport": "all",
+      "state": "archived",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-archived-light-1440.aria.yml: \"“Legacy attic” is archived. Restoring it brings back 1 workstream as it was.\" then \"This page has no sections.\"; Progress \"No tasks to measure\"",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/archive-light-1440.png (Archive lists the same item \"Comes back with 1 workstream\")"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. open /projects/project-legacy",
+        "3. read the banner and the page body"
+      ],
+      "expected": "An archived workstream says what it held, consistently with Archive.",
+      "actual": "The banner says restoring \"brings back 1 workstream as it was\" (Archive says \"Comes back with 1 workstream\"), and the body says \"This page has no sections.\" while a live empty workstream says \"This canvas is empty.\" — two sentences for one state.",
+      "lens": "copy",
+      "heuristic": "Nielsen #4 Consistency and standards (archived page vs empty workstream)",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    }
+  ]
+}

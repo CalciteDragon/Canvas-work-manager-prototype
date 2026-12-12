@@ -1,31 +1,60 @@
-<div class="task-list-section">
+<!-- Only the drag-receive write failure is pinned; a failed read stays a banner (Slice 78, §24). -->
+<div
+  class="task-list-section"
+  [appPinnedFailure]="store.receiveError()"
+  [pinnedFailureSubject]="name()"
+  [pinnedFailureSentence]="receiveErrorId()"
+>
   @if (!readOnly()) {
-    <form data-quick-create class="quick-create" (submit)="quickCreate($any($event), quickTitle)">
-      <label class="quick-create__title">
+    <span #stuckSentinel data-quick-create-sentinel class="quick-create__sentinel" aria-hidden="true"></span>
+    <form data-quick-create data-pin-clearance class="quick-create" novalidate (submit)="quickCreate($any($event), quickTitle)">
+      <span class="quick-create__plate" aria-hidden="true"></span>
+      <label class="control-label quick-create__title">
         <span>Task title</span>
-        <input data-quick-task-title #quickTitle type="text" placeholder="Add a task" />
+        <input
+          class="field"
+          data-quick-task-title
+          #quickTitle
+          type="text"
+          placeholder="Add a task"
+          [attr.aria-invalid]="store.createError()?.invalid ? 'true' : null"
+          [attr.aria-describedby]="store.createError() === null ? null : createErrorId()"
+          (input)="store.clearTitleRefusal()"
+        />
       </label>
-      <button type="submit">Add task</button>
+      <button
+        type="submit"
+        class="button button--primary"
+        [attr.aria-disabled]="store.pendingCreate() === null ? null : 'true'"
+      >{{ store.pendingCreate() === null ? 'Add task' : 'Adding…' }}</button>
+      @if (store.createError(); as failure) {
+        <app-failure-message data-quick-create-error class="quick-create__error" weight="inline" [failure]="failure" live="alert" [sentenceId]="createErrorId()" />
+      }
+      <!-- Over quick-add, which a drag cannot use, so the list never moves (Slice 79). -->
+      @if (dragging()) {
+        <p data-task-drag-hint class="task-list-section__muted quick-create__drag-hint" role="status">Drop on another Task List to move it. Order within a list can't be changed yet.</p>
+      }
     </form>
+    <p data-quick-create-status class="visually-hidden" aria-live="polite" aria-atomic="true">{{ announcement() }}</p>
   }
 
-  @if (store.error(); as error) {
-    <p data-tasks-error class="task-list-section__error" role="alert">{{ error }}</p>
+  <!-- The section banner (§34): the read's failure with Try again, a drag-receive failure without (Slice 78). -->
+  @if (bannerFailure(); as failure) {
+    <app-failure-message data-tasks-error [failure]="failure" live="alert" recovery="try-again" [pending]="store.loading()" (retry)="store.retry()" />
+  }
+  @if (store.receiveError(); as failure) {
+    <app-failure-message data-tasks-error data-tasks-receive-error [failure]="failure" live="alert" [sentenceId]="receiveErrorId()" />
   }
 
-  @if (deleteRecovery(); as recovery) {
-    <p data-task-delete-recovery class="task-list-section__recovery" role="status" aria-live="polite">
-      {{ recovery.title }} was archived. Recover it in the root Archive when its owner is ready, or use the owning project's header Undo if this is still the latest step.
-    </p>
-  }
-
-  <div class="task-workspace" [class.task-workspace--drawer-open]="store.selectedTask() !== null">
+  <div class="task-workspace">
     @if (readOnly()) {
       <div class="task-list" [attr.aria-busy]="store.loading()">
-        @if (store.loading()) {
+        <!-- Under a failed read the banner speaks: no loading line, no empty sentence (Slice 78). -->
+        @if (store.loading() && store.error() === null) {
           <p data-tasks-loading class="task-list-section__muted">Loading tasks…</p>
-        } @else if (store.tasks().length === 0) {
-          <p data-tasks-empty class="task-list-section__muted">No tasks yet.</p>
+        } @else if (store.tasks().length === 0 && store.error() === null) {
+          <!-- A shortcut speaks of its source; an archived page's own list just has none (Slice 79). -->
+          <p data-tasks-empty class="task-list-section__muted">{{ sourceLink() ? 'The source has no tasks yet.' : 'No tasks.' }}</p>
         } @else {
           @for (task of store.tasks(); track task.id) {
             <app-task-row
@@ -34,6 +63,8 @@
               [pending]="false"
               [archiving]="false"
               [readOnly]="true"
+              [link]="rowLinks().get(task.id) ?? null"
+              [arrived]="arrivedTaskId() === task.id"
             />
           }
         }
@@ -42,31 +73,41 @@
       <div
         class="task-list"
         cdkDropList
+        [cdkDropListSortingDisabled]="true"
         [id]="dropId()"
         [cdkDropListData]="section().id"
         [cdkDropListConnectedTo]="connectedDropIds()"
         (cdkDropListDropped)="dropTask($any($event))"
         [attr.aria-busy]="store.loading()"
       >
-        @if (store.loading()) {
+        @if (store.loading() && store.error() === null) {
           <p data-tasks-loading class="task-list-section__muted">Loading tasks…</p>
-        } @else if (store.tasks().length === 0) {
+        } @else if (store.tasks().length === 0 && store.pendingCreate() === null && store.error() === null) {
           <p data-tasks-empty class="task-list-section__muted">No tasks yet. Add the first one above.</p>
         } @else {
           @for (task of store.tasks(); track task.id) {
             <app-task-row
               cdkDrag
+              (cdkDragStarted)="dragging.set(true)"
+              (cdkDragEnded)="dragging.set(false)"
               [cdkDragData]="task.id"
               [task]="task"
               [selected]="store.selectedTaskId() === task.id"
               [pending]="store.completingIds().has(task.id)"
               [archiving]="store.archivingIds().has(task.id)"
+              [error]="store.rowErrors().get(task.id) ?? null"
+              [retryAvailable]="store.rowRetryVerbs().has(task.id)"
+              (retryRequested)="retryRow($event)"
               [readOnly]="false"
+              [arrived]="arrivedTaskId() === task.id"
               (completionRequested)="complete($event)"
               (reopenRequested)="reopen($event)"
               (deleteRequested)="archive($event)"
-              (selectedRequested)="store.selectTask($event)"
+              (selectedRequested)="selectTask($event)"
             />
+          }
+          @if (store.pendingCreate(); as pending) {
+            <app-pending-task-row [title]="pending.title" />
           }
         }
       </div>
@@ -74,7 +115,13 @@
       @if (store.selectedTask(); as selectedTask) {
         <app-task-detail-drawer
           [task]="selectedTask"
+          [modal]="narrow()"
+          [saveStates]="store.selectedFieldSaves()"
+          [owner]="owner()"
+          [statusBusy]="store.completingIds().has(selectedTask.id)"
           (titleChanged)="editTitle($event)"
+          (statusChanged)="changeStatus($event)"
+          (descriptionChanged)="changeDescription($event)"
           (priorityChanged)="changePriority($event)"
           (dueDateChanged)="changeDueDate($event)"
           (estimateChanged)="changeEstimate($event)"
@@ -84,3 +131,14 @@
     }
   </div>
 </div>
+<app-toast [open]="toast.state() !== null" [tone]="toast.state()?.tone ?? 'status'" [message]="toast.state()?.message ?? ''" [reason]="toast.state()?.reason ?? null" [lines]="toast.state()?.lines ?? []"
+    [suppressed]="toast.slot.suppressed()" [pendingUndo]="toast.pendingUndo()" (dismissed)="toast.close()">
+    @if (toast.report() !== null && toast.offer() !== 'unavailable') {
+      <button data-toast-undo class="button" type="button" [attr.aria-disabled]="toast.offer() !== 'ready' || toast.pendingUndo() ? 'true' : null" (click)="undoDelete()">{{ toast.pendingUndo() ? 'Undoing…' : toast.offer() === 'saving' ? 'Undo (saving…)' : 'Undo' }}</button>
+    }
+    @if (toast.state()?.link; as link) {
+      <a class="button button--ghost" [routerLink]="['/projects', link.projectId]">{{ link.label }}</a>
+    } @else if (toast.report() !== null) {
+      <button #archiveOpener data-toast-open-archive class="button button--ghost" type="button" (click)="onOpenArchive()(archiveOpener)">Open archive</button>
+    }
+</app-toast>

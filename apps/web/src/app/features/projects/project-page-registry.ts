@@ -1,4 +1,5 @@
 import type { Type } from '@angular/core';
+import type { IconName } from '../../shared/components/icon/icon';
 import {
   ProjectPageKindSchema,
   isNavigablePageKind,
@@ -27,7 +28,8 @@ import type { ProjectPageRenderer } from './project-page-contract';
 export interface ProjectPageDefinition {
   kind: ProjectPageKind;
   label: string;
-  icon: string;
+  /** A mark from the shared SVG set (slice 72). */
+  icon: IconName;
   component: Type<ProjectPageRenderer>;
 }
 
@@ -52,10 +54,10 @@ export type OptionalProjectPageDefinition = Omit<ProjectPageDefinition, 'kind'> 
  * until their own renderer exists.
  */
 export const PROJECT_PAGE_REGISTRY: readonly ProjectPageDefinition[] = [
-  { kind: 'home', label: 'Home', icon: '🏠', component: ProjectCanvas },
-  { kind: 'todos', label: 'Todos', icon: '🗓️', component: TodosPage },
-  { kind: 'archive', label: 'Archive', icon: '🗄️', component: ArchivePage },
-  { kind: 'reflections', label: 'Reflections', icon: '📓', component: ReflectionsPage },
+  { kind: 'home', label: 'Home', icon: 'home', component: ProjectCanvas },
+  { kind: 'todos', label: 'Todos', icon: 'todos', component: TodosPage },
+  { kind: 'archive', label: 'Archive', icon: 'archive', component: ArchivePage },
+  { kind: 'reflections', label: 'Reflections', icon: 'reflections', component: ReflectionsPage },
 ];
 
 export const OPTIONAL_PROJECT_PAGE_DEFINITIONS: readonly OptionalProjectPageDefinition[] =
@@ -66,22 +68,25 @@ export const OPTIONAL_PROJECT_PAGE_DEFINITIONS: readonly OptionalProjectPageDefi
 export const pageDefinitionFor = (kind: ProjectPageKind): ProjectPageDefinition | undefined =>
   PROJECT_PAGE_REGISTRY.find((definition) => definition.kind === kind);
 
-/** The tabs the column shows: navigable, enabled by this root, and renderable by this build. */
-export const navigablePages = (pages: readonly ProjectPage[]): ProjectPageDefinition[] =>
+/** Enabled tabs, plus Archive while it is the current page, even when hidden in navigation. */
+export const navigablePages = (pages: readonly ProjectPage[], activeKind: ProjectPageKind | null = null): ProjectPageDefinition[] =>
   PROJECT_PAGE_REGISTRY.filter((definition) =>
+    (definition.kind === 'archive' && activeKind === 'archive') ||
     pages.some((page) => page.kind === definition.kind && page.enabled),
   );
 
 /**
  * §68's resolution, as one **positive** rule: a `/pages/:kind` URL renders that page only when
- * the project is a root, the kind is navigable, the root has that page enabled, and this build
- * can draw it. Everything else redirects, because §68 asks for a fallback to Home "with an
- * explanation" rather than a blank screen or a 404.
+ * the project is a root, the kind is navigable, the root has that page enabled (except Archive),
+ * and this build can draw it. Archive is always visitable and needs no record. Everything else
+ * redirects, because §68 asks for a fallback to Home "with an explanation" rather than a blank
+ * screen or a 404.
  *
  * Pure, and separate from the shell, so every branch is testable without a router.
  */
 export type ProjectPageResolution =
-  | { outcome: 'render'; kind: ProjectPageKind; pageId: ProjectPageId; component: Type<ProjectPageRenderer> }
+  | { outcome: 'render'; kind: Exclude<ProjectPageKind, 'archive'>; pageId: ProjectPageId; component: Type<ProjectPageRenderer> }
+  | { outcome: 'render'; kind: 'archive'; pageId: ProjectPageId | null; component: Type<ProjectPageRenderer> }
   | { outcome: 'redirect'; to: unknown[]; reason: string; enableKind?: OptionalProjectPageKind }
   | { outcome: 'unavailable'; reason: string };
 
@@ -90,16 +95,21 @@ export const resolveProjectPage = (input: {
   /** The routed project's **own** pages — a sub-project's `work` record lives only here. */
   ownPages: readonly ProjectPage[];
   requestedKind: string | null;
+  /** The root's name, for a workstream's Archive notice (82.3 R1.4); the shell has the ancestors. */
+  rootName?: string;
 }): ProjectPageResolution => {
-  const { project, ownPages, requestedKind } = input;
+  const { project, ownPages, requestedKind, rootName } = input;
 
   if (!isRootProject(project)) {
     // §68: "rejected on a subproject, which has no pages."
     if (requestedKind !== null) {
+      const where = requestedKind === 'archive' && rootName !== undefined
+        ? ` Archive is ${rootName}’s: choose Open archive under More.`
+        : '';
       return {
         outcome: 'redirect',
         to: ['/projects', project.id],
-        reason: `“${project.name}” is a workstream with a single canvas, so it has no pages.`,
+        reason: `“${project.name}” is a workstream with a single canvas, so it has no pages.${where}`,
       };
     }
     const work = ownPages.find((page) => page.kind === 'work');
@@ -113,22 +123,27 @@ export const resolveProjectPage = (input: {
 
   /**
    * Falling back *to* Home when Home is the thing that failed would loop, so that case answers
-   * `unavailable` — with its own sentence, because "Showing Home instead" is exactly what is
+   * `unavailable` — with its own sentence, because "Showing <project> instead" is exactly what is
    * not happening. §26 makes Home required and undisablable, so reaching this is a broken
    * document rather than an ordinary state, and it should read like one.
    */
+  // Slice 81, Q5 (d): the notices name the root's first page by its project, never "Home"
+  // (docs/decisions/2026-11-a-root-first-page-is-named-by-its-project.md).
   const toHome = (reason: string): ProjectPageResolution =>
     kind === 'home' || home === undefined
-      ? { outcome: 'unavailable', reason: 'This project has no Home page to show.' }
+      ? { outcome: 'unavailable', reason: 'This project has no first page to show.' }
       : { outcome: 'redirect', to: ['/projects', project.id, 'pages', 'home'], reason };
 
   const definition = PROJECT_PAGE_REGISTRY.find(({ kind: candidate }) => candidate === kind);
   if (!isPageKind(kind) || !isNavigablePageKind(kind)) {
-    return toHome(`There is no “${kind}” page. Showing Home instead.`);
+    return toHome(`There is no “${kind}” page. Showing ${project.name} instead.`);
   }
   const page = ownPages.find((candidate) => candidate.kind === kind);
+  if (kind === 'archive' && definition !== undefined) {
+    return { outcome: 'render', kind, pageId: page?.id ?? null, component: definition.component };
+  }
   if (page === undefined || !page.enabled) {
-    const fallback = toHome(`The ${labelFor(kind)} page is switched off for this project. Showing Home instead.`);
+    const fallback = toHome(`The ${labelFor(kind)} page is switched off for this project. Showing ${project.name} instead.`);
     // Only a real, disabled optional record gets an enable affordance. A missing record is the
     // first-enable case, while Home/work and unknown kinds are different fallbacks entirely.
     return page !== undefined && !page.enabled && isOptionalProjectPageKind(kind) && fallback.outcome === 'redirect'
@@ -136,7 +151,7 @@ export const resolveProjectPage = (input: {
       : fallback;
   }
   if (definition === undefined) {
-    return toHome(`The ${labelFor(kind)} page is not built yet. Showing Home instead.`);
+    return toHome(`The ${labelFor(kind)} page is not built yet. Showing ${project.name} instead.`);
   }
   return { outcome: 'render', kind, pageId: page.id, component: definition.component };
 };

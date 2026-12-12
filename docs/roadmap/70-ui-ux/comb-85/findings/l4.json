@@ -1,0 +1,379 @@
+{
+  "auditor": "l4",
+  "attestation": "I read AGENTS.md §1 for orientation only and kept to common.md §2. A tool hook in this session injected the whole AGENTS.md (sections 2–5 on process) into my context twice, unasked; it holds nothing about the UI and I did not use it. I briefly listed the names of the entries in docs/roadmap/70-ui-ux/comb-85/ (to confirm the findings folder exists) and opened none of them. I read only this folder's brief files (common, inventory, decisions, l4, and t12-setup.js as a model for routing failures), the C85 captures, the w320 run and my own walk folder; no source, git history or other docs. I called no memory tool, and no memory content was in my context when I started (none). I saved no friction note. I held one walk-rig browser (c85-l4, host 4327, control 5327, --theme light; restarted once after a session reset); I stopped it before reporting and its ports were released. The comb drawer-saving capture shows 'Overdue' on a task due 18 Sep 2026; in my browser with the seed's pinned clock the same task is not overdue, so I treated that as a capture-clock artifact and filed nothing on it.",
+  "findings": [
+    {
+      "id": "C85-L4-001",
+      "auditor": "l4",
+      "surface": "project workspace › project load failure",
+      "inventoryRow": "`/projects/:projectId` and `/projects/:projectId/pages/:pageKind` workspace",
+      "seed": "nested-projects",
+      "theme": "both",
+      "viewport": "all",
+      "state": "error",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-error-light-1440.png (heading \"Couldn’t load this project\", sidebar back at the workspace level with only Home renovation listed)",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-error-light-1440.aria.yml: main holds heading \"Couldn’t load this project\" and alert \"Something went wrong while it was loading.\"; navigation lists Home, Calendar, Search, Home renovation — no Kitchen, no project pages",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-error-dark-375.png (same, no project name anywhere on the screen)",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-loading-light-1440.aria.yml: while loading, the same route shows the project-level tree (\"All projects\", \"Pages and workstreams\", Home renovation) — the error then swaps it for the workspace tree",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09-w320/kitchen-error-light-320.png"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. make the project read fail (the development dialog failure control, or a 500 on the project read)",
+        "3. open /projects/project-kitchen",
+        "4. read the heading, the message and the sidebar"
+      ],
+      "expected": "A project that fails to load still says which project it was (Kitchen, in Home renovation) and keeps the user where they were in the navigation, so Try again or a nearby page is the obvious next step.",
+      "actual": "The page says only \"Couldn’t load this project\" and \"Something went wrong while it was loading.\" Nothing names Kitchen, and the sidebar jumps from the project tree it showed while loading back to the workspace list, where Kitchen is not visible. The user loses their place as well as the content.",
+      "lens": "states",
+      "heuristic": "Nielsen #9 Help users recognize, diagnose and recover from errors; #1 Visibility of system status",
+      "severity": "S2",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L4-002",
+      "auditor": "l4",
+      "surface": "read failures across surfaces › failure message",
+      "inventoryRow": "`/projects/:projectId` and `/projects/:projectId/pages/:pageKind` workspace",
+      "seed": "nested-projects",
+      "theme": "light",
+      "viewport": "1440x900",
+      "state": "error (read failure)",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-error-light-1440.png: heading \"Couldn’t load this project\" plus a separate sentence \"Something went wrong while it was loading.\"",
+        "apps/e2e/ux-output/walk/c85-l4/011-fail-dashboard.png: one line \"Couldn’t load Home.\"",
+        "apps/e2e/ux-output/walk/c85-l4/012-fail-agents.png: \"Couldn’t load your agent connections.\"",
+        "apps/e2e/ux-output/walk/c85-l4/013-fail-archived-projects.png and apps/e2e/ux-output/walk/c85-l4/014-fail-todos.png: \"Couldn’t load this list.\"",
+        "apps/e2e/ux-output/walk/c85-l4/015-fail-archive.png: \"Couldn’t load this archive.\"",
+        "apps/e2e/ux-output/walk/c85-l4/017-fail-projects-tree.png: \"Couldn’t load your projects.\"",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/comb/section-failed-recovered-light-1440.png: \"Couldn’t load this task list.\""
+      ],
+      "repro": [
+        "1. seed nested-projects",
+        "2. with a 500 on each read in turn, open /app, /settings/agents, /settings/archived-projects, /projects/project-renovation/pages/todos, /projects/project-renovation/pages/archive and /projects/project-kitchen",
+        "3. compare the failure messages"
+      ],
+      "expected": "The same kind of state (a read that failed and can be retried) reads the same way everywhere, in product words naming what did not load.",
+      "actual": "Every other read failure is one line, \"Couldn’t load <thing>.\", with Try again and Details beside it. The project read failure alone splits into a page heading plus the generic \"Something went wrong while it was loading.\", which names neither the thing nor the project. Two lists (\"Archived projects\", \"Todos\") both say only \"this list\".",
+      "lens": "states",
+      "heuristic": "Nielsen #4 Consistency and standards (project error vs. dashboard, settings and page errors)",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": "A failure speaks product words, keeps its reason under Details, and offers Try again for a read"
+    },
+    {
+      "id": "C85-L4-003",
+      "auditor": "l4",
+      "surface": "project workspace › Add a section dialog › creation refused",
+      "inventoryRow": "Section creation dialog",
+      "seed": "nested-projects",
+      "theme": "both",
+      "viewport": "all",
+      "state": "refused",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-refused-light-1440.png: alert \"Couldn’t add the Markdown section. Try again.\" with the reason folded under Details",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-refused-dark-375.png",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09-w320/kitchen-refused-light-320.png",
+        "apps/e2e/ux-output/walk/c85-l4/004-section-refused-409.png: with a 409 refusal (\"Audit refusal: this page is not accepting new sections\") the dialog shows the same \"Try again.\" sentence; the reason appears only after opening Details"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo, open /projects/project-kitchen",
+        "2. answer the section-create POST with a 409 refusal",
+        "3. open Add a section, press Create",
+        "4. read the message"
+      ],
+      "expected": "A refusal says it was refused and why, in the message itself, so the user knows retrying will not help and what to do instead.",
+      "actual": "A refusal reads exactly like a transient failure: \"Couldn’t add the Markdown section. Try again.\" The reason that would explain it is hidden under a collapsed Details, so the user is led to press Create again and be refused again.",
+      "lens": "states",
+      "heuristic": "Nielsen #9 Help users recognize, diagnose and recover from errors",
+      "severity": "S2",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L4-004",
+      "auditor": "l4",
+      "surface": "project workspace › Add a section dialog › Section mode description",
+      "inventoryRow": "Section creation dialog",
+      "seed": "nested-projects",
+      "theme": "both",
+      "viewport": "all",
+      "state": "section-create / refused",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-section-create-light-1440.aria.yml line 182-184: button \"Section\" [pressed], then paragraph \"A shortcut shows a section from elsewhere in Home renovation here, without copying it.\"",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-refused-light-1440.png (Section pressed, shortcut sentence under it)",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-refused-dark-375.png"
+      ],
+      "repro": [
+        "1. seed nested-projects, open /projects/project-kitchen",
+        "2. press Add a section",
+        "3. leave Section selected and read the sentence under the choice"
+      ],
+      "expected": "With Section chosen, the text under the choice describes what a new section is.",
+      "actual": "With Section pressed the dialog still explains shortcuts (\"A shortcut shows a section from elsewhere…\"), the same sentence as in Shortcut mode, so the text contradicts the selected mode.",
+      "lens": "copy",
+      "heuristic": "Nielsen #2 Match between system and the real world",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L4-005",
+      "auditor": "l4",
+      "surface": "project workspace › loading state",
+      "inventoryRow": "`/projects/:projectId` and `/projects/:projectId/pages/:pageKind` workspace",
+      "seed": "nested-projects",
+      "theme": "both",
+      "viewport": "all",
+      "state": "loading",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-loading-light-1440.aria.yml: main contains only paragraph \"Loading project…\" — no heading",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-loading-light-1440.png and apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-loading-dark-375.png: a lone grey line at the top left",
+        "apps/e2e/ux-output/walk/c85-l4/005-slow-dashboard.png: dashboard loading keeps h1 \"Home\"",
+        "apps/e2e/ux-output/walk/c85-l4/009-slow-agents.png and apps/e2e/ux-output/walk/c85-l4/010-slow-archived-projects.png: settings loading keep breadcrumb and h1",
+        "apps/e2e/ux-output/walk/c85-l4/006-slow-todos.png: a project page (Todos) also drops to the bare \"Loading project…\" line"
+      ],
+      "repro": [
+        "1. seed nested-projects",
+        "2. delay API reads (development dialog delay control, or a 5 s route delay)",
+        "3. open /projects/project-kitchen, then /app and /settings/agents",
+        "4. compare what each shows while loading"
+      ],
+      "expected": "Loading looks the same kind of thing everywhere: the page keeps its heading (it is known from the navigation) and shows what is loading.",
+      "actual": "Dashboard and Settings pages keep their h1 while loading; every project route replaces the whole page with an unheaded \"Loading project…\" line, even for Todos, Archive and Reflections, whose names are known. A screen-reader user lands on a page with no h1 for the length of the load.",
+      "lens": "states",
+      "heuristic": "Nielsen #4 Consistency and standards (project routes vs. dashboard and settings)",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L4-006",
+      "auditor": "l4",
+      "surface": "project workspace › switched-off page notice",
+      "inventoryRow": "`/projects/:projectId` and `/projects/:projectId/pages/:pageKind` workspace",
+      "seed": "personal-workspace",
+      "theme": "light",
+      "viewport": "1440x900",
+      "state": "disabled page fallback",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c85-l4/003-022-todos-switched-off.png: notice \"The Todos page is switched off for this project. Showing Personal workspace instead.\" with only Dismiss",
+        "URL changes from /projects/project-personal/pages/todos to /projects/project-personal/pages/home (walk run result)",
+        "apps/e2e/ux-output/walk/c85-l4/020-personal-reflections.png: same notice for Reflections"
+      ],
+      "repro": [
+        "1. seed personal-workspace",
+        "2. open /projects/project-personal/pages/todos",
+        "3. read the notice and its actions"
+      ],
+      "expected": "A notice that a page is switched off says what the user can do about it: where to turn it on, or an action that does.",
+      "actual": "The notice explains the fallback and offers only Dismiss. It does not say the page can be turned back on or where (the project-level settings are behind the sidebar pencil), and the address is silently rewritten to the Home page.",
+      "lens": "states",
+      "heuristic": "Nielsen #9 Help users recognize, diagnose and recover from errors",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L4-007",
+      "auditor": "l4",
+      "surface": "project workspace › Task List › cancelled task row",
+      "inventoryRow": "Task row",
+      "seed": "nested-projects",
+      "theme": "both",
+      "viewport": "all",
+      "state": "populated (cancelled task)",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/todos-light-1440.png: \"Compare a cancelled quote\" struck through like done rows, with an empty checkbox",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/comb/archive-cascade-confirm-light-1440.png (background, same row)",
+        "apps/e2e/ux-output/walk/c85-l4/006-027-cancelled-task-checked.png: after one click on its checkbox (named \"Complete Compare a cancelled quote\") the row reads \"Done · Completed 24 Aug 2026\""
+      ],
+      "repro": [
+        "1. seed nested-projects, open /projects/project-renovation",
+        "2. find \"Compare a cancelled quote\"",
+        "3. click its checkbox"
+      ],
+      "expected": "A cancelled task looks distinct from both an open and a finished one, and turning it into a completed task is a deliberate step that says it changes the cancellation.",
+      "actual": "The cancelled row is struck through like a finished one yet carries an empty checkbox; one click turns it into Done with today’s completion date and no word that it was cancelled before. Cancelled and done blur into each other.",
+      "lens": "states",
+      "heuristic": "Nielsen #1 Visibility of system status; #5 Error prevention",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L4-008",
+      "auditor": "l4",
+      "surface": "project workspace › Progress section › manual percentage",
+      "inventoryRow": "Progress section",
+      "seed": "nested-projects",
+      "theme": "both",
+      "viewport": "all",
+      "state": "populated",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-collapsed-light-1440.png: Progress shows \"50% · 1 of 2 tasks complete\", \"Tasks done\" pressed, and beside it a Percentage field holding \"0\" with \"Use percentage\"",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-refused-light-1440.aria.yml lines 104-112: strong \"50%\", button \"Tasks done\" [pressed], spinbutton \"Percentage\": \"0\"",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/comb/toast-undo-section-removal-light-1440.png (same block)"
+      ],
+      "repro": [
+        "1. seed nested-projects, open /projects/project-kitchen",
+        "2. read the Progress section"
+      ],
+      "expected": "The section shows one progress value; a manual value that is not in use is either empty or clearly marked as inactive.",
+      "actual": "The section shows 50% and, in the same row, an editable Percentage of 0 that is not in use. Two contradictory values sit side by side at rest.",
+      "lens": "states",
+      "heuristic": "Nielsen #8 Aesthetic and minimalist design; #1 Visibility of system status",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L4-009",
+      "auditor": "l4",
+      "surface": "dashboard › Daily Digest under overload",
+      "inventoryRow": "Dashboard widgets",
+      "seed": "overdue-chaos",
+      "theme": "both",
+      "viewport": "all",
+      "state": "populated (dense)",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/overdue-chaos-dashboard-light-1440.png: Today lists the four overdue tasks",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/overdue-chaos-dashboard-light-1440.aria.yml: Today list (Export legacy records, Finish field mapping, Review rejected rows, Notify stakeholders) then Daily Digest list \"Overdue tasks\" with the same four links, plus \"4 tasks are overdue.\"",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/overdue-chaos-dashboard-light-1440.scroll-0-1.png"
+      ],
+      "repro": [
+        "1. seed overdue-chaos",
+        "2. open /app",
+        "3. read Today, then Daily Digest"
+      ],
+      "expected": "When a lot is overdue, the dashboard lists it once and the digest summarises it.",
+      "actual": "The same four overdue tasks are listed twice, once in Today and again in full in Daily Digest, so the dense state roughly doubles the page and buries the other widgets.",
+      "lens": "hierarchy",
+      "heuristic": "Nielsen #8 Aesthetic and minimalist design",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L4-010",
+      "auditor": "l4",
+      "surface": "Calendar and Search › placeholder state",
+      "inventoryRow": "`/calendar`",
+      "seed": "agent-heavy",
+      "theme": "both",
+      "viewport": "all",
+      "state": "default (placeholder)",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/calendar-light-1440.png: \"The workspace calendar arrives in Slice 18 (§37).\"",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/search-light-1440.aria.yml: \"Workspace search arrives with the command palette in Slice 21 (§40, §41).\"",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/calendar-dark-375.png",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09-w320/calendar-light-320.png"
+      ],
+      "repro": [
+        "1. seed agent-heavy",
+        "2. open /calendar, then /search"
+      ],
+      "expected": "A not-yet-available page tells a user, in product words, that it is not available yet and where to go meanwhile.",
+      "actual": "Both pages are permanent navigation entries whose only content is development jargon (\"Slice 18 (§37)\", \"Slice 21 (§40, §41)\"), with no way onward.",
+      "lens": "copy",
+      "heuristic": "Nielsen #2 Match between system and the real world",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L4-011",
+      "auditor": "l4",
+      "surface": "project workspace › section removal toast at phone width",
+      "inventoryRow": "Section removal/recovery feedback",
+      "seed": "nested-projects",
+      "theme": "light",
+      "viewport": "320x640",
+      "state": "remove-feedback",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09-w320/kitchen-remove-feedback-light-320.png: the toast spans y≈445–620 of a 640 px screen, Dismiss wraps to its own row",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/comb/toast-undo-section-removal-dark-375.png: at 375 it covers the task rows below the Task List header"
+      ],
+      "repro": [
+        "1. seed nested-projects, open /projects/project-kitchen on a 320 px phone",
+        "2. remove the Markdown section",
+        "3. look at the screen while the toast is up"
+      ],
+      "expected": "Feedback about a removal stays small enough that the canvas it describes stays readable.",
+      "actual": "At 320 px the toast takes over a quarter of the screen with its three buttons on two rows, covering the Task List it sits on; with focus on Undo it stays up (over 60 s in the walk), so the canvas remains covered.",
+      "lens": "states",
+      "heuristic": "Nielsen #8 Aesthetic and minimalist design",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L4-012",
+      "auditor": "l4",
+      "surface": "settings › AI & Agents › revoked connection card",
+      "inventoryRow": "`/settings/agents`",
+      "seed": "agent-heavy",
+      "theme": "both",
+      "viewport": "all",
+      "state": "revoked",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/settings-agents-light-1440.aria.yml lines 101-102: text \"Revoked\" then paragraph \"Revoked. It can’t make calls, and none of its permissions apply.\"",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/comb/agent-revoke-confirm-dark-375.png (bottom card \"Retired assistant\": badge Revoked, then \"Revoked. It can’t…\")"
+      ],
+      "repro": [
+        "1. seed agent-heavy",
+        "2. open /settings/agents",
+        "3. read the \"Retired assistant\" card"
+      ],
+      "expected": "The revoked state is said once.",
+      "actual": "The card shows a \"Revoked\" badge and then a sentence starting \"Revoked.\", repeating the state word back to back.",
+      "lens": "copy",
+      "heuristic": "Nielsen #8 Aesthetic and minimalist design",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L4-013",
+      "auditor": "l4",
+      "surface": "dashboard › empty workspace widgets",
+      "inventoryRow": "`/app` dashboard",
+      "seed": "empty",
+      "theme": "both",
+      "viewport": "all",
+      "state": "empty",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/empty-dashboard-light-1440.png: under the \"New project\" prompt, seven widgets each state that nothing exists",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/empty-dashboard-light-1440.aria.yml: \"You completed 0 tasks during the last 7 days.\", \"No projects are active right now.\", \"No agent has done anything yet.\" — none with a link or action",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/empty-dashboard-dark-375.png and apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09-w320/empty-dashboard-light-320.png: on a phone the prompt is followed by four screens of empty widgets"
+      ],
+      "repro": [
+        "1. seed empty",
+        "2. open /app",
+        "3. scroll through the widgets"
+      ],
+      "expected": "A new user with nothing sees one clear starting point; empty widgets either stay out of the way or say how they will fill (for example, how to connect an agent).",
+      "actual": "The single \"New project\" prompt is followed by the full widget grid, each reporting an absence (\"You completed 0 tasks…\", \"No agent has done anything yet.\") with no next step, so a first visit reads as a page of zeros.",
+      "lens": "states",
+      "heuristic": "Nielsen #8 Aesthetic and minimalist design; #10 Help and documentation",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    }
+  ]
+}

@@ -1,0 +1,240 @@
+@use './breakpoints';
+
+.lift {
+  box-sizing: border-box;
+  margin: 0;
+  padding: var(--space-5);
+  border: var(--border-hairline) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--plane-lift-background);
+  backdrop-filter: var(--plane-lift-filter);
+  box-shadow: var(--lift-shadow);
+  color: var(--color-text);
+  z-index: var(--z-lift);
+  opacity: 0;
+  transform: translateY(var(--lift-enter-offset));
+  transition: opacity var(--duration-fast) var(--ease-in), transform var(--duration-fast) var(--ease-in), display var(--duration-fast) allow-discrete, overlay var(--duration-fast) allow-discrete;
+}
+
+.lift:popover-open,
+.lift[open],
+.lift--contained {
+  opacity: 1;
+  transform: none;
+  transition-duration: var(--duration-base);
+  transition-timing-function: var(--ease-out);
+}
+
+@starting-style {
+  .lift:popover-open,
+  .lift[open] { opacity: 0; transform: translateY(var(--lift-enter-offset)); }
+}
+
+.lift--side {
+  position: fixed;
+  inset: var(--layout-top-bar-height) 0 0 auto;
+  inline-size: var(--layout-drawer-width);
+  block-size: calc(100dvh - var(--layout-top-bar-height));
+  max-block-size: none;
+  overflow-y: auto;
+}
+
+.lift--sheet {
+  position: fixed;
+  inset: 0;
+  inline-size: 100%;
+  max-inline-size: none;
+  block-size: 100dvh;
+  max-block-size: none;
+  overflow-y: auto;
+}
+
+.lift--popover {
+  position: fixed;
+  inset: calc(var(--layout-top-bar-height) + var(--space-4)) var(--space-4) auto auto;
+  inline-size: min(var(--layout-drawer-width), calc(100vw - var(--space-6)));
+  max-block-size: calc(100dvh - var(--layout-top-bar-height) - var(--space-6));
+  overflow-y: auto;
+}
+
+@supports (anchor-name: --a) {
+  .lift--popover {
+    inset: auto;
+    top: anchor(bottom);
+    left: anchor(left);
+    margin-block-start: var(--space-2);
+    position-try-fallbacks: flip-inline, flip-block, --lift-gutter, --lift-gutter flip-block;
+  }
+
+  // A popover wider than the room on either side of its opener (More at 375 px) sits on the
+  // viewport gutter, below the opener or else above it, rather than keeping a base position that
+  // overflows.
+  @position-try --lift-gutter {
+    top: anchor(bottom);
+    left: var(--space-4);
+  }
+}
+
+// 85.1 RN (note-2026-12-06-001, C85-N-01): below 48rem a tall popover (the header's More) takes the
+// gutter placement as its base, not as a fallback. At 320 × 640 the menu was taller than the room
+// both below and above its opener, so every fallback overflowed and the base, off the screen's
+// right edge, was kept. It spans the viewport between the gutters, its height is bounded by the room
+// on the side of its opener that has more, and it scrolls the rest.
+@media (max-width: breakpoints.$shell-narrow) {
+  @supports (position-area: bottom) {
+    .lift--popover.lift--gutter-narrow {
+      inset: auto var(--space-4);
+      position-area: bottom span-all;
+      margin: var(--space-2) 0;
+      inline-size: auto;
+      max-inline-size: none;
+      max-block-size: calc(100% - var(--space-2) - var(--space-4));
+      position-try-fallbacks: flip-block;
+      position-try-order: most-block-size;
+    }
+  }
+}
+
+.lift--dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  inline-size: min(var(--layout-reading-width), calc(100vw - var(--space-6)));
+  max-block-size: calc(100dvh - var(--space-6));
+  overflow-y: auto;
+}
+
+// One footer for every dialog (Slice 82.2 R6.2, Open question 4): Cancel, then the committing
+// action last and rightmost. `lift__actions-start` (a shortcut picker's Back) keeps the start edge.
+.lift__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}
+.lift__actions-start { margin-inline-end: auto; }
+
+// The viewport placement remains usable without CSS anchors. Only this fallback subtracts
+// the drawer: the anchored track already has its width reserved by the workspace shell.
+.lift--toast {
+  position: fixed;
+  inset: auto calc(var(--space-4) + var(--lift-side-offset)) var(--space-4) var(--space-4);
+  margin-inline: auto;
+  inline-size: min(var(--toast-max-inline-size), calc(100vw - var(--space-4) - var(--space-4) - var(--lift-side-offset)));
+  max-block-size: var(--toast-max-block-size);
+  overflow: auto;
+  display: none;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.lift--toast:popover-open { display: flex; }
+.lift--toast.lift--contained { display: flex; max-inline-size: 100%; translate: none; }
+.toast__body { flex: 0 1 auto; min-block-size: 0; margin: 0; overflow-wrap: anywhere; overflow-y: auto; }
+.toast__actions { flex: 0 0 auto; display: flex; flex-wrap: wrap; gap: var(--space-2); }
+// Slice 85.1 C4 (C85-L3-020): below 48rem one row: the message (View details inside it), Undo, Dismiss.
+.lift--toast-narrow:popover-open { flex-direction: row; align-items: center; gap: var(--space-2); padding: var(--space-3); font-size: var(--font-size-sm); }
+.lift--toast-narrow .toast__body { flex: 1 1 auto; min-inline-size: 0; }
+.lift--toast-narrow .toast__actions { flex-wrap: nowrap; align-items: center; }
+.toast__details-link { margin-inline-start: var(--space-1); }
+// A toast's longer reason is its own modal view (Slice 79 Q9), so the toast holds no list or Details.
+.toast-details[open] { display: flex; flex-direction: column; gap: var(--space-3); }
+.toast-details__title { margin: 0; font-size: var(--font-size-lg); overflow-wrap: anywhere; }
+.toast-details p, .toast-details__lines { margin: 0; overflow-wrap: anywhere; }
+.toast-details__lines { padding-inline-start: var(--space-5); }
+.toast-details__detail { color: var(--color-text-muted); }
+.toast-details__actions { display: flex; justify-content: flex-end; }
+// Fixed, not absolute: with no positioned ancestor an absolute region sits at its static place at
+// the bottom of the scrolled track, and the document itself would scroll behind the app's track.
+.toast__announcement {
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  inline-size: var(--border-hairline);
+  block-size: var(--border-hairline);
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+// The project column is outside this anchor, and an open side drawer is already reserved.
+.project-workspace__main { anchor-name: --toast-track; }
+@supports (anchor-name: --a) {
+  .lift--toast {
+    position-anchor: --toast-track;
+    inset-inline: auto;
+    left: anchor(center);
+    translate: -50% 0;
+    margin-inline: 0;
+    inline-size: min(var(--toast-max-inline-size), calc(anchor-size(width) - var(--space-4) - var(--space-4)));
+  }
+
+  // Slice 85.1 C4 (C85-L1-026, L4-011): at 48rem and up the toast sits at the track's bottom-end corner, at
+  // most a drawer wide, so it covers no mid-canvas control.
+  @media (min-width: breakpoints.$shell-narrow) {
+    .lift--toast {
+      left: auto;
+      right: calc(anchor(right) + var(--space-4));
+      translate: none;
+      inline-size: min(var(--layout-drawer-width), calc(anchor-size(width) - var(--space-4) - var(--space-4)));
+    }
+  }
+}
+
+@supports not (anchor-name: --a) {
+  @media (min-width: breakpoints.$shell-narrow) {
+    .lift--toast {
+      margin-inline-start: auto;
+      margin-inline-end: 0;
+      inline-size: min(var(--layout-drawer-width), calc(100vw - var(--space-4) - var(--space-4) - var(--lift-side-offset)));
+    }
+  }
+}
+:root:has(.lift:not(.lift--toast):popover-open, dialog.lift[open], [data-modal-lift]) .lift--toast {
+  background: var(--plane-lift-solid);
+  backdrop-filter: none;
+}
+
+// Only a modal dialog draws the scrim (85.1 R3, C85-L5-001): the desktop drawer is a non-modal
+// popover whose page stays live, and a popover in the top layer has a ::backdrop too.
+dialog.lift:modal::backdrop {
+  background: var(--color-background);
+  opacity: var(--opacity-scrim);
+}
+
+.lift--contained {
+  position: relative;
+  inset: auto;
+  inline-size: auto;
+  block-size: auto;
+  max-block-size: none;
+}
+
+.menu { padding: var(--space-2); }
+.menu__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  inline-size: 100%;
+  min-block-size: var(--size-target-min);
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.menu__item:hover, .menu__item:focus-visible { background: var(--control-secondary-fill-hover); }
+.menu__item[aria-checked='true'] { box-shadow: inset var(--border-focus) 0 var(--color-accent); }
+.menu__item--danger { color: var(--color-danger); }
+.menu__separator { border: 0; border-block-start: var(--border-hairline) solid var(--color-border); margin: var(--space-2) 0; }
+
+@media (hover: none), (any-pointer: coarse) {
+  .menu__item { min-block-size: var(--size-hit-target); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lift { transform: none; transition-property: opacity, display, overlay; }
+  @starting-style { .lift:popover-open, .lift[open] { transform: none; } }
+}

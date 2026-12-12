@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { Client } from '@modelcontextprotocol/client';
 import { getDefaultEnvironment, StdioClientTransport } from '@modelcontextprotocol/client/stdio';
-import { ProjectArchiveResultSchema, ProjectJournalResultSchema, ProjectTodosResultSchema } from '@cwm/contracts';
+import { DashboardResultSchema, UpcomingWorkResultSchema, TodoTaskOriginSchema, ProjectArchiveResultSchema, ProjectJournalResultSchema, ProjectTodosResultSchema } from '@cwm/contracts';
 import { SPEC_TOOL_NAMES } from '@cwm/mcp-tools';
 import { writeSeedFile } from '@cwm/prototype-data';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -14,12 +14,22 @@ import { loadPersistence } from '../persistence/store.ts';
 const temporaryDirectories: string[] = [];
 const here = dirname(fileURLToPath(import.meta.url));
 
+/**
+ * Each case starts real `tsx` children, and a cold start on a busy machine is slow: the
+ * three-child rollback case missed a flat 20 s three times in slice 72, though it takes about 6 s
+ * on a quiet one. A timeout here guards against a hang, not slowness, so it grows with the children
+ * a case starts.
+ */
+const CASE_BASE = 15_000;
+const CHILD_BUDGET = 15_000;
+const budget = (children: number) => CASE_BASE + children * CHILD_BUDGET;
+
 afterEach(async () => {
   await Promise.all(temporaryDirectories.splice(0).map((directory) => rm(directory, { recursive: true, force: true })));
 });
 
 describe('MCP stdio entry (§59)', () => {
-  const connect = async (path: string, mode?: string) => {
+  const connect = async (path: string, mode?: string, env: Record<string, string> = {}) => {
     const client = new Client(
       { name: 'slice-52-stdio', version: '0.0.0' },
       { versionNegotiation: { mode: { pin: '2026-07-28' } } },
@@ -28,7 +38,7 @@ describe('MCP stdio entry (§59)', () => {
       command: process.execPath,
       args: ['--import', 'tsx', join(here, mode ? 'test/fault-stdio.ts' : 'stdio.ts'), ...(mode ? [mode] : [])],
       cwd: join(here, '..'),
-      env: { ...getDefaultEnvironment(), CWM_DATA_FILE: path, CWM_MCP_TOKEN: 'prototype-user-a-readwrite' },
+      env: { ...getDefaultEnvironment(), CWM_DATA_FILE: path, CWM_MCP_TOKEN: 'prototype-user-a-readwrite', ...env },
       stderr: 'pipe',
     }));
     return client;
@@ -47,6 +57,31 @@ describe('MCP stdio entry (§59)', () => {
 
   const receipt = (result: { structuredContent?: unknown }) =>
     (result.structuredContent as { operation: { historyId: string; actionId: string; revision: number } }).operation;
+
+  it('returns canonical origins over stdio for both workspace task projections (§24, slice 77)', async () => {
+    const path = await fixture();
+    const client = await connect(path);
+    try {
+      const dashboard = DashboardResultSchema.parse((await client.callTool({ name: 'get_dashboard_context', arguments: {} })).structuredContent);
+      const upcoming = UpcomingWorkResultSchema.parse((await client.callTool({ name: 'get_upcoming_work', arguments: {} })).structuredContent);
+      const rows = [...dashboard.today.overdue, ...dashboard.today.dueToday, ...dashboard.today.inProgress, ...dashboard.upcoming.tasks, ...dashboard.recentProgress.tasks, ...upcoming.overdue, ...upcoming.upcoming];
+      expect(rows.length).toBeGreaterThan(0);
+      for (const row of rows) expect(TodoTaskOriginSchema.parse(row.origin).projectId).toBe(row.projectId);
+    } finally { await client.close(); }
+  }, budget(1));
+
+  it('answers a null digest and no provider text under the real AI provider (§24, §44)', async () => {
+    const path = await fixture();
+    const client = await connect(path, undefined, { PROTOTYPE_AI_PROVIDER: 'real' });
+    try {
+      const result = await client.callTool({ name: 'get_dashboard_context', arguments: {} });
+      expect(result.isError).not.toBe(true);
+      const dashboard = DashboardResultSchema.parse(result.structuredContent);
+      expect(dashboard.dailyDigest).toBeNull();
+      expect(dashboard.today.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(JSON.stringify(result)).not.toContain('RealAIProvider');
+    } finally { await client.close(); }
+  }, budget(1));
 
   it.each(['create_task', 'undo_operation'] as const)('rolls back a failed %s commit and retries once', async (tool) => {
     const path = await fixture();
@@ -104,7 +139,7 @@ describe('MCP stdio entry (§59)', () => {
     } finally {
       await normal.close();
     }
-  }, 20_000);
+  }, budget(3));
 
   it('reconnects after a committed Undo loses its response and rejects the same revision', async () => {
     const path = await fixture();
@@ -138,7 +173,7 @@ describe('MCP stdio entry (§59)', () => {
     } finally {
       await reconnect.close();
     }
-  }, 20_000);
+  }, budget(3));
   it('reloads and refuses the next tool call after an external live revocation', async () => {
     const directory = await mkdtemp(join(tmpdir(), 'cwm-mcp-stdio-'));
     temporaryDirectories.push(directory);
@@ -230,7 +265,27 @@ describe('MCP stdio entry (§59)', () => {
     } finally {
       await client.close();
     }
-  }, 15_000);
+  }, budget(1));
+
+  /** Slice 83 (§59, R1.3): a connection made in the product works over stdio with its derived token, until it is revoked. */
+  it('authenticates a created connection by its derived token, and refuses the next call after revoke', async () => {
+    const path = await fixture();
+    const owner = { actor: 'user' as const, workspaceId: 'workspace-demo' as never, userId: 'user-demo' as never };
+    const zed = await createApi(await loadPersistence(path)).agents.create(owner, { name: 'Zed', permissions: ['projects.read'] });
+    const client = await connect(path, undefined, { CWM_MCP_TOKEN: `prototype-${zed.id}` });
+    try {
+      const listed = await client.callTool({ name: 'list_projects', arguments: {} });
+      expect(listed.isError).not.toBe(true);
+
+      await createApi(await loadPersistence(path)).agents.revoke(owner, zed.id);
+
+      const after = await client.callTool({ name: 'list_projects', arguments: {} });
+      expect(after.isError).toBe(true);
+      expect(after.content).toContainEqual(
+        expect.objectContaining({ type: 'text', text: expect.stringContaining('not a usable agent connection') }),
+      );
+    } finally { await client.close(); }
+  }, budget(1));
 
   /**
    * Slice 45 (defect D2): each call reloads the file, so without serialization two calls could each
@@ -270,7 +325,7 @@ describe('MCP stdio entry (§59)', () => {
     } finally {
       await client.close();
     }
-  }, 20_000);
+  }, budget(1));
 
   /** Slice 54: per-call ownership registers one exit listener for the process, not one per call. */
   it('takes ownership per call without leaking an exit listener per call', async () => {
@@ -302,7 +357,7 @@ describe('MCP stdio entry (§59)', () => {
     } finally {
       await client.close();
     }
-  }, 20_000);
+  }, budget(1));
 
   it('expires a removal over SDK stdio but restores retained prose and Activity after restart', async () => {
     const directory = await mkdtemp(join(tmpdir(), 'cwm-mcp-stdio-expiry-'));
@@ -448,5 +503,5 @@ describe('MCP stdio entry (§59)', () => {
     }
     await activityRead(removalEventId);
     await activityRead(restoreEventId);
-  }, 30_000);
+  }, budget(3));
 });

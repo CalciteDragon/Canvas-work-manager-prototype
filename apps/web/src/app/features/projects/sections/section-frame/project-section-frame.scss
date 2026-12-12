@@ -10,7 +10,8 @@
   padding: var(--space-4);
   border: var(--border-hairline) solid var(--color-border);
   border-radius: var(--radius-lg);
-  background: var(--color-surface);
+  background: var(--plane-sheet-background);
+  backdrop-filter: var(--plane-sheet-filter);
   box-shadow: var(--shadow-sm);
 }
 
@@ -26,26 +27,19 @@
   min-width: 0;
 }
 
-.section-frame__handle,
-.section-frame__controls {
-  opacity: var(--canvas-chrome-opacity, 1);
+// The name and its count wrap as one item, as the name alone did, so where the tools took a second
+// line before the count they still do, and a long name truncates before the count (Slice 79).
+.section-frame__name-row {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
 }
 
-.section-frame__handle,
-.section-frame__collapse,
-.section-frame__controls button {
-  display: grid;
-  flex: 0 0 var(--size-hit-target);
-  inline-size: var(--size-hit-target);
-  block-size: var(--size-hit-target);
-  padding: var(--space-1);
-  place-items: center;
-  border: var(--border-hairline) solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface-raised);
-  color: var(--color-text-muted);
-  font: inherit;
-  cursor: pointer;
+.section-frame__header .tool {
+  opacity: var(--canvas-chrome-opacity, var(--canvas-chrome-rest-opacity));
+  flex: none;
 }
 
 .section-frame__handle {
@@ -55,11 +49,7 @@
 }
 
 .section-frame__handle[aria-disabled='true'] {
-  cursor: not-allowed;
-}
-
-.section-frame__collapse {
-  flex-basis: var(--size-hit-target);
+  cursor: var(--cursor-disabled);
 }
 
 .section-frame__chevron--collapsed {
@@ -68,6 +58,10 @@
 }
 
 .section-frame__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  cursor: text;
   flex: 1 1 auto;
   min-width: 0;
   margin: 0;
@@ -77,44 +71,20 @@
   white-space: nowrap;
 }
 
-.section-frame__title-button {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  inline-size: 100%;
-  min-width: 0;
-  padding: var(--space-1);
-  border: var(--border-hairline) solid transparent;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--color-text);
-  font: inherit;
-  text-align: start;
-  cursor: text;
+// With a summary the name keeps its own width, so the count sits right after it.
+.section-frame__title--fit {
+  flex-grow: 0;
 }
 
-.section-frame__title-button:hover,
-.section-frame__title-button:focus-visible {
-  border-color: var(--color-border);
-  background: var(--color-surface-sunken);
-}
-
-.section-frame__title-button > span:last-child {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.section-frame__summary {
+  flex: none;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
   white-space: nowrap;
 }
 
-.section-frame__title input {
+.section-frame__title .field {
   inline-size: 100%;
-  min-width: 0;
-  padding: var(--space-1) var(--space-2);
-  border: var(--border-focus) solid var(--color-accent);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface-raised);
-  color: var(--color-text);
-  font: inherit;
 }
 
 .section-frame__controls {
@@ -122,15 +92,6 @@
   flex: 0 0 auto;
   align-items: center;
   gap: var(--space-2);
-}
-
-.section-frame__remove {
-  color: var(--color-danger) !important;
-}
-
-.section-frame__remove[aria-disabled='true'] {
-  cursor: progress;
-  opacity: 0.65;
 }
 
 .section-frame__inspector {
@@ -145,7 +106,24 @@
   min-width: 0;
 }
 
-button:focus-visible {
-  outline: var(--border-focus) solid var(--color-accent);
-  outline-offset: var(--space-1);
+
+.section-frame__title > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.section-frame__header .tool--danger {
+  --control-ink: var(--color-text-muted);
+}
+
+.section-frame__header .tool--danger:is(:hover, :focus, :active) {
+  --control-ink: var(--control-danger-ink);
+}
+
+
+/* A task link whose task has left this list says so under the header (Slice 82.1, R2.2). */
+.section-frame__arrival-note {
+  margin: 0 0 var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
 }

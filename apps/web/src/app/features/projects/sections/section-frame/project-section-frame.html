@@ -1,28 +1,66 @@
 <section
   data-section-frame
   class="section-frame"
+  [attr.aria-busy]="collapsePending()"
   [attr.data-section-type]="section().type"
   [attr.data-column-span]="section().columnSpan"
   [class.section-frame--collapsed]="effectiveCollapsed()"
   [attr.aria-labelledby]="'section-title-' + section().id"
+  [appPinnedFailure]="collapseError()"
+  [pinnedFailureSubject]="name()"
+  [pinnedFailureSentence]="'section-collapse-error-' + section().id"
 >
   <header class="section-frame__header">
-    <button
-      data-section-drag-handle
-      cdkDragHandle
-      class="section-frame__handle"
-      type="button"
-      [attr.aria-label]="'Move ' + name()"
-      [attr.aria-disabled]="movePending() || !moveAllowed()"
-      (keydown)="moveKeydown($event)"
-    >
-      <app-icon name="grip" />
-    </button>
+    <div class="section-frame__name-row">
+      <h2
+        data-section-title
+        data-recovery-focus
+        tabindex="-1"
+        [id]="'section-title-' + section().id"
+        [attr.aria-describedby]="arrivalNote() ? 'section-arrival-note-' + section().id : null"
+        class="section-frame__title"
+        [class.section-frame__title--fit]="shownSummary() !== null && !editingName()"
+        (pointerdown)="titlePointerdown($event)"
+        (click)="titleClick($event)"
+      >
+        <span class="section-frame__icon" aria-hidden="true"><app-icon [name]="definition().icon" /></span>
+        @if (editingName()) {
+          <input
+            class="field"
+            data-section-name
+            type="text"
+            autocomplete="off"
+            [value]="nameDraft()"
+            [placeholder]="definition().displayName"
+            [disabled]="renamePending()"
+            [attr.aria-label]="'Name of ' + name()"
+            (input)="nameDraft.set($any($event.target).value)"
+            (keydown.enter)="$event.preventDefault(); saveRename($event)"
+            (keydown.escape)="$event.preventDefault(); cancelRename()"
+            (blur)="saveRename($event)"
+          />
+        } @else {
+          <span>{{ name() }}</span>
+        }
+      </h2>
+      @if (shownSummary(); as text) {
+        <span data-section-summary class="section-frame__summary">{{ text }}</span>
+      }
+    </div>
 
+    @if (touch()) {
+      <!-- Slice 85.1 R8: on touch, one labelled Section button whose menu names each tool. -->
+      <app-section-tools-menu [name]="name()" [items]="toolItems()" (chosen)="toolChosen($event)" />
+    } @else {
+    <div class="section-frame__controls" role="toolbar" [attr.aria-label]="name() + ' tools'"
+      (keydown)="toolbarKeydown($event)" (focusin)="toolbarFocusin($event)">
     <button
       data-section-collapse
-      class="section-frame__collapse"
+      class="tool section-frame__collapse"
       type="button"
+      tabindex="0"
+      [attr.aria-busy]="collapsePending()"
+      [attr.aria-describedby]="collapseError() ? 'section-collapse-error-' + section().id : null"
       [attr.aria-expanded]="!effectiveCollapsed()"
       [attr.aria-label]="(effectiveCollapsed() ? 'Expand ' : 'Collapse ') + name()"
       (click)="toggleCollapsed()"
@@ -30,69 +68,65 @@
       <span [class.section-frame__chevron--collapsed]="effectiveCollapsed()">
         <app-icon name="chevron" />
       </span>
+      <span class="tool__word" aria-hidden="true">{{ effectiveCollapsed() ? 'Expand' : 'Collapse' }}</span>
     </button>
 
-    <!-- The heading remains focusable by canvas navigation; the button is in the tab order. -->
-    <h2
-      data-section-title
+    @if (!readOnly()) {
+    <button
+      data-section-drag-handle
+      cdkDragHandle
+      class="tool section-frame__handle"
+      type="button"
       tabindex="-1"
-      [id]="'section-title-' + section().id"
-      class="section-frame__title"
+      [attr.aria-label]="'Move ' + name()"
+      [attr.aria-disabled]="movePending() || !moveAllowed()"
+      (keydown)="moveKeydown($event)"
     >
-      @if (editingName()) {
-        <input
-          data-section-name
-          type="text"
-          autocomplete="off"
-          [value]="nameDraft()"
-          [placeholder]="definition().displayName"
-          [disabled]="renamePending()"
-          [attr.aria-label]="'Name of ' + name()"
-          (input)="nameDraft.set($any($event.target).value)"
-          (keydown.enter)="$event.preventDefault(); saveRename($event)"
-          (keydown.escape)="$event.preventDefault(); cancelRename()"
-          (blur)="saveRename($event)"
-        />
-      } @else {
-        <button
-          data-section-title-edit
-          class="section-frame__title-button"
-          type="button"
-          [attr.aria-label]="'Rename ' + name()"
-          (click)="beginRename()"
-        >
-          <span class="section-frame__icon" aria-hidden="true">{{ definition().icon }}</span>
-          <span>{{ name() }}</span>
-        </button>
-      }
-    </h2>
+      <app-icon name="grip" /><span class="tool__word" aria-hidden="true">Move</span>
+    </button>
+    <button data-section-title-edit class="tool" type="button" tabindex="-1"
+      [attr.aria-label]="'Rename ' + name()" (pointerdown)="editingName() && $event.preventDefault()" (click)="beginRename()">
+      <app-icon name="rename" /><span class="tool__word" aria-hidden="true">Rename</span>
+    </button>
 
-    <div class="section-frame__controls">
       @if (definition().inspectorComponent) {
         <button
           data-section-config
           type="button"
+          tabindex="-1"
+          class="tool"
           [attr.aria-expanded]="configOpen()"
           title="Section settings"
           [attr.aria-label]="'Settings for ' + name()"
           (click)="toggleConfig()"
         >
-          <app-icon name="settings" />
+          <app-icon name="settings" /><span class="tool__word" aria-hidden="true">Settings</span>
         </button>
       }
       <button
         data-section-remove
-        class="section-frame__remove"
+        class="tool tool--danger"
         type="button"
+        tabindex="-1"
         [attr.aria-disabled]="removalPending()"
         title="Remove section"
         [attr.aria-label]="'Remove section ' + name()"
         (click)="requestRemoval()"
       >
-        <app-icon name="remove" />
+        <app-icon name="remove-section" /><span class="tool__word" aria-hidden="true">Remove</span>
       </button>
+    }
     </div>
+    }
   </header>
+
+  @if (arrivalNote(); as note) {
+    <p data-section-arrival-note class="section-frame__arrival-note" role="status" [id]="'section-arrival-note-' + section().id">{{ note }}</p>
+  }
+
+  @if (collapseError(); as error) {
+    <app-failure-message weight="inline" [failure]="error" live="alert" [sentenceId]="'section-collapse-error-' + section().id" />
+  }
 
   @if (configOpen()) {
     @if (definition().inspectorComponent; as inspector) {

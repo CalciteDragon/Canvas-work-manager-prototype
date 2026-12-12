@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from 'zod';
 import { IsoDateTimeSchema, PositionSchema } from './common';
 import { ProjectIdSchema, ProjectPageIdSchema, SectionIdSchema, SectionShortcutIdSchema } from './ids';
 import { ProjectPageKindSchema } from './project-page';
@@ -71,6 +71,8 @@ export type ResolvedSectionShortcut = z.infer<typeof ResolvedSectionShortcutSche
 
 /** One selectable source in the Add shortcut picker; row collections never cross this seam. */
 export const ShortcutSourceSchema = z.object({
+  /** Canonical section for an on-demand Preview; no row collections (§27). */
+  section: ProjectSectionSchema,
   sourceSectionId: SectionIdSchema,
   type: z.string().min(1),
   name: z.string().min(1),

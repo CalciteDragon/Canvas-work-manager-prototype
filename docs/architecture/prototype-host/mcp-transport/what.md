@@ -64,5 +64,5 @@ sequenceDiagram
 | Stdio test child | `mcp/test/fault-stdio.ts` | SDK fixture that fails one persist or exits after a committed Undo, before reply serialization |
 | Stdio clock child | `mcp/test/clock-stdio.ts` | SDK fixture sharing one simulated clock across reloads, advanced from a receipt sidecar for expiry and restart |
 | `PrototypeAgentAuthenticator`, `AgentAuthenticationError`, `AgentAuthenticatorDependencies` | `auth/prototype-agent-authenticator.ts` | Token → live connection → actor; one 401 |
-| Fixture tokens | `packages/prototype-data/src/agent-tokens.ts` | The table the authenticator reads |
+| Agent tokens | `packages/prototype-data/src/agent-tokens.ts` | `connectionIdFor`, which the authenticator reads: §51's fixture table, else `prototype-` and a connection's id for one made in the product (Slice 83) |
 | Acceptance | `scripts/mcp-acceptance.mjs` | Real client over both transports; `scripts/live-acceptance.mjs` for the HTTP + SSE path |

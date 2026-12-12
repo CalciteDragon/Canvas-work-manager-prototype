@@ -38,7 +38,7 @@ import { DomainRuleError, EntityNotFoundError } from './errors';
 import type { IdGenerator } from './ids';
 import type { OperationRecorder } from './operation-recorder';
 import { listPlacements, renumberPlacements, snapshotPlacement } from './page-placements';
-import { archivedAncestry, assertProjectWritable } from './project-visibility';
+import { assertProjectWritable } from './project-visibility';
 import {
   captureShortcutAdd,
   captureShortcutMove,
@@ -102,7 +102,6 @@ export class SectionShortcutService {
     const destination = await this.requireDestination(actor, projectId, query.pageId);
     const projects = await this.dependencies.projects.list({ workspaceId: actor.workspaceId });
     const byProject = new Map(projects.map((project) => [project.id, project]));
-    const ancestry = archivedAncestry(projects);
     const rootId = this.rootOf(destination.project, byProject);
     const alreadyPlaced = new Set(
       (await this.dependencies.shortcuts.list({ pageId: destination.page.id })).map(
@@ -117,12 +116,14 @@ export class SectionShortcutService {
       const sourceProject = byProject.get(section.projectId);
       if (sourceProject === undefined || sourceProject.workspaceId !== actor.workspaceId) continue;
       if (this.rootOf(sourceProject, byProject) !== rootId) continue;
-      if (sourceProject.status === 'archived' || ancestry.hasArchivedAncestor(sourceProject.id)) continue;
+      // Its own status: work under an archived project is archived itself (Slice 82.4's invariant).
+      if (sourceProject.status === 'archived') continue;
       const page = await this.dependencies.pages.find(section.pageId);
       if (page === null || page.projectId !== sourceProject.id) continue;
       sources.push(
         ShortcutSourceSchema.parse({
           sourceSectionId: section.id,
+          section,
           type: section.type,
           name: nameOf(section),
           projectId: sourceProject.id,
@@ -358,13 +359,8 @@ export class SectionShortcutService {
     if (sourceProject === undefined) throw new EntityNotFoundError('section', source.id);
     const page = await this.dependencies.pages.find(source.pageId);
     if (page === null || page.projectId !== sourceProject.id) throw new EntityNotFoundError('projectPage', source.pageId);
-    const ancestry = archivedAncestry(projects);
     const availability =
-      source.archivedAt !== undefined
-        ? 'source_archived'
-        : sourceProject.status === 'archived' || ancestry.hasArchivedAncestor(sourceProject.id)
-          ? 'source_hidden'
-          : 'available';
+      source.archivedAt !== undefined ? 'source_archived' : sourceProject.status === 'archived' ? 'source_hidden' : 'available';
     return ResolvedSectionShortcutSchema.parse({
       ...placement,
       source,
@@ -432,9 +428,7 @@ export class SectionShortcutService {
     await this.assertSourceScope(source, destination, byProject);
     const sourceProject = byProject.get(source.projectId);
     if (source.archivedAt !== undefined) throw new DomainRuleError('the source section is archived');
-    if (sourceProject?.status === 'archived' || sourceProject !== undefined && this.hasArchivedAncestor(sourceProject, byProject)) {
-      throw new DomainRuleError('the source project is archived or hidden by an archived ancestor');
-    }
+    if (sourceProject?.status === 'archived') throw new DomainRuleError('the source project is archived');
   }
 
   private async assertSourceScope(
@@ -463,19 +457,6 @@ export class SectionShortcutService {
       current = parent;
     }
     return current.id;
-  }
-
-  private hasArchivedAncestor(project: Project, byProject: Map<ProjectId, Project>): boolean {
-    let current = project;
-    const seen = new Set<ProjectId>();
-    while (current.parentProjectId !== undefined && !seen.has(current.id)) {
-      seen.add(current.id);
-      const parent = byProject.get(current.parentProjectId);
-      if (parent === undefined) return false;
-      if (parent.status === 'archived') return true;
-      current = parent;
-    }
-    return false;
   }
 
   private breadcrumb(project: Project, byProject: Map<ProjectId, Project>): string[] {

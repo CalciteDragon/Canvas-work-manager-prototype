@@ -18,32 +18,24 @@
   list-style: none;
 }
 
+// A widget row stacks at every width: the title on a line of its own, the meta under it, the project
+// under that. A tile is a fraction of the page (about 400 px at 1024), and beside the meta's `auto`
+// column the title was left 50 px and broke inside words ("Export legacy record s"; the user at
+// Slice 84's Gate 2, note-2026-12-04-005; comb record C82-L1-001). `object-row--no-control` still
+// drops the control column; this replaces its one-line arrangement for widgets only.
 .widget-row {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-2) var(--space-3);
-  border: var(--border-hairline) solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface-sunken);
+  grid-template-columns: minmax(0, 1fr);
 }
 
-.widget-row--overdue {
-  border-color: var(--color-danger);
-  background: var(--color-danger-surface);
+.widget-row > .object-row__title,
+.widget-row > .object-row__meta,
+.widget-row > .object-row__context {
+  grid-column: 1;
 }
 
-.widget-row__title {
-  font-size: var(--font-size-md);
-}
-
-.widget-row__meta {
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-  text-align: right;
-  white-space: nowrap;
-}
+.widget-row > .object-row__title { grid-row: 1; }
+.widget-row > .object-row__meta { grid-row: 2; }
+.widget-row > .object-row__context { grid-row: 3; }
 
 .widget-group {
   display: flex;

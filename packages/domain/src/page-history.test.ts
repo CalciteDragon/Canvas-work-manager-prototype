@@ -55,7 +55,7 @@ describe('optional-page first enable, reversed and replayed (§§26, 31)', () =>
     for (const kind of OPTIONAL_PAGE_KINDS) {
       const h = buildHarness();
       const created = await enable(h, kind);
-      expect(created.operation).toMatchObject({ operation: 'page.add', label: `Enabled the ${kind} page` });
+      expect(created.operation).toMatchObject({ operation: 'page.add', label: `Enabled the ${kind.charAt(0).toUpperCase()}${kind.slice(1)} page` });
 
       const undone = await step(h, created.operation!);
       expect(undone.result).toEqual({ operation: 'page.add', outcome: 'removed', projectId: MINE, pageId: created.page.id, kind });

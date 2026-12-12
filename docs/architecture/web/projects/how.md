@@ -1,42 +1,129 @@
 # How the projects feature works
 
+The persistent end action uses a static `InsertionPoint` host after the drop list, projecting
+the labelled ghost button. Its end identity remains available to existing browser journeys;
+only before/gap points paint insertion overlays.
+
+On touch (Slice 82.2) a before point stands in the flow above its section and shows "Add section"; a
+gap point keeps its grid space and shows the same word. Since Slice 85.1 R8 a
+section or shortcut on touch renders one Section button and menu (`SectionToolsMenu`) in place of its
+tool row, and the insertion lines take the muted ink; the `.tool__word` rule in `_controls.scss` now
+serves the Design Lab's specimen. `ProjectPageStore.removalPaintedAt` changes when a section or shortcut removal
+paints; `ProjectCanvas` then sets `data-removal-settling`, which takes the pointer from every removal
+control until the pointer moves 8 px from its last `pointerdown` or 700 ms pass.
+
 `ArchivePageStore` passes the root's ready-only projection to `ArchivedRegion`. The component
-words the supplied origin, cause and recovery counts without determining eligibility. Restore
+words the supplied origin, cause and recovery counts without determining eligibility. Each item is an
+`article` named by its `h2` (Slice 85.2 R10): a wrapping flex head holds the name at its own width and the restore
+control (a full-size `.button`, or a workstream's whole `RestoreStatusChoice`) at the row's end, which wraps under a
+name with no room beside it, so the name is never squeezed and the screen order is the Tab order; the facts follow as
+two muted lines (what it is, where from, its history link and how it was archived; then what comes back and where),
+parts joined by a decorative `·`, and a hairline divides items
+([decision](../../../decisions/2026-10-archive-is-always-visitable.md)). `.archive-page` sets no padding: the project
+track's is its one gutter, and it is at most the reading width, the column Todos and Reflections share (Slice 85.2
+RCL, [decision](../../../decisions/2026-12-pages-keep-one-gutter.md)). Restore
 uses the canonical project, section, task or reflection write and then re-reads; independent
-archived children become visible only once their owner has returned. A refused write or a failed
-post-write re-read leaves an error that pauses every Restore (`restorePaused`, distinct from the
-archived-project `restoreBlocked` note). The pause holds until a read of the same root succeeds,
-so a stale row is never written twice. A later failed read keeps a "Restore succeeded" error and
-replaces any other, so a failed Retry visibly ran. A quiet live re-read and Retry (quiet when a
-list is on screen) keep the error and the Retry control visible; a reconnect reads non-quietly and
+archived children become visible only once their owner has returned. `ArchivePageStore.error()` is
+an `ArchiveError` (a `Failure` with a `kind`), one of four states in precedence: a committed
+restore whose re-read failed ("Restored “X”, but Archive couldn’t refresh.", Retry refresh), a
+refused restore ("Couldn’t restore “X”. The archive may have changed.", or for `unreachable`
+"Couldn’t reach your workspace, so “X” may not have been restored.", Try again), `stale` (a failed
+read over a list on screen: "This archive may be out of date.", polite) and `load` (a failed read
+with nothing on screen, `readFailure(…, 'this archive')`). Any of them pauses every Restore
+(`restorePaused`, distinct from the archived-project `restoreBlocked` note) until a read of the
+same root succeeds, so a stale row is never written twice. A failed read never displaces a held
+write state, except that Try again hands a refusal over to its own read, which turns stale if it
+fails. One `FailureMessage` renders all four, so its button keeps focus as the state changes; it is
+busy (`retryPending()`) while Try again reads. A quiet live re-read and Try again (quiet when a
+list is on screen) keep the message visible; a reconnect reads non-quietly and
 shows "Loading archive…" while Restore stays paused; a prototype reload clears the list and error, even
-with a Restore pending, and its read supersedes that Restore's refresh. A subproject's chosen status is keyed by id and survives the replacement projection;
-each option binds `[selected]`, because a `[value]` on the select runs before its `@for` options exist.
+with a Restore pending, and its read supersedes that Restore's refresh. A workstream row restores through the shared
+`RestoreStatusChoice` (Slice 79: one option list, Active preselected, Restore at the select's height
+on its bottom edge; its hooks are
+`data-restore-status` and `data-restore-action`, while other rows keep `data-archived-restore`); its
+chosen status is keyed by id and survives the replacement projection. The restoring row's choice is
+`aria-disabled` and keeps focus, and dismissal focus looks for either Restore hook.
 
 ## Runtime flow
+
+Section content receives `sourceLink` alongside `readOnly`: canonical frames pass `null`,
+shortcut frames pass the source route and `#section-<id>` fragment, and Task List shortcut rows
+use it for title navigation. Shortcut headings explain that editing happens at the source.
+The picker groups identities by owner and page. Opening Preview mounts that source's registry
+component with read-only inputs, stable no-op callbacks and `sourceLink: null`; content reads use
+the viewer's gateway grants and failures remain inside the disclosure while Add stays available.
+Only the open Preview mounts content, so source discovery never reads owned rows. A failed discovery
+read is `ShortcutStore.error()`, a `Failure` ("Couldn’t load the list of sections.") rendered by
+a region `FailureMessage` (`data-shortcut-picker-error`) with Try again (`retry()`) busy on
+`loading()`; a re-read of the same page keeps it until it answers, another page clears it. The
+picker's `createError` is its own: the failed Add's `Failure` ("Couldn’t add a shortcut to “X”. Try
+again.") as an inline `FailureMessage` (`data-shortcut-picker-create-error`) with the reason under
+Details, and only that source's Add is described by the sentence.
 
 `ShortcutFrame.name` and the shortcut branch of `ProjectCanvas.placementName` call contracts'
 `shortcutNameOf(source, sourceProjectName)`. Untitled sources gain their owning project in
 parentheses, while a title override stays alone. The same name reaches frame controls, resize
 handles, insertion labels and keyboard move announcements. Local sections still use `nameOf`.
 The frame follows current resolved identity; the header displays the server's captured history
-label, so an owner rename does not rewrite older steps.
+label, so an owner rename does not rewrite older steps. The frame's source line and the picker's
+groups and Add names come from one helper, `shortcutSourceLocation`: the path alone on a root's
+first page, "path · Page" otherwise (Slice 82.3 R2.2). `ProjectCanvas` optionally injects
+`ProjectWorkspaceStore` and hands each frame `sourcePageOff`, the source page's label when that optional
+root page is switched off or absent (worked out only once the context has loaded, so a reset's empty
+`pages()` never reads as off); the frame then says "The Reflections page is switched off, so its source
+can’t be opened. Turn it on from Pages of &lt;root&gt;." as a `role="status"` line, draws no Open source, and
+still renders the content (R1.2).
 
-The root-name gear opens a hidden, root-scoped page-settings disclosure. Its local state survives
-page-kind changes while the column stays mounted; Escape closes and focuses the gear, and a live
-root change closes it. The Work plus requests the shell's deferred `WorkCreateDialog`, with an
-inner `@if` so closing destroys its draft. Parent options flatten the live tree, root first;
-completed parents are marked. A disappearing parent resets to the root with a named polite note,
-deferred until a pending submit settles. The shell closes on `store.loading()` or a root change;
-chosen closes focus the visible plus or the narrow column toggle after rendering.
+Page settings and Add workstream have no invoker in this feature's view (Slice 81). The shell
+registers `{ openPageSettings, openAddWorkstream }` on core's `NavigationContext` and disposes
+them on destroy; the tree's Choose pages… and + Workstream (Slice 85.2 R16) reach them through `AppShell.toPlace`, and More through
+`ProjectHeader.requestTreeAction`, which closes More and calls the context with the More button
+as `source` and `returnFocus`. Each request is a `ProjectPlaceRequest`. The tree draws its two
+controls as soon as the handlers are registered, before the project has loaded, so a request made while
+`store.loading()` is held and served once that load answers, for the project it was made on; an open
+claims the current root, so the effect that closes both on a root change, not yet run for a root that
+has just arrived, does not close it. Neither opens without a root, so a request held through a failed load opens
+nothing, and a load's forced close releases the dialog's lift (Slice 85.2, step 11's review). `openPageSettings` sets `pageSettingsRequest`; one `@defer (when pageSettingsRequest() || workCreateOpen())` holds both
+lifts, each under its own `@if`, with one `@error` (`data-lift-error`, "Couldn’t open page
+settings." or "Couldn’t open Add workstream.", Reload page at the current URL). Once rendered,
+`PageSettingsPopover` registers with `LiftStack`, calls `showPopover({ source })` — inline
+`position-anchor: auto` puts it under the source — or, with no source (from the phone drawer),
+`showPopover()` as the `page-settings--sheet`, and focuses the first enabled toggle. Its required row
+names the root (`rootName`, "Home renovation is required"); Archive's toggle is "Show Archive in navigation",
+with a quiet "Archive stays open from More › Open archive." under it, which is the checkbox's
+`aria-describedby` (Slice 82.3 R1.5, R2.1). Since Slice 85.1 R2 it is a non-modal `role="dialog"` named by its
+"Pages" heading, its host is `display: contents` (it renders inside the workspace grid, where a block host added a
+row and a 24 px gap above the canvas), it ends with **Done**, which closes as Escape does, and `guardLightDismiss`
+keeps the press that light-dismisses it from acting beneath. Done, Escape or a
+navigation returns focus to `returnFocus` (`LiftFocus`, falling back to `main`); a light dismiss
+leaves focus where the person put it; every close emits `closed` once and the shell clears the
+request. Pending toggles use aria-disabled and reset refused native state so the pressed toggle
+keeps focus through settlement. `openWorkCreate` records the request's `returnFocus` and opens
+`WorkCreateDialog`, whose inner `@if` destroys its draft on close. Parent options flatten the live tree, root first;
+completed parents are marked. Parent defaults to the open project (`openId`), else its nearest ancestor in
+`openPath` that is still an option, since archived work and work under it are not (Slice 81, Q15 (a)); on a root
+page that is the root. A disappearing parent resets to that default with a named polite note,
+deferred until a pending submit settles. The shell closes both lifts on `store.loading()` or a root change;
+a chosen close of the dialog returns focus to the request's `returnFocus` after rendering
+(`LiftFocus`, falling back to the project `h1`). Loads move no focus.
 `ProjectWorkspaceStore.createWorkstream` trims and validates the draft, guards a single flight per
-load generation, reports the child's creation receipt and requests a quiet context read only in
-the generation that started it. Creation keeps the URL and uses the header's existing cross-owner
-history feedback. The user-facing `subproject` noun is Workstream; stored identifiers stay intact.
-The column itself is deferred inside the loaded-root branch, alongside the deferred create dialog;
-the loaded context triggers it immediately. Loading reserves the navigation grid track; a failed
-chunk keeps that track and offers Reload page at the current URL. This keeps the initial graph
-under the unchanged 1050 kB error ceiling (the final measurement is in the Slice 60 record).
+load generation, reports the child's creation receipt (`feedback: 'own'`) and requests a quiet context read only in
+the generation that started it. It resolves the create's `OperationWriteReport` or a `Failure`: a refusal before sending is a
+sentence with no reason, a refused write "Couldn’t add “X”. Try again." with the reason, which the
+dialog shows as an inline `FailureMessage` (`data-create-work-error`) that describes the name field. On success the shell's `createWorkstream` closes the dialog, awaits `ShellCommands.refreshProjects()`
+(a failed re-read still navigates) and lands on the new workstream through the root-scoped `ProjectLandingRequest` (leaving a page URL
+re-creates the shell, so a field would be lost): after it renders, `focusLanding`
+(in `afterEveryRender`) focuses its `h1` and shows "Created Pantry under Kitchen." with Undo. The
+toast's Undo (`undoToast`) of that create, when the result is `committed`, pushes to the parent,
+focuses its `h1` and shows "Open Pantry to redo"; a stale or refused Undo, or one answering after the
+route moved, stays put. A create answering after the person left moves nothing; the check reads
+`Router.url`, because the shell that started it may already be destroyed (Slice 81, Q13 (b),
+[decision](../../../decisions/2026-11-undoing-a-new-workstream-returns-to-its-parent.md)). Trap: in
+the shell spec a held history transition keeps a pending task, so navigate and answer it before
+`settle()`. The user-facing `subproject` noun is Workstream; stored identifiers stay intact.
+Both lifts stay out of the initial bundle, which is measured against its ceiling in the
+[Slice 81 plan](../../../roadmap/completed/81-one-navigation-tree.md). The workspace is one grid
+track: header, notice, renderer.
 
 Todos task checkboxes complete or reopen to `todo` through the canonical task gateway. Reopen
 clears `completedAt` optimistically and failure restores the exact item; generation/disposal
@@ -44,33 +131,37 @@ guards discard late responses, and a queued live read runs after the shared writ
 Pending toggles use `aria-disabled` and the handler resets native checked state from the store
 before its first await, then reconciles again from the current row after settlement so an immediate
 refusal cannot leave the browser's own state changed. Cancelled tasks have no toggle, and
-workstreams retain one-way Complete.
+workstreams retain one-way Complete. A failed complete or reopen is said on its row
+(`rowErrors`, `[data-todo-row-error]`, linked from the control by `aria-describedby`) as
+"Couldn’t complete “X”. Try again."; that row's next attempt or a load clears it. Only a failed
+Remove task uses the page alert `[data-todo-write-error]` (Slice 75), "Couldn’t remove “X”. Try
+again." (Slice 84 R6.1). Both are `Failure`s rendered by `FailureMessage`, the reason under Details (Slice 78).
 
-Todos captures the task title and owner before its optimistic Delete removes the row. It
-shows no success while the write is pending; a committed answer paints a polite status
-outside the chronology, even after the final row leaves. The status offers the shell's
-existing guarded `onOpenArchive` callback. For a descendant it names and links the owner
-through the canonical `#history-controls` route; a root task refers to the displayed
-header. A failed write restores the row and keeps the existing error/focus path. A new
-Delete or root change clears the status, and a route generation guard drops a late answer
-from an earlier root. A fresh chronology containing the restored task withdraws the cue.
-The cue holds no receipt and cannot promise the next Undo step.
+Todos captures the task title and owner before optimistic Remove task removes the row. A committed
+answer opens its own “Removed …” toast (Slice 84) with receipt Undo and Open archive, even after the final
+row leaves. Workstream Complete opens “Completed …” with Undo and Open owner. A failed write
+retains the existing error/focus path. Receipt feedback closes on a later write, navigation or
+prototype generation change. Focus enters the toast only when the acted control or body owned
+focus, and dismissal falls back to a surviving row control or the heading.
 
 1. `ProjectWorkspaceShell` reads `projectId` and optional `pageKind` from the route,
    provides `ProjectWorkspaceStore`, and loads the project, its pages, progress and work
-   tree. It resolves the page positively; a non-resolvable URL redirects to the canonical
-   page carrying a notice in navigation state.
-2. It renders `ProjectHeader` once and `ProjectPageNavigation` in the column, then
-   mounts the registry's renderer for the page through `NgComponentOutlet` with a
-   `computed()` inputs record whose callbacks are class-property arrows. While narrow, the
-   column's `linkSelected` collapses the column and records the link's URL in the root-scoped
-   `ProjectColumnFocusRequest`. An effect honours it once no navigation is in flight, the store
-   is not loading and §68 is not redirecting, and only if `Router.url` still equals it: then the
-   toggle — or "Project unavailable" / "Creation undone" — takes focus after the render. A §68
-   fallback redirect moves the request to its target; any other winning navigation drops it,
-   and the request itself drops on any `NavigationEnd` elsewhere, so leaving for a route with no
-   project shell cannot leave it to fire on a later visit
-   ([why](../../../decisions/2026-09-phone-navigation-drawer.md)).
+   tree. The page renders once the context answers; the header's progress fact
+   ([`ProgressFact`](../../../api/miscellaneous/typealiases.html#ProgressFact)) says a muted
+   "Measuring…" until its own read answers, then the percentage, "No tasks to measure" when the
+   domain counts nothing (live or archived), or "Couldn’t load" when no value has been read for
+   this project — a failed re-read keeps the last value. It resolves the page positively; a non-resolvable URL redirects to the canonical
+   page carrying a notice in navigation state. The notice is read when the resolved page changes, and also once
+   per navigation that carries one (keyed by the router's `navigationId`, Slice 82.3 R1.3), so a fallback onto the
+   page already shown still says why; a focus that redirect drops to `body` lands on the page heading. A rerun
+   within the same navigation (an optimistic write's fresh resolution) and a navigation with no notice (a
+   `?task=`, a fragment) leave a shown or dismissed notice as it is. A workstream's `/pages/archive` notice adds
+   where Archive is ("Archive is Home renovation’s: choose Open archive under More."), from the `rootName` the
+   shell passes `resolveProjectPage`.
+2. It renders `ProjectHeader` once, publishes its place to `NavigationContext` for the tree,
+   then mounts the registry's renderer for the page through `NgComponentOutlet` with a
+   `computed()` inputs record whose callbacks are class-property arrows. A §68 redirect of a
+   tree link moves no focus: it stays on the pressed link.
 3. `ProjectCanvas` provides `ProjectPageStore`, which loads the page's sections and
    shortcut placements as one combined order, renders each section inside
    `ProjectSectionFrame` with the registry's content component, and each shortcut inside
@@ -95,20 +186,15 @@ The cue holds no receipt and cannot promise the next Undo step.
    the domain cascades live owned rows and the canvas has no policy dialog. Every canvas write — section add, move,
    update and removal, and every shortcut placement write — runs through `reportedWrite`, which
    tells core's `OPERATION_HISTORY_REPORTER` the write began, what it committed (the response's own
-   project and receipt) and that it ended; the canvas holds no receipt. `SectionRecoveryNotice`
-   offers only what the header cannot: after a removal whose `archiveListed` is true, "Removed the
-   Notes section. Undo is in the header." with **Open Archive**; after a repeated removal whose
-   exact-actor receipt came back in `details`, that receipt is reported and the notice keeps Archive
-   (an unknown verdict); after a committed write whose follow-up read failed, a read-only
-   **Retry refresh**. After a successful read, if the notice remains, focus moves to **Open Archive**
-   when offered or **Dismiss** otherwise. If refresh clears the notice (refresh-only or unlisted
-   removal), focus moves to the first surviving section title, or to the canvas when no title remains.
-   Focus stays where the person moved it during the request. A forward write whose read succeeded shows no notice. If a remove response is
-   uncertain and a live frame has already removed the section, the store keeps that id and exposes
-   an explicit **Retry remove**. Leaving the page/project clears the notice. Angular `@defer` loads
-   the create dialog and recovery notice when needed; the
-   Archive page loads `ArchivedRegion` after its read completes. These boundaries keep the
-   eager route graph under the 1050 kB initial-bundle error ceiling.
+   project and receipt) and that it ended. The canvas keeps the removal report for its
+   component-owned `ReceiptToast`. Both listed and unlisted removals confirm; only a listed
+   removal offers Open archive. An exact-actor repeated-removal receipt is reported and can offer
+   Undo. A failed follow-up read offers read-only Retry refresh; an uncertain removal retains its
+   exact id for explicit Retry remove with an exempt write handle. Live reads never repeat writes.
+   Undo begins as an aria-disabled saving action until its owed summary read settles. Focus moves
+   into the toast only from body or the removed control, and Undo morphs it in place before a
+   bounded restored-heading handoff. New writes, navigation and reloads close it. Angular `@defer`
+   loads the creation dialog; Archive loads `ArchivedRegion` after its read completes.
 5. **Undo and Redo** (Slice 41). The shell provides `ProjectHistoryStore` and binds
    `OPERATION_HISTORY_REPORTER` to it in `providers` (not `viewProviders`), so the page store, a
    task list inside a shortcut and the Todos, Archive and Reflections stores mounted through
@@ -126,12 +212,10 @@ The cue holds no receipt and cannot promise the next Undo step.
      navigation is ignored); a handle's `committed(report)` with a receipt from the held history, or
      while nothing is held, **owes a read requested after it** that reaches the receipt's revision
      (re-reading at most three times for it);
-     a receipt naming another, known history — or a fresh read that still names another — sets
-     "… was recorded in Kitchen's history." with an Open link (the name comes from the report or a
-     `projects.get`); a handle that ends without its own commit owes a read too, because a transport
-     error or 5xx may have committed. A removal notice withdraws itself once its section is back on
-     the canvas. Both controls are unavailable while any write or owed read is
-     pending;
+     a receipt naming another known history, or a fresh read that still names another, opens a
+     cross-owner toast with Undo and Open owner unless the report has `feedback: 'own'`. Its name
+     comes from the report or `projects.get`. An uncommitted handle owes a read too because a
+     transport error or 5xx may have committed. Both controls stay unavailable through owed reads;
    - runs one transition at a time with the held entry's `actionId` and the held `revision`,
      adopts the result's or a refusal's summary, words it through `history-feedback.ts`, and
      re-reads after a 404, a transport failure or `history_expired`. Content is reconciled by the
@@ -145,17 +229,27 @@ The cue holds no receipt and cannot promise the next Undo step.
    the full width.
    The accessible `Undo: …` and `Redo: …` names use the server summary's captured action label;
    section rename, Markdown source, collapse and resize now name their edit without a browser mapper;
-   labels stored before version 6 keep their Rich Text wording.
-   `ProjectHistoryFeedback` is the always-present polite
-   region under the header's facts. `confirmArchive` stays on the project and `announce`s "X is
-   archived. Undo is available here."; the More menu does not offer Archive on an archived project.
+   labels stored before version 6 keep their Rich Text wording. One label is said otherwise:
+   `spokenLabel` says a `task.archive` entry's stored `Archived "X"` as `Removed "X"` in the names,
+   the transition toasts and the refusals, as the row's Remove task and its toast do (Slice 84 R6.1).
+   Transition results and refusals flow into the shell's `ReceiptToast`; project archive confirms
+   “Archived {name}.” with receipt Undo after the modal closes. The More menu does not offer
+   Archive on an archived project.
+   The shell also binds `RECEIPT_UNDO` to this store. Same-history receipt Undo uses the held
+   revision; cross-owner Undo reads and validates the owner's next step, then transitions with
+   that read's revision without adopting its summary. Both paths share the header's transition
+   guard and return feedback to the acting toast without setting shell feedback. Cross-owner
+   failures distinguish stale/blocked, denied permission, missing action and uncertain response.
+   Public `writeSequence` and `generation` signals withdraw stale toasts; Retry remove's exempt
+   handle leaves the sequence unchanged. The canvas withdraws Retry remove, and refuses a removal,
+   once `readOnly` is true, since a failed removal's toast can outlive an archive made elsewhere.
 6. Live frames: progress re-reads on any frame naming the project; the record on
    `project.*`; sections through `refreshSections()` unless a write is in flight. A page action or
    transition frame is a `project.*` frame, so it reaches project-context refresh and page
-   resolution with no new case: undoing the enable that created the displayed page, or disabling it,
-   returns to Home with the existing explanation — without the re-enable offer, because there is no
+   resolution with no new case: undoing the enable that created a displayed page other than Archive,
+   or disabling it, returns to Home with the existing explanation — without the re-enable offer, because there is no
    record left to switch on — while enabling or recreating one restores its tab and forces no
-   navigation. Task/reflection
+   navigation. Archive remains rendered and only its navigation visibility changes. Task/reflection
    Add and Add Undo/Redo frames also re-resolve section existence because the row operation may
    own an implicit container; the
    tree on `rootProjectId`. Root pages re-read their projection on the same frames. Since Slice 39
@@ -167,7 +261,16 @@ The cue holds no receipt and cannot promise the next Undo step.
    Archive reactivation, the progress setting — reads `project` from the `{ project, operation }`
    answer and reports the receipt to the header's history.
 7. Following a Todos or Archive link to `#section-<id>` scrolls to the loaded frame,
-   focuses its heading, and transiently expands a collapsed container.
+   focuses its heading, and transiently expands a collapsed container. A task link also carries
+   `?task=<id>` (Slice 82.1): when the target's type is `arrival: true`, `ProjectCanvas` neither
+   scrolls nor focuses but hands the frame a keyed `TaskArrival`, and the Task List answers through
+   `reportArrival` once its own read settles. `found` marks the row (`data-task-arrived`, an "Opened from link"
+   pill, Slice 85.2 C2), centres it and focuses its title; `missing` shows the frame's arrival note ("The task this
+   link points at isn’t in this list any more.") and focuses the heading; `unavailable` focuses the
+   heading and leaves the arrival waiting for Try again or a live refresh, which mark the row without
+   moving anything. Before any delayed move the list asks `arrivalMayMove`, which is false once the
+   person has scrolled (wheel, touch, scroll keys) or moved focus outside the section. A key is
+   answered once, so a re-render or live refresh never replays it. The drawer never opens.
 8. A descendant row on root Todos or Archive derives the owner route and name from its
    projection, separate from its content link and Restore. `#history-controls` reaches the
    existing header group. The shell checks the current route fragment and loaded project after
@@ -180,55 +283,187 @@ Creation recovery uses the same project route. A not-found project read clears t
 `project.add`. The section uses the normal history controls and feedback. Creation Undo/Redo frames
 reload project context once per history revision, so a root tree updates after the project is
 removed or restored without another history read. An actor without that anchored summary continues
-to see *Project unavailable*. If the history summary itself is unavailable, that state offers a
+to see *This project isn’t available*. If the history summary itself is unavailable, that state offers a
 generic Retry for the summary read; it does not expose an Undo/Redo entry until the read confirms it
 ([decision](../../../decisions/2026-09-project-creation-history.md)).
+
+`ProjectWorkspaceStore.error()` is the project read's `Failure`
+([decision](../../../decisions/2026-10-failures-speak-product-words.md)). Not-found renders the
+shared [`UnavailablePage`](../../../api/components/UnavailablePage.html) (`data-project-unavailable`):
+"This project isn’t available", "It may have been removed, or it isn’t shared with you." and Go to
+Home, with the history Retry projected beside it when the summary read failed. It has no Try again,
+no Details and no id, so another persona's project reads the same as a removed one (W4-024). The
+Any other failure replaces the
+page with the route-focus h1 "Couldn’t load Kitchen" — the project's name and, under it, "In Home
+renovation", from `ShellCommands.projectNamed` (Slice 85.2 R20); "Couldn’t load this project" when the
+shell's read does not list it — over a `FailureMessage` whose sentence (`headedReadFailure`) says only
+what the heading does not: "Its sections and tasks didn’t load.", or "Couldn’t reach your workspace."; Try again (the shell's `retryProject()`, which
+re-reads the project and, when its read failed too, the history, so no bare header Retry is left
+behind) and the reason under Details.
+A re-read of the same project keeps the failure on screen, its Try again busy, until the read
+answers; loading another project clears it at once.
+
+`ProjectPageStore` keeps its two reads' failures apart from its writes' (§19). `error()` is the
+sections read's `Failure` ("Couldn’t load this page.", Try again through `retry()`, kept busy
+while the same page re-reads). `shortcutsError()` is the shortcuts read's: "Couldn’t load all of
+this page’s sections, so adding and moving are paused.", with Try again through
+`retryShortcuts()` (`shortcutsRetryPending()` while it runs). Only a successful shortcuts read
+clears it; `sectionError()` holds write failures only, so an unrelated write cannot. Writes and
+drag stay gated by `orderComplete()`. Each `sectionError()` write names its placement in slice
+75's frame — "Couldn’t move “X”. Try again.", resize, rename, save (settings), change and remove
+for shortcuts, and the section removal's own sentence — with the reason under Details; the
+removal guard ("Retry or dismiss the unresolved removal…") is a sentence alone. "Loading canvas…" is a `.state-message--loading` line with
+`aria-busy`; nothing else says the order is incomplete. A failed removal's `FailedSectionRemoval`
+carries a `Failure`, and the canvas toast binds its reason as `detail`, opened from the toast's View details (slice 79).
+A history refusal over conflicts says "Couldn’t undo." / "Couldn’t redo."; `transitionRefusalFeedback`
+puts the full sentence in `reason` and each conflict's repair in `lines`, both in that view.
+
+Section bodies say their own read failures the same way, in place of their empty sentence, with
+Try again kept busy while the same section re-reads, and cleared by the next successful read,
+quiet or loud: `TimelineStore` ("this timeline"), `ActivityStore` ("recent activity"),
+`ProgressStore` ("progress") and `ReflectionsStore` ("this journal"); the Task List's is in
+[tasks](../tasks/how.md). Each keeps its read failure apart from its writes (§19).
+`ProgressStore.writeError()` is the formula write's ("Couldn’t change how progress is measured.
+Try again.", beside the controls, the result kept); `stale()` is a failed re-read after a write
+("This progress may be out of date.") whose Try again, `retryStale()`, is quiet.
+`ReflectionsStore.createError()` ("Couldn’t add your reflection. Try again.") shows on the
+composer, whose body names the sentence by `aria-describedby`, and `editError()` ("Couldn’t save
+your changes to this reflection. Try again.") beside the edit form, each with Details; a
+successful write after a failed read re-reads the whole journal quietly (`sync()`), so a second
+failure keeps what was saved on screen. A shortcut
+frame's body is its source section's component, so it inherits these.
+
+The Todos and Reflections pages do the same for their reads (`readFailure(…, 'this list')`;
+the Reflections page's journal, completed work and container reads each with their own Try
+again). A failed quiet re-read over content on screen is the polite stale notice, "This list may be
+out of date." or "This journal may be out of date.", in a `role="status"` region mounted always,
+with a quiet Try again (`retryRefresh()`, busy as `refreshPending()`; on the Reflections page it
+re-reads the journal, completed work and container in turn, as any of the three can make it stale). On Todos a held load failure
+is never covered by a stale notice. On the Reflections page a save whose re-read failed is
+`savedUnrefreshed()`, "Saved, but this journal couldn’t refresh." with Retry refresh; it outranks
+stale, and a later failed quiet read keeps it. The container add's failure is
+`addContainerError()` ("Couldn’t add a Reflections container. Try again."), apart from the
+container read's `containerError()`; the composer's `writeError()` is the section's sentence.
 
 MarkdownSection is an eager shell with a deferred body and escaped source placeholder.
 `placeholderTextOf` simplifies the placeholder for converted prose: it drops a backslash before
 ASCII punctuation or a line break and the `&#32;`/`&#9;`/`&#13;` references the conversion writes,
 so the escapes do not flash before the body renders. It is display-only, not a decoder.
-The frame supplies a stable `saveConfig(id, config): Promise<boolean>` callback through
-`SectionContentInputs`; the canvas delegates to `ProjectPageStore.updateConfig`. Shortcuts
-pass a false-returning no-op. The body mounts a fresh `MarkdownSourceEditor` for each Edit;
-Save replaces the whole config after an awaited result, while Cancel and unchanged Save write
-nothing. A failed Save keeps the draft, and pending protects it from further edits or dismissal.
+The frame supplies a stable `saveConfig(id, config): Promise<Failure | null>` callback through
+`SectionContentInputs`; the canvas delegates to `ProjectPageStore.updateConfig`, which writes
+through `mutate`'s `onFailure` so the canvas-level `sectionError` is neither cleared nor set: the
+failure goes back to the section alone (L4-018). Before the first read it answers "The page is
+still loading. Try again in a moment." Shortcuts pass a no-op that answers `READ_ONLY_CONFIG`. The
+body mounts a fresh `MarkdownSourceEditor` for each Edit; Save replaces the whole config after an
+awaited result, while Cancel and unchanged Save write nothing. A failed Save keeps the draft and
+shows the returned `Failure` once, on the editor (`data-markdown-failed`, an inline alert with the
+reason under Details, describing the source); Cancel closes the editor and the message with it.
+Pending protects the draft from further edits or dismissal.
 A live source update keeps the draft and announces replacement; unreadable config blocks Save
 and shows only the guidance note. `MarkdownConfigSchema` comes from contracts, where the domain
 enforces it on every write, so only a hand edit, or Undo/Redo replaying state recorded before Slice 64,
 can store an unreadable config
 ([decision](../../../decisions/2026-10-section-config-validated-on-write.md)).
-Successful Save and Cancel restore focus to Edit. Preview renders only the local draft.
+The editor's `ready` calls `reveal()` (Slice 81.1 R4.1, W2-022): it focuses the source with
+`preventScroll` and asks its host to `scrollIntoView({ block: 'nearest' })`, so the textarea and Save open inside the
+scrollport and nothing moves when the editor already is; Preview's return to the source calls only `focusSource()`.
+Successful Save and Cancel restore focus to Edit. Preview renders only the local draft, with `aria-pressed`, under a
+visible "Unsaved preview" caption while the draft differs from the saved source (Slice 79, W4-031; Slice 82.2, R6.5).
+
+Since Slice 79 (L3-012) a changed draft outlives its editor for the app session.
+`MarkdownDraftStore` holds `{ draft, base }` by section id, in memory; `cancelRequested` carries
+the draft, and the body keeps it on Cancel and, through a `viewChild` read in its `DestroyRef`, when
+navigation or a removed host destroys it mid-edit. "Changed" means unlike both `base` and the
+current source. Edit `take`s it: the editor opens through `initialDraft` with the stored `base`, so
+a source an agent changed meanwhile still shows "changed elsewhere", and says "Your unsaved draft is
+back." with **Discard draft**. A kept draft that now equals the source is dropped instead. The editor
+seeds once, in `ngOnInit`, and never injects the store: Discard draft emits `discardRequested`, and
+the body forgets the draft, resets `base` and re-keys the editor (`editorKey`) so a fresh one seeds
+from the source. Save success forgets the draft, even when the body was destroyed mid-save and kept
+it. The store clears on `prototype.reloaded` and bumps its `generation`; the body records the
+generation when an editor opens, and a Cancel or destroy from an editor opened before the clear keeps
+nothing, since a reseed elsewhere clears the store before the canvas unmounts. A reload,
+reseed or persona switch in this tab empties it anyway ([decision](../../../decisions/2026-10-markdown-source-and-rendering.md)).
+The trap: `take` removes, so the store holds a draft only while no editor has it open. A section
+shown twice (its canonical frame and a shortcut) shares one slot, so the last draft kept wins.
+
+**Accessible names and state.** Progress's formula controls say what each measures (Slice 84 R7): Tasks done
+(`count`), Estimate points (`weighted`) and Percentage (`manual`); the stored formula values are unchanged. Since
+Slice 85.2 R15 they sit behind the measure line's **Change** (`aria-expanded`, `data-progress-change`) as an F2
+`.choice-group`: Tasks done and Estimate points write at once and close, Percentage shows its field (prefilled with
+the current figure, a visible `aria-hidden` "%") and its own Save, and Escape anywhere in the section closes the
+choice onto Change. The Add a section dialog's help line follows its Section/Shortcut choice (C1). Recent Activity uses the feed's default empty sentence,
+"Nothing has happened here yet." Timeline uses `.object-row` over shared subgrid columns.
+Task titles link to their owning section and workstream titles to their project; project and
+milestone rows are static. Each row's status is said in its kind's words (Slice 84 R2.2): a task's by
+`taskStatusLabel`, a project's or workstream's by `projectStatusLabel`, a milestone's by the section's own map; a
+value outside its kind's set says nothing. Reversed source dates are explained inline. There is no selection
+or expanded detail. A read-only picker Preview has `sourceLink: null` and suppresses navigation;
+a shortcut retains the item links. A Progress bar is named from what its frame displays: each frame provides
+`SECTION_FRAME_NAME` (`nameOf` or `shortcutNameOf`) in its own `providers`, and outlet content
+inherits it. The bar appends "progress" unless the name already says it, never uses the frame's
+heading's interactive state, and is described by its own summary through a per-instance id. The Reflections composer's prompt select and the
+Reflections page's subject picker carry visible `.control-label`s ("Prompt", per-instance id;
+"Subject"), and so does the composer's body ("Reflection", Slice 78), so its failure's
+`aria-describedby` never leaves it named by a placeholder alone; the title stays named by its
+placeholder. Each shortcut picker Add is named by
+its row's identity ("Add {name}, {breadcrumb} · {page}"), because a source carries no title for
+`shortcutNameOf`.
 
 ## Key symbols
+
+**Section chrome (slice 76).** Plain `[data-section-title]` and `[data-shortcut-title]`
+headings name their regions and remain the create/reveal focus targets. The section's Rename
+tool opens a selected current name; unchanged saves write nothing. A title click requires a
+preceding mouse or pen pointerdown. `toolbarKeydown` handles Left/Right/Home/End;
+`toolbarFocusin` makes any focused tool the one Tab stop. Move uses Up/Down only, and the
+canvas restores its focus after successful and refused keyboard moves.
+
+The canvas supplies rest opacity to tools and end resize, with start resize hidden until
+item hover/focus. Insertion marks own a full-plus button box and show a line only on their own
+hover/focus. Add a section is a sibling after the drop list; `sorting` suspends it and the
+marks. End resize reaches `--space-4 / 2` into the gap and `--space-4` into frame padding;
+start keeps its original straddle. Narrow layouts still hide gap marks and resize handles.
+
+`ProjectPageStore` reapplies pending `collapsed` and `columnSpan` fields in `setCanvas`,
+including every `replaceSection` and `replaceShortcut`. Collapse records history normally,
+but paints before the response. `collapsePending` and `collapseErrors` are keyed by placement
+id and passed to frames as `Failure`s ("Couldn’t collapse “X”. Try again.", the reason under
+Details). Refusals restore the confirmed field. The gateway codes
+`unreachable`, `internal_error` and `invalid_response` also owe one quiet read. A read clears
+an error only if it confirms the requested collapse value; the next toggle, load or generation
+clears it too. The frame's alert describes Collapse.
 
 | Symbol | Kind | Role | Reference |
 |---|---|---|---|
 | `ProjectWorkspaceShell` | component | Both routes, header, page resolution | [API](../../../api/components/ProjectWorkspaceShell.html) |
 | `ProjectWorkspaceStore` | injectable | Project-level state and writes | [API](../../../api/injectables/ProjectWorkspaceStore.html) |
-| `ProjectPageNavigation` | component | The column; page toggles | [API](../../../api/components/ProjectPageNavigation.html) |
+| `PageSettingsPopover` | component | A root's page toggles, opened for a `ProjectPlaceRequest` | [API](../../../api/components/PageSettingsPopover.html) |
 | `WorkCreateDialog` | component | Workstream draft, explicit parent, pending/refusal and modal focus | [API](../../../api/components/WorkCreateDialog.html) |
 | `WorkCreateParent` | interface | Live parent option view state | [API](../../../api/interfaces/WorkCreateParent.html) |
 | `ProjectHeader`, `ProjectMoreMenu` | components | Header and its menu | [API](../../../api/components/ProjectHeader.html) |
+| `ArchivedBanner` | component | A read-only project's banner: the owner sentence, its restore choice and failure (Slice 79) | [API](../../../api/components/ArchivedBanner.html) |
 | `PROJECT_PAGE_REGISTRY` | const | Navigable kinds → renderers | [API](../../../api/miscellaneous/variables.html#PROJECT_PAGE_REGISTRY) |
 | `ProjectPageRenderer`, `ProjectPageRendererInputs` | interfaces | Renderer contract | [API](../../../api/interfaces/ProjectPageRenderer.html) |
 | `ProjectCanvas` | component | One page's canvas, contextual editing and stable callback inputs | [API](../../../api/components/ProjectCanvas.html) |
 | `ProjectPageStore` | injectable | Sections and placements of one page | [API](../../../api/injectables/ProjectPageStore.html) |
 | `ProjectHistoryStore` | injectable | The displayed project's summary, pending state, transitions and feedback; the reporter | [API](../../../api/injectables/ProjectHistoryStore.html) |
-| `ProjectHistoryControls`, `ProjectHistoryFeedback` | components | Header Undo/Redo icons and their feedback line | [API](../../../api/components/ProjectHistoryControls.html) |
+| `ProjectHistoryControls` | component | Header Undo/Redo icons; results go to the shell toast | [API](../../../api/components/ProjectHistoryControls.html) |
 | `historyControl`, `transitionRefusalFeedback` | functions | Control names and refusal wording | [API](../../../api/miscellaneous/variables.html#historyControl) |
-| `SectionRecoveryNotice`, `SectionRecoveryNoticeState` | component / interface | Open Archive, Retry remove and Retry refresh; no Undo | [API](../../../api/components/SectionRecoveryNotice.html) |
+| `SectionRecoveryNoticeState` | interface | Removal report and recovery state consumed by the canvas toast | [API](../../../api/interfaces/SectionRecoveryNoticeState.html) |
 | `SECTION_REGISTRY`, `SectionDefinition` | const / interface | §29 | [API](../../../api/miscellaneous/variables.html#SECTION_REGISTRY) |
 | `SectionContentComponent`, `SectionContentInputs` | interfaces | Content contract | [API](../../../api/interfaces/SectionContentComponent.html) |
 | `ProjectSectionFrame` | component | §31's chrome | [API](../../../api/components/ProjectSectionFrame.html) |
 | `SectionCreateDialog` | component | Section and shortcut creation; owns pending/error state | [API](../../../api/components/SectionCreateDialog.html) |
 | `InsertionPoint`, `SectionResizeHandle` | components | Canvas insertion and resize controls; their marks come from the shared `Icon` | [API](../../../api/components/InsertionPoint.html) |
+| `toolbarKeydown`, `toolbarFocusin` | functions | Roving toolbar movement and active tool on any focus entry | [API](../../../api/miscellaneous/functions.html#toolbarKeydown) |
 | `gridInsertionGaps` | function | Sparse grid gaps that can fit a supported width | [API](../../../api/miscellaneous/variables.html#gridInsertionGaps) |
-| `CanvasWriteResult` | type | Success or displayed canvas-write failure | [API](../../../api/miscellaneous/typealiases.html#CanvasWriteResult) |
+| `CanvasWriteResult` | type | Success, or the canvas create's `Failure` for its popup | [API](../../../api/miscellaneous/typealiases.html#CanvasWriteResult) |
 | `TaskListSection`, `ProgressSection`, `ReflectionsSection`, `TimelineSection`, `RecentActivitySection` | components | The five registered types beside Markdown | [API](../../../api/components/TaskListSection.html) |
 | `MarkdownSection`, `MarkdownSectionBody` | components | Eager shell, deferred source rendering and awaited authoring | [API](../../../api/components/MarkdownSection.html) |
 | `placeholderTextOf` | function | Display-only simplification of escaped source for the eager placeholder | [API](../../../api/miscellaneous/variables.html#placeholderTextOf) |
 | `MarkdownSourceEditor` | component | Presentational draft, Preview and Save/Cancel requests | [API](../../../api/components/MarkdownSourceEditor.html) |
+| `MarkdownDraftStore`, `MarkdownDraft` | injectable, interface | Session-only kept drafts by section id: `keep`, `take`, `forget` | [API](../../../api/injectables/MarkdownDraftStore.html) |
 | `ProgressStore`, `ReflectionsStore`, `TimelineStore` | injectables | Per-section stores | [API](../../../api/injectables/ProgressStore.html) |
 | `TodosPage`, `ArchivePage`, `ReflectionsPage` | components | Root pages | [API](../../../api/components/TodosPage.html) |
 | `TodosPageStore`, `ArchivePageStore`, `ReflectionsPageStore` | injectables | Their stores | [API](../../../api/injectables/TodosPageStore.html) |
@@ -241,11 +476,19 @@ Successful Save and Cancel restore focus to Edit. Preview renders only the local
 
 - [core](../core/overview.md) — `WORK_MANAGER_GATEWAY` (`projects`, `projectPages`,
   `sections`, `sectionShortcuts`, `history`, `progress`, `todos`, `archive`, `journal`,
-  `reflections`, `timeline`), `LIVE_UPDATES`, `OPERATION_HISTORY_REPORTER` and `reportedWrite`,
-  `PrototypeSettings` for the layout flags.
+  `reflections`, `timeline`), `LIVE_UPDATES`, `OPERATION_HISTORY_REPORTER`, `RECEIPT_UNDO`,
+  `ReceiptToast` and `reportedWrite`,
+  `PrototypeSettings` for the layout flags and `SHELL_NARROW_QUERY` for task sheet selection.
 - [tasks](../tasks/overview.md) — `TaskListStore`, `TaskRow`, `TaskDetailDrawer` inside
-  the Task List section. Todos owns its separate task row and store.
-- `features/activity` — `ActivityFeed` and `ActivityStore` in the Recent Activity section.
+  the Task List section; `TaskDrawerCoordinator` provides shell-scoped selection ownership.
+  Todos owns its separate task row and store.
+- `shared/lifts` — `LiftFocus`, `LiftStack`, `menuKeys`, `wrapTab` (the create dialogs) and
+  `guardLightDismiss` (More, Pages, the Section menu; since Slice 85.2 K1 a keyboard's click, `detail` 0, goes through) for focus, one-open ownership
+  and menu keyboard movement; no transport or domain dependency.
+- `shared/feedback` — presentational `Toast` and root `ToastSlot` for one confirmation, timer,
+  navigation dismissal and modal suppression; no feature or core-store dependency.
+- `features/activity` — `ActivityFeed` and `ActivityStore` in the Recent Activity section. A row
+  that arrives later fades in; its growth above a working Task List is what `ScrollHold` holds.
 - [contracts](../../contracts/overview.md) — `nameOf`, `shortcutNameOf`, `SECTION_OWNERSHIP` (through the
   registry's `kind`), `NAVIGABLE_PAGE_KINDS`, `isRootProject`, and every shape.
 - `@angular/cdk/drag-drop`.
@@ -265,7 +508,20 @@ Successful Save and Cancel restore focus to Edit. Preview renders only the local
 - **Registry lists are pinned** — `sections/registry.spec.ts` and
   `project-page-registry.spec.ts`; `registry.spec.ts` also fails when a type incurs the
   display-name cost without a `SECTION_DISPLAY_NAMES` entry, or when a registered type has no
-  `SECTION_CAPABILITIES` declaration.
+  `SECTION_CAPABILITIES` declaration, or when `summary: true` and a declared `reportSummary`
+  input disagree.
+- **Only an `arrival: true` type is given `arrival`, `reportArrival` and `arrivalMayMove`**
+  (Slice 82.1), for the same NG0303 reason; the canvas passes stable callbacks and a frame that
+  is not the target gets `null`. Task List is the only arrival type.
+- **Only a `summary: true` type is given `reportSummary`** (Slice 79). `NgComponentOutlet` sets
+  every key of the content inputs, and an input the component does not declare raises NG0303, so
+  both frames add the callback (a stable class property) only for a marked definition. Task List
+  reports "N tasks" ("1 task"), open and done, and `null` while loading, after a failed read, at
+  zero and on destroy; the frames show nothing while collapsed. The text sits after the heading,
+  not in it, so the section's name is unchanged. The canonical heading and its count wrap as one
+  `.section-frame__name-row`, as the shortcut's title row does, so the header still wraps where it
+  did before the count (the tools on their own line at 375) and a long name truncates beside the
+  count ([why](../../../decisions/2026-11-task-list-shows-its-count.md)).
 - **Archive lists what the domain projected.** `ArchivePageStore.items` passes the projection
   through unchanged; `ArchivedRegion` only words its `recovery` metadata, plus the one fact about
   the *operation* a row's button performs — that Restore appends to the end of the page.
@@ -274,9 +530,10 @@ Successful Save and Cancel restore focus to Edit. Preview renders only the local
   `pendingWrites`; a stale response after navigation is discarded.
 - **The UI never decides a rule.** Where a write lands, whether a page accepts a kind,
   whether a removal is safe — the host answers; a refusal is shown, never softened.
-- **Undo is the header's alone.** No surface other than `ProjectHistoryControls` offers Undo or
-  Redo; the canvas reports receipts and never holds one. An explicit Retry remove uses the saved id
-  after an uncertain response.
+- **Receipt Undo cites exactly the reported step.** The toast removes Undo when the held step
+  changes or becomes blocked. Cross-owner transitions never adopt a foreign summary. Header and
+  receipt transitions exclude each other. An explicit Retry remove uses the saved id after an
+  uncertain response.
 - **Every browser write reports**, through `reportedWrite` or `begin`/`committed`/end, with the
   project named by its **response**. A new write site that forgets leaves the header offering a stale
   step until the next frame.
@@ -287,12 +544,15 @@ Successful Save and Cancel restore focus to Edit. Preview renders only the local
 
 ```bash
 pnpm --filter web test -- projects      # the feature's specs
-pnpm storybook                          # ProjectCanvas, ProjectHistoryControls, SectionRecoveryNotice, SectionCreateDialog, navigation, pages, shortcuts, archive list
+pnpm storybook                          # ProjectCanvas, ProjectHistoryControls, Toast, SectionCreateDialog, navigation, pages, shortcuts, archive list
 pnpm e2e                                # project-history (header Undo/Redo), web, canvas editing, removal and section edit Undo, MCP, todos, archive, reflections
 ```
 
 ## Changing it
 
+- **A dialog that keeps Tab inside itself:** call `wrapTab(surface, event)` from its `keydown`, with the focusable
+  surface (the `tabindex="-1"` section), not the component host; never write another focusable selector. A source's
+  Preview `summary` is a stop, so Tab and Shift+Tab walk every source (Slice 85.1 R1, C85-W3-006).
 - **A new section type:** copy `sections/markdown/` (a view) or `sections/tasks/` (a
   container). Implement `SectionContentComponent`; add one line to `SECTION_REGISTRY`;
   declare its recovery capability in contracts (and `proseKey` for config prose); a spec and, if it renders states worth seeing, a
@@ -305,17 +565,207 @@ pnpm e2e                                # project-history (header Undo/Redo), we
   project, and specs that a live frame during the write does not overwrite the paint and that the
   write reports begin, commit and end.
 - **A popup or frame that must preserve input on failure:** return a `CanvasWriteResult`
-  from the store and translate its message at the callback boundary. `ShortcutPicker` reports
+  from the store; its failure is a `Failure` ("Couldn’t add the Markdown section. Try again.", the
+  reason for Details), and the canvas's own refusals before sending (no insertion point, the page
+  still loading, the shortcuts read failed) are reason-less `Failure`s. `SectionCreateDialog` shows
+  it as an inline `FailureMessage` (`data-create-section-error`) that describes the name field. `ShortcutPicker` reports
   its pending state to `SectionCreateDialog`, which blocks Back, Cancel and Escape until a
   shortcut write settles; success closes the dialog and refusal keeps the picker error visible.
+  A successful create resolves `{ ok: true, placementId }`, and closing the dialog scrolls that
+  section or shortcut to its top and focuses its heading (`[data-section-title]` or
+  `[data-shortcut-title]`, both `tabindex="-1"`) instead of returning focus to the insertion
+  point (Slice 75). A cancel, or a create that landed after the page changed and so names no
+  placement, returns focus to the opener as before.
   On entering shortcut mode, focus the persistent mode-switch control while sources load; the
   dialog's Tab trap recovers focus to an in-dialog control if the active element is not present.
+- **Layout that moves the scroll:** `ScrollHold` (`canvas-chrome/scroll-hold.ts`) is the one
+  mechanism. It keeps the working placement (the one holding focus, or the last one pressed) still
+  while placements above it change height, lets any scroll since its last check stand as the new
+  baseline the moment its `scroll` event fires, and holds nothing at offset 0, off screen or mid-drag. The canvas host sets
+  `overflow-anchor: none` so native anchoring never corrects the same growth too. A reveal that
+  scrolls (a quick-added row, a created placement) is a scroll like any other and is not undone.
 - **Browser geometry:** add the assertion to `apps/e2e/canvas-editing.spec.ts`; unit
   specs cannot prove pointer hit-testing, touch behavior or the absence of layout shift.
 - **The trap:** a page-scoped read that answers project-wide. Every read here names its
   page; the canvas once drew another page's container because one did not.
-- **The column's focus trap:** `/projects/:projectId` and `/projects/:projectId/pages/:pageKind`
-  are two route configs, so a link between them makes the router replace the shell
-  synchronously inside `RouterLink`'s click handler. A bubbling listener on the column is gone
-  before the click reaches it, and a shell field is gone with the old instance. That is why
-  `linkSelected` is reported from a capture-phase listener and the request is root-scoped.
+- **The re-created shell:** `/projects/:projectId` and `/projects/:projectId/pages/:pageKind`
+  are two route configs, so a link between them makes the router replace the shell, and a shell
+  field is gone with the old instance. That is why `ArchiveFocusRequest` is root-scoped, the
+  place is keyed rather than cleared, and the handler disposer removes only its own shell's
+  handlers.
+
+Plane containers use --plane-pane-background/filter or --plane-sheet-background/filter. Global token fallbacks resolve solid surfaces, and shared focus tokens draw every focus-visible outline. No spacing or layout rules change for Depth.
+
+## Native project lifts and Archive landing
+
+ProjectHeader owns the native More popover and defers ProjectDetailsDialog and
+ProjectArchiveConfirm until requested. ProjectMoreMenu supplies menu/radio semantics and
+shared keyboard movement. Status commits immediately; Edit details opens a three-field draft
+with one Save. ProjectWorkspaceStore.saveDetails uses its existing optimistic project write,
+sending only changed name/description/date fields in one PATCH. Clean fields follow refreshes;
+dirty fields retain their base. Unchanged Save closes without writing, blank name refuses,
+dirty dismissal asks Discard changes, and a failed Save keeps the draft and one dialog alert
+(`data-project-details-error`, an inline `FailureMessage`: the blank-name refusal describes the
+name field, a failed save describes Save and keeps its reason under Details).
+Discard clears that error before the header returns. Archive confirmation uses the existing
+archive callback, keeps header Undo and returns focus to More, including refusal.
+
+**What comes down is listed, and the press names it (Slice 80).** `ProjectArchiveConfirm` computes
+the live subtree itself, with `liveDescendantsOf` (`live-descendants.ts`) over the shell's
+`WORKSPACE_TREE` (`workspace-tree.ts`, provided `useExisting: ProjectWorkspaceStore`), or from its
+`workstreams` input when one is given (stories, tests). Non-empty, it renders the count in the
+heading and each one as static text with its status in nested `<ul>`s inside a named, focusable
+region (`data-project-archive-list`, `data-project-archive-row`) that scrolls by itself; the commit
+says Archive all. Empty, the words are the ones it always had and the domain decides. Both forms
+share the same two buttons, with focus starting on Cancel. The list is live: a frame that changes the
+tree while the dialog is open updates the list and the ids together, and one that empties it moves
+focus to Cancel. `archive` receives **the ids on screen at the press**. **The trap is the bundle:** the header and the store are
+initial code, so neither carries the list; the token has no runtime dependency, because importing
+the store class into the deferred chunk re-splits the store's dependencies into extra initial
+chunks (about 0.5 kB measured). The late refusal is the store's: `projectWriteSentence` takes the
+failure code and the archived owner, an archive's `rule_violation` reads "Nothing was archived: the
+workstreams under “X” changed since the list was shown. Choose Archive again to see the current
+list." (Slice 82.3 R3.7), or "Restore “Owner” first." under an
+archived owner, where no tree holds what is live and the first sentence would loop. Any
+`rule_violation` on a project write queues `refreshContext`. The stores' `archiveCascadeCount` and
+`restoredCascadeCount` come from the response, so an `operation: null` retry invents no count.
+
+A refused project write is the store's `writeError()`, a `Failure` named by what it was for
+("Couldn’t rename “X”. Try again.", change the status, description or date of, archive, or save
+the details of): `[data-project-write-error]` in the header, or the details dialog's alert while
+it is open, each with the reason under Details (Slice 78). A page toggle's failure is
+`pageWriteError()` in the page settings: "Couldn’t turn on the Todos page. Try again.", or, when
+the toggle committed but navigation's read failed, "Turned on the Todos page, but navigation
+couldn’t refresh." with Retry refresh (`[data-recovery="retry-refresh"]`, which re-reads only).
+
+The store also says whether the project is read-only (Slice 79). `archivedOwner()` is the
+**outermost** archived project among the breadcrumbs and the project itself, `null` on live work,
+and `readOnly()` is its being set: an archived workstream and an archived root both count. Work
+under an archived ancestor is archived itself (an integrity invariant since Slice 82.4), so the
+banner names its owner when it came down with one, or says both are archived. Being computed from the context,
+it follows every context read, live frames included; a failed quiet refresh keeps the last one.
+`restoreOwner(ownerId, status)` restores that owner, which may be an ancestor, so it is not
+`writeProject`: it paints nothing, holds the project-write count (so `restoreBlocked` and the
+header hold still, and `restorePending()` is set), runs inside `whileWriting`, and on success
+replaces the owner's record in the breadcrumbs (or the project itself), moves the context epoch
+and re-reads the tree. It reports the owner's id and name; another owner's restore is reported
+with `feedback: 'own'`, because the shell shows its toast (Slice 82.3 R3.4). It refuses, without a request, a stale owner, a load in progress and any
+project write already running, header writes included. Its failure is `restoreFailure()`, an `OwnerRestoreFailure` naming the owner,
+never `writeError()`: "Couldn’t restore “X”. Try again.", or, without Try again (`retryable`
+false) and with a queued context refresh, "…Something above it may have been archived." for a
+`rule_violation` and "…It may have changed elsewhere." for a `not_found`.
+
+The shell shows that state as `ArchivedBanner` (`app-archived-banner`), the archived variant of
+`.state-message`, at the top of the main track under the header, on every page of a read-only
+project and on none of a live one. It is mounted behind `@defer (when store.readOnly())` with an
+empty placeholder, so it and its chunk stay out of the initial bundle (Slice 79, Open question 6
+(a)); the canvas moves down once, when the chunk arrives. Its sentence names the owner: "“X” is
+archived." or, when both are archived, "“X” is archived, and so is “Y”, which holds it.". Since Slice 80 a project archived with its owner reads "“X” was
+archived with “Y”. Restoring “Y” brings it back.", and an owner with a group adds "Restoring it
+brings back N workstreams as they were.": the banner reads `projects.archived()` itself for that
+count, keyed on the owner so a later owner reads again and an older answer is dropped, because the
+store holds no archived descendants, and no answer leaves the plain sentence. `restoreOwner` applies
+the response's `cascaded`, or a marked page would briefly find itself the next owner. Its `RestoreStatusChoice` starts on Active for each owner, is
+pending with `restorePending()` (the banner is `aria-busy`) and natively disabled while another
+project write runs; `restoreFailure()` for the current owner renders inside it, inline, with
+Details, and with Try again (repeating the last status) only when `retryable`. The shell's
+`restoreFromBanner` calls `restoreOwner` and, once it resolves a result, moves focus to
+`h1[data-page-heading]` when no owner is left (the own project adds no toast; another owner gets
+`restoredProjectFeedback` with Go to it and Undo, Slice 82.3 R3.4), or to the banner's status select
+when the next owner takes its place.
+`readOnly` is also a renderer input (`ProjectPageRendererInputs.readOnly`), declared by every page.
+`ProjectCanvas` reads it as `layoutEditable()` (`orderComplete() && !readOnly()`): with it false
+there are no insertion marks, no end or empty-canvas add (an archived empty canvas says "This page
+has no sections."), no resize handles, drag is disabled, and the inline unknown-section frame drops
+its toolbar. It passes `readOnly` to `ProjectSectionFrame` and `ShortcutFrame`. The section frame
+drops Rename (and title-click rename), Move, Settings and Remove, closes an open settings panel and
+a rename when it turns read-only (a rename already saving closes when its answer arrives), and hands `readOnly: true` to its content, whose config
+writes answer `READ_ONLY_CONFIG`; the shortcut frame drops Move and Remove and keeps Open source.
+Both keep collapse as the toolbar's tab stop (the shortcut frame resets a roved-away `tabindex`)
+and toggle a local `linkedSignal` view instead of emitting `collapseToggled`. Its source is a `computed` key
+(id, stored `collapsed`, `readOnly`), so another record, a changed stored state or `readOnly`
+changing resets it to the stored state while a quiet re-read of the same state keeps it,
+and the section frame's local view overrides `transientlyExpanded`. The canonical Task List's
+read-only rows are static `TaskRow`s (`link` null: a plain title, no drawer, no drag) and its
+empty sentence is "No tasks."; a shortcut's rows keep their source link and "The source has no
+tasks yet." Todos drops its task checkbox, workstream Complete and Remove task under `readOnly`
+(links stay); while a write is pending, the other rows' Complete and Remove task are `aria-disabled`
+with a guarded click, never `disabled`, so focus stays put. The Reflections page folds `readOnly`
+into `pageWritesBlocked`, so neither writing region (the composer with Add reflections container,
+and the completed-work subject picker) renders; the journal stays. The domain
+answers an archived root's two reads with no rows and `hiddenItemCount`; each store exposes it as
+`hiddenCount()` (0 when absent, and after a failed read), and each page's empty element says
+`hiddenCountSentence` (`pages/hidden-count.ts`): "Restore to view N hidden todos." (or
+reflections, singular for one) above 0, else its ordinary sentence. One string helper rather than
+template branches, for the bundle ceiling. Going read-only closes an open task drawer through
+`TaskDrawerCoordinator.close()`. Rename and Parent (More › Edit details…) stay in the header. An
+archived root's Archive page says "Restore “X” above to bring its archived work back." instead of
+pointing at Settings, while `readOnly` holds, so the note leaves with the banner. Its choice keeps a
+picked status through a refreshed record of the same owner; a restore that lands after the route
+moved to another project moves no focus.
+
+All surfaces register with shared LiftStack; custom work/section creation dialogs retain
+their existing CDK traps and adopt the lift paint. The canvas releases section creation's
+registration on page/context changes and destruction, without scheduling focus into the old
+view. The shell provides TaskDrawerCoordinator
+and reserves --layout-drawer-width while desktop details are open. Task List sections own
+native opening and focus; no feature writes bypass the gateway.
+
+openArchive(returnTo) records the target URL in root-lived ArchiveFocusRequest.archiveUrl
+and navigates without a write. Root Archive resolves whether its page record is absent, hidden or
+shown; only its renderer accepts a nullable page id. The tree lists a hidden Archive while it
+is current, and the page-settings toggle reads “Archive” while controlling navigation visibility. A rendered shell consumes the
+matching request once it draws `[data-archive-page]`, focusing the header's `h1[data-page-heading]` ("Archive", Q6 (i)); a different winning URL clears it. This explicit
+request survives shell replacement. Generic core route focus remains a fallback.
+
+Archive restore toasts name the returned item's breadcrumb and page, with canonical Go to it and
+receipt Undo. A switched-off origin page gets explanatory copy and no Go to it. Project restore
+links to its own route. Settings recovery offers Go to it and Undo through a history store it provides
+itself (Slice 82.3). The archived banner's restore of another owner shows the same toast from the shell, with
+`restoreOwner`'s report and count; the page's own project stays toast-free. Restore focus observes the native toast action until it has a nonzero layout box,
+inside the existing pending task. It moves focus only while the removed control or body still
+owns it at that point. Closing the toast, a newer Restore or component destruction cancels and
+settles the observation; dismissal falls back to a surviving Restore (in Settings, the restore
+choice of the row now at the restored row's place) or the heading.
+
+| Symbol | Kind | Role | Reference |
+|---|---|---|---|
+| ProjectDetailsDialog | component | Single-commit project draft | [API](../../../api/components/ProjectDetailsDialog.html) |
+| ProjectArchiveConfirm | component | Modal archive confirmation; lists live workstreams and names them at the press | [API](../../../api/components/ProjectArchiveConfirm.html) |
+| ArchiveFocusRequest | injectable | Cross-shell Archive focus request | [API](../../../api/injectables/ArchiveFocusRequest.html) |
+| ProjectLandingRequest | injectable | Cross-shell landing of a new workstream and its toast Undo (Slice 81) | [API](../../../api/injectables/ProjectLandingRequest.html) |
+
+
+Task Lists disable CDK sorting within a list. The dragged list announces cross-list movement and clears that hint on drag end; dropTask still calls receive only for a different container. Read-only Task Lists pass sourceLink into TaskRow and distinguish an empty source. Todos uses the same object-row anatomy and taskMeta while retaining its own write store and exact status hooks. ArchivedRegion renders static object rows with separate Restore controls. Progress emphasises the pressed formula, without a lone primary. Settings archived-project cards show ancestor names only or Top-level project.
+
+*Slice 82.2 (step 5).* `ProjectCanvas` injects `ProjectHistoryStore` optionally and, when its store's `error()` goes from a failure to `null` while history's `readState` is `unavailable`, calls `retry()` once (R5.4); the header's button reads "Retry history". `ProjectArchiveConfirm` keys the ids it opened with and shows its `[data-project-archive-changed]` status line when a frame changes them (R6.4). Every dialog footer is `.lift__actions` from `styles/_lifts.scss`, Cancel first and the commit last; the shortcut picker's Back takes `.lift__actions-start` (R6.2). The Reflections page projects its subject picker into `ReflectionComposer`'s `<ng-content>` before the submit button (R6.1). `MarkdownSourceEditor` shows "Unsaved preview" only while `draft() !== initialSource()` (R6.5).
+
+*Slice 82.3 (step 3).* `SectionCreateDialog` shows a `role="group"` named "What to add" with Section and Shortcut
+`aria-pressed` buttons (`data-create-section-mode`, `data-create-shortcut-mode`) and a help line naming the root
+(its `rootName` input, from `ProjectCanvas`'s optional workspace) wherever shortcuts are allowed; a press keeps
+focus, the footer's Back lands on the type select, and the pair is `aria-disabled` while busy (R6). The archived
+banner sets `RestoreStatusChoice`'s `showSubject` when its owner is not the page's project, so the button reads
+"Restore Home renovation" (R3.5). `restoreOwner` resolves `{ report, cascaded }` or `null` (R3.4). In shortcut mode the dialog is a flex column in which only `app-shortcut-picker` shrinks and scrolls,
+so the help line keeps its height above a long source list (Step 8, real use).
+
+*Slice 82.3 (step 5).* `ProjectHeader` sets `project-header--has-path` when it has a breadcrumb and renders the
+Details toggle (one `ng-template`) right after the breadcrumb, both in `.project-header__path-row`, a flex row
+whose breadcrumb takes the rest of the width; below 48rem the toggle shows at the row's end, aligned with the path's
+last line, and the header loses the toggle's own row. At 375 a path beside it wraps once more, so the header is
+about 24 px shorter rather than the 40 the plan hoped for. With no path the toggle keeps its
+row after the name row (R5.3). `.object-row--finished` draws the plain inline-start edge, in forced colours too
+(R5.1).
+
+*Slice 81.1 (Gate 2).* Below 48rem `project-header.scss` puts the icon and the actions on one row
+(`'icon . actions'`, the icon centred on the actions' height) and the name on its own row across the header
+(`'name name name'`), with or without a path, so the name never shares its line with Undo, Redo and More. At 320
+the name had about 120 px beside them and broke inside words; now no header name breaks inside a word at 320 or
+375 on Home renovation, Kitchen, Archive, Reflections and Legacy attic (`narrow-layouts.spec.ts` J6), and the
+phone header is one name line taller. The DOM order is unchanged (icon, name, actions), so the Tab order still
+runs path, actions; only the route focus on the `h1` sits below the actions it precedes in the DOM.
+
+**Slice 85.1 (R9, R17): the phone header's rows and the labelled history.** `ProjectHeader`'s DOM is read in the phone's order: path row, icon, `h1`, More (`.project-header__actions`), the facts line (`[data-project-summary]`, drawn only below 48rem: the status pill, the due or target date and the Details toggle), the details region (whose Status and date facts, `.project-header__fact--summarised`, are hidden below 48rem because the facts line shows them) and the history slot (`.project-header__history`, holding the projected `[projectHistoryControls]`). Above 48rem the grid areas put history on the name row before More, its column `minmax(0, max-content)` beside a name column of at least 12rem, and `reading-flow: grid-rows` keeps Tab in the seen order. `Breadcrumb`'s `parentOnlyNarrow` input adds `breadcrumb--parent-narrow`, which below 48rem draws only the second-to-last step, "‹ Parent", on one line. `ProjectHistoryControls` renders each control's name as `.history-control__label` (aria-hidden; the button's `aria-label` is the same string) and the labels shrink to an ellipsis rather than wrap. The top bar's product name is a visually hidden full name plus two aria-hidden forms, the short "Canvas" drawn below `breakpoints.$product-name-short` (22rem). Covered by `project-header.spec.ts` ("phone rows"), `top-bar.spec.ts`, `project-history-controls.spec.ts`, `history-feedback.spec.ts` and `apps/e2e/comb-fixes-85.spec.ts` J9 and J17.
+
+**Slice 85.1 (R8): touch section chrome.** `coarsePointer()` (`canvas-chrome/coarse-pointer.ts`) is a signal of the app's touch query, `(hover: none), (any-pointer: coarse)`, false without `matchMedia`. Under it `ProjectSectionFrame` and `ShortcutFrame` render `SectionToolsMenu` (`canvas-chrome/section-tools-menu.ts`) in place of the toolbar: a `[data-section-menu-open]` button ("Section", named "Section tools for &lt;name&gt;", `popovertarget` to its own auto-popover `[data-section-menu]` with `lift--gutter-narrow`, anchored by a per-instance anchor name, keyboard by `menuKeys`, guarded by `guardLightDismiss`). Each frame builds its `toolItems()` (`SectionToolItem`: key, words, an unavailable reason) and maps the chosen key onto its existing intents (`toggleCollapsed`, `moveRequested`, `beginRename`, `toggleConfig`, `requestRemoval`). The canvas passes each item's `first` and `last`, disables `cdkDrag` under the touch query, and after a keyboard move focuses the moved item's grip or, on touch, its Section button. `insertion-point.scss` draws the touch lines in the muted ink, the ones between sections in a 24 px band whose button is itself the 44 px target, overhanging the band into the gap with negative block margins, so the control census and WCAG 2.5.8 measure the target the finger gets (Step 6, after the first sheet run counted the 24 px box). The UX rig's `collapsed` and `remove-feedback` states use the menu when the page shows one (`sectionTool` in `apps/e2e/ux/capture.ts`).
+
+**Slice 85.2 K2.** The touch Section menu's items may carry `describedBy` and `takesFocus`: Collapse is described by `section-collapse-error-<id>` (a shortcut's by `shortcut-collapse-error-<id>`) while that error shows, and Settings reads "Hide settings" while its panel is open; choosing it to open moves focus to the panel's first field, and closing returns it to the menu's opener. The header's name column reads `--layout-header-name-min` (K3).

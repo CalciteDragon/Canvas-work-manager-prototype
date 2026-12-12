@@ -3,6 +3,18 @@
 .progress-section__summary strong { font-size: var(--font-size-xl); }
 .progress-section__bar { height: var(--space-2); background: var(--color-surface-sunken); border-radius: var(--radius-sm); overflow: hidden; }
 .progress-section__bar span { display: block; height: 100%; background: var(--color-accent); }
-.progress-section__controls { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: end; }
-.progress-section__controls label { display: grid; gap: var(--space-1); }
-.progress-section__error { color: var(--color-danger); }
+.progress-section__measure { margin: 0; color: var(--color-text-muted); font-size: var(--font-size-sm); }
+.progress-section__controls { display: grid; gap: var(--space-3); justify-items: start; }
+.progress-section__manual-row { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: end; }
+.progress-section__percentage { display: inline-flex; align-items: center; gap: var(--space-1); }
+.progress-section__manual { inline-size: var(--layout-project-column-width); max-inline-size: 100%; }
+
+// Forced colours (Slice 82.2 R3.2): the sunken track and the accent fill both vanish, so the bar
+// draws its own border and paints its fill as Highlight.
+@media (forced-colors: active) {
+  .progress-section__bar { border: var(--border-hairline) solid CanvasText; }
+  .progress-section__bar span { forced-color-adjust: none; background: Highlight; }
+}
+
+// Kept mounted so a stale notice is announced, but out of the grid's gaps while empty.
+.progress-section__status:empty { position: absolute; }

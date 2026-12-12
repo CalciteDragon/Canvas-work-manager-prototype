@@ -1,0 +1,351 @@
+{
+  "auditor": "w2",
+  "attestation": "I read AGENTS.md section 1 for orientation only and otherwise kept to common.md section 2: I read only the four brief files and t12-setup.js in comb-85/briefs, the walk-rig scripts (walk.mjs, walkd.mjs, env.sh, and a directory listing of apps/e2e/ux/walk that showed static.mjs and repro/ by name, neither opened), my own walk folder and my own walk-env files; I did not read the C85 or -w320 captures, any app source, docs outside the briefs, .prototype/ or git history. By accident: a tool hook injected the whole of AGENTS.md into my context after a screenshot read, so sections 2 to 5 (process rules, no audit content) passed through my context unasked; and a directory listing of comb-85/ (made to see whether findings/ and walkthroughs/ existed) showed the names core-tasks.json and launch.md, which I did not open. I met no earlier audit id or wording. I called no memory tool, and no memory content (snapshot, recalled note or summary of earlier work) was in my context: none. I saved no friction note and never called the notes endpoint. My scratch files (a fragment assembler, per-task JSON fragments, a CDP touch-drag script) are only in apps/e2e/ux-output/walk/c85-w2/. The two native-picker taps in T04 were emulated by filling the date field, and the touch drag in C85-W2-011 was sent as CDP touch events. I stopped my daemon (walk.mjs quit plus a kill of its process group) and lsof confirmed ports 4323 5323 released.",
+  "findings": [
+    {
+      "id": "C85-W2-001",
+      "auditor": "w2",
+      "surface": "global shell › phone navigation drawer › Projects › inline New project form › Project name field",
+      "inventoryRow": "Global shell, desktop sidebar, phone navigation drawer, top bar",
+      "seed": "empty",
+      "theme": "light",
+      "viewport": "375x812",
+      "state": "phone drawer open, inline New project form",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c85-w2/003-t01-typed.png (field shows only 'planning 2027' of 'Wedding planning 2027')",
+        "apps/e2e/ux-output/walk/c85-w2/002-t01-form.png (drawer 240 px wide; field box 121x44 at x=20, Create 74x44 beside it, measured with boundingBox on the --touch daemon)"
+      ],
+      "repro": [
+        "1. seed empty as Demo on a 375x812 touch phone",
+        "2. open /app",
+        "3. tap New project",
+        "4. type a name of about 20 characters, e.g. 'Wedding planning 2027'"
+      ],
+      "expected": "While naming a project on a phone, the name being typed is readable in full, or nearly so, before committing it.",
+      "actual": "The drawer is 240 px wide on a 375 px screen and the name field inside it is 121 px wide, so only about 13 characters show; the start of a longer name scrolls out of view while typing.",
+      "lens": "task:T01",
+      "heuristic": "Nielsen #1 Visibility of system status (input not visible for checking)",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-W2-002",
+      "auditor": "w2",
+      "surface": "global shell › phone navigation drawer › Projects list (top level)",
+      "inventoryRow": "Navigation tree, pencil menu, page settings and breadcrumb (Slice 81)",
+      "seed": "nested-projects",
+      "theme": "light",
+      "viewport": "375x812",
+      "state": "phone drawer open on /app",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c85-w2/006-t02-drawer.png (top-level drawer: 'Home renovation' row, no disclosure for its workstreams)",
+        "apps/e2e/ux-output/walk/c85-w2/009-t02-drawer-reno.png (only after opening the project and reopening Menu does Kitchen appear)",
+        "T02 steps 1-4: four taps (Menu, Home renovation, Menu, Kitchen) to reach a workstream from the dashboard"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo on a 375x812 touch phone",
+        "2. open /app",
+        "3. tap Menu",
+        "4. look for Kitchen in the drawer",
+        "5. tap Home renovation; the drawer closes",
+        "6. tap Menu again; Kitchen is now listed"
+      ],
+      "expected": "From the drawer a user can reach a workstream (Kitchen) in one trip, by opening its project's branch in place.",
+      "actual": "The top level lists roots only, with no disclosure; choosing the root closes the drawer and loads its canvas, so the drawer has to be opened a second time to reach Kitchen. On a phone, where the drawer is the only navigation, every move to a workstream from outside its project costs two drawer trips.",
+      "lens": "task:T02",
+      "heuristic": "Nielsen #7 Flexibility and efficiency of use",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-W2-003",
+      "auditor": "w2",
+      "surface": "project workspace › Work canvas › Task List › row",
+      "inventoryRow": "Task row",
+      "seed": "nested-projects",
+      "theme": "light",
+      "viewport": "375x812",
+      "state": "populated (tasks with and without meta)",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c85-w2/019-t03-task2.png ('Buy grout' and 'Buy sealant', no meta: title line, blank band, trash icon alone on a second line)",
+        "article boxes measured on the --touch daemon: 293x110 ('Choose appliance finishes'), 293x113 ('Buy grout'), 293x114 ('Approve the cabinet measurements')",
+        "apps/e2e/ux-output/walk/c85-w2/015-t03-kitchen.png"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo on a 375x812 touch phone",
+        "2. open /projects/project-kitchen",
+        "3. add a task 'Buy grout' in the Task List",
+        "4. look at the new row"
+      ],
+      "expected": "A one-line task with no due date or status takes about one line of height on a phone, so several tasks fit on a screen.",
+      "actual": "Every row is 110-114 px tall: the title sits on top, then blank space, and the trash button sits alone at the bottom right. Only about five rows fit on an 812 px screen even when they carry no metadata.",
+      "lens": "hierarchy",
+      "heuristic": "Nielsen #8 Aesthetic and minimalist design",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-W2-004",
+      "auditor": "w2",
+      "surface": "project workspace › Home canvas › Task List › sticky Add a task bar",
+      "inventoryRow": "Task List section",
+      "seed": "overdue-chaos",
+      "theme": "light",
+      "viewport": "375x812",
+      "state": "populated, scrolled into the list (deep link from the dashboard)",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c85-w2/024-t04-open.png (top: 'Task title' / Add a task bar over the first row; 'Export legacy records' title and checkbox hidden)",
+        "apps/e2e/ux-output/walk/c85-w2/024b-t04-sticky-zoom.png (crop: the row's checkbox and title are under the field; row text shows through behind the label)",
+        "computed style of the form holding the field: position sticky, top 0px, z-index 3, background-color rgba(0, 0, 0, 0)"
+      ],
+      "repro": [
+        "1. seed overdue-chaos as Demo on a 375x812 touch phone",
+        "2. open /app",
+        "3. tap 'Review rejected rows' in the Today widget",
+        "4. look at the top of the Task List under the app header"
+      ],
+      "expected": "When the list scrolls under the add-task bar, the bar hides what is behind it cleanly, and every row's title and checkbox can be read and tapped.",
+      "actual": "The add-task bar sticks over the list with a transparent background: the first row's checkbox and title disappear under the field while that row's other text shows through around the 'Task title' label. Landing from the dashboard leaves the list in exactly this position, so the first overdue task cannot be identified or ticked without scrolling.",
+      "lens": "task:T04",
+      "heuristic": "WCAG 2.2 SC 2.4.11 Focus Not Obscured (Minimum); Nielsen #8 Aesthetic and minimalist design",
+      "severity": "S2",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-W2-005",
+      "auditor": "w2",
+      "surface": "dashboard › Today widget › Overdue task row › meta line",
+      "inventoryRow": "Dashboard widgets",
+      "seed": "overdue-chaos",
+      "theme": "light",
+      "viewport": "375x812",
+      "state": "populated",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c85-w2/022-t04-start.png (rows read 'In progress High priority Due 18 Aug 2026 Overdue' and 'Blocked High priority Due 19 Aug 2026 Overdue')",
+        "apps/e2e/ux-output/walk/c85-w2/024-t04-open.png (the same task in the canvas separates 'In progress', 'High priority', the due date and 'Overdue' visibly)"
+      ],
+      "repro": [
+        "1. seed overdue-chaos as Demo on a 375x812 touch phone",
+        "2. open /app",
+        "3. read the meta under 'Export legacy records' in the Today widget"
+      ],
+      "expected": "Status, priority, due date and overdue flag read as separate facts, as they do on the task's row in the canvas.",
+      "actual": "On the dashboard they run on as one string of words with ordinary spaces ('In progress High priority Due 18 Aug 2026 Overdue'), wrapping 'Overdue' onto its own line, so 'Progress High' or 'priority Due' can be read as phrases.",
+      "lens": "consistency",
+      "heuristic": "Internal consistency: Today widget row vs Task List row in the canvas; Nielsen #8",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-W2-006",
+      "auditor": "w2",
+      "surface": "project workspace › Task detail drawer › Due date field",
+      "inventoryRow": "Task detail drawer",
+      "seed": "overdue-chaos",
+      "theme": "light",
+      "viewport": "375x812",
+      "state": "task-drawer",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c85-w2/025-t04-drawer.png (Due date shows '08/20/2026'; the row behind it said 'Due 20 Aug 2026')",
+        "apps/e2e/ux-output/walk/c85-w2/027-t04-saved.png ('09/01/2026' after the change)"
+      ],
+      "repro": [
+        "1. seed overdue-chaos as Demo on a 375x812 touch phone (browser locale en-US)",
+        "2. open /projects/project-client-migration",
+        "3. tap the title of 'Review rejected rows'",
+        "4. read Due date"
+      ],
+      "expected": "The due date in the details reads the same way as everywhere else in the app (day, short month, year).",
+      "actual": "The field shows the browser's numeric month-first form '08/20/2026', directly under a row and a dashboard that say '20 Aug 2026'; 09/01/2026 can be read as 9 January by anyone used to day-first dates.",
+      "lens": "consistency",
+      "heuristic": "Internal consistency: task row 'Due 20 Aug 2026' vs drawer field '08/20/2026'",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": "Dates read one way: day, short month and year"
+    },
+    {
+      "id": "C85-W2-007",
+      "auditor": "w2",
+      "surface": "project workspace › project header › More menu and Pages popover › tap outside to close",
+      "inventoryRow": "Navigation tree, pencil menu, page settings and breadcrumb (Slice 81)",
+      "seed": "nested-projects",
+      "theme": "light",
+      "viewport": "375x812",
+      "state": "More menu or page settings popover open",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c85-w2/043-t08-closed.png (after tapping outside the Pages popover: Task List title has become a rename field)",
+        "apps/e2e/ux-output/walk/c85-w2/044-t08-repro-open.png then apps/e2e/ux-output/walk/c85-w2/045-t08-repro-after.png (tap at 190,592 outside the popover, over 'Add section': the popover closes and the Add a section dialog opens)",
+        "apps/e2e/ux-output/walk/c85-w2/046-t08-more-open.png then apps/e2e/ux-output/walk/c85-w2/047-t08-more-tapout.png (tap at 100,700 outside the More menu: the menu closes and the Task List collapses, its tool now reads Expand)",
+        "T08 step 6"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo on a 375x812 touch phone",
+        "2. open /projects/project-renovation",
+        "3. tap ... (More project actions), then 'Pages of Home renovation…'",
+        "4. tap once on the 'Add section' line visible below the popover",
+        "5. see the Add a section dialog open as the popover closes"
+      ],
+      "expected": "On a phone, tapping outside an open menu or popover only closes it; the tap does not also act on whatever lies underneath.",
+      "actual": "The closing tap passes through to the control beneath it: it opens Rename, opens the Add a section dialog or collapses a section, depending on where the finger lands. The Pages popover has no close or Done button, so tapping outside is the only way to close it with a finger, and the canvas under it is packed with tools.",
+      "lens": "task:T08",
+      "heuristic": "Nielsen #5 Error prevention; Nielsen #3 User control and freedom",
+      "severity": "S2",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-W2-008",
+      "auditor": "w2",
+      "surface": "project workspace › page settings popover",
+      "inventoryRow": "Navigation tree, pencil menu, page settings and breadcrumb (Slice 81)",
+      "seed": "nested-projects",
+      "theme": "light",
+      "viewport": "375x812",
+      "state": "page settings open",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c85-w2/040-t08-pages.png (popover: heading 'Pages', four rows, no Close / Done control)",
+        "apps/e2e/ux-output/walk/c85-w2/041-t08-hidden.png"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo on a 375x812 touch phone",
+        "2. open /projects/project-renovation",
+        "3. tap ..., then 'Pages of Home renovation…'",
+        "4. look for a way to close the popover"
+      ],
+      "expected": "A sheet that covers the project header on a phone shows a visible way to close it (as the task details sheet does with its X).",
+      "actual": "The Pages popover has no close, Done or back control; on a touch screen with no Escape key the only way out is tapping outside, which also acts on what lies beneath (C85-W2-007).",
+      "lens": "affordance",
+      "heuristic": "Internal consistency: task details sheet (close X) vs Pages popover (none); Nielsen #3 User control and freedom",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-W2-009",
+      "auditor": "w2",
+      "surface": "project workspace › Archive page › archived item › Origin path links; intro 'Settings › Archived projects' link",
+      "inventoryRow": "`/projects/:root/pages/archive` and archived items",
+      "seed": "nested-projects",
+      "theme": "light",
+      "viewport": "375x812",
+      "state": "populated",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c85-w2/049-t09-archive-full.png (Origin: 'Home renovation › Legacy attic › Work canvas' as small underlined links)",
+        "boxes measured on the --touch daemon: Origin 'Home renovation' 105x16 at (99,587) and 'Legacy attic' 74x16 at (217,587), 13 px apart; 'Settings › Archived projects' 196x19; every other control on the page is 44 px tall"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo on a 375x812 touch phone",
+        "2. open /projects/project-renovation/pages/archive",
+        "3. try to tap 'Legacy attic' in the first item's Origin line"
+      ],
+      "expected": "Links a user is meant to tap on a phone are as easy to hit as the page's other controls.",
+      "actual": "The Origin links are 16 px tall and sit side by side 13 px apart on one line ('Home renovation › Legacy attic'); the intro's 'Settings › Archived projects' link is 19 px tall. Every button and the history link on the same page are 44 px tall.",
+      "lens": "accessibility",
+      "heuristic": "WCAG 2.2 SC 2.5.8 Target Size (Minimum) is met by spacing, but well under the 44 px used elsewhere on the page (internal consistency: Origin links vs 'Open Legacy attic history')",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-W2-010",
+      "auditor": "w2",
+      "surface": "project workspace › Home canvas › Task List › row › 'Linked' tag",
+      "inventoryRow": "Task row",
+      "seed": "overdue-chaos",
+      "theme": "light",
+      "viewport": "375x812",
+      "state": "selected task after arriving from a dashboard link",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c85-w2/059-t11-linked.png (row with a 'Linked' pill before 'In progress')",
+        "apps/e2e/ux-output/walk/c85-w2/024-t04-open.png (same tag on 'Review rejected rows')",
+        "the title button's aria-describedby points at an element whose whole text is 'Linked'"
+      ],
+      "repro": [
+        "1. seed overdue-chaos as Demo on a 375x812 touch phone",
+        "2. open /app",
+        "3. tap 'Export legacy records' in the Today widget",
+        "4. read the tag on the highlighted row"
+      ],
+      "expected": "The marker on the task I arrived at says plainly that this is the task I opened (or where I came from).",
+      "actual": "The row carries a pill reading only 'Linked', styled like the row's status tags ('In progress', 'High priority'). It reads as a property of the task (linked to something?) rather than 'you came here from a link', and screen readers hear just 'Linked' as the title's description.",
+      "lens": "copy",
+      "heuristic": "Nielsen #2 Match between system and the real world",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-W2-011",
+      "auditor": "w2",
+      "surface": "project workspace › Work canvas › section chrome › Move tool",
+      "inventoryRow": "Canvas insertion and section chrome",
+      "seed": "nested-projects",
+      "theme": "light",
+      "viewport": "375x812",
+      "state": "populated, at rest",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c85-w2/064-t-extra-move.png (after tapping 'Move' on Markdown: nothing changes; the only effect is focus on the handle)",
+        "apps/e2e/ux-output/walk/c85-w2/065-t-extra-dragging.png (a press-and-drag on the same tool, sent as CDP touch events, does move the section)",
+        "apps/e2e/ux-output/walk/c85-w2/065-t-extra-after-drag.png (order afterwards: Task List, Markdown, …)",
+        "the Move button has no aria-describedby text and no title"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo on a 375x812 touch phone",
+        "2. open /projects/project-kitchen",
+        "3. tap 'Move' under the Markdown heading",
+        "4. nothing happens; press, hold and drag the same tool instead and the section moves"
+      ],
+      "expected": "A control labelled 'Move' that looks like the tappable 'Rename' and 'Remove' beside it either responds to a tap (starts a move, offers up/down, or says to drag) or reads as a drag handle.",
+      "actual": "Tapping Move does nothing visible. Only a press-and-drag moves the section, and nothing on the phone says so; 'Move' sits in the same row and style as Collapse, Rename and Remove, which all act on a tap.",
+      "lens": "affordance",
+      "heuristic": "Nielsen #6 Recognition rather than recall; internal consistency: Move vs Rename/Remove in the same toolbar",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-W2-012",
+      "auditor": "w2",
+      "surface": "project workspace › Work canvas › every section frame › tool row",
+      "inventoryRow": "Canvas insertion and section chrome",
+      "seed": "nested-projects",
+      "theme": "light",
+      "viewport": "375x812",
+      "state": "populated, at rest",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c85-w2/008-t02-reno.png (Markdown and Task List each show a full Collapse / Move / Rename / Remove row with icons and labels, plus '+ Add section' lines between them)",
+        "apps/e2e/ux-output/walk/c85-w2/015-t03-kitchen.png (same on Kitchen: the first screen holds two section headers, two tool rows and two Add section lines, and only one line of content)",
+        "tool boxes measured on the --touch daemon: Collapse 63x44, Move 44x44, Rename 60x44, Remove 59x44 under every section heading"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo on a 375x812 touch phone",
+        "2. open /projects/project-kitchen",
+        "3. look at the first screen without touching anything"
+      ],
+      "expected": "At rest, a phone screen is mostly the project's content, with the editing tools of each section unobtrusive until wanted.",
+      "actual": "Every section, at rest, shows a 44 px-tall row of four labelled tools under its heading, and a '+ Add section' line sits between every pair of sections; with the header card, the first screen of Kitchen shows one sentence of content. Shortcuts add a third line (source path) above their tools.",
+      "lens": "hierarchy",
+      "heuristic": "Nielsen #8 Aesthetic and minimalist design",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": "Section chrome is quiet at rest on every device"
+    }
+  ]
+}

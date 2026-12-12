@@ -166,6 +166,7 @@ const shortcut = ResolvedSectionShortcutSchema.parse({
   availability: 'available',
 });
 const shortcutSource = ShortcutSourceSchema.parse({
+  section: shortcut.source,
   sourceSectionId: 'section-source',
   type: 'markdown',
   name: 'Markdown',
@@ -370,6 +371,15 @@ describe('PrototypeWorkManagerGateway — Slice 10 reads and reflections', () =>
     expect(lastCall().url).toBe('http://host.test/api/projects/project-1/todos');
     expect((lastCall().init.headers as Record<string, string>)['x-prototype-user']).toBe('user-demo');
     expect(result.items[0]?.kind).toBe('task');
+  });
+
+  // Slice 79, Q7: an archived root's Todos and journal answers carry how much is hidden.
+  it('passes an archived root’s hiddenItemCount through on the Todos and journal reads', async () => {
+    const subject = gateway();
+    fetchMock.mockImplementationOnce(jsonResponse({ projectId: 'project-1', items: [], hiddenItemCount: 6 }));
+    await expect(subject.todos.get('project-1' as ProjectId)).resolves.toEqual({ projectId: 'project-1', items: [], hiddenItemCount: 6 });
+    fetchMock.mockImplementationOnce(jsonResponse({ projectId: 'project-1', items: [], hiddenItemCount: 3 }));
+    await expect(subject.journal.get('project-1' as ProjectId)).resolves.toEqual({ projectId: 'project-1', items: [], hiddenItemCount: 3 });
   });
 
   it('reads §31’s root-wide archive without depending on a page tab', async () => {
@@ -990,6 +1000,34 @@ describe('PrototypeWorkManagerGateway — Reflections journal (§36)', () => {
 
     await expect(subject.journal.completedWork('project-1' as ProjectId)).resolves.toMatchObject({ projectId: 'project-1', candidates: [] });
     expect(lastCall().url).toBe('http://host.test/api/projects/project-1/completed-work');
+    expect(lastCall().init.method).toBe('GET');
+  });
+});
+
+describe('PrototypeWorkManagerGateway — agent connections (Slice 83)', () => {
+  const connection = { id: 'agent-1a2b3c4d', userId: 'user-demo', name: 'Zed', permissions: ['tasks.read'], revoked: false, createdAt: at };
+  const setup = { connection, token: 'prototype-agent-1a2b3c4d', mcpUrl: 'http://127.0.0.1:4310/mcp' };
+
+  it('connect posts the input and validates the setup answer', async () => {
+    fetchMock.mockImplementation(jsonResponse(setup, 201));
+
+    const subject = gateway();
+    const answered = await subject.agents.connect({ name: 'Zed', permissions: ['tasks.read'] });
+
+    expect(answered).toEqual(setup);
+    expect(lastCall().url).toBe('http://host.test/api/agent-connections');
+    expect(lastCall().init.method).toBe('POST');
+    expect(JSON.parse(lastCall().init.body as string)).toEqual({ name: 'Zed', permissions: ['tasks.read'] });
+    fetchMock.mockImplementation(jsonResponse(connection, 201));
+    await expect(subject.agents.connect({ name: 'Zed', permissions: [] })).rejects.toMatchObject({ code: 'invalid_response' });
+  });
+
+  it('setup reads one connection’s setup route', async () => {
+    fetchMock.mockImplementation(jsonResponse(setup));
+    const subject = gateway();
+
+    expect(await subject.agents.setup('agent-1a2b3c4d' as never)).toEqual(setup);
+    expect(lastCall().url).toBe('http://host.test/api/agent-connections/agent-1a2b3c4d/setup');
     expect(lastCall().init.method).toBe('GET');
   });
 });

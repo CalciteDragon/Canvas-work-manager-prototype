@@ -25,16 +25,18 @@ export class PrototypeAIProvider implements AIProvider {
     }
 
     if (context.nearestDeadline !== undefined) {
-      const { projectName, targetDate, daysAway } = context.nearestDeadline;
-      const when =
-        daysAway === 0
-          ? 'due today'
-          : daysAway > 0
-            ? `due in ${count(daysAway, 'day')}, on ${targetDate}`
-            : `due ${count(-daysAway, 'day')} ago, on ${targetDate}`;
-      lines.push(`The ${projectName} project has the closest deadline — ${when}.`);
+      const { projectName, noun, targetDate, daysAway } = context.nearestDeadline;
+      // A passed date is not a deadline to come (Slice 85.2, Open question 2 (a)): it says how overdue.
+      // The deadline is the nearest in time, not the most overdue, so the sentence claims no superlative.
+      if (daysAway < 0) {
+        lines.push(`The ${projectName} ${noun} is overdue: its date was ${dateWords(targetDate)}, ${count(-daysAway, 'day')} ago.`);
+      } else {
+        const when = daysAway === 0 ? 'due today' : `due in ${count(daysAway, 'day')}, on ${dateWords(targetDate)}`;
+        lines.push(`The ${projectName} ${noun} has the closest deadline — ${when}.`);
+      }
     } else if (context.activeProjectCount > 0) {
-      lines.push(`None of your ${context.activeProjectCount} active projects has a target date.`);
+      // The count includes active workstreams (Slice 84 R4.2), so the sentence names both.
+      lines.push('None of your active projects or workstreams has a target date.');
     }
 
     lines.push(
@@ -102,3 +104,15 @@ export class PrototypeAIProvider implements AIProvider {
 const count = (value: number, noun: string): string => `${value} ${noun}${value === 1 ? '' : 's'}`;
 
 const capitalize = (value: string): string => value.charAt(0).toUpperCase() + value.slice(1);
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
+
+/**
+ * A `YYYY-MM-DD` as the product says a date, "27 Aug 2026" (Slice 84 R3.2), by string alone: the
+ * domain has no `Date` and needs none for a calendar date. Anything else prints as given.
+ */
+const dateWords = (value: string): string => {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  const month = match === null ? undefined : MONTHS[Number(match[2]) - 1];
+  return match === null || month === undefined ? value : `${Number(match[3])} ${month} ${match[1]}`;
+};

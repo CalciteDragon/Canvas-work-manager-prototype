@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
-import { applicationConfig, moduleMetadata } from '@storybook/angular-vite';
+import { applicationConfig, componentWrapperDecorator, moduleMetadata } from '@storybook/angular-vite';
 import { provideRouter } from '@angular/router';
 import {
   ProjectSectionSchema,
@@ -10,6 +10,7 @@ import {
 import { expect, fn, userEvent, within } from 'storybook/test';
 import { FakeWorkManagerGateway } from '../../../core/gateway/testing/fake-gateway';
 import { WORK_MANAGER_GATEWAY } from '../../../core/gateway/work-manager-gateway';
+import { SectionCanvasFrame } from '../../../prototype/design-lab/section-canvas-frame';
 import { ShortcutFrame } from './shortcut-frame';
 
 const AT = '2026-09-05T10:00:00.000Z';
@@ -64,6 +65,8 @@ const meta: Meta<ShortcutFrame> = {
   title: 'Projects/ShortcutFrame',
   component: ShortcutFrame,
   decorators: [
+    moduleMetadata({ imports: [SectionCanvasFrame] }),
+    componentWrapperDecorator((story) => `<app-section-canvas-frame [columnSpan]="shortcut.columnSpan">${story}</app-section-canvas-frame>`),
     applicationConfig({ providers: [provideRouter([])] }),
     moduleMetadata({
       providers: [
@@ -96,7 +99,13 @@ const meta: Meta<ShortcutFrame> = {
 export default meta;
 type Story = StoryObj<ShortcutFrame>;
 
-export const ReadOnly: Story = {};
+export const ReadOnly: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText('Read-only here. Open the source to change it.')).toBeVisible();
+    await expect(canvas.getByRole('link', { name: 'Open source' })).toHaveAttribute('href', '/projects/project-story#section-section-source');
+  },
+};
 export const DirectChrome: Story = {};
 export const Collapsed: Story = { args: { shortcut: shortcut({ collapsed: true }) } };
 export const SourceArchived: Story = {
@@ -107,6 +116,10 @@ export const SourceHidden: Story = {
 };
 export const ReadOnlyTaskList: Story = {
   args: { shortcut: taskShortcut() },
+  // The source's count shows in the header, after the name (Slice 79).
+  play: async ({ canvasElement }) => {
+    await expect(await within(canvasElement).findByText('1 task')).toBeVisible();
+  },
 };
 
 export const NestedSource: Story = {
@@ -135,3 +148,6 @@ export const RemovePlacement: Story = {
     await expect(args.removeRequested).toHaveBeenCalledWith('shortcut-story');
   },
 };
+
+export const CollapsePending: Story = { args: { collapsePending: true, shortcut: shortcut({ collapsed: true }) } };
+export const CollapseRefused: Story = { args: { collapseError: { sentence: 'Couldn’t collapse this shortcut. Try again.', reason: 'The server did not answer.' } } };

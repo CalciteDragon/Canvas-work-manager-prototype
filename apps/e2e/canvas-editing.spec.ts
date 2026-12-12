@@ -48,6 +48,9 @@ const openFailurePanel = async (page: Page, rate: '0' | '1'): Promise<void> => {
 };
 
 const dragResize = async (page: Page, handle: Locator, delta: number): Promise<void> => {
+  // Hover first: Playwright waits until the handle is visible, stable and the one the pointer
+  // hits, so a box read while the canvas is still moving cannot press beside it.
+  await handle.hover();
   const box = await handle.boundingBox();
   if (box === null) throw new Error('Resize handle has no browser box');
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
@@ -84,7 +87,6 @@ const expectOnlyCanvasChrome = async (page: Page): Promise<void> => {
     '[data-section-size]',
     '[data-shortcut-size]',
     '[data-section-duplicate]',
-    '[data-project-nav-open-archive]',
     '[data-section-name]',
   ]) {
     await expect(page.locator(selector)).toHaveCount(0);
@@ -95,7 +97,7 @@ test('section picker offers exactly the six current types', async ({ page }) => 
   await seed('nested-projects');
   await setClock(PINNED_NOW);
   await page.goto(`/projects/${HOME_RENOVATION}`);
-  await page.locator('app-insertion-point[data-insertion-point="end"] button').click();
+  await page.getByRole('button', { name: 'Add a section', exact: true }).click();
   await expect(page.locator('[data-create-section-type]')).toBeVisible();
   expect(await page.locator('[data-create-section-type] option').evaluateAll((options) =>
     options.map((option) => (option as HTMLOptionElement).value),
@@ -153,8 +155,14 @@ test('markdown section saves source, renders safely and undoes', async ({ page }
   await expect(frame.locator('[data-markdown-edit]')).toBeFocused();
   expect(await savedConfig()).toEqual({ markdown: source });
 
+  // Slice 79 (L3-012): Cancel kept the draft; the next Edit offers it back, and Discard draft drops it.
   await frame.locator('[data-markdown-edit]').click();
+  await expect(frame.locator('[data-markdown-source]')).toHaveValue('A draft that must be discarded.');
+  await expect(frame.locator('[data-markdown-restored]')).toContainText('Your unsaved draft is back.');
+  await frame.locator('[data-markdown-discard]').click();
   await expect(frame.locator('[data-markdown-source]')).toHaveValue(source);
+  await expect(frame.locator('[data-markdown-source]')).toBeFocused();
+  await expect(frame.locator('[data-markdown-restored]')).toHaveCount(0);
   await frame.locator('[data-markdown-save]').click();
   await expect(frame.locator('[data-markdown-edit]')).toBeFocused();
   expect(await savedConfig()).toEqual({ markdown: source });
@@ -211,8 +219,9 @@ test('a workstream Work canvas takes, resizes, reorders, collapses, undoes and r
   // Add at a chosen insertion point: before Kitchen's Task List, the second placement.
   await page.locator(`app-insertion-point[data-insertion-point="before"][data-before-id="section-${KITCHEN}-tasks"] [data-insertion-point-button]`).click();
   await page.locator('[data-create-shortcut-mode]').click();
-  const option = page.locator('[data-shortcut-source-option]').filter({ hasText: 'Home renovation / Garden' }).filter({ hasText: 'Markdown' }).first();
-  await expect(option).toContainText('Home renovation / Garden');
+  const group = page.locator('[data-shortcut-source-group]').filter({ has: page.locator('[data-shortcut-location]', { hasText: 'Home renovation / Garden' }) });
+  const option = group.locator('[data-shortcut-source-option]').filter({ hasText: 'Markdown' }).first();
+  await expect(group.locator('[data-shortcut-location]')).toContainText('Home renovation / Garden');
   const created = page.waitForResponse((response) => response.request().method() === 'POST' && response.url().endsWith(`/api/projects/${KITCHEN}/shortcuts`));
   await option.locator('[data-shortcut-add]').click();
   const shortcutId = ((await (await created).json()) as { shortcut: { id: string } }).shortcut.id;
@@ -278,83 +287,35 @@ test('a workstream Work canvas takes, resizes, reorders, collapses, undoes and r
   expect((await api.get<ProjectSection[]>('/api/projects/project-garden/sections')).find(({ id }) => id === gardenBrief)).toEqual(briefEdited);
 });
 
-test('the navigation column follows the viewport and keeps long and narrow navigation reachable', async ({ page }) => {
+// Slice 81 deleted the per-project column; its viewport-height and own-scroller checks went with
+// it. What remains is the intent that a long workstream list stays reachable, now in the tree.
+test('a long workstream list stays reachable in the tree, wide and in the phone drawer', async ({ page }) => {
   await seed('empty');
   await setClock(PINNED_NOW);
   await page.setViewportSize({ width: 1440, height: 900 });
-  const empty = await createRoot('Empty canvas');
-  await page.goto(`/projects/${empty.id}`);
-  await expect(page.locator('[data-empty-canvas-add]')).toBeVisible();
-
-  const checkViewportHeight = async (): Promise<void> => {
-    const metrics = await page.evaluate(() => {
-      const navigation = document.querySelector('app-project-page-navigation');
-      const topBar = document.querySelector('app-top-bar');
-      if (navigation === null || topBar === null) throw new Error('Workspace chrome did not render');
-      const navRect = navigation.getBoundingClientRect();
-      const topRect = topBar.getBoundingClientRect();
-      return { navHeight: navRect.height, navTop: navRect.top, topHeight: topRect.height, innerHeight };
-    });
-    expect(Math.abs(metrics.navHeight - (metrics.innerHeight - metrics.topHeight))).toBeLessThanOrEqual(1);
-    expect(Math.abs(metrics.navTop - metrics.topHeight)).toBeLessThanOrEqual(1);
-  };
-
-  await checkViewportHeight();
-  await addSection(empty.id, { type: 'markdown', columnSpan: 12 });
-  await page.reload();
-  await expect(page.locator('[data-section-frame]')).toHaveCount(1);
-  await checkViewportHeight();
-
-  await seed('nested-projects');
-  await api.patch(`/api/projects/${HOME_RENOVATION}/pages/archive`, { enabled: false });
-  await page.goto(`/projects/${HOME_RENOVATION}`);
-  await expect(page.locator('[data-section-frame]')).toHaveCount(6);
-  await checkViewportHeight();
-  // The shell's workspace region is the scroller, not the window; scrolling the window moves
-  // nothing and would let a column that scrolls away with the canvas pass.
-  const scrolled = await page.evaluate(() => {
-    const workspace = document.querySelector<HTMLElement>('main.workspace');
-    if (workspace === null) throw new Error('Workspace scroller did not render');
-    workspace.scrollTop = workspace.scrollHeight;
-    return workspace.scrollTop;
-  });
-  expect(scrolled).toBeGreaterThan(0);
-  await checkViewportHeight();
-
-  await seed('empty');
   const long = await createRoot('Long navigation');
   await createSubprojects(long.id, 40);
   await page.goto(`/projects/${long.id}`);
-  await expect(page.locator('[data-work-project-id]')).toHaveCount(40);
-  await page.evaluate(() => {
-    const navigation = document.querySelector('.project-nav');
-    if (navigation === null) throw new Error('Project navigation did not render');
-    navigation.scrollTop = navigation.scrollHeight;
-  });
-  const lastLink = page.locator('[data-work-project-id]').last();
-  await expect(lastLink).toBeVisible();
-  const scrollMetrics = await page.evaluate(() => {
-    const navigation = document.querySelector('.project-nav')!;
-    const last = navigation.querySelectorAll('[data-work-project-id]')[
-      navigation.querySelectorAll('[data-work-project-id]').length - 1
-    ]!;
-    const navRect = navigation.getBoundingClientRect();
-    const lastRect = last.getBoundingClientRect();
-    return { scrollHeight: navigation.scrollHeight, clientHeight: navigation.clientHeight, top: navRect.top, bottom: navRect.bottom, lastTop: lastRect.top, lastBottom: lastRect.bottom };
-  });
-  expect(scrollMetrics.scrollHeight).toBeGreaterThan(scrollMetrics.clientHeight);
-  expect(scrollMetrics.lastTop).toBeGreaterThanOrEqual(scrollMetrics.top);
-  expect(scrollMetrics.lastBottom).toBeLessThanOrEqual(scrollMetrics.bottom);
+  const rows = page.locator('app-sidebar a[data-nav-work]');
+  await expect(rows).toHaveCount(40);
+  // §23's "disappearing" failure: the tree scrolls in its own scroller and stays in view while
+  // the canvas scrolls under it.
+  const sidebar = page.locator('.sidebar').first();
+  expect(await sidebar.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
+  const before = (await sidebar.boundingBox())!;
+  await page.locator('main.workspace').evaluate((element) => element.scrollBy(0, 2000));
+  expect((await sidebar.boundingBox())!.y).toBe(before.y);
+  await rows.last().scrollIntoViewIfNeeded();
+  await expect(rows.last()).toBeInViewport();
+  const last = (await rows.last().boundingBox())!;
+  expect(last.y + last.height).toBeLessThanOrEqual(before.y + before.height + 1);
 
   await page.setViewportSize({ width: 375, height: 812 });
-  const toggle = page.locator('[data-project-nav-toggle]');
-  await expect(toggle).toHaveText('Show project navigation');
-  const narrowHeight = await page.locator('app-project-page-navigation').evaluate((element) => element.getBoundingClientRect().height);
-  const toggleHeight = await toggle.evaluate((element) => element.getBoundingClientRect().height);
-  expect(narrowHeight).toBeLessThanOrEqual(toggleHeight + 1);
-  await toggle.click();
-  await expect(page.locator('[data-project-page-tab]')).toHaveCount(1);
-  await expect(page.locator('[data-work-project-id]').last()).toBeVisible();
+  await page.locator('[data-shell-menu]').click();
+  await expect(page.locator('[role="dialog"][aria-label="Navigation"]')).toBeVisible();
+  await expect(page.locator('app-sidebar [data-nav-root]')).toBeVisible();
+  await rows.last().scrollIntoViewIfNeeded();
+  await expect(rows.last()).toBeInViewport();
 });
 
 test('retired hierarchy view leaves Home and Kitchen placements in dense seed order', async ({ page }) => {
@@ -432,6 +393,7 @@ test('frame indicators and direct controls work in both themes and collapse stat
   await page.locator('[data-project-more]').click();
   await page.locator('[data-project-open-archive]').click();
   await expect(page).toHaveURL(new RegExp(`/projects/${HOME_RENOVATION}/pages/archive$`));
+  await expect(page.locator('h1[data-page-heading]')).toBeFocused();
 });
 
 test('contextual insertion preserves a combined order, remembers anchors and reports failed creates', async ({ page }) => {
@@ -487,7 +449,7 @@ test('contextual insertion preserves a combined order, remembers anchors and rep
   const firstPlacement = (await orderOf(root.id, home))[0]!;
   expect(firstPlacement.position).toBe(0);
 
-  await page.locator('app-insertion-point[data-insertion-point="end"] button').click();
+  await page.getByRole('button', { name: 'Add a section', exact: true }).click();
   await page.locator('[data-create-section-type]').selectOption('markdown');
   await page.locator('[data-create-section-name]').fill('Last placement');
   await page.locator('[data-create-section-submit]').click();
@@ -533,13 +495,15 @@ test('contextual insertion preserves a combined order, remembers anchors and rep
 
   // A failed create keeps the form state for correction. The host failure panel is client-side,
   // so it is enabled only after the page and popup have loaded and always reset in finally.
-  await page.locator('app-insertion-point[data-insertion-point="end"] button').click();
+  await page.getByRole('button', { name: 'Add a section', exact: true }).click();
   await page.locator('[data-create-section-type]').selectOption('markdown');
   await page.locator('[data-create-section-name]').fill('Retry after failure');
   try {
     await openFailurePanel(page, '1');
     await page.locator('[data-create-section-submit]').click();
-    await expect(page.locator('[data-create-section-error]')).toContainText('prototype failure injection');
+    // Slice 78: the product sentence, the injected reason only under Details.
+    await expect(page.locator('[data-create-section-error] [data-failure-sentence]')).toHaveText('Couldn’t add “Retry after failure”. Try again.');
+    await expect(page.locator('[data-create-section-error] details')).toContainText('prototype failure injection');
     await expect(page.locator('[data-create-section-name]')).toHaveValue('Retry after failure');
     await expect(page.locator('[data-create-section-type]')).toHaveValue('markdown');
   } finally {
@@ -557,7 +521,7 @@ test('contextual insertion preserves a combined order, remembers anchors and rep
     await route.continue();
   });
   try {
-    await page.locator('app-insertion-point[data-insertion-point="end"] button').click();
+    await page.getByRole('button', { name: 'Add a section', exact: true }).click();
     await page.locator('[data-create-section-type]').selectOption('markdown');
     await page.locator('[data-create-section-name]').fill('One click only');
     const submit = page.locator('[data-create-section-submit]');
@@ -812,10 +776,14 @@ test('resize previews, snapping, Escape, failure rollback, keyboard resizing and
   await expect(currentHandle).toHaveAttribute('aria-valuenow', '4');
   await page.keyboard.press('Enter');
   await expect.poll(async () => (await orderOf(root.id))[0]?.columnSpan).toBe(4);
+  // The successful write clears the rolled-back resize's failure message above the canvas, which
+  // moves the canvas up by the message's height. The saved width can be read before that paint;
+  // the shortcut handle's box below must not be, or the press lands below the moved handle.
+  await expect(page.locator('[data-section-error]')).toHaveCount(0);
 
   // Slice 41: a committed width shows no notice over the viewport's end corner — the header's Undo
   // label is its confirmation — so the pointer drag below reaches the shortcut's handle directly.
-  await expect(page.locator('[data-recovery-notice]')).toHaveCount(0);
+  await expect(page.locator('[data-toast]:popover-open')).toHaveCount(0);
 
   const shortcutWrapper = page.locator(`[data-shortcut-item][data-shortcut-id="${shortcut.id}"]`);
   const shortcutHandle = shortcutWrapper.locator('app-section-resize-handle[data-edge="end"] [data-resize-handle]');
@@ -845,7 +813,7 @@ test('resize previews, snapping, Escape, failure rollback, keyboard resizing and
   const nextBefore = await nextWrapper.boundingBox();
   const textBeforeResize = await flowText.boundingBox();
   if (nextBefore === null || textBeforeResize === null) throw new Error('Flow neighbor did not render');
-  await expect(page.locator('[data-recovery-notice]')).toHaveCount(0);
+  await expect(page.locator('[data-toast]:popover-open')).toHaveCount(0);
   await dragResize(
     page,
     flowWrapper.locator('app-section-resize-handle[data-edge="end"] [data-resize-handle]'),
@@ -892,31 +860,31 @@ test('inline rename, section removal, shortcut removal and type settings remain 
   await page.goto(`/projects/${root.id}`);
 
   const renameFrame = page.locator(`[data-section-item][data-section-id="${view.id}"]`);
-  await renameFrame.locator('[data-section-title-edit]').click();
+  await renameFrame.getByRole('button', { name: 'Rename Rename me', exact: true }).click();
   const renameInput = renameFrame.locator('[data-section-name]');
   await expect(renameInput).toBeFocused();
   await renameInput.fill('Named on the canvas');
   await renameInput.press('Enter');
-  await expect(renameFrame.locator('[data-section-title-edit]')).toContainText('Named on the canvas');
+  await expect(renameFrame.getByRole('button', { name: 'Rename Named on the canvas', exact: true })).toBeVisible();
   expect((await api.get<ProjectSection[]>(`/api/projects/${root.id}/sections?pageId=${home}`)).find(({ id }) => id === view.id)?.title).toBe('Named on the canvas');
   await page.reload();
-  await expect(page.locator(`[data-section-item][data-section-id="${view.id}"] [data-section-title-edit]`)).toContainText('Named on the canvas');
+  await expect(page.getByRole('button', { name: 'Rename Named on the canvas', exact: true })).toBeVisible();
 
   const namedFrame = page.locator(`[data-section-item][data-section-id="${view.id}"]`);
-  await namedFrame.locator('[data-section-title-edit]').click();
+  await namedFrame.getByRole('button', { name: 'Rename Named on the canvas', exact: true }).click();
   const clearName = namedFrame.locator('[data-section-name]');
   await clearName.fill('Temporary title');
   await clearName.press('Escape');
-  await expect(namedFrame.locator('[data-section-title-edit]')).toContainText('Named on the canvas');
-  await namedFrame.locator('[data-section-title-edit]').click();
+  await expect(namedFrame.getByRole('button', { name: 'Rename Named on the canvas', exact: true })).toBeVisible();
+  await namedFrame.getByRole('button', { name: 'Rename Named on the canvas', exact: true }).click();
   await namedFrame.locator('[data-section-name]').fill('');
   await namedFrame.locator('[data-section-name]').press('Enter');
-  await expect(namedFrame.locator('[data-section-title-edit]')).toContainText('Markdown');
+  await expect(namedFrame.getByRole('button', { name: 'Rename Markdown', exact: true })).toBeVisible();
   expect((await api.get<ProjectSection[]>(`/api/projects/${root.id}/sections?pageId=${home}`)).find(({ id }) => id === view.id)?.title).toBeUndefined();
 
   try {
     await openFailurePanel(page, '1');
-    await namedFrame.locator('[data-section-title-edit]').click();
+    await namedFrame.getByRole('button', { name: 'Rename Markdown', exact: true }).click();
     const refused = namedFrame.locator('[data-section-name]');
     await refused.fill('Keep draft after failure');
     await refused.press('Enter');
@@ -926,21 +894,23 @@ test('inline rename, section removal, shortcut removal and type settings remain 
     await openFailurePanel(page, '0');
   }
   await expect(namedFrame.locator('[data-section-name]')).toHaveCount(0);
-  await expect(namedFrame.locator('[data-section-title-edit]')).toContainText('Keep draft after failure');
+  await expect(namedFrame.getByRole('button', { name: 'Rename Keep draft after failure', exact: true })).toBeVisible();
   await expect.poll(async () => (await api.get<ProjectSection[]>(`/api/projects/${root.id}/sections?pageId=${home}`)).find(({ id }) => id === view.id)?.title).toBe('Keep draft after failure');
 
   // A title click enters rename directly and must not start a drag or toggle collapse.
   const frameAfterRename = page.locator(`[data-section-item][data-section-id="${view.id}"]`);
   const placementBefore = await frameAfterRename.boundingBox();
   if (placementBefore === null) throw new Error('Renamed frame has no bounding box');
-  await frameAfterRename.locator('[data-section-title-edit]').click();
+  await frameAfterRename.getByRole('heading', { name: 'Keep draft after failure', exact: true }).click();
   await frameAfterRename.locator('[data-section-name]').press('Escape');
   await expect(frameAfterRename.locator('[data-section-collapse]')).toHaveAttribute('aria-expanded', 'true');
   await expect(frameAfterRename).not.toHaveClass(/cdk-drag-dragging/);
 
   const progressFrame = page.locator(`[data-section-item][data-section-id="${progress.id}"]`);
-  await progressFrame.getByRole('button', { name: 'Weighted' }).click();
-  await expect(progressFrame.getByRole('button', { name: 'Weighted' })).toHaveAttribute('aria-pressed', 'true');
+  // Slice 85.2 R15: the formula is behind Change, and the measure line says the choice.
+  await progressFrame.locator('[data-progress-change]').click();
+  await progressFrame.getByRole('button', { name: 'Estimate points' }).click();
+  await expect(progressFrame.locator('[data-progress-measure]')).toContainText('Measured by estimate points');
   const viewFrame = page.locator(`[data-section-item][data-section-id="${view.id}"]`);
   await viewFrame.locator('[data-markdown-edit]').click();
   await viewFrame.locator('[data-markdown-source]').fill('Body editing is available without a mode.');
@@ -961,7 +931,7 @@ test('inline rename, section removal, shortcut removal and type settings remain 
   await expect(shortcutFrame.locator('[data-shortcut-open-source]')).toBeVisible();
   await expect(shortcutFrame.locator('[data-shortcut-remove]')).toHaveAttribute('aria-label', 'Remove shortcut to Canonical source');
   await shortcutFrame.locator('[data-shortcut-open-source]').click();
-  await expect(page).toHaveURL(new RegExp(`/projects/${child!.id}$`));
+  await expect(page).toHaveURL(new RegExp(`/projects/${child!.id}#section-${source.id}$`));
   await expect(page.locator(`[data-section-item][data-section-id="${source.id}"]`)).toBeVisible();
   await page.goto(`/projects/${root.id}`);
   const currentShortcutFrame = page.locator('[data-shortcut-frame]', { hasText: 'Canonical source' });
@@ -1046,17 +1016,18 @@ test('keyboard users can insert, move sections and shortcuts, resize, rename and
   await resizeHandle.press('Enter');
   await expect.poll(async () => (await orderOf(root.id, home)).find(({ id }) => id === insertedSection.id)?.columnSpan).toBe(8);
 
-  await insertedWrapper.locator('[data-section-title-edit]').click();
+  await insertedWrapper.getByRole('button', { name: 'Rename Keyboard inserted section', exact: true }).click();
   await insertedWrapper.locator('[data-section-name]').fill('Keyboard renamed section');
   await insertedWrapper.locator('[data-section-name]').press('Enter');
-  await expect(insertedWrapper.locator('[data-section-title-edit]')).toContainText('Keyboard renamed section');
+  await expect(insertedWrapper.getByRole('button', { name: 'Rename Keyboard renamed section', exact: true })).toBeVisible();
   await insertedWrapper.locator('[data-section-remove]').press('Enter');
   await expect(insertedWrapper).toHaveCount(0);
   const archived = await api.get<ProjectSection[]>(`/api/projects/${root.id}/sections?includeArchived=true&pageId=${home}`);
   expect(archived.some(({ id }) => id === insertedSection.id)).toBe(false);
-  // Deleted rather than archived, so there is no notice; the header names the removal it can undo.
+  // A disposable removal still confirms with Undo, and offers no empty Archive destination.
   await expect(historyControl(page, 'undo')).toHaveAttribute('aria-label', /^Undo: Removed the Keyboard renamed section/);
-  await expect(page.locator('[data-recovery-notice]')).toHaveCount(0);
+  await expect(page.locator('[data-toast]:popover-open')).toContainText('Removed the Keyboard renamed section section.');
+  await expect(page.locator('[data-toast]:popover-open [data-open-archive]')).toHaveCount(0);
   expect((await orderOf(root.id, home)).map(({ id }) => id)).toEqual([first.id, shortcut.id, second.id]);
 });
 
@@ -1100,7 +1071,7 @@ test('keyboard removal of a live Home Task List archives its live task tree and 
   expect(await task(child.id)).not.toHaveProperty('archivedWithTaskId');
   expect(await task(filed.id)).toMatchObject({ archivedAt: expect.any(String) });
   expect(await task(filed.id)).not.toHaveProperty('archivedWithSectionId');
-  await expect(page.locator('[data-open-archive]')).toBeFocused();
+  await expect(page.locator('[data-toast]:popover-open [data-toast-undo]')).toBeFocused();
   await expect(historyControl(page, 'undo')).toHaveAttribute('aria-label', /^Undo: Removed the Keyboard cascade tasks section/);
 });
 
@@ -1118,21 +1089,32 @@ test.describe('coarse pointer', () => {
     expect(await page.evaluate(() => matchMedia('(hover: none), (any-pointer: coarse)').matches)).toBe(true);
 
     const item = page.locator(`[data-section-item][data-section-id="${first.id}"]`);
-    const grip = item.locator('[data-section-drag-handle]');
-    const archive = item.locator('[data-section-remove]');
+    // Slice 85.1 R8 (changed with intent): on touch the frame's tools are one Section menu, and Move up
+    // and Move down replace the drag grip.
+    const sectionMenu = item.locator('[data-section-menu-open]');
+    // In this emulated Chromium a tap within about 700 ms of the CDP touch resize below produces no click
+    // (a plain page does not show it; the 82.2 version of this test pressed through CDP after a poll), so
+    // the opener is tapped again until its menu opens.
+    const menuItem = async (key: string) => {
+      await expect(async () => {
+        if (!(await page.locator('[data-section-menu]:popover-open').count())) await sectionMenu.tap();
+        await expect(page.locator('[data-section-menu]:popover-open')).toHaveCount(1, { timeout: 500 });
+      }).toPass({ timeout: 5000 });
+      return page.locator(`[data-section-menu]:popover-open [data-section-menu-item="${key}"]`);
+    };
     const resize = item.locator('app-section-resize-handle[data-edge="end"] [data-resize-handle]');
     const insertion = page.locator('app-insertion-point[data-insertion-point="before"] [data-insertion-point-button]').first();
-    for (const control of [grip, archive, resize, insertion]) {
+    for (const control of [sectionMenu, resize, insertion]) {
       await expect(control).toBeVisible();
     }
-    const touchTargetsHit = await Promise.all([grip, archive, resize, insertion].map((control) =>
+    const touchTargetsHit = await Promise.all([sectionMenu, resize, insertion].map((control) =>
       control.evaluate((element) => {
         const rect = element.getBoundingClientRect();
         const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
         return hit === element || (hit !== null && element.contains(hit));
       }),
     ));
-    expect(touchTargetsHit).toEqual([true, true, true, true]);
+    expect(touchTargetsHit).toEqual([true, true, true]);
 
     await insertion.tap();
     await page.locator('[data-create-section-type]').selectOption('markdown');
@@ -1153,11 +1135,10 @@ test.describe('coarse pointer', () => {
     await expect(page.locator(`[data-shortcut-item][data-shortcut-id="${shortcut.id}"]`)).toBeVisible();
     expect((await orderOf(root.id, home)).map(({ id }) => id)).toEqual([inserted.id, first.id, shortcut.id, neighbor.id]);
 
-    const touchRename = page.locator(`[data-section-item][data-section-id="${first.id}"] [data-section-title-edit]`);
-    await touchRename.tap();
+    await (await menuItem('rename')).tap();
     await page.locator(`[data-section-item][data-section-id="${first.id}"] [data-section-name]`).fill('Renamed by touch');
     await page.locator(`[data-section-item][data-section-id="${first.id}"] [data-section-name]`).press('Enter');
-    await expect(touchRename).toContainText('Renamed by touch');
+    await expect(sectionMenu).toHaveAttribute('aria-label', 'Section tools for Renamed by touch');
 
     const resizeBox = await resize.boundingBox();
     const canvasBox = await page.locator('[data-section-canvas]').boundingBox();
@@ -1184,48 +1165,16 @@ test.describe('coarse pointer', () => {
     }
     await expect.poll(async () => (await orderOf(root.id)).find(({ id }) => id === first.id)?.columnSpan).toBe(8);
 
-    // Drag the section onto the lower edge of a shortcut so touch sorting changes their
-    // combined section/shortcut sequence, then reload to prove the host persisted it.
-    const gripBox = await grip.boundingBox();
-    const shortcutItem = page.locator(`[data-shortcut-item][data-shortcut-id="${shortcut.id}"]`);
-    const shortcutBox = await shortcutItem.boundingBox();
-    if (gripBox === null || shortcutBox === null) throw new Error('Touch move geometry did not render');
-    const dragSession = await page.context().newCDPSession(page);
-    try {
-      const from = { x: gripBox.x + gripBox.width / 2, y: gripBox.y + gripBox.height / 2 };
-      const to = { x: shortcutBox.x + shortcutBox.width / 2, y: shortcutBox.y + shortcutBox.height * 0.8 };
-      await dragSession.send('Input.dispatchTouchEvent', {
-        type: 'touchStart',
-        touchPoints: [{ ...from, id: 1 }],
-      });
-      for (let step = 1; step <= 10; step += 1) {
-        await dragSession.send('Input.dispatchTouchEvent', {
-          type: 'touchMove',
-          touchPoints: [{ x: from.x + ((to.x - from.x) * step) / 10, y: from.y + ((to.y - from.y) * step) / 10, id: 1 }],
-        });
-      }
-      await dragSession.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    } finally {
-      await dragSession.detach();
-    }
+    // Move down from the Section menu changes the combined section/shortcut sequence; reload to prove
+    // the host persisted it.
+    await (await menuItem('move-down')).tap();
     await expect.poll(async () => (await orderOf(root.id)).map(({ id }) => id))
       .toEqual([inserted.id, shortcut.id, first.id, neighbor.id]);
     await page.reload();
     expect((await orderOf(root.id)).map(({ id }) => id)).toEqual([inserted.id, shortcut.id, first.id, neighbor.id]);
 
     const orderBeforeArchive = await orderOf(root.id);
-    const archiveBox = await archive.boundingBox();
-    if (archiveBox === null) throw new Error('Touch archive control has no box');
-    const archiveSession = await page.context().newCDPSession(page);
-    try {
-      await archiveSession.send('Input.dispatchTouchEvent', {
-        type: 'touchStart',
-        touchPoints: [{ x: archiveBox.x + archiveBox.width / 2, y: archiveBox.y + archiveBox.height / 2, id: 1 }],
-      });
-      await archiveSession.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    } finally {
-      await archiveSession.detach();
-    }
+    await (await menuItem('remove')).tap();
     await expect(item).toHaveCount(0);
     expect((await orderOf(root.id)).map(({ id }) => id)).toEqual(orderBeforeArchive.filter(({ id }) => id !== first.id).map(({ id }) => id));
 
@@ -1243,17 +1192,18 @@ test.describe('coarse pointer', () => {
     await page.reload();
     const deleteRow = page.locator('[data-task-row]', { hasText: 'Delete by touch' });
     const touchDelete = deleteRow.locator('[data-task-delete]');
-    await expect(touchDelete).toHaveAttribute('aria-label', 'Delete task Delete by touch');
+    await expect(touchDelete).toHaveAttribute('aria-label', 'Remove task Delete by touch');
     await touchDelete.tap();
     await expect(deleteRow).toHaveCount(0);
     const separatelyArchived = await api.get<{ archivedAt?: string; archivedWithSectionId?: string }>(`/api/tasks/${deletedTask.id}`);
     expect(separatelyArchived.archivedAt).toEqual(expect.any(String));
     expect(separatelyArchived).not.toHaveProperty('archivedWithSectionId');
 
-    const touchRemove = page.locator(`[data-section-item][data-section-id="${touchTasks.id}"] [data-section-remove]`);
-    await touchRemove.tap();
+    // Slice 85.1 R8: Remove from the Section menu.
+    await page.locator(`[data-section-item][data-section-id="${touchTasks.id}"] [data-section-menu-open]`).tap();
+    await page.locator('[data-section-menu]:popover-open [data-section-menu-item="remove"]').tap();
     await expect(page.locator(`[data-section-item][data-section-id="${touchTasks.id}"]`)).toHaveCount(0);
-    await expect(page.locator('[data-open-archive]')).toBeFocused();
+    await expect(page.locator('[data-toast]:popover-open [data-toast-undo]')).toBeFocused();
     await expect(historyControl(page, 'undo')).toHaveAttribute('aria-label', 'Undo: Removed the Touch tasks section');
     expect(await api.get<{ archivedAt?: string; archivedWithSectionId?: string }>(`/api/tasks/${cascadedTask.id}`))
       .toMatchObject({ archivedAt: expect.any(String), archivedWithSectionId: touchTasks.id });
@@ -1267,9 +1217,10 @@ test.describe('coarse pointer', () => {
     await page.goto(`/projects/${child!.id}`);
     const touchReflectionFrame = page.locator(`[data-section-item][data-section-id="${touchReflections.id}"]`);
     await expect(touchReflectionFrame).toContainText('A live reflection removed by touch.');
-    await touchReflectionFrame.locator('[data-section-remove]').tap();
+    await touchReflectionFrame.locator('[data-section-menu-open]').tap();
+    await page.locator('[data-section-menu]:popover-open [data-section-menu-item="remove"]').tap();
     await expect(touchReflectionFrame).toHaveCount(0);
-    await expect(page.locator('[data-open-archive]')).toBeFocused();
+    await expect(page.locator('[data-toast]:popover-open [data-toast-undo]')).toBeFocused();
     await expect(historyControl(page, 'undo')).toHaveAttribute(
       'aria-label',
       'Undo: Removed the Touch work reflections section',
@@ -1376,15 +1327,16 @@ test('hover and focus actually reveal chrome, neighbouring handles resize their 
   const grip = leftItem.locator('[data-section-drag-handle]');
   const before = rightItem.locator(':scope > app-insertion-point[data-insertion-point="before"]');
   await page.mouse.move(5, 5);
-  expect(await opacityOf(grip)).toBe('0');
+  const rest = await grip.evaluate(element => getComputedStyle(element).getPropertyValue('--canvas-chrome-rest-opacity').trim());
+  expect(Number(await opacityOf(grip))).toBe(Number(rest));
   await leftItem.hover({ position: { x: 200, y: 60 } });
   expect(await opacityOf(grip)).toBe('1');
   expect(await opacityOf(leftItem.locator('app-section-resize-handle').first())).toBe('1');
   // Hovering a section does not paint its insertion line; hovering or focusing the line does.
-  expect(await opacityOf(leftItem.locator(':scope > app-insertion-point'))).toBe('0');
+  expect(Number(await opacityOf(leftItem.locator(':scope > app-insertion-point')))).toBe(Number(rest));
   await page.mouse.move(5, 5);
   await rightItem.locator('[data-section-remove]').focus();
-  expect(await opacityOf(rightItem.locator('.section-frame__controls'))).toBe('1');
+  expect(await opacityOf(rightItem.locator('[data-section-remove]'))).toBe('1');
   await before.locator('button').focus();
   expect(await opacityOf(before)).toBe('1');
 

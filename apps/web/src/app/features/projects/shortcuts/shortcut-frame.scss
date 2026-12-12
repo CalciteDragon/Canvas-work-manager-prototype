@@ -10,7 +10,8 @@
   padding: var(--space-4);
   border: var(--border-hairline) solid var(--color-border);
   border-radius: var(--radius-lg);
-  background: var(--color-surface);
+  background: var(--plane-sheet-background);
+  backdrop-filter: var(--plane-sheet-filter);
   box-shadow: var(--shadow-sm);
 }
 
@@ -26,26 +27,12 @@
   min-width: 0;
 }
 
-.shortcut-frame__handle,
-.shortcut-frame__controls {
-  opacity: var(--canvas-chrome-opacity, 1);
+.shortcut-frame__header .tool {
+  opacity: var(--canvas-chrome-opacity, var(--canvas-chrome-rest-opacity));
 }
 
-.shortcut-frame__handle,
-.shortcut-frame__collapse,
-.shortcut-frame__controls button {
-  display: grid;
-  flex: 0 0 var(--size-hit-target);
-  inline-size: var(--size-hit-target);
-  block-size: var(--size-hit-target);
-  padding: var(--space-1);
-  place-items: center;
-  border: var(--border-hairline) solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface-raised);
-  color: var(--color-text-muted);
-  font: inherit;
-  cursor: pointer;
+.shortcut-frame__header .tool {
+  flex: none;
 }
 
 .shortcut-frame__handle {
@@ -55,7 +42,7 @@
 }
 
 .shortcut-frame__handle[aria-disabled='true'] {
-  cursor: not-allowed;
+  cursor: var(--cursor-disabled);
 }
 
 .shortcut-frame__chevron--collapsed {
@@ -66,6 +53,26 @@
 .shortcut-frame__heading {
   flex: 1 1 auto;
   min-width: 0;
+}
+
+.shortcut-frame__title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.shortcut-frame__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.shortcut-frame__summary {
+  flex: none;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  white-space: nowrap;
 }
 
 .shortcut-frame__title {
@@ -85,6 +92,8 @@
 }
 
 .shortcut-frame__source {
+  display: flex;
+  gap: var(--space-1);
   margin: var(--space-1) 0 0;
   overflow: hidden;
   color: var(--color-text-muted);
@@ -98,10 +107,6 @@
   flex: 0 0 auto;
   align-items: center;
   gap: var(--space-2);
-}
-
-.shortcut-frame__remove {
-  color: var(--color-danger) !important;
 }
 
 .shortcut-frame__unavailable {
@@ -123,11 +128,16 @@
   font-size: var(--font-size-sm);
 }
 
-.shortcut-frame__footer a {
-  color: var(--color-accent);
+
+
+.shortcut-frame__origin {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-button:focus-visible {
-  outline: var(--border-focus) solid var(--color-accent);
-  outline-offset: var(--space-1);
+.shortcut-frame__read-only {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
 }

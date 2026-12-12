@@ -36,10 +36,27 @@ for and never learns that "days" means two different query keys for two widgets.
 call.** §42 pins the provider to two methods and §24 does not call Fun Fact
 AI-generated ([decision](../../../decisions/2026-08-prototype-ai-scope-and-fun-fact.md)).
 
-**A single read fails as a whole.** With `PROTOTYPE_AI_PROVIDER=real` the stub throws,
-the digest is part of the one read, and `/app` shows an error and no widgets. That is
-the price of the single-read design, accepted because `mock` is the default and real AI
-is never required.
+**The digest fails alone.** With `PROTOTYPE_AI_PROVIDER=real` the stub rejects, and the
+one read still answers, with `dailyDigest: null` (§24, §44). Every other widget renders;
+the digest's registry definition supplies `failureOf` (`dailyDigestFailure`), so the frame
+renders "Couldn’t write today’s digest." in the widget's place, with Try again and no Details:
+no reason crosses the wire, it stays on the host's console. Try again is the store's quiet
+re-read (`retryDigest`), so the other widgets stay on screen
+([decision](../../../decisions/2026-10-failures-speak-product-words.md)). Any other failure of
+the one read still fails Home as a whole — the price of the single-read design — and says so
+once, as "Couldn’t load Home." with Try again and the reason under Details.
+
+**First run sits above the widgets, not instead of them.** An empty workspace keeps the
+persona's layout and every widget's own empty sentence; the block above them says what projects
+are for and offers New project. Whether the workspace is empty is the shell's fact, read through
+`SHELL_COMMANDS`, and the form it opens is the sidebar's, so there is still one creation path
+([decision](../../../decisions/2026-11-empty-workspace-offers-the-first-project.md)).
+
+**The digest's overdue line leads to the tasks.** A persona who sees only the digest must be
+able to follow "N tasks are overdue." The digest lists up to five of the dashboard result's own
+`today.overdue` under its prose, each linking to its owner section by the same rule as Today's rows
+(`taskOwnerLink`, since Slice 82.1 naming the task), then a muted "and N more overdue". It reads no other widget and needs no
+contract change ([decision](../../../decisions/2026-11-digest-overdue-line-leads-to-the-tasks.md)).
 
 ## Consequences
 
@@ -56,9 +73,19 @@ is never required.
 - [The dashboard splits layout from content](../../../decisions/2026-08-dashboard-layout-and-content-split.md)
 - [Where dashboard widgets live](../../../decisions/2026-08-dashboard-widget-ownership.md)
 - [What counts as AI in the prototype](../../../decisions/2026-08-prototype-ai-scope-and-fun-fact.md)
+- [A failure speaks product words](../../../decisions/2026-10-failures-speak-product-words.md) — Home's one failure, and the digest failing alone
+- [The digest's overdue line leads to the tasks](../../../decisions/2026-11-digest-overdue-line-leads-to-the-tasks.md) — up to five, then "and N more overdue"
+- [An empty workspace offers the first project](../../../decisions/2026-11-empty-workspace-offers-the-first-project.md) — first run above the widgets, behind `@defer`
 - [The activity feed composes its line](../../../decisions/2026-08-activity-feed-composes-from-parts.md) — the agent-activity widget
+- [Home's rows put the title on its own line, above the meta, at every width](../../../decisions/2026-12-widget-rows-put-the-title-above-the-meta.md) — a tile is narrow at every width
+- [A page keeps one gutter: the workspace's](../../../decisions/2026-12-pages-keep-one-gutter.md) — Home adds no padding of its own
 
 ## Spec sections
 
 §24 home dashboard · §25 widget model · §42–§44 AI architecture, prototype AI, optional
 real AI · §45 time · §57 agent activity.
+
+[Depth V2](../../../decisions/2026-10-depth-blur-budget.md) gives every widget the same translucent sheet without adding a blur layer per widget.
+
+
+Slice 77 follows [rows open their canonical owner](../../../decisions/2026-10-rows-open-their-canonical-owner.md): shared anatomy, title-only navigation and independent write controls.

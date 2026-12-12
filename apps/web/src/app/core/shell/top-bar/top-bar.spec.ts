@@ -12,7 +12,10 @@ const render = async (identity: Identity | null) => {
   return fixture.nativeElement as HTMLElement;
 };
 
-afterEach(() => document.documentElement.removeAttribute('data-theme'));
+afterEach(() => {
+  document.documentElement.removeAttribute('data-theme');
+  localStorage.clear();
+});
 
 describe('TopBar', () => {
   it('names the persona and shows their emoji avatar', async () => {
@@ -36,6 +39,7 @@ describe('TopBar', () => {
     element.querySelector<HTMLButtonElement>('[data-theme-toggle]')?.click();
 
     expect(document.documentElement.getAttribute('data-theme')).toBe('light');
+    expect(localStorage.getItem('cwm.theme')).toBe('light');
   });
 });
 
@@ -85,5 +89,19 @@ describe('TopBar — the phone Menu (Slice 58)', () => {
 
     expect(name?.textContent).toContain('Demo User');
     expect(name?.closest('[aria-hidden="true"], [hidden]')).toBeNull();
+  });
+
+  // Slice 85.1 R9 (C85-L6-030): below 22rem the bar shows the short "Canvas" rather than cutting the
+  // name; the full name stays the one the accessibility tree reads.
+  it('offers the short product name for narrow screens and keeps the full name accessible', async () => {
+    const element = await render(testIdentity());
+    const product = element.querySelector('[data-product-name]')!;
+    const full = product.querySelector('.product__full');
+    const short = product.querySelector('.product__short');
+    expect(full?.textContent?.trim()).toBe('Canvas Work Manager');
+    expect(full?.getAttribute('aria-hidden')).toBe('true');
+    expect(short?.textContent?.trim()).toBe('Canvas');
+    expect(short?.getAttribute('aria-hidden')).toBe('true');
+    expect(product.querySelector('.visually-hidden')?.textContent?.trim()).toBe('Canvas Work Manager');
   });
 });

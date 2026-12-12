@@ -1,12 +1,35 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
-import { isSubproject, type Project } from '@cwm/contracts';
+import { guardLightDismiss } from '../../shared/lifts/dismiss-guard';
+import { NgTemplateOutlet } from '@angular/common';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, inject, input, output, signal, viewChild } from '@angular/core';
+import { isSubproject, type Project, type ProjectId, type UpdateProjectInput } from '@cwm/contracts';
+import { Breadcrumb, type BreadcrumbItem } from '../../shared/components/breadcrumb/breadcrumb';
+import { Icon } from '../../shared/components/icon/icon';
+import { FailureMessage } from '../../shared/feedback/failure-message';
+import type { Failure } from '../../shared/feedback/failure';
+import { LiftFocus } from '../../shared/lifts/lift-focus';
+import { LiftStack } from '../../shared/lifts/lift-stack';
+import { NavigationContext } from '../../core/shell/navigation-context';
 import { ProjectMoreMenu, type SettableProjectStatus } from './project-more-menu';
+import { ProjectDetailsDialog } from './project-details-dialog';
+import { ProjectArchiveConfirm } from './project-archive-confirm';
+import { projectStatusLabel } from '../../shared/projects/project-status-label';
+import { CalendarDatePipe } from '../../shared/dates/date-words.pipe';
+
+/**
+ * §39's header fact, by state rather than `number | null` (Slice 78, L4-017). `pending` while the
+ * first read is out, `empty` when the domain has nothing to count, `failed` when no value could be
+ * read for this project, otherwise the percentage — `0` included.
+ */
+export type ProgressFact = 'pending' | 'empty' | 'failed' | number;
 
 /**
  * §26's Project Header, rendered once per project by `ProjectWorkspaceShell` — at the top of
- * the workspace track, beside the full-height navigation column and above whichever page is
- * showing. §23's diagram is the one describing the shell, so it wins over reading §26's
- * structure list as a strict vertical stack.
+ * the workspace track, above whichever page is showing. §23's diagram is the one describing the
+ * shell, so it wins over reading §26's structure list as a strict vertical stack.
+ *
+ * Slice 81: the path to this place sits above the name (`breadcrumb`, L7-004), and below 48rem the
+ * description and facts fold behind "Details" while the history controls and More stay on the
+ * name row, so the header takes at most a quarter of a phone's first screen (Q10 (a), L1-014).
  *
  * It lives here rather than inside a page renderer because it belongs to the **project**: a
  * root has several canvases and one identity, and a header inside Home would disappear the
@@ -20,54 +43,112 @@ import { ProjectMoreMenu, type SettableProjectStatus } from './project-more-menu
 @Component({
   selector: 'app-project-header',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ProjectMoreMenu],
+  imports: [Breadcrumb, ProjectMoreMenu, ProjectDetailsDialog, ProjectArchiveConfirm, Icon, FailureMessage, NgTemplateOutlet, CalendarDatePipe],
   templateUrl: './project-header.html',
   styleUrl: './project-header.scss',
-  // The More menu closes on Escape from anywhere on the page, which is what a menu opened
-  // with the pointer needs. Quick Add declares its own, on the canvas that owns it.
-  host: { '(document:keydown.escape)': 'closeMore()' },
 })
 export class ProjectHeader {
+  /** One casing per status (Slice 82.3 R3.3). */
+  protected readonly statusLabel = projectStatusLabel;
   readonly project = input.required<Project>();
-  /** §39's percentage, or `null` for "not available" — which is not the same as 0%. */
-  readonly progress = input<number | null>(null);
-  readonly writeError = input<string | null>(null);
+  readonly progress = input<ProgressFact>('pending');
+  /** The path to this place, the current item last; empty on a root's first page (a one-step path repeats the name). */
+  readonly breadcrumb = input<readonly BreadcrumbItem[]>([]);
+  readonly writeError = input<Failure | null>(null);
+  /** The current page's name when it is not the project's own (a root's Todos, Archive or Reflections); `null` names the project (Q6 (i)). */
+  readonly heading = input<string | null>(null);
+  readonly saveDetails = input<(patch: Pick<UpdateProjectInput, 'name' | 'description' | 'targetDate'>) => Promise<boolean>>(async () => false);
+  readonly confirmArchive = input<(workstreamIds: ProjectId[]) => Promise<boolean>>(async () => false);
+  readonly clearWriteError = input<() => void>(() => {});
 
-  readonly renameRequested = output<string>();
-  /** §26's work-unit description. `null` clears it. */
-  readonly descriptionRequested = output<string | null>();
   readonly statusRequested = output<SettableProjectStatus>();
-  /** `null` clears it, which is what puts the "No due date" branch in reach. */
-  readonly targetDateRequested = output<string | null>();
-  readonly archiveRequested = output<void>();
-  readonly openArchiveRequested = output<void>();
+  readonly openArchiveRequested = output<HTMLElement>();
 
   readonly moreOpen = signal(false);
+  readonly detailsOpen = signal(false);
+  readonly archiveOpen = signal(false);
+  /** The phone fold's state (Q10 (a)). Above 48rem the toggle is not drawn and the facts always show. */
+  readonly factsShown = signal(false);
+  readonly moreButton = viewChild.required<ElementRef<HTMLButtonElement>>('moreButton');
+  private readonly menuElement = viewChild.required<ProjectMoreMenu>(ProjectMoreMenu);
+  private readonly menuHost = viewChild.required('menuHost', { read: ElementRef<HTMLElement> });
+  private readonly injector = inject(Injector);
+  private readonly stack = inject(LiftStack);
+  private readonly navigation = inject(NavigationContext);
+  private release: (() => void) | null = null;
+  private focus: LiftFocus | null = null;
+  private restoreOnMenuClose = true;
 
   /** §26's unit of work. The three labels below are the whole difference. */
   readonly isWorkUnit = computed(() => isSubproject(this.project()));
 
-  toggleMore(): void {
-    this.moreOpen.update((open) => !open);
+  constructor() {
+    // 85.1 F1: a tap that closes More never acts beneath it.
+    let unguard: (() => void) | null = null;
+    afterNextRender(() => { unguard = guardLightDismiss(this.menuHost().nativeElement); });
+    inject(DestroyRef).onDestroy(() => { this.release?.(); unguard?.(); });
   }
 
-  closeMore(): void {
+  moreToggled(event: Event): void {
+    const open = (event as ToggleEvent).newState === 'open';
+    this.moreOpen.set(open);
+    if (open) {
+      this.restoreOnMenuClose = true;
+      this.focus = new LiftFocus(this.moreButton().nativeElement, () => document.querySelector<HTMLElement>('main'));
+      this.release = this.stack.open(() => this.closeMore());
+      afterNextRender(() => {
+        if (this.moreOpen()) this.menuElement().focusFirst();
+      }, { injector: this.injector });
+    } else {
+      this.release?.();
+      this.release = null;
+      if (this.restoreOnMenuClose) this.focus?.restore(this.menuHost().nativeElement);
+    }
+  }
+
+  closeMore(restore = true): void {
+    this.restoreOnMenuClose = restore;
     this.moreOpen.set(false);
+    this.release?.();
+    this.release = null;
+    const menu = this.menuHost().nativeElement;
+    menu.hidePopover();
+    if (restore) this.focus?.restore(menu);
   }
 
-  /** Every menu choice closes the menu and hands the intent up. */
-  emit<T>(target: { emit: (value: T) => void }, value: T): void {
+  setStatus(status: SettableProjectStatus): void {
     this.closeMore();
-    target.emit(value);
+    if (status !== this.project().status) this.statusRequested.emit(status);
   }
 
-  archive(): void {
-    this.closeMore();
-    this.archiveRequested.emit();
+  editDetails(): void {
+    this.closeMore(false);
+    this.clearWriteError()();
+    this.detailsOpen.set(true);
+  }
+
+  closeDetails(): void {
+    this.clearWriteError()();
+    this.detailsOpen.set(false);
+  }
+
+  requestArchive(): void {
+    this.closeMore(false);
+    this.archiveOpen.set(true);
+  }
+
+  /**
+   * More's tree actions call the shell's handler directly (Slice 81, R2), with the More button as
+   * the lift's anchor and focus return. The menu closes without restoring focus: the lift takes it.
+   */
+  requestTreeAction(open: 'openPageSettings' | 'openAddWorkstream'): void {
+    this.closeMore(false);
+    const more = this.moreButton().nativeElement;
+    this.navigation[open]({ source: more, returnFocus: more });
   }
 
   openArchive(): void {
-    this.closeMore();
-    this.openArchiveRequested.emit();
+    this.closeMore(false);
+    this.openArchiveRequested.emit(this.moreButton().nativeElement);
   }
 }

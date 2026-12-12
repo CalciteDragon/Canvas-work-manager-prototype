@@ -132,6 +132,11 @@ describe('DevPanelStore', () => {
       });
     });
 
+    it('files notes under the slice in progress (Slice 85.3, the targeted close-out)', () => {
+      // The one literal: the close-out's friction notes must read `slice: 85.3` (§79). Bump it with the constant.
+      expect(CURRENT_SLICE).toBe(85.3);
+    });
+
     it('captures a null project off a project page, and does not reload', async () => {
       const { store, control, reload, router } = setup();
       await router.navigateByUrl('/app');

@@ -7,7 +7,7 @@ case, and a 375 px containment check. Slice 44's exact-ID parent-first Archive a
 archived-project checks remain, with read grants separate from Restore grants.
 
 Slice 58 adds `phone-layout.spec.ts`: the global drawer by tap, Enter and Space with a real focus
-trap and `inert` workspace, route and create closing, project-column re-collapse across reloads,
+trap and `inert` workspace, route and create closing, the drawer's pencil lifts returning to Menu (Slice 81),
 Task List Delete beside an open details drawer, no horizontal overflow on five pages in both
 themes, and a non-mobile resize context for focus across the breakpoint.
 
@@ -69,3 +69,23 @@ unit-test builder, `@playwright/test`, `@modelcontextprotocol/client`, `storyboo
 - [Why it exists and is shaped this way](why.md)
 - [What it is made of](what.md)
 - [How it works and how to change it](how.md)
+
+Slice 70 adds an opt-in Playwright/axe capture harness in apps/e2e/ux, separate from ordinary tests. Its selected surface matrix and explicitly uncaptured states support the UI/UX audit; generated evidence stays git-ignored. See [operation](how.md#opt-in-ui-evidence-slice-70).
+
+Slice 71 adds an isolated blur measurement in `apps/e2e/ux/spike`, also outside ordinary
+tests. It compares injected glass variants on realistic seeds before the user chooses a
+product blur rule.
+
+Slice 73 adds the native-lift keyboard and touch journeys in `lifts.spec.ts`, plus an opt-in
+`UX_LIFTS=1` evidence collector for focus, blur layers, solid fallbacks and reported muted-text
+contrast. The before/after sheet's profile 73 gates closed-state geometry and open-lift semantics;
+open-lift and Design Lab geometry changes are reported. Native top-layer behaviour is proved in
+real browsers; component specs stub the native methods and test the component rules.
+
+Slice 75 adds `placement.spec.ts` for pending rows, failures on their objects, reveal after create
+and the held canvas; `ux/placement-verification.ts` measures them for profile 75's sheet.
+
+Slice 74 adds `feedback.spec.ts` for receipt Undo, confirmation focus, timer and suppression,
+and Archive visits without writes. `ux/feedback-verification.ts` records clearance, blur,
+fallbacks and focus in both themes at desktop and touch sizes. Profile 74 pairs the matrix,
+maps the twenty findings, and audits the required feedback pictures separately from its gates.

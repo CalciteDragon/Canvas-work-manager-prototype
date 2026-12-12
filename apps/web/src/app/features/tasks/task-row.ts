@@ -9,11 +9,18 @@ import {
   viewChild,
 } from '@angular/core';
 import type { Task, TaskId } from '@cwm/contracts';
+import { RouterLink } from '@angular/router';
+import { taskMeta } from './task-meta';
 import { Icon } from '../../shared/components/icon/icon';
+import { isOverdue } from './task-overdue';
+import { FailureMessage } from '../../shared/feedback/failure-message';
+import type { Failure } from '../../shared/feedback/failure';
+import { PinnedFailureDirective } from '../../shared/feedback/pinned-failure.directive';
+import type { OwnerLink } from '../../shared/projects/task-link';
 
 @Component({
   selector: 'app-task-row',
-  imports: [Icon],
+  imports: [Icon, RouterLink, FailureMessage, PinnedFailureDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './task-row.html',
   styleUrl: './task-row.scss',
@@ -30,14 +37,28 @@ export class TaskRow {
    * different controls.
    */
   readonly archiving = input(false);
+  /** A failed write on this row (Slice 75): shown under the title, named by the checkbox. */
+  readonly error = input<Failure | null>(null);
+  /** The failed write can be repeated from the row's own Try again (Slice 82.2 R5.1). */
+  readonly retryAvailable = input(false);
   readonly now = input(Date.now());
   readonly readOnly = input(false);
+  /** A projection opens its canonical section, naming the task, instead of selecting a local task (§34, Slice 82.1). */
+  readonly link = input<OwnerLink | null>(null);
+  /**
+   * A task link landed here (Slice 82.1, R2.3): `data-task-arrived`, an "Opened from link" pill first in the meta (Slice 85.2 C2)
+   * that the title's description names, and on a read-only title span `tabindex="-1"` so arrival can
+   * focus it. The list owns when the mark goes.
+   */
+  readonly arrived = input(false);
 
   readonly completionRequested = output<TaskId>();
   readonly reopenRequested = output<TaskId>();
   readonly selectedRequested = output<TaskId>();
   /** §34's reversible Delete, not layout chrome and not behind Edit Layout Mode (§32). */
   readonly deleteRequested = output<TaskId>();
+  /** The row's Try again: the owner repeats the failed write and decides where focus goes. */
+  readonly retryRequested = output<TaskId>();
 
   private readonly row = viewChild.required<ElementRef<HTMLElement>>('row');
   private gesture: {
@@ -51,15 +72,12 @@ export class TaskRow {
   } | null = null;
 
   readonly completed = computed(() => this.task().status === 'done');
-  readonly overdue = computed(() => {
-    const value = this.task();
-    return (
-      value.dueAt !== undefined &&
-      value.status !== 'done' &&
-      value.status !== 'cancelled' &&
-      Date.parse(value.dueAt) < this.now()
-    );
-  });
+  /** Done or cancelled: struck through on every surface; a cancelled task keeps "Complete" (Slice 82.2 R6.3). */
+  readonly finished = computed(() => this.task().status === 'done' || this.task().status === 'cancelled');
+  readonly errorId = computed(() => `task-error-${this.task().id}`);
+  readonly shownError = computed(() => (this.readOnly() ? null : this.error()));
+  readonly overdue = computed(() => isOverdue(this.task(), this.now()));
+  readonly meta = computed(() => taskMeta(this.task(), { overdue: this.overdue(), completed: this.completed() }));
   readonly normal = computed(
     () =>
       !this.overdue() &&
@@ -106,14 +124,14 @@ export class TaskRow {
 
   /** Native title-button activation is the keyboard path into this non-modal drawer. */
   selectTitle(event: MouseEvent): void {
-    if (!this.readOnly() && !this.pointerMoved(event)) this.selectedRequested.emit(this.task().id);
+    if (!this.readOnly() && !this.link() && !this.pointerMoved(event)) this.selectedRequested.emit(this.task().id);
   }
 
   /** A row background selects once, unless this pointer gesture dragged or selected text. */
   selectBackground(event: MouseEvent): void {
-    if (this.readOnly()) return;
+    if (this.readOnly() || this.link()) return;
     const row = this.row().nativeElement;
-    if (event.target instanceof Element && event.target.closest('button, input, a, select, textarea, label')) {
+    if (event.target instanceof Element && event.target.closest('button, input, a, select, textarea, label, summary, details')) {
       return;
     }
     if (this.pointerMoved(event)) return;

@@ -1,6 +1,8 @@
+import { wrapTab } from '../../shared/lifts/focus-wrap';
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   Injector,
   afterNextRender,
@@ -12,12 +14,16 @@ import {
 import type { ProjectId, ProjectPageId, ShortcutSource } from '@cwm/contracts';
 import type { SectionDefinition } from './sections/registry';
 import { ShortcutPicker } from './shortcuts/shortcut-picker';
+import { Icon } from '../../shared/components/icon/icon';
+import { ToastSlot } from '../../shared/feedback/toast-slot';
+import { FailureMessage } from '../../shared/feedback/failure-message';
+import { writeFailure, type Failure } from '../../shared/feedback/failure';
 
 /** One popup for a positioned section or shortcut create, on a canonical page (§27). */
 @Component({
   selector: 'app-section-create-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ShortcutPicker],
+  imports: [ShortcutPicker, FailureMessage, Icon],
   templateUrl: './section-create-dialog.html',
   styleUrl: './section-create-dialog.scss',
 })
@@ -26,8 +32,11 @@ export class SectionCreateDialog {
   readonly projectId = input.required<ProjectId>();
   readonly pageId = input.required<ProjectPageId>();
   readonly shortcutsAllowed = input.required<boolean>();
-  readonly create = input.required<(type: string, title: string | null) => Promise<string | null>>();
-  readonly createShortcut = input.required<(source: ShortcutSource) => Promise<string | null>>();
+  /** The root's name, for the help line under the choice (Slice 82.3 R6). */
+  readonly rootName = input('');
+  /** Resolves `null` on success, or the failure to show here: the canvas's sentence, the host's reason for Details. */
+  readonly create = input.required<(type: string, title: string | null) => Promise<Failure | null>>();
+  readonly createShortcut = input.required<(source: ShortcutSource) => Promise<Failure | null>>();
   readonly closed = output<void>();
 
   readonly mode = signal<'section' | 'shortcut'>('section');
@@ -36,11 +45,14 @@ export class SectionCreateDialog {
   readonly pending = signal(false);
   readonly shortcutPending = signal(false);
   readonly busy = () => this.pending() || this.shortcutPending();
-  readonly error = signal<string | null>(null);
+  readonly error = signal<Failure | null>(null);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
 
   constructor() {
+    const toastSlot = inject(ToastSlot);
+    toastSlot.suppress(this);
+    inject(DestroyRef).onDestroy(() => toastSlot.release(this));
     afterNextRender(() => {
       this.selectedType.set(this.types()[0]?.type ?? '');
       this.host.nativeElement.querySelector<HTMLSelectElement>('[data-create-section-type]')?.focus();
@@ -55,20 +67,19 @@ export class SectionCreateDialog {
     this.name.set((event.target as HTMLInputElement).value);
   }
 
+  /** The Shortcut button of the pair: focus stays on it (Slice 82.3 R6). */
   switchToShortcut(): void {
-    if (!this.shortcutsAllowed() || this.busy()) return;
+    if (!this.shortcutsAllowed() || this.busy() || this.mode() === 'shortcut') return;
     this.mode.set('shortcut');
     this.error.set(null);
-    afterNextRender(
-      () => this.host.nativeElement.querySelector<HTMLButtonElement>('[data-create-section-mode]')?.focus(),
-      { injector: this.injector },
-    );
   }
 
-  switchToSection(): void {
-    if (this.busy()) return;
+  /** The Section button keeps focus; the shortcut footer's Back lands on the type select (82.2's footer rule). */
+  switchToSection(toTypeSelect: boolean): void {
+    if (this.busy() || this.mode() === 'section') return;
     this.mode.set('section');
     this.error.set(null);
+    if (!toTypeSelect) return;
     afterNextRender(
       () => this.host.nativeElement.querySelector<HTMLSelectElement>('[data-create-section-type]')?.focus(),
       { injector: this.injector },
@@ -85,7 +96,7 @@ export class SectionCreateDialog {
       if (error === null) this.closed.emit();
       else this.error.set(error);
     } catch (error) {
-      this.error.set(error instanceof Error ? error.message : String(error));
+      this.error.set(writeFailure(error, 'Couldn’t add the section.'));
     } finally {
       this.pending.set(false);
     }
@@ -115,27 +126,8 @@ export class SectionCreateDialog {
       this.close();
       return;
     }
-    if (event.key !== 'Tab') return;
-    const focusable = [...this.host.nativeElement.querySelectorAll<HTMLElement>(
-      'button:not([disabled]), input:not([disabled]), select:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])',
-    )];
-    if (focusable.length === 0) {
-      event.preventDefault();
-      this.host.nativeElement.querySelector<HTMLElement>('[data-section-create-dialog]')?.focus();
-      return;
-    }
-    const first = focusable[0]!;
-    const last = focusable.at(-1)!;
-    const activeIndex = focusable.indexOf(document.activeElement as HTMLElement);
-    if (activeIndex === -1) {
-      event.preventDefault();
-      (event.shiftKey ? last : first).focus();
-    } else if (event.shiftKey && activeIndex === 0) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && activeIndex === focusable.length - 1) {
-      event.preventDefault();
-      first.focus();
-    }
+    // 85.1 R1: one stop rule for every lift that wraps Tab; a source's Preview summary is a stop.
+    const surface = this.host.nativeElement.querySelector<HTMLElement>('[data-section-create-dialog]');
+    if (surface) wrapTab(surface, event);
   }
 }

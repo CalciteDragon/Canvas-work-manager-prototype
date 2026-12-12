@@ -83,7 +83,7 @@ reference a section elsewhere in the same tree.
 | Part | Path | Role |
 |---|---|---|
 | `SCHEMA_VERSION`, `PrototypeDocumentSchema` | `src/document.ts` | The `data.json` shape and its version (`6`) |
-| `ProjectSchema`, `isRootProject` | `src/project.ts` | Discriminated union on `kind`; status and `progressFormula` |
+| `ProjectSchema`, `isRootProject` | `src/project.ts` | Discriminated union on `kind`; status and `progressFormula`; a subproject's `archivedWithProject` marker (Slice 80) |
 | `ProjectPageSchema`, `NAVIGABLE_PAGE_KINDS` | `src/project-page.ts` | Four root kinds plus `work`; which are tabs |
 | `ProjectSectionSchema`, `SECTION_CAPABILITIES`, `SECTION_CONFIG_SCHEMAS`, `MarkdownConfigSchema`, `sectionConfigRefusal`, `RETIRED_SECTION_TYPES`, `isRetiredSectionType`, `retiredSectionReplacement`, `SECTION_OWNERSHIP`, `ownedKindOf`, `nameOf` | `src/section.ts` | Sections, per-type capabilities with the declared prose key for config recovery, retired types and replacement guidance, the container/view split, display names, grid presets |
 | `SectionShortcutSchema`, `shortcutNameOf` | `src/section-shortcut.ts` | Placements on a canonical page (Home or Work) referencing a source section, and their shared display naming rule |
@@ -91,9 +91,10 @@ reference a section elsewhere in the same tree.
 | `ReflectionSchema` | `src/reflection.ts` | Body, optional title/prompt, optional subject, archive markers |
 | `ActivityEventSchema`, `ActivityActionSchema` | `src/activity.ts` | Actor-attributed events; open `entity.verb` action |
 | `AgentConnectionSchema`, `AgentPermissionSchema` | `src/agent.ts` | Connections and the seven grants |
+| `CreateAgentConnectionInputSchema`, `AgentConnectionSetupSchema` | `src/agent.ts` | Slice 83: a new connection's trimmed 1–60 character name and grant set; the connection, its token and the host's `mcpUrl` that `POST /api/agent-connections` answers |
 | `Create*Input`, `Update*Input`, `*Query` | `src/inputs.ts` | Write inputs and query shapes |
 | `LiveEventSchema`, `PROJECT_RECORD_EVENT_TYPES`, `isProjectRecordEvent` | `src/live.ts` | `type`, `entityId`, `entityType`, `projectId`, `rootProjectId`; which frames announce a project record change |
-| Dashboard, progress, timeline, todos, archive, journal schemas | `src/dashboard.ts` … `src/project-journal.ts` | Derived read models; Archive section entries add `recovery` metadata |
+| Dashboard, progress, timeline, todos, archive, journal schemas | `src/dashboard.ts` … `src/project-journal.ts` | Derived read models; Archive section entries add `recovery` metadata; the Todos and journal results carry an optional `hiddenItemCount` for an archived root only (Slice 79) |
 | Prototype state and commands | `src/prototype.ts` | What the dev panel and `/prototype/*` agree on |
 | `UndoOperationSchema`, section operation schemas, `UndoResultSchema`, `RedoResultSchema`, `UndoConflictSchema` | `src/undo.ts` | The twenty-three-operation union, section payloads, discriminated transition results and typed conflicts including the `page` and `project` entity kinds |
 | `SectionRestoreOperationSchema` and its directional results | `src/section-restore-history.ts` | The exact footprint of one Archive Restore: markers, generation, old position, committed placement and the rows it revived |
@@ -104,7 +105,8 @@ reference a section elsewhere in the same tree.
 | `PageAddOperationSchema`, `PageUpdateOperationSchema`, `OPTIONAL_PAGE_KINDS` and their directional results | `src/page-history.ts` | Two strict optional-page payloads confined to todos/archive/reflections, with an absent-page Undo Add result |
 | `ProjectPageWriteResultSchema` | `src/page-write-result.ts` | The one `{ page, operation }` toggle envelope, with a `null` receipt for a no-op |
 | `ProjectAddOperationSchema`, `ProjectAddUndoResultSchema`, `ProjectAddRedoResultSchema`, existing-project operation schemas and directional results | `src/project-history.ts` | Creation captures the project and canonical page; Undo reports absence and Redo reports both recreated records; update footprints record changed fields |
-| `ProjectWriteResultSchema` | `src/project-write-result.ts` | The strict `{ project, operation }` envelope; creation always has a receipt and existing-project writes may return `null` for a no-op |
+| `ProjectWriteResultSchema` | `src/project-write-result.ts` | The strict `{ project, operation, cascaded? }` envelope; creation always has a receipt and existing-project writes may return `null` for a no-op; `cascaded` is the workstreams a group archive or restore moved |
+| `ProjectStateRecordSchema`, `ProjectRestoreStatusSchema` | `src/project.ts` | A project and the state it was in before a group archive: a workstream's `archivedWithProject` marker, and an action's `workstreams` entry |
 | `OperationReceiptSchema`, `OperationKindSchema`, `OperationFamilySchema` | `src/operation-receipt.ts` | Payload-free receipts and the operation kind/family vocabulary |
 | Public history summary and input schemas | `src/operation-history-public.ts` | Snapshot-free cursor shapes imported by browser and transport consumers |
 | `OperationHistorySchema`, `OperationActionSchema`, `OperationHistoryTransitionResultSchema`, `OperationHistoryRefusalDetailsSchema` | `src/operation-history.ts` | Stored per-actor/project cursor and actions, transition results and the refusal union |
@@ -113,3 +115,10 @@ reference a section elsewhere in the same tree.
 
 Shared placement shapes live in `src/history-placement.ts`; `src/activity.ts` includes durable
 historical identity on events and feed entries.
+
+
+Slice 77 read models: dashboard.ts imports TodoTaskOriginSchema from project-todos.ts; timeline.ts adds optional link identity; section-shortcut.ts adds ProjectSectionSchema to ShortcutSourceSchema. workspace.ts continues to reuse DashboardTaskSchema.
+
+Slice 78: `DashboardResultSchema.dailyDigest` is nullable — `null` means the AI provider failed. No reason travels with it.
+
+Slice 85.2 R14: `DashboardProjectSchema` carries `formula` (the existing `ProgressFormulaSchema`), and its `percentage` is the project's own figure by that formula — the number its header shows — not a task count.

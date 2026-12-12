@@ -70,3 +70,28 @@ visible or in the same root tree, and without the disclosure branch used for a n
 That is restoration of a previously legal historical association, not a new choice. A truly
 missing or foreign-workspace subject remains a conflict and nothing is written
 ([decision](2026-09-row-operation-history.md)).
+
+**Amended, 2026-11-04 — Slice 79: an archived root's hidden count (user decision, Open question 7).**
+An archived root's journal read still answers no entries (§31), and now carries `hiddenItemCount`: how
+many entries the same read would answer once the root is restored, counted over an in-memory view in
+which the root is live, with nothing written. Work archived in its own right, or under a workstream
+archived separately, is not counted, since a restore does not bring it back. A live root's answer
+has no such field. HTTP and `get_project_journal` return the same result, so agents read the count the page shows:
+"Restore to view N hidden reflections." when it is above zero, the ordinary empty sentence when it is
+zero ([archived pages are read-only](2026-11-archived-pages-are-read-only.md)).
+
+**Amended, 2026-12-01 (Slice 82.2, R6.1).** The Reflections page's Subject select, with its loading
+line, empty sentence and failure, is projected into `ReflectionComposer` above Add reflection, so the
+subject is part of the reflection it describes (C82-L1-005). The separate "About completed work" card
+and heading are gone; the wrapper keeps `data-reflections-picker`.
+
+**Amended, 2026-12-09 — Slice 85.2 R13 (C85-L7-003, L6-021).** The journal's origin line names the page an entry
+lives on: "Reflections page" for the page's own container, "Home renovation · Reflections" for a section on
+the root's first page (named by its project, never "Home": [decision](2026-11-a-root-first-page-is-named-by-its-project.md);
+corrected 2026-12-10 at step 11's review), and "Kitchen · Notes" for a workstream's section, so two places called Reflections no longer
+read alike. An empty Reflections section on a root's first page says "No reflections here yet." and, when the
+Reflections page is on and the project has reflections elsewhere, "3 more on the Reflections page" as a link; the
+count comes from the journal the page reads, and a failed count read shows the plain line. The page speaks of
+reflections ("3 reflections", "Write a reflection on this page"); with more than one Reflections container, the
+composer names the one it writes into ("Writing into Launch notes", spec §36). See
+[Slice 85.2](../roadmap/completed/85.2-comb-fixes-navigation-words-states.md).

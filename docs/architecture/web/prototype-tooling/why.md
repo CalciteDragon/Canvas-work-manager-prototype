@@ -34,8 +34,9 @@ depending on HTTP.
 §63's revert is observable only in the client
 ([decision](../../../decisions/2026-08-latency-and-failure-live-in-the-client.md)).
 The client-side settings live in `sessionStorage` so the panel's own reload cannot wipe
-them; the theme is deliberately excluded so that a persona switch still repaints from
-the persona's preference ([decision](../../../decisions/2026-08-theme-selection-is-session-only.md)).
+them. Explicit theme choices use guarded `localStorage` and survive persona switching;
+Match device clears the choice and resumes live matching
+([decision](../../../decisions/2026-10-theme-follows-device-and-persists.md)).
 
 **Host-state changes reload the tab that pressed the button.** Cheaper and clearer than
 a fan-out of quiet refreshes when everything derived changed; other tabs get
@@ -46,21 +47,28 @@ real project field and the flag is a computed over a signal.
 grid would break "no control exists twice"
 ([decision](../../../decisions/2026-08-agent-connection-panel-control-is-a-roster.md)).
 
-**The Design Lab is a route with knobs, not a third theme.** Seven inline custom
+**The Design Lab is a route with knobs, not a third theme.** Nineteen controls write inline custom
 properties on `documentElement` reach the whole shell, which is the experiment; Reset
 *removes* the property so the stylesheet wins, theme-correct for free; two limits are
 stated on the controls — surface contrast reduces only, and the accent knob moves
 `--color-accent` alone ([decision](../../../decisions/2026-08-design-lab-tokens-are-session-knobs.md)).
 `design-lab-tokens.ts` holds no design literals, so the token lint stays honest.
+Plane tints, alphas and blurs read the active stylesheet; solid-plane and motion-cap
+previews use only inline properties. They do not add another theme owner.
 
 **`DesignLabStore` is a root singleton that does not hydrate**, because a page-provided
 store would be destroyed on navigation while the shell still wore its knobs. §20
-objects to one global store owning application data; this owns seven numbers.
+objects to one global store owning application data; this owns design controls.
 
-**Primitive panels are evidence, not a component library.** Buttons, inputs, cards,
-project cards and menus that everyone keeps re-styling are shown as representative
-markup marked *not yet a shared component*; extracting them is a slice that has not
-been earned.
+**Primitive panels are evidence, not a component library.** Cards, project cards, menus
+and states that everyone keeps re-styling are shown as representative markup marked *not
+yet a shared component*; extracting them has not been earned. Slice 72 earned it for
+buttons and inputs: those panels and the Controls panel render the shared primitives, so the
+Lab shows the real thing, with forced states built from the same mixins as the real ones.
+Slice 73 also uses the real lift/menu classes in PlanePanels, with a contained modifier that
+keeps specimens in flow, and the real TaskDetailDrawer in the live Drawer panel. Primitive-panel
+menu examples remain representative; native interaction proof belongs to Storybook and e2e
+([top-layer decision](../../../decisions/2026-10-lifts-use-the-top-layer.md)).
 
 ## Consequences
 
@@ -78,6 +86,7 @@ been earned.
 - [The development panel is an overlay and a route, sharing one control set](../../../decisions/2026-08-development-panel-surface.md)
 - [Latency and failure injection live in the client, not the host](../../../decisions/2026-08-latency-and-failure-live-in-the-client.md)
 - [A theme change lasts the session, not the persona](../../../decisions/2026-08-theme-selection-is-session-only.md)
+- [The theme follows the device and explicit choices persist](../../../decisions/2026-10-theme-follows-device-and-persists.md)
 - [What §46's Agent Connection control is](../../../decisions/2026-08-agent-connection-panel-control-is-a-roster.md)
 - [The Design Lab is a route with live knobs, not a third theme](../../../decisions/2026-08-design-lab-tokens-are-session-knobs.md)
 - [The initial bundle budget is set deliberately at 850 kB](../../../decisions/2026-08-initial-bundle-budget.md) — why the shell stays eager while controls defer

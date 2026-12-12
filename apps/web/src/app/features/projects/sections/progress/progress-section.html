@@ -1,16 +1,42 @@
-<div class="progress-section">
-  @if (store.loading()) { <p>Calculating progress…</p> }
-  @else if (store.error(); as error) { <p class="progress-section__error" role="alert">{{ error }}</p> }
+<div class="progress-section" (keydown.escape)="escape($event)">
+  <!-- The failure first: Try again keeps it on screen, busy, until the read answers (Slice 78). -->
+  @if (store.error(); as failure) {
+    <app-failure-message data-progress-error [failure]="failure" live="alert" recovery="try-again" [pending]="store.loading()" (retry)="store.retry()" />
+  }
+  @else if (store.loading()) { <p>Calculating progress…</p> }
   @else if (store.result(); as result) {
-    <div class="progress-section__summary"><strong>{{ result.percentage === null ? '—' : result.percentage + '%' }}</strong><span>{{ result.explanation }}</span></div>
-    <div class="progress-section__bar" role="progressbar" [attr.aria-valuenow]="result.percentage" aria-valuemin="0" aria-valuemax="100"><span [style.width.%]="result.percentage ?? 0"></span></div>
+    <div class="progress-section__summary" [id]="summaryId"><strong>{{ result.percentage === null ? '—' : result.percentage + '%' }}</strong><span>{{ result.explanation }}</span></div>
+    <div class="progress-section__bar" role="progressbar" [attr.aria-label]="barName()" [attr.aria-describedby]="summaryId" [attr.aria-valuenow]="result.percentage" aria-valuemin="0" aria-valuemax="100"><span [style.width.%]="result.percentage ?? 0"></span></div>
+    <!-- Mounted with the result, so a stale notice arriving later is announced politely. -->
+    <div data-progress-status class="progress-section__status" role="status">
+      @if (store.stale(); as stale) {
+        <app-failure-message data-progress-stale [failure]="stale" recovery="try-again" [pending]="store.stalePending()" (retry)="store.retryStale()" />
+      }
+    </div>
     @if (!readOnly()) {
-      <div class="progress-section__controls" aria-label="Progress formula">
-        <button type="button" [attr.aria-pressed]="result.formula === 'count'" (click)="choose('count')">Count</button>
-        <button type="button" [attr.aria-pressed]="result.formula === 'weighted'" (click)="choose('weighted')">Weighted</button>
-        <label>Manual <input #manual type="number" min="0" max="100" [value]="result.formula === 'manual' ? result.percentage : 0" /></label>
-        <button type="button" [attr.aria-pressed]="result.formula === 'manual'" (click)="choose('manual', manual.value)">Use manual</button>
-      </div>
+      <!-- Slice 85.2 R15: at rest one number and its measure; the formula is a setting behind Change. -->
+      <p class="progress-section__measure" data-progress-measure>{{ measureOf(result.formula) }} · <button #change type="button"
+        class="link link--inline" data-progress-change [attr.aria-expanded]="choosing()" [attr.aria-controls]="controlsId"
+        (click)="toggleChoosing()">Change</button></p>
+      @if (choosing()) {
+        <div class="progress-section__controls" [id]="controlsId">
+          <div class="choice-group" role="group" aria-label="Progress formula">
+            @for (option of options; track option.formula) {
+              @let pressed = shown(result.formula) === option.formula;
+              <button type="button" class="button button--sm" [attr.aria-pressed]="pressed" (click)="pick(option.formula)">@if (pressed) {<app-icon name="check" />}{{ option.label }}</button>
+            }
+          </div>
+          @if (shown(result.formula) === 'manual') {
+            <div class="progress-section__manual-row">
+              <label class="control-label">Percentage <span class="progress-section__percentage"><input #manual data-progress-manual class="field progress-section__manual" type="number" min="0" max="100" [value]="result.percentage ?? 0" /><span data-progress-percent-unit aria-hidden="true">%</span></span></label>
+              <button type="button" class="button button--sm" data-progress-manual-save (click)="saveManual(manual.value)">Save</button>
+            </div>
+          }
+        </div>
+      }
+      @if (store.writeError(); as failure) {
+        <app-failure-message data-progress-write-error weight="inline" [failure]="failure" live="alert" />
+      }
     }
   }
 </div>

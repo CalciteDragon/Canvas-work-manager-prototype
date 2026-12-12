@@ -73,3 +73,31 @@ Keep idempotent selection as the current default. A real HTTP MCP client reopene
 overflow. This retains the known phone discoverability question and the possible `Updated`
 label wording question for sustained use, recorded in [§79 notes](../../.prototype/notes.json)
 as `note-2026-10-01-002`.
+
+**Amended, 2026-10-16 — Slice 73.** Opening details now moves focus to the drawer heading;
+the next Tab reaches Title. Desktop details are a non-modal top-layer side lift with workspace
+width reserved, and below 48rem they are a modal sheet. Explicit Close and closing Escape return
+to the selected title, or quick-add if that row vanished, while preserving focus moved outside.
+Dirty-title Escape still discards the draft before a second Escape closes. Quick-add preserves
+the current selection and never opens details. This replaces the opening-focus and stacked-phone
+choices above; checkbox, pointer guards and commit rules stay as recorded. Spec §34 is corrected
+with this implementation ([lifts](2026-10-lifts-use-the-top-layer.md),
+[creation defaults](2026-10-creation-defaults-follow-the-open-work.md)).
+
+**Amended, 2026-10-20 (Slice 75).** A refused complete or reopen is said on its row, beside the
+checkbox that moved back, as "Couldn’t complete “X”. Try again." (or reopen) with the reason, and
+not as a section banner. The drawer's field edits are optimistic, show Saving… and Saved beside
+the field, and revert to the last server-confirmed value on failure. A blank title says "Enter
+a task title.". See [feedback stays on the object](2026-10-feedback-stays-on-the-object.md).
+
+**Amended, 2026-12-01 (Slice 82.2, Open question 2 (a)).** A cancelled task is finished on both
+surfaces, struck through in its Task List as in Todos, and both keep a checkbox named "Complete
+&lt;title&gt;" that marks it done; Todos gains the checkbox it withheld.
+
+**Amended, 2026-12-07 — the drawer edits description and status (Slice 85.1, Open question 5 (a)).** Owner decision (Tyler), 2026-12-07 08:54Z, "go with recommended", on the [Slice 85.1 plan](../roadmap/completed/85.1-comb-fixes-2.md#open-questions). The second comb found the drawer's "No description yet." and "Status: To do" read as fields that do nothing (C85-L3-011, C85-L6-006). The drawer gains a Description field and a Status select (To do, In progress, Blocked, Done) under the title, with the drawer's field-save rule; Done through the select completes the task as the checkbox does, in one history step. [Slice 85.2](../roadmap/completed/85.2-comb-fixes-navigation-words-states.md) builds it (R19).
+
+**Amended, 2026-12-07 — Slice 85.1 R3.** A non-modal drawer draws no scrim. The desktop drawer stays non-modal, as Slice 73 decided, so the page beside it is drawn at full contrast; only a modal dialog (the phone sheet, every `showModal()` lift) dims what is behind it. This closes C85-L5-001 by the record's other condition: nothing that is not modal dims the page. See [Slice 85.1](../roadmap/completed/85.1-comb-fixes-2.md).
+
+**Note, 2026-12-07 — Slice 85.1 R18.** The title is visibly the way into details: a title button that opens the drawer carries the link underline at rest, in the muted text colour (1 px, offset `--space-1`; the plan named `--color-border-strong`, which the token set does not have), darkening to the text colour on hover and focus. A finished row's strike-through replaces it. Behaviour is unchanged (C85-L3-010).
+
+**Amended, 2026-12-09 — built (Slice 85.2 R19).** The drawer's Status select and Description field sit under the title and save on their own (Saving… and Saved beside the label, a revert on failure). Done through the select is `tasks.update({ status: 'done' })`, a completion in one history step; leaving Done clears `completedAt`. A status change that enters or leaves Done takes the row's completion lock for its life, so the row is busy and the checkbox's complete and reopen stand down instead of racing it; a change between To do, In progress and Blocked takes no lock, and the select sends nothing while the checkbox's own write runs. A successful status save refreshes Progress. The description commits on blur once, and Escape on a dirty one restores it. The Overdue flag sits beside Status; the foot keeps only the owner. See [Slice 85.2](../roadmap/completed/85.2-comb-fixes-navigation-words-states.md).

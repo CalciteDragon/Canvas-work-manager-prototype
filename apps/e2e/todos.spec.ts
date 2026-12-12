@@ -88,7 +88,8 @@ test('root projections lead to descendant history without merging actor or proje
   await page.goto(`/projects/${root}/pages/archive`);
   const archived = page.locator(`[data-archived-item][data-archived-id="${saved.section.id}"]`);
   await expect(archived.locator('[data-archived-history-link]')).toHaveAttribute('href', `/projects/${child}#history-controls`);
-  await expect(archived.locator('[data-archived-origin-link]')).toBeVisible();
+  await expect(archived.locator('[data-archived-origin] a').last()).toHaveAttribute('href', `/projects/${child}`);
+  // Slice 82.3 R1.1: an archived section is the item itself, so its origin opens the page with no fragment.
   await expect(archived.locator('[data-archived-restore]')).toBeVisible();
   await archived.locator('[data-archived-history-link]').focus();
   await page.keyboard.press('Enter');
@@ -105,7 +106,7 @@ test('root projections lead to descendant history without merging actor or proje
     await outsiderContext.addInitScript(() => localStorage.setItem('cwm.prototype.persona', 'user-alex'));
     const outsider = await outsiderContext.newPage();
     await outsider.goto(`/projects/${child}#history-controls`);
-    await expect(outsider.getByRole('heading', { name: 'Project unavailable' })).toBeVisible();
+    await expect(outsider.getByRole('heading', { name: 'This project isn’t available' })).toBeVisible();
     await expect(outsider.locator('#history-controls')).toHaveCount(0);
   } finally {
     await outsiderContext.close();
@@ -211,19 +212,19 @@ test('a scrambled tree reads the same through the page, HTTP and MCP — and its
 
     // ─── links land on the canvas that owns the row, and open a collapsed container ────────
     await page.locator('[data-todo-link]', { hasText: 'Earliest' }).click();
-    await expect(page).toHaveURL(new RegExp(`/projects/${root.id}/pages/home#section-${containerA.id}$`));
+    await expect(page).toHaveURL(new RegExp(`/projects/${root.id}/pages/home\\?task=[^#]+#section-${containerA.id}$`));
     const arrived = page.locator(`[data-section-item][data-section-id="${containerA.id}"]`);
     await expect(arrived.locator('[data-section-content]')).toBeVisible();
     await expect(arrived.locator('[data-section-collapse]')).toHaveAttribute('aria-expanded', 'true');
-    // The acceptance asks for the owning heading **focused and in view**, so assert both here
-    // rather than trusting the jsdom test, which has no layout to scroll.
+    // Slice 82.1: the link names the task, so its row is marked, focused and in view, rather than
+    // the heading. Asserted here rather than in jsdom, which has no layout to scroll.
     expect(
       await page.evaluate((sectionId) => {
         const wrapper = document.querySelector(`[data-section-item][data-section-id="${sectionId}"]`);
-        const heading = wrapper?.querySelector('[data-section-title]');
-        const box = heading?.getBoundingClientRect();
+        const row = wrapper?.querySelector('[data-task-arrived]');
+        const box = row?.getBoundingClientRect();
         return {
-          focused: document.activeElement === heading,
+          focused: document.activeElement === row?.querySelector('[data-task-title]'),
           inView: box !== undefined && box.top >= 0 && box.bottom <= window.innerHeight,
         };
       }, containerA.id),
@@ -239,7 +240,7 @@ test('a scrambled tree reads the same through the page, HTTP and MCP — and its
     await expect(page.locator('[data-todo-row]')).toHaveCount(6);
 
     await page.locator('[data-todo-link]', { hasText: 'Nested at end of day' }).click();
-    await expect(page).toHaveURL(new RegExp(`/projects/${kitchen.id}#section-${kitchenSection.id}$`));
+    await expect(page).toHaveURL(new RegExp(`/projects/${kitchen.id}\\?task=[^#]+#section-${kitchenSection.id}$`));
     await expect(page.locator('[data-project-name]')).toHaveText('Kitchen');
 
     await page.goBack();
@@ -368,20 +369,21 @@ test.describe('coarse pointer task Delete', () => {
     await expect(complete).toBeVisible();
     await complete.tap();
     const deleteButton = row.locator('[data-todo-delete]');
-    await expect(deleteButton).toHaveAttribute('aria-label', 'Delete task Finished then deleted');
+    await expect(deleteButton).toHaveAttribute('aria-label', 'Remove task Finished then deleted');
     await deleteButton.tap();
     await expect(row).toHaveCount(0);
-    const recovery = page.locator('[data-todo-delete-recovery]');
-    await expect(recovery).toHaveAttribute('role', 'status');
+    const recovery = page.locator('[data-toast]:popover-open');
+    await expect(recovery).toHaveAttribute('popover', 'manual');
+    await expect(page.getByRole('status').filter({ hasText: 'Removed “Finished then deleted”.' })).toHaveText('Removed “Finished then deleted”.');
     await expect(recovery).toContainText('Finished then deleted');
-    await expect(recovery).toContainText(/archived/i);
-    await expect(recovery).toContainText('Archive');
-    await expect(recovery).toContainText(/header Undo/i);
+        // Slice 84 R6.1 (b): the toast says Removed; Open archive says where it went.
+    await expect(recovery).toContainText('Open archive');
+    await expect(recovery).toContainText('Undo');
     await page.setViewportSize({ width: 375, height: 812 });
     for (const theme of ['dark', 'light'] as const) {
       if (await page.locator('html').getAttribute('data-theme') !== theme) await page.locator('[data-theme-toggle]').click();
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
-      await expect(recovery.locator('[data-todo-open-archive]')).toBeVisible();
+      await expect(recovery.locator('[data-toast-open-archive]')).toBeVisible();
       expect(await recovery.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
     }
     expect(await api<{ archivedAt?: string }>('GET', `/api/tasks/${task.id}`)).toMatchObject({ archivedAt: expect.any(String) });
@@ -404,22 +406,21 @@ test('Todos task Delete works by pointer, Enter and Space, and moves focus with 
   await expect(deleteButton(tasks[0]!.id)).toBeVisible();
   await deleteButton(tasks[0]!.id).click();
   await expect(page.locator(`[data-todo-id="${tasks[0]!.id}"]`)).toHaveCount(0);
-  await expect(page.locator('[data-todo-delete-recovery]')).toContainText('Delete 1');
-  const secondRowLink = page.locator(`[data-todo-row][data-todo-id="${tasks[1]!.id}"] [data-todo-link]`);
-  await expect(secondRowLink).toBeFocused();
+  await expect(page.locator('[data-toast]:popover-open')).toContainText('Delete 1');
+  await expect(page.locator('[data-toast]:popover-open [data-toast-undo]')).toBeFocused();
 
   await deleteButton(tasks[1]!.id).focus();
   await deleteButton(tasks[1]!.id).press('Enter');
   await expect(page.locator(`[data-todo-id="${tasks[1]!.id}"]`)).toHaveCount(0);
-  await expect(page.locator('[data-todo-delete-recovery]')).toContainText('Delete 2');
-  await expect(page.locator(`[data-todo-row][data-todo-id="${tasks[2]!.id}"] [data-todo-link]`)).toBeFocused();
+  await expect(page.locator('[data-toast]:popover-open')).toContainText('Delete 2');
+  await expect(page.locator('[data-toast]:popover-open [data-toast-undo]')).toBeFocused();
 
   await deleteButton(tasks[2]!.id).focus();
   await deleteButton(tasks[2]!.id).press('Space');
   await expect(page.locator(`[data-todo-id="${tasks[2]!.id}"]`)).toHaveCount(0);
-  await expect(page.locator('#todos-heading')).toBeFocused();
-  await expect(page.locator('[data-todo-delete-recovery]')).toContainText('Delete 3');
-  await expect(page.locator('[data-todo-delete-recovery]')).toBeVisible();
+  await expect(page.locator('[data-toast]:popover-open [data-toast-undo]')).toBeFocused();
+  await expect(page.locator('[data-toast]:popover-open')).toContainText('Delete 3');
+  await expect(page.locator('[data-toast]:popover-open')).toBeVisible();
   const archived = await Promise.all(tasks.map(({ id }) => api<{ archivedAt?: string }>('GET', `/api/tasks/${id}`)));
   expect(archived.every(({ archivedAt }) => archivedAt !== undefined)).toBe(true);
 });
@@ -434,37 +435,36 @@ test('Todos Delete points to the true owner, and existing Undo and Archive recov
   const rootTask = await addTask({ projectId: root, title: 'Root recovery task' });
   const childTask = await addTask({ projectId: child, title: 'Kitchen recovery task' });
   const row = (id: string) => page.locator(`[data-todo-row][data-todo-id="${id}"]`);
-  const recovery = page.locator('[data-todo-delete-recovery]');
+  const recovery = page.locator('[data-toast]:popover-open');
   await page.goto(`/projects/${root}/pages/todos`);
 
   await row(rootTask.id).locator('[data-todo-delete]').click();
   await expect(row(rootTask.id)).toHaveCount(0);
   await expect(recovery).toContainText('Root recovery task');
-  await expect(recovery).toContainText("This project's header Undo");
-  await expect(recovery.locator('[data-todo-recovery-owner]')).toHaveCount(0);
+  await expect(recovery.locator('[data-toast-undo]')).toBeVisible();
+  await expect(recovery.locator('[data-toast-open-owner]')).toHaveCount(0);
   const rootUndo = await api<{ undo: { label: string } }>('GET', `/api/projects/${root}/history`);
-  await undoFromHeader(page, rootUndo.undo.label);
+  // Slice 84 R6.1: the header says the stored `Archived "X"` of a task's removal as Removed.
+  expect(rootUndo.undo.label).toBe('Archived "Root recovery task"');
+  await undoFromHeader(page, 'Removed "Root recovery task"');
   await expect(row(rootTask.id)).toHaveCount(1);
-  await expect(recovery).toHaveCount(0);
+  await expect(recovery).toContainText('“Root recovery task” is back.');
 
   await row(childTask.id).locator('[data-todo-delete]').click();
   await expect(row(childTask.id)).toHaveCount(0);
   await expect(recovery).toContainText('Kitchen recovery task');
-  await expect(recovery).toContainText("Kitchen's header Undo");
-  await expect(recovery.locator('[data-todo-recovery-owner]')).toHaveAttribute('href', `/projects/${child}#history-controls`);
-  await expect(recovery.locator('[data-todo-open-archive]')).toBeVisible();
-  await recovery.locator('[data-todo-recovery-owner]').click();
-  await expect(page).toHaveURL(new RegExp(`/projects/${child}#history-controls$`));
-  await expect(page.locator('#history-controls')).toBeFocused();
+  await expect(recovery.locator('[data-toast-undo]')).toBeVisible();
+  await expect(recovery.locator('[data-toast-open-archive]')).toBeVisible();
   const childUndo = await api<{ undo: { label: string } }>('GET', `/api/projects/${child}/history`);
-  await undoFromHeader(page, childUndo.undo.label);
-  await page.goto(`/projects/${root}/pages/todos`);
+  await recovery.locator('[data-toast-undo]').click();
   await expect(row(childTask.id)).toHaveCount(1);
-  await expect(recovery).toHaveCount(0);
+  expect(childUndo.undo.label).toBe('Archived "Kitchen recovery task"');
+  await expect(recovery).toContainText('“Kitchen recovery task” is back.');
+  await expect(page).toHaveURL(new RegExp(`/projects/${root}/pages/todos$`));
 
   await row(childTask.id).locator('[data-todo-delete]').click();
   await expect(recovery).toContainText('Kitchen recovery task');
-  await recovery.locator('[data-todo-open-archive]').click();
+  await recovery.locator('[data-toast-open-archive]').click();
   await expect(page).toHaveURL(new RegExp(`/projects/${root}/pages/archive$`));
   const archived = page.locator(`[data-archived-item][data-archived-id="${childTask.id}"]`);
   await expect(archived).toBeVisible();
@@ -498,19 +498,19 @@ test('Todos Delete with a refused or broken write restores its row without succe
     });
     await row.locator('[data-todo-delete]').click();
     await expect(row).toHaveCount(0);
-    await expect(page.locator('[data-todo-delete-recovery]')).toHaveCount(0);
+    await expect(page.locator('[data-toast]:popover-open')).toHaveCount(0);
     await page.locator('[data-theme-toggle]').focus();
     release();
     await expect(row).toHaveCount(1);
     await expect(page.locator('[data-theme-toggle]')).toBeFocused();
     await expect(page.locator('[data-todo-write-error]')).toBeVisible();
-    await expect(page.locator('[data-todo-delete-recovery]')).toHaveCount(0);
+    await expect(page.locator('[data-toast]:popover-open')).toHaveCount(0);
     await page.unroute(path);
   }
   expect((await api<{ archivedAt?: string }>('GET', `/api/tasks/${task.id}`)).archivedAt).toBeUndefined();
 });
 
-test('Todos recovery opens disabled Archive only after its enable commits, and Retry re-reads a committed enable', async ({ page }) => {
+test('Todos recovery opens hidden Archive without writes, preserving Delete as the latest Undo', async ({ page }) => {
   await seed('nested-projects');
   await setClock(PINNED_NOW);
   const root = 'project-renovation';
@@ -519,36 +519,29 @@ test('Todos recovery opens disabled Archive only after its enable commits, and R
   const task = await addTask({ projectId: root, title: 'Disabled Archive recovery' });
   await page.goto(`/projects/${root}/pages/todos`);
   await page.locator(`[data-todo-row][data-todo-id="${task.id}"] [data-todo-delete]`).click();
-  const recovery = page.locator('[data-todo-delete-recovery]');
+  const recovery = page.locator('[data-toast]:popover-open');
   await expect(recovery).toContainText('Disabled Archive recovery');
   const afterDelete = await api<{ revision: number; undo: { label: string } }>('GET', `/api/projects/${root}/history`);
   const enablePath = `**/api/projects/${root}/pages/archive`;
+  let attemptedWrites = 0;
   await page.route(enablePath, async (route) => {
     if (route.request().method() === 'PATCH') {
+      attemptedWrites += 1;
       await route.fulfill({ status: 503, contentType: 'application/json', body: '{"error":"unavailable"}' });
     } else await route.continue();
   });
-  await recovery.locator('[data-todo-open-archive]').click();
-  await expect(page).toHaveURL(new RegExp(`/projects/${root}/pages/todos$`));
-  expect((await api<{ revision: number }>('GET', `/api/projects/${root}/history`)).revision).toBe(afterDelete.revision);
-  await page.unroute(enablePath);
-
-  const pagesPath = `**/api/projects/${root}/pages`;
-  await page.route(pagesPath, async (route) => {
-    if (route.request().method() === 'GET') {
-      await route.fulfill({ status: 503, contentType: 'application/json', body: '{"error":"unavailable"}' });
-    } else await route.continue();
-  });
-  await recovery.locator('[data-todo-open-archive]').click();
-  await expect(page.locator('[data-archive-open-retry]')).toBeVisible();
-  await expect(page).toHaveURL(new RegExp(`/projects/${root}/pages/todos$`));
-  const afterEnable = await api<{ revision: number; undo: { label: string } }>('GET', `/api/projects/${root}/history`);
-  expect(afterEnable.revision).toBe(afterDelete.revision + 1);
-  expect(afterEnable.undo.label).not.toBe(afterDelete.undo.label);
-  await page.unroute(pagesPath);
-  await page.locator('[data-archive-open-retry]').click();
+  await recovery.locator('[data-toast-open-archive]').click();
   await expect(page).toHaveURL(new RegExp(`/projects/${root}/pages/archive$`));
+  await expect(page.locator('h1[data-page-heading]')).toBeFocused();
+  expect(attemptedWrites).toBe(0);
+  const afterOpen = await api<{ revision: number; undo: { label: string } }>('GET', `/api/projects/${root}/history`);
+  expect(afterOpen).toMatchObject(afterDelete);
   const archived = page.locator(`[data-archived-item][data-archived-id="${task.id}"]`);
   await expect(archived).toBeVisible();
-  expect((await api<{ revision: number }>('GET', `/api/projects/${root}/history`)).revision).toBe(afterEnable.revision);
+  expect(afterDelete.undo.label).toBe('Archived "Disabled Archive recovery"');
+  await undoFromHeader(page, 'Removed "Disabled Archive recovery"');
+  await expect(archived).toHaveCount(0);
+  await page.goto(`/projects/${root}/pages/todos`);
+  await expect(page.locator(`[data-todo-row][data-todo-id="${task.id}"]`)).toBeVisible();
+  await page.unroute(enablePath);
 });

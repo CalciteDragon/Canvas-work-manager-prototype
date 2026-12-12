@@ -9,7 +9,7 @@ import {
   SCHEMA_VERSION,
 } from '@cwm/contracts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { type DataStore, type FileOperations, InMemoryDataStore, JsonDataStore, unitOfWorkFor } from './data-store';
+import { type DataStore, type FileOperations, InMemoryDataStore, JsonDataStore, unitOfWorkFor, validateDocumentIntegrity } from './data-store';
 import { DocumentIntegrityError, UnitOfWorkInProgressError } from './errors';
 import { JsonProjectPageRepository, JsonProjectRepository } from './json-repositories';
 
@@ -784,6 +784,46 @@ describe('JsonDataStore', () => {
     expect(await readFile(path, 'utf8')).toBe(original);
   });
 
+  it('retries a rename that a transient Windows file lock refuses', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'cwm-repositories-'));
+    temporaryDirectories.push(directory);
+    const path = join(directory, 'data.json');
+    await writeFile(path, `${JSON.stringify(validDocument())}\n`, 'utf8');
+    let refusals = 2;
+    const operations: FileOperations = {
+      readFile,
+      writeFile,
+      rename: vi.fn(async (from: string, to: string) => {
+        if (refusals-- > 0) throw Object.assign(new Error('EPERM: operation not permitted, rename'), { code: 'EPERM' });
+        await renameFile(from, to);
+      }),
+    };
+    const store = await JsonDataStore.load(path, operations);
+
+    await store.runUnitOfWork(() => insertProject(store));
+
+    expect(operations.rename).toHaveBeenCalledTimes(3);
+    expect(JSON.parse(await readFile(path, 'utf8')).projects).toHaveLength(validDocument().projects.length + 1);
+  });
+
+  it('gives up on a file lock that never clears', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'cwm-repositories-'));
+    temporaryDirectories.push(directory);
+    const path = join(directory, 'data.json');
+    await writeFile(path, `${JSON.stringify(validDocument())}\n`, 'utf8');
+    const operations: FileOperations = {
+      readFile,
+      writeFile,
+      rename: vi.fn(async () => {
+        throw Object.assign(new Error('EBUSY: resource busy or locked, rename'), { code: 'EBUSY' });
+      }),
+    };
+    const store = await JsonDataStore.load(path, operations);
+
+    await expect(store.runUnitOfWork(() => insertProject(store))).rejects.toThrow('EBUSY');
+    expect((operations.rename as ReturnType<typeof vi.fn>).mock.calls.length).toBeGreaterThan(1);
+  });
+
   it('writes a complete temp snapshot first and keeps live disk and memory intact when rename fails', async () => {
     const directory = await mkdtemp(join(tmpdir(), 'cwm-repositories-'));
     temporaryDirectories.push(directory);
@@ -1072,6 +1112,53 @@ describe('unitOfWorkFor', () => {
   });
 });
 
+describe('archived-with marker integrity (Slice 80, R9)', () => {
+  type Stored = PrototypeDocument['projects'][number];
+  const id = (value: string) => value as unknown as Stored['id'];
+  const marker = (owner: string) => ({ projectId: id(owner), status: 'active' as const });
+  /** Root (live) → Owner (archived) → Mid → Leaf, the last two marked with Owner; Other is archived beside Owner. */
+  const group = () => {
+    const document = validDocument();
+    const first = document.projects[0]!;
+    const sub = (name: string, parent: string, more: Partial<Stored> = {}) =>
+      ({ ...first, id: id(name), kind: 'subproject' as const, parentProjectId: id(parent), status: 'archived' as const, ...more }) as Stored;
+    document.projects = [first,
+      sub('project-owner', first.id),
+      sub('project-mid', 'project-owner', { archivedWithProject: marker('project-owner') } as Partial<Stored>),
+      sub('project-leaf', 'project-mid', { archivedWithProject: marker('project-owner') } as Partial<Stored>),
+      sub('project-other', first.id),
+    ];
+    document.projectPages.push(...['project-owner', 'project-mid', 'project-leaf', 'project-other'].map((projectId) =>
+      PrototypeDocumentSchema.shape.projectPages.element.parse({ id: `page-${projectId}`, projectId, kind: 'work', enabled: true, createdAt: at, updatedAt: at })));
+    const named = (name: string) => document.projects.find((project) => project.id === id(name))! as Stored & { archivedWithProject?: ReturnType<typeof marker>; status: string };
+    return { document, named };
+  };
+
+  it('accepts a marked group, and loads an unmarked archive with a live child repaired: the old shape needs no migration', () => {
+    const { document, named } = group();
+    expect(() => new InMemoryDataStore(document)).not.toThrow();
+    delete named('project-mid').archivedWithProject;
+    delete named('project-leaf').archivedWithProject;
+    named('project-leaf').status = 'active';
+    // Repaired on load (Slice 82.3); the integrity check alone would refuse it (Slice 82.4).
+    expect(new InMemoryDataStore(document).snapshot().projects.find((project) => project.id === id('project-leaf')))
+      .toMatchObject({ status: 'archived', archivedWithProject: { projectId: 'project-mid', status: 'active' } });
+  });
+
+  it.each([
+    ['the marked project is live', (named: ReturnType<typeof group>['named']) => { named('project-leaf').status = 'active'; }],
+    ['the owner is live', (named: ReturnType<typeof group>['named']) => { named('project-owner').status = 'active'; }],
+    ['the owner is absent', (named: ReturnType<typeof group>['named']) => { named('project-leaf').archivedWithProject = marker('project-gone'); named('project-mid').archivedWithProject = marker('project-gone'); }],
+    ['the owner is not an ancestor', (named: ReturnType<typeof group>['named']) => { named('project-leaf').archivedWithProject = marker('project-other'); named('project-mid').archivedWithProject = marker('project-other'); }],
+    ['the owner is itself marked', (named: ReturnType<typeof group>['named']) => { named('project-owner').archivedWithProject = marker('project-other'); }],
+    ['an intermediate parent lacks it', (named: ReturnType<typeof group>['named']) => { delete named('project-mid').archivedWithProject; }],
+  ])('rejects a document where %s', (_name, mutate) => {
+    const { document, named } = group();
+    mutate(named);
+    expect(() => new InMemoryDataStore(document)).toThrow(DocumentIntegrityError);
+  });
+});
+
 describe('parent-chain integrity', () => {
   /** Ids are branded, and these fixtures deliberately build documents the schema allows. */
   const asProjectId = (id: string) => id as unknown as PrototypeDocument['projects'][number]['id'];
@@ -1145,6 +1232,42 @@ describe('parent-chain integrity', () => {
     );
 
     expect(() => new InMemoryDataStore(document)).not.toThrow();
+  });
+});
+
+describe('archived ancestry integrity (Slice 82.4)', () => {
+  type Stored = PrototypeDocument['projects'][number];
+  const id = (value: string) => value as unknown as Stored['id'];
+  /** Root → Middle → Leaf, at the statuses given. */
+  const chain = (middle: Stored['status'], leaf: Stored['status']) => {
+    const document = validDocument();
+    const first = document.projects[0]!;
+    const sub = (name: string, parent: string, status: Stored['status']) =>
+      ({ ...first, id: id(name), kind: 'subproject' as const, parentProjectId: id(parent), status }) as Stored;
+    document.projects = [first, sub('project-middle', first.id, middle), sub('project-leaf', 'project-middle', leaf)];
+    document.projectPages.push(...['project-middle', 'project-leaf'].map((projectId) =>
+      PrototypeDocumentSchema.shape.projectPages.element.parse({ id: `page-${projectId}`, projectId, kind: 'work', enabled: true, createdAt: at, updatedAt: at })));
+    return document;
+  };
+
+  // `validateDocumentIntegrity` directly: a store's constructor repairs this state before checking.
+  it('refuses a live project under an archived parent, naming both', () => {
+    expect(() => validateDocumentIntegrity(chain('archived', 'active'))).toThrow(
+      new DocumentIntegrityError('project "project-leaf" is live under archived project "project-middle"'),
+    );
+  });
+
+  it('accepts archived work under archived work, and live work under a live parent', () => {
+    expect(() => validateDocumentIntegrity(chain('archived', 'archived'))).not.toThrow();
+    expect(() => validateDocumentIntegrity(chain('completed', 'on_hold'))).not.toThrow();
+  });
+
+  it('loads the same document repaired, so only a commit can meet the refusal', () => {
+    const store = new InMemoryDataStore(chain('archived', 'active'));
+    expect(store.snapshot().projects.find((project) => project.id === id('project-leaf'))).toMatchObject({
+      status: 'archived',
+      archivedWithProject: { projectId: 'project-middle', status: 'active' },
+    });
   });
 });
 

@@ -7,8 +7,9 @@ Before any of this, the entrypoint that will write the file takes ownership of i
 store itself never does.
 
 1. The host calls `loadPersistence`, which opens the path from `CWM_DATA_FILE` (default
-   `.prototype/data.json`, repo-anchored) with `JsonDataStore` and parses it through
-   `validateDocumentIntegrity`. A missing file or a wrong `schemaVersion` fails the start, and so
+   `.prototype/data.json`, repo-anchored) with `JsonDataStore`, parses it, repairs it with
+   `repairDocument` and checks it with `validateDocumentIntegrity` (see [Repair on
+   load](#repair-on-load) below). A missing file or a wrong `schemaVersion` fails the start, and so
    does a retired section type (`isRetiredSectionType`, today `rich-text` and `sub-projects`) in `sections` or in any
    snapshot that can recreate a section — a `section.add` or `section.remove` section, or a
    `task.add`/`reflection.add` created container — with a message naming
@@ -20,11 +21,31 @@ store itself never does.
    Queries follow the shared semantics (AND, empty array matches nothing, archived
    excluded unless `includeArchived`).
 4. On return the store validates the provisional document whole, writes it to a temp
-   file, renames it over the data file, and releases any live frames the unit held.
+   file, renames it over the data file, and releases any live frames the unit held. A rename
+   refused with `EPERM`, `EBUSY` or `EACCES` (Windows briefly locks a file another process has
+   open) is retried up to five times over about 400 ms; any other error surfaces at once.
 5. On a throw the clone is discarded; a write attempted after the unit closed, or with a
    stale token, is rejected with `UnitOfWorkInProgressError` or a conflict.
 6. `replaceActiveDocument` — used by the dev panel's seed swap and reset — runs *through*
    `runUnitOfWork`, so it cannot land under a queued unit.
+   It loads its document the way the constructor does: parse, repair, check.
+
+## Repair on load
+
+`repairDocument(document)` in `document-repair.ts` runs `DOCUMENT_REPAIR_RULES` in order and returns
+the repaired document with one `DocumentRepair` per changed record. It runs in the private
+`loadDocument`, which the store's constructor and `replaceActiveDocument` call; a commit and
+`persist` call `validateDocumentIntegrity` alone, so a unit of work is never repaired. The repaired
+document is held in memory and written by the next commit, not on load. Each rule is pure (an
+untouched document comes back as the same object) and idempotent. Today's one rule,
+`liveWorkstreamUnderArchivedAncestor`, archives a live workstream under an archived ancestor with an
+`archivedWithProject` marker naming the nearest archived, unmarked ancestor and recording its own
+status and completion time, as the domain's `markArchivedWith` does
+([decision](../../decisions/2026-12-invalid-states-are-repaired-on-load.md)). `validateDocumentIntegrity`
+refuses the same state ("is live under archived project"), so a commit cannot produce it and the
+domain never handles it (Slice 82.4). To add a rule: write it as a `DocumentRepairRule` beside it,
+append it to the list, make the integrity check refuse the state it repairs, and test that the rule
+is idempotent and leaves a valid document unchanged.
 
 ## Key symbols
 
@@ -36,6 +57,7 @@ store itself never does.
 | `JsonDataStore` | class | The file-backed store | [API](../../api/classes/JsonDataStore.html) |
 | `InMemoryDataStore` | class | The test store | [API](../../api/classes/InMemoryDataStore.html) |
 | `validateDocumentIntegrity` | function | The whole-document check at load and commit | [API](../../api/miscellaneous/variables.html#validateDocumentIntegrity) |
+| `repairDocument`, `DOCUMENT_REPAIR_RULES` | function, constant | The load repair and its ordered rules | [API](../../api/miscellaneous/variables.html#repairDocument) |
 | `TaskRepository`, `ReflectionRepository`, `SectionRepository`, … | interfaces | One per collection; row/section removal is available only for domain-preflighted history execution | [API](../../api/interfaces/TaskRepository.html) |
 | `OperationHistoryRepository` | interface | Per-actor, per-project Undo/Redo cursors; no `remove`, so a history's revision never restarts | [API](../../api/interfaces/OperationHistoryRepository.html) |
 | `OperationActionRepository` | interface | History actions; the one collection that deletes routinely, because actions are pruned and redo branches discarded | [API](../../api/interfaces/OperationActionRepository.html) |
