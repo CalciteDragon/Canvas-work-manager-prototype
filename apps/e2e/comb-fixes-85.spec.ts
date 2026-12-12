@@ -438,9 +438,16 @@ for (const width of [1440, 375] as const) {
       const label = undo.locator('.history-control__label');
       await expect(label).toBeVisible();
       await expect(label).toHaveText((await undo.getAttribute('aria-label'))!);
-      // One line: shown whole or cut with an ellipsis, never wrapped.
-      expect(await label.evaluate((e) => getComputedStyle(e).whiteSpace)).toBe('nowrap');
-      expect(await label.evaluate((e) => getComputedStyle(e).textOverflow)).toBe('ellipsis');
+      if (width === 1440) {
+        // One line: shown whole or cut with an ellipsis, never wrapped.
+        expect(await label.evaluate((e) => getComputedStyle(e).whiteSpace)).toBe('nowrap');
+        expect(await label.evaluate((e) => getComputedStyle(e).textOverflow)).toBe('ellipsis');
+      } else {
+        // Slice 85.4 RU (C85-L3-001, changed with intent): on the phone the step is whole, wrapped between words.
+        expect(await label.evaluate((e) => getComputedStyle(e).textOverflow)).not.toBe('ellipsis');
+        const fit = await label.evaluate((e) => ({ scroll: e.scrollWidth, client: e.clientWidth }));
+        expect(fit.scroll).toBeLessThanOrEqual(fit.client);
+      }
       const box = (await label.boundingBox())!;
       expect(box.x + box.width).toBeLessThanOrEqual(width);
     });

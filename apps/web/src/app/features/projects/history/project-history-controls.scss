@@ -1,3 +1,4 @@
+@use '../../../../styles/breakpoints';
 
 :host {
   display: block;
@@ -5,7 +6,8 @@
 
 .history-controls {
   display: flex;
-  // Slice 85.1 R17: one row; a label shrinks to its ellipsis rather than wrapping the pair.
+  // Slice 85.1 R17: one row; a label shrinks to its ellipsis rather than wrapping the pair (at 48rem and
+  // up; below it, Slice 85.4 RU wraps, at the end of this file).
   min-inline-size: 0;
   gap: var(--space-1);
   align-items: center;
@@ -47,8 +49,9 @@
   }
 }
 
-// Slice 85.1 R17 (C85-L3-001): on every device each control shows its name beside the icon, one
-// line, truncated with an ellipsis at `--layout-history-label`. Unavailable, the reason is muted.
+// Slice 85.1 R17 (C85-L3-001): on every device each control shows its name beside the icon. At 48rem
+// and up it is one line, truncated with an ellipsis at `--layout-history-label`; below it, see the
+// media query at the end. Unavailable, the reason is muted.
 .history-controls .history-control {
   flex: 0 1 auto;
   inline-size: auto;
@@ -69,4 +72,38 @@
 
 .history-control[aria-disabled='true'] .history-control__label {
   color: var(--color-text-muted);
+}
+
+// Slice 85.4 RU (C85-L3-001): below 48rem the history row is the header's own row, and the step is
+// never cut. The label wraps between words, with no line limit, and the control grows with it from the
+// hit target. The row wraps, decided by Undo's whole name beside Redo's narrowest (its min-content):
+// with nothing to undo it stays one 44 px row as before (at 320 Redo's reason wraps inside its button);
+// a step too long for that takes the row, and Redo moves under it, at its own width (the plan's stacked
+// fallback, only where needed: beside Redo a long task title's step took four lines at 320 and 375).
+@media (max-width: breakpoints.$shell-narrow) {
+  .history-controls {
+    flex-wrap: wrap;
+  }
+
+  .history-controls .history-control[data-history-redo] {
+    flex: 1 1 0;
+    min-inline-size: min-content;
+    max-inline-size: max-content;
+  }
+
+  .history-controls .history-control {
+    justify-content: flex-start;
+    block-size: auto;
+    min-block-size: var(--size-hit-target);
+    padding-block: var(--space-1);
+  }
+
+  .history-control__label {
+    max-inline-size: none;
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+    overflow-wrap: break-word;
+    text-align: start;
+  }
 }

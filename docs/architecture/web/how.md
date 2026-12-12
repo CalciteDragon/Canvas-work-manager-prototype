@@ -73,6 +73,13 @@ corner, `right: calc(anchor(right) + var(--space-4))`, at most `--layout-drawer-
 mid-canvas control. Below 48rem `Toast.narrow` (from `matchMedia`, false in jsdom) draws one row,
 `.lift--toast-narrow`: `.toast__body` holds the `.toast__message` and, when there are details, View details as
 a link-styled button inside it; then the owner's actions (Undo) and an icon Dismiss (`aria-label="Dismiss"`).
+**The narrow toast wraps (Slice 85.4 RT, CO85-001).** The narrow row is `flex-wrap: wrap`, and `.toast__body`'s
+flex basis is `--toast-message-min-inline-size` (7rem, `styles/_tokens.scss`): actions that would leave the body
+narrower than that (Undo, Open archive and Dismiss at 320 and 375) go to a second row, at the end
+(`margin-inline-start: auto`), and Undo with Dismiss keep one row. The body's `overflow-wrap: anywhere` then breaks
+only a string wider than the toast; on their own row the body's block size is capped above the actions
+(`--toast-max-block-size` less the hit target, the gap and the padding) and scrolls, so the actions stay inside the
+toast. Covered by `apps/e2e/close-out-fixes.spec.ts` JT and `comb-fixes-85.spec.ts` JC4.
 
 Failures are a `Failure { sentence, reason }` from `readFailure(error, subject)`,
 `headedReadFailure(error)` (for a read whose heading already says "Couldn’t load …") or

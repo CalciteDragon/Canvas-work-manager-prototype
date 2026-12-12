@@ -117,6 +117,9 @@
   --lift-side-offset: 0px;
   --toast-max-inline-size: 36rem;
   --toast-max-block-size: 12rem;
+  /* Slice 85.4 RT (CO85-001): below 48rem the toast's body is never narrower than this; actions that would
+     leave it less wrap under it. Small enough that Undo and Dismiss share its row at 320, large enough for a word. */
+  --toast-message-min-inline-size: 7rem;
   --z-navigation-scrim: 30;
   --z-navigation: 31;
   --z-dev-scrim: 40;
