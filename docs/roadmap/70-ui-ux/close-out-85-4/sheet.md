@@ -8,7 +8,7 @@ close at 0 open S2. Zero gate failures does not mean visual acceptance: that is 
 - **Before:** `CX` = `cb37f558033e4cb5c1921e097ee061eb9573b713` (85.3's measured commit; the product had not
   changed when 85.4 started), its matrix and 320 run. The new `task-remove-feedback` context's before was captured
   on this slice's rig at `49f9f7b`.
-- **After:** `24a6f5e815abe5acdac3de36718404a0fc659459` (step 4's commit, every fix in), on the Slice 85.4 rig (web 4266, host 4368,
+- **After:** `e56c93a41e5c15c8427bc3a7f89ade1159c2168e` (step 6's commit: every fix and the review's three fixes in), on the Slice 85.4 rig (web 4266, host 4368,
   `.prototype/ux-slice85-4.json` from `empty.json`), checked by `build-sheet.mjs --profile 85.4`.
 - **What Gate 2 asks:** pass the sheet, or name the pairs or [choices](#choices-the-owner-can-overturn) to overturn.
   After Gate 2 come real use, the live re-check of the 14 routed ids and the guards (steps 7a and 7b), then the close.
@@ -119,7 +119,9 @@ plain sentence, and Go to Home. No navigation item is current there, Home includ
 4. **Two Lab specimens needed fitting, not one** (step 3): the Controls panel's list-row buttons now wrap their meta,
    and the Section frames panel's half-width frame takes the full width below 48rem, as the product canvas does.
 5. **Go to specimens scrolls and focuses the catalogue itself** (step 3): the app's `<base href="/">` sends a bare
-   `#fragment` link to the root, so the link prevents the default navigation.
+   `#fragment` link to the root, so the link prevents the default navigation. Since step 6 it is
+   `routerLink="." fragment="design-lab-specimens"`, so a new tab or a copied link opens the Lab, and the URL takes
+   the fragment on a click.
 6. **JP reaches the two pages by Go to Home and the browser's Back** (step 4): no in-app link leads to them any more.
 7. **The sheet profile was tightened** (step 5): the after matrix is swept for in-word breaks, not only the 320 run;
    the Lab's 375 cells and the whole 320 run joined the sideways-scroll census; project cells at 375 with nothing to undo are held, and the
@@ -134,6 +136,13 @@ plain sentence, and Go to Home. No navigation item is current there, Home includ
    so the matrix's 12 cells with a history step (the removal, the collapse and the layout change, at 1440 and 375)
    were captured again with the wait. The rest of the matrix is the first run.
 9. **CX's light phone-menu frame shows the drawer closed**, so the drawer pair above is the dark one.
+10. **Step 6's review fixed three things, tests first, and the whole sheet was captured again at `e56c93a41e5c15c8427bc3a7f89ade1159c2168e`**:
+    a long unbroken word in Redo's step (a URL as a task title) pushed Redo past the history row at 375 and 320, so
+    Redo is now capped at the row (`calc-size()`) and the word breaks inside its label (JU); Go to specimens' link
+    now resolves to the Lab route (above); and a toast message long enough to scroll inside the toast's cap (about
+    330 characters in a narrow mouse window) was a scroll area with nothing focusable (axe
+    `scrollable-region-focusable`, serious), so the message is a tab stop while it scrolls (JT). None of the three
+    shows in a matrix cell's pixels: the matrix's titles are short.
 
 ## Choices the owner can overturn
 
@@ -153,7 +162,7 @@ the slice then changes the fix and re-captures before the re-check.
 
 ## Evidence
 
-- Gate report: `build-sheet.mjs --profile 85.4` over `apps/e2e/ux-output/24a6f5e815abe5acdac3de36718404a0fc659459` (and `…-w320`) against CX, with
+- Gate report: `build-sheet.mjs --profile 85.4` over `apps/e2e/ux-output/e56c93a41e5c15c8427bc3a7f89ade1159c2168e` (and `…-w320`) against CX, with
   `--context-before apps/e2e/ux-output/49f9f7b104be94946005cf2ba9ddc645622b3956` (git-ignored, in the container).
 - The fixes' journeys: `apps/e2e/close-out-fixes.spec.ts` (JU, JT, JL, JP), each seen failing first.
 
@@ -162,26 +171,26 @@ the slice then changes the fix and re-captures before the re-check.
 | Image | Source frame (under `apps/e2e/ux-output/`) |
 |---|---|
 | `rt-320-before.png` | `cb37f558033e4cb5c1921e097ee061eb9573b713-w320/kitchen-remove-feedback-light-320.png` |
-| `rt-320-after.png` | `24a6f5e815abe5acdac3de36718404a0fc659459-w320/kitchen-remove-feedback-light-320.png` |
+| `rt-320-after.png` | `e56c93a41e5c15c8427bc3a7f89ade1159c2168e-w320/kitchen-remove-feedback-light-320.png` |
 | `task-320-before.png` | `49f9f7b104be94946005cf2ba9ddc645622b3956/comb/task-remove-feedback-dark-320.png` |
-| `task-320-after.png` | `24a6f5e815abe5acdac3de36718404a0fc659459/comb/task-remove-feedback-dark-320.png` |
+| `task-320-after.png` | `e56c93a41e5c15c8427bc3a7f89ade1159c2168e/comb/task-remove-feedback-dark-320.png` |
 | `task-375-before.png` | `49f9f7b104be94946005cf2ba9ddc645622b3956/comb/task-remove-feedback-light-375.png` |
-| `task-375-after.png` | `24a6f5e815abe5acdac3de36718404a0fc659459/comb/task-remove-feedback-light-375.png` |
+| `task-375-after.png` | `e56c93a41e5c15c8427bc3a7f89ade1159c2168e/comb/task-remove-feedback-light-375.png` |
 | `ru-375-before.png` | `cb37f558033e4cb5c1921e097ee061eb9573b713/kitchen-remove-feedback-light-375.png` (crop 0, 0, 375, 420) |
-| `ru-375-after.png` | `24a6f5e815abe5acdac3de36718404a0fc659459/kitchen-remove-feedback-light-375.png` (crop 0, 0, 375, 420) |
+| `ru-375-after.png` | `e56c93a41e5c15c8427bc3a7f89ade1159c2168e/kitchen-remove-feedback-light-375.png` (crop 0, 0, 375, 420) |
 | `ru-320-before.png` | `cb37f558033e4cb5c1921e097ee061eb9573b713-w320/kitchen-remove-feedback-light-320.png` (crop 0, 0, 320, 400) |
-| `ru-320-after.png` | `24a6f5e815abe5acdac3de36718404a0fc659459-w320/kitchen-remove-feedback-light-320.png` (crop 0, 0, 320, 400) |
+| `ru-320-after.png` | `e56c93a41e5c15c8427bc3a7f89ade1159c2168e-w320/kitchen-remove-feedback-light-320.png` (crop 0, 0, 320, 400) |
 | `ru-collapsed-before.png` | `cb37f558033e4cb5c1921e097ee061eb9573b713/kitchen-collapsed-light-375.png` (crop 0, 0, 375, 420) |
-| `ru-collapsed-after.png` | `24a6f5e815abe5acdac3de36718404a0fc659459/kitchen-collapsed-light-375.png` (crop 0, 0, 375, 420) |
+| `ru-collapsed-after.png` | `e56c93a41e5c15c8427bc3a7f89ade1159c2168e/kitchen-collapsed-light-375.png` (crop 0, 0, 375, 420) |
 | `rl-375-before.png` | `cb37f558033e4cb5c1921e097ee061eb9573b713/prototype-design-light-375.png` |
-| `rl-375-after.png` | `24a6f5e815abe5acdac3de36718404a0fc659459/prototype-design-light-375.png` |
-| `rl-375-catalogue.png` | `24a6f5e815abe5acdac3de36718404a0fc659459/prototype-design-light-375.scroll-0-3.png` |
-| `rl-320-after.png` | `24a6f5e815abe5acdac3de36718404a0fc659459-w320/prototype-design-light-320.png` |
+| `rl-375-after.png` | `e56c93a41e5c15c8427bc3a7f89ade1159c2168e/prototype-design-light-375.png` |
+| `rl-375-catalogue.png` | `e56c93a41e5c15c8427bc3a7f89ade1159c2168e/prototype-design-light-375.scroll-0-3.png` |
+| `rl-320-after.png` | `e56c93a41e5c15c8427bc3a7f89ade1159c2168e-w320/prototype-design-light-320.png` |
 | `rp-dash-before.png` | `cb37f558033e4cb5c1921e097ee061eb9573b713/nested-projects-dashboard-light-1440.png` (crop 0, 0, 720, 520) |
-| `rp-dash-after.png` | `24a6f5e815abe5acdac3de36718404a0fc659459/nested-projects-dashboard-light-1440.png` (crop 0, 0, 720, 520) |
+| `rp-dash-after.png` | `e56c93a41e5c15c8427bc3a7f89ade1159c2168e/nested-projects-dashboard-light-1440.png` (crop 0, 0, 720, 520) |
 | `rp-menu-before.png` | `cb37f558033e4cb5c1921e097ee061eb9573b713/phone-menu-dark-375.png` |
-| `rp-menu-after.png` | `24a6f5e815abe5acdac3de36718404a0fc659459/phone-menu-dark-375.png` |
+| `rp-menu-after.png` | `e56c93a41e5c15c8427bc3a7f89ade1159c2168e/phone-menu-dark-375.png` |
 | `rp-cal-before.png` | `cb37f558033e4cb5c1921e097ee061eb9573b713/calendar-light-1440.png` (crop 0, 0, 1100, 460) |
-| `rp-cal-after.png` | `24a6f5e815abe5acdac3de36718404a0fc659459/calendar-light-1440.png` (crop 0, 0, 1100, 460) |
+| `rp-cal-after.png` | `e56c93a41e5c15c8427bc3a7f89ade1159c2168e/calendar-light-1440.png` (crop 0, 0, 1100, 460) |
 | `rp-search-before.png` | `cb37f558033e4cb5c1921e097ee061eb9573b713/search-dark-375.png` (crop 0, 0, 375, 420) |
-| `rp-search-after.png` | `24a6f5e815abe5acdac3de36718404a0fc659459/search-dark-375.png` (crop 0, 0, 375, 420) |
+| `rp-search-after.png` | `e56c93a41e5c15c8427bc3a7f89ade1159c2168e/search-dark-375.png` (crop 0, 0, 375, 420) |
