@@ -63,3 +63,46 @@ checks and its `counts` and `tally.json`. So `comb-85/ledger.json` stays at C85,
 closes the 15 in a ledger state of its own, on the evidence of its live re-check of the routed records, with
 85.1's and 85.2's Findings closed as inputs. What the close-out covers and when the umbrella closes are
 unchanged.
+
+**Amended, 2026-12-11 — a failed close-out routes to Slice 85.4; the close does not wait for a real phone.** Owner
+decision (Tyler), 2026-12-11 03:37Z, "looks good, start the close out", on the
+[Slice 85.3 plan](../roadmap/completed/85.3-targeted-close-out.md#open-questions), Open questions 1 (a) and 2 (a). If a
+stop-rule criterion fails at the close-out, its failures are routed to a follow-on Slice 85.4 with its own Gate 2, and
+then only the failed criteria are re-measured, with a re-check of the newly routed records; the other verdicts carry,
+and there is no fresh comb. The owner's sheet offers, for any single S2, to leave it open by decision instead (it then
+counts toward the 15). The umbrella's close does not wait for a real-device check of Slice 85.1's deviations 1 and 9:
+they are re-run in emulation for the sheet, the real-device check joins the touch and real-device follow-up candidate
+the close-out creates, and a check on the owner's own phone is offered on the sheet as optional.
+
+**Amended, 2026-12-12 — the close-out's result: the stop rule holds, and the owner routes the open S2 records to
+Slice 85.4.** [Slice 85.3](../roadmap/completed/85.3-targeted-close-out.md) measured the stop rule at one commit,
+`CX` = `cb37f55`. All five criteria hold:
+- no open S1;
+- 11 open S2 against fewer than 15: the 9 open by decision, C85-L3-001 (`partly`) and the new CO85-001;
+- T01–T12 at or below baseline, with no dead end in either T07 re-walk;
+- 0 serious or critical axe results over the matrix, the 320 run and the surfaces;
+- "mostly S3", carried.
+
+The live re-check found 83 of the 91 routed records `gone`, 6 `partly` and 2 `regressed`. 13 of the 15 routed prior
+records close in the close-out ledger state. L1-005 and W1-007 stay `open-unrouted`. The revisit trigger was not met.
+
+The owner (Tyler) answered the [close-out sheet](../roadmap/70-ui-ux/close-out-85/sheet.md#owners-answers) on
+2026-12-12 at 00:47Z, owner decision: "just keep going until you fix all the serious issues, and go with recommended
+otherwise".
+- **Decision 2 (b), for all 11 open S2.** They route to [Slice 85.4](../roadmap/planned/85.4-close-out-fixes.md), with
+  its own Gate 2, to be fixed. That includes the 9 left open by the
+  [scaffolding decision](2026-10-prototype-scaffolding-stays-for-now.md) (amended the same day), and the joined
+  C85-L6-001 and C85-L7-004.
+- **Decisions 1, 3, 4, 5 and 6 take their recommendations.**
+  - CO85-001 stays S2.
+  - C85-L2-005 is `gone`, because the development panel's Simulated day is outside the product's date fields.
+  - `choose-pages-open` stands in `edit-project-menu-open`'s slot.
+  - The S3 records left open stay unrouted.
+  - Deviations 1 and 9 stand as read in emulation. The real-device check goes to
+    [Slice 86](../roadmap/planned/86-touch-and-real-device-follow-up.md), with the hybrid touch query, 85.1
+    deviation 5 and the 320 More menu's scroll cue (CO85-003).
+- **Decision 7: the umbrella does not close yet.**
+  - It closes after 85.4, and any slice 85.4 splits into, leaves 0 open S2.
+  - 85.4's close re-measures only the affected criterion, open S2, and re-checks the records routed to it, under Open
+    question 1 (a). The other verdicts carry from `CX`.
+  - Then the umbrella's Outcome links the final contact sheet beside the Gate 0 baseline.

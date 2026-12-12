@@ -9,7 +9,7 @@ import { SEED_NOW } from './matrix';
 import { runCoreTasks, waitForFailure } from './tasks';
 
 /**
- * The §8 combs' evidence beyond the matrix (Slice 82 at `C82`, Slice 85 at `C85`): the core tasks T01–T12
+ * The §8 combs' evidence beyond the matrix (Slice 82 at `C82`, Slice 85 at `C85`, Slice 85.3's close-out at `CX`): the core tasks T01–T12
  * (`UX_COMB=tasks`) and the post-Gate 1 runtime surfaces the matrix does not reach (`UX_COMB=surfaces`, or
  * `surfaces:<group>` for one group), each light at 1440 and dark at 375. Slice 85 adds the `agents` group. Every surface borrows the steps of the slice
  * verification file its group names; fixtures come from the app, a routed failure or the host API,
@@ -23,6 +23,8 @@ const [mode, only] = (process.env['UX_COMB'] ?? '').split(':');
 type Group = 'feedback' | 'placement' | 'states' | 'archive' | 'navigation' | 'agents';
 type Surface = {
   id: string; group: Group; seed: string; route: string;
+  /** The C85 surface this one stands in for, written into each `surfaces.json` entry (Slice 85.3). */
+  replaces?: string;
   /** Fake the page clock at the seed date (default true). Slice 75's delayed saves ran on the real clock. */
   clock?: boolean;
   /** Host-side fixture; a returned path replaces `route`. */
@@ -47,11 +49,19 @@ const openMenu = async (page: Page) => { await page.getByRole('button', { name: 
 const TASKS_R = '[data-section-id="section-project-kitchen-tasks"]';
 const AGENTS = '/settings/agents';
 const agentCard = (page: Page, id: string) => page.locator(`[data-agent-connection][data-connection-id="${id}"]`);
+/** The first section's removal: its Section menu's Remove where the frame shows one (touch, Slice 85.1 R8), else its own button. */
+async function removeSection(page: Page): Promise<void> {
+  const open = page.locator('main [data-section-item] [data-section-menu-open]').first();
+  if (await open.count() === 0 || !(await open.isVisible())) return page.getByRole('button', { name: /^Remove section / }).first().click();
+  await open.click();
+  await page.locator('[data-section-menu]:popover-open [data-section-menu-item="remove"]').click();
+}
 
 export const SURFACES: Surface[] = [
-  // Slice 74 (`feedback-verification.ts`, remove-listed): the toast with Undo after a section removal.
+  // Slice 74 (`feedback-verification.ts`, remove-listed): the toast with Undo after a section removal. Since Slice 85.1 R8
+  // a touch frame's tools sit behind its Section button (at 375), so the removal goes through that menu there.
   { id: 'toast-undo-section-removal', group: 'feedback', seed: 'nested-projects', route: KITCHEN,
-    act: async page => { await page.getByRole('button', { name: /^Remove section / }).first().click(); await expect(toast(page)).toBeVisible(); } },
+    act: async page => { await removeSection(page); await expect(toast(page)).toBeVisible(); } },
   // Slice 75 (`placement-verification.ts`, row-failures): two failed completions in one list.
   { id: 'row-failure', group: 'placement', seed: 'busy-week', route: '/projects/project-launch',
     setup: page => page.route('**/api/tasks/*/complete', route => route.fulfill(failure('Injected failure'))),
@@ -88,9 +98,11 @@ export const SURFACES: Surface[] = [
       await page.getByRole('menuitem', { name: /^Archive (project|workstream)…$/ }).click();
       await expect(page.locator('[data-project-archive-confirm]')).toBeVisible();
     } },
-  // Slice 81 (`navigation-tree-verification.ts`): the edit-project menu, the tree at depth (in the drawer at 375), the skip link.
-  { id: 'edit-project-menu-open', group: 'navigation', seed: 'nested-projects', route: KITCHEN,
-    act: async (page, width) => { if (phone(width)) await openMenu(page); await page.locator('app-sidebar [data-edit-project]').click(); await expect(page.getByRole('menuitem').first()).toBeVisible(); } },
+  // Slice 81 (`navigation-tree-verification.ts`): one open lift from the tree, the tree at depth (in the drawer at 375), the skip link.
+  // Slice 85.3: Slice 85.2 R16 removed the tree's pencil menu (C85's `edit-project-menu-open`), so the open-lift frame is now
+  // the Pages lift that the tree's Choose pages… opens: a page list, not a menu of tree actions.
+  { id: 'choose-pages-open', group: 'navigation', seed: 'nested-projects', route: KITCHEN, replaces: 'edit-project-menu-open',
+    act: async (page, width) => { if (phone(width)) await openMenu(page); await page.locator('app-sidebar').getByRole('button', { name: 'Choose pages…', exact: true }).click(); await expect(page.locator('[data-project-page-manager]')).toBeVisible(); } },
   { id: 'tree-at-depth', group: 'navigation', seed: 'nested-projects', route: CABINETS,
     prepare: async () => {
       const { workspace } = await api.get<{ workspace: { id: string } }>('/api/me');
@@ -148,7 +160,7 @@ test('comb runtime surfaces', async ({ browser }) => {
   const entries: Record<string, unknown>[] = await readFile(file, 'utf8').then(s => JSON.parse(s).entries).catch(() => []);
   const key = (e: Record<string, unknown>) => [e['surface'], e['theme'], e['width']].join('|');
   for (const surface of SURFACES.filter(s => !only || s.group === only)) for (const [theme, width] of PANELS) {
-    const entry: Record<string, unknown> = { surface: surface.id, group: surface.group, seed: surface.seed, theme, width, route: surface.route, frames: [] };
+    const entry: Record<string, unknown> = { surface: surface.id, group: surface.group, seed: surface.seed, theme, width, route: surface.route, ...(surface.replaces ? { replaces: surface.replaces } : {}), frames: [] };
     const consoleErrors: string[] = [];
     const state: Record<string, unknown> = {};
     await seed(surface.seed); await setClock(SEED_NOW);

@@ -10,7 +10,7 @@ A candidate starts with `node scripts/roadmap.mjs start docs/roadmap/planned/<fi
 which moves it to `active/` where the full plan is written. Create a new one with
 `node scripts/roadmap.mjs new <id> <slug> --title "…" --summary "…"`.
 
-Seven of the eight candidates are §82's candidate list as the original build order staged it
+Seven of the nine candidates are §82's candidate list as the original build order staged it
 (Slices 18–24). Their numbers are reserved; their order on the board is numeric and says
 nothing about priority.
 
@@ -26,5 +26,11 @@ Archive layouts](../completed/81.1-dashboard-and-archive-layouts.md), the last r
 [Slice 85 — Protocol §8 comb, second pass](../completed/85-overhaul-comb-2.md) completed on 2026-12-07.
 [Slice 85.1 — Comb fixes](../completed/85.1-comb-fixes-2.md) completed on 2026-12-09;
 [Slice 85.2 — Comb fixes: navigation, words and states](../completed/85.2-comb-fixes-navigation-words-states.md), which held
-the routes 85.1's Open question 1 (a) split off, completed on 2026-12-10 (Gate 2 passed); the targeted close-out is next (see the umbrella's
-[handoff](../active/70-ui-ux-overhaul.md#next-chat-handoff--phase-3-slice-plan)).
+the routes 85.1's Open question 1 (a) split off, completed on 2026-12-10 (Gate 2 passed). The targeted close-out, [Slice 85.3](../completed/85.3-targeted-close-out.md),
+completed on 2026-12-12: the stop rule holds, and the owner routed the 11 open S2 records to be fixed. It created two
+candidates that are not on §82's list:
+- [Slice 85.4 — Close-out fixes](85.4-close-out-fixes.md) holds those 11 S2 records and is the overhaul's next slice;
+- [Slice 86 — Touch and real-device follow-up](86-touch-and-real-device-follow-up.md) holds the touch work the
+  overhaul deferred.
+
+See the umbrella's [handoff](../active/70-ui-ux-overhaul.md#next-chat-handoff--phase-3-slice-plan).
