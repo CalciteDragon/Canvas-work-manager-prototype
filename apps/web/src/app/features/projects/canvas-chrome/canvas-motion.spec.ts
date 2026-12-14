@@ -559,6 +559,59 @@ describe('CanvasMotion — a pointer resize’s snaps (Slice 85.5, step 6b)', ()
     expect(keyframes(otherPlate.animate)[1].duration).toBe(120);
   });
 
+  it('a card that only moves down a row slides there, beneath the card that fades in (review 3b, item 2)', async () => {
+    const { item, otherItem, otherPlate, grow, placements } = scene();
+    // A full-width card under the row: the wrap pushes it down a row, but its inline place is the same.
+    const belowItem = element({ left: 0, top: 116, width: 616, height: 80 });
+    const belowPlate = element({ left: 0, top: 116, width: 616, height: 80 });
+    const belowHandle = element({ left: 616, top: 116, width: 24, height: 80 });
+    let finish!: () => void;
+    belowPlate.animate.mockImplementationOnce(() => {
+      const animation = { cancel: vi.fn(), finish: vi.fn(), finished: new Promise<void>((done) => { finish = done; }) };
+      belowPlate.running.push(animation);
+      return animation;
+    });
+    const settledSnap = motion.snap({
+      pace: 'fast',
+      apply: () => { grow(); belowItem.box.top = 272; belowPlate.box.top = 272; belowHandle.box.top = 272; },
+      render: () => undefined,
+      placements: () => [...placements(), { item: belowItem.node, plate: belowPlate.node, edges: [belowHandle.node] }],
+    });
+    // It slides down (no blink of the lower canvas), its handle with it; the row-mate that changed its inline place fades.
+    expect(keyframes(belowPlate.animate)[0]).toEqual([{ transform: 'translate(0px, -156px)' }, { transform: 'none' }]);
+    expect(keyframes(belowHandle.animate)[0][0]).toEqual({ transform: 'translate(0px, -156px)' });
+    expect(keyframes(otherPlate.animate)[0]).toEqual([{ opacity: 0 }, { opacity: 1 }]);
+    // Every moving card is solid while the snap runs, and the fading one is stacked above the sliding ones.
+    for (const moving of [item, otherItem, belowItem]) expect(moving.node.hasAttribute('data-motion-solid')).toBe(true);
+    expect(otherItem.node.hasAttribute('data-motion-fading')).toBe(true);
+    expect(belowItem.node.hasAttribute('data-motion-fading')).toBe(false);
+    finish();
+    await settledSnap;
+    for (const moving of [item, otherItem, belowItem]) {
+      expect(moving.node.hasAttribute('data-motion-solid')).toBe(false);
+      expect(moving.node.hasAttribute('data-motion-fading')).toBe(false);
+    }
+  });
+
+  it('a second snap takes the first one’s solid marks off the cards it no longer moves', () => {
+    const { item, otherItem, grow, placements } = scene();
+    motion.snap({ pace: 'fast', apply: grow, render: () => undefined, placements });
+    expect(otherItem.node.hasAttribute('data-motion-fading')).toBe(true);
+    // The second snap moves nothing.
+    motion.snap({ pace: 'fast', apply: () => undefined, render: () => undefined, placements });
+    expect(otherItem.node.hasAttribute('data-motion-solid')).toBe(false);
+    expect(otherItem.node.hasAttribute('data-motion-fading')).toBe(false);
+    expect(item.node.hasAttribute('data-motion-solid')).toBe(false);
+  });
+
+  it('a new gesture takes the solid marks off with the snap it finishes', () => {
+    const { otherItem, grow, placements } = scene();
+    motion.snap({ pace: 'fast', apply: grow, render: () => undefined, placements });
+    motion.beginGesture();
+    expect(otherItem.node.hasAttribute('data-motion-solid')).toBe(false);
+    motion.endGesture();
+  });
+
   it('a narrower card shows its new width at once: neither it nor its edge chrome animates (item 1b)', () => {
     const { plate, handle, otherPlate, placements } = scene();
     motion.snap({

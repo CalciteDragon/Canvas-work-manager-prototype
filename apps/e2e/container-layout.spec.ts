@@ -1942,3 +1942,192 @@ for (const device of ['1440', '1024 touch'] as const) {
     }
   });
 }
+
+// ── Design review round 3b: the switch ends where its last frame showed; a snap's row change slides what only moves
+// down; every canvas View Transition and every snap's moving card is solid; the header tools and the grip hint stay
+// inside a narrow card on a fine pointer. ──
+
+/** Every frame, the state of each card whose plate is animating: solid or glass, marked fading, its wrapper's z-index. */
+const watchPlates = (page: Page) => page.evaluate(() => {
+  type Frame = { id: string; solid: boolean; fading: boolean; z: string; properties: string[] };
+  const w = window as unknown as { __plates: Frame[]; __platesWatching: boolean };
+  w.__plates = [];
+  w.__platesWatching = true;
+  const watch = () => {
+    if (!w.__platesWatching) return;
+    for (const item of document.querySelectorAll<HTMLElement>('[data-section-canvas] > [data-section-item]')) {
+      const plate = item.querySelector<HTMLElement>(':scope > .section-canvas__plate');
+      const running = plate?.getAnimations().filter((animation) => animation.playState === 'running') ?? [];
+      if (plate === null || running.length === 0) continue;
+      const frame = plate.querySelector<HTMLElement>(':scope > .section-frame, :scope > .shortcut-frame') ?? plate;
+      const style = getComputedStyle(frame);
+      const alpha = (/\/\s*([\d.]+)\)$/.exec(style.backgroundColor) ?? /rgba\([^)]*,\s*([\d.]+)\)$/.exec(style.backgroundColor))?.[1] ?? '1';
+      w.__plates.push({
+        id: item.getAttribute('data-section-id') ?? '',
+        solid: Number(alpha) === 1 && style.backdropFilter === 'none',
+        fading: item.hasAttribute('data-motion-fading'),
+        z: getComputedStyle(item).zIndex,
+        properties: [...new Set(running.flatMap((animation) => (animation.effect as KeyframeEffect).getKeyframes().flatMap((key) => Object.keys(key))))],
+      });
+    }
+    requestAnimationFrame(watch);
+  };
+  requestAnimationFrame(watch);
+});
+const platesSeen = (page: Page) => page.evaluate(() => {
+  const w = window as unknown as { __plates: { id: string; solid: boolean; fading: boolean; z: string; properties: string[] }[]; __platesWatching: boolean };
+  w.__platesWatching = false;
+  return w.__plates;
+});
+
+test.describe('Design review round 3b — the canvas at 1440', () => {
+  test.use({ viewport: { width: 1440, height: 900 }, contextOptions: { reducedMotion: 'no-preference' } });
+
+  test('flow → grid: the switch’s last frame is the settled layout (no jump when the height hold lets go)', async ({ page }) => {
+    await kitchenWithHalves();
+    await quietActivity();
+    await opened(page);
+    // The new state the transition shows (its new images are the live DOM, captured once it is ready, with the
+    // canvas's height still held) must already be where the cards rest.
+    await page.evaluate(() => {
+      const w = window as unknown as { __shown?: { held: string; boxes: Record<string, number[]> }; __start?: Document['startViewTransition'] };
+      w.__start ??= document.startViewTransition.bind(document);
+      const start = w.__start;
+      document.startViewTransition = ((update: () => void) => {
+        const transition = start(update);
+        transition.ready.then(() => {
+          const canvas = document.querySelector<HTMLElement>('[data-section-canvas]')!;
+          w.__shown = {
+            held: canvas.style.minHeight,
+            boxes: Object.fromEntries([...canvas.querySelectorAll<HTMLElement>(':scope > [data-section-item]')].map((element) => {
+              const box = element.getBoundingClientRect();
+              return [element.getAttribute('data-section-id')!, [box.left, box.top, box.width, box.height].map(Math.round)];
+            })),
+          };
+        }, () => undefined);
+        return transition;
+      }) as Document['startViewTransition'];
+    });
+    await segment(page, 'grid').click();
+    await expect(canvas(page)).toHaveClass(/section-canvas--grid/);
+    await settleCanvas(page);
+    const shown = await page.evaluate(() => (window as unknown as { __shown?: { held: string; boxes: Record<string, number[]> } }).__shown);
+    expect(shown, 'the switch ran in a View Transition').toBeDefined();
+    expect(shown!.held, 'the height was held while it ran').not.toBe('');
+    const settled = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll<HTMLElement>('[data-section-canvas] > [data-section-item]')].map((element) => {
+      const box = element.getBoundingClientRect();
+      return [element.getAttribute('data-section-id')!, [box.left, box.top, box.width, box.height].map(Math.round)];
+    })));
+    expect(shown!.boxes).toEqual(settled);
+  });
+
+  test('a snap that wraps a card: what only moves down a row slides, the wrapped card fades above it, and every moving card is solid', async ({ page }) => {
+    const sections = await kitchenGrid();
+    await quietActivity();
+    await opened(page);
+    const resized = sections[1]!;
+    const wrapped = sections[2]!.id;
+    const below = sections.slice(3).map(({ id }) => id);
+    const card = item(page, resized.id);
+    await card.evaluate((element) => element.scrollIntoView({ block: 'start' }));
+    const step = await gridStep(page);
+    await watchPlates(page);
+    const resize = await pressResize(page, card);
+    await resize.move(2 * step);
+    await expect(card.locator('[data-span-badge]')).toHaveText('8 of 12');
+    await settleCanvas(page);
+    const seen = await platesSeen(page);
+    const of = (id: string) => seen.filter((frame) => frame.id === id);
+    expect(of(wrapped).length, 'the wrapped card animated').toBeGreaterThan(0);
+    expect(of(wrapped).every(({ properties, fading }) => properties.includes('opacity') && fading), 'it fades in, marked').toBe(true);
+    const sliding = below.filter((id) => of(id).length > 0);
+    expect(sliding.length, 'the cards under it moved down').toBeGreaterThan(0);
+    for (const id of sliding) {
+      expect(of(id).every(({ properties }) => properties.includes('transform') && !properties.includes('opacity')), `${id} slides, no blink`).toBe(true);
+      expect(Number(of(id)[0]!.z) || 0, `${id} is beneath the fading card`).toBeLessThan(Number(of(wrapped)[0]!.z));
+    }
+    expect(seen.filter(({ solid }) => !solid), 'every moving card is solid').toEqual([]);
+    // Escape rolls back the same way.
+    await watchPlates(page);
+    await page.keyboard.press('Escape');
+    await resize.release();
+    await settleCanvas(page);
+    const back = await platesSeen(page);
+    expect(back.filter(({ id }) => below.includes(id)).every(({ properties }) => !properties.includes('opacity')), 'the rollback slides them back').toBe(true);
+    expect(back.filter(({ solid }) => !solid), 'solid while rolling back').toEqual([]);
+    // The glass is back once it has finished.
+    await expect(page.locator('[data-section-canvas] > [data-motion-solid], [data-section-canvas] > [data-motion-fading]')).toHaveCount(0);
+  });
+
+  test('a keyboard move is a View Transition of solid cards', async ({ page }) => {
+    const sections = await kitchenGrid();
+    await quietActivity();
+    await opened(page);
+    await page.evaluate(() => {
+      const w = window as unknown as { __moveSeen: string[]; __start?: Document['startViewTransition'] };
+      w.__moveSeen = [];
+      w.__start ??= document.startViewTransition.bind(document);
+      const start = w.__start;
+      document.startViewTransition = ((update: () => void) => {
+        const transition = start(update);
+        transition.ready.then(() => {
+          for (const frame of document.querySelectorAll('[data-section-canvas] > * > .section-canvas__plate > :is(.section-frame, .shortcut-frame)')) {
+            const style = getComputedStyle(frame);
+            const alpha = (/\/\s*([\d.]+)\)$/.exec(style.backgroundColor) ?? /rgba\([^)]*,\s*([\d.]+)\)$/.exec(style.backgroundColor))?.[1] ?? '1';
+            w.__moveSeen.push(`${style.backdropFilter} ${Number(alpha) === 1 ? 'solid' : 'glass'}`);
+          }
+        }, () => undefined);
+        return transition;
+      }) as Document['startViewTransition'];
+    });
+    await gripOf(page, sections[1]!.id).focus();
+    await page.keyboard.press('ArrowDown');
+    await expect(placements(page).nth(2)).toHaveAttribute('data-section-id', sections[1]!.id);
+    await settleCanvas(page);
+    const seen = await page.evaluate(() => (window as unknown as { __moveSeen: string[] }).__moveSeen);
+    expect(seen.length, 'the move ran in a View Transition').toBeGreaterThan(0);
+    expect(new Set(seen)).toEqual(new Set(['none solid']));
+    await expect.poll(() => page.locator('[data-section-canvas] > * > .section-canvas__plate > .section-frame').first()
+      .evaluate((frame) => getComputedStyle(frame).backgroundColor), 'the glass is back').toMatch(/(\/|,)\s*0?\.\d+\)$/);
+  });
+});
+
+for (const width of [800, 1024]) {
+  test.describe(`Design review round 3b — narrow grid cards on a fine pointer at ${width}`, () => {
+    test.use({ viewport: { width, height: 900 } });
+
+    test('every header control and the grip’s hint stay inside their card', async ({ page }) => {
+      const sections = await kitchenSections();
+      // Two halves, then three thirds: the 4-column cards are the narrowest a fine pointer gets.
+      for (const [index, columnSpan] of [[0, 6], [1, 6], [2, 4], [3, 4], [4, 4]] as const) {
+        if (sections[index] !== undefined) await api.patch(`/api/sections/${sections[index]!.id}`, { columnSpan });
+      }
+      await api.patch(`/api/projects/${KITCHEN}`, { projectLayoutMode: 'grid' });
+      await opened(page);
+      await expect(canvas(page)).toHaveClass(/section-canvas--grid/);
+      const outside = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('[data-section-canvas] > .section-canvas__item')].flatMap((item) => {
+        const card = item.querySelector<HTMLElement>(':scope > .section-canvas__plate')!.getBoundingClientRect();
+        return [...item.querySelectorAll<HTMLElement>('header button, header [role="toolbar"]')].flatMap((control) => {
+          const box = control.getBoundingClientRect();
+          if (box.width === 0) return [];
+          const inside = box.left >= card.left - 0.5 && box.right <= card.right + 0.5 && box.top >= card.top - 0.5 && box.bottom <= card.bottom + 0.5;
+          return inside ? [] : [`${item.getAttribute('data-section-id')} ${control.getAttribute('aria-label') ?? control.className}: ${Math.round(box.left)}–${Math.round(box.right)} in ${Math.round(card.left)}–${Math.round(card.right)}`];
+        });
+      }));
+      expect(outside).toEqual([]);
+      // The grip's hint, on keyboard focus, stays inside each card.
+      for (const section of sections.slice(0, 5)) {
+        const card = item(page, section.id);
+        await card.locator('[data-section-collapse]').focus();
+        await page.keyboard.press('ArrowRight');
+        await expect(gripOf(page, section.id)).toBeFocused();
+        const hint = card.locator('app-move-hint');
+        await expect(hint).toBeVisible();
+        const hintBox = (await hint.boundingBox())!;
+        const plate = (await card.locator('.section-canvas__plate').boundingBox())!;
+        expect(hintBox.x, `${section.id}: the hint starts inside its card`).toBeGreaterThanOrEqual(plate.x - 0.5);
+        expect(hintBox.x + hintBox.width, `${section.id}: the hint ends inside its card`).toBeLessThanOrEqual(plate.x + plate.width + 0.5);
+      }
+    });
+  });
+}

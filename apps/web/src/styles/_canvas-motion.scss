@@ -36,12 +36,28 @@ html[data-canvas-motion]::view-transition-group(.rising) {
   z-index: var(--z-canvas-motion-rising);
 }
 
-// During a layout switch the cards are solid (the planes' solid fallback, no backdrop blur), so a card's snapshot never
-// shows another through its glass as they cross; the glass returns when the switch has finished.
-.section-canvas--switching > .section-canvas__item > .section-canvas__plate > :is(.section-frame, .shortcut-frame),
-.section-canvas--switching > .section-canvas__item > .section-canvas__plate.unknown-section {
+// While any canvas View Transition runs (a switch, a key or menu move, a keyboard resize step, Undo and Redo), and on a
+// card a pointer resize's snap moves (`data-motion-solid`, until the snap has finished), the cards are solid (the
+// planes' solid fallback, no backdrop blur): no snapshot or sliding card shows another through its glass as they cross
+// (design review round 3, item 8; round 3b, items 2 and 3). The solid fill comes on at once (the old snapshot is taken
+// with it) and the glass comes back over the fast token, its blur at once (round 3b, nit 8).
+.section-canvas__item > .section-canvas__plate > :is(.section-frame, .shortcut-frame),
+.section-canvas__item > .section-canvas__plate.unknown-section {
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+html[data-canvas-motion] .section-canvas__item > .section-canvas__plate > :is(.section-frame, .shortcut-frame),
+html[data-canvas-motion] .section-canvas__item > .section-canvas__plate.unknown-section,
+.section-canvas__item[data-motion-solid] > .section-canvas__plate > :is(.section-frame, .shortcut-frame),
+.section-canvas__item[data-motion-solid] > .section-canvas__plate.unknown-section {
   background: var(--plane-sheet-solid);
   backdrop-filter: none;
+  transition: none;
+}
+
+// A snap's card that fades in at a new row is stacked above the cards that slide (round 3b, item 2).
+.section-canvas > .section-canvas__item[data-motion-fading] {
+  z-index: var(--z-canvas-motion-card);
 }
 
 html[data-canvas-motion='fast']::view-transition-group(*),
@@ -192,6 +208,8 @@ html[data-canvas-motion]::view-transition-new(.placement) {
     animation: none;
   }
 
+  .section-canvas__item > .section-canvas__plate > :is(.section-frame, .shortcut-frame),
+  .section-canvas__item > .section-canvas__plate.unknown-section,
   .section-canvas__item.cdk-drag-preview.cdk-drag-animating,
   .section-canvas__item.cdk-drag-preview.cdk-drag-animating > .section-canvas__plate,
   .section-canvas--flow.cdk-drop-list-dragging > .section-canvas__item {

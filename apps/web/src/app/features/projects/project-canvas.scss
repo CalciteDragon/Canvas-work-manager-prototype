@@ -48,8 +48,12 @@
   align-items: flex-start;
 }
 
+// Design review round 3b, item 1: the rows pack at the top. A switch from flow holds the canvas at flow's taller height
+// while it runs (`holdCanvasHeight`); with the default `align-content: normal` that free space stretched the auto rows,
+// so the transition's new image showed every row low and they jumped up when the hold let go.
 .section-canvas--grid {
   grid-template-columns: repeat(12, minmax(0, 1fr));
+  align-content: start;
 }
 
 // Design review round 3, item 3: a grid item is as tall as its card, not its row, so the resize handle (which spans

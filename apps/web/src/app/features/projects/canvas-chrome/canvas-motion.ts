@@ -173,6 +173,9 @@ export class CanvasMotion {
   private slides = new Map<HTMLElement, Animation>();
   /** A pointer resize's running snap animations, by element (step 6b). */
   private snaps = new Map<HTMLElement, Animation>();
+  /** The wrappers a running snap marked `data-motion-solid` (and `data-motion-fading`), and which snap is the latest. */
+  private marked = new Set<HTMLElement>();
+  private snapGeneration = 0;
 
   /** A pointer gesture (a CDK drag, a pointer resize) is running: no View Transition may start. */
   readonly gestureActive = (): boolean => this.gestures() > 0;
@@ -238,9 +241,12 @@ export class CanvasMotion {
    * at once, never held and never in a View Transition (it is the gesture itself). Then, on the pace's token:
    * - a card that stays in its row slides from where it showed (a running snap's offset included) to its new place,
    *   and its end-edge chrome (its handle's bar, the badge) rides with it;
-   * - a card that changes rows (its row, counted by the distinct tops of the cards, is another) never slides between
-   *   rows under the others' glass: it and its edge chrome fade in at the new place on `--duration-fast` (design review
-   *   round 3, item 2b);
+   * - a card that changes rows (its row, counted by the distinct tops of the cards, is another) and its inline place
+   *   never slides across the others: it and its edge chrome fade in at the new place on `--duration-fast` (design
+   *   review round 3, item 2b), stacked above the cards that slide; a card that only moves up or down a row slides
+   *   (round 3b, item 2: a wrap no longer blinks the lower canvas);
+   * - every card that moves is solid (`data-motion-solid` on its wrapper, the fading ones also `data-motion-fading`)
+   *   until the snap has finished, so no glass shows another card through it;
    * - the resized card's growth is revealed by a mask from its old size whose edge is soft (40 px over the old edge),
    *   so a row's meta dissolves in rather than showing cut mid-word (item 2a), its edge chrome following the edge; a narrower card shows its new width at once, and its edge chrome jumps with
    *   the edge (item 1b).
@@ -256,6 +262,7 @@ export class CanvasMotion {
     }]));
     for (const animation of this.snaps.values()) animation.cancel();
     this.snaps.clear();
+    this.unmarkSnap();
     change.apply();
     change.render();
     change.rendered?.();
@@ -265,10 +272,18 @@ export class CanvasMotion {
     const easing = getComputedStyle(document.documentElement).getPropertyValue('--ease-out').trim() || 'ease-out';
     const started: Animation[] = [];
     const play = (element: HTMLElement, from: Keyframe, to: Keyframe, length = duration) => {
-      if (typeof element.animate !== 'function' || length <= 0) return;
+      if (typeof element.animate !== 'function' || length <= 0) return false;
       const animation = element.animate([from, to], { duration: length, easing });
       this.snaps.set(element, animation);
       started.push(animation);
+      return true;
+    };
+    // Every card that moves is solid while the snap runs (no glass shows another card through it), and a card that
+    // fades in is stacked above the ones that slide (design review round 3b, item 2).
+    const mark = (item: HTMLElement, fading: boolean) => {
+      item.setAttribute('data-motion-solid', '');
+      if (fading) item.setAttribute('data-motion-fading', '');
+      this.marked.add(item);
     };
     const placements = change.placements();
     const now = new Map(placements.map((placement) => [placement.item, placement.plate.getBoundingClientRect()]));
@@ -279,13 +294,15 @@ export class CanvasMotion {
       const box = now.get(placement.item);
       if (was === undefined || box === undefined) continue;
       const edges = placement.edges ?? [];
-      if (rowsBefore(was.plate.top) !== rowsAfter(box.top)) {
-        play(placement.plate, { opacity: 0 }, { opacity: 1 }, fade);
+      const dx = was.plate.left - box.left;
+      const dy = was.plate.top - box.top;
+      // A card that changes rows and its inline place would cross under the others: it fades in at its new place. A
+      // card that only moves up or down (a full-width card pushed down a row) slides, as a row-mate does.
+      if (rowsBefore(was.plate.top) !== rowsAfter(box.top) && Math.abs(dx) >= 0.5) {
+        if (play(placement.plate, { opacity: 0 }, { opacity: 1 }, fade)) mark(placement.item, true);
         edges.forEach((edge) => play(edge, { opacity: 0 }, { opacity: 1 }, fade));
         continue;
       }
-      const dx = was.plate.left - box.left;
-      const dy = was.plate.top - box.top;
       const narrower = placement.resized === true && box.width < was.plate.width - 0.5;
       // A narrower card (often taller, as its text rewraps) shows its new size at once: only growth is revealed.
       const wider = placement.resized === true && !narrower ? Math.max(0, box.width - was.plate.width) : 0;
@@ -294,11 +311,11 @@ export class CanvasMotion {
       if (wider >= 0.5 || taller >= 0.5) {
         // A soft edge over the old one: a row's meta fades in rather than showing cut mid-word, and the card's end
         // never reads as a square, broken edge (design review round 3, item 2a, after the rounded clip still cut text).
-        play(placement.plate,
+        if (play(placement.plate,
           { transform: `translate(${dx}px, ${dy}px)`, ...revealMask(wider, taller) },
-          { transform: 'none', ...revealMask(0, 0) });
+          { transform: 'none', ...revealMask(0, 0) })) mark(placement.item, false);
       } else if (moved) {
-        play(placement.plate, { transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' });
+        if (play(placement.plate, { transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' })) mark(placement.item, false);
       }
       // A narrower card's edge is already where it lands: its chrome jumps with it.
       if (narrower) continue;
@@ -312,13 +329,27 @@ export class CanvasMotion {
         play(edge, { transform: `translate(${ex}px, ${ey}px)` }, { transform: 'none' });
       });
     }
-    return Promise.all(started.map((animation) => Promise.resolve(animation.finished).catch(() => undefined))).then(() => undefined);
+    const generation = ++this.snapGeneration;
+    return Promise.all(started.map((animation) => Promise.resolve(animation.finished).catch(() => undefined))).then(() => {
+      // A later snap owns the marks now.
+      if (this.snapGeneration === generation) this.unmarkSnap();
+    });
   }
 
   /** Ends every running snap at its final geometry. */
   private finishSnaps(): void {
     for (const animation of this.snaps.values()) animation.finish?.();
     this.snaps.clear();
+    this.unmarkSnap();
+  }
+
+  /** The cards a snap marked solid (and fading) go back to glass. */
+  private unmarkSnap(): void {
+    for (const item of this.marked) {
+      item.removeAttribute('data-motion-solid');
+      item.removeAttribute('data-motion-fading');
+    }
+    this.marked.clear();
   }
 
   /** A plate's box as it shows: its transform is in its box already, and a running reveal's hidden part is taken off. */
