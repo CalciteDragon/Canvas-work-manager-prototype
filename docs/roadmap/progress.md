@@ -17,6 +17,7 @@ verification follow-ups rather than feature slices.
 |---|---|---|---|
 | 70 | Slice 70 — UI/UX overhaul — evidence and direction | User-requested frosted-glass redesign: evidence and direction through Gate 1 (done), then the redesign slices in layer order until the protocol's stop rule | [70-ui-ux-overhaul.md](active/70-ui-ux-overhaul.md) |
 | 85.4 | Slice 85.4 — Close-out fixes | The overhaul's open S2 records, routed by the owner at the close-out sheet: the phone Undo label, the 320 removal toast, the Design Lab at phone width and the Calendar and Search placeholders | [85.4-close-out-fixes.md](active/85.4-close-out-fixes.md) |
+| 85.5 | Slice 85.5 — Container layout pass | The owner's container layout pass before 85.4's real use: a flow and grid picker on the canvas, clean add-section and resize controls, and animated, intuitive moving and resizing in both layouts | [85.5-container-layout-pass.md](active/85.5-container-layout-pass.md) |
 
 ### Planned
 

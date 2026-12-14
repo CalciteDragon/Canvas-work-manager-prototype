@@ -192,9 +192,11 @@ the 26 routed S2 records, C85-CL-01 and 63 S3 records that ride along, each with
 stop rule at one commit, and all five criteria hold: no S1, 11 open S2 against fewer than 15, the core tasks at or
 below baseline with no dead end, 0 serious or critical axe results, and "mostly S3" carried
 ([decision](../decisions/2026-12-targeted-close-out-after-85-1.md), amended). The owner answered its sheet "just keep
-going until you fix all the serious issues". **Next: [Slice 85.4 — Close-out fixes](active/85.4-close-out-fixes.md)** (active; step 1 plan written)
+going until you fix all the serious issues". [Slice 85.4 — Close-out fixes](active/85.4-close-out-fixes.md) (active; Gate 2 passed 2026-12-14)
 fixes all 11 open S2, including the 9 that were open by decision (the Design Lab at phone width and the Calendar and
-Search placeholders). The umbrella stays active until 85.4 leaves 0 open S2, and then closes with an Outcome that
+Search placeholders). **Now: [Slice 85.5 — Container layout pass](active/85.5-container-layout-pass.md)** (active; step 1
+plan written), which the owner asked for before 85.4's real use: a flow and grid picker on the canvas, clean
+add-section and resize controls, and animated moving and resizing; 85.4's real use runs together with 85.5's. The umbrella stays active until 85.4 leaves 0 open S2, and then closes with an Outcome that
 links the baseline and final contact sheets. [Slice 86](planned/86-touch-and-real-device-follow-up.md) holds the
 deferred touch and real-device work. See the
 umbrella’s [handoff](active/70-ui-ux-overhaul.md#next-chat-handoff--phase-3-slice-plan).
