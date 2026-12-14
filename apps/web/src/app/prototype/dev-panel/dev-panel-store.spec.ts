@@ -136,9 +136,9 @@ describe('DevPanelStore', () => {
       });
     });
 
-    it('files notes under the slice in progress (Slice 85.4, the close-out fixes)', () => {
-      // The one literal: the close-out fixes' friction notes must read `slice: 85.4` (§79). Bump it with the constant.
-      expect(CURRENT_SLICE).toBe(85.4);
+    it('files notes under the slice in progress (Slice 85.5, the container layout pass)', () => {
+      // The one literal: the container layout pass's friction notes must read `slice: 85.5` (§79). Bump it with the constant.
+      expect(CURRENT_SLICE).toBe(85.5);
     });
 
     it('captures a null project off a project page, and does not reload', async () => {

@@ -1,0 +1,213 @@
+{
+  "spanPatches": [
+    200,
+    200,
+    200,
+    200
+  ],
+  "vt-dark": {
+    "during": {
+      "census": 26,
+      "collapse": {
+        "tag": "HTML",
+        "isTarget": false
+      }
+    },
+    "after": {
+      "collapse": {
+        "tag": "path",
+        "isTarget": true
+      },
+      "flow": 1
+    }
+  },
+  "vt-light": {
+    "during": {
+      "census": 26,
+      "collapse": {
+        "tag": "HTML",
+        "isTarget": false
+      }
+    },
+    "after": {
+      "collapse": {
+        "tag": "path",
+        "isTarget": true
+      },
+      "flow": 1
+    }
+  },
+  "vt-nested-dark": {
+    "pseudos": [
+      "::view-transition-group",
+      "::view-transition-group-children",
+      "::view-transition-new",
+      "::view-transition-old"
+    ]
+  },
+  "vt-nested-light": {
+    "pseudos": [
+      "::view-transition-group",
+      "::view-transition-group-children",
+      "::view-transition-new",
+      "::view-transition-old"
+    ]
+  },
+  "vt-pointer-events-none": {
+    "during": {
+      "tag": "HTML",
+      "isTarget": false
+    },
+    "clickDuringChangedCollapse": false
+  },
+  "vt-click-during-default": {
+    "lost": true
+  },
+  "resize-after-vt": {
+    "before": "6",
+    "mid": "4",
+    "after": "4"
+  },
+  "vt-mid-drag": {
+    "readyOutcome": "ready",
+    "elementFromPointDuring": "HTML",
+    "sortedDuringTransition": 2,
+    "clonesPresent": 2
+  },
+  "flow-sort": {
+    "sorted": 1,
+    "framesWithSiblingSlide": 11,
+    "settleAnimationsAtDrop": 1,
+    "orderBefore": [
+      "section-project-kitchen-brief",
+      "section-project-kitchen-tasks",
+      "section-project-kitchen-progress"
+    ],
+    "orderAfter": [
+      "section-project-kitchen-tasks",
+      "section-project-kitchen-brief",
+      "section-project-kitchen-progress"
+    ]
+  },
+  "gridSpans": [
+    "6",
+    "6",
+    "4",
+    "4",
+    "12"
+  ],
+  "grid-sort-inner": {
+    "sorted": 1,
+    "framesWithFlip": 12,
+    "maxConcurrentFlips": 17,
+    "moved": true,
+    "landedAt": 3,
+    "count": 5,
+    "firstBox": true
+  },
+  "grid-sort-wrapper": {
+    "sorted": 18,
+    "framesWithFlip": 29,
+    "maxConcurrentFlips": 4,
+    "moved": true,
+    "landedAt": 2,
+    "count": 5,
+    "firstBox": true
+  },
+  "grid-sort-none": {
+    "sorted": 1,
+    "framesWithFlip": 0,
+    "maxConcurrentFlips": 0,
+    "moved": true,
+    "landedAt": 3,
+    "count": 5,
+    "firstBox": true
+  },
+  "scroller": "MAIN.workspace",
+  "scrollHoldWorkingIndex": 1,
+  "scroll-hold-plain": {
+    "groupsFromToY": null,
+    "before": 210.5,
+    "firstFrames": 210.5,
+    "after": 210.5,
+    "scrollTop": 370,
+    "shot": true
+  },
+  "scroll-hold-vt": {
+    "groupsFromToY": [
+      [
+        1175,
+        1295
+      ],
+      [
+        211,
+        331
+      ],
+      [
+        0,
+        0
+      ],
+      [
+        1492,
+        1612
+      ],
+      [
+        714,
+        834
+      ],
+      [
+        38,
+        38
+      ],
+      [
+        516,
+        636
+      ]
+    ],
+    "before": 210.5,
+    "firstFrames": 210.5,
+    "after": 210.5,
+    "scrollTop": 370,
+    "shot": true
+  },
+  "scroll-hold-vt-held": {
+    "groupsFromToY": [
+      [
+        714,
+        714
+      ],
+      [
+        211,
+        211
+      ],
+      [
+        1175,
+        1175
+      ],
+      [
+        0,
+        0
+      ],
+      [
+        38,
+        -82
+      ],
+      [
+        1492,
+        1492
+      ],
+      [
+        516,
+        516
+      ]
+    ],
+    "before": 210.5,
+    "firstFrames": 210.5,
+    "after": 210.5,
+    "scrollTop": 370,
+    "shot": true
+  },
+  "reduce": {
+    "itemTransitionDuration": "0s"
+  }
+}

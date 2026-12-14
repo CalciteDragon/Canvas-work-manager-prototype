@@ -55,6 +55,23 @@ behind its Section button, so `toast-undo-section-removal` removes the section t
 that the tree's **Choose pages…** opens (in the drawer behind Menu at 375), whose `surfaces.json` entries carry
 `replaces: "edit-project-menu-open"`. The count stays at ten surfaces and 24 frames.
 
+Slice 85.5 (the container layout pass) uses `ux/slice85-5.config.ts`: Slice 85.4's rig on its own ports (web 4267,
+host 4371; never 4200 or 4310, never beside another rig), `.prototype/ux-slice85-5.json` (copied from
+`prototype/seeds/empty.json` before each capture) and `ux-output/slice85-5-capture-results`, one build, reading
+`UX_CHROMIUM` inline; its `testMatch` is `capture.ts` and `container-layout-verification.ts` (the design review set and
+the frame strips, added at step 1). The motion checks K1–K6 are helpers in `ux/motion.ts` that read the page and return
+plain numbers: `readBoxes` and `diffBoxes`/`unexpectedShifts` (the box diff, 0.5 px tolerance), `startMotionRecorders`
+and `readMotionRecorders` (Long Animation Frame entries where the browser has them, `requestAnimationFrame` intervals
+otherwise, and an advisory `layout-shift` sum), `animationCensus`/`movingAnimations` (every running animation with its
+properties and view-transition pseudo-element), `computedTransitions`, `boxesOnNextFrame`, `settle`,
+`inlineMotionStyles`/`leftoverStyles`, `tokenDurationMs` (a token resolved through a probe's `transition-duration`,
+since a custom property computes to its unresolved text) and `literalDurations` (the K6 grep). `ux/motion.check.ts`,
+run by `ux/motion.config.ts` with no server (`npx playwright test -c ux/motion.config.ts` from `apps/e2e`), proves each
+one on a page of its own: a deliberate shift, a long frame, a moving animation and a View Transition with and without
+reduced motion, a leftover inline transform, an interrupted transition and literal durations. Step 0's spike,
+`ux/spike/canvas-motion-spike.mjs`, ran against a throwaway build made from `ux/spike/canvas-motion-spike.patch`; its
+reading is `docs/roadmap/70-ui-ux/container-layout-85-5/motion-spike.json`.
+
 Slice 85.4 (the close-out fixes) uses `ux/slice85-4.config.ts`: Slice 85.3's rig on its own ports (web 4266, host
 4368; never 4200 or 4310, never beside another rig), `.prototype/ux-slice85-4.json` (copied from
 `prototype/seeds/empty.json` before each capture) and `ux-output/slice85-4-capture-results`, one build and no
