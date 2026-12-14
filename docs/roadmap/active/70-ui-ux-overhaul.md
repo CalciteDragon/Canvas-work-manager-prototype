@@ -479,7 +479,7 @@ Its [sheet](../70-ui-ux/close-out-85/sheet.md) and the final contact sheet are p
 answered on 2026-12-12: "just keep going until you fix all the serious issues, and go with recommended otherwise". So
 the umbrella does not close yet.
 
-**Next: [Slice 85.5 — Container layout pass](85.5-container-layout-pass.md)** (active; step 1 plan written 2026-12-14).
+**Next: [Slice 85.5 — Container layout pass](85.5-container-layout-pass.md)** (active; plan accepted 2026-12-14).
 The owner passed 85.4's Gate 2 on 2026-12-14 and asked, before its real use, for a container layout pass: a flow and
 grid picker at the canvas's top right, clean add-section and resize controls, and animated, intuitive moving and
 resizing in both layouts. 85.4's real use runs together with 85.5's, its re-measure is taken at a commit that includes

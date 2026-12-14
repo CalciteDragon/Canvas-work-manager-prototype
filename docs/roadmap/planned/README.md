@@ -31,7 +31,7 @@ completed on 2026-12-12: the stop rule holds, and the owner routed the 11 open S
 candidates that are not on §82's list:
 - [Slice 85.4 — Close-out fixes](../active/85.4-close-out-fixes.md) holds those 11 S2 records and is active (Gate 2 passed;
   its real use waits for [Slice 85.5 — Container layout pass](../active/85.5-container-layout-pass.md), the owner's
-  container layout pass, active with its step 1 plan written);
+  container layout pass, active, its plan accepted);
 - [Slice 86 — Touch and real-device follow-up](86-touch-and-real-device-follow-up.md) holds the touch work the
   overhaul deferred.
 
