@@ -737,7 +737,9 @@ describe('the header summary (Slice 79, L4-023)', () => {
     expect([getComputedStyle(row).flexGrow, getComputedStyle(row).minWidth]).toEqual(['1', '0px']);
     expect([title.overflow, title.whiteSpace, title.minWidth]).toEqual(['hidden', 'nowrap', '0px']);
     expect([summary.flexShrink, summary.whiteSpace]).toEqual(['0', 'nowrap']);
-    expect(controls.flexShrink).toBe('0');
+    // The toolbar still wraps below as a whole first (its basis is its own width); on its own line it may shrink and
+    // wrap its tools, at the line's end, in a card too narrow for it (design review round 3b, items 4 and 5).
+    expect([controls.flexBasis, controls.flexShrink, controls.flexWrap, controls.marginInlineStart]).toEqual(['auto', '1', 'wrap', 'auto']);
   });
 });
 

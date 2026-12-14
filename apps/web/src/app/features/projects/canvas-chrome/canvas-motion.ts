@@ -70,22 +70,33 @@ export interface SnapChange {
 
 /** How far a revealing mask reaches past the plate's edges, so its shadow and focus ring are never cut. */
 const REVEAL_OUTSET = 64;
-/** The width of the reveal's soft edge, centred on the card's old edge: text dissolves in rather than being cut. */
+/**
+ * The width of the reveal's soft edge, which ends at the card's old edge (where its bar is), so text dissolves in
+ * rather than being cut, and none shows past the bar (design review round 3b, nit 7).
+ */
 const REVEAL_FEATHER = 40;
-/** A mask layer's size: the plate's box plus the outset on both sides, less what is still hidden. */
-const revealSize = (hidden: number) => {
-  const extra = hidden < 0.5 ? 2 * REVEAL_OUTSET : REVEAL_OUTSET + REVEAL_FEATHER / 2 - hidden;
+/**
+ * A mask layer's size along one axis: the plate's box plus the outset on both sides (nothing hidden), or, where the card
+ * grows, the box less what is still hidden plus one outset (the layer starts an outset before the box), so its feather
+ * ends at the old edge. `done` is the reveal's end for a growing axis: the feather just past the new edge, so the mask's
+ * edge keeps pace with the bar.
+ */
+const revealSize = (hidden: number, done = false) => {
+  const extra = done ? REVEAL_OUTSET + REVEAL_FEATHER : hidden < 0.5 ? 2 * REVEAL_OUTSET : REVEAL_OUTSET - hidden;
   return extra < 0 ? `calc(100% - ${-extra}px)` : `calc(100% + ${extra}px)`;
 };
-/** The reveal's mask, under two sizes: one soft layer for the end edge's growth, one for the bottom's. */
-const revealMask = (wider: number, taller: number): Keyframe => ({
+/**
+ * The reveal's mask, under two sizes: one soft layer for the end edge's growth, one for the bottom's. `done` gives the
+ * end keyframe of the axes that grew.
+ */
+const revealMask = (wider: number, taller: number, done: { wider: boolean; taller: boolean } = { wider: false, taller: false }): Keyframe => ({
   maskImage: `linear-gradient(to right, #000 calc(100% - ${REVEAL_FEATHER}px), transparent), `
     + `linear-gradient(to bottom, #000 calc(100% - ${REVEAL_FEATHER}px), transparent)`,
   maskRepeat: 'no-repeat',
   maskPosition: `-${REVEAL_OUTSET}px -${REVEAL_OUTSET}px`,
   maskClip: 'no-clip',
   maskComposite: 'intersect',
-  maskSize: `${revealSize(wider)} ${revealSize(0)}, ${revealSize(0)} ${revealSize(taller)}`,
+  maskSize: `${revealSize(wider, done.wider)} ${revealSize(0)}, ${revealSize(0)} ${revealSize(taller, done.taller)}`,
 });
 
 /** The part of a browser `ViewTransition` this helper uses. */
@@ -247,7 +258,7 @@ export class CanvasMotion {
    *   (round 3b, item 2: a wrap no longer blinks the lower canvas);
    * - every card that moves is solid (`data-motion-solid` on its wrapper, the fading ones also `data-motion-fading`)
    *   until the snap has finished, so no glass shows another card through it;
-   * - the resized card's growth is revealed by a mask from its old size whose edge is soft (40 px over the old edge),
+   * - the resized card's growth is revealed by a mask from its old size whose edge is soft (40 px, ending at the old edge),
    *   so a row's meta dissolves in rather than showing cut mid-word (item 2a), its edge chrome following the edge; a narrower card shows its new width at once, and its edge chrome jumps with
    *   the edge (item 1b).
    * Only plates and the edge's chrome animate: the wrappers keep their layout boxes. A change that lands at once (the
@@ -313,7 +324,7 @@ export class CanvasMotion {
         // never reads as a square, broken edge (design review round 3, item 2a, after the rounded clip still cut text).
         if (play(placement.plate,
           { transform: `translate(${dx}px, ${dy}px)`, ...revealMask(wider, taller) },
-          { transform: 'none', ...revealMask(0, 0) })) mark(placement.item, false);
+          { transform: 'none', ...revealMask(0, 0, { wider: wider >= 0.5, taller: taller >= 0.5 }) })) mark(placement.item, false);
       } else if (moved) {
         if (play(placement.plate, { transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' })) mark(placement.item, false);
       }
@@ -356,12 +367,12 @@ export class CanvasMotion {
   private shownBox(plate: HTMLElement): { left: number; top: number; width: number; height: number } {
     const box = plate.getBoundingClientRect();
     const sizes = this.snaps.has(plate) ? getComputedStyle(plate).maskSize.split(',') : [];
-    // Each layer's size reads `calc(100% ± Npx)`: what is hidden is the outset and half the feather, less N.
+    // Each layer's size reads `calc(100% ± Npx)`: what is hidden is the outset less N.
     const hidden = (size: string | undefined) => {
       const term = /calc\(100% ([+-]) ([\d.]+)px\)/.exec(size ?? '');
       if (term === null) return 0;
       const extra = (term[1] === '-' ? -1 : 1) * Number.parseFloat(term[2]!);
-      return Math.max(0, REVEAL_OUTSET + REVEAL_FEATHER / 2 - extra);
+      return Math.max(0, REVEAL_OUTSET - extra);
     };
     const across = sizes[0]?.trim().split(/\s+(?=calc)/)[0];
     const down = sizes[1]?.trim().split(/\s+(?=calc)/)[1];

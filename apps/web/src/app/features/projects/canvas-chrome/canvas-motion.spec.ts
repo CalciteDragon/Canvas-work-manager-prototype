@@ -503,17 +503,18 @@ describe('CanvasMotion — a pointer resize’s snaps (Slice 85.5, step 6b)', ()
 
     const [revealed, options] = keyframes(plate.animate);
     expect(options.duration).toBe(120);
-    // The card grew 100 px wider and 40 px taller: masked to its old size by a soft 40 px edge centred on the old edge
-    // (64 px of outset keep the shadow; 64 + 20 - 100 = -16, 64 + 20 - 40 = 44), so no row's text is guillotined
-    // mid-reveal, then let go (design review round 3, item 2a). No hard clip is left.
+    // The card grew 100 px wider and 40 px taller: masked to its old size by a soft 40 px edge that ends at the old
+    // edge, where the bar is (64 px of outset keep the shadow; 64 - 100 = -36, 64 - 40 = 24), so no row's text is
+    // guillotined mid-reveal and none shows past the bar (design review round 3, item 2a; round 3b, nit 7). It ends
+    // with the feather just past the new edge, so the mask's edge keeps pace with the bar. No hard clip is left.
     expect(revealed[0]).toMatchObject({
       transform: 'translate(0px, 0px)',
-      maskSize: 'calc(100% - 16px) calc(100% + 128px), calc(100% + 128px) calc(100% + 44px)',
+      maskSize: 'calc(100% - 36px) calc(100% + 128px), calc(100% + 128px) calc(100% + 24px)',
       maskImage: expect.stringMatching(/linear-gradient\(to right, #000 calc\(100% - 40px\), transparent\), linear-gradient\(to bottom/),
       maskClip: 'no-clip',
       maskComposite: 'intersect',
     });
-    expect(revealed[1]).toMatchObject({ transform: 'none', maskSize: 'calc(100% + 128px) calc(100% + 128px), calc(100% + 128px) calc(100% + 128px)' });
+    expect(revealed[1]).toMatchObject({ transform: 'none', maskSize: 'calc(100% + 104px) calc(100% + 128px), calc(100% + 128px) calc(100% + 104px)' });
     expect(revealed[0]).not.toHaveProperty('clipPath');
     // Its row-mate wrapped to the next row: it never slides under the glass between rows; it fades in at its new
     // place on the fast token (item 2b).

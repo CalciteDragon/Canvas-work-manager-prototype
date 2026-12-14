@@ -265,11 +265,17 @@
     min-block-size: var(--size-hit-target);
   }
 
-  // A handle on the canvas's end edge reaches only as far as the workspace's gutter, so the page never scrolls
-  // sideways; its target is 40 px there (the 44 px elsewhere would reach 4 px past the gutter).
+  // A handle on the canvas's end edge is 44 px too (design review round 3b, nit 2): its reach past the card is the
+  // workspace's gutter plus the editable canvas's own end margin (the 4 px the gutter lacks), so the page never scrolls
+  // sideways. A margin, not padding, so the canvas's box (the resize's track and its guide) is still the cards'; the
+  // canvas bar takes the same margin, so the picker's end stays on the cards'.
+  .section-canvas--editable,
+  :host:has(.section-canvas--editable) .canvas-bar {
+    margin-inline-end: calc(var(--size-hit-target) - var(--space-4) - var(--space-5));
+  }
+
   .section-canvas__item--at-end {
-    --canvas-handle-touch-reach: var(--space-5);
-    --canvas-handle-tip-end: var(--space-5);
+    --canvas-handle-tip-end: calc(var(--size-hit-target) - var(--space-4));
   }
 }
 

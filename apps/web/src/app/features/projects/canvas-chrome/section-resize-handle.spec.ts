@@ -59,6 +59,21 @@ describe('SectionResizeHandle (§27)', () => {
     expect(cancelled).toHaveBeenCalledOnce();
   });
 
+  it('the bar goes to rest at once when Escape ends a drag, as on release: no transition for that frame (review 3b, nit 6)', async () => {
+    const { fixture, button } = render();
+    button.dispatchEvent(pointer('pointerdown', 300));
+    fixture.detectChanges();
+    expect(button.classList).toContain('is-dragging');
+    button.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    fixture.detectChanges();
+    expect(button.classList).not.toContain('is-dragging');
+    expect(button.classList).toContain('is-settling');
+    // Two frames later the bar's own hover and focus transitions are back.
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    fixture.detectChanges();
+    expect(button.classList).not.toContain('is-settling');
+  });
+
   it('Escape pressed elsewhere during a pointer drag cancels, since the pressed handle never takes focus', () => {
     const { button, handle } = render();
     const commits: number[] = [];

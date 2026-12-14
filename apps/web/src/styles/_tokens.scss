@@ -199,8 +199,9 @@
   // that must reach 3:1 are per theme (`--canvas-*-strength`, measured in `design-review.md`).
   --canvas-picker-segment: 2rem;
   --canvas-picker-inset: 0.125rem;
-  // Design review round 3 (nit 15): between the segments, so a focus ring on one never touches the other's thumb.
-  --canvas-picker-gap: 0.125rem;
+  // Design review round 3 (nit 15), round 3b (nit 9): between the segments, so a focus ring on one (2 px offset, 2 px
+  // wide) leaves 2 px clear of the other's thumb.
+  --canvas-picker-gap: 0.375rem;
   --canvas-picker-height: calc(var(--canvas-picker-segment) + var(--canvas-picker-inset) * 2);
   --canvas-picker-radius: calc(0.625rem * var(--knob-radius-scale));
   --canvas-picker-segment-radius: calc(0.5rem * var(--knob-radius-scale));

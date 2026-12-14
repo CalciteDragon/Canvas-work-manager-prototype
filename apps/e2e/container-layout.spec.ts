@@ -505,9 +505,15 @@ test.describe('J7 — resize, the controls (step 4)', () => {
       const card = item(page, first!.id);
       const host = (await card.locator('app-section-resize-handle').boundingBox())!;
       expect(host.width).toBeGreaterThanOrEqual(44);
-      // On the canvas's end edge the reach stops at the workspace's gutter: 40 px there.
+      // On the canvas's end edge too (design review round 3b, nit 2): the editable canvas's own end margin keeps its
+      // 44 px inside the workspace's gutter, and the picker's end stays on the cards'.
       const atEnd = page.locator('[data-section-canvas] > .section-canvas__item--at-end app-section-resize-handle').first();
-      expect((await atEnd.boundingBox())!.width).toBeGreaterThanOrEqual(40);
+      const endBox = (await atEnd.boundingBox())!;
+      expect(endBox.width).toBeGreaterThanOrEqual(44);
+      expect(endBox.x + endBox.width).toBeLessThanOrEqual(await page.evaluate(() => document.querySelector('main')!.getBoundingClientRect().right));
+      const plateEnd = (await page.locator('[data-section-canvas] > .section-canvas__item--at-end > .section-canvas__plate').first().boundingBox())!;
+      const pickerBox = (await picker(page).boundingBox())!;
+      expect(Math.abs(plateEnd.x + plateEnd.width - (pickerBox.x + pickerBox.width)), 'the picker ends where the cards do').toBeLessThan(1);
       const mark = (await card.locator('app-section-resize-handle .mark').boundingBox())!;
       const hit = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest('app-section-resize-handle') !== null, centre(mark));
       expect(hit).toBe(true);
@@ -1862,7 +1868,8 @@ test.describe('Design review round 3 — the canvas at 1440', () => {
     expect(seen!.rising, 'the second half rises into the first row, beneath').toBeGreaterThan(0);
     await expect(page.locator('[data-section-canvas] > [data-motion-rising]')).toHaveCount(0);
     await expect(canvas(page)).not.toHaveClass(/section-canvas--switching/);
-    expect(await page.locator('[data-section-canvas] > * > .section-canvas__plate > .section-frame').first()
+    // The glass comes back over the fast token (design review round 3b, nit 8).
+    await expect.poll(() => page.locator('[data-section-canvas] > * > .section-canvas__plate > .section-frame').first()
       .evaluate((frame) => getComputedStyle(frame).backgroundColor), 'the glass is back').toMatch(/(\/|,)\s*0?\.\d+\)$/);
     await expect(liveRegion(page)).toHaveText('Layout set to grid.');
   });
@@ -2053,7 +2060,7 @@ test.describe('Design review round 3b — the canvas at 1440', () => {
     await resize.release();
     await settleCanvas(page);
     const back = await platesSeen(page);
-    expect(back.filter(({ id }) => below.includes(id)).every(({ properties }) => !properties.includes('opacity')), 'the rollback slides them back').toBe(true);
+    expect(back.filter(({ id }) => (below as string[]).includes(id)).every(({ properties }) => !properties.includes('opacity')), 'the rollback slides them back').toBe(true);
     expect(back.filter(({ solid }) => !solid), 'solid while rolling back').toEqual([]);
     // The glass is back once it has finished.
     await expect(page.locator('[data-section-canvas] > [data-motion-solid], [data-section-canvas] > [data-motion-fading]')).toHaveCount(0);

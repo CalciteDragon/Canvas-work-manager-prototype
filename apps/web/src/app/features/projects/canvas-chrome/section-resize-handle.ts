@@ -45,6 +45,7 @@ let nextId = 0;
       [attr.aria-valuenow]="displayedSpan()"
       [attr.aria-valuetext]="valueText()"
       [class.is-dragging]="dragging()"
+      [class.is-settling]="settling()"
       (pointerdown)="pointerDown($event)"
       (pointermove)="pointerMove($event)"
       (pointerup)="pointerUp($event)"
@@ -99,6 +100,8 @@ export class SectionResizeHandle {
   /** The keyboard tip is showing (keyboard focus, until the first step, Escape or the focus leaves). */
   protected readonly tipOpen = signal(false);
   protected readonly dragging = signal(false);
+  /** The frame a pointer drag ends: the bar drops its drag look with no transition (design review round 3b, nit 6). */
+  protected readonly settling = signal(false);
   private readonly keyboardSpan = signal<SectionColumnSpan | null>(null);
   private pointerDrag: {
     pointerId: number;
@@ -260,6 +263,10 @@ export class SectionResizeHandle {
   private endPointer(drag: NonNullable<SectionResizeHandle['pointerDrag']>): void {
     this.pointerDrag = null;
     this.dragging.set(false);
+    // A release and a cancel alike put the bar at rest at once; its own hover and focus transitions are back two
+    // frames later, once the rest look has painted.
+    this.settling.set(true);
+    requestAnimationFrame(() => requestAnimationFrame(() => this.settling.set(false)));
     try {
       if (drag.button.hasPointerCapture(drag.pointerId))
         drag.button.releasePointerCapture(drag.pointerId);

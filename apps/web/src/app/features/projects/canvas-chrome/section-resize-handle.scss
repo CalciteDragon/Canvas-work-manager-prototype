@@ -88,6 +88,12 @@
   outline: none;
 }
 
+// The frame a drag ends (a release, or Escape mid-drag): the bar is at rest at once, with no colour or length transition
+// left showing the drag's accent (design review round 3b, nit 6).
+[data-resize-handle].is-settling .mark {
+  transition: none;
+}
+
 // The keyboard tip, under the ring, its end edge on the ring's, so it reaches back over the card; at the canvas's end
 // its end edge is the card's, never past the canvas. It wraps rather than growing wide, and closes on the first step. It takes the pointer (WCAG 1.4.13, hoverable); its bridge spans the
 // space up to the ring.
