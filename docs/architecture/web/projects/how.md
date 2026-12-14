@@ -498,8 +498,8 @@ clears it too. The frame's alert describes Collapse.
 - `ShellStore` in [core](../core/overview.md) shares the `project.*` frames but does not
   import this feature.
 - [prototype-tooling](../prototype-tooling/overview.md) — the Design Lab's live panels
-  render `ProjectSectionFrame` and the canvas with fixtures; `ProjectLayoutControl`
-  writes `projectLayoutMode`.
+  render `ProjectSectionFrame` and the canvas with fixtures; its inspector's layout list writes
+  `projectLayoutMode` as rigging (the product switch is the canvas's `LayoutPicker`, Slice 85.5).
 - [testing](../../testing/overview.md) — the web, todos, archive and reflections e2e
   journeys, plus direct canvas editing.
 
@@ -631,7 +631,7 @@ archived owner, where no tree holds what is live and the first sentence would lo
 `restoredCascadeCount` come from the response, so an `operation: null` retry invents no count.
 
 A refused project write is the store's `writeError()`, a `Failure` named by what it was for
-("Couldn’t rename “X”. Try again.", change the status, description or date of, archive, or save
+("Couldn’t rename “X”. Try again.", change the status, description, layout or date of, archive, or save
 the details of): `[data-project-write-error]` in the header, or the details dialog's alert while
 it is open, each with the reason under Details (Slice 78). A page toggle's failure is
 `pageWriteError()` in the page settings: "Couldn’t turn on the Todos page. Try again.", or, when
@@ -769,3 +769,19 @@ runs path, actions; only the route focus on the `h1` sits below the actions it p
 **Slice 85.1 (R8): touch section chrome.** `coarsePointer()` (`canvas-chrome/coarse-pointer.ts`) is a signal of the app's touch query, `(hover: none), (any-pointer: coarse)`, false without `matchMedia`. Under it `ProjectSectionFrame` and `ShortcutFrame` render `SectionToolsMenu` (`canvas-chrome/section-tools-menu.ts`) in place of the toolbar: a `[data-section-menu-open]` button ("Section", named "Section tools for &lt;name&gt;", `popovertarget` to its own auto-popover `[data-section-menu]` with `lift--gutter-narrow`, anchored by a per-instance anchor name, keyboard by `menuKeys`, guarded by `guardLightDismiss`). Each frame builds its `toolItems()` (`SectionToolItem`: key, words, an unavailable reason) and maps the chosen key onto its existing intents (`toggleCollapsed`, `moveRequested`, `beginRename`, `toggleConfig`, `requestRemoval`). The canvas passes each item's `first` and `last`, disables `cdkDrag` under the touch query, and after a keyboard move focuses the moved item's grip or, on touch, its Section button. `insertion-point.scss` draws the touch lines in the muted ink, the ones between sections in a 24 px band whose button is itself the 44 px target, overhanging the band into the gap with negative block margins, so the control census and WCAG 2.5.8 measure the target the finger gets (Step 6, after the first sheet run counted the 24 px box). The UX rig's `collapsed` and `remove-feedback` states use the menu when the page shows one (`sectionTool` in `apps/e2e/ux/capture.ts`).
 
 **Slice 85.2 K2.** The touch Section menu's items may carry `describedBy` and `takesFocus`: Collapse is described by `section-collapse-error-<id>` (a shortcut's by `shortcut-collapse-error-<id>`) while that error shows, and Settings reads "Hide settings" while its panel is open; choosing it to open moves focus to the panel's first field, and closing returns it to the menu's opener. The header's name column reads `--layout-header-name-min` (K3).
+
+**Slice 85.5 (step 3): the layout picker.** `ProjectCanvas` renders `[data-canvas-bar]` before the drop list (and
+before the empty canvas) while `showLayoutPicker()`: the `gridProjectLayout` flag on and the viewport at 48rem or wider
+(`narrowViewport()`, false without `matchMedia`). The bar holds `LayoutPicker` at the inline end, `[mode]` the
+`projectLayoutMode` input (the stored choice, not `layoutMode()`, which the flag forces to flow) and `[disabled]` the
+`readOnly` input; it is **not** gated on `layoutEditable()`, because a layout write names no placement. A choice calls
+the `onLayoutModeChange` callback input, which the shell builds as a stable class-property arrow over
+`ProjectWorkspaceStore.setLayoutMode`. That write is not `writeProject`: it paints only `projectLayoutMode` at once,
+so `rendererInputs` hands the canvas the new mode in the same frame, and takes a sequence number. Only the latest
+choice's reply speaks on screen; any success newer than the confirmed one advances `layoutConfirmed`; the latest's
+failure restores the confirmed mode with "Couldn’t change the layout of “X”."; a stale success after the latest failed
+repaints the confirmed mode. It shares the project-write count, `whileWriting` and `reportedWrite`. **The trap:** a
+second path for the same field — the old development-panel control is deleted, and `/prototype/state`'s list is rigging
+that the store hears about only through the live frame's refresh. The picker's tip sits on its start side in the bar's
+empty band; `keydown` marks keyboard modality, because `:focus-visible` is not reported for script focus everywhere.
+The switch does not animate yet (step 5's `CanvasMotion`); only the thumb's slide is a CSS transition.

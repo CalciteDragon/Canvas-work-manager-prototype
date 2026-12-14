@@ -75,6 +75,10 @@ schema-version-6 converter was removed in Slice 66.
   one-gesture removal (live rows cascade with their owner), removal feedback with Undo, plus canonical navigation to
   `#section-<id>`. Every canvas write reports its receipt to the header's history; the canvas
   retains the removal report for its receipt-specific toast Undo.
+  A canvas bar above the first placement holds the layout picker (`LayoutPicker`, Slice 85.5): "Flow layout" and
+  "Grid layout" as two `aria-pressed` icon buttons in a "Layout" group at the canvas's top right, absent with the
+  `gridProjectLayout` flag off and below 48rem, `aria-disabled` with its reason on a read-only page; a choice goes
+  through the shell's `onLayoutModeChange` to `ProjectWorkspaceStore.setLayoutMode`.
   Section headings name their regions, tools form one roving toolbar on a fine pointer and one labelled Section menu on touch
   (with Move up and Move down, Slice 85.1 R8), and a persistent Add a
   section follows the drop list. Collapse and width are optimistic placement fields; collapse

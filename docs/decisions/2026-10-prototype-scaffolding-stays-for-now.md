@@ -84,3 +84,9 @@ sidebar.", each with Go to Home and no slice or § number; on them no navigation
 **Spec correction (AGENTS.md §2.5):** §23's top-level list drops Calendar and Search until Slices 18 and 21 build
 them, and its one-current-item rule excepts a place the tree does not hold; the correction note in §23 points here.
 The records' verdicts and this entry's closing amendment wait for 85.4's live re-check and close.
+
+**Amended, 2026-12-14 (Slice 85.5, owner request).** The 2026-12-04 amendment's "the per-project switch still live[s]
+in the development panel" no longer holds: the switch is the canvas's own layout picker
+([decision](2026-12-layout-picker-on-the-canvas.md)), and the panel's Layout mode control is deleted. The panel keeps
+the `gridProjectLayout` flag, and `/prototype/state` keeps its per-project overview buttons as rigging. The layout card
+stays gone. Every other TH12 element is unchanged.

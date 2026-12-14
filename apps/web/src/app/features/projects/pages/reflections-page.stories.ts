@@ -171,6 +171,7 @@ const meta: Meta<ReflectionsPage> = {
     rootProjectId: PROJECT,
     onProjectDataChange: () => undefined,
     onProjectHierarchyChange: () => undefined,
+    onLayoutModeChange: () => undefined,
   },
 };
 

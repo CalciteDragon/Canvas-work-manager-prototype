@@ -40,8 +40,9 @@ Match device clears the choice and resumes live matching
 
 **Host-state changes reload the tab that pressed the button.** Cheaper and clearer than
 a fan-out of quiet refreshes when everything derived changed; other tabs get
-`prototype.reloaded`. Layout mode is the one control that does *not* reload — it is a
-real project field and the flag is a computed over a signal.
+`prototype.reloaded`. The inspector's layout list does *not* reload — it is a real project field and the flag is a
+computed over a signal. The panel's own layout switch was deleted in Slice 85.5: the canvas's picker is the one place
+to switch ([decision](../../../decisions/2026-12-layout-picker-on-the-canvas.md)).
 
 **Agent Connection is a read-only roster** with copyable tokens; a second permission
 grid would break "no control exists twice"

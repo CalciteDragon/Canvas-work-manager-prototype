@@ -38,6 +38,12 @@
 } @else if (store.loading()) {
   <p data-canvas-loading class="state-message state-message--loading" aria-busy="true">Loading canvas…</p>
 } @else if (canvasMounted()) {
+  @if (showLayoutPicker()) {
+    <!-- Slice 85.5: the canvas bar, holding only the layout picker at the canvas's inline end. -->
+    <div data-canvas-bar class="canvas-bar">
+      <app-layout-picker [mode]="projectLayoutMode()" [disabled]="readOnly()" (chosen)="onLayoutModeChange()($event)" />
+    </div>
+  }
   <div
     data-section-canvas
     tabindex="-1"

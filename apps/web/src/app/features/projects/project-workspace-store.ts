@@ -7,6 +7,7 @@ import {
   type ProgressResult,
   type Project,
   type ProjectId,
+  type ProjectLayoutMode,
   type ProjectPage,
   type ProjectPageKind,
   type ProjectRestoreStatus,
@@ -44,6 +45,7 @@ const projectWriteSentence = (input: UpdateProjectInput, name: string): string =
     : input.name !== undefined ? 'rename'
     : input.status !== undefined ? 'change the status of'
     : input.description !== undefined ? 'change the description of'
+    : input.projectLayoutMode !== undefined ? 'change the layout of'
     : 'change the date of';
   return `Couldn’t ${verb} “${name}”.`;
 };
@@ -103,6 +105,11 @@ export class ProjectWorkspaceStore {
   private requestedProjectId: ProjectId | undefined;
   private loadGeneration = 0;
   private workCreateGeneration: number | null = null;
+  /** `setLayoutMode`'s last write wins: the latest choice's sequence, the last confirmed mode, and the writes out. */
+  private layoutSequence = 0;
+  private layoutConfirmed: { sequence: number; mode: ProjectLayoutMode } = { sequence: 0, mode: 'flow' };
+  private layoutLatestFailed = false;
+  private layoutWritesInFlight = 0;
   /** Writes to the project record in flight; see `writeProject`. */
   private projectWrites = 0;
   private projectRefreshQueued = false;
@@ -696,6 +703,63 @@ export class ProjectWorkspaceStore {
       else next.targetDate = targetDate;
       return next;
     });
+  }
+
+  /**
+   * The canvas picker's layout choice (Slice 85.5, §27, §28): one `project.update` step per choice, optimistic, and
+   * **last write wins by a per-field sequence**, as `ProjectPageStore.writePlacementField` does for a span. Not
+   * `writeProject`, which sets the header's error on any failure and repaints the whole record on any success, so a
+   * stale reply would change the screen. Each choice paints only `projectLayoutMode` and takes a sequence; any success
+   * newer than the confirmed one advances the confirmed mode; only the latest choice's reply speaks on screen (its
+   * success keeps the mode, its failure restores the confirmed mode with the write error), and a stale success that
+   * lands after the latest failed repaints the confirmed mode, so the screen follows the server. The client sequence
+   * orders replies, not the host's application order, which the prototype host keeps as arrival order.
+   * Nothing is written for the mode on screen, while loading, or on a read-only page. Shares the write count,
+   * `whileWriting`'s refresh hold and the history report with the other project writes.
+   */
+  setLayoutMode(mode: ProjectLayoutMode): Promise<boolean> {
+    const before = this.projectState();
+    if (before === null || this.readOnly() || before.projectLayoutMode === mode) return Promise.resolve(false);
+    const projectId = before.id;
+    const generation = this.loadGeneration;
+    const current = () => generation === this.loadGeneration && this.projectState()?.id === projectId;
+    // With no layout write in flight the screen holds the confirmed mode (a write's, a load's or a refresh's).
+    if (this.layoutWritesInFlight === 0) this.layoutConfirmed = { sequence: this.layoutSequence, mode: before.projectLayoutMode };
+    const sequence = ++this.layoutSequence;
+    this.layoutLatestFailed = false;
+    this.layoutWritesInFlight += 1;
+    const paintMode = (value: ProjectLayoutMode) => {
+      const project = this.projectState();
+      if (project !== null && project.projectLayoutMode !== value) this.projectState.set({ ...project, projectLayoutMode: value });
+    };
+
+    this.writeErrorState.set(null);
+    this.projectWritesState.update((count) => count + 1);
+    paintMode(mode);
+
+    return this.track(() =>
+      this.whileWriting(async () => {
+        try {
+          const { project: updated } = await reportedWrite(this.reporter, () => this.gateway.projects.update(projectId, { projectLayoutMode: mode }),
+            ({ project, operation }) => ({ projectId: project.id, projectName: project.name, receipt: operation }));
+          if (!current()) return true;
+          if (sequence > this.layoutConfirmed.sequence) this.layoutConfirmed = { sequence, mode: updated.projectLayoutMode };
+          if (sequence === this.layoutSequence) paintMode(updated.projectLayoutMode);
+          else if (this.layoutLatestFailed) paintMode(this.layoutConfirmed.mode);
+          return true;
+        } catch (error) {
+          if (current() && sequence === this.layoutSequence) {
+            this.layoutLatestFailed = true;
+            paintMode(this.layoutConfirmed.mode);
+            this.writeErrorState.set(writeFailure(error, projectWriteSentence({ projectLayoutMode: mode }, before.name)));
+          }
+          return false;
+        } finally {
+          this.layoutWritesInFlight -= 1;
+          this.projectWritesState.update((count) => count - 1);
+        }
+      }),
+    );
   }
 
   /**

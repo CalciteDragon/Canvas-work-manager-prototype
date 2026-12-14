@@ -1576,3 +1576,159 @@ describe('ProjectWorkspaceStore — a group archive and its restore (Slice 80, R
     expect(gateway.calls.filter(({ method }) => method === 'projects.list').length).toBe(listsBefore);
   });
 });
+
+/**
+ * Slice 85.5 step 3: the canvas's layout picker writes `projectLayoutMode` through its own path, last write wins by
+ * a per-field sequence (as `ProjectPageStore.writePlacementField` does for a span): replies may land in any order,
+ * only the latest choice speaks on screen, and a stale success still advances the last confirmed mode.
+ */
+describe('ProjectWorkspaceStore — setLayoutMode (Slice 85.5, §27, §28)', () => {
+  const held = (projects = renovation()) => {
+    const gateway = new FakeWorkManagerGateway({ projects });
+    const calls: { input: unknown; reply: ReturnType<typeof deferred<ProjectWriteResult>>; fail: (error: unknown) => void }[] = [];
+    gateway.projects.update = (_id, input) => {
+      let fail!: (error: unknown) => void;
+      const reply = deferred<ProjectWriteResult>();
+      const promise = new Promise<ProjectWriteResult>((resolve, reject) => { void reply.promise.then(resolve); fail = reject; });
+      calls.push({ input, reply, fail });
+      return promise;
+    };
+    TestBed.configureTestingModule({
+      providers: [
+        ProjectWorkspaceStore,
+        { provide: WORK_MANAGER_GATEWAY, useValue: gateway },
+        { provide: LIVE_UPDATES, useValue: new FakeLiveUpdates() },
+      ],
+    });
+    return { store: TestBed.inject(ProjectWorkspaceStore), calls };
+  };
+  const written = (mode: 'flow' | 'grid', overrides: Record<string, unknown> = {}): ProjectWriteResult =>
+    ({ project: root('project-renovation', 'Home renovation', { projectLayoutMode: mode, ...overrides }), operation: null });
+
+  it('paints at once, writes only projectLayoutMode once, and keeps it when the write lands', async () => {
+    const { store, calls } = held();
+    await store.load('project-renovation' as ProjectId);
+
+    const writing = store.setLayoutMode('grid');
+    expect(store.project()?.projectLayoutMode).toBe('grid');
+    expect(store.projectWritePending()).toBe(true);
+    expect(calls.map(({ input }) => input)).toEqual([{ projectLayoutMode: 'grid' }]);
+
+    calls[0]!.reply.resolve(written('grid'));
+    expect(await writing).toBe(true);
+    expect(store.project()?.projectLayoutMode).toBe('grid');
+    expect(store.projectWritePending()).toBe(false);
+    expect(store.writeError()).toBeNull();
+  });
+
+  it('writes nothing for the mode already shown', async () => {
+    const { store, calls } = held();
+    await store.load('project-renovation' as ProjectId);
+
+    expect(await store.setLayoutMode('flow')).toBe(false);
+    expect(calls).toHaveLength(0);
+  });
+
+  it('writes nothing on a read-only (archived) project', async () => {
+    const { store, calls } = held([root('project-renovation', 'Home renovation', { status: 'archived' })]);
+    await store.load('project-renovation' as ProjectId);
+    expect(store.readOnly()).toBe(true);
+
+    expect(await store.setLayoutMode('grid')).toBe(false);
+    expect(calls).toHaveLength(0);
+  });
+
+  it('rolls a failed write back to the confirmed mode and says “Couldn’t change the layout of”', async () => {
+    const { store, calls } = held();
+    await store.load('project-renovation' as ProjectId);
+
+    const writing = store.setLayoutMode('grid');
+    calls[0]!.fail(new GatewayError('unreachable', 0, 'host down'));
+
+    expect(await writing).toBe(false);
+    expect(store.project()?.projectLayoutMode).toBe('flow');
+    expect(store.writeError()?.sentence).toMatch(/^Couldn’t change the layout of “Home renovation”\./);
+    expect(store.writeError()?.sentence).not.toContain('the date of');
+  });
+
+  it('keeps the latest choice when replies land out of order, repainting no other field', async () => {
+    const { store, calls } = held();
+    await store.load('project-renovation' as ProjectId);
+
+    const grid = store.setLayoutMode('grid');
+    const flow = store.setLayoutMode('flow');
+    expect(store.project()?.projectLayoutMode).toBe('flow');
+    expect(calls.map(({ input }) => input)).toEqual([{ projectLayoutMode: 'grid' }, { projectLayoutMode: 'flow' }]);
+
+    // Flow's reply first, then Grid's: the server's record carries a name the screen must not take from it.
+    calls[1]!.reply.resolve(written('flow', { name: 'Renamed elsewhere' }));
+    await flow;
+    calls[0]!.reply.resolve(written('grid', { name: 'Renamed elsewhere' }));
+    await grid;
+
+    expect(store.project()?.projectLayoutMode).toBe('flow');
+    expect(store.project()?.name).toBe('Home renovation');
+    expect(store.writeError()).toBeNull();
+  });
+
+  it('changes nothing and sets no error when an older choice fails after the latest succeeded', async () => {
+    const { store, calls } = held();
+    await store.load('project-renovation' as ProjectId);
+
+    const grid = store.setLayoutMode('grid');
+    const flow = store.setLayoutMode('flow');
+    calls[1]!.reply.resolve(written('flow'));
+    await flow;
+    calls[0]!.fail(new GatewayError('unreachable', 0, 'host down'));
+    await grid;
+
+    expect(store.project()?.projectLayoutMode).toBe('flow');
+    expect(store.writeError()).toBeNull();
+  });
+
+  it('restores the last confirmed mode when the latest fails, a stale success having advanced it', async () => {
+    const { store, calls } = held();
+    await store.load('project-renovation' as ProjectId);
+
+    const grid = store.setLayoutMode('grid');
+    const flow = store.setLayoutMode('flow');
+    // Grid (older) lands: the confirmed mode is grid, though the screen stays on the latest choice, flow.
+    calls[0]!.reply.resolve(written('grid'));
+    await grid;
+    expect(store.project()?.projectLayoutMode).toBe('flow');
+    calls[1]!.fail(new GatewayError('unreachable', 0, 'host down'));
+    await flow;
+
+    expect(store.project()?.projectLayoutMode).toBe('grid');
+    expect(store.writeError()?.sentence).toMatch(/^Couldn’t change the layout of “Home renovation”\./);
+  });
+
+  it('repaints the confirmed mode when a stale success lands after the latest failed', async () => {
+    const { store, calls } = held();
+    await store.load('project-renovation' as ProjectId);
+
+    const grid = store.setLayoutMode('grid');
+    const flow = store.setLayoutMode('flow');
+    calls[1]!.fail(new GatewayError('unreachable', 0, 'host down'));
+    await flow;
+    // The latest failed with nothing confirmed yet: back to the first mode, flow.
+    expect(store.project()?.projectLayoutMode).toBe('flow');
+    calls[0]!.reply.resolve(written('grid'));
+    await grid;
+
+    // The server now holds grid, and nothing newer is in flight, so the screen follows it.
+    expect(store.project()?.projectLayoutMode).toBe('grid');
+  });
+
+  it('reports each landed choice to the header’s history', async () => {
+    const reporter = provideRecordingReporter();
+    const { store, calls } = held();
+    await store.load('project-renovation' as ProjectId);
+
+    const writing = store.setLayoutMode('grid');
+    calls[0]!.reply.resolve(written('grid'));
+    await writing;
+
+    expect(reporter.reports().map(({ projectId }) => projectId)).toEqual(['project-renovation']);
+  });
+});

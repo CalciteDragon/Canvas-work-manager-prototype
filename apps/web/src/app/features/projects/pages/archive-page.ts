@@ -40,6 +40,8 @@ export class ArchivePage implements ProjectPageRenderer {
   readonly onProjectDataChange = input.required<() => void>();
   readonly onProjectHierarchyChange = input.required<() => void>();
   readonly onOpenArchive = input<(returnTo: HTMLElement) => void>(() => {});
+  /** Page contract input; this page has no layout, so it never offers the picker (Slice 85.5). */
+  readonly onLayoutModeChange = input<(mode: ProjectLayoutMode) => void>(() => {});
 
   readonly store = inject(ArchivePageStore);
   readonly toast = new ReceiptToast();

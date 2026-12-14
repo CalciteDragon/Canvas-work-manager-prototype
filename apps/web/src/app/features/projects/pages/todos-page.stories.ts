@@ -137,6 +137,7 @@ const meta: Meta<TodosPage> = {
     restoreBlocked: false,
     onProjectDataChange: () => undefined,
     onProjectHierarchyChange: () => undefined,
+    onLayoutModeChange: () => undefined,
   },
 };
 

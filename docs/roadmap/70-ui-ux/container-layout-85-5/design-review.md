@@ -256,3 +256,61 @@ decision's text 24%); and the between hairline, which is decorative (the chip or
 **Touch hit test** (1024 touch, both layouts and themes): the Tasks end handle's target is 44 px wide and the card's
 height, its bar 20 px from its inner side; 210 of 210 points of the 44 × 44 px square at the bar's height hit the
 handle; it reaches neither its own content box nor the neighbour's. **PASS**.
+
+**Scores** (two fresh reviewers: R3, visual design and motion; R4, accessibility and interaction):
+
+| Reviewer | Pass | Fail | Non-blocking note |
+|---|---|---|---|
+| R3, visual design and motion | C1–C12 | none | C8: the picker's Pressing state showed a double thumb |
+| R4, accessibility and interaction | C1–C12 | none | C6: the between chip overlaps the cards' edges by 4 px, and the tooltips overlap the cards |
+
+**Verdict from both: ready to build after fixes.** No further design round runs before the build; round 3 (step 7)
+is the final visual review on the built product. Every finding below is decided and applied in the build step named.
+
+**Findings and the main session's decision** (numbered as round 2's decision):
+
+- **Blocking (both reviewers).**
+  1. Remove the start-edge resize handle in both layouts, on every pointer: placements are anchored at their start, so
+     dragging the start edge moved the end edge, and it left a stray bar in the gutter. Resizing uses the end edge
+     only, and while a resize runs every other handle is hidden. Journey J7's "the start edge mirrors the end"
+     becomes "no start-edge handle". (Step 4 / 6b.)
+  2. Tooltips meet WCAG 1.4.13, on the picker and on the resize handle: Escape hides the tip and focus stays (on the
+     handle, Escape first cancels a pending keyboard draft, so it hides the tip only when there is none); the tip is
+     hoverable (`pointer-events: auto` with a hover bridge). Unit-tested on both. (Picker: step 3; handle: step 4.)
+- **Picker (step 3).**
+  3. The tooltip sits on the picker's start side, vertically centred, 8 px off, in the empty band of the canvas bar,
+     the long read-only reason included, so it never covers header tools.
+  4. Read-only on touch: while `aria-disabled`, a tap toggles the reason tip until the next outside tap or Escape.
+  5. The Pressing wash drops from 9% to 7%.
+  6. `toolbarFocusin` is wired, so the roving `tabIndex` follows the focused segment as the header toolbar's does.
+  7. The layout switch, and its Undo and Redo, use `--duration-slow` (240 ms); during it the cards keep their DOM
+     stacking order, the header tools fade out, and the canvas holds the larger of its old and new heights until the
+     switch ends, so it never snaps (verified in the View Transition, step 5).
+- **Add section (step 4).**
+  8. One label, "Add section", on the touch pill and the end button.
+  9. No grid-gap pills on touch (the between pills, the end button and the Section menu remain); on a fine pointer
+     the ghost cell keeps its hover-only dash.
+  10. The fine-pointer between chip takes `--shadow-sm` so it floats; its 4 px overlap of the cards' edges is accepted;
+      the gap is not widened.
+  11. The Lab drops the 375 grid-gap specimen.
+- **Resize (step 4 / 6b).**
+  12. Quieter bars at rest, about 3.5:1 (text 45% into transparent), full ink on the card's `:hover` or
+      `:focus-within` with a 120 ms colour transition; touch keeps full ink.
+  13. Fractions everywhere in flow ("One third", "Half", "Two thirds", "Full width"): the Width menu, the slider's
+      `aria-valuetext`, the badge, the guide's labels and the announcements; grid keeps "N of 12".
+  14. Flow guide lines at 16% (`--canvas-guide-line`); the previewed stop stays in the accent.
+  15. The live region is cleared before the same string is set again.
+  16. The keyboard description reads "Arrow keys change the width. Enter or leaving saves, Escape cancels."; blur
+      commits, as today.
+  17. A resized card's header tools fade out and return on commit or cancel with the same 120 ms fade.
+- **Move (step 6a).**
+  18. The lifted card's edge in light at about 40% (`--canvas-lift-edge-strength`, was 72%); dark stays 50%; scale,
+      shadow and slot carry the lift.
+  19. The grip hint reads "Up and Down move in reading order · or Section menu → Move", shown and wired as the grip's
+      `aria-describedby`.
+
+**Rulings on the open issues** (both reviewers accept): the lifted card's side edge in grid below 3:1; the ghost dash
+on a fine pointer at about 2:1, hover only; the between hairline as decorative; the fine-pointer chip's 4 px overlap;
+the resize tooltip overlapping the card, once item 2 lands; colour and opacity fades of 80 ms under reduced motion,
+with nothing moving; `GrayText` showing green in emulation. The canvas-height snap must not appear in the product
+(item 7).

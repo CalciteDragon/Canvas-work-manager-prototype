@@ -112,11 +112,6 @@ export class DevPanelStore {
     );
   }
 
-  /** The project the panel's Layout Mode control acts on, when the route names one. */
-  currentProjectId(): ProjectId | null {
-    return projectIdFrom(this.router.url);
-  }
-
   private async run(operation: () => Promise<PrototypeState | unknown>, reloadAfter: boolean): Promise<boolean> {
     if (this.busyState()) return false;
     this.busyState.set(true);

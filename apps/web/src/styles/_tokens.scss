@@ -225,6 +225,8 @@
   --canvas-control-edge: color-mix(in srgb, var(--color-text) var(--canvas-control-edge-strength), var(--surface-raised-base));
   --canvas-picker-ink: color-mix(in srgb, var(--color-text-muted) 55%, var(--color-text));
   --canvas-picker-hover-wash: color-mix(in srgb, var(--color-text) 4%, transparent);
+  // Design review round 2, item 5: pressing an unpressed segment, below the 9% that read as a second thumb.
+  --canvas-picker-press-wash: color-mix(in srgb, var(--color-text) 7%, transparent);
   --canvas-insertion-rule: color-mix(in srgb, var(--color-text) 20%, transparent);
   --canvas-ghost-edge: color-mix(in srgb, var(--color-text) 24%, transparent);
   --canvas-slot-fill: color-mix(in srgb, var(--color-accent) 8%, transparent);

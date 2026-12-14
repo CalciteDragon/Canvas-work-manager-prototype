@@ -1888,7 +1888,13 @@ flow
 grid
 ```
 
-Switch it from the development panel.
+Switch it from the canvas: a two-icon layout picker ("Flow layout", "Grid layout") at the top right of each project
+canvas. The development panel's `gridProjectLayout` flag still turns grid off everywhere.
+
+*Corrected in Slice 85.5 (2026-12-14):* this section said "Switch it from the development panel." The owner asked for
+the switch on the canvas, so the panel's control is deleted and the picker replaces it; it is absent below 48rem and
+with the flag off, and disabled with its reason on a read-only project
+([decision](docs/decisions/2026-12-layout-picker-on-the-canvas.md)).
 
 The prototype should deliberately compare the two approaches.
 

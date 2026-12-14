@@ -48,3 +48,8 @@ The first milestone still has only two section types.
 Slices 10 and 11 add Timeline, Progress, Reflections, Sub-Projects, and dashboard widgets.
 Those heterogeneous sections are the real test of whether grid justifies remaining a
 project-level mode.
+
+**Amended, 2026-12-14 (Slice 85.5, owner request).** The experiment stays open, and both modes stay per project. The
+switch between them is now a two-icon picker at each canvas's top right instead of the development panel's control
+([the layout picker is on the canvas](2026-12-layout-picker-on-the-canvas.md)), so real use compares the two layouts
+on the page itself. The `gridProjectLayout` flag still turns grid off everywhere.

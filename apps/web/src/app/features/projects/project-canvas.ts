@@ -43,6 +43,7 @@ import { LiftStack } from '../../shared/lifts/lift-stack';
 import { attachScrollHold } from './canvas-chrome/scroll-hold';
 import { gridInsertionGaps } from './canvas-chrome/grid-insertion-gaps';
 import { InsertionPoint, type InsertionIntent } from './canvas-chrome/insertion-point';
+import { LayoutPicker } from './canvas-chrome/layout-picker';
 import { moveDirectionFor } from './canvas-chrome/move-keys';
 import { toolbarFocusin, toolbarKeydown } from './canvas-chrome/toolbar-keys';
 import { SectionResizeHandle, type ResizeMeasurement } from './canvas-chrome/section-resize-handle';
@@ -55,6 +56,7 @@ import { FailureMessage } from '../../shared/feedback/failure-message';
 import type { Failure } from '../../shared/feedback/failure';
 import type { ArrivalOutcome, TaskArrival } from './sections/section-contract';
 import { coarsePointer } from './canvas-chrome/coarse-pointer';
+import { SHELL_NARROW_BREAKPOINT } from '../../core/layout/breakpoints';
 
 interface GridInsertionTarget {
   index: number;
@@ -80,6 +82,7 @@ const SETTLE_MS = 700;
     CdkDropList,
     Icon,
     InsertionPoint,
+    LayoutPicker,
     ProjectSectionFrame,
     SectionCreateDialog,
     Toast,
@@ -106,6 +109,11 @@ export class ProjectCanvas {
   /** Page contract input; the canvas no longer writes the work hierarchy (Slice 66). */
   readonly onProjectHierarchyChange = input<() => void>(() => {});
   readonly onOpenArchive = input<(returnTo: HTMLElement) => void>(() => {});
+  /**
+   * The canvas picker's choice, handed to the shell, which owns the project record and writes it (Slice 85.5): the
+   * shell answers with the new `projectLayoutMode` at once (optimistic), so the canvas never paints a mode itself.
+   */
+  readonly onLayoutModeChange = input<(mode: ProjectLayoutMode) => void>(() => {});
   private readonly lifts = inject(LiftStack);
   private releaseLift: (() => void) | null = null;
 
@@ -209,6 +217,14 @@ export class ProjectCanvas {
    * (Slice 79: an archived project or ancestor shows its sections, never their layout writes).
    */
   readonly layoutEditable = computed(() => this.store.orderComplete() && !this.readOnly());
+  /**
+   * Slice 85.5: the canvas bar and its layout picker, with the flag on and at 48rem or wider (Open question 1 (a):
+   * below it every placement is full width, so a switch would change nothing visible). Not tied to
+   * `layoutEditable()`: a layout write names no placement, so an incomplete order cannot misplace anything; a
+   * read-only page shows it disabled with its reason.
+   */
+  readonly showLayoutPicker = computed(() => this.settings.flags().gridProjectLayout && !this.narrow());
+  private readonly narrow = narrowViewport();
   /** Slice 85.1 R8: on touch a section moves from its Section menu, so the item itself never drags. */
   protected readonly coarse = coarsePointer();
   readonly insertionGaps = computed<GridInsertionTarget[]>(() => {
@@ -763,3 +779,16 @@ const requestedSectionId = (fragment: string | null): SectionId | null => {
   const id = fragment.slice('section-'.length);
   return id === '' ? null : (id as SectionId);
 };
+
+/** Below 48rem (the shell's narrow breakpoint), kept current; `false` where there is no `matchMedia` (jsdom). */
+function narrowViewport(): () => boolean {
+  const narrow = signal(false);
+  const query = globalThis.matchMedia?.(`(max-width: ${SHELL_NARROW_BREAKPOINT})`);
+  if (query !== undefined) {
+    narrow.set(query.matches);
+    const change = (event: { matches: boolean }): void => narrow.set(event.matches);
+    query.addEventListener?.('change', change);
+    inject(DestroyRef).onDestroy(() => query.removeEventListener?.('change', change));
+  }
+  return narrow.asReadonly();
+}

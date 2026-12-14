@@ -10,6 +10,13 @@
   overflow-anchor: none;
 }
 
+// Slice 85.5: one compact row above the first placement, as tall as the picker, holding it at the inline end.
+.canvas-bar {
+  display: flex;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
 .project-canvas__muted {
   margin: 0;
   color: var(--color-text-muted);

@@ -1415,6 +1415,83 @@ describe('ProjectCanvas — no layout card', () => {
   });
 });
 
+/**
+ * Slice 85.5 step 3: the layout picker in a canvas bar at the canvas's top right (Open questions 1, 2, 7 (a)). It
+ * shows the stored choice, hands a choice to the shell's callback, is disabled with its reason on a read-only page,
+ * is not tied to a complete order, and is absent with the flag off and below 48rem.
+ */
+describe('ProjectCanvas — the layout picker (Slice 85.5, §27, §28)', () => {
+  const picker = (fixture: Awaited<ReturnType<typeof render>>['fixture']) => query(fixture, '[data-canvas-bar] app-layout-picker');
+  const segment = (fixture: Awaited<ReturnType<typeof render>>['fixture'], mode: string) =>
+    query(fixture, `[data-canvas-bar] [data-layout-option="${mode}"]`);
+
+  it('sits in the canvas bar before the canvas, showing the stored choice, and hands a choice to the shell', async () => {
+    const { fixture } = await render({ project: project({ projectLayoutMode: 'grid' }) });
+    const chosen: string[] = [];
+    fixture.componentRef.setInput('onLayoutModeChange', (mode: string) => chosen.push(mode));
+    fixture.detectChanges();
+
+    const bar = query(fixture, '[data-canvas-bar]')!;
+    expect(bar.nextElementSibling).toBe(query(fixture, '[data-section-canvas]'));
+    expect(picker(fixture)).not.toBeNull();
+    expect(segment(fixture, 'grid')?.getAttribute('aria-pressed')).toBe('true');
+    segment(fixture, 'flow')!.click();
+    expect(chosen).toEqual(['flow']);
+  });
+
+  it('follows the shell’s mode as soon as it is handed a new one', async () => {
+    const { fixture } = await render();
+    fixture.componentRef.setInput('projectLayoutMode', 'grid');
+    fixture.detectChanges();
+    expect(segment(fixture, 'grid')?.getAttribute('aria-pressed')).toBe('true');
+    expect(query(fixture, '[data-section-canvas]')?.classList).toContain('section-canvas--grid');
+  });
+
+  it('is there on an empty canvas', async () => {
+    const { fixture } = await render({ sections: [] });
+    expect(picker(fixture)).not.toBeNull();
+  });
+
+  it('stays enabled while the combined order is incomplete (a layout write names no placement)', async () => {
+    const { fixture } = await render({ shortcutsAllowed: true, failOn: {
+      'shortcuts.list': new GatewayError('unreachable', 0, 'Shortcut read failed'),
+    } });
+    expect(fixture.componentInstance.layoutEditable()).toBe(false);
+    expect(segment(fixture, 'grid')?.hasAttribute('aria-disabled')).toBe(false);
+  });
+
+  it('is present and aria-disabled with its reason on a read-only page', async () => {
+    const { fixture } = await render({ readOnly: true });
+    const chosen: string[] = [];
+    fixture.componentRef.setInput('onLayoutModeChange', (mode: string) => chosen.push(mode));
+    fixture.detectChanges();
+    expect(segment(fixture, 'grid')?.getAttribute('aria-disabled')).toBe('true');
+    segment(fixture, 'grid')!.click();
+    expect(chosen).toEqual([]);
+  });
+
+  it('is absent with the gridProjectLayout flag off', async () => {
+    const { fixture } = await render();
+    TestBed.inject(PrototypeSettings).setFlag('gridProjectLayout', false);
+    fixture.detectChanges();
+    expect(query(fixture, '[data-canvas-bar]')).toBeNull();
+    expect(query(fixture, 'app-layout-picker')).toBeNull();
+  });
+
+  it('is absent below 48rem', async () => {
+    const original = globalThis.matchMedia;
+    Object.defineProperty(globalThis, 'matchMedia', { configurable: true, writable: true, value: (query: string) => ({
+      matches: query.includes('max-width: 48rem'), media: query, addEventListener: () => {}, removeEventListener: () => {},
+    }) });
+    try {
+      const { fixture } = await render();
+      expect(query(fixture, '[data-canvas-bar]')).toBeNull();
+    } finally {
+      Object.defineProperty(globalThis, 'matchMedia', { configurable: true, writable: true, value: original });
+    }
+  });
+});
+
 describe('ProjectCanvas — read-only (Slice 79, §26, §31)', () => {
   it('renders no insertion points, end add, drag or resize, and passes readOnly to every frame', async () => {
     const { fixture } = await render({

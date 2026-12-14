@@ -88,8 +88,14 @@ describe('DevPanelControls (§46)', () => {
     expect(settings.flags().nestedProjects).toBe(false);
   });
 
-  it('says the layout control needs a project when the route has none', async () => {
-    expect((await render()).querySelector('[data-layout-no-project]')).not.toBeNull();
+  // Slice 85.5 (Open question 4 (a)): the layout switch is the canvas's own picker; the panel keeps only the flag.
+  it('has no layout switch, keeps the grid flag, and says the switch is on the canvas', async () => {
+    const element = await render();
+
+    expect(element.querySelector('[data-panel-layout], [data-layout-no-project], app-project-layout-control')).toBeNull();
+    expect(element.querySelector('#dev-panel-layout')).toBeNull();
+    expect(element.querySelector('[data-flag="gridProjectLayout"]')).not.toBeNull();
+    expect(element.querySelector('[aria-labelledby="dev-panel-failure"] .dev-panel__hint')?.textContent).not.toContain('Layout Mode');
   });
 
   it('offers the theme and AI provider choices', async () => {

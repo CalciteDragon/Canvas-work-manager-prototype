@@ -150,14 +150,5 @@ describe('DevPanelStore', () => {
       expect(control.notes.at(-1)).toMatchObject({ route: '/app', projectId: null });
       expect(reload).not.toHaveBeenCalled();
     });
-
-    it('knows the project the Layout Mode control should act on', async () => {
-      const { store, router } = setup();
-      await router.navigateByUrl('/projects/project-launch');
-      expect(store.currentProjectId()).toBe('project-launch');
-
-      await router.navigateByUrl('/app');
-      expect(store.currentProjectId()).toBeNull();
-    });
   });
 });

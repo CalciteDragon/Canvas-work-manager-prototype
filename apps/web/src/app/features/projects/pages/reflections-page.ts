@@ -38,6 +38,8 @@ export class ReflectionsPage implements ProjectPageRenderer {
   readonly onProjectDataChange = input<() => void>(() => {});
   readonly onProjectHierarchyChange = input<() => void>(() => {});
   readonly onOpenArchive = input<(returnTo: HTMLElement) => void>(() => {});
+  /** Page contract input; this page has no layout, so it never offers the picker (Slice 85.5). */
+  readonly onLayoutModeChange = input<(mode: ProjectLayoutMode) => void>(() => {});
 
   readonly store = inject(ReflectionsPageStore);
   readonly selectedSubject = signal<ReflectionSubjectView | null>(null);

@@ -5,7 +5,8 @@ Ctrl/Cmd+Shift+D development panel and the `/prototype/state` page that share on
 controls; the Design Lab at `/prototype/design` with its nineteen live token knobs and its
 catalogue of real components; and `PrototypeControlPort`, the interface behind which the
 panel reaches the host's rig routes. It changes the rig — persona, seed, date, theme,
-layout mode, AI provider, delay, failure rate, flags, notes — never the workspace.
+AI provider, delay, failure rate, flags, notes — never the workspace (the per-project layout switch is the canvas's
+own picker since Slice 85.5; the inspector keeps a layout list as rigging).
 
 **Code:** `apps/web/src/app/prototype/{control,dev-panel,design-lab}` · **Tests:**
 `*.spec.ts` beside each file; `control/testing` fake · **Parent:** [web](../overview.md) ·
@@ -41,9 +42,10 @@ layout mode, AI provider, delay, failure rate, flags, notes — never the worksp
 
 - Network delay, failure rate and flags *taking effect*: `PrototypeSettings` and the
   gateway in [core](../core/overview.md) do that; the panel only writes the settings.
-- Layout mode: `ProjectLayoutControl` writes a real project field through the ordinary
-  gateway, and the panel says so. It does not report to the project header's history; the header
-  re-reads on the write's frame.
+- Switching a project's layout: the canvas's `LayoutPicker` in [projects](../projects/overview.md) (Slice 85.5;
+  the panel's control is deleted). The panel keeps only the `gridProjectLayout` flag; the inspector's layout list
+  writes the real project field through the ordinary gateway and does not report to the header's history (the header
+  re-reads on the write's frame).
 - The theme itself — `ThemeService` in core; the panel's control drives that signal.
 
 ## Read next
