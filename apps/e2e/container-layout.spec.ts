@@ -1398,7 +1398,7 @@ const snapsOf = (seen: Awaited<ReturnType<typeof motionSeen>>) => ({
   plates: seen.filter(({ plate, properties }) => plate && properties.includes('transform')),
   // Design review round 3, item 2b: a card that changes rows fades in at its new place.
   fades: seen.filter(({ plate, properties }) => plate && properties.includes('opacity')),
-  reveals: seen.filter(({ plate, properties }) => plate && properties.includes('clipPath')),
+  reveals: seen.filter(({ plate, properties }) => plate && properties.includes('maskSize')),
   edges: seen.filter(({ edge, properties }) => edge && properties.includes('transform')),
   wrappers: seen.filter(({ plate, edge, pseudo, properties }) => !plate && !edge && pseudo === '' && properties.includes('transform')),
   transitions: viewTransitionGroups(seen),
@@ -1449,11 +1449,15 @@ for (const device of ['1440', '1024 touch'] as const) {
         });
         expect(diagonal, 'no plate slides between rows and columns').toEqual([]);
         if (span === 12) {
-          // Growth: the edge's chrome follows the edge, and the reveal is a clip with the card's own rounded corners.
+          // Growth: the edge's chrome follows the edge, and the reveal is a soft-edged mask, so no row's meta shows cut
+          // mid-word (design review round 3, item 2a).
           expect(snaps.edges.filter(({ target }) => target === resized.id).length, 'the handle and badge follow the edge').toBeGreaterThan(0);
           const reveals = snaps.reveals.filter(({ target }) => target === resized.id);
           expect(reveals.length, 'growth is revealed').toBeGreaterThan(0);
-          for (const reveal of reveals) expect(String(reveal.from['clipPath']), 'a rounded clip').toMatch(/round/);
+          for (const reveal of reveals) {
+            expect(String(reveal.from['maskImage']), 'a soft edge').toMatch(/transparent/);
+            expect(reveal.from['clipPath'], 'no hard clip').toBeUndefined();
+          }
           // 6 → 8 at 1440 wraps the card after it to the next row: it fades in there and never slides between rows.
           const wrapped = sections[2]!.id;
           if (!touch) {
@@ -1688,7 +1692,7 @@ test.describe('J7 — pointer resize under reduced motion (K3, step 6b)', () => 
     }
     await expect(card).toHaveClass(/section-canvas__item--span-12/);
     const seen = await motionSeen(page);
-    expect(seen.filter(({ pseudo, properties }) => pseudo !== '' || properties.includes('transform') || properties.includes('clipPath'))).toEqual([]);
+    expect(seen.filter(({ pseudo, properties }) => pseudo !== '' || properties.includes('transform') || properties.includes('maskSize'))).toEqual([]);
   });
 });
 

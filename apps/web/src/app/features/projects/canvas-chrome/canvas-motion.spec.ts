@@ -494,7 +494,7 @@ describe('CanvasMotion — a pointer resize’s snaps (Slice 85.5, step 6b)', ()
     return { item, plate, handle, otherItem, otherPlate, grow, placements };
   };
 
-  it('renders the snap at once, reveals the growth by a rounded clip on the fast token, and fades in a card that changed rows; wrappers stay still', async () => {
+  it('renders the snap at once, reveals the growth by a feathered mask on the fast token, and fades in a card that changed rows; wrappers stay still', async () => {
     const { item, plate, handle, otherItem, otherPlate, grow, placements } = scene();
     const order: string[] = [];
     const finished = motion.snap({ pace: 'fast', apply: () => { order.push('apply'); grow(); }, render: () => order.push('render'), placements });
@@ -503,10 +503,18 @@ describe('CanvasMotion — a pointer resize’s snaps (Slice 85.5, step 6b)', ()
 
     const [revealed, options] = keyframes(plate.animate);
     expect(options.duration).toBe(120);
-    // The card grew 100 px wider and 40 px taller: clipped to its old size with the card's own rounded corners, then
-    // let go (design review round 3, item 2a).
-    expect(revealed[0]).toMatchObject({ transform: 'translate(0px, 0px)', clipPath: expect.stringMatching(/^inset\(\S+ 100px 40px \S+ round var\(--radius-lg\)\)$/) });
-    expect(revealed[1]).toMatchObject({ transform: 'none', clipPath: expect.stringMatching(/^inset\(.* round var\(--radius-lg\)\)$/) });
+    // The card grew 100 px wider and 40 px taller: masked to its old size by a soft 40 px edge centred on the old edge
+    // (64 px of outset keep the shadow; 64 + 20 - 100 = -16, 64 + 20 - 40 = 44), so no row's text is guillotined
+    // mid-reveal, then let go (design review round 3, item 2a). No hard clip is left.
+    expect(revealed[0]).toMatchObject({
+      transform: 'translate(0px, 0px)',
+      maskSize: 'calc(100% - 16px) calc(100% + 128px), calc(100% + 128px) calc(100% + 44px)',
+      maskImage: expect.stringMatching(/linear-gradient\(to right, #000 calc\(100% - 40px\), transparent\), linear-gradient\(to bottom/),
+      maskClip: 'no-clip',
+      maskComposite: 'intersect',
+    });
+    expect(revealed[1]).toMatchObject({ transform: 'none', maskSize: 'calc(100% + 128px) calc(100% + 128px), calc(100% + 128px) calc(100% + 128px)' });
+    expect(revealed[0]).not.toHaveProperty('clipPath');
     // Its row-mate wrapped to the next row: it never slides under the glass between rows; it fades in at its new
     // place on the fast token (item 2b).
     const [faded, fadeOptions] = keyframes(otherPlate.animate);

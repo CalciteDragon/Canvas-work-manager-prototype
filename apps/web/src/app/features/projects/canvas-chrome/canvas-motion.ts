@@ -68,8 +68,25 @@ export interface SnapChange {
   placements: () => SnapPlacement[];
 }
 
-/** How far a revealing clip reaches past the plate's other edges, so its shadow and focus ring are never cut. */
-const CLIP_OUTSET = '-64px';
+/** How far a revealing mask reaches past the plate's edges, so its shadow and focus ring are never cut. */
+const REVEAL_OUTSET = 64;
+/** The width of the reveal's soft edge, centred on the card's old edge: text dissolves in rather than being cut. */
+const REVEAL_FEATHER = 40;
+/** A mask layer's size: the plate's box plus the outset on both sides, less what is still hidden. */
+const revealSize = (hidden: number) => {
+  const extra = hidden < 0.5 ? 2 * REVEAL_OUTSET : REVEAL_OUTSET + REVEAL_FEATHER / 2 - hidden;
+  return extra < 0 ? `calc(100% - ${-extra}px)` : `calc(100% + ${extra}px)`;
+};
+/** The reveal's mask, under two sizes: one soft layer for the end edge's growth, one for the bottom's. */
+const revealMask = (wider: number, taller: number): Keyframe => ({
+  maskImage: `linear-gradient(to right, #000 calc(100% - ${REVEAL_FEATHER}px), transparent), `
+    + `linear-gradient(to bottom, #000 calc(100% - ${REVEAL_FEATHER}px), transparent)`,
+  maskRepeat: 'no-repeat',
+  maskPosition: `-${REVEAL_OUTSET}px -${REVEAL_OUTSET}px`,
+  maskClip: 'no-clip',
+  maskComposite: 'intersect',
+  maskSize: `${revealSize(wider)} ${revealSize(0)}, ${revealSize(0)} ${revealSize(taller)}`,
+});
 
 /** The part of a browser `ViewTransition` this helper uses. */
 interface RunningTransition {
@@ -224,8 +241,8 @@ export class CanvasMotion {
    * - a card that changes rows (its row, counted by the distinct tops of the cards, is another) never slides between
    *   rows under the others' glass: it and its edge chrome fade in at the new place on `--duration-fast` (design review
    *   round 3, item 2b);
-   * - the resized card's growth is revealed by a clip from its old size with the card's own rounded corners (item 2a),
-   *   its edge chrome following the edge; a narrower card shows its new width at once, and its edge chrome jumps with
+   * - the resized card's growth is revealed by a mask from its old size whose edge is soft (40 px over the old edge),
+   *   so a row's meta dissolves in rather than showing cut mid-word (item 2a), its edge chrome following the edge; a narrower card shows its new width at once, and its edge chrome jumps with
    *   the edge (item 1b).
    * Only plates and the edge's chrome animate: the wrappers keep their layout boxes. A change that lands at once (the
    * release's own width) leaves a running snap to settle; a new gesture finishes it. Under reduced motion nothing
@@ -275,10 +292,11 @@ export class CanvasMotion {
       const taller = placement.resized === true && !narrower ? Math.max(0, box.height - was.plate.height) : 0;
       const moved = Math.abs(dx) >= 0.5 || Math.abs(dy) >= 0.5;
       if (wider >= 0.5 || taller >= 0.5) {
-        // The top stays at the card's own edge, so the clip's corner is the card's rounded corner there too.
+        // A soft edge over the old one: a row's meta fades in rather than showing cut mid-word, and the card's end
+        // never reads as a square, broken edge (design review round 3, item 2a, after the rounded clip still cut text).
         play(placement.plate,
-          { transform: `translate(${dx}px, ${dy}px)`, clipPath: `inset(0px ${wider}px ${taller}px ${CLIP_OUTSET} round var(--radius-lg))` },
-          { transform: 'none', clipPath: `inset(0px ${CLIP_OUTSET} ${CLIP_OUTSET} ${CLIP_OUTSET} round var(--radius-lg))` });
+          { transform: `translate(${dx}px, ${dy}px)`, ...revealMask(wider, taller) },
+          { transform: 'none', ...revealMask(0, 0) });
       } else if (moved) {
         play(placement.plate, { transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' });
       }
@@ -303,12 +321,20 @@ export class CanvasMotion {
     this.snaps.clear();
   }
 
-  /** A plate's box as it shows: its transform is in its box already, and a running reveal's clip is taken off. */
+  /** A plate's box as it shows: its transform is in its box already, and a running reveal's hidden part is taken off. */
   private shownBox(plate: HTMLElement): { left: number; top: number; width: number; height: number } {
     const box = plate.getBoundingClientRect();
-    const clip = /^inset\(\s*(\S+)\s+(\S+)\s+(\S+)/.exec(this.snaps.has(plate) ? getComputedStyle(plate).clipPath : '');
-    const cut = (value: string | undefined) => Math.max(0, Number.parseFloat(value ?? '') || 0);
-    return { left: box.left, top: box.top, width: box.width - cut(clip?.[2]), height: box.height - cut(clip?.[3]) };
+    const sizes = this.snaps.has(plate) ? getComputedStyle(plate).maskSize.split(',') : [];
+    // Each layer's size reads `calc(100% ± Npx)`: what is hidden is the outset and half the feather, less N.
+    const hidden = (size: string | undefined) => {
+      const term = /calc\(100% ([+-]) ([\d.]+)px\)/.exec(size ?? '');
+      if (term === null) return 0;
+      const extra = (term[1] === '-' ? -1 : 1) * Number.parseFloat(term[2]!);
+      return Math.max(0, REVEAL_OUTSET + REVEAL_FEATHER / 2 - extra);
+    };
+    const across = sizes[0]?.trim().split(/\s+(?=calc)/)[0];
+    const down = sizes[1]?.trim().split(/\s+(?=calc)/)[1];
+    return { left: box.left, top: box.top, width: box.width - hidden(across), height: box.height - hidden(down) };
   }
 
   /** Skips whatever runs to its end: a View Transition's new state shows, a FLIP's items are home. */
