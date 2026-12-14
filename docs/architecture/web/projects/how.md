@@ -807,8 +807,10 @@ so a repeat is read again. The bar's ink is `--canvas-handle-ink`, which the ite
 `:focus-within` over `--canvas-handle-rest-ink` at rest. The tip (`[data-resize-tip]`) opens on `:focus-visible` or a
 key, closes on focusout and on Escape (a document listener; the handle's own Escape cancels a draft first and stops
 there), and has a `::before` bridge so it stays while hovered. On touch the host widens to
-`--canvas-handle-touch-reach` (44 px, 40 px on `section-canvas__item--at-end`, which `atCanvasEnd` marks, so the
-target stays inside the 24 px gutter).
+`--canvas-handle-touch-reach` (44 px; on `section-canvas__item--at-end`, which `atCanvasEnd` marks, the 24 px gutter
+plus a 4 px end margin on the editable canvas and its bar keep the 44 px inside the workspace, round 3b). The frame
+in which a drag ends (release or Escape) the handle is `.is-settling`, which drops the bar's transitions so it rests at
+once.
 `WidthMenu` (`canvas-chrome/width-menu.ts`) is a `role="menu"` popover of four `menuitemradio`s (`widthOptionLabel`,
 the current one checked); `open()` focuses the checked one, `chosen` emits only a different span, `closed` says why
 (`chosen`, `back`, `tab`, `dismiss`). The frames render it behind a Width tool after Move (outside the toolbar, so its
@@ -886,7 +888,7 @@ edge chrome is not animated. `snap` returns a promise that settles when its anim
 until the last snap or rollback has finished. A pointer's `cancelResize` ends the resize inside the rollback's `apply`,
 so the rollback renders without the guide and badge, and the handle's drag look keys on `.is-dragging` only (the held
 button keeps `:active`). In a View Transition `CanvasMotion` marks each item that moves up `data-motion-rising` (a lower
-group layer), and a switch renders the cards solid (`section-canvas--switching`); the grid grip's hint hides under
+group layer), and a switch renders the cards solid (keyed on `html[data-canvas-motion]` since round 3b); the grid grip's hint hides under
 `html[data-canvas-motion]`. `moveWithKeyboard` queues a move key pressed while that placement's move is pending
 (`queuedMoves`) and runs the net move once the pending one has landed; the frames no longer swallow keys while
 `movePending`, and the flow grip is described by "Up and Down move it one place.". `chooseLayout` says a pointer's
@@ -894,3 +896,15 @@ choice ("Layout set to grid."), and the canvas bar fades during a resize (`canva
 `align-self: start`, so its handle is as tall as its card. The section and shortcut frames are `canvas-card` inline-size
 containers (the Section button goes icon-only under `$card-icon-only`), and Timeline stacks its rows under
 `$row-stack` as `TaskRow` does.
+
+**Slice 85.5 (step 7, design review round 3b).** `.section-canvas--grid` is `align-content: start`, so the switch's
+height hold (`holdCanvasHeight`) no longer stretches the rows in the transition's new image. `snap` fades only a card
+whose row and inline place both change (its wrapper `data-motion-fading`, stacked above the rest); a card that only
+moves vertically slides. Every wrapper whose plate a snap animates is `data-motion-solid` until that snap's animations
+end (a later snap or `beginGesture` clears them first), and `styles/_canvas-motion.scss` paints those plates, and every
+plate while `html[data-canvas-motion]` is set, on `--plane-sheet-solid` with no backdrop blur; the frames'
+`background-color` transitions back to glass on `--duration-fast`. The reveal's feather ends at the old edge and its
+last keyframe sits a feather past the new one. The frames' toolbars (`.section-frame__controls`,
+`.shortcut-frame__controls`) are `flex: 0 1 auto`, wrap, and keep the line's end (`margin-inline-start: auto`), so a
+toolbar wrapped under the name ends at the card's content edge, and in a card too narrow for it wraps its own tools;
+the grip's `MoveHint` is capped at `100cqi` of the `canvas-card` container.

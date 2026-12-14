@@ -36,9 +36,13 @@ const DEVICES: Device[] = [
   { id: '1024t', width: 1024, height: 768, touch: true },
   { id: '375t', width: 375, height: 812, touch: true },
 ];
-/** The product set (round 3): 1440, 1024 mouse (for the before/after compare), 1024 touch, 768 mouse and 375 touch. */
+/**
+ * The product set (round 3): 1440, 1024 mouse (for the before/after compare), 1024 touch, 800 mouse (round 3b: a
+ * 4-column grid card's header tools on a fine pointer), 768 mouse and 375 touch.
+ */
 const PRODUCT_DEVICES: Device[] = [
   DEVICES[0]!, DEVICES[1]!, DEVICES[2]!,
+  { id: '800', width: 800, height: 900, touch: false },
   { id: '768', width: 768, height: 1024, touch: false },
   DEVICES[3]!,
 ];

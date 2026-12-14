@@ -155,3 +155,25 @@ flow-vs-grid experiment picks one layout.
   Transition runs.
 - *Key moves:* a move key pressed while that placement's move is pending is queued; the queued presses' net move runs
   as one more move (one write, one View Transition) once the pending one has landed and focus is back on the grip.
+
+**Amendment (2026-12-14, Slice 85.5 step 7, design review round 3b): solid while anything moves, no end jump**
+
+- *The switch's end:* the grid's rows pack at the top (`align-content: start`). The canvas's height is held at flow's
+  taller height while the switch runs; with the default alignment that free space stretched the grid's auto rows, so
+  the new image showed every row low (33 px for the second row, more further down) and they jumped up when the hold
+  let go. A journey now compares the placements' boxes when the transition is ready with the settled ones.
+- *Snap and rollback:* only a card whose row *and* inline place change fades in (it would cross under the others); a
+  card that only moves up or down a row (a full-width card pushed down by a wrap) slides, so one wrap no longer blinks
+  the whole lower canvas. The fading card is stacked above the sliding ones, so for the first part of its fade the
+  card sliding beneath shows through it.
+- *Solid while moving:* every card a snap moves is solid (`--plane-sheet-solid`, no backdrop blur) until the snap has
+  finished, and every card is solid while any canvas View Transition runs (a switch, a key or menu move, a keyboard
+  resize step, Undo, Redo; keyed on `html[data-canvas-motion]`, not on the switch alone). The solid fill comes on at
+  once; the glass returns over `--duration-fast` (its blur at once).
+- *The reveal's feather* ends at the old edge, where the bar is, and finishes a feather past the new edge, so no row
+  text shows beyond the sliding bar.
+- *Escape:* the bar leaves the drag's accent in the frame the drag ends, with no transition, as on release.
+- *Not done:* a queued burst of move keys is still one Undo step per landed write (the first move, then the queued net
+  move: two for a quick burst). Each is a real, announced write; merging them would need the host's operation history
+  to coalesce entries, not just the canvas.
+

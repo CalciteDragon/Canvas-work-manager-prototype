@@ -1875,8 +1875,8 @@ section after". On a fine pointer an insertion point between rows is a hairline 
 hover or keyboard focus; a grid gap shows a dashed ghost cell on hover or focus only. On touch the canvas's rows are
 44 px apart and each holds a 32 px "Add section" pill clear of the cards; grid gaps offer no control on touch (the end
 button and the pills cover them). A resize has one handle, on the placement's end edge, in both layouts and on every
-pointer: it is quiet at rest and full ink while its card is hovered or holds focus, its touch target is 44 px (40 px at
-the canvas's end edge), and while one resize runs every other handle and insertion point hides and the resized card's
+pointer: it is quiet at rest and full ink while its card is hovered or holds focus, its touch target is 44 px (at the
+canvas's end edge too, since round 3b), and while one resize runs every other handle and insertion point hides and the resized card's
 header tools fade, returning on commit or cancel. During a resize a column guide sits beneath the cards (twelve
 columns in grid, the four widths in flow) and a badge names the width: "One third", "Half", "Two thirds" or "Full
 width" in flow, "8 of 12" in grid; the same wording is the handle's value and what a polite live region announces
@@ -1922,6 +1922,14 @@ handle's value in grid: "Full width, 12 of 12 columns"; "Notes set to full width
 said ("Layout set to grid."), and the picker fades during a resize. Move keys pressed while a move is still landing are
 kept: three presses move the card three places. Timeline rows stack their meta in a narrow card as Task List rows do; a
 narrow card's Section button on touch is its icon alone, with the same name
+([decision](docs/decisions/2026-12-canvas-motion.md)).
+
+*Amended in Slice 85.5 (2026-12-14), design review round 3b.* A switch from flow to grid ends where its last frame
+showed: the grid's rows pack at the top, so no row jumps when the switch ends. In a snap or rollback only a card that
+changes both its row and its place along the row fades in; a card that only moves up or down a row slides, beneath the
+one fading in. Every card that moves is opaque while it moves, in a snap and in every animated change (a switch, a
+key or menu move, Undo, Redo), and its glass returns over 120 ms. A card's tools stay inside it at any width: in a
+card too narrow for them they wrap onto a second line at the card's end, and the grip's hint ends at that edge
 ([decision](docs/decisions/2026-12-canvas-motion.md)).
 
 ---
