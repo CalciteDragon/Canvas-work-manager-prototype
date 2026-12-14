@@ -59,6 +59,7 @@ import { FailureMessage } from '../../shared/feedback/failure-message';
 import type { Failure } from '../../shared/feedback/failure';
 import type { ArrivalOutcome, TaskArrival } from './sections/section-contract';
 import { coarsePointer } from './canvas-chrome/coarse-pointer';
+import { MOVE_ANCHOR, WIDTH_ANCHOR, focusFirstShown, shows } from './canvas-chrome/shown-focus';
 import { SHELL_NARROW_BREAKPOINT } from '../../core/layout/breakpoints';
 
 interface GridInsertionTarget {
@@ -844,10 +845,34 @@ export class ProjectCanvas {
 
   private writeSpan(placement: ProjectCanvasPlacement, span: SectionColumnSpan, kind: 'own' | 'gesture'): void {
     if (span === placementSpan(placement)) return;
-    void this.expectChange(kind);
+    const id = placementId(placement);
+    const focusInCard = this.placementElement(id)?.contains(document.activeElement) === true;
+    const shown = this.expectChange(kind);
     this.announce(spanAnnouncement(this.placementName(placement), this.layoutMode(), span));
     if (placement.kind === 'section') void this.store.setColumnSpan(placement.section.id, span);
     else void this.store.setColumnSpanShortcut(placement.shortcut.id, span);
+    if (focusInCard) {
+      void shown.then(() => {
+        if (!this.destroyed) afterNextRender(() => this.keepFocusShown(id, WIDTH_ANCHOR), { injector: this.injector });
+      });
+    }
+  }
+
+  /**
+   * Design review round 3d (must-fix 1, WCAG 2.4.3): a new width can fold or unfold a narrow card's tools (a container
+   * query), hiding the control that had focus, which the browser then drops to the body. Focus lost that way goes to the
+   * card's control that shows (`anchor`); focus the person moved elsewhere is left alone.
+   */
+  private keepFocusShown(id: string, anchor: string): void {
+    const card = this.placementElement(id);
+    if (card === null) return;
+    const active = document.activeElement;
+    const lost = active === null || active === document.body || (card.contains(active) && !shows(active));
+    if (lost) focusFirstShown(card, anchor);
+  }
+
+  private placementElement(id: string): HTMLElement | null {
+    return this.placementElements().find((element) => element.dataset['sectionId'] === id || element.dataset['shortcutId'] === id) ?? null;
   }
 
   /** Ends the resize of `id`, if it is the one running; says whether it was. */
@@ -1017,6 +1042,10 @@ export class ProjectCanvas {
     const position = Math.max(0, Math.min(placements.length - 1, from + delta));
     if (position === from) return;
     const moved = placements[from]!;
+    // Design review round 3d (should-fix 2): a move from the Section menu comes back to that card's Section button (the
+    // menu-button pattern, as on touch), so a folded card's grip does not become a tab stop; a grip's move keeps the grip.
+    const fromMenu = document.activeElement instanceof HTMLElement && document.activeElement.matches('[data-section-menu-open]')
+      && this.placementElement(id)?.contains(document.activeElement) === true;
     this.keyboardMovePending.update((current) => new Set(current).add(id));
     // A discrete change of the person's own: a View Transition. Focus waits for its update callback, so it lands on
     // the new DOM, not the old state's snapshot.
@@ -1030,11 +1059,10 @@ export class ProjectCanvas {
     await shown;
     if (this.destroyed) return;
     afterNextRender(() => {
-      // On touch (Slice 85.1 R8) the moved item's Section button takes focus; there is no grip.
-      const handle = [...this.host.nativeElement.querySelectorAll<HTMLElement>('[data-section-drag-handle], [data-shortcut-drag-handle], [data-section-menu-open]')]
-        .find((element) => element.closest<HTMLElement>('[data-section-id], [data-shortcut-id]')?.dataset['sectionId'] === id
-          || element.closest<HTMLElement>('[data-section-id], [data-shortcut-id]')?.dataset['shortcutId'] === id);
-      handle?.focus();
+      // A grip's move keeps the grip; a menu's (and every move on touch, Slice 85.1 R8, where there is no grip) the
+      // moved card's Section button that shows.
+      const card = this.placementElement(id);
+      if (card !== null) focusFirstShown(card, fromMenu ? '[data-section-menu-open]' : MOVE_ANCHOR);
       const queued = ok ? this.queuedMoves.get(id) ?? 0 : 0;
       this.queuedMoves.delete(id);
       this.keyboardMovePending.update((current) => {

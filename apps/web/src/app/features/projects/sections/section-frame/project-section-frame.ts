@@ -30,6 +30,7 @@ import { coarsePointer } from '../../canvas-chrome/coarse-pointer';
 import { FLOW_MOVE_HINT, MoveHint } from '../../canvas-chrome/move-hint';
 import { SectionToolsMenu, type SectionToolItem, type SectionWidthChoice } from '../../canvas-chrome/section-tools-menu';
 import { WidthMenu, type WidthMenuClose } from '../../canvas-chrome/width-menu';
+import { RENAME_ANCHOR, focusFirstShown } from '../../canvas-chrome/shown-focus';
 
 let nextWidthId = 0;
 
@@ -300,11 +301,9 @@ export class ProjectSectionFrame {
   private finishRename(returnFocus: boolean): void {
     this.editingName.set(false);
     if (!returnFocus) return;
-    // Removing the focused input would otherwise drop focus to the document body.
-    afterNextRender(
-      () => this.host.nativeElement.querySelector<HTMLButtonElement>('[data-section-title-edit], [data-section-menu-open]')?.focus(),
-      { injector: this.injector },
-    );
+    // Removing the focused input would otherwise drop focus to the document body. A folded card's Rename tool is in the
+    // DOM but does not show, so the Section button that shows takes it (design review round 3d, must-fix 1).
+    afterNextRender(() => focusFirstShown(this.host.nativeElement, RENAME_ANCHOR), { injector: this.injector });
   }
 
   moveKeydown(event: KeyboardEvent): void {

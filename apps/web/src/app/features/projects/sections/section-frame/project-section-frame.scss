@@ -176,8 +176,9 @@
   }
 
   // The toolbar is the grip alone, and the Section button follows it at the line's end: the grip's hint keeps the
-  // card's content edge, as before, past the button.
+  // card's content edge, as before, past the button (a 32 px tool on a fine pointer, the only pointer with a grip;
+  // design review round 3d, nit 3).
   .section-frame__controls--foldable > app-move-hint {
-    inset-inline-end: calc(-1 * (var(--size-hit-target) + var(--space-2)));
+    inset-inline-end: calc(-1 * (var(--control-height-sm) + var(--space-2)));
   }
 }

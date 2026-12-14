@@ -137,7 +137,7 @@
       <!-- Design review round 3c: in a card about 200 px wide or less the separate tools fold into this Section button
            (its icon alone) beside the grip, on a fine pointer as on touch; a container query shows it. Outside the
            toolbar, so its menu's items are not toolbar stops. -->
-      <app-section-tools-menu class="section-frame__folded-tools" [name]="name()" [items]="toolItems()" [width]="widthChoice()"
+      <app-section-tools-menu class="section-frame__folded-tools section-tools--folded" [name]="name()" [items]="toolItems()" [width]="widthChoice()"
         (chosen)="toolChosen($event)" (widthChosen)="widthChosen.emit($event)" />
     }
     @if (widthChoice(); as choice) {

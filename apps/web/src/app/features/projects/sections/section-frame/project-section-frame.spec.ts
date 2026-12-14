@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SectionDefinition } from '../registry';
 import { ProjectSectionFrame } from './project-section-frame';
 import { PinnedFailureDirective } from '../../../../shared/feedback/pinned-failure.directive';
+import { stubCheckVisibility } from '../../canvas-chrome/testing/check-visibility';
 
 const AT = '2026-08-27T16:00:00.000Z';
 
@@ -409,6 +410,45 @@ describe('ProjectSectionFrame (§31)', () => {
     } finally {
       fixture.nativeElement.remove();
       elsewhere.remove();
+    }
+  });
+
+  // Design review round 3d, must-fix 1: on a folded card the Rename tool is in the DOM but does not show, so focus after
+  // Escape or Enter goes to the Section button that shows, not nowhere.
+  it('returns focus to the shown Section button after Escape or Enter settles a rename on a folded card', async () => {
+    const restore = stubCheckVisibility();
+    const fixture = render({ title: 'Backlog' });
+    document.body.appendChild(fixture.nativeElement);
+    const fold = () => {
+      for (const tool of fixture.nativeElement.querySelectorAll('[role="toolbar"] > .tool:not(.section-frame__handle)')) {
+        (tool as HTMLElement).style.display = 'none';
+      }
+    };
+    const opener = () => query(fixture, '.section-frame__folded-tools [data-section-menu-open]');
+    try {
+      fold();
+      fixture.componentInstance.beginRename();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      (query(fixture, '[data-section-name]') as HTMLInputElement).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fold();
+      expect(document.activeElement).toBe(opener());
+
+      fixture.componentInstance.beginRename();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      const input = query(fixture, '[data-section-name]') as HTMLInputElement;
+      input.value = 'Shipped';
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      await fixture.whenStable();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      expect(document.activeElement).toBe(opener());
+    } finally {
+      restore();
+      fixture.nativeElement.remove();
     }
   });
 

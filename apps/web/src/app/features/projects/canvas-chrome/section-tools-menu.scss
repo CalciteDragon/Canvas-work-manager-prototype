@@ -22,3 +22,22 @@
   .section-tools__word { display: none; }
   .section-tools__open { min-inline-size: var(--size-hit-target); padding-inline: 0; justify-content: center; }
 }
+
+// Design review round 3d, nit 3: a narrow card's folded Section button (its icon alone, beside the grip) is, on a fine
+// pointer, a toolbar tool like the grip: 32 px, no line at rest, the tools' muted ink, rest opacity and hover fill. On
+// touch it keeps its 44 px.
+@media (hover: hover) and (not (any-pointer: coarse)) {
+  :host(.section-tools--folded) .section-tools__open {
+    --control-edge: var(--control-ghost-fill);
+    --control-edge-hover: var(--control-ghost-fill);
+    --control-ink: var(--color-text-muted);
+    --control-ink-hover: var(--color-text);
+
+    inline-size: var(--control-height-sm);
+    block-size: var(--control-height-sm);
+    min-inline-size: var(--size-target-min);
+    min-block-size: var(--size-target-min);
+    padding: 0;
+    opacity: var(--canvas-chrome-opacity, var(--canvas-chrome-rest-opacity));
+  }
+}

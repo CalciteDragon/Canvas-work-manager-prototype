@@ -2446,3 +2446,142 @@ test.describe('Design review round 3c — the header at 1440', () => {
     await expect(historyControl(page, 'undo').locator('.history-control__label')).toBeVisible();
   });
 });
+
+/** The focused element, named, when it is inside `card` and shows; otherwise where focus went instead. */
+const focusInCard = (card: Locator) => card.evaluate((element) => {
+  const active = document.activeElement as HTMLElement | null;
+  const name = active?.getAttribute('aria-label') ?? `${active?.tagName} ${active?.outerHTML.slice(0, 160)}`;
+  if (active === null || !element.contains(active)) return `outside the card: ${name}`;
+  return active.checkVisibility() ? name : `hidden: ${name}`;
+});
+/** Opens a card's Section menu by keyboard and chooses `item`. */
+const menuChoose = async (page: Page, card: Locator, item: string): Promise<void> => {
+  await card.locator('[data-section-menu-open]').focus();
+  await page.keyboard.press('Enter');
+  // The menu has opened and put focus on its first item, as a person would see before moving on.
+  await expect(card.locator('[data-section-menu] [role="menuitem"]').first()).toBeFocused();
+  const entry = card.locator(`[data-section-menu-item="${item}"]`);
+  await entry.focus();
+  await page.keyboard.press('Enter');
+};
+
+test.describe('Design review round 3d — focus on a folded card at 800 with a mouse', () => {
+  test.use({ viewport: { width: 800, height: 900 }, contextOptions: { reducedMotion: 'no-preference' } });
+
+  /** Kitchen in grid: Markdown and Task List at 6 columns (their own tools), Progress and Reflections at 4 (folded). */
+  const folded = async (page: Page) => {
+    const sections = await kitchenSections();
+    for (const [index, section] of sections.entries()) await api.patch(`/api/sections/${section.id}`, { columnSpan: index < 2 ? 6 : 4 });
+    await quietActivity();
+    await api.patch(`/api/projects/${KITCHEN}`, { projectLayoutMode: 'grid' });
+    await opened(page);
+    await expect(canvas(page)).toHaveClass(/section-canvas--grid/);
+    // Shift: focus-visible from the keyboard, as a keyboard user's.
+    await page.keyboard.press('Shift');
+    return sections;
+  };
+  const sectionButton = (card: Locator) => card.locator('[data-section-menu-open]');
+
+  test('Rename, Escape: focus comes back to the folded card’s Section button', async ({ page }) => {
+    const sections = await folded(page);
+    const card = item(page, sections[2]!.id);
+    await expect(card.locator('[data-section-title-edit]')).toBeHidden();
+    const name = (await sectionButton(card).getAttribute('aria-label'))!;
+    await menuChoose(page, card, 'rename');
+    await expect(card.locator('[data-section-name]')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(card.locator('[data-section-name]')).toHaveCount(0);
+    await expect.poll(() => focusInCard(card)).toBe(name);
+  });
+
+  test('Rename, Enter: focus comes back to the folded card’s Section button', async ({ page }) => {
+    const sections = await folded(page);
+    const card = item(page, sections[2]!.id);
+    await menuChoose(page, card, 'rename');
+    await expect(card.locator('[data-section-name]')).toBeFocused();
+    await page.keyboard.press('End');
+    await page.keyboard.type(' plan');
+    await page.keyboard.press('Enter');
+    await expect(card.locator('[data-section-name]')).toHaveCount(0);
+    await expect.poll(() => focusInCard(card)).toMatch(/^Section tools for .* plan$/);
+  });
+
+  test('Width 6 → 4 from the card’s Width tool folds the card: focus goes to its Section button', async ({ page }) => {
+    const sections = await folded(page);
+    const card = item(page, sections[0]!.id);
+    const tool = card.locator('[data-section-width]');
+    await expect(tool).toBeVisible();
+    await tool.focus();
+    await page.keyboard.press('Enter');
+    const four = page.getByRole('menuitemradio', { name: /^4 of 12/ });
+    await expect(four).toBeVisible();
+    await four.focus();
+    await page.keyboard.press('Enter');
+    await expect(card).toHaveClass(/section-canvas__item--span-4/);
+    await settleCanvas(page);
+    await expect(tool).toBeHidden();
+    await expect.poll(() => focusInCard(card)).toMatch(/^Section tools for /);
+  });
+
+  test('Width 4 → 6 from the Section menu unfolds the card: focus goes to its Width tool', async ({ page }) => {
+    const sections = await folded(page);
+    const card = item(page, sections[2]!.id);
+    await menuChoose(page, card, 'width');
+    const six = page.getByRole('menuitemradio', { name: /^6 of 12/ });
+    await expect(six).toBeVisible();
+    await six.focus();
+    await page.keyboard.press('Enter');
+    await expect(card).toHaveClass(/section-canvas__item--span-6/);
+    await settleCanvas(page);
+    await expect(sectionButton(card)).toBeHidden();
+    await expect.poll(() => focusInCard(card)).toMatch(/^Width of /);
+  });
+
+  test('Collapse from the Section menu, and a keyboard resize that unfolds the card: focus stays on a control that shows', async ({ page }) => {
+    const sections = await folded(page);
+    const card = item(page, sections[2]!.id);
+    const name = (await sectionButton(card).getAttribute('aria-label'))!;
+    await menuChoose(page, card, 'collapse');
+    await expect(card.locator('[data-section-frame]')).toHaveClass(/section-frame--collapsed/);
+    await expect.poll(() => focusInCard(card)).toBe(name);
+    await menuChoose(page, card, 'collapse');
+    await expect(card.locator('[data-section-frame]')).not.toHaveClass(/section-frame--collapsed/);
+    await expect.poll(() => focusInCard(card)).toBe(name);
+    // The resize handle is its own stop and shows at every width: a commit that unfolds the card keeps it.
+    await handleOf(card).focus();
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Enter');
+    await expect(card).toHaveClass(/section-canvas__item--span-6/);
+    await settleCanvas(page);
+    await expect(sectionButton(card)).toBeHidden();
+    await expect.poll(() => focusInCard(card)).toMatch(/^Resize /);
+  });
+
+  test('nit 3: the folded Section button is a 32 px toolbar tool beside the grip, with no line at rest', async ({ page }) => {
+    const sections = await folded(page);
+    const card = item(page, sections[2]!.id);
+    const button = (await sectionButton(card).boundingBox())!;
+    const grip = (await gripOf(page, sections[2]!.id).boundingBox())!;
+    expect([Math.round(button.width), Math.round(button.height)]).toEqual([32, 32]);
+    expect(Math.round(button.height)).toBe(Math.round(grip.height));
+    expect(await sectionButton(card).evaluate((element) => getComputedStyle(element).borderTopColor))
+      .toBe(await gripOf(page, sections[2]!.id).evaluate((element) => getComputedStyle(element).borderTopColor));
+  });
+
+  test('Move down from the Section menu: focus comes back to the Section button, and the grip stays out of the tab order', async ({ page }) => {
+    const sections = await folded(page);
+    const card = item(page, sections[2]!.id);
+    const name = (await sectionButton(card).getAttribute('aria-label'))!;
+    await menuChoose(page, card, 'move-down');
+    await expect(liveRegion(page)).toContainText('to position 4 of');
+    await settleCanvas(page);
+    await expect.poll(() => focusInCard(card)).toBe(name);
+    await expect(gripOf(page, sections[2]!.id)).toHaveAttribute('tabindex', '-1');
+    // A grip's own move keeps the grip.
+    await gripOf(page, sections[2]!.id).focus();
+    await page.keyboard.press('ArrowUp');
+    await expect(liveRegion(page)).toContainText('to position 3 of');
+    await settleCanvas(page);
+    await expect.poll(() => focusInCard(card)).toMatch(/^Move /);
+  });
+});

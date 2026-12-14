@@ -33,6 +33,7 @@ import { ShortcutFrame } from './shortcuts/shortcut-frame';
 import { ProjectPageStore } from './project-page-store';
 import { SECTION_REGISTRY } from './sections/registry';
 import { CanvasMotion, type MotionChange, type MotionRun, type SnapChange, type SnapPlacement } from './canvas-chrome/canvas-motion';
+import { stubCheckVisibility } from './canvas-chrome/testing/check-visibility';
 
 const AT = '2026-08-27T16:00:00.000Z';
 
@@ -1874,6 +1875,80 @@ describe('ProjectCanvas — motion (Slice 85.5, step 5)', () => {
     fixture.detectChanges();
     expect(ids(fixture)).toEqual(['section-tasks', 'section-text']);
     expect(document.activeElement).toBe(query(fixture, '[data-section-id="section-text"] [data-section-drag-handle]'));
+  });
+
+  // Design review round 3d, must-fix 1: a width that folds or unfolds a narrow card's tools hides the control that had
+  // focus (a container query); focus goes to the card's control that shows once the change is in the DOM.
+  describe('a width change that folds or unfolds the card (design review round 3d)', () => {
+    const grid = async () => {
+      const motion = new MotionStub();
+      const rendered = await render({ motion, project: project({ projectLayoutMode: 'grid' }), sections: halves() });
+      motion.runs.length = 0;
+      motion.hold = true;
+      return { ...rendered, motion, card: query(rendered.fixture, '[data-section-id="section-text"]')! };
+    };
+    const choose = (fixture: Awaited<ReturnType<typeof render>>['fixture'], span: number) => {
+      fixture.debugElement.query(By.directive(ProjectSectionFrame)).triggerEventHandler('widthChosen', span);
+      fixture.detectChanges();
+    };
+    const settle = async (fixture: Awaited<ReturnType<typeof render>>['fixture'], motion: MotionStub) => {
+      motion.release();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      await fixture.whenStable();
+    };
+    let restore: () => void = () => undefined;
+    beforeEach(() => { restore = stubCheckVisibility(); });
+    afterEach(() => restore());
+
+    it('a narrowing from the Width tool that folds the card: its Section button takes focus', async () => {
+      const { fixture, motion, card } = await grid();
+      const tool = card.querySelector<HTMLElement>('[data-section-width]')!;
+      tool.focus();
+      choose(fixture, 4);
+      for (const hidden of card.querySelectorAll<HTMLElement>('[role="toolbar"] > .tool:not(.section-frame__handle)')) hidden.style.display = 'none';
+      await settle(fixture, motion);
+      expect(document.activeElement).toBe(card.querySelector('.section-frame__folded-tools [data-section-menu-open]'));
+    });
+
+    it('a widening from the Section menu that unfolds the card: its Width tool takes focus', async () => {
+      const { fixture, motion, card } = await grid();
+      const opener = card.querySelector<HTMLElement>('.section-frame__folded-tools [data-section-menu-open]')!;
+      opener.focus();
+      choose(fixture, 8);
+      card.querySelector<HTMLElement>('app-section-tools-menu.section-frame__folded-tools')!.style.display = 'none';
+      await settle(fixture, motion);
+      expect(document.activeElement).toBe(card.querySelector('[data-section-width]'));
+    });
+
+    it('leaves focus the person moved out of the card alone', async () => {
+      const { fixture, motion, card } = await grid();
+      const elsewhere = query(fixture, '[data-section-id="section-tasks"] [data-section-collapse]')!;
+      card.querySelector<HTMLElement>('[data-section-width]')!.focus();
+      choose(fixture, 4);
+      elsewhere.focus();
+      await settle(fixture, motion);
+      expect(document.activeElement).toBe(elsewhere);
+    });
+  });
+
+  // Design review round 3d, should-fix 2: a move from the Section menu returns focus to that card's Section button (the
+  // menu-button pattern, as on touch), so the grip of a folded card does not become a tab stop; a grip's move keeps the grip.
+  it('a Move down from the Section menu returns focus to the moved card’s Section button, not the grip', async () => {
+    const restore = stubCheckVisibility();
+    try {
+      const { fixture } = await render();
+      query(fixture, '[data-section-id="section-text"] .section-frame__folded-tools [data-section-menu-item="move-down"]')!.click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      expect(ids(fixture)).toEqual(['section-tasks', 'section-text']);
+      const card = query(fixture, '[data-section-id="section-text"]')!;
+      expect(document.activeElement).toBe(card.querySelector('.section-frame__folded-tools [data-section-menu-open]'));
+      expect(card.querySelector<HTMLElement>('[data-section-drag-handle]')!.tabIndex).toBe(-1);
+    } finally {
+      restore();
+    }
   });
 
   // Design review round 3 (accessibility, item 5): three ArrowDown presses while the first move is pending move the
