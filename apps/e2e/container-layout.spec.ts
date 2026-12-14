@@ -74,7 +74,7 @@ const settleCanvas = (page: Page) => page.waitForFunction(() => !document.docume
   const effect = animation.effect as KeyframeEffect | null;
   const target = effect?.target as Element | null;
   return !(effect?.pseudoElement ?? '').startsWith('::view-transition')
-    && target?.matches('[data-section-canvas] > *, [data-section-canvas] > * > .section-canvas__plate, .cdk-drag-preview') !== true
+    && target?.matches('[data-section-canvas] > *, [data-section-canvas] > * > .section-canvas__plate, [data-section-canvas] > * > app-section-resize-handle .mark, .cdk-drag-preview') !== true
     && target?.closest('[data-canvas-bar]') == null;
 }), undefined, { timeout: 5_000, polling: 'raf' }).catch(async (error: Error) => {
   const census = await page.evaluate(() => document.getAnimations().map((animation) => {
@@ -660,7 +660,7 @@ test.describe('J8 — add section, the new look', () => {
  * placement wrapper (FLIP).
  */
 const watchMotion = (page: Page) => page.evaluate(() => {
-  type Seen = { pseudo: string; target: string; duration: number; properties: string[]; plate: boolean; placeholder: boolean };
+  type Seen = { pseudo: string; target: string; duration: number; properties: string[]; plate: boolean; placeholder: boolean; edge: boolean };
   const seen: Seen[] = [];
   const w = window as unknown as { __motionSeen: Seen[]; __motionWatching: boolean; __motionStart?: Document['startViewTransition'] };
   w.__motionSeen = seen;
@@ -670,13 +670,15 @@ const watchMotion = (page: Page) => page.evaluate(() => {
     const pseudo = effect?.pseudoElement ?? '';
     const target = effect?.target as Element | null;
     const plate = target?.matches('[data-section-canvas] > * > .section-canvas__plate') === true;
-    if (!pseudo.startsWith('::view-transition') && target?.matches('[data-section-canvas] > *') !== true && !plate) return;
+    // A resize's end-edge chrome (step 6b): the handle and the span badge follow the snapping edge.
+    const edge = target?.matches('[data-section-canvas] > * > app-section-resize-handle .mark, [data-section-canvas] > * > [data-span-badge]') === true;
+    if (!pseudo.startsWith('::view-transition') && target?.matches('[data-section-canvas] > *') !== true && !plate && !edge) return;
     const properties = [...new Set((effect?.getKeyframes() ?? []).flatMap((frame) => Object.keys(frame)))];
     // A CSS transition's keyframes name the property; its target is the wrapper.
     const transition = (animation as unknown as { transitionProperty?: string }).transitionProperty;
     if (transition !== undefined && !properties.includes(transition)) properties.push(transition);
-    const owner = plate ? target!.parentElement : target;
-    seen.push({ pseudo, target: owner?.getAttribute('data-section-id') ?? owner?.tagName ?? '', duration: Number(effect?.getTiming().duration ?? 0), properties, plate, placeholder: owner?.classList.contains('cdk-drag-placeholder') === true });
+    const owner = plate || edge ? target!.closest('[data-section-canvas] > *') : target;
+    seen.push({ pseudo, target: owner?.getAttribute('data-section-id') ?? owner?.tagName ?? '', duration: Number(effect?.getTiming().duration ?? 0), properties, plate, placeholder: owner?.classList.contains('cdk-drag-placeholder') === true, edge });
   };
   w.__motionStart ??= document.startViewTransition.bind(document);
   const start = w.__motionStart;
@@ -693,7 +695,7 @@ const watchMotion = (page: Page) => page.evaluate(() => {
   requestAnimationFrame(watch);
 });
 const motionSeen = (page: Page) => page.evaluate(() => {
-  const w = window as unknown as { __motionSeen: { pseudo: string; target: string; duration: number; properties: string[]; plate: boolean; placeholder: boolean }[]; __motionWatching: boolean };
+  const w = window as unknown as { __motionSeen: { pseudo: string; target: string; duration: number; properties: string[]; plate: boolean; placeholder: boolean; edge: boolean }[]; __motionWatching: boolean };
   w.__motionWatching = false;
   return w.__motionSeen;
 });
@@ -1321,5 +1323,340 @@ test.describe('J6 — pointer move in grid (step 6a)', () => {
       await expect(page.locator('[data-section-canvas] [data-section-drag-handle]')).toHaveCount(0);
       await expect(item(page, sections[0]!.id).locator('[data-section-menu-open]')).toBeVisible();
     });
+  });
+});
+
+// ── Step 6b: pointer resize (M3). J7's animated half: each snap renders at once and slides the plates (never the
+// wrappers) on --duration-fast, the resized card's growth is revealed and its handle and badge follow its edge; Escape
+// rolls back on --duration-base; a release commits once and moves nothing more; a failed write rolls back by FLIP with
+// its error; a change from elsewhere mid-resize is held until the release; Undo from the keyboard right after animates
+// back; reduced motion moves nothing; at 1024 touch a touch drag resizes the same way. K1–K4 at 1440 and 1024 touch. ──
+
+/** One grid column and its gap, from the canvas's width. */
+const gridStep = async (page: Page) => ((await canvas(page).boundingBox())!.width - 11 * 16) / 12 + 16;
+/** Counts the width writes (PATCH of a section) the page sends. */
+const countSectionWrites = (page: Page) => {
+  const writes: string[] = [];
+  page.on('request', (request) => {
+    if (request.method() === 'PATCH' && /\/api\/sections\/[^/]+$/.test(request.url())) writes.push(request.postData() ?? '');
+  });
+  return writes;
+};
+/**
+ * A pointer resize by the end handle of `card`, pressed at its centre and moved `dx` px in `steps` steps; held (not
+ * released) so the journey can read the snaps, settle and release itself. `touch` drives it through CDP touch events
+ * (a touch pointer), else the mouse.
+ */
+const pressResize = async (page: Page, card: Locator, options: { touch?: boolean } = {}) => {
+  const box = (await handleOf(card).boundingBox())!;
+  const start = centre(box);
+  let at = start.x;
+  if (options.touch) {
+    const session = await page.context().newCDPSession(page);
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', x: number) =>
+      session.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y: start.y, id: 1 }] });
+    await touch('touchStart', at);
+    return {
+      move: async (dx: number, steps = 8) => {
+        const from = at;
+        for (let step = 1; step <= steps; step += 1) await touch('touchMove', from + (dx * step) / steps);
+        at = from + dx;
+      },
+      release: async () => { await touch('touchEnd', at); await session.detach(); },
+    };
+  }
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  return {
+    move: async (dx: number, steps = 8) => {
+      await page.mouse.move(at + dx, start.y, { steps });
+      at += dx;
+    },
+    release: () => page.mouse.up(),
+  };
+};
+const PLATES = { plate: '[data-section-canvas] > [data-section-item] > .section-canvas__plate' };
+const snapsOf = (seen: Awaited<ReturnType<typeof motionSeen>>) => ({
+  plates: seen.filter(({ plate, properties }) => plate && properties.includes('transform')),
+  reveals: seen.filter(({ plate, properties }) => plate && properties.includes('clipPath')),
+  edges: seen.filter(({ edge, properties }) => edge && properties.includes('transform')),
+  wrappers: seen.filter(({ plate, edge, pseudo, properties }) => !plate && !edge && pseudo === '' && properties.includes('transform')),
+  transitions: viewTransitionGroups(seen),
+});
+
+for (const device of ['1440', '1024 touch'] as const) {
+  test.describe(`J7 — pointer resize snaps in grid at ${device} (step 6b)`, () => {
+    const touch = device !== '1440';
+    test.use(touch
+      ? { viewport: { width: 1024, height: 900 }, ...TOUCH, contextOptions: { reducedMotion: 'no-preference' } }
+      : { viewport: { width: 1440, height: 900 }, contextOptions: { reducedMotion: 'no-preference' } });
+
+    test('each snap renders at once and slides the plates, never the wrappers; growth is revealed; the handle follows; release commits once and moves nothing more; K1, K2, K4', async ({ page }) => {
+      const sections = await kitchenGrid();
+      await quietActivity();
+      await opened(page);
+      await expect(canvas(page)).toHaveClass(/section-canvas--grid/);
+      const writes = countSectionWrites(page);
+      const resized = sections[1]!;
+      const card = item(page, resized.id);
+      await card.evaluate((element) => element.scrollIntoView({ block: 'start' }));
+      const fast = await tokenDurationMs(page, '--duration-fast');
+      const step = await gridStep(page);
+      const scrolled = await workspaceScroll(page);
+      const before = await readBoxes(page, { ...CHROME, ...PLACEMENTS }, 'data-section-id');
+      const stylesBefore = { ...await inlineMotionStyles(page, PLACEMENTS.placement, 'data-section-id'), ...await inlineMotionStyles(page, PLATES.plate) };
+      const order = sections.map(({ id }) => id);
+      const runs: FrameTiming[] = [];
+      // K2's three runs, each across two snaps (in columns from the press): 6 → 8 → 12 (growth), 12 → 8 → 6, and 6 → 8 → 12 again.
+      for (const [index, [first, second, span]] of ([[2, 6, 12], [-2.2, -6, 6], [2, 6, 12]] as const).entries()) {
+        await startMotionRecorders(page);
+        await watchMotion(page);
+        const resize = await pressResize(page, card, { touch });
+        await resize.move(first * step);
+        await expect(card.locator('[data-span-badge]')).toHaveText('8 of 12');
+        await resize.move((second - first) * step);
+        await expect(card).toHaveClass(new RegExp(`section-canvas__item--span-${span}`));
+        await expect(card.locator('[data-span-badge]')).toHaveText(`${span} of 12`);
+        await settleCanvas(page);
+        const snaps = snapsOf(await motionSeen(page));
+        expect(snaps.plates.length, `run ${index + 1}: the plates slid`).toBeGreaterThan(0);
+        expect(new Set(snaps.plates.map(({ duration }) => duration)), 'on --duration-fast').toEqual(new Set([fast]));
+        expect(snaps.edges.filter(({ target }) => target === resized.id).length, 'the handle and badge follow the edge').toBeGreaterThan(0);
+        if (span === 12) expect(snaps.reveals.filter(({ target }) => target === resized.id).length, 'growth is revealed').toBeGreaterThan(0);
+        expect(snaps.wrappers, 'never a wrapper').toEqual([]);
+        expect(snaps.transitions, 'no View Transition mid-gesture').toEqual([]);
+        // The release shows what the last snap showed: one write, no motion.
+        await watchMotion(page);
+        await resize.release();
+        await expect(liveRegion(page)).toContainText(`set to ${span} of 12 columns.`);
+        await settleCanvas(page);
+        const released = snapsOf(await motionSeen(page));
+        expect([...released.plates, ...released.wrappers, ...released.transitions], 'the release moves nothing').toEqual([]);
+        runs.push(await readMotionRecorders(page));
+        if (index === 0) {
+          // K1: only the resized placement and those after it in the order move; the chrome and the first do not.
+          await scrollWorkspaceTo(page, scrolled);
+          expect(unexpectedShifts(before, await readBoxes(page, { ...CHROME, ...PLACEMENTS }, 'data-section-id'),
+            (name) => name.startsWith('placement:') && order.indexOf(name.split(':')[1] as ProjectSection['id']) >= 1)).toEqual([]);
+        }
+      }
+      await expect.poll(() => writes.length, 'each release wrote once').toBe(3);
+      for (const run of runs) expect(run.longestBlocking, `K2 ${JSON.stringify(run)}`).toBeLessThanOrEqual(100);
+      console.log(`K2 grid resize ${device}`, JSON.stringify(runs));
+      test.info().annotations.push({ type: `K2 grid resize ${device}`, description: JSON.stringify({ median: medianTiming(runs), runs }) });
+      // K4: nothing left inline on a wrapper or a plate, and the boxes equal a fresh render of the same widths.
+      expect(leftoverStyles(stylesBefore, { ...await inlineMotionStyles(page, PLACEMENTS.placement, 'data-section-id'), ...await inlineMotionStyles(page, PLATES.plate) })).toEqual({});
+      await scrollWorkspaceTo(page, 0);
+      const resizedBoxes = await readBoxes(page, PLACEMENTS, 'data-section-id');
+      await expect.poll(async () => (await kitchenSections()).find(({ id }) => id === resized.id)?.columnSpan).toBe(12);
+      await page.reload();
+      await expect(card).toHaveClass(/section-canvas__item--span-12/);
+      await page.waitForLoadState('networkidle');
+      await settleCanvas(page);
+      await scrollWorkspaceTo(page, 0);
+      expect(diffBoxes(resizedBoxes, await readBoxes(page, PLACEMENTS, 'data-section-id'))).toEqual([]);
+    });
+  });
+}
+
+test.describe('J7 — pointer resize, rollback and the rest (step 6b)', () => {
+  test.use({ viewport: { width: 1440, height: 900 }, contextOptions: { reducedMotion: 'no-preference' } });
+
+  test('Escape mid-drag rolls back on --duration-base, says so and writes nothing', async ({ page }) => {
+    const sections = await kitchenGrid();
+    await quietActivity();
+    await opened(page);
+    const writes = countSectionWrites(page);
+    const card = item(page, sections[1]!.id);
+    await card.evaluate((element) => element.scrollIntoView({ block: 'start' }));
+    const before = await readBoxes(page, PLACEMENTS, 'data-section-id');
+    const resize = await pressResize(page, card);
+    await resize.move(6 * await gridStep(page));
+    await expect(card).toHaveClass(/section-canvas__item--span-12/);
+    await settleCanvas(page);
+    await watchMotion(page);
+    await page.keyboard.press('Escape');
+    await expect(card).toHaveClass(/section-canvas__item--span-6/);
+    await expect(liveRegion(page)).toHaveText('Resize cancelled.');
+    await settleCanvas(page);
+    const rollback = snapsOf(await motionSeen(page));
+    expect(rollback.plates.length, 'the plates slide back').toBeGreaterThan(0);
+    expect(new Set(rollback.plates.map(({ duration }) => duration))).toEqual(new Set([await tokenDurationMs(page, '--duration-base')]));
+    expect([...rollback.wrappers, ...rollback.transitions]).toEqual([]);
+    await resize.release();
+    await page.waitForTimeout(300);
+    expect(writes, 'nothing written').toEqual([]);
+    expect(diffBoxes(before, await readBoxes(page, PLACEMENTS, 'data-section-id'))).toEqual([]);
+  });
+
+  test('in flow the snaps reveal the card’s growth and slide what follows; release commits as a fraction', async ({ page }) => {
+    const sections = await kitchenWithHalves();
+    await quietActivity();
+    await opened(page);
+    const card = item(page, sections[0]!.id);
+    await card.evaluate((element) => element.scrollIntoView({ block: 'start' }));
+    const width = (await canvas(page).boundingBox())!.width;
+    await watchMotion(page);
+    const resize = await pressResize(page, card);
+    // Half → Two thirds → Full width.
+    await resize.move(width / 6);
+    await expect(card.locator('[data-span-badge]')).toHaveText('Two thirds');
+    await resize.move(width / 3);
+    await expect(card.locator('[data-span-badge]')).toHaveText('Full width');
+    await settleCanvas(page);
+    const snaps = snapsOf(await motionSeen(page));
+    expect(snaps.reveals.filter(({ target }) => target === sections[0]!.id).length, 'growth is revealed').toBeGreaterThan(0);
+    expect(new Set(snaps.reveals.map(({ duration }) => duration))).toEqual(new Set([await tokenDurationMs(page, '--duration-fast')]));
+    expect(snaps.edges.length, 'the handle follows').toBeGreaterThan(0);
+    expect([...snaps.wrappers, ...snaps.transitions]).toEqual([]);
+    await resize.release();
+    await expect(liveRegion(page)).toContainText(/set to full width\./i);
+    await expect(card).toHaveClass(/section-canvas__item--span-12/);
+  });
+
+  test('a failed write rolls the width back by FLIP with the resize’s error', async ({ page }) => {
+    const sections = await kitchenGrid();
+    await quietActivity();
+    await opened(page);
+    // A real failure answers after a round trip: 300 ms of injected latency, then the failure.
+    await page.keyboard.press('Control+Shift+D');
+    const panel = page.locator('[data-dev-panel]');
+    await panel.locator('[data-panel-delay][data-delay="300"]').click();
+    await panel.locator('[data-panel-failure][data-rate="1"]').click();
+    await panel.locator('[data-dev-panel-close]').click();
+    await expect(panel).toHaveCount(0);
+    const card = item(page, sections[1]!.id);
+    await card.evaluate((element) => element.scrollIntoView({ block: 'start' }));
+    const resize = await pressResize(page, card);
+    await resize.move(2 * await gridStep(page));
+    await expect(card).toHaveClass(/section-canvas__item--span-8/);
+    await settleCanvas(page);
+    await watchMotion(page);
+    await resize.release();
+    // The release shows the width until the failure answers.
+    await expect(card).toHaveClass(/section-canvas__item--span-8/);
+    await expect(page.locator('[data-section-error] [data-failure-sentence]')).toHaveText(/^Couldn’t resize “.+”\. Try again\.$/);
+    await expect(card).toHaveClass(/section-canvas__item--span-6/);
+    await settleCanvas(page);
+    const seen = await motionSeen(page);
+    expect(seen.filter(({ plate, edge, pseudo, properties }) => !plate && !edge && pseudo === '' && properties.includes('transform')).length,
+      'the rollback slides the wrappers (a change from elsewhere: FLIP)').toBeGreaterThan(0);
+    expect(viewTransitionGroups(seen)).toEqual([]);
+  });
+
+  test('Open question 6: a change from elsewhere mid-resize is held until the release, then slides in by FLIP', async ({ page }) => {
+    const sections = await kitchenGrid();
+    await quietActivity();
+    await opened(page);
+    const writes = countSectionWrites(page);
+    const third = item(page, sections[2]!.id);
+    const card = item(page, sections[1]!.id);
+    await card.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+    const step = await gridStep(page);
+    const resize = await pressResize(page, card);
+    await resize.move(2 * step);
+    await expect(card).toHaveClass(/section-canvas__item--span-8/);
+    // Elsewhere, mid-resize: the third section (now on the row below) goes full width. The page hears it and holds it.
+    await api.patch(`/api/sections/${sections[2]!.id}`, { columnSpan: 12 });
+    await page.waitForTimeout(800);
+    await expect(third).toHaveClass(/section-canvas__item--span-6/);
+    // Back where it started, then released: nothing to write, and the held change plays.
+    await resize.move(-2 * step);
+    await expect(card).toHaveClass(/section-canvas__item--span-6/);
+    await settleCanvas(page);
+    await watchMotion(page);
+    // Released beside the third again; the held width moves it to its own row.
+    await resize.release();
+    await expect(third).toHaveClass(/section-canvas__item--span-12/);
+    await settleCanvas(page);
+    const seen = await motionSeen(page);
+    expect(viewTransitionGroups(seen), 'never a View Transition').toEqual([]);
+    expect(seen.filter(({ plate, edge, pseudo, properties }) => !plate && !edge && pseudo === '' && properties.includes('transform')).length,
+      'it slides in by FLIP').toBeGreaterThan(0);
+    expect(writes).toEqual([]);
+  });
+
+  test('Undo from the keyboard right after a pointer resize animates back in a View Transition and lands exact; focus stays', async ({ page }) => {
+    const sections = await kitchenGrid();
+    await quietActivity();
+    await opened(page);
+    const card = item(page, sections[1]!.id);
+    await card.evaluate((element) => element.scrollIntoView({ block: 'start' }));
+    const scrolled = await workspaceScroll(page);
+    const before = await readBoxes(page, { ...CHROME, ...PLACEMENTS }, 'data-section-id');
+    const resize = await pressResize(page, card);
+    await resize.move(2 * await gridStep(page));
+    await resize.release();
+    await expect(liveRegion(page)).toContainText(/set to 8 of 12 columns\./);
+    const undo = historyControl(page, 'undo');
+    await expect(undo).toHaveAttribute('aria-label', /^Undo: Resized the .+ section to 8 columns$/, { timeout: 15_000 });
+    await expect(undo).not.toHaveAttribute('aria-disabled', 'true');
+    await undo.focus();
+    await watchMotion(page);
+    await page.keyboard.press('Enter');
+    await expect(card).toHaveClass(/section-canvas__item--span-6/);
+    await settleCanvas(page);
+    const seen = await motionSeen(page);
+    expect(viewTransitionGroups(seen).length, 'the person’s own Undo: a View Transition').toBeGreaterThan(0);
+    expect(new Set(viewTransitionGroups(seen).map(({ duration }) => duration))).toEqual(new Set([await tokenDurationMs(page, '--duration-base')]));
+    await expect(undo).toBeFocused();
+    await scrollWorkspaceTo(page, scrolled);
+    expect(diffBoxes(before, await readBoxes(page, { ...CHROME, ...PLACEMENTS }, 'data-section-id'))).toEqual([]);
+  });
+});
+
+test.describe('J7 — pointer resize under reduced motion (K3, step 6b)', () => {
+  test.use({ viewport: { width: 1440, height: 900 }, contextOptions: { reducedMotion: 'reduce' } });
+
+  test('a snap, Escape and a release move nothing and land in the first frame', async ({ page }) => {
+    const sections = await kitchenGrid();
+    await quietActivity();
+    await opened(page);
+    const card = item(page, sections[1]!.id);
+    await card.evaluate((element) => element.scrollIntoView({ block: 'start' }));
+    const step = await gridStep(page);
+    await watchMotion(page);
+    let resize: Awaited<ReturnType<typeof pressResize>> | null = null;
+    const changes: [string, () => Promise<unknown>][] = [
+      ['snap', async () => { resize = await pressResize(page, card); await resize.move(2 * step); }],
+      ['Escape', () => page.keyboard.press('Escape')],
+      ['snap again', async () => { await resize!.release(); resize = await pressResize(page, card); await resize.move(6 * step); }],
+      ['release', () => resize!.release()],
+    ];
+    for (const [name, change] of changes) {
+      const firstFrame = await boxesOnNextFrame(page, change, { ...PLACEMENTS, ...PLATES }, 'data-section-id');
+      expect(movingAnimations(await animationCensus(page)), `${name}: nothing moves`).toEqual([]);
+      await page.waitForTimeout(300);
+      expect(diffBoxes(firstFrame, await readBoxes(page, { ...PLACEMENTS, ...PLATES }, 'data-section-id')), `${name}: final in the first frame`).toEqual([]);
+    }
+    await expect(card).toHaveClass(/section-canvas__item--span-12/);
+    const seen = await motionSeen(page);
+    expect(seen.filter(({ pseudo, properties }) => pseudo !== '' || properties.includes('transform') || properties.includes('clipPath'))).toEqual([]);
+  });
+});
+
+test.describe('J7 — a narrow Task List at 1024 touch (step 6b)', () => {
+  test.use({ viewport: { width: 1024, height: 900 }, ...TOUCH });
+
+  // Step 1's note: a 6-span Task List broke each task's title one letter per line beside its meta and tools.
+  test('a 6-of-12 Task List keeps its titles readable: the meta and tools stack under the title', async ({ page }) => {
+    await seed('busy-week');
+    await setClock(NOW);
+    const sections = (await api.get<ProjectSection[]>('/api/projects/project-launch/sections')).sort((a, b) => a.position - b.position);
+    for (const [index, section] of sections.entries()) await api.patch(`/api/sections/${section.id}`, { columnSpan: [6, 6, 4, 4][index] ?? 12 });
+    await page.goto('/projects/project-launch');
+    const rows = page.locator('[data-section-canvas] .section-canvas__item--span-6 [data-task-row]');
+    await expect(rows.first()).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    const measured = await rows.evaluateAll((elements) => elements.map((row) => {
+      const title = row.querySelector('[data-task-title]')!.getBoundingClientRect();
+      const lineHeight = Number.parseFloat(getComputedStyle(row.querySelector('[data-task-title]')!).lineHeight) || 20;
+      return { finished: row.classList.contains('object-row--finished'), row: row.getBoundingClientRect().width, title: title.width, lines: Math.round(title.height / lineHeight) };
+    }));
+    expect(measured.some(({ finished }) => finished), 'a done task is among them').toBe(true);
+    for (const row of measured) {
+      expect(row.title, JSON.stringify(row)).toBeGreaterThan(row.row * 0.6);
+      expect(row.lines, JSON.stringify(row)).toBeLessThanOrEqual(3);
+    }
   });
 });

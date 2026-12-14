@@ -32,7 +32,7 @@ import { ProjectSectionFrame } from './sections/section-frame/project-section-fr
 import { ShortcutFrame } from './shortcuts/shortcut-frame';
 import { ProjectPageStore } from './project-page-store';
 import { SECTION_REGISTRY } from './sections/registry';
-import { CanvasMotion, type MotionChange, type MotionRun } from './canvas-chrome/canvas-motion';
+import { CanvasMotion, type MotionChange, type MotionRun, type SnapChange, type SnapPlacement } from './canvas-chrome/canvas-motion';
 
 const AT = '2026-08-27T16:00:00.000Z';
 
@@ -229,6 +229,13 @@ class MotionStub {
   trackSort(items: HTMLElement[]): void { this.tracked.push(items); }
   slidePlates(placements: { item: HTMLElement; plate: HTMLElement }[]): void { this.slides.push(placements); }
   endSort(): void { this.sortsEnded += 1; }
+  readonly snaps: { pace: string; placements: SnapPlacement[] }[] = [];
+  snap(change: SnapChange): void {
+    change.apply();
+    change.render();
+    change.rendered?.();
+    this.snaps.push({ pace: change.pace, placements: change.placements() });
+  }
   run(change: MotionChange): MotionRun {
     this.runs.push(change);
     if (this.hold && change.kind === 'discrete') {
@@ -1665,6 +1672,129 @@ describe('ProjectCanvas — motion (Slice 85.5, step 5)', () => {
     fixture.detectChanges();
     expect(motion.gestureActive()).toBe(false);
     expect(motion.runs.every((run) => run.kind === 'instant')).toBe(true);
+  });
+
+  // Step 6b: a pointer resize's snaps and its rollback are the gesture itself: rendered at once through
+  // `CanvasMotion.snap`, which slides the plates and the resized edge's chrome (never the wrappers).
+  it('a pointer resize snaps through CanvasMotion.snap on the fast token, and Escape rolls back on the base token', async () => {
+    const motion = new MotionStub();
+    const { fixture, gateway } = await render({ motion, project: project({ projectLayoutMode: 'grid' }), sections: halves() });
+    motion.runs.length = 0;
+    const update = vi.spyOn(gateway.sections, 'update');
+    const handle = query(fixture, '[data-section-id="section-text"] app-section-resize-handle [data-resize-handle]')!;
+    Object.assign(handle, { setPointerCapture: vi.fn(), hasPointerCapture: vi.fn(() => false), releasePointerCapture: vi.fn() });
+    const pointer = (type: string, clientX: number) => Object.assign(new Event(type, { bubbles: true, cancelable: true }), { clientX, pointerId: 4, button: 0 });
+    handle.dispatchEvent(pointer('pointerdown', 300));
+    fixture.detectChanges();
+    fixture.componentInstance.setResizePreview('section-text', 8);
+    expect(motion.snaps.map(({ pace }) => pace)).toEqual(['fast']);
+    // Rendered at once: the snap is the gesture, not a change to hold or transition.
+    expect(query(fixture, '[data-section-id="section-text"]')?.classList).toContain('section-canvas__item--span-8');
+    expect(query(fixture, '[data-section-id="section-text"] [data-span-badge]')?.textContent?.trim()).toBe('8 of 12');
+    const [placements] = motion.snaps.map((snap) => snap.placements);
+    expect(placements!.map(({ item }) => item.dataset['sectionId'])).toEqual(['section-text', 'section-tasks']);
+    expect(placements!.map(({ plate }) => plate.classList.contains('section-canvas__plate'))).toEqual([true, true]);
+    expect(placements!.map(({ resized }) => resized === true)).toEqual([true, false]);
+    // The resized edge's chrome: its handle's bar (not its target, which stays put for the next press) and its badge.
+    expect(placements![0]!.edges!.map((edge) => edge.classList.contains('mark') || edge.hasAttribute('data-span-badge')))
+      .toEqual([true, true]);
+    // The other placement's bar follows its own plate.
+    expect(placements![1]!.edges!.map((edge) => edge.className)).toEqual(['mark']);
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    fixture.detectChanges();
+    expect(motion.snaps.map(({ pace }) => pace)).toEqual(['fast', 'base']);
+    expect(query(fixture, '[data-section-id="section-text"]')?.classList).toContain('section-canvas__item--span-6');
+    expect(query(fixture, '[data-canvas-live-region]')?.textContent?.trim()).toBe('Resize cancelled.');
+    expect(motion.gestureActive()).toBe(false);
+    expect(motion.runs.filter((run) => run.kind !== 'instant')).toEqual([]);
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it('a cancelled pointer (pointercancel) rolls back through the snap too', async () => {
+    const motion = new MotionStub();
+    const { fixture } = await render({ motion, project: project({ projectLayoutMode: 'grid' }), sections: halves() });
+    const handle = query(fixture, '[data-section-id="section-text"] app-section-resize-handle [data-resize-handle]')!;
+    Object.assign(handle, { setPointerCapture: vi.fn(), hasPointerCapture: vi.fn(() => false), releasePointerCapture: vi.fn() });
+    const pointer = (type: string) => Object.assign(new Event(type, { bubbles: true, cancelable: true }), { clientX: 300, pointerId: 5, button: 0 });
+    handle.dispatchEvent(pointer('pointerdown'));
+    fixture.componentInstance.setResizePreview('section-text', 4);
+    handle.dispatchEvent(pointer('pointercancel'));
+    fixture.detectChanges();
+    expect(motion.snaps.map(({ pace }) => pace)).toEqual(['fast', 'base']);
+    expect(query(fixture, '[data-section-id="section-text"]')?.classList).toContain('section-canvas__item--span-6');
+  });
+
+  // Open question 6 (a) for a resize (step 6b): a refresh that arrives mid-resize is held until the release.
+  it('with the real CanvasMotion, a change from elsewhere during a pointer resize is held until the release, then lands', async () => {
+    const { fixture } = await render({ project: project({ projectLayoutMode: 'grid' }), sections: halves() });
+    const store = fixture.debugElement.injector.get(ProjectPageStore);
+    const handle = query(fixture, '[data-section-id="section-text"] app-section-resize-handle [data-resize-handle]')!;
+    Object.assign(handle, { setPointerCapture: vi.fn(), hasPointerCapture: vi.fn(() => false), releasePointerCapture: vi.fn() });
+    const pointer = (type: string) => Object.assign(new Event(type, { bubbles: true, cancelable: true }), { clientX: 300, pointerId: 6, button: 0 });
+    handle.dispatchEvent(pointer('pointerdown'));
+    fixture.detectChanges();
+    // Elsewhere, mid-resize: the other placement's width.
+    store.setColumnSpan('section-tasks' as SectionId, 12);
+    fixture.detectChanges();
+    expect(query(fixture, '[data-section-id="section-tasks"]')?.classList).toContain('section-canvas__item--span-6');
+    // Released where it started: nothing to write, and the held change plays after the next render.
+    handle.dispatchEvent(pointer('pointerup'));
+    TestBed.inject(ApplicationRef).tick();
+    fixture.detectChanges();
+    expect(query(fixture, '[data-section-id="section-tasks"]')?.classList).toContain('section-canvas__item--span-12');
+  });
+
+  it('a release’s own width lands at once and carries a change held during the resize with it', async () => {
+    const { fixture } = await render({ project: project({ projectLayoutMode: 'grid' }), sections: halves() });
+    const store = fixture.debugElement.injector.get(ProjectPageStore);
+    const handle = query(fixture, '[data-section-id="section-text"] app-section-resize-handle [data-resize-handle]')!;
+    Object.assign(handle, { setPointerCapture: vi.fn(), hasPointerCapture: vi.fn(() => false), releasePointerCapture: vi.fn() });
+    // A 1200 px track: a column and its gap are 101⅓ px.
+    Object.assign(fixture.componentInstance, { measureCanvas: () => ({ trackWidth: 1200, columnGap: 16 }) });
+    fixture.detectChanges();
+    const pointer = (type: string, clientX: number) => Object.assign(new Event(type, { bubbles: true, cancelable: true }), { clientX, pointerId: 7, button: 0 });
+    handle.dispatchEvent(pointer('pointerdown', 300));
+    fixture.detectChanges();
+    handle.dispatchEvent(pointer('pointermove', 97));
+    fixture.detectChanges();
+    expect(query(fixture, '[data-section-id="section-text"]')?.classList).toContain('section-canvas__item--span-4');
+    store.setColumnSpan('section-tasks' as SectionId, 12);
+    fixture.detectChanges();
+    expect(query(fixture, '[data-section-id="section-tasks"]')?.classList).toContain('section-canvas__item--span-6');
+    handle.dispatchEvent(pointer('pointerup', 97));
+    fixture.detectChanges();
+    expect(query(fixture, '[data-section-id="section-text"]')?.classList).toContain('section-canvas__item--span-4');
+    expect(query(fixture, '[data-section-id="section-tasks"]')?.classList).toContain('section-canvas__item--span-12');
+    expect(query(fixture, '[data-canvas-live-region]')?.textContent?.trim()).toMatch(/set to 4 of 12 columns\.$/);
+  });
+
+  it('Undo right after a pointer resize’s release is the person’s own change: a View Transition back, not held', async () => {
+    const pending = signal<'undo' | 'redo' | null>(null);
+    TestBed.configureTestingModule({ providers: [{ provide: ProjectHistoryStore, useValue: { readState: signal('ready'), retry: vi.fn(), transitionPending: pending } }] });
+    const motion = new MotionStub();
+    const { fixture } = await render({ motion, project: project({ projectLayoutMode: 'grid' }), sections: halves() });
+    Object.assign(fixture.componentInstance, { measureCanvas: () => ({ trackWidth: 1200, columnGap: 16 }) });
+    fixture.detectChanges();
+    const handle = query(fixture, '[data-section-id="section-text"] app-section-resize-handle [data-resize-handle]')!;
+    Object.assign(handle, { setPointerCapture: vi.fn(), hasPointerCapture: vi.fn(() => false), releasePointerCapture: vi.fn() });
+    const pointer = (type: string, clientX: number) => Object.assign(new Event(type, { bubbles: true, cancelable: true }), { clientX, pointerId: 8, button: 0 });
+    handle.dispatchEvent(pointer('pointerdown', 300));
+    fixture.detectChanges();
+    handle.dispatchEvent(pointer('pointermove', 97));
+    fixture.detectChanges();
+    handle.dispatchEvent(pointer('pointerup', 97));
+    fixture.detectChanges();
+    expect(query(fixture, '[data-section-id="section-text"]')?.classList).toContain('section-canvas__item--span-4');
+    expect(motion.gestureActive()).toBe(false);
+    motion.runs.length = 0;
+    // The header's Undo, pressed from the keyboard: its step is in flight, then the store paints the old width.
+    pending.set('undo');
+    fixture.detectChanges();
+    fixture.debugElement.injector.get(ProjectPageStore).setColumnSpan('section-text' as SectionId, 6);
+    fixture.detectChanges();
+    expect(motion.kinds()).toEqual(['discrete:base']);
+    expect(query(fixture, '[data-section-id="section-text"]')?.classList).toContain('section-canvas__item--span-6');
   });
 
   it('each keyboard resize step goes through CanvasMotion as a discrete change on the fast token', async () => {

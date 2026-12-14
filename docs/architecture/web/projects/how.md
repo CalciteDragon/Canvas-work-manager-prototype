@@ -862,3 +862,17 @@ order."), placed right after the grip and shown with its `:focus-visible` until 
 **The traps:** CDK sorts by the boundary-clamped point, so a block bound makes slots unreachable; flow's sort moves
 the slot with transforms (the DOM order does not change until the drop) while grid's moves DOM nodes; a FLIP of a grid
 wrapper feeds its motion back into CDK's `elementFromPoint` sort; and a scaled preview is wider than the canvas.
+
+**Slice 85.5 (step 6b): pointer resize.** `startResize(…, 'pointer')` begins the gesture and `commitResize` or
+`cancelResize` ends it. Each pointer preview goes through `snapResize(id, 'fast', apply)`, which hands
+`CanvasMotion.snap` the change and every wrapper with its plate and its end-edge chrome (each handle's `.mark`, never
+its target, which stays at its layout place so a press there lands mid-slide, and the resized one's
+`[data-span-badge]`), the resized one marked; the snap applies the preview and calls
+`detectChanges()` at once (a snap is the gesture, so it is neither held nor run in a View Transition), then animates
+plates and chrome only. `cancelResize` of a pointer resize rolls back through the same path on `'base'`; a keyboard
+draft's Escape stays a discrete change. The release (`commitResize`) clears the preview and writes the span as a
+`gesture` change, which lands at once and leaves a running snap to settle (`snap`'s animations are not `skip()`'s:
+only a new gesture finishes them). **The traps:** a snap's FLIP must not move the wrappers (they hold the layout
+boxes the next snap and the grid read); a width FLIP of the resized plate would rewrap its text every frame and shift
+the rows below mid-slide, so its growth is a `clip-path` reveal instead; and an Escape's rollback renders before the
+resize ends, so the guide and badge are still there to move.

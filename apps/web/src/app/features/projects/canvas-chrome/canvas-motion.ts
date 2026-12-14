@@ -47,6 +47,30 @@ export interface SortedPlacement {
   plate: HTMLElement;
 }
 
+/**
+ * A placement in a pointer resize's snap (step 6b): its wrapper, its plate, and for the resized one the chrome on its
+ * end edge (the handle, the span badge), which follows the edge.
+ */
+export interface SnapPlacement extends SortedPlacement {
+  edges?: HTMLElement[];
+  /** The placement being resized: its growth is revealed by a clip from its old size. */
+  resized?: boolean;
+}
+
+/** One snap of a pointer resize, or its rollback: the new width is applied and rendered at once, then animated. */
+export interface SnapChange {
+  pace: MotionPace;
+  apply: () => void;
+  /** Renders the applied change now (change detection), so the new boxes can be read. */
+  render: () => void;
+  /** After the new state is in the DOM: the scroll hold's check. */
+  rendered?: () => void;
+  placements: () => SnapPlacement[];
+}
+
+/** How far a revealing clip reaches past the plate's other edges, so its shadow and focus ring are never cut. */
+const CLIP_OUTSET = '-64px';
+
 /** The part of a browser `ViewTransition` this helper uses. */
 interface RunningTransition {
   ready: Promise<void>;
@@ -117,6 +141,8 @@ export class CanvasMotion {
   /** The grid sort's last layout box of each wrapper, and each plate's running slide. */
   private sortBoxes = new Map<HTMLElement, DOMRect>();
   private slides = new Map<HTMLElement, Animation>();
+  /** A pointer resize's running snap animations, by element (step 6b). */
+  private snaps = new Map<HTMLElement, Animation>();
 
   /** A pointer gesture (a CDK drag, a pointer resize) is running: no View Transition may start. */
   readonly gestureActive = (): boolean => this.gestures() > 0;
@@ -124,6 +150,7 @@ export class CanvasMotion {
   /** A pointer gesture began: a running transition is skipped to its end, and none starts until it ends. */
   beginGesture(): void {
     this.skip();
+    this.finishSnaps();
     this.gestures.update((count) => count + 1);
   }
 
@@ -174,6 +201,74 @@ export class CanvasMotion {
     for (const animation of this.slides.values()) animation.finish?.();
     this.slides.clear();
     this.sortBoxes.clear();
+  }
+
+  /**
+   * A pointer resize's snap, or its rollback (Escape, a cancelled pointer), step 6b: the change is applied and rendered
+   * at once, never held and never in a View Transition (it is the gesture itself). Then each plate whose card moved
+   * slides from where it showed (a running snap's offset included) to its new place, the resized plate's growth is
+   * revealed by a clip from its old size, and its end-edge chrome follows the edge, on the pace's token. Only plates
+   * and the edge's chrome animate: the wrappers keep their layout boxes. A change that lands at once (the release's
+   * own width) leaves a running snap to settle; a new gesture finishes it. Under reduced motion nothing moves.
+   */
+  snap(change: SnapChange): void {
+    const reduced = this.reducedMotion();
+    const before = reduced ? null : new Map(change.placements().map((placement) => [placement.item, {
+      plate: this.shownBox(placement.plate),
+      edges: (placement.edges ?? []).map((edge) => edge.getBoundingClientRect()),
+    }]));
+    for (const animation of this.snaps.values()) animation.cancel();
+    this.snaps.clear();
+    change.apply();
+    change.render();
+    change.rendered?.();
+    const duration = before === null ? 0 : this.durationMs(change.pace);
+    if (before === null || duration <= 0) return;
+    const easing = getComputedStyle(document.documentElement).getPropertyValue('--ease-out').trim() || 'ease-out';
+    const play = (element: HTMLElement, from: Keyframe, to: Keyframe) => {
+      if (typeof element.animate !== 'function') return;
+      this.snaps.set(element, element.animate([from, to], { duration, easing }));
+    };
+    for (const placement of change.placements()) {
+      const was = before.get(placement.item);
+      if (was === undefined) continue;
+      const now = placement.plate.getBoundingClientRect();
+      const dx = was.plate.left - now.left;
+      const dy = was.plate.top - now.top;
+      const wider = placement.resized === true ? Math.max(0, now.width - was.plate.width) : 0;
+      const taller = placement.resized === true ? Math.max(0, now.height - was.plate.height) : 0;
+      const moved = Math.abs(dx) >= 0.5 || Math.abs(dy) >= 0.5;
+      if (wider >= 0.5 || taller >= 0.5) {
+        play(placement.plate,
+          { transform: `translate(${dx}px, ${dy}px)`, clipPath: `inset(${CLIP_OUTSET} ${wider}px ${taller}px ${CLIP_OUTSET})` },
+          { transform: 'none', clipPath: `inset(${CLIP_OUTSET} ${CLIP_OUTSET} ${CLIP_OUTSET} ${CLIP_OUTSET})` });
+      } else if (moved) {
+        play(placement.plate, { transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' });
+      }
+      (placement.edges ?? []).forEach((edge, index) => {
+        const from = was.edges[index];
+        if (from === undefined) return;
+        const to = edge.getBoundingClientRect();
+        const ex = from.left - to.left;
+        const ey = from.top - to.top;
+        if (Math.abs(ex) < 0.5 && Math.abs(ey) < 0.5) return;
+        play(edge, { transform: `translate(${ex}px, ${ey}px)` }, { transform: 'none' });
+      });
+    }
+  }
+
+  /** Ends every running snap at its final geometry. */
+  private finishSnaps(): void {
+    for (const animation of this.snaps.values()) animation.finish?.();
+    this.snaps.clear();
+  }
+
+  /** A plate's box as it shows: its transform is in its box already, and a running reveal's clip is taken off. */
+  private shownBox(plate: HTMLElement): { left: number; top: number; width: number; height: number } {
+    const box = plate.getBoundingClientRect();
+    const clip = /^inset\(\s*(\S+)\s+(\S+)\s+(\S+)/.exec(this.snaps.has(plate) ? getComputedStyle(plate).clipPath : '');
+    const cut = (value: string | undefined) => Math.max(0, Number.parseFloat(value ?? '') || 0);
+    return { left: box.left, top: box.top, width: box.width - cut(clip?.[2]), height: box.height - cut(clip?.[3]) };
   }
 
   /** Skips whatever runs to its end: a View Transition's new state shows, a FLIP's items are home. */

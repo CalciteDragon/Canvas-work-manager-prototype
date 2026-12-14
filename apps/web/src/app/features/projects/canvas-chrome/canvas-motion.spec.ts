@@ -408,3 +408,146 @@ describe('CanvasMotion — the grid sort’s plates (Slice 85.5, step 6a)', () =
     expect(a.running[0]!.finish).toHaveBeenCalled();
   });
 });
+
+/**
+ * Step 6b: a pointer resize's snaps and its rollback. Each snap renders the new width at once (the handle's pointer
+ * math reads only the canvas's width), then every plate whose card moved slides from where it showed, the resized
+ * plate's growth is revealed by a clip from its old size, and its end-edge chrome (the handle, the badge) follows the
+ * edge. The wrappers keep their layout boxes and never animate, so nothing feeds back into layout reads.
+ */
+describe('CanvasMotion — a pointer resize’s snaps (Slice 85.5, step 6b)', () => {
+  const originalMatchMedia = globalThis.matchMedia;
+  let motion: CanvasMotion;
+
+  type Box = { left: number; top: number; width: number; height: number };
+  /** An element whose box the case sets and whose animations it records. */
+  const element = (box: Box) => {
+    const node = document.createElement('div');
+    document.body.append(node);
+    node.getBoundingClientRect = () => ({ ...box, right: box.left + box.width, bottom: box.top + box.height }) as DOMRect;
+    const running: { cancel: ReturnType<typeof vi.fn>; finish: ReturnType<typeof vi.fn> }[] = [];
+    const animate = vi.fn(() => {
+      const animation = { cancel: vi.fn(), finish: vi.fn(), finished: Promise.resolve() };
+      running.push(animation);
+      return animation;
+    });
+    (node as unknown as { animate: unknown }).animate = animate;
+    return { node, box, animate, running };
+  };
+  const keyframes = (animate: ReturnType<typeof vi.fn>, call = 0) => animate.mock.calls[call] as unknown as [Keyframe[], KeyframeAnimationOptions];
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({ providers: [CanvasMotion] });
+    motion = TestBed.inject(CanvasMotion);
+    setReducedMotion(false);
+    vi.spyOn(motion, 'durationMs').mockImplementation((pace) => (pace === 'fast' ? 120 : 180));
+  });
+
+  afterEach(() => {
+    Object.defineProperty(globalThis, 'matchMedia', { configurable: true, writable: true, value: originalMatchMedia });
+    document.body.replaceChildren();
+  });
+
+  /** The resized card (6 → 8 of 12, its row-mate pushed to the next row) and the handle on its end edge. */
+  const scene = () => {
+    const item = element({ left: 0, top: 0, width: 300, height: 100 });
+    const plate = element({ left: 0, top: 0, width: 300, height: 100 });
+    const handle = element({ left: 300, top: 0, width: 24, height: 100 });
+    const otherItem = element({ left: 316, top: 0, width: 300, height: 100 });
+    const otherPlate = element({ left: 316, top: 0, width: 300, height: 100 });
+    const grow = () => {
+      plate.box.width = 400;
+      plate.box.height = 140;
+      item.box.width = 400;
+      handle.box.left = 400;
+      otherItem.box.left = 0;
+      otherItem.box.top = 156;
+      otherPlate.box.left = 0;
+      otherPlate.box.top = 156;
+    };
+    const placements = () => [
+      { item: item.node, plate: plate.node, edges: [handle.node], resized: true },
+      { item: otherItem.node, plate: otherPlate.node },
+    ];
+    return { item, plate, handle, otherItem, otherPlate, grow, placements };
+  };
+
+  it('renders the snap at once, then slides moved plates and reveals the growth on the fast token; wrappers stay still', () => {
+    const { item, plate, handle, otherItem, otherPlate, grow, placements } = scene();
+    const order: string[] = [];
+    motion.snap({ pace: 'fast', apply: () => { order.push('apply'); grow(); }, render: () => order.push('render'), placements });
+    expect(order).toEqual(['apply', 'render']);
+    expect(motion.durationMs).toHaveBeenCalledWith('fast');
+
+    const [revealed, options] = keyframes(plate.animate);
+    expect(options.duration).toBe(120);
+    // The card grew 100 px wider and 40 px taller: clipped to its old size, then let go.
+    expect(revealed[0]).toMatchObject({ transform: 'translate(0px, 0px)', clipPath: expect.stringMatching(/^inset\(\S+ 100px 40px \S+\)$/) });
+    expect(revealed[1]).toMatchObject({ transform: 'none', clipPath: expect.stringMatching(/^inset\(/) });
+    // Its row-mate wrapped to the next row: it slides from where it showed.
+    expect(keyframes(otherPlate.animate)[0][0]).toMatchObject({ transform: 'translate(316px, -156px)' });
+    expect(keyframes(otherPlate.animate)[0][0]).not.toHaveProperty('clipPath');
+    // The end edge's handle follows the edge.
+    expect(keyframes(handle.animate)[0][0]).toMatchObject({ transform: 'translate(-100px, 0px)' });
+    expect(item.animate).not.toHaveBeenCalled();
+    expect(otherItem.animate).not.toHaveBeenCalled();
+  });
+
+  it('a narrower card is not clipped: its edge chrome slides back, and what moved slides', () => {
+    const { plate, handle, otherPlate, placements } = scene();
+    motion.snap({
+      pace: 'fast',
+      apply: () => { plate.box.width = 200; handle.box.left = 200; otherPlate.box.left = 216; },
+      render: () => undefined,
+      placements,
+    });
+    expect(plate.animate).not.toHaveBeenCalled();
+    expect(keyframes(handle.animate)[0][0]).toMatchObject({ transform: 'translate(100px, 0px)' });
+    expect(keyframes(otherPlate.animate)[0][0]).toMatchObject({ transform: 'translate(100px, 0px)' });
+  });
+
+  it('a second snap starts from where the plate shows, cancelling the first', () => {
+    const { plate, otherPlate, grow, placements } = scene();
+    motion.snap({ pace: 'fast', apply: grow, render: () => undefined, placements });
+    // Midway through its slide, the row-mate shows 100 px above and 150 px right of its new place.
+    otherPlate.box.left = 150;
+    otherPlate.box.top = 56;
+    motion.snap({
+      pace: 'base',
+      apply: () => { otherPlate.box.left = 316; otherPlate.box.top = 0; plate.box.width = 300; },
+      render: () => undefined,
+      placements,
+    });
+    expect(otherPlate.running[0]!.cancel).toHaveBeenCalled();
+    const [frames, options] = keyframes(otherPlate.animate, 1);
+    expect(frames[0]).toMatchObject({ transform: 'translate(-166px, 56px)' });
+    expect(options.duration).toBe(180);
+  });
+
+  it('moves nothing under reduced motion: the snap lands in one frame', () => {
+    setReducedMotion(true);
+    const { plate, handle, otherPlate, grow, placements } = scene();
+    let applied = 0;
+    motion.snap({ pace: 'base', apply: () => { applied += 1; grow(); }, render: () => undefined, placements });
+    expect(applied).toBe(1);
+    expect(plate.animate).not.toHaveBeenCalled();
+    expect(handle.animate).not.toHaveBeenCalled();
+    expect(otherPlate.animate).not.toHaveBeenCalled();
+  });
+
+  it('a new gesture finishes a running snap, so it starts from the final geometry', () => {
+    const { otherPlate, grow, placements } = scene();
+    motion.snap({ pace: 'fast', apply: grow, render: () => undefined, placements });
+    motion.beginGesture();
+    expect(otherPlate.running[0]!.finish).toHaveBeenCalled();
+    motion.endGesture();
+  });
+
+  it('a change that lands at once (the release’s own width) leaves the running snap to settle', () => {
+    const { otherPlate, grow, placements } = scene();
+    motion.snap({ pace: 'fast', apply: grow, render: () => undefined, placements });
+    motion.run(change({ kind: 'instant' }));
+    expect(otherPlate.running[0]!.finish).not.toHaveBeenCalled();
+    expect(otherPlate.running[0]!.cancel).not.toHaveBeenCalled();
+  });
+});

@@ -110,3 +110,24 @@ flow-vs-grid experiment picks one layout.
   positions follow its scroll.
 - *Reduced motion:* no sibling slide, plate slide, lift scale or settle; the slot still shows.
 
+
+**Amendment (2026-12-14, Slice 85.5 step 6b): pointer resize**
+
+- *The snap is the gesture, so it renders at once:* `CanvasMotion.snap` applies a pointer resize's new width and calls
+  `detectChanges()` before anything animates (never held, never in a View Transition), then slides each plate whose card
+  moved from where it showed (a running snap's offset and reveal included) on `--duration-fast`. The wrappers keep
+  their layout boxes and never animate; the handle's pointer math reads only the canvas's width, so nothing the motion
+  does feeds back into it. The resized plate's growth is revealed by a `clip-path` inset from its old size (a FLIP of
+  width would rewrap its text every frame and move the rows below while their own FLIP ran); a narrower card shows its
+  new width at once while what follows slides. Every handle's bar, and the resized card's span badge, slides with its
+  card's end edge; the handle's target does not, so a press at its new place lands while the bar is still sliding.
+- *Rollback:* Escape and a cancelled pointer put the width back through the same path on `--duration-base`. A failed
+  save's rollback reaches the canvas from the store, as a change from elsewhere: a FLIP of the wrappers on
+  `--duration-base`. With no latency (the development panel's failure injection at 0 ms) the save's optimistic paint
+  and its rollback can land in the same frame, so the release shows the old width with no motion; a real failure
+  answers after a round trip, and the journey uses 300 ms.
+- *Release:* the release's own width lands at once with no motion (the last snap showed it; a snap still running
+  settles, since an instant run leaves snaps alone), and a change from elsewhere held during the resize lands with it,
+  or plays by FLIP after the release when nothing was written.
+- *Reduced motion:* nothing slides or is revealed; each snap, Escape and the release land in the first frame. K3's
+  census counts a `clip-path` animation as movement.

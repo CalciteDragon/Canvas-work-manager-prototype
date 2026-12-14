@@ -172,8 +172,11 @@ export async function animationCensus(page: Page): Promise<RunningAnimation[]> {
   }));
 }
 
-/** The properties that move things: K3 forbids an animation of any of them, or any View Transition, under reduce. */
-const MOVING = /^(transform|translate|scale|rotate|width|height|inset|left|top|right|bottom|margin)/i;
+/**
+ * The properties that move things: K3 forbids an animation of any of them, or any View Transition, under reduce. A clip
+ * (`clip-path`, a resize snap's reveal, Slice 85.5 step 6b) counts: it moves the card's visible edge.
+ */
+const MOVING = /^(transform|translate|scale|rotate|width|height|inset|left|top|right|bottom|margin|clip)/i;
 
 /** K3: the running animations that would move something (a geometry property or a view-transition pseudo). */
 export function movingAnimations(census: RunningAnimation[]): RunningAnimation[] {

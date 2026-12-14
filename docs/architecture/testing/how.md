@@ -79,7 +79,11 @@ it is `ready`. `check-design-tokens.mjs` fails a literal duration in a `transiti
 their wrapper) and a CSS transition's property, and the pointer-move journeys (J5, J6) drive `dragGrip` (press, 60
 steps, release or hold), read `dragState` mid-drag (the preview's box, the plate's scale, the slot's dashed edge and
 span, and the order as shown, since flow's sort moves the slot by transform) and compare K1's boxes at the scroll the
-drag began at (a drag near the workspace's edge autoscrolls it).
+drag began at (a drag near the workspace's edge autoscrolls it). Since step 6b `watchMotion` also records the resize's end-edge
+chrome (`edge`: a handle's bar or the span badge), `settleCanvas` waits for the bars' slides, the K3 census
+(`movingAnimations`) counts a `clip-path` animation as movement, and the pointer-resize journeys drive `pressResize`
+(a held press on the end handle, moved in steps by the mouse or, at 1024 touch, by CDP touch events) and read
+`snapsOf` (plate slides, reveals, edge slides, any wrapper transform, any View Transition).
 
 Slice 85.4 (the close-out fixes) uses `ux/slice85-4.config.ts`: Slice 85.3's rig on its own ports (web 4266, host
 4368; never 4200 or 4310, never beside another rig), `.prototype/ux-slice85-4.json` (copied from

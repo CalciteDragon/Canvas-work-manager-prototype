@@ -1891,7 +1891,7 @@ its height until it ends; a move by keyboard or the Section menu, a Width choice
 and Redo of those move the affected cards over 180 ms (a keyboard step 120 ms); focus stays on the moved card's grip or
 Section button. A change made elsewhere (another tab, an agent) slides the cards into place too, without taking the
 pointer: a press during it still lands. A drop or a pointer resize's release lands at once (the drag already showed
-it), and nothing animates during a drag or a pointer resize. Under reduced motion nothing moves: every change lands in
+it), and a change from elsewhere waits while a drag or a pointer resize runs. Under reduced motion nothing moves: every change lands in
 one frame ([decision](docs/decisions/2026-12-canvas-motion.md)).
 
 *Amended in Slice 85.5 (2026-12-14), pointer move.* Dragging a card by its grip lifts it (slightly larger, a deeper
@@ -1901,6 +1901,16 @@ into their new rows). Near the window's top or bottom edge the page scrolls. On 
 and the new order is saved once, and the live region says where it went ("Moved Notes to position 3 of 6."). A change
 made elsewhere while a card is held waits until it is released, then slides in. Under reduced motion the slot still
 shows but nothing slides, lifts or settles ([decision](docs/decisions/2026-12-canvas-motion.md)).
+
+*Amended in Slice 85.5 (2026-12-14), pointer resize.* Dragging a card's end-edge handle (with a mouse, a pen or a
+finger) snaps its width to the four widths as the pointer passes the halfway point between them; each snap shows the
+new width at once and moves over 120 ms: the cards it pushes to another row, or that close up behind it, slide there,
+a card that grows is revealed from its old edge, and the handle and badge follow the edge. Escape, or a cancelled
+touch, puts the width back (what moved slides back over 180 ms) and says "Resize cancelled."; the release saves once and moves nothing more.
+If the save fails the width goes back, the cards it moved slide back, and the resize's error shows. A change made elsewhere while a card is being
+resized waits until it is released, then slides in. Under reduced motion each snap lands in one frame. A Task List
+row narrower than about 32rem (a card of 4 or 6 columns) puts its meta and Remove under the title, as on a phone, so
+the title keeps the row's width ([decision](docs/decisions/2026-12-canvas-motion.md)).
 
 ---
 

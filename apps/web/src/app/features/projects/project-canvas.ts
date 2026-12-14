@@ -712,12 +712,16 @@ export class ProjectCanvas {
 
   /**
    * A resize's live width. A keyboard step is a discrete change, so it runs through `CanvasMotion` on the fast token
-   * (and is dropped if the resize ended before its transition's update callback); a pointer's lands at once (step 6b
-   * animates its snaps).
+   * (and is dropped if the resize ended before its transition's update callback); a pointer's snap is the gesture
+   * itself, rendered at once and animated by `CanvasMotion.snap` on the fast token (step 6b).
    */
   setResizePreview(id: string, span: SectionColumnSpan): void {
     const apply = () => this.resizePreview.update((current) => ({ ...current, [id]: span }));
-    if (this.pointerResize === id || this.activeResize() !== id) {
+    if (this.pointerResize === id) {
+      this.snapResize(id, 'fast', apply);
+      return;
+    }
+    if (this.activeResize() !== id) {
       apply();
       return;
     }
@@ -735,6 +739,29 @@ export class ProjectCanvas {
       render: () => this.renderNow(),
       rendered: () => this.releaseScrollHold.check(),
       items: () => this.placementElements(),
+    });
+  }
+
+  /**
+   * A pointer resize's snap or rollback (step 6b): rendered at once, then each plate slides from where it showed, the
+   * resized plate's growth is revealed, and each handle (and the resized one's badge) follows its card's end edge. Plates, not wrappers: the
+   * wrappers keep the layout boxes everything else reads.
+   */
+  private snapResize(id: string, pace: MotionPace, apply: () => void): void {
+    this.motion.snap({
+      pace,
+      apply,
+      render: () => this.renderNow(),
+      rendered: () => this.releaseScrollHold.check(),
+      placements: () => this.placementElements().flatMap((item) => {
+        const plate = item.querySelector<HTMLElement>(':scope > .section-canvas__plate');
+        if (plate === null) return [];
+        // Every handle's bar follows its card's end edge, so one shown again after a rollback is never ahead of its
+        // plate; the handle's target stays at its layout place, so a press there lands while the bar slides.
+        const edges = [...item.querySelectorAll<HTMLElement>(':scope > app-section-resize-handle .mark, :scope > [data-span-badge]')];
+        const resized = item.dataset['sectionId'] === id || item.dataset['shortcutId'] === id;
+        return [resized ? { item, plate, edges, resized } : { item, plate, edges }];
+      }),
     });
   }
 
@@ -768,10 +795,14 @@ export class ProjectCanvas {
     this.writeSpan(placement, span, 'gesture');
   }
 
-  /** Escape or a cancelled pointer: a keyboard draft's width goes back as a discrete change, a pointer's at once. */
+  /**
+   * Escape or a cancelled pointer: a keyboard draft's width goes back as a discrete change, a pointer's through the
+   * snap on the base token (the rollback, step 6b).
+   */
   cancelResize(placement: ProjectCanvasPlacement): void {
     const id = placementId(placement);
-    if (this.pointerResize === id || !(id in this.resizePreview())) this.clearResizePreview(id);
+    if (this.pointerResize === id) this.snapResize(id, 'base', () => this.clearResizePreview(id));
+    else if (!(id in this.resizePreview())) this.clearResizePreview(id);
     else this.runDiscrete('base', () => this.clearResizePreview(id));
     if (this.endResize(id)) this.announce('Resize cancelled.');
   }
