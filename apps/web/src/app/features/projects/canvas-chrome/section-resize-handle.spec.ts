@@ -183,30 +183,40 @@ describe('SectionResizeHandle (§27)', () => {
       expect(tip(fixture)?.getAttribute('aria-hidden')).toBe('true');
     });
 
-    it('Escape cancels a pending draft first, then hides the tip, and focus stays', () => {
+    // Design review round 3 (visual item 7, accessibility item 3): once a draft exists the badge and the guide carry it,
+    // so the first step closes the tip and it stays closed while focus stays; Escape still cancels the draft first.
+    it.each(['ArrowRight', 'ArrowLeft', 'Home', 'End'])('the first step (%s) closes the tip; it stays closed until focus leaves', (key) => {
       const { fixture, button, handle } = render();
       document.body.append(fixture.nativeElement);
       const cancelled = vi.fn();
       handle.cancel.subscribe(cancelled);
       focusWithKeyboard(button);
-      button.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
       fixture.detectChanges();
-
-      button.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-      fixture.detectChanges();
-      expect(cancelled).toHaveBeenCalledOnce();
       expect(tip(fixture)).not.toBeNull();
+      button.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+      fixture.detectChanges();
+      expect(tip(fixture)).toBeNull();
 
       button.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
       fixture.detectChanges();
       expect(cancelled).toHaveBeenCalledOnce();
       expect(tip(fixture)).toBeNull();
-      expect(document.activeElement).toBe(button);
-
-      // The next key brings it back.
       button.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
       fixture.detectChanges();
-      expect(tip(fixture)).not.toBeNull();
+      expect(tip(fixture)).toBeNull();
+      expect(document.activeElement).toBe(button);
+      fixture.nativeElement.remove();
+    });
+
+    it('Escape with no draft hides the tip, and focus stays', () => {
+      const { fixture, button } = render();
+      document.body.append(fixture.nativeElement);
+      focusWithKeyboard(button);
+      fixture.detectChanges();
+      button.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      fixture.detectChanges();
+      expect(tip(fixture)).toBeNull();
+      expect(document.activeElement).toBe(button);
       fixture.nativeElement.remove();
     });
 

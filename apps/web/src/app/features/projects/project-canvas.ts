@@ -194,8 +194,16 @@ export class ProjectCanvas {
    * It shows the guide and the span badge, hides the other handles and the add controls, and fades its header tools.
    */
   readonly activeResize = signal<string | null>(null);
+  /**
+   * The placement raised above its siblings (`section-canvas__item--raised`): from a pointer resize's press until its
+   * last snap or rollback has finished animating, so no sibling passes over it (design review round 3, item 1c); a
+   * keyboard resize raises it for its draft.
+   */
+  readonly raisedResize = signal<string | null>(null);
   protected readonly spanLabel = spanLabel;
   readonly keyboardMovePending = signal<ReadonlySet<string>>(new Set());
+  /** Each placement's move keys pressed while its move was pending: their net move, in places. */
+  private readonly queuedMoves = new Map<string, number>();
   readonly liveAnnouncement = signal('');
   private readonly changeDetector = inject(ChangeDetectorRef);
   private readonly settings = inject(PrototypeSettings);
@@ -221,6 +229,9 @@ export class ProjectCanvas {
   private expectedTimer: ReturnType<typeof setTimeout> | null = null;
   /** The placement a pointer resize is running on: a gesture (step 6b animates its snaps). */
   private pointerResize: string | null = null;
+  /** The latest pointer snap, so only its end lowers the raised card. */
+  private snapSequence = 0;
+  private snapRunning = false;
   private layoutSequence = 0;
   /** Undo or Redo is in flight, or answered moments ago: its layout change is the person's own. */
   private historyStepUntil = 0;
@@ -297,7 +308,7 @@ export class ProjectCanvas {
    */
   readonly layoutEditable = computed(() => this.store.orderComplete() && !this.readOnly());
   /**
-   * Slice 85.5: the canvas bar and its layout picker, with the flag on and at 48rem or wider (Open question 1 (a):
+   * Slice 85.5: the canvas bar and its layout picker, with the flag on and wider than 48rem (Open question 1 (a):
    * below it every placement is full width, so a switch would change nothing visible). Not tied to
    * `layoutEditable()`: a layout write names no placement, so an incomplete order cannot misplace anything; a
    * read-only page shows it disabled with its reason.
@@ -748,7 +759,7 @@ export class ProjectCanvas {
    * wrappers keep the layout boxes everything else reads.
    */
   private snapResize(id: string, pace: MotionPace, apply: () => void): void {
-    this.motion.snap({
+    const finished = this.motion.snap({
       pace,
       apply,
       render: () => this.renderNow(),
@@ -762,6 +773,14 @@ export class ProjectCanvas {
         const resized = item.dataset['sectionId'] === id || item.dataset['shortcutId'] === id;
         return [resized ? { item, plate, edges, resized } : { item, plate, edges }];
       }),
+    });
+    const sequence = ++this.snapSequence;
+    this.snapRunning = true;
+    // The card stays raised until its last snap has finished, unless another resize has raised its own.
+    void finished.then(() => {
+      if (this.snapSequence !== sequence) return;
+      this.snapRunning = false;
+      if (this.raisedResize() === id && this.activeResize() !== id) this.raisedResize.set(null);
     });
   }
 
@@ -778,6 +797,7 @@ export class ProjectCanvas {
   startResize(placement: ProjectCanvasPlacement, source: ResizeSource = 'keyboard'): void {
     const id = placementId(placement);
     this.activeResize.set(id);
+    this.raisedResize.set(id);
     if (source === 'pointer' && this.pointerResize === null) {
       this.pointerResize = id;
       this.motion.beginGesture();
@@ -801,8 +821,18 @@ export class ProjectCanvas {
    */
   cancelResize(placement: ProjectCanvasPlacement): void {
     const id = placementId(placement);
-    if (this.pointerResize === id) this.snapResize(id, 'base', () => this.clearResizePreview(id));
-    else if (!(id in this.resizePreview())) this.clearResizePreview(id);
+    if (this.pointerResize === id) {
+      // The rollback renders the resize's end with it: the guide, the badge and the hidden handles go in the same frame
+      // the width goes back (design review round 3, item 1).
+      this.snapResize(id, 'base', () => {
+        this.clearResizePreview(id);
+        this.activeResize.set(null);
+      });
+      this.endResize(id);
+      this.announce('Resize cancelled.');
+      return;
+    }
+    if (!(id in this.resizePreview())) this.clearResizePreview(id);
     else this.runDiscrete('base', () => this.clearResizePreview(id));
     if (this.endResize(id)) this.announce('Resize cancelled.');
   }
@@ -822,14 +852,18 @@ export class ProjectCanvas {
 
   /** Ends the resize of `id`, if it is the one running; says whether it was. */
   private endResize(id: string): boolean {
-    if (this.pointerResize === id) {
+    const pointer = this.pointerResize === id;
+    if (pointer) {
       this.pointerResize = null;
       this.motion.endGesture();
     }
+    // A pointer's last snap lowers the card when it has finished (`snapResize`); anything else lowers it now.
+    if (!(pointer && this.snapRunning) && this.raisedResize() === id) this.raisedResize.set(null);
     if (this.activeResize() !== id) return false;
     this.activeResize.set(null);
     return true;
   }
+
 
   /**
    * A CDK drag is a gesture (Slice 85.5): no View Transition runs and a layout change from elsewhere is held until it
@@ -870,6 +904,12 @@ export class ProjectCanvas {
   chooseLayout(mode: ProjectLayoutMode): void {
     void this.expectChange('own', 'slow');
     this.onLayoutModeChange()(mode);
+    // Design review round 3 (accessibility, nit 10): a pointer's choice is said in the live region, as a resize's or a
+    // move's is; a keyboard choice is heard as the focused segment's pressed state, so it is not said twice.
+    const active = document.activeElement;
+    let keyboard = false;
+    try { keyboard = active instanceof HTMLElement && active.closest('app-layout-picker') !== null && active.matches(':focus-visible'); } catch { /* no :focus-visible support */ }
+    if (!keyboard) this.announce(`Layout set to ${mode}.`);
   }
 
   /**
@@ -904,7 +944,7 @@ export class ProjectCanvas {
     const direction = moveDirectionFor(event.key);
     if (direction === null) return;
     event.preventDefault();
-    if (!this.store.orderComplete() || this.keyboardMovePending().has(id)) return;
+    if (!this.store.orderComplete()) return;
     void this.moveWithKeyboard(id, direction);
   }
 
@@ -953,15 +993,29 @@ export class ProjectCanvas {
     }
   }
 
+  /**
+   * A grip's or the Section menu's one-place move. A move key pressed while this placement's move is pending is queued
+   * (design review round 3, accessibility item 5): the queued presses' net move runs as one more move once the pending
+   * one has landed and focus is back on the grip.
+   */
   async moveWithKeyboard(id: string, direction: 'previous' | 'next'): Promise<void> {
+    const step = direction === 'previous' ? -1 : 1;
+    if (this.keyboardMovePending().has(id)) {
+      this.queuedMoves.set(id, (this.queuedMoves.get(id) ?? 0) + step);
+      return;
+    }
+    await this.moveBy(id, step);
+  }
+
+  private async moveBy(id: string, delta: number): Promise<void> {
     if (!this.layoutEditable()) return;
     // A drag, or its drop's settle, holds the dragged wrapper out of the list: one move at a time (step 6a).
     if (this.sorting()) return;
     const placements = this.store.placements();
     const from = placements.findIndex((placement) => placementId(placement) === id);
     if (from < 0) return;
-    const position = from + (direction === 'previous' ? -1 : 1);
-    if (position < 0 || position >= placements.length) return;
+    const position = Math.max(0, Math.min(placements.length - 1, from + delta));
+    if (position === from) return;
     const moved = placements[from]!;
     this.keyboardMovePending.update((current) => new Set(current).add(id));
     // A discrete change of the person's own: a View Transition. Focus waits for its update callback, so it lands on
@@ -981,11 +1035,14 @@ export class ProjectCanvas {
         .find((element) => element.closest<HTMLElement>('[data-section-id], [data-shortcut-id]')?.dataset['sectionId'] === id
           || element.closest<HTMLElement>('[data-section-id], [data-shortcut-id]')?.dataset['shortcutId'] === id);
       handle?.focus();
+      const queued = ok ? this.queuedMoves.get(id) ?? 0 : 0;
+      this.queuedMoves.delete(id);
       this.keyboardMovePending.update((current) => {
         const next = new Set(current);
         next.delete(id);
         return next;
       });
+      if (queued !== 0) void this.moveBy(id, queued);
     }, { injector: this.injector });
   }
 

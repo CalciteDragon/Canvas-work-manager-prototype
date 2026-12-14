@@ -229,12 +229,17 @@ class MotionStub {
   trackSort(items: HTMLElement[]): void { this.tracked.push(items); }
   slidePlates(placements: { item: HTMLElement; plate: HTMLElement }[]): void { this.slides.push(placements); }
   endSort(): void { this.sortsEnded += 1; }
-  readonly snaps: { pace: string; placements: SnapPlacement[] }[] = [];
-  snap(change: SnapChange): void {
+  readonly snaps: { pace: string; placements: SnapPlacement[]; finish: () => void }[] = [];
+  /** Called after each snap's render, before anything would animate. */
+  afterSnapRender: () => void = () => undefined;
+  snap(change: SnapChange): Promise<void> {
     change.apply();
     change.render();
     change.rendered?.();
-    this.snaps.push({ pace: change.pace, placements: change.placements() });
+    this.afterSnapRender();
+    const finished = deferred<void>();
+    this.snaps.push({ pace: change.pace, placements: change.placements(), finish: () => finished.resolve() });
+    return finished.promise;
   }
   run(change: MotionChange): MotionRun {
     this.runs.push(change);
@@ -494,8 +499,9 @@ describe('ProjectCanvas (§27, §31, §32)', () => {
     });
     const gap = query(fixture, 'app-insertion-point[data-insertion-point="gap"] button');
     expect(gap).not.toBeNull();
-    // Slice 82.2 R1.1: the visible words begin the name; the position stays in it.
-    expect(gap!.getAttribute('aria-label')).toBe('Add section after Markdown');
+    // Slice 82.2 R1.1: the visible words begin the name; the position stays in it. Design review round 3 (nit 13): it
+    // says the width it adds, after the visible words (WCAG 2.5.3).
+    expect(gap!.getAttribute('aria-label')).toBe('Add section after Markdown, 4 columns wide');
     expect(query(fixture, 'app-insertion-point[data-insertion-point="before"] button')?.getAttribute('aria-label')).toMatch(/^Add section before /);
     gap!.click();
     fixture.detectChanges();
@@ -1505,7 +1511,7 @@ describe('ProjectCanvas — resize and width (Slice 85.5)', () => {
     key(handle(fixture, 'section-text'), 'Enter');
     await fixture.whenStable();
     fixture.detectChanges();
-    expect(query(fixture, '[data-canvas-live-region]')?.textContent?.trim()).toBe('Markdown set to 12 of 12 columns.');
+    expect(query(fixture, '[data-canvas-live-region]')?.textContent?.trim()).toBe('Markdown set to full width.');
   });
 
   it('the Width menu commits through the resize’s path and announces it', async () => {
@@ -1711,6 +1717,33 @@ describe('ProjectCanvas — motion (Slice 85.5, step 5)', () => {
     expect(update).not.toHaveBeenCalled();
   });
 
+  // Design review round 3, item 1: Escape's rollback drops the dragging bar before the snap renders, and the card stays
+  // raised until the rollback's animations have finished, so no sibling passes over the card that just shrank.
+  it('Escape mid-drag: the bar is back at rest before the rollback renders, and the card stays raised until it ends', async () => {
+    const motion = new MotionStub();
+    const { fixture } = await render({ motion, project: project({ projectLayoutMode: 'grid' }), sections: halves() });
+    const handle = query(fixture, '[data-section-id="section-text"] app-section-resize-handle [data-resize-handle]')!;
+    Object.assign(handle, { setPointerCapture: vi.fn(), hasPointerCapture: vi.fn(() => false), releasePointerCapture: vi.fn() });
+    const pointer = (type: string) => Object.assign(new Event(type, { bubbles: true, cancelable: true }), { clientX: 300, pointerId: 6, button: 0 });
+    const card = () => query(fixture, '[data-section-id="section-text"]')!;
+    handle.dispatchEvent(pointer('pointerdown'));
+    fixture.detectChanges();
+    expect(card().classList).toContain('section-canvas__item--raised');
+    fixture.componentInstance.setResizePreview('section-text', 12);
+    motion.snaps[0]!.finish();
+    const dragging: boolean[] = [];
+    motion.afterSnapRender = () => dragging.push(handle.classList.contains('is-dragging'));
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    fixture.detectChanges();
+    expect(dragging).toEqual([false]);
+    expect(card().classList).not.toContain('section-canvas__item--resizing');
+    expect(card().classList).toContain('section-canvas__item--raised');
+    motion.snaps[1]!.finish();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(card().classList).not.toContain('section-canvas__item--raised');
+  });
+
   it('a cancelled pointer (pointercancel) rolls back through the snap too', async () => {
     const motion = new MotionStub();
     const { fixture } = await render({ motion, project: project({ projectLayoutMode: 'grid' }), sections: halves() });
@@ -1840,6 +1873,40 @@ describe('ProjectCanvas — motion (Slice 85.5, step 5)', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     expect(ids(fixture)).toEqual(['section-tasks', 'section-text']);
+    expect(document.activeElement).toBe(query(fixture, '[data-section-id="section-text"] [data-section-drag-handle]'));
+  });
+
+  // Design review round 3 (accessibility, item 5): three ArrowDown presses while the first move is pending move the
+  // card three places; the queued presses land as one write of their net move once the first has settled.
+  it('move keys pressed while a move is pending are queued: three ArrowDowns move the card three places', async () => {
+    const motion = new MotionStub();
+    const { fixture, gateway } = await render({ motion, sections: [
+      section('section-text', 'markdown', 0),
+      section('section-tasks', 'task-list', 1),
+      section('section-notes', 'markdown', 2),
+      section('section-more', 'markdown', 3),
+    ] });
+    motion.runs.length = 0;
+    motion.hold = true;
+    const move = vi.spyOn(gateway.sections, 'move');
+    const grip = query(fixture, '[data-section-id="section-text"] [data-section-drag-handle]')!;
+    for (let press = 0; press < 3; press += 1) {
+      grip.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+      fixture.detectChanges();
+    }
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(move).toHaveBeenCalledTimes(1);
+    motion.release();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    motion.release();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(move).toHaveBeenCalledTimes(2);
+    expect(queryAll(fixture, '[data-section-canvas] > [data-section-item]').map((item) => item.dataset['sectionId']))
+      .toEqual(['section-tasks', 'section-notes', 'section-more', 'section-text']);
+    expect(query(fixture, '[data-canvas-live-region]')?.textContent?.trim()).toBe('Moved Markdown to position 4 of 4.');
     expect(document.activeElement).toBe(query(fixture, '[data-section-id="section-text"] [data-section-drag-handle]'));
   });
 
@@ -2043,6 +2110,29 @@ describe('ProjectCanvas — the layout picker (Slice 85.5, §27, §28)', () => {
     expect(segment(fixture, 'grid')?.getAttribute('aria-pressed')).toBe('true');
     segment(fixture, 'flow')!.click();
     expect(chosen).toEqual(['flow']);
+  });
+
+  // Design review round 3 (accessibility, nit 10): a choice made with the pointer is said in the canvas's live region;
+  // a keyboard choice is heard as the focused segment's pressed state.
+  it('says a pointer choice in the live region, "Layout set to grid."', async () => {
+    const { fixture } = await render();
+    fixture.componentRef.setInput('onLayoutModeChange', (mode: string) => fixture.componentRef.setInput('projectLayoutMode', mode));
+    fixture.detectChanges();
+    segment(fixture, 'grid')!.click();
+    fixture.detectChanges();
+    expect(query(fixture, '[data-canvas-live-region]')?.textContent?.trim()).toBe('Layout set to grid.');
+  });
+
+  // Design review round 3 (visual item 11): the picker fades with the header tools while a resize runs.
+  it('fades the canvas bar while a resize runs', async () => {
+    const { fixture } = await render();
+    const placement = fixture.componentInstance.displayedPlacements()[0]!;
+    fixture.componentInstance.startResize(placement, 'keyboard');
+    fixture.detectChanges();
+    expect(query(fixture, '[data-canvas-bar]')?.classList).toContain('canvas-bar--resizing');
+    fixture.componentInstance.cancelResize(placement);
+    fixture.detectChanges();
+    expect(query(fixture, '[data-canvas-bar]')?.classList).not.toContain('canvas-bar--resizing');
   });
 
   it('follows the shell’s mode as soon as it is handed a new one', async () => {

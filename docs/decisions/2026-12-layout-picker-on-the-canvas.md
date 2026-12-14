@@ -57,3 +57,10 @@ Medium: unit cases for the picker, the canvas bar and the store, and journeys J1
 
 Real use finds the picker hard to find or too easy to hit, a page without a canvas needs a layout, or the flow-vs-grid
 experiment ([decision](2026-08-flow-vs-grid-layout-experiment.md)) picks one layout, which would delete the picker.
+
+**Amendment (2026-12-14, Slice 85.5 design review round 3, accessibility nit 12): the boundary is "wider than 48rem"**
+
+"At 48rem or wider" was one pixel off what is built: the picker, the resize handles and the grid's columns follow the
+shell's narrow breakpoint, `(max-width: 48rem)`, which includes 768 px, so at exactly 768 px every placement is full
+width and the picker is absent. The rule is "wider than 48rem"; the build is unchanged (moving only the picker to
+`width < 48rem` would show it at 768 px over a canvas that cannot show a grid there).

@@ -132,6 +132,28 @@ describe('CanvasMotion (Slice 85.5, §27)', () => {
     expect(order).toEqual(['apply', 'render', 'rendered']);
   });
 
+  // Design review round 3, item 8: a card that moves up in a View Transition passes beneath the others
+  // (`data-motion-rising` gives its group a lower layer, `styles/_canvas-motion.scss`), until the transition ends.
+  it('marks each item that moves up for the transition’s length', async () => {
+    const started = installViewTransitions();
+    const box = (top: number) => ({ left: 0, top, width: 100, height: 50, right: 100, bottom: top + 50 }) as DOMRect;
+    const tops = new Map<HTMLElement, number>();
+    const [rising, sinking, still] = [document.createElement('div'), document.createElement('div'), document.createElement('div')];
+    for (const [element, top] of [[rising, 200], [sinking, 0], [still, 400]] as const) {
+      tops.set(element, top);
+      element.getBoundingClientRect = () => box(tops.get(element)!);
+    }
+    const run = motion.run(change({
+      items: () => [rising, sinking, still],
+      apply: () => { tops.set(rising, 0); tops.set(sinking, 200); },
+    }));
+    await started[0]!.capture();
+    expect([rising, sinking, still].map((element) => element.hasAttribute('data-motion-rising'))).toEqual([true, false, false]);
+    started[0]!.end();
+    await run.finished;
+    expect(rising.hasAttribute('data-motion-rising')).toBe(false);
+  });
+
   it('takes the FLIP path without View Transitions: the change lands at once', () => {
     const request = change();
     const run = motion.run(request);
@@ -472,55 +494,111 @@ describe('CanvasMotion — a pointer resize’s snaps (Slice 85.5, step 6b)', ()
     return { item, plate, handle, otherItem, otherPlate, grow, placements };
   };
 
-  it('renders the snap at once, then slides moved plates and reveals the growth on the fast token; wrappers stay still', () => {
+  it('renders the snap at once, reveals the growth by a rounded clip on the fast token, and fades in a card that changed rows; wrappers stay still', async () => {
     const { item, plate, handle, otherItem, otherPlate, grow, placements } = scene();
     const order: string[] = [];
-    motion.snap({ pace: 'fast', apply: () => { order.push('apply'); grow(); }, render: () => order.push('render'), placements });
+    const finished = motion.snap({ pace: 'fast', apply: () => { order.push('apply'); grow(); }, render: () => order.push('render'), placements });
     expect(order).toEqual(['apply', 'render']);
     expect(motion.durationMs).toHaveBeenCalledWith('fast');
 
     const [revealed, options] = keyframes(plate.animate);
     expect(options.duration).toBe(120);
-    // The card grew 100 px wider and 40 px taller: clipped to its old size, then let go.
-    expect(revealed[0]).toMatchObject({ transform: 'translate(0px, 0px)', clipPath: expect.stringMatching(/^inset\(\S+ 100px 40px \S+\)$/) });
-    expect(revealed[1]).toMatchObject({ transform: 'none', clipPath: expect.stringMatching(/^inset\(/) });
-    // Its row-mate wrapped to the next row: it slides from where it showed.
-    expect(keyframes(otherPlate.animate)[0][0]).toMatchObject({ transform: 'translate(316px, -156px)' });
-    expect(keyframes(otherPlate.animate)[0][0]).not.toHaveProperty('clipPath');
+    // The card grew 100 px wider and 40 px taller: clipped to its old size with the card's own rounded corners, then
+    // let go (design review round 3, item 2a).
+    expect(revealed[0]).toMatchObject({ transform: 'translate(0px, 0px)', clipPath: expect.stringMatching(/^inset\(\S+ 100px 40px \S+ round var\(--radius-lg\)\)$/) });
+    expect(revealed[1]).toMatchObject({ transform: 'none', clipPath: expect.stringMatching(/^inset\(.* round var\(--radius-lg\)\)$/) });
+    // Its row-mate wrapped to the next row: it never slides under the glass between rows; it fades in at its new
+    // place on the fast token (item 2b).
+    const [faded, fadeOptions] = keyframes(otherPlate.animate);
+    expect(faded).toEqual([{ opacity: 0 }, { opacity: 1 }]);
+    expect(fadeOptions.duration).toBe(120);
     // The end edge's handle follows the edge.
     expect(keyframes(handle.animate)[0][0]).toMatchObject({ transform: 'translate(-100px, 0px)' });
     expect(item.animate).not.toHaveBeenCalled();
     expect(otherItem.animate).not.toHaveBeenCalled();
+    await expect(finished).resolves.toBeUndefined();
   });
 
-  it('a narrower card is not clipped: its edge chrome slides back, and what moved slides', () => {
-    const { plate, handle, otherPlate, placements } = scene();
+  it('a card that stays in its row keeps the slide, and its handle rides with it', () => {
+    const { plate, handle, otherPlate } = scene();
+    const otherHandle = element({ left: 616, top: 0, width: 24, height: 100 });
     motion.snap({
       pace: 'fast',
-      apply: () => { plate.box.width = 200; handle.box.left = 200; otherPlate.box.left = 216; },
+      // The resized card grows 100 px; its row-mate is still beside it, 100 px further along.
+      apply: () => { plate.box.width = 400; handle.box.left = 400; otherPlate.box.left = 416; otherHandle.box.left = 716; },
+      render: () => undefined,
+      placements: () => [
+        { item: plate.node, plate: plate.node, edges: [handle.node], resized: true },
+        { item: otherPlate.node, plate: otherPlate.node, edges: [otherHandle.node] },
+      ],
+    });
+    expect(keyframes(otherPlate.animate)[0][0]).toEqual({ transform: 'translate(-100px, 0px)' });
+    expect(keyframes(otherHandle.animate)[0][0]).toEqual({ transform: 'translate(-100px, 0px)' });
+  });
+
+  it('a card that changes rows fades its handle in with it, rather than sliding it across the canvas', () => {
+    const { otherPlate, grow, placements } = scene();
+    const otherHandle = element({ left: 616, top: 0, width: 24, height: 100 });
+    motion.snap({
+      pace: 'base',
+      apply: () => { grow(); otherHandle.box.left = 300; otherHandle.box.top = 156; },
+      render: () => undefined,
+      placements: () => [placements()[0]!, { ...placements()[1]!, edges: [otherHandle.node] }],
+    });
+    expect(keyframes(otherPlate.animate)[0]).toEqual([{ opacity: 0 }, { opacity: 1 }]);
+    expect(keyframes(otherHandle.animate)[0]).toEqual([{ opacity: 0 }, { opacity: 1 }]);
+    // The fade is the fast token's, whatever the snap's pace (a rollback's is base).
+    expect(keyframes(otherPlate.animate)[1].duration).toBe(120);
+  });
+
+  it('a narrower card shows its new width at once: neither it nor its edge chrome animates (item 1b)', () => {
+    const { plate, handle, otherPlate, placements } = scene();
+    motion.snap({
+      pace: 'base',
+      // Narrower and, as its text rewraps, taller.
+      apply: () => { plate.box.width = 200; plate.box.height = 160; handle.box.left = 200; otherPlate.box.left = 216; },
       render: () => undefined,
       placements,
     });
     expect(plate.animate).not.toHaveBeenCalled();
-    expect(keyframes(handle.animate)[0][0]).toMatchObject({ transform: 'translate(100px, 0px)' });
+    expect(handle.animate).not.toHaveBeenCalled();
+    // Its row-mate stays in the row and slides.
     expect(keyframes(otherPlate.animate)[0][0]).toMatchObject({ transform: 'translate(100px, 0px)' });
   });
 
-  it('a second snap starts from where the plate shows, cancelling the first', () => {
-    const { plate, otherPlate, grow, placements } = scene();
-    motion.snap({ pace: 'fast', apply: grow, render: () => undefined, placements });
-    // Midway through its slide, the row-mate shows 100 px above and 150 px right of its new place.
-    otherPlate.box.left = 150;
-    otherPlate.box.top = 56;
+  it('the snap’s promise settles once its animations have finished', async () => {
+    const { otherPlate, grow, placements } = scene();
+    let finish!: () => void;
+    otherPlate.animate.mockImplementationOnce(() => {
+      const animation = { cancel: vi.fn(), finish: vi.fn(), finished: new Promise<void>((done) => { finish = done; }) };
+      otherPlate.running.push(animation);
+      return animation;
+    });
+    let settled = false;
+    void motion.snap({ pace: 'base', apply: grow, render: () => undefined, placements }).then(() => { settled = true; });
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(settled).toBe(false);
+    finish();
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(settled).toBe(true);
+  });
+
+  it('a second snap starts a sliding plate from where it shows, cancelling the first', () => {
+    const { plate, otherPlate, placements } = scene();
+    // The resized card grows; its row-mate slides 100 px along its row.
+    motion.snap({ pace: 'fast', apply: () => { plate.box.width = 400; otherPlate.box.left = 416; }, render: () => undefined, placements });
+    // Midway through its slide, the row-mate shows 50 px short of its new place.
+    otherPlate.box.left = 366;
     motion.snap({
       pace: 'base',
-      apply: () => { otherPlate.box.left = 316; otherPlate.box.top = 0; plate.box.width = 300; },
+      apply: () => { otherPlate.box.left = 316; plate.box.width = 300; },
       render: () => undefined,
       placements,
     });
     expect(otherPlate.running[0]!.cancel).toHaveBeenCalled();
     const [frames, options] = keyframes(otherPlate.animate, 1);
-    expect(frames[0]).toMatchObject({ transform: 'translate(-166px, 56px)' });
+    expect(frames[0]).toMatchObject({ transform: 'translate(50px, 0px)' });
     expect(options.duration).toBe(180);
   });
 

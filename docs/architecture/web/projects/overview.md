@@ -90,9 +90,10 @@ schema-version-6 converter was removed in Slice 66.
   canvas's width (flow: vertical only), shows a dashed slot at its width, slides the others (flow on CDK's transforms,
   grid by FLIP of each card's plate), autoscrolls the workspace, settles on release and holds a change from elsewhere
   until it ends; in grid the grip's hint says Up and Down move in reading order. A pointer resize (step 6b) shows each
-  snap at once and animates it on each card's plate (what moves slides, a card that grows is revealed from its old
-  edge, the handles and badge follow the edges), rolls back the same way on Escape or a cancelled touch, and holds a
-  change from elsewhere until the release.
+  snap at once and animates it on each card's plate (what stays in its row slides, a card that changes rows fades in
+  at its new place, a card that grows is revealed from its old edge with rounded corners, the handles and badge follow
+  the edges), rolls back the same way on Escape or a cancelled touch with the resized card kept on top until it
+  settles, and holds a change from elsewhere until the release (design review round 3, step 7).
   Section headings name their regions, tools form one roving toolbar on a fine pointer and one labelled Section menu on touch
   (with Move up and Move down, Slice 85.1 R8), and a persistent Add a
   section follows the drop list. Collapse and width are optimistic placement fields; collapse

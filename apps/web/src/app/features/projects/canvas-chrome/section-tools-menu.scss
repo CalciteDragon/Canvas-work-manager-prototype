@@ -1,0 +1,24 @@
+@use '../../../../styles/breakpoints' as bp;
+
+:host { display: contents; }
+
+.section-tools__open {
+  flex: none;
+  gap: var(--space-1);
+  min-block-size: var(--size-hit-target);
+  opacity: var(--canvas-chrome-opacity, 1);
+  transition: opacity var(--duration-fast) var(--ease-out);
+}
+
+.menu__reason { margin-inline-start: auto; color: var(--color-text-muted); font-size: var(--font-size-sm); }
+
+// Design review round 3, item 10: the Width item opens a submenu.
+.menu__submenu { flex: none; margin-inline-start: var(--space-1); color: var(--color-text-muted); rotate: -90deg; }
+.menu__submenu:dir(rtl) { rotate: 90deg; }
+
+// Design review round 3, item 12: in a narrow card (a 4-column one at 1024 touch) the button is its 44 px icon, so the
+// header stays one line; its name, "Section tools for X", is unchanged.
+@container canvas-card (max-width: #{bp.$card-icon-only}) {
+  .section-tools__word { display: none; }
+  .section-tools__open { min-inline-size: var(--size-hit-target); padding-inline: 0; justify-content: center; }
+}

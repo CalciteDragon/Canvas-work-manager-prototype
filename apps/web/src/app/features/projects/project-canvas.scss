@@ -15,6 +15,14 @@
   display: flex;
   justify-content: flex-end;
   min-width: 0;
+  transition: opacity var(--duration-fast) var(--ease-out);
+}
+
+// Design review round 3, item 11: a resize fades the picker with the header tools (it cannot act then), so the flow
+// guide's labels never sit under it.
+.canvas-bar--resizing {
+  opacity: 0;
+  pointer-events: none;
 }
 
 .project-canvas__muted {
@@ -42,6 +50,13 @@
 
 .section-canvas--grid {
   grid-template-columns: repeat(12, minmax(0, 1fr));
+}
+
+// Design review round 3, item 3: a grid item is as tall as its card, not its row, so the resize handle (which spans
+// the item) stays on a short or collapsed card's edge. The cards never filled their rows (each is its own height); a
+// row's free columns' ghost cell is as tall as the card before it.
+.section-canvas--grid > .section-canvas__item {
+  align-self: start;
 }
 
 // 85.1 R1 (C85-W3-007): an arrival scrolled to a placement's top leaves its border and a gap under the top bar.
@@ -85,8 +100,12 @@
   visibility: hidden;
 }
 
-.section-canvas__item.section-canvas__item--resizing {
+// Raised from the press until its last snap or rollback has finished animating (design review round 3, item 1c).
+.section-canvas__item.section-canvas__item--raised {
   z-index: var(--z-canvas-resize);
+}
+
+.section-canvas__item.section-canvas__item--resizing {
   --canvas-chrome-opacity: 0;
   --canvas-overlay-pointer-events: auto;
 }
@@ -223,6 +242,12 @@
   --control-ink: var(--control-danger-ink);
 }
 
+// The keyboard resize tip of a handle on the canvas's end edge ends at the card's edge, half the gap inside the handle's
+// end (design review round 3, item 7).
+.section-canvas__item--at-end {
+  --canvas-handle-tip-end: calc(var(--space-4) / 2);
+}
+
 // Slice 85.5 (add section A): the ghost end button, as tall as the picker's track; 44 px on touch.
 [data-canvas-add] {
   justify-self: start;
@@ -240,6 +265,7 @@
   // sideways; its target is 40 px there (the 44 px elsewhere would reach 4 px past the gutter).
   .section-canvas__item--at-end {
     --canvas-handle-touch-reach: var(--space-5);
+    --canvas-handle-tip-end: var(--space-5);
   }
 }
 

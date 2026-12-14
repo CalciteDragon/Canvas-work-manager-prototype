@@ -131,3 +131,24 @@ flow-vs-grid experiment picks one layout.
   or plays by FLIP after the release when nothing was written.
 - *Reduced motion:* nothing slides or is revealed; each snap, Escape and the release land in the first frame. K3's
   census counts a `clip-path` animation as movement.
+
+**Amendment (2026-12-14, Slice 85.5 step 7, design review round 3): no glass card crosses another**
+
+- *Snap and rollback:* a card whose row changes (its row counted by the distinct tops of the cards; in flow each card is
+  its own row) no longer slides between rows under the others' translucent glass: it and its edge chrome fade in at the
+  new place (`opacity`, on `--duration-fast` whatever the snap's pace). A card that stays in its row still slides on the
+  snap's pace. The resized card's growth is revealed by a clip with the card's own rounded corners
+  (`inset(0 … round var(--radius-lg))`, its top on the card's edge so both corners at the leading edge are rounded); a
+  narrower card shows its width at once and its edge chrome jumps with the edge. `CanvasMotion.snap` returns a promise
+  that settles when its animations have finished.
+- *Escape's rollback:* the handle drops its dragging state before the rollback renders (the bar's drag look keys on
+  `.is-dragging` only, not `:active`, since the button is still held), and the rollback renders the resize's end (guide,
+  badge, the other handles) in the same frame. The resized card stays raised (`section-canvas__item--raised`, now apart
+  from `--resizing`) until its last snap or rollback has finished.
+- *View Transitions:* an item that moves up is marked `data-motion-rising` for the transition's length, which gives its
+  group a lower layer (`view-transition-class: placement rising`), so a card rising into a row passes beneath the cards
+  that stay. During a layout switch the cards are solid (`--plane-sheet-solid`, no backdrop blur) until it has
+  finished, so no snapshot shows another card through its glass. The grid grip's hint is hidden while any canvas View
+  Transition runs.
+- *Key moves:* a move key pressed while that placement's move is pending is queued; the queued presses' net move runs
+  as one more move (one write, one View Transition) once the pending one has landed and focus is back on the grip.

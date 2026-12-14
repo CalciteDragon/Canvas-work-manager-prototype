@@ -89,6 +89,9 @@
   --canvas-control-edge-strength: 52%;
   --canvas-lift-edge-strength: 50%;
   --canvas-guide-strength: 4%;
+  // Design review round 3 (accessibility, item 1): the quiet resize bar's text strength, at least 3:1 on the ground and
+  // the backdrop's art in each theme (dark 45%, 4.2:1; light 60%).
+  --canvas-handle-rest-strength: 45%;
 
   --focus-ring-width: 2px;
   --focus-ring-offset: 4px;
@@ -110,6 +113,9 @@
   --z-behind: -1;
   --z-canvas-insertion: 1;
   --z-canvas-resize: 2;
+  /* Slice 85.5: a canvas View Transition's card groups, and beneath them a card that moves up. */
+  --z-canvas-motion-rising: 0;
+  --z-canvas-motion-card: 1;
   /* A control that sticks while its section scrolls under it (Slice 75's quick-add). */
   --z-sticky-control: 3;
   --z-notice: 10;
@@ -193,6 +199,8 @@
   // that must reach 3:1 are per theme (`--canvas-*-strength`, measured in `design-review.md`).
   --canvas-picker-segment: 2rem;
   --canvas-picker-inset: 0.125rem;
+  // Design review round 3 (nit 15): between the segments, so a focus ring on one never touches the other's thumb.
+  --canvas-picker-gap: 0.125rem;
   --canvas-picker-height: calc(var(--canvas-picker-segment) + var(--canvas-picker-inset) * 2);
   --canvas-picker-radius: calc(0.625rem * var(--knob-radius-scale));
   --canvas-picker-segment-radius: calc(0.5rem * var(--knob-radius-scale));
@@ -230,7 +238,7 @@
   --canvas-slot-edge: var(--color-accent);
   --canvas-guide-column: color-mix(in srgb, var(--color-text) var(--canvas-guide-strength), transparent);
   --canvas-guide-line: color-mix(in srgb, var(--color-text) 16%, transparent);
-  --canvas-handle-rest-ink: color-mix(in srgb, var(--color-text) 45%, transparent);
+  --canvas-handle-rest-ink: color-mix(in srgb, var(--color-text) var(--canvas-handle-rest-strength), transparent);
   --canvas-lift-fill: var(--surface-raised-base);
   --canvas-lift-edge: color-mix(in srgb, var(--color-text) var(--canvas-lift-edge-strength), var(--surface-raised-base));
   --canvas-badge-fill: color-mix(in srgb, var(--surface-raised-base) 85%, transparent);
@@ -336,6 +344,7 @@
   // Design review round 2, item 18: the lifted card's edge in light at 40% (was 72%); scale, shadow and slot carry the lift.
   --canvas-lift-edge-strength: 40%;
   --canvas-guide-strength: 3%;
+  --canvas-handle-rest-strength: 60%;
 }
 
 :root[data-theme='light'] {

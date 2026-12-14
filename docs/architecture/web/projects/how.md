@@ -874,5 +874,21 @@ draft's Escape stays a discrete change. The release (`commitResize`) clears the 
 `gesture` change, which lands at once and leaves a running snap to settle (`snap`'s animations are not `skip()`'s:
 only a new gesture finishes them). **The traps:** a snap's FLIP must not move the wrappers (they hold the layout
 boxes the next snap and the grid read); a width FLIP of the resized plate would rewrap its text every frame and shift
-the rows below mid-slide, so its growth is a `clip-path` reveal instead; and an Escape's rollback renders before the
-resize ends, so the guide and badge are still there to move.
+the rows below mid-slide, so its growth is a `clip-path` reveal instead.
+
+**Slice 85.5 (step 7, design review round 3).** `snap` slides only a card that stays in its row (rows by the cards'
+distinct tops); one whose row changes fades in at its new place on `--duration-fast`, its edge chrome with it, so no
+glass card passes under another. The reveal's clip carries the card's `round var(--radius-lg)`, and a narrower card's
+edge chrome is not animated. `snap` returns a promise that settles when its animations end: `raisedResize` (the
+`section-canvas__item--raised` class, which now holds the resize's `z-index` apart from `--resizing`) stays on the card
+until the last snap or rollback has finished. A pointer's `cancelResize` ends the resize inside the rollback's `apply`,
+so the rollback renders without the guide and badge, and the handle's drag look keys on `.is-dragging` only (the held
+button keeps `:active`). In a View Transition `CanvasMotion` marks each item that moves up `data-motion-rising` (a lower
+group layer), and a switch renders the cards solid (`section-canvas--switching`); the grid grip's hint hides under
+`html[data-canvas-motion]`. `moveWithKeyboard` queues a move key pressed while that placement's move is pending
+(`queuedMoves`) and runs the net move once the pending one has landed; the frames no longer swallow keys while
+`movePending`, and the flow grip is described by "Up and Down move it one place.". `chooseLayout` says a pointer's
+choice ("Layout set to grid."), and the canvas bar fades during a resize (`canvas-bar--resizing`). A grid item is
+`align-self: start`, so its handle is as tall as its card. The section and shortcut frames are `canvas-card` inline-size
+containers (the Section button goes icon-only under `$card-icon-only`), and Timeline stacks its rows under
+`$row-stack` as `TaskRow` does.

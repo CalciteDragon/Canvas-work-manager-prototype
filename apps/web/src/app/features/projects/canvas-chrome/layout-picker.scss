@@ -9,6 +9,7 @@
   position: relative;
   display: inline-flex;
   align-items: center;
+  gap: var(--canvas-picker-gap);
   padding: var(--canvas-picker-inset);
   border-radius: var(--canvas-picker-radius);
   background: var(--canvas-picker-track);
@@ -30,7 +31,7 @@
 }
 
 .picker[data-pressed='grid'] .picker__thumb {
-  translate: 100% 0;
+  translate: calc(100% + var(--canvas-picker-gap)) 0;
 }
 
 .picker__segment {

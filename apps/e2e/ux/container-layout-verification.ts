@@ -182,15 +182,24 @@ async function productRows(browser: Browser) {
           return found;
         } finally { await context.close(); }
       })();
-      const run = async (state: string, act: (page: Page) => Promise<Locator | Clip | null | void>, motion = false) => {
+      const run = async (state: string, act: (page: Page) => Promise<Locator | Clip | null | void>, motion = false, forced = false) => {
         await seed(seedName); await setClock(SEED_NOW); await shape(route.split('/').at(-1)!);
-        const { context, page } = await open(browser, device, theme, motion ? { reducedMotion: 'no-preference' } : {});
+        const { context, page } = await open(browser, device, theme, { ...(motion ? { reducedMotion: 'no-preference' } : {}), ...(forced ? { forcedColors: 'active' } : {}) });
         page.setDefaultTimeout(10_000);
         try {
           await go(page, route, theme, motion);
           await canvas(page).waitFor();
-          await shoot(page, { ...base, row, state }, () => act(page));
+          await shoot(page, { ...base, row, state, ...(forced ? { theme: 'forced' as const } : {}) }, () => act(page));
         } finally { await context.close(); }
+      };
+      // A keyboard resize step: the fake clock holds the frame the draft renders on, so it is run on until the badge
+      // shows (round 3's stills showed the focus state instead of the draft).
+      const keyboardResize = async (page: Page) => {
+        const handle = endHandle(resizable(page)); await handle.scrollIntoViewIfNeeded();
+        await page.keyboard.press('Shift'); await handle.focus();
+        await page.keyboard.press('ArrowRight');
+        for (let tick = 0; tick < 20 && await page.locator('[data-span-badge]').count() === 0; tick += 1) await page.clock.runFor(100);
+        await page.locator('[data-span-badge]').waitFor({ timeout: 5_000 });
       };
       await run('rest', async (page) => { await page.mouse.move(0, 0); });
       // Where the picker sits: the canvas's top right, under the header.
@@ -235,7 +244,7 @@ async function productRows(browser: Browser) {
         if (mouse) {
           await run('hover-resize', async (page) => { const handle = endHandle(resizable(page)); await handle.scrollIntoViewIfNeeded(); await handle.hover(); });
           await run('focus-resize', async (page) => { await page.keyboard.press('Shift'); const handle = endHandle(resizable(page)); await handle.scrollIntoViewIfNeeded(); await handle.focus(); });
-          await run('keyboard-resize', async (page) => { const handle = endHandle(resizable(page)); await handle.scrollIntoViewIfNeeded(); await handle.focus(); await page.keyboard.press('ArrowRight'); });
+          await run('keyboard-resize', keyboardResize);
           await run('drag-resize', async (page) => {
             const handle = endHandle(resizable(page)); await handle.scrollIntoViewIfNeeded();
             const box = (await handle.boundingBox())!;
@@ -281,6 +290,18 @@ async function productRows(browser: Browser) {
         });
       }
       if (offers.collapse) await run('collapsed', async (page) => { await page.locator('[data-section-canvas] [data-section-collapse]').first().click(); await page.mouse.move(0, 0); });
+      // Forced colours at 1440 (round 3, accessibility nit 9): the picker's focus, a keyboard resize draft and the grip's
+      // hint, once (in the dark pass).
+      if (device.id === '1440' && theme === 'dark' && offers.picker) {
+        await run('picker-focus-unpressed', async (page) => { await page.keyboard.press('Shift'); await option(page, pressedMode).focus(); await page.keyboard.press(grid ? 'ArrowLeft' : 'ArrowRight'); return productPickerClip(page); }, false, true);
+        if (offers.handles) await run('keyboard-resize', keyboardResize, false, true);
+        if (grid && offers.grip) await run('grip-hint', async (page) => {
+          await page.keyboard.press('Shift');
+          await item(page, 1).locator('[data-section-collapse]').first().focus();
+          await page.keyboard.press('ArrowRight');
+          await item(page, 1).locator('app-move-hint').first().waitFor({ state: 'visible', timeout: 5_000 });
+        }, false, true);
+      }
     }
     // Read-only: the archived Legacy attic, its picker aria-disabled with the reason.
     await seed('nested-projects'); await setClock(SEED_NOW);
@@ -768,7 +789,10 @@ async function productStrips(browser: Browser) {
       await slow(true);
       await shot('before (grid)');
       await page.locator('[data-history-undo]').click();
-      await sample('after Undo', 8, slowMs + 40);
+      // The Undo answers from the host first: sample from the transition's start (round 3: the light strip jumped from
+      // 0 to 212 ms while it waited for the reply).
+      await page.waitForFunction(() => document.documentElement.hasAttribute('data-canvas-motion'), undefined, { timeout: 15_000, polling: 'raf' });
+      await sample('after Undo (from the transition’s start)', 8, slowMs + 40);
       return 'Kitchen switched to grid, then the header’s Undo: the switch back to flow animates (View Transition).';
     });
     if (want('drag-move')) await productStrip(browser, desk, theme, 'drag-move-grid', 'grid', async (page, sections, shot, sample) => {
@@ -824,7 +848,7 @@ async function productStrips(browser: Browser) {
       await page.mouse.move(start.x, start.y); await page.mouse.down();
       await page.mouse.move(start.x + 6 * unit, start.y, { steps: 8 });
       await wall(page, fastMs); await settled(page);
-      await shot('mid-drag at 12 of 12');
+      await shot('mid-drag at full width');
       await page.keyboard.press('Escape');
       await sample('after Escape', 7, baseMs + 30);
       await page.mouse.up();

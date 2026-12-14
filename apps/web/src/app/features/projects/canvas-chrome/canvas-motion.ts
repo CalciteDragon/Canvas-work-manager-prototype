@@ -85,6 +85,19 @@ const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
 const TOKENS: Record<MotionPace, string> = { fast: '--duration-fast', base: '--duration-base', slow: '--duration-slow' };
 const settled = (): Promise<void> => Promise.resolve();
 
+/**
+ * The row of a card by its top: the number of distinct tops (1 px apart or more) above it among `tops`. Grid's items
+ * start at their row's top, so cards in a row share it; flow's cards are a row each.
+ */
+const rowOf = (tops: number[]): ((top: number) => number) => {
+  const rows = [...tops].sort((a, b) => a - b).reduce<number[]>((distinct, top) => {
+    const last = distinct[distinct.length - 1];
+    if (last === undefined || top - last >= 1) distinct.push(top);
+    return distinct;
+  }, []);
+  return (top) => rows.filter((row) => top - row >= 1).length;
+};
+
 const deferred = (): { promise: Promise<void>; resolve: () => void } => {
   let resolve!: () => void;
   const promise = new Promise<void>((done) => { resolve = done; });
@@ -205,13 +218,20 @@ export class CanvasMotion {
 
   /**
    * A pointer resize's snap, or its rollback (Escape, a cancelled pointer), step 6b: the change is applied and rendered
-   * at once, never held and never in a View Transition (it is the gesture itself). Then each plate whose card moved
-   * slides from where it showed (a running snap's offset included) to its new place, the resized plate's growth is
-   * revealed by a clip from its old size, and its end-edge chrome follows the edge, on the pace's token. Only plates
-   * and the edge's chrome animate: the wrappers keep their layout boxes. A change that lands at once (the release's
-   * own width) leaves a running snap to settle; a new gesture finishes it. Under reduced motion nothing moves.
+   * at once, never held and never in a View Transition (it is the gesture itself). Then, on the pace's token:
+   * - a card that stays in its row slides from where it showed (a running snap's offset included) to its new place,
+   *   and its end-edge chrome (its handle's bar, the badge) rides with it;
+   * - a card that changes rows (its row, counted by the distinct tops of the cards, is another) never slides between
+   *   rows under the others' glass: it and its edge chrome fade in at the new place on `--duration-fast` (design review
+   *   round 3, item 2b);
+   * - the resized card's growth is revealed by a clip from its old size with the card's own rounded corners (item 2a),
+   *   its edge chrome following the edge; a narrower card shows its new width at once, and its edge chrome jumps with
+   *   the edge (item 1b).
+   * Only plates and the edge's chrome animate: the wrappers keep their layout boxes. A change that lands at once (the
+   * release's own width) leaves a running snap to settle; a new gesture finishes it. Under reduced motion nothing
+   * moves. The promise settles once every animation the snap started has finished (or was cancelled).
    */
-  snap(change: SnapChange): void {
+  snap(change: SnapChange): Promise<void> {
     const reduced = this.reducedMotion();
     const before = reduced ? null : new Map(change.placements().map((placement) => [placement.item, {
       plate: this.shownBox(placement.plate),
@@ -223,29 +243,48 @@ export class CanvasMotion {
     change.render();
     change.rendered?.();
     const duration = before === null ? 0 : this.durationMs(change.pace);
-    if (before === null || duration <= 0) return;
+    if (before === null || duration <= 0) return settled();
+    const fade = this.durationMs('fast');
     const easing = getComputedStyle(document.documentElement).getPropertyValue('--ease-out').trim() || 'ease-out';
-    const play = (element: HTMLElement, from: Keyframe, to: Keyframe) => {
-      if (typeof element.animate !== 'function') return;
-      this.snaps.set(element, element.animate([from, to], { duration, easing }));
+    const started: Animation[] = [];
+    const play = (element: HTMLElement, from: Keyframe, to: Keyframe, length = duration) => {
+      if (typeof element.animate !== 'function' || length <= 0) return;
+      const animation = element.animate([from, to], { duration: length, easing });
+      this.snaps.set(element, animation);
+      started.push(animation);
     };
-    for (const placement of change.placements()) {
+    const placements = change.placements();
+    const now = new Map(placements.map((placement) => [placement.item, placement.plate.getBoundingClientRect()]));
+    const rowsBefore = rowOf([...before.values()].map(({ plate }) => plate.top));
+    const rowsAfter = rowOf([...now.values()].map(({ top }) => top));
+    for (const placement of placements) {
       const was = before.get(placement.item);
-      if (was === undefined) continue;
-      const now = placement.plate.getBoundingClientRect();
-      const dx = was.plate.left - now.left;
-      const dy = was.plate.top - now.top;
-      const wider = placement.resized === true ? Math.max(0, now.width - was.plate.width) : 0;
-      const taller = placement.resized === true ? Math.max(0, now.height - was.plate.height) : 0;
+      const box = now.get(placement.item);
+      if (was === undefined || box === undefined) continue;
+      const edges = placement.edges ?? [];
+      if (rowsBefore(was.plate.top) !== rowsAfter(box.top)) {
+        play(placement.plate, { opacity: 0 }, { opacity: 1 }, fade);
+        edges.forEach((edge) => play(edge, { opacity: 0 }, { opacity: 1 }, fade));
+        continue;
+      }
+      const dx = was.plate.left - box.left;
+      const dy = was.plate.top - box.top;
+      const narrower = placement.resized === true && box.width < was.plate.width - 0.5;
+      // A narrower card (often taller, as its text rewraps) shows its new size at once: only growth is revealed.
+      const wider = placement.resized === true && !narrower ? Math.max(0, box.width - was.plate.width) : 0;
+      const taller = placement.resized === true && !narrower ? Math.max(0, box.height - was.plate.height) : 0;
       const moved = Math.abs(dx) >= 0.5 || Math.abs(dy) >= 0.5;
       if (wider >= 0.5 || taller >= 0.5) {
+        // The top stays at the card's own edge, so the clip's corner is the card's rounded corner there too.
         play(placement.plate,
-          { transform: `translate(${dx}px, ${dy}px)`, clipPath: `inset(${CLIP_OUTSET} ${wider}px ${taller}px ${CLIP_OUTSET})` },
-          { transform: 'none', clipPath: `inset(${CLIP_OUTSET} ${CLIP_OUTSET} ${CLIP_OUTSET} ${CLIP_OUTSET})` });
+          { transform: `translate(${dx}px, ${dy}px)`, clipPath: `inset(0px ${wider}px ${taller}px ${CLIP_OUTSET} round var(--radius-lg))` },
+          { transform: 'none', clipPath: `inset(0px ${CLIP_OUTSET} ${CLIP_OUTSET} ${CLIP_OUTSET} round var(--radius-lg))` });
       } else if (moved) {
         play(placement.plate, { transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' });
       }
-      (placement.edges ?? []).forEach((edge, index) => {
+      // A narrower card's edge is already where it lands: its chrome jumps with it.
+      if (narrower) continue;
+      edges.forEach((edge, index) => {
         const from = was.edges[index];
         if (from === undefined) return;
         const to = edge.getBoundingClientRect();
@@ -255,6 +294,7 @@ export class CanvasMotion {
         play(edge, { transform: `translate(${ex}px, ${ey}px)` }, { transform: 'none' });
       });
     }
+    return Promise.all(started.map((animation) => Promise.resolve(animation.finished).catch(() => undefined))).then(() => undefined);
   }
 
   /** Ends every running snap at its final geometry. */
@@ -345,15 +385,26 @@ export class CanvasMotion {
     // The pace names the token the transition's CSS (styles/_canvas-motion.scss) times it by; the attribute also names
     // the placements and the workspace, only while it runs.
     root.setAttribute('data-canvas-motion', change.pace);
+    // Design review round 3, item 8: an item that moves up passes beneath the others, so a card rising into a row
+    // never crosses over a glass card that stays (its group takes a lower layer while `data-motion-rising` is on it).
+    const tops = new Map(change.items().map((item) => [item, item.getBoundingClientRect().top]));
+    const rising: HTMLElement[] = [];
     const transition = start(() => {
       change.apply();
       change.render();
       change.rendered?.();
+      for (const item of change.items()) {
+        const top = tops.get(item);
+        if (top === undefined || item.getBoundingClientRect().top >= top - 0.5) continue;
+        item.setAttribute('data-motion-rising', '');
+        rising.push(item);
+      }
     });
     this.transition = transition;
     // A skipped transition rejects `ready`; that is expected, not an error.
     transition.ready.catch(() => undefined);
     const finished = transition.finished.catch(() => undefined).finally(() => {
+      for (const item of rising) item.removeAttribute('data-motion-rising');
       if (this.sequence === sequence) {
         root.removeAttribute('data-canvas-motion');
         this.transition = null;

@@ -40,7 +40,7 @@
 } @else if (canvasMounted()) {
   @if (showLayoutPicker()) {
     <!-- Slice 85.5: the canvas bar, holding only the layout picker at the canvas's inline end. -->
-    <div data-canvas-bar class="canvas-bar">
+    <div data-canvas-bar class="canvas-bar" [class.canvas-bar--resizing]="activeResize() !== null">
       <app-layout-picker [mode]="projectLayoutMode()" [disabled]="readOnly()" (chosen)="chooseLayout($event)" />
     </div>
   }
@@ -105,6 +105,7 @@
           [class.section-canvas__item--span-6]="displayedSpan(placement) === 6"
           [class.section-canvas__item--span-4]="displayedSpan(placement) === 4"
           [class.section-canvas__item--resizing]="activeResize() === placementId(placement)"
+          [class.section-canvas__item--raised]="raisedResize() === placementId(placement)"
           [class.section-canvas__item--at-end]="atCanvasEnd().has(placementId(placement))"
         >
           @if (layoutEditable()) {
@@ -183,7 +184,7 @@
                     type="button"
                     class="tool unknown-section__handle"
                     tabindex="0"
-                    [attr.aria-disabled]="keyboardMovePending().has(placement.section.id) || !store.orderComplete()"
+                    [attr.aria-disabled]="!store.orderComplete()"
                     [attr.aria-label]="'Move unrecognised section ' + placement.section.type"
                     (keydown)="unknownMoveKeydown($event, placement.section.id)"
                   ><app-icon name="grip" /><span class="tool__word" aria-hidden="true">Move</span></button>
@@ -229,7 +230,7 @@
               [columnSpan]="gap.columnSpan"
               [disabled]="sorting()"
               [attr.inert]="sorting() ? '' : null"
-              [label]="'Add section after ' + placementName(placement)"
+              [label]="'Add section after ' + placementName(placement) + ', ' + gap.columnSpan + ' columns wide'"
               [style.--gap-columns]="'var(--space-4)'"
               [style.--gap-width]="gapWidth(gap)"
               (selected)="openCreate($event)"

@@ -61,6 +61,16 @@
   gap: var(--space-1);
 }
 
+// Slice 85.5 (design review round 3, item 13): Undo's step shrinks first. A disabled Redo ("Nothing to redo") keeps its
+// whole reason, which is short; an available Redo shrinks after Undo (a quarter of Undo's rate per pixel).
+.history-controls .history-control[data-history-undo] {
+  flex-shrink: 4;
+}
+
+.history-controls .history-control[data-history-redo][aria-disabled='true'] {
+  flex-shrink: 0;
+}
+
 .history-control__label {
   min-inline-size: 0;
   font-size: var(--font-size-sm);

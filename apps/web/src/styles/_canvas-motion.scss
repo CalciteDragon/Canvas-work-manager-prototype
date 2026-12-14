@@ -22,6 +22,28 @@ html[data-canvas-motion]::view-transition-group(*) {
   animation-timing-function: var(--ease-out);
 }
 
+// Design review round 3, item 8: a card that moves up (`CanvasMotion` marks it while the transition runs) passes
+// beneath the others; the rest stay above it.
+html[data-canvas-motion] .section-canvas__item[data-motion-rising] {
+  view-transition-class: placement rising;
+}
+
+html[data-canvas-motion]::view-transition-group(.placement) {
+  z-index: var(--z-canvas-motion-card);
+}
+
+html[data-canvas-motion]::view-transition-group(.rising) {
+  z-index: var(--z-canvas-motion-rising);
+}
+
+// During a layout switch the cards are solid (the planes' solid fallback, no backdrop blur), so a card's snapshot never
+// shows another through its glass as they cross; the glass returns when the switch has finished.
+.section-canvas--switching > .section-canvas__item > .section-canvas__plate > :is(.section-frame, .shortcut-frame),
+.section-canvas--switching > .section-canvas__item > .section-canvas__plate.unknown-section {
+  background: var(--plane-sheet-solid);
+  backdrop-filter: none;
+}
+
 html[data-canvas-motion='fast']::view-transition-group(*),
 html[data-canvas-motion='fast']::view-transition-image-pair(*),
 html[data-canvas-motion='fast']::view-transition-old(*),
@@ -41,6 +63,12 @@ html[data-canvas-motion='slow']::view-transition-image-pair(*),
 html[data-canvas-motion='slow']::view-transition-old(*),
 html[data-canvas-motion='slow']::view-transition-new(*) {
   animation-duration: var(--duration-slow);
+}
+
+// Design review round 3, item 9: the grip's hint never rides in a card's snapshot (it was cut at the card's edge); it
+// shows again when the transition has finished, since focus stays on the grip.
+html[data-canvas-motion] app-move-hint {
+  visibility: hidden;
 }
 
 html[data-canvas-motion]::view-transition-group-children(workspace) {

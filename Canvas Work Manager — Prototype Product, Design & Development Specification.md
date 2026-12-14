@@ -1912,6 +1912,18 @@ resized waits until it is released, then slides in. Under reduced motion each sn
 row narrower than about 32rem (a card of 4 or 6 columns) puts its meta and Remove under the title, as on a phone, so
 the title keeps the row's width ([decision](docs/decisions/2026-12-canvas-motion.md)).
 
+*Amended in Slice 85.5 (2026-12-14), design review round 3.* No card ever slides across another: in a pointer resize's
+snap or rollback a card that changes rows fades in at its new place over 120 ms (a card that stays in its row still
+slides), and a growing card is revealed with its own rounded corners; a card that narrows shows its width at once, its
+handle jumping with its edge. Escape returns the handle to rest at once, and the resized card stays above the others
+until what moves has settled. In a layout switch the cards are solid until it ends, and a card moving up passes beneath
+the others. A grid card's handle is as tall as the card, never its row. Full width is "Full width" in both layouts (the
+handle's value in grid: "Full width, 12 of 12 columns"; "Notes set to full width."). A switch made with the pointer is
+said ("Layout set to grid."), and the picker fades during a resize. Move keys pressed while a move is still landing are
+kept: three presses move the card three places. Timeline rows stack their meta in a narrow card as Task List rows do; a
+narrow card's Section button on touch is its icon alone, with the same name
+([decision](docs/decisions/2026-12-canvas-motion.md)).
+
 ---
 
 
@@ -2117,7 +2129,10 @@ stays while hovered and which Escape hides (after Escape has cancelled a pending
 **Width** after Move, opening the four widths as a menu; on touch the Section menu holds it as a submenu after Move
 down ([decision](docs/decisions/2026-09-canvas-chrome-is-revealed-not-moded.md)).
 In grid, the grip's keyboard focus shows "Up and Down move in reading order.", which is also its description: Up and
-Down move one place in the order, which the grid reads left to right, row by row (Slice 85.5, step 6a).
+Down move one place in the order, which the grid reads left to right, row by row (Slice 85.5, step 6a). The hint ends at the
+toolbar's end, inside the card, and hides while a move animates; in flow the grip is described by "Up and Down move it
+one place." with no visible hint. The keyboard resize tooltip closes on the first width step (the badge and guide show
+the draft), and the Section menu's Width item shows a chevron for its submenu (Slice 85.5, design review round 3).
 
 **Remove preserves what the person can lose and deletes only an unreferenced disposable.**
 One remove gesture archives every live task or reflection still owned by the container with the

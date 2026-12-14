@@ -44,7 +44,7 @@ let nextId = 0;
     <button #opener type="button" class="button button--ghost section-tools__open" data-section-menu-open
       [attr.aria-label]="'Section tools for ' + name()" aria-haspopup="menu" [attr.aria-expanded]="open()"
       [attr.popovertarget]="menuId" [style.anchor-name]="anchor">
-      <app-icon name="more" /><span aria-hidden="true">Section</span>
+      <app-icon name="more" /><span class="section-tools__word" aria-hidden="true">Section</span>
     </button>
     <div #menu [id]="menuId" popover="auto" role="menu" data-section-menu
       class="lift lift--popover lift--gutter-narrow menu section-tools__menu" [style.position-anchor]="anchor"
@@ -67,6 +67,8 @@ let nextId = 0;
             [style.anchor-name]="widthAnchor" (click)="widthMenu()?.open()">
             <span class="menu__label">Width</span>
             <span class="menu__reason">{{ widthLabel(choice) }}</span>
+            <!-- Design review round 3, item 10: it opens a submenu. -->
+            <app-icon class="menu__submenu" name="chevron" aria-hidden="true" />
           </button>
         }
       }
@@ -76,12 +78,7 @@ let nextId = 0;
       }
     </div>
   `,
-  styles: `
-    :host { display: contents; }
-    .section-tools__open { flex: none; gap: var(--space-1); min-block-size: var(--size-hit-target);
-      opacity: var(--canvas-chrome-opacity, 1); transition: opacity var(--duration-fast) var(--ease-out); }
-    .menu__reason { margin-inline-start: auto; color: var(--color-text-muted); font-size: var(--font-size-sm); }
-  `,
+  styleUrl: './section-tools-menu.scss',
 })
 export class SectionToolsMenu {
   readonly name = input.required<string>();

@@ -1,9 +1,14 @@
+@use '../../../../../styles/breakpoints' as bp;
+
 :host {
   display: block;
   min-width: 0;
 }
 
+// Slice 85.5 (design review round 3, item 12): the card is a query container, so its Section button goes icon-only in a
+// narrow card and the grip's hint stays inside it.
 .section-frame {
+  container: canvas-card / inline-size;
   display: grid;
   gap: var(--space-4);
   min-width: 0;
@@ -134,4 +139,14 @@
   margin: 0 0 var(--space-2);
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
+}
+
+// Design review round 3, item 12: on touch in a narrow card the Section button (its icon alone) stays beside the name,
+// which truncates, so the headers of a row line up.
+@media (hover: none), (any-pointer: coarse) {
+  @container canvas-card (max-width: #{bp.$card-icon-only}) {
+    .section-frame__name-row {
+      flex-basis: 0;
+    }
+  }
 }

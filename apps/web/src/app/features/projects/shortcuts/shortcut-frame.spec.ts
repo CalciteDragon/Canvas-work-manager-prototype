@@ -443,15 +443,20 @@ describe('ShortcutFrame — the grid grip’s hint (Slice 85.5, step 6a)', () =>
     expect(grip.nextElementSibling).toBe(hint);
   });
 
-  it('in flow, and without a width mode, there is no hint', () => {
+  // Design review round 3 (accessibility, item 6): in flow the grip says what its keys do too, with no visible hint.
+  it('in flow, and without a width mode, the grip is described by "Up and Down move it one place." with no visible hint', () => {
     const fixture = render();
-    fixture.componentRef.setInput('widthMode', 'flow');
-    fixture.detectChanges();
-    expect(query(fixture, '[data-shortcut-drag-handle]')!.hasAttribute('aria-describedby')).toBe(false);
-    expect(query(fixture, 'app-move-hint')).toBeNull();
-    fixture.componentRef.setInput('widthMode', null);
-    fixture.detectChanges();
-    expect(query(fixture, 'app-move-hint')).toBeNull();
+    for (const mode of ['flow', null] as const) {
+      fixture.componentRef.setInput('widthMode', mode);
+      fixture.detectChanges();
+      const grip = query(fixture, '[data-shortcut-drag-handle]')!;
+      const id = grip.getAttribute('aria-describedby');
+      expect(id).toBeTruthy();
+      const description = fixture.nativeElement.querySelector(`[id="${id}"]`) as HTMLElement;
+      expect(description.textContent?.trim()).toBe('Up and Down move it one place.');
+      expect(description.classList).toContain('visually-hidden');
+      expect(query(fixture, 'app-move-hint')).toBeNull();
+    }
   });
 
   it('Escape hides it with focus kept (WCAG 1.4.13); leaving the grip resets it', () => {

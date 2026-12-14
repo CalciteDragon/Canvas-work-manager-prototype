@@ -45,10 +45,14 @@ describe('column-span', () => {
   // Slice 85.5, design review round 2, item 13: fractions everywhere in flow, "N of 12" in grid.
   it('names widths as fractions in flow and as columns in grid', () => {
     expect([4, 6, 8, 12].map((span) => spanLabel('flow', span as 4))).toEqual(['One third', 'Half', 'Two thirds', 'Full width']);
-    expect([4, 6, 8, 12].map((span) => spanLabel('grid', span as 4))).toEqual(['4 of 12', '6 of 12', '8 of 12', '12 of 12']);
+    // Design review round 3, item 6: a full-width grid placement is "Full width" on the badge, in the Width menu, the
+    // slider's value text and the announcement, as in flow.
+    expect([4, 6, 8, 12].map((span) => spanLabel('grid', span as 4))).toEqual(['4 of 12', '6 of 12', '8 of 12', 'Full width']);
     expect([4, 12].map((span) => widthOptionLabel('grid', span as 4))).toEqual(['4 of 12', 'Full width']);
     expect([spanValueText('grid', 6), spanValueText('flow', 6)]).toEqual(['6 of 12 columns', 'Half']);
+    expect(spanValueText('grid', 12)).toBe('Full width, 12 of 12 columns');
     expect(spanAnnouncement('Notes', 'grid', 8)).toBe('Notes set to 8 of 12 columns.');
+    expect(spanAnnouncement('Notes', 'grid', 12)).toBe('Notes set to full width.');
     expect(spanAnnouncement('Notes', 'flow', 8)).toBe('Notes set to two thirds width.');
     expect(spanAnnouncement('Notes', 'flow', 12)).toBe('Notes set to full width.');
   });

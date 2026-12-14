@@ -20,7 +20,7 @@ import { PinnedFailureDirective } from '../../../shared/feedback/pinned-failure.
 import { toolbarKeydown, toolbarFocusin } from '../canvas-chrome/toolbar-keys';
 import { moveDirectionFor } from '../canvas-chrome/move-keys';
 import { coarsePointer } from '../canvas-chrome/coarse-pointer';
-import { MoveHint } from '../canvas-chrome/move-hint';
+import { FLOW_MOVE_HINT, MoveHint } from '../canvas-chrome/move-hint';
 import { SectionToolsMenu, type SectionToolItem, type SectionWidthChoice } from '../canvas-chrome/section-tools-menu';
 import { WidthMenu, type WidthMenuClose } from '../canvas-chrome/width-menu';
 import type { OwnerLink } from '../../../shared/projects/task-link';
@@ -87,6 +87,8 @@ export class ShortcutFrame {
   protected readonly widthAnchor = `--width-${nextWidthId++}`;
   /** The grid grip's hint (Slice 85.5 step 6a): its id, and whether Escape hid it until the grip loses focus. */
   protected readonly moveHintId = `move-hint-${nextWidthId++}`;
+  /** Flow's grip description (a visually hidden text; grid shows `MoveHint`). */
+  protected readonly flowMoveHint = FLOW_MOVE_HINT;
   protected readonly moveHintDismissed = signal(false);
   /** Choosing or going back returns focus to the Width tool; a light dismiss leaves it where the pointer put it. */
   protected widthClosed(reason: WidthMenuClose): void {
@@ -188,9 +190,10 @@ export class ShortcutFrame {
     }
     const direction = moveDirectionFor(event.key);
     if (direction === null) return;
-    // Only move keys are swallowed while a move is unavailable; Tab must still leave the grip.
+    // Only move keys are swallowed while a move is unavailable; Tab must still leave the grip. A key pressed while a
+    // move is pending reaches the canvas, which queues it (design review round 3, accessibility item 5).
     event.preventDefault();
-    if (this.movePending() || !this.moveAllowed()) return;
+    if (!this.moveAllowed()) return;
     this.moveRequested.emit(direction);
   }
 }

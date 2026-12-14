@@ -306,9 +306,9 @@ describe('ProjectSectionFrame (§31)', () => {
     expect(fixture.debugElement.query(By.directive(CdkDragHandle))).not.toBeNull();
   });
 
-  it('an unavailable grip swallows move keys but lets Tab leave it', () => {
+  it('an unavailable grip (the order still loading) swallows move keys but lets Tab leave it', () => {
     const fixture = render();
-    fixture.componentRef.setInput('movePending', true);
+    fixture.componentRef.setInput('moveAllowed', false);
     fixture.detectChanges();
     const grip = query(fixture, '[data-section-drag-handle]')!;
     const moves: unknown[] = [];
@@ -320,8 +320,23 @@ describe('ProjectSectionFrame (§31)', () => {
     grip.dispatchEvent(tab);
 
     expect(moves).toEqual([]);
+    expect(grip.getAttribute('aria-disabled')).toBe('true');
     expect(arrow.defaultPrevented).toBe(true);
     expect(tab.defaultPrevented).toBe(false);
+  });
+
+  // Design review round 3 (accessibility, item 5): a move key pressed while a move is pending still reaches the
+  // canvas, which queues it, and the grip is not announced as disabled mid-move.
+  it('a pending move passes further move keys on to the canvas, and the grip stays enabled', () => {
+    const fixture = render();
+    fixture.componentRef.setInput('movePending', true);
+    fixture.detectChanges();
+    const grip = query(fixture, '[data-section-drag-handle]')!;
+    const moves: unknown[] = [];
+    fixture.componentInstance.moveRequested.subscribe((direction) => moves.push(direction));
+    grip.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+    expect(moves).toEqual(['next']);
+    expect(grip.getAttribute('aria-disabled')).toBe('false');
   });
 
   it('returns focus to the title after Enter or Escape settles an inline rename', async () => {
@@ -941,6 +956,8 @@ describe('ProjectSectionFrame — Width (Slice 85.5)', () => {
       const width = items[3]!;
       expect(width.getAttribute('aria-haspopup')).toBe('menu');
       expect(width.textContent).toContain('Half');
+      // Design review round 3, item 10: a trailing chevron says it opens a submenu.
+      expect(width.lastElementChild?.matches('app-icon.menu__submenu')).toBe(true);
       width.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
       fixture.detectChanges();
       const radios = [...element.querySelectorAll<HTMLElement>('[data-section-menu] [data-width-menu] [role="menuitemradio"]')];
@@ -975,15 +992,20 @@ describe('ProjectSectionFrame — the grid grip’s hint (Slice 85.5, step 6a)',
     expect(grip.nextElementSibling).toBe(hint);
   });
 
-  it('in flow, and without a width mode, there is no hint', () => {
+  // Design review round 3 (accessibility, item 6): in flow the grip says what its keys do too, with no visible hint.
+  it('in flow, and without a width mode, the grip is described by "Up and Down move it one place." with no visible hint', () => {
     const fixture = render();
-    fixture.componentRef.setInput('widthMode', 'flow');
-    fixture.detectChanges();
-    expect(query(fixture, '[data-section-drag-handle]')!.hasAttribute('aria-describedby')).toBe(false);
-    expect(query(fixture, 'app-move-hint')).toBeNull();
-    fixture.componentRef.setInput('widthMode', null);
-    fixture.detectChanges();
-    expect(query(fixture, 'app-move-hint')).toBeNull();
+    for (const mode of ['flow', null] as const) {
+      fixture.componentRef.setInput('widthMode', mode);
+      fixture.detectChanges();
+      const grip = query(fixture, '[data-section-drag-handle]')!;
+      const id = grip.getAttribute('aria-describedby');
+      expect(id).toBeTruthy();
+      const description = fixture.nativeElement.querySelector(`[id="${id}"]`) as HTMLElement;
+      expect(description.textContent?.trim()).toBe('Up and Down move it one place.');
+      expect(description.classList).toContain('visually-hidden');
+      expect(query(fixture, 'app-move-hint')).toBeNull();
+    }
   });
 
   it('Escape hides it with focus kept (WCAG 1.4.13); leaving the grip resets it', () => {

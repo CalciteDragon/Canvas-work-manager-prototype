@@ -57,15 +57,18 @@
       type="button"
       tabindex="-1"
       [attr.aria-label]="'Move shortcut to ' + name()"
-      [attr.aria-disabled]="movePending() || !moveAllowed()"
+      [attr.aria-disabled]="!moveAllowed()"
       (keydown)="moveKeydown($event)"
       (focusout)="moveHintDismissed.set(false)"
-      [attr.aria-describedby]="widthMode() === 'grid' ? moveHintId : null"
+      [attr.aria-describedby]="moveHintId"
     >
       <app-icon name="grip" /><span class="tool__word" aria-hidden="true">Move</span>
     </button>
     @if (widthMode() === 'grid') {
     <app-move-hint [id]="moveHintId" [class.move-hint--dismissed]="moveHintDismissed()" />
+    } @else {
+    <!-- Design review round 3 (accessibility, item 6): flow's grip says what its keys do, with no visible hint. -->
+    <span class="visually-hidden" [id]="moveHintId">{{ flowMoveHint }}</span>
     }
     @if (widthChoice(); as choice) {
     <button #widthTool data-shortcut-width class="tool" type="button" tabindex="-1" aria-haspopup="menu"

@@ -25,8 +25,9 @@ let nextId = 0;
  * Slice 85.5's look (resize A): a slim bar a quarter-gap outside the card's edge, quiet at rest, full ink on the card's
  * hover or focus, widening into the accent on its own hover and focus; keyboard focus rings a 12 × 52 px rectangle on
  * the bar; a drag is one 4 px accent bar along the card's straight edge. The target is 24 px on a fine pointer and
- * 44 px on touch. Keyboard focus shows the description as a tip under the ring, which meets WCAG 1.4.13: Escape hides
- * it (after cancelling a pending draft) and focus stays; the tip takes the pointer, so it stays while hovered.
+ * 44 px on touch. Keyboard focus shows the description as a tip under the ring until the first step (design review
+ * round 3: the badge and the guide carry the draft), which meets WCAG 1.4.13: Escape hides it and focus stays; the tip
+ * takes the pointer, so it stays while hovered.
  */
 @Component({
   selector: 'app-section-resize-handle',
@@ -95,7 +96,7 @@ export class SectionResizeHandle {
 
   protected readonly hint = RESIZE_KEYBOARD_HINT;
   protected readonly hintId = `resize-hint-${nextId++}`;
-  /** The keyboard tip is showing (keyboard focus, until Escape or the focus leaves). */
+  /** The keyboard tip is showing (keyboard focus, until the first step, Escape or the focus leaves). */
   protected readonly tipOpen = signal(false);
   protected readonly dragging = signal(false);
   private readonly keyboardSpan = signal<SectionColumnSpan | null>(null);
@@ -182,7 +183,6 @@ export class SectionResizeHandle {
       return;
     }
 
-    this.tipOpen.set(true);
     if (event.key === 'Enter') {
       this.commitKeyboardPreview();
       if (this.keyboardSpan() === null) event.preventDefault();
@@ -199,6 +199,8 @@ export class SectionResizeHandle {
     if (next === null) return;
 
     event.preventDefault();
+    // Design review round 3: the first step closes the tip; the badge and the guide carry the draft from here.
+    this.tipOpen.set(false);
     if (next === current) return;
     if (this.keyboardSpan() === null) this.started.emit('keyboard');
     this.keyboardSpan.set(next);

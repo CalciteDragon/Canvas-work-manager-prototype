@@ -467,28 +467,33 @@ test.describe('J7 — resize, the controls (step 4)', () => {
     await expect(historyControl(page, 'undo')).toHaveAttribute('aria-label', /^Undo: Resized the .+ section to 4 columns$/);
   });
 
-  test('the keyboard tip: arrows show it, Escape cancels the draft first, then hides it, and focus stays', async ({ page }) => {
-    const [first] = await kitchenGrid();
+  test('the keyboard tip: keyboard focus shows it inside the canvas; the first step closes it; Escape cancels the draft and focus stays', async ({ page }) => {
+    const sections = await kitchenGrid();
     await page.goto(`/projects/${KITCHEN}`);
-    const card = item(page, first!.id);
+    // The third card ends on the canvas's end edge (6 + 6 on the second row).
+    const card = item(page, sections[2]!.id);
+    await expect(card).toHaveClass(/section-canvas__item--at-end/);
     const handle = handleOf(card);
     await handle.focus();
-    await page.keyboard.press('ArrowLeft');
-    await expect(card).toHaveClass(/section-canvas__item--span-6/);
     const tip = card.locator('[data-resize-tip]');
     await expect(tip).toHaveText('Arrow keys change the width. Enter or leaving saves, Escape cancels.');
     const tipBox = (await tip.boundingBox())!;
     const canvasBox = (await canvas(page).boundingBox())!;
+    // Design review round 3, item 7: at the canvas's end the tip ends at the card's edge, inside the canvas.
     expect(tipBox.x + tipBox.width, 'the tip never reaches past the canvas').toBeLessThanOrEqual(canvasBox.x + canvasBox.width + 0.5);
     // Hoverable: the pointer on the tip keeps it.
     await page.mouse.move(centre(tipBox).x, centre(tipBox).y);
     await expect(tip).toBeVisible();
+    // The first step closes it: the badge and the guide carry the draft.
+    await page.keyboard.press('ArrowLeft');
+    await expect(card).toHaveClass(/section-canvas__item--span-4/);
+    await expect(card.locator('[data-span-badge]')).toHaveText('4 of 12');
+    await expect(tip).toHaveCount(0);
     await page.keyboard.press('Escape');
-    await expect(card).toHaveClass(/section-canvas__item--span-8/);
-    await expect(tip).toBeVisible();
-    await page.keyboard.press('Escape');
+    await expect(card).toHaveClass(/section-canvas__item--span-6/);
     await expect(tip).toHaveCount(0);
     await expect(handle).toBeFocused();
+    await expect(handle).toHaveAccessibleDescription('Arrow keys change the width. Enter or leaving saves, Escape cancels.');
   });
 
   test.describe('at 1024 touch', () => {
@@ -660,7 +665,7 @@ test.describe('J8 — add section, the new look', () => {
  * placement wrapper (FLIP).
  */
 const watchMotion = (page: Page) => page.evaluate(() => {
-  type Seen = { pseudo: string; target: string; duration: number; properties: string[]; plate: boolean; placeholder: boolean; edge: boolean };
+  type Seen = { pseudo: string; target: string; duration: number; properties: string[]; plate: boolean; placeholder: boolean; edge: boolean; from: Record<string, unknown> };
   const seen: Seen[] = [];
   const w = window as unknown as { __motionSeen: Seen[]; __motionWatching: boolean; __motionStart?: Document['startViewTransition'] };
   w.__motionSeen = seen;
@@ -678,7 +683,7 @@ const watchMotion = (page: Page) => page.evaluate(() => {
     const transition = (animation as unknown as { transitionProperty?: string }).transitionProperty;
     if (transition !== undefined && !properties.includes(transition)) properties.push(transition);
     const owner = plate || edge ? target!.closest('[data-section-canvas] > *') : target;
-    seen.push({ pseudo, target: owner?.getAttribute('data-section-id') ?? owner?.tagName ?? '', duration: Number(effect?.getTiming().duration ?? 0), properties, plate, placeholder: owner?.classList.contains('cdk-drag-placeholder') === true, edge });
+    seen.push({ pseudo, target: owner?.getAttribute('data-section-id') ?? owner?.tagName ?? '', duration: Number(effect?.getTiming().duration ?? 0), properties, plate, placeholder: owner?.classList.contains('cdk-drag-placeholder') === true, edge, from: { ...(effect?.getKeyframes()[0] ?? {}) } });
   };
   w.__motionStart ??= document.startViewTransition.bind(document);
   const start = w.__motionStart;
@@ -695,7 +700,7 @@ const watchMotion = (page: Page) => page.evaluate(() => {
   requestAnimationFrame(watch);
 });
 const motionSeen = (page: Page) => page.evaluate(() => {
-  const w = window as unknown as { __motionSeen: { pseudo: string; target: string; duration: number; properties: string[]; plate: boolean; placeholder: boolean; edge: boolean }[]; __motionWatching: boolean };
+  const w = window as unknown as { __motionSeen: { pseudo: string; target: string; duration: number; properties: string[]; plate: boolean; placeholder: boolean; edge: boolean; from: Record<string, unknown> }[]; __motionWatching: boolean };
   w.__motionWatching = false;
   return w.__motionSeen;
 });
@@ -1300,16 +1305,29 @@ test.describe('J6 — pointer move in grid (step 6a)', () => {
     await expect(hint).toBeVisible();
     await expect(hint).toHaveText('Up and Down move in reading order.');
     await expect(grip).toHaveAccessibleDescription('Up and Down move in reading order.');
-    // It sits under the toolbar and inside the window.
+    // Design review round 3, item 4: it sits under the toolbar with its end on the toolbar's, inside the card and the
+    // canvas, on a card at the canvas's end too.
     const box = (await hint.boundingBox())!;
-    expect(box.x + box.width).toBeLessThanOrEqual(1440);
+    const cardBox = (await item(page, sections[1]!.id).boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(cardBox.x);
+    expect(box.x + box.width).toBeLessThanOrEqual(cardBox.x + cardBox.width);
     await page.keyboard.press('Escape');
     await expect(hint).toBeHidden();
     await expect(grip).toBeFocused();
-    // In flow there is none.
+    const endGrip = gripOf(page, sections[2]!.id);
+    await item(page, sections[2]!.id).locator('[data-section-collapse]').focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(endGrip).toBeFocused();
+    const endHint = (await item(page, sections[2]!.id).locator('app-move-hint').boundingBox())!;
+    const canvasBox = (await canvas(page).boundingBox())!;
+    const endCard = (await item(page, sections[2]!.id).boundingBox())!;
+    expect(endHint.x + endHint.width, 'inside the canvas').toBeLessThanOrEqual(canvasBox.x + canvasBox.width);
+    expect(endHint.x).toBeGreaterThanOrEqual(endCard.x);
+    // In flow there is no visible hint; the grip still says what its keys do (accessibility item 6).
     await segment(page, 'flow').click();
     await settleCanvas(page);
     await expect(item(page, sections[1]!.id).locator('app-move-hint')).toHaveCount(0);
+    await expect(gripOf(page, sections[1]!.id)).toHaveAccessibleDescription('Up and Down move it one place.');
   });
 
   test.describe('at 1024 touch', () => {
@@ -1378,6 +1396,8 @@ const pressResize = async (page: Page, card: Locator, options: { touch?: boolean
 const PLATES = { plate: '[data-section-canvas] > [data-section-item] > .section-canvas__plate' };
 const snapsOf = (seen: Awaited<ReturnType<typeof motionSeen>>) => ({
   plates: seen.filter(({ plate, properties }) => plate && properties.includes('transform')),
+  // Design review round 3, item 2b: a card that changes rows fades in at its new place.
+  fades: seen.filter(({ plate, properties }) => plate && properties.includes('opacity')),
   reveals: seen.filter(({ plate, properties }) => plate && properties.includes('clipPath')),
   edges: seen.filter(({ edge, properties }) => edge && properties.includes('transform')),
   wrappers: seen.filter(({ plate, edge, pseudo, properties }) => !plate && !edge && pseudo === '' && properties.includes('transform')),
@@ -1416,19 +1436,40 @@ for (const device of ['1440', '1024 touch'] as const) {
         await expect(card.locator('[data-span-badge]')).toHaveText('8 of 12');
         await resize.move((second - first) * step);
         await expect(card).toHaveClass(new RegExp(`section-canvas__item--span-${span}`));
-        await expect(card.locator('[data-span-badge]')).toHaveText(`${span} of 12`);
+        await expect(card.locator('[data-span-badge]')).toHaveText(span === 12 ? 'Full width' : `${span} of 12`);
         await settleCanvas(page);
         const snaps = snapsOf(await motionSeen(page));
-        expect(snaps.plates.length, `run ${index + 1}: the plates slid`).toBeGreaterThan(0);
-        expect(new Set(snaps.plates.map(({ duration }) => duration)), 'on --duration-fast').toEqual(new Set([fast]));
-        expect(snaps.edges.filter(({ target }) => target === resized.id).length, 'the handle and badge follow the edge').toBeGreaterThan(0);
-        if (span === 12) expect(snaps.reveals.filter(({ target }) => target === resized.id).length, 'growth is revealed').toBeGreaterThan(0);
+        expect(snaps.plates.length + snaps.fades.length, `run ${index + 1}: the plates moved`).toBeGreaterThan(0);
+        expect(new Set([...snaps.plates, ...snaps.fades].map(({ duration }) => duration)), 'on --duration-fast').toEqual(new Set([fast]));
+        // No card slides across another: what slides moves along its row or straight down its column, never both.
+        const diagonal = snaps.plates.filter(({ target, from }) => {
+          if (target === resized.id) return false;
+          const [x, y] = (/translate\((-?[\d.]+)px, (-?[\d.]+)px\)/.exec(String(from['transform'])) ?? []).slice(1).map(Number);
+          return Math.abs(x ?? 0) >= 0.5 && Math.abs(y ?? 0) >= 0.5;
+        });
+        expect(diagonal, 'no plate slides between rows and columns').toEqual([]);
+        if (span === 12) {
+          // Growth: the edge's chrome follows the edge, and the reveal is a clip with the card's own rounded corners.
+          expect(snaps.edges.filter(({ target }) => target === resized.id).length, 'the handle and badge follow the edge').toBeGreaterThan(0);
+          const reveals = snaps.reveals.filter(({ target }) => target === resized.id);
+          expect(reveals.length, 'growth is revealed').toBeGreaterThan(0);
+          for (const reveal of reveals) expect(String(reveal.from['clipPath']), 'a rounded clip').toMatch(/round/);
+          // 6 → 8 at 1440 wraps the card after it to the next row: it fades in there and never slides between rows.
+          const wrapped = sections[2]!.id;
+          if (!touch) {
+            expect(snaps.fades.filter(({ target }) => target === wrapped).length, 'the wrapped card fades in').toBeGreaterThan(0);
+            expect(snaps.plates.filter(({ target }) => target === wrapped), 'it never slides between rows').toEqual([]);
+          }
+        } else {
+          // A narrower card's edge is already where it lands: its chrome jumps with it.
+          expect(snaps.edges.filter(({ target, properties }) => target === resized.id && properties.includes('transform')), 'a shrink moves no edge chrome').toEqual([]);
+        }
         expect(snaps.wrappers, 'never a wrapper').toEqual([]);
         expect(snaps.transitions, 'no View Transition mid-gesture').toEqual([]);
         // The release shows what the last snap showed: one write, no motion.
         await watchMotion(page);
         await resize.release();
-        await expect(liveRegion(page)).toContainText(`set to ${span} of 12 columns.`);
+        await expect(liveRegion(page)).toContainText(span === 12 ? 'set to full width.' : `set to ${span} of 12 columns.`);
         await settleCanvas(page);
         const released = snapsOf(await motionSeen(page));
         expect([...released.plates, ...released.wrappers, ...released.transitions], 'the release moves nothing').toEqual([]);
@@ -1476,12 +1517,28 @@ test.describe('J7 — pointer resize, rollback and the rest (step 6b)', () => {
     await settleCanvas(page);
     await watchMotion(page);
     await page.keyboard.press('Escape');
+    // Design review round 3, item 1: the rollback drops the drag's bar at once (the button is still held), and the
+    // card stays raised while what follows comes back, so nothing passes over it.
+    const drop = await card.evaluate((element) => ({
+      dragging: element.querySelector('[data-resize-handle]')!.classList.contains('is-dragging'),
+      raised: element.classList.contains('section-canvas__item--raised'),
+      resizing: element.classList.contains('section-canvas__item--resizing'),
+    }));
+    expect(drop).toEqual({ dragging: false, raised: true, resizing: false });
     await expect(card).toHaveClass(/section-canvas__item--span-6/);
     await expect(liveRegion(page)).toHaveText('Resize cancelled.');
     await settleCanvas(page);
+    await expect(card).not.toHaveClass(/section-canvas__item--raised/);
     const rollback = snapsOf(await motionSeen(page));
-    expect(rollback.plates.length, 'the plates slide back').toBeGreaterThan(0);
-    expect(new Set(rollback.plates.map(({ duration }) => duration))).toEqual(new Set([await tokenDurationMs(page, '--duration-base')]));
+    // The card after it comes back up a row: it fades in at its place, never sliding under the others' glass.
+    expect(rollback.fades.filter(({ target }) => target === sections[2]!.id).length, 'the card after it fades back').toBeGreaterThan(0);
+    expect(rollback.plates.filter(({ target }) => target === sections[2]!.id)).toEqual([]);
+    expect(new Set(rollback.fades.map(({ duration }) => duration))).toEqual(new Set([await tokenDurationMs(page, '--duration-fast')]));
+    const base = await tokenDurationMs(page, '--duration-base');
+    expect(rollback.plates.filter(({ duration }) => duration !== base), 'what slides, slides on --duration-base').toEqual([]);
+    // The card that shrank shows its width at once, and its bar jumps with its edge.
+    expect(rollback.plates.filter(({ target }) => target === sections[1]!.id)).toEqual([]);
+    expect(rollback.edges.filter(({ target }) => target === sections[1]!.id)).toEqual([]);
     expect([...rollback.wrappers, ...rollback.transitions]).toEqual([]);
     await resize.release();
     await page.waitForTimeout(300);
@@ -1660,3 +1717,224 @@ test.describe('J7 — a narrow Task List at 1024 touch (step 6b)', () => {
     }
   });
 });
+
+// ── Step 7: design review round 3's fixes. The grid's handles stay on their cards; the light quiet bar reaches 3:1; move
+// keys pressed during a move are queued; the grip's hint hides while a key move animates; a switch's cards are solid
+// and a card rising into a row passes beneath; the picker fades during a resize; a pointer switch is said; at 1024
+// touch a 4-column card's Section button is its icon and Redo's reason is whole; object rows stay readable at One third
+// and 4 columns in both layouts. ──
+
+test.describe('Design review round 3 — the canvas at 1440', () => {
+  test.use({ viewport: { width: 1440, height: 900 }, contextOptions: { reducedMotion: 'no-preference' } });
+
+  test('a grid item is as tall as its card: each handle stays on its card’s edge, collapsed or short', async ({ page }) => {
+    const sections = await kitchenGrid();
+    // The third card collapsed beside the taller second: its row is the second's height, its card 64 px.
+    await api.patch(`/api/sections/${sections[2]!.id}`, { collapsed: true });
+    await opened(page);
+    for (const card of await placements(page).all()) {
+      const plate = (await card.locator('.section-canvas__plate').boundingBox())!;
+      const handle = (await card.locator('app-section-resize-handle').boundingBox())!;
+      const label = (await card.getAttribute('data-section-id')) ?? '';
+      expect(handle.y, label).toBeGreaterThanOrEqual(plate.y - 0.5);
+      expect(handle.y + handle.height, label).toBeLessThanOrEqual(plate.y + plate.height + 0.5);
+    }
+  });
+
+  test('light: the quiet bar at rest is at least 3:1 on the canvas ground and on the backdrop’s lavender', async ({ page }) => {
+    await kitchenGrid();
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.goto(`/projects/${KITCHEN}`);
+    await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'));
+    await page.mouse.move(2, 2);
+    const ratios = await page.locator('app-section-resize-handle .mark').first().evaluate((mark) => {
+      const ink = getComputedStyle(mark).backgroundColor;
+      const ground = getComputedStyle(document.documentElement).getPropertyValue('--color-background').trim();
+      const paint = (under: string) => {
+        const context = document.createElement('canvas').getContext('2d')!;
+        context.fillStyle = under;
+        context.fillRect(0, 0, 1, 1);
+        context.fillStyle = ink;
+        context.fillRect(0, 0, 1, 1);
+        const top = [...context.getImageData(0, 0, 1, 1).data].slice(0, 3);
+        context.fillStyle = under;
+        context.fillRect(0, 0, 1, 1);
+        const base = [...context.getImageData(0, 0, 1, 1).data].slice(0, 3);
+        const luminance = (rgb: number[]) => rgb.map((value) => value / 255)
+          .map((value) => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4))
+          .reduce((sum, value, index) => sum + value * [0.2126, 0.7152, 0.0722][index]!, 0);
+        const [a, b] = [luminance(top), luminance(base)].sort((x, y) => y - x);
+        return (a! + 0.05) / (b! + 0.05);
+      };
+      // The ground, and the lavender of the backdrop's art where the picker sits (design review round 3).
+      return { ground: paint(ground), lavender: paint('rgb(191, 189, 236)') };
+    });
+    console.log('light rest bar contrast', JSON.stringify(ratios));
+    expect(ratios.ground).toBeGreaterThanOrEqual(3);
+    expect(ratios.lavender).toBeGreaterThanOrEqual(3);
+  });
+
+  for (const mode of ['flow', 'grid'] as const) {
+    test(`in ${mode}: three ArrowDowns 20 ms apart move the card three places, and focus stays on its grip`, async ({ page }) => {
+      const sections = mode === 'grid' ? await kitchenGrid() : await kitchenSections();
+      await quietActivity();
+      await opened(page);
+      await expect(canvas(page)).toHaveClass(new RegExp(`section-canvas--${mode}`));
+      const first = sections[0]!;
+      await gripOf(page, first.id).focus();
+      for (let press = 0; press < 3; press += 1) {
+        await page.keyboard.press('ArrowDown');
+        await page.waitForTimeout(20);
+      }
+      await expect(placements(page).nth(3)).toHaveAttribute('data-section-id', first.id);
+      await settleCanvas(page);
+      await expect.poll(async () => (await kitchenSections()).map(({ id }) => id).indexOf(first.id)).toBe(3);
+      await expect(gripOf(page, first.id)).toBeFocused();
+      await expect(liveRegion(page)).toContainText(/to position 4 of \d+\./);
+    });
+  }
+
+  test('the grip’s hint hides while a key move animates, and shows again after', async ({ page }) => {
+    const sections = await kitchenGrid();
+    await quietActivity();
+    await opened(page);
+    await item(page, sections[1]!.id).locator('[data-section-collapse]').focus();
+    await page.keyboard.press('ArrowRight');
+    const hint = item(page, sections[1]!.id).locator('app-move-hint');
+    await expect(hint).toBeVisible();
+    await page.evaluate(() => {
+      const w = window as unknown as { __hintSeen: string[] };
+      w.__hintSeen = [];
+      const watch = () => {
+        if (document.documentElement.hasAttribute('data-canvas-motion')) {
+          for (const hint of document.querySelectorAll('app-move-hint')) {
+            const style = getComputedStyle(hint);
+            if (style.display !== 'none') w.__hintSeen.push(style.visibility);
+          }
+        }
+        if (w.__hintSeen.length < 200) requestAnimationFrame(watch);
+      };
+      requestAnimationFrame(watch);
+    });
+    await page.keyboard.press('ArrowDown');
+    await expect(placements(page).nth(2)).toHaveAttribute('data-section-id', sections[1]!.id);
+    await settleCanvas(page);
+    const seen = await page.evaluate(() => (window as unknown as { __hintSeen: string[] }).__hintSeen);
+    expect(seen.length, 'the transition ran with the grip focused').toBeGreaterThan(0);
+    expect(new Set(seen)).toEqual(new Set(['hidden']));
+    await expect(gripOf(page, sections[1]!.id)).toBeFocused();
+    await expect(item(page, sections[1]!.id).locator('app-move-hint')).toBeVisible();
+  });
+
+  test('a switch: the cards are solid while it runs, a card rising into a row passes beneath, and a pointer switch is said', async ({ page }) => {
+    await kitchenWithHalves();
+    await quietActivity();
+    await opened(page);
+    await page.evaluate(() => {
+      const w = window as unknown as { __switchSeen: { filters: string[]; rising: number }[]; __start?: Document['startViewTransition'] };
+      w.__switchSeen = [];
+      w.__start ??= document.startViewTransition.bind(document);
+      const start = w.__start;
+      document.startViewTransition = ((update: () => void) => {
+        const transition = start(update);
+        transition.ready.then(() => w.__switchSeen.push({
+          filters: [...document.querySelectorAll('[data-section-canvas] > * > .section-canvas__plate > .section-frame')].map((frame) => {
+            const style = getComputedStyle(frame);
+            const colour = style.backgroundColor;
+            const alpha = (/\/\s*([\d.]+)\)$/.exec(colour) ?? /rgba\([^)]*,\s*([\d.]+)\)$/.exec(colour))?.[1] ?? '1';
+            return `${style.backdropFilter} ${Number(alpha) === 1 ? 'solid' : 'glass'}`;
+          }),
+          rising: document.querySelectorAll('[data-section-canvas] > [data-motion-rising]').length,
+        }), () => undefined);
+        return transition;
+      }) as Document['startViewTransition'];
+    });
+    await segment(page, 'grid').click();
+    await expect(canvas(page)).toHaveClass(/section-canvas--grid/);
+    await settleCanvas(page);
+    const [seen] = await page.evaluate(() => (window as unknown as { __switchSeen: { filters: string[]; rising: number }[] }).__switchSeen);
+    expect(seen, 'the switch ran in a View Transition').toBeDefined();
+    expect(new Set(seen!.filters), 'solid, with no backdrop blur, while it runs').toEqual(new Set(['none solid']));
+    expect(seen!.rising, 'the second half rises into the first row, beneath').toBeGreaterThan(0);
+    await expect(page.locator('[data-section-canvas] > [data-motion-rising]')).toHaveCount(0);
+    await expect(canvas(page)).not.toHaveClass(/section-canvas--switching/);
+    expect(await page.locator('[data-section-canvas] > * > .section-canvas__plate > .section-frame').first()
+      .evaluate((frame) => getComputedStyle(frame).backgroundColor), 'the glass is back').toMatch(/(\/|,)\s*0?\.\d+\)$/);
+    await expect(liveRegion(page)).toHaveText('Layout set to grid.');
+  });
+
+  test('the picker fades with the header tools while a resize runs, and comes back', async ({ page }) => {
+    const sections = await kitchenGrid();
+    await opened(page);
+    const box = (await handleOf(item(page, sections[0]!.id)).boundingBox())!;
+    await page.mouse.move(centre(box).x, centre(box).y);
+    await page.mouse.down();
+    await expect.poll(() => opacityOf(page.locator('[data-canvas-bar]'))).toBe('0');
+    await page.keyboard.press('Escape');
+    await page.mouse.up();
+    await expect.poll(() => opacityOf(page.locator('[data-canvas-bar]'))).toBe('1');
+  });
+});
+
+test.describe('Design review round 3 — 1024 touch', () => {
+  test.use({ viewport: { width: 1024, height: 900 }, ...TOUCH });
+
+  test('a 4-column card’s Section button is its icon, named as before, and its header is one line; Redo’s reason is whole', async ({ page }) => {
+    const sections = await kitchenSections();
+    for (const [index, columnSpan] of [[0, 4], [1, 4], [2, 4]] as const) await api.patch(`/api/sections/${sections[index]!.id}`, { columnSpan });
+    await api.patch(`/api/projects/${KITCHEN}`, { projectLayoutMode: 'grid' });
+    await opened(page);
+    for (const section of sections.slice(0, 3)) {
+      const card = item(page, section.id);
+      const button = card.locator('[data-section-menu-open]');
+      await expect(button).toHaveAccessibleName(/^Section tools for /);
+      await expect(button.locator('.section-tools__word')).toBeHidden();
+      const buttonBox = (await button.boundingBox())!;
+      expect(buttonBox.width).toBeGreaterThanOrEqual(44);
+      const title = (await card.locator('[data-section-title]').boundingBox())!;
+      expect(Math.abs(centre(title).y - centre(buttonBox).y), 'the button sits beside the title').toBeLessThan(12);
+    }
+    // A wider card keeps the word.
+    await expect(item(page, sections[3]!.id).locator('[data-section-menu-open] .section-tools__word')).toBeVisible();
+    const redo = page.locator('[data-history-redo] .history-control__label');
+    await expect(redo).toHaveText('Nothing to redo');
+    expect(await redo.evaluate((label) => label.scrollWidth <= label.clientWidth), 'Redo’s reason is not cut').toBe(true);
+  });
+});
+
+for (const device of ['1440', '1024 touch'] as const) {
+  test.describe(`Design review round 3 — object rows at One third and 4 columns, ${device}`, () => {
+    test.use(device === '1440' ? { viewport: { width: 1440, height: 900 } } : { viewport: { width: 1024, height: 900 }, ...TOUCH });
+
+    for (const mode of ['flow', 'grid'] as const) {
+      // Step 6b's narrow Task List, swept over every section built from object rows (Task List, Timeline, Recent
+      // activity): no title one letter per line.
+      test(`in ${mode} every Task List, Timeline and Recent activity row keeps its title readable`, async ({ page }) => {
+        const sections = await kitchenSections();
+        for (const section of sections) await api.patch(`/api/sections/${section.id}`, { columnSpan: 4 });
+        await api.patch(`/api/projects/${KITCHEN}`, { projectLayoutMode: mode });
+        await opened(page);
+        await expect(canvas(page)).toHaveClass(new RegExp(`section-canvas--${mode}`));
+        const kinds = [
+          { rows: '[data-task-row]', title: '[data-task-title]', lines: 3 },
+          { rows: '[data-timeline-row]', title: '.object-row__title', lines: 3 },
+          { rows: '[data-activity-entry]', title: '.activity__body', lines: 0 },
+        ];
+        for (const kind of kinds) {
+          const rows = page.locator(`[data-section-canvas] ${kind.rows}`);
+          await expect(rows.first(), kind.rows).toBeVisible();
+          const measured = await rows.evaluateAll((elements, selector) => elements.map((row) => {
+            const title = row.querySelector(selector)!;
+            const box = title.getBoundingClientRect();
+            const lineHeight = Number.parseFloat(getComputedStyle(title).lineHeight) || 20;
+            return { row: row.getBoundingClientRect().width, title: box.width, lines: Math.round(box.height / lineHeight), text: title.textContent?.trim().slice(0, 40) };
+          }), kind.title);
+          for (const row of measured) {
+            expect(row.title, `${kind.rows} ${JSON.stringify(row)}`).toBeGreaterThan(row.row * 0.6);
+            if (kind.lines > 0) expect(row.lines, `${kind.rows} ${JSON.stringify(row)}`).toBeLessThanOrEqual(kind.lines);
+          }
+        }
+      });
+    }
+  });
+}

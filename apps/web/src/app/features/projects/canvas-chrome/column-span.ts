@@ -8,21 +8,26 @@ export const COLUMN_SPANS: readonly SectionColumnSpan[] = SUPPORTED_SPANS;
 /** Flow names its stops as fractions of the canvas (Slice 85.5, design review round 2, item 13). */
 const FLOW_SPAN_NAMES: Record<SectionColumnSpan, string> = { 4: 'One third', 6: 'Half', 8: 'Two thirds', 12: 'Full width' };
 
-/** A width's short name: grid "8 of 12", flow "Two thirds". The span badge and the guide's labels. */
+/**
+ * A width's short name: grid "8 of 12", flow "Two thirds"; full width is "Full width" in both (design review round 3,
+ * item 6). The span badge and the Width menu's options.
+ */
 export const spanLabel = (mode: ProjectLayoutMode, span: SectionColumnSpan): string =>
-  mode === 'flow' ? FLOW_SPAN_NAMES[span] : `${span} of 12`;
+  mode === 'flow' || span === 12 ? FLOW_SPAN_NAMES[span] : `${span} of 12`;
 
-/** A Width menu option: as `spanLabel`, but a full-width grid placement is "Full width" too. */
-export const widthOptionLabel = (mode: ProjectLayoutMode, span: SectionColumnSpan): string =>
-  span === 12 ? 'Full width' : spanLabel(mode, span);
+/** A Width menu option: the same words as the badge (`spanLabel`). */
+export const widthOptionLabel = (mode: ProjectLayoutMode, span: SectionColumnSpan): string => spanLabel(mode, span);
 
-/** The resize slider's `aria-valuetext`: grid "6 of 12 columns", flow "Half". */
+/** The resize slider's `aria-valuetext`: grid "6 of 12 columns" ("Full width, 12 of 12 columns"), flow "Half". */
 export const spanValueText = (mode: ProjectLayoutMode, span: SectionColumnSpan): string =>
-  mode === 'flow' ? FLOW_SPAN_NAMES[span] : `${span} of 12 columns`;
+  mode === 'flow' ? FLOW_SPAN_NAMES[span] : `${span === 12 ? 'Full width, ' : ''}${span} of 12 columns`;
 
-/** The live region's sentence after a width is saved: "Notes set to 8 of 12 columns." or "Notes set to half width." */
+/**
+ * The live region's sentence after a width is saved: "Notes set to 8 of 12 columns.", "Notes set to half width.", and in
+ * both layouts "Notes set to full width.".
+ */
 export const spanAnnouncement = (name: string, mode: ProjectLayoutMode, span: SectionColumnSpan): string => {
-  if (mode === 'grid') return `${name} set to ${span} of 12 columns.`;
+  if (mode === 'grid' && span !== 12) return `${name} set to ${span} of 12 columns.`;
   return `${name} set to ${span === 12 ? 'full width' : `${FLOW_SPAN_NAMES[span].toLowerCase()} width`}.`;
 };
 const DISTANCE_EPSILON = 0.01;

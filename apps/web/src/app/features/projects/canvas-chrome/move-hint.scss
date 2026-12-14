@@ -1,13 +1,16 @@
 // Slice 85.5 step 6a: the grid grip's hint, styled as the resize handle's keyboard tip. Hidden until the frame's rule
-// shows it with the grip's keyboard focus; it sits under the toolbar, from its start, and wraps rather than growing wide.
+// shows it with the grip's keyboard focus. It sits under the toolbar with its end edge on the toolbar's (the card's
+// content edge), so it stays inside the card at any column, and wraps rather than growing wide (design review round 3,
+// item 4). A canvas View Transition hides it (`styles/_canvas-motion.scss`).
 :host {
   position: absolute;
   z-index: var(--z-sticky-control);
   inset-block-start: calc(100% + var(--space-1));
-  inset-inline-start: 0;
+  inset-inline-end: 0;
   display: none;
   inline-size: max-content;
-  max-inline-size: var(--canvas-handle-tip-width);
+  // Never wider than the card's content box, even where the toolbar has wrapped under the title.
+  max-inline-size: min(var(--canvas-handle-tip-width), calc(100cqi - 2 * var(--space-4)));
   padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-sm);
   background: var(--color-text);
