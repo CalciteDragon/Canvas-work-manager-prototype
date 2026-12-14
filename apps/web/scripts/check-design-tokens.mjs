@@ -170,6 +170,10 @@ const checkCss = (css, file, options = {}) => {
     if (lengthViolation(bare, scanned)) findings.push({ file, line, column, rule: 'literal-length' });
     if (property === 'z-index' && /(^|[^\w-])-?\d/.test(scanned)) findings.push({ file, line, column, rule: 'literal-z-index' });
     if (property === 'font-weight' && /(^|[^\w-])\d/.test(scanned)) findings.push({ file, line, column, rule: 'literal-font-weight' });
+    // Slice 85.5 (K6): durations are the motion tokens, so reduced motion's cap and `--motion-scale` reach every one.
+    if (/(transition|animation)/.test(bare) && [...scanned.matchAll(/(?<![\w.-])(\d*\.?\d+)m?s\b/g)].some(([, amount]) => Number(amount) !== 0)) {
+      findings.push({ file, line, column, rule: 'literal-duration' });
+    }
     if (property === 'opacity' && [...scanned.matchAll(/(?<![\w-])-?\d*\.?\d+%?/g)].some(([literal]) => {
       const magnitude = Number(literal.replace('%', ''));
       return magnitude !== 0 && magnitude !== (literal.endsWith('%') ? 100 : 1);

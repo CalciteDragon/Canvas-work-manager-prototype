@@ -73,12 +73,20 @@ const scrollerOf = (element: HTMLElement): HTMLElement => {
 };
 
 /**
+ * The disposer `attachScrollHold` returns, with the hold's `check` (Slice 85.5): a View Transition captures the new
+ * state before the `ResizeObserver` correction lands, so `CanvasMotion`'s update callback checks the hold itself, at
+ * its end, and the working placement's group stays still (step 0's spike).
+ */
+export type ScrollHoldHandle = (() => void) & { check: () => void };
+
+/**
  * Wires a `ScrollHold` to a canvas host: placements are watched for size changes, and focus or a
  * press inside one makes it the working placement. Nothing is held while a placement is being
- * dragged. Returns the disposer. A browser without `ResizeObserver` (jsdom) gets a no-op.
+ * dragged. Returns the disposer, which also carries `check`. A browser without `ResizeObserver`
+ * (jsdom) gets a no-op.
  */
-export const attachScrollHold = (host: HTMLElement, placementSelector: string): (() => void) => {
-  if (typeof ResizeObserver === 'undefined' || typeof MutationObserver === 'undefined') return () => undefined;
+export const attachScrollHold = (host: HTMLElement, placementSelector: string): ScrollHoldHandle => {
+  if (typeof ResizeObserver === 'undefined' || typeof MutationObserver === 'undefined') return Object.assign(() => undefined, { check: () => undefined });
   const scroller = scrollerOf(host);
   const hold = new ScrollHold(scroller);
   // The document's scroller reports scroll on the window, not on itself.
@@ -97,11 +105,12 @@ export const attachScrollHold = (host: HTMLElement, placementSelector: string): 
   host.addEventListener('focusin', work);
   host.addEventListener('pointerdown', work);
   scrollTarget.addEventListener('scroll', scrolled, { passive: true });
-  return () => {
+  const release = () => {
     scrollTarget.removeEventListener('scroll', scrolled);
     resizes.disconnect();
     mutations.disconnect();
     host.removeEventListener('focusin', work);
     host.removeEventListener('pointerdown', work);
   };
+  return Object.assign(release, { check: () => (dragging() ? undefined : hold.check()) });
 };

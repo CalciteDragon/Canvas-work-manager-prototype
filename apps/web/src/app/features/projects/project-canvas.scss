@@ -95,6 +95,12 @@
   --canvas-overlay-pointer-events: none;
 }
 
+// Slice 85.5 (design review round 2, item 7): during a layout switch the cards' header tools are faded; they come back
+// on their own opacity transition when it ends. The View Transition's new image is captured with them faded.
+.section-canvas.section-canvas--switching .section-canvas__item {
+  --canvas-chrome-opacity: 0;
+}
+
 // The span badge: a glass chip 8 px inside the card's top-right corner.
 .span-badge {
   position: absolute;

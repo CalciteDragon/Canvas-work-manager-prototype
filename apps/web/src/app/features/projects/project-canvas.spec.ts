@@ -32,6 +32,7 @@ import { ProjectSectionFrame } from './sections/section-frame/project-section-fr
 import { ShortcutFrame } from './shortcuts/shortcut-frame';
 import { ProjectPageStore } from './project-page-store';
 import { SECTION_REGISTRY } from './sections/registry';
+import { CanvasMotion, type MotionChange, type MotionRun } from './canvas-chrome/canvas-motion';
 
 const AT = '2026-08-27T16:00:00.000Z';
 
@@ -145,6 +146,8 @@ const render = async (
     task?: BehaviorSubject<string | null>;
     /** Holds the section read open, so "the target has not loaded yet" is a real state. */
     sectionsGate?: ReturnType<typeof deferred<void>>;
+    /** Replaces the canvas's `CanvasMotion` (Slice 85.5). */
+    motion?: MotionStub;
   } = {},
 ) => {
   const renderedProject = options.project ?? project();
@@ -182,6 +185,10 @@ const render = async (
         } }]),
     ],
   });
+  if (options.motion !== undefined) {
+    TestBed.overrideComponent(ProjectCanvas, { add: { providers: [{ provide: CanvasMotion, useValue: options.motion }] } });
+    await TestBed.compileComponents();
+  }
   const fixture = TestBed.createComponent(ProjectCanvas);
   fixture.componentRef.setInput('projectId', renderedProject.id);
   fixture.componentRef.setInput('pageId', options.pageId ?? 'page-project-a');
@@ -200,6 +207,45 @@ const render = async (
   }
   return { fixture, gateway };
 };
+
+/**
+ * `CanvasMotion`, recorded (Slice 85.5): every change the canvas hands it, and how a run would go. With `hold` on, a
+ * discrete change waits, as a View Transition's update callback does, until `release()`.
+ */
+class MotionStub {
+  readonly runs: MotionChange[] = [];
+  hold = false;
+  gestures = 0;
+  readonly skips = vi.fn();
+  private readonly held: { change: MotionChange; done: () => void }[] = [];
+  readonly gestureActive = (): boolean => this.gestures > 0;
+  beginGesture(): void { this.gestures += 1; }
+  endGesture(): void { this.gestures -= 1; }
+  skip(): void { this.skips(); }
+  durationMs(): number { return 0; }
+  run(change: MotionChange): MotionRun {
+    this.runs.push(change);
+    if (this.hold && change.kind === 'discrete') {
+      const done = deferred<void>();
+      this.held.push({ change, done: () => done.resolve() });
+      return { technique: 'view-transition', updateCallbackDone: done.promise, finished: done.promise };
+    }
+    change.apply();
+    return { technique: change.kind === 'instant' ? 'none' : change.kind === 'discrete' ? 'view-transition' : 'flip',
+      updateCallbackDone: Promise.resolve(), finished: Promise.resolve() };
+  }
+  /** Runs the held update callbacks, as the browser does after capturing the old state. */
+  release(): void {
+    for (const { change, done } of this.held.splice(0)) {
+      change.apply();
+      change.render();
+      change.rendered?.();
+      done();
+    }
+  }
+  /** The kinds of the runs that changed something visible (instant ones included). */
+  kinds(): string[] { return this.runs.map((run) => `${run.kind}:${run.pace}`); }
+}
 
 const query = (fixture: Awaited<ReturnType<typeof render>>['fixture'], selector: string) =>
   fixture.nativeElement.querySelector(selector.startsWith('[data-toast') ? `:scope > app-toast ${selector}` : selector) as HTMLElement | null;
@@ -619,7 +665,7 @@ describe('ProjectCanvas (§27, §31, §32)', () => {
   // Slice 82.2 R5.4 (C82-CL-06): history re-reads after the workspace answers, with no write.
   describe('history recovery', () => {
     const provideHistory = (readState: 'loading' | 'ready' | 'unavailable') => {
-      const history = { readState: signal(readState), retry: vi.fn() };
+      const history = { readState: signal(readState), retry: vi.fn(), transitionPending: signal(null) };
       TestBed.configureTestingModule({ providers: [{ provide: ProjectHistoryStore, useValue: history }] });
       return history;
     };
@@ -1519,6 +1565,175 @@ describe('ProjectCanvas — no layout card', () => {
     expect(query(fixture, '[data-layout-name]')).toBeNull();
     expect(text).not.toContain('Grid layout');
     expect(text).not.toContain('Switch layout');
+  });
+});
+
+/**
+ * Slice 85.5 step 5: the state-keyed motion entry. The canvas renders from a displayed copy of its layout (mode, order,
+ * spans); a change reaching the inputs or the store goes through `CanvasMotion` before it renders, as the person's own
+ * discrete change (a View Transition), a change from elsewhere (FLIP), or at once (a gesture's result, a first render,
+ * an add or a remove).
+ */
+describe('ProjectCanvas — motion (Slice 85.5, step 5)', () => {
+  const ids = (fixture: Awaited<ReturnType<typeof render>>['fixture']) =>
+    queryAll(fixture, '[data-section-canvas] > [data-section-item]').map((item) => item.dataset['sectionId']);
+  const canvasClass = (fixture: Awaited<ReturnType<typeof render>>['fixture']) => query(fixture, '[data-section-canvas]')!.classList;
+  const halves = () => [
+    section('section-text', 'markdown', 0, { columnSpan: 6 }),
+    section('section-tasks', 'task-list', 1, { columnSpan: 6 }),
+  ];
+
+  it('a first render lands at once', async () => {
+    const motion = new MotionStub();
+    const { fixture } = await render({ motion });
+    expect(motion.runs.every((run) => run.kind === 'instant')).toBe(true);
+    expect(ids(fixture)).toEqual(['section-text', 'section-tasks']);
+  });
+
+  it('the picker’s choice reaches the canvas through a View Transition on the slow token, before it renders', async () => {
+    const motion = new MotionStub();
+    const { fixture } = await render({ motion, sections: halves() });
+    motion.runs.length = 0;
+    motion.hold = true;
+    fixture.componentRef.setInput('onLayoutModeChange', (mode: string) => fixture.componentRef.setInput('projectLayoutMode', mode));
+    fixture.detectChanges();
+    query(fixture, '[data-canvas-bar] [data-layout-option="grid"]')!.click();
+    fixture.detectChanges();
+
+    expect(motion.kinds()).toEqual(['discrete:slow']);
+    // The picker follows the choice at once; the canvas waits for the transition's update callback.
+    expect(query(fixture, '[data-layout-option="grid"]')?.getAttribute('aria-pressed')).toBe('true');
+    expect(canvasClass(fixture)).toContain('section-canvas--flow');
+    motion.release();
+    expect(canvasClass(fixture)).toContain('section-canvas--grid');
+    // Round 2, item 7: the cards' header tools are faded for the switch.
+    expect(canvasClass(fixture)).toContain('section-canvas--switching');
+  });
+
+  it('a layout change nobody here chose (another tab, an agent) runs as a change from elsewhere: FLIP', async () => {
+    const motion = new MotionStub();
+    const { fixture } = await render({ motion, sections: halves() });
+    motion.runs.length = 0;
+    fixture.componentRef.setInput('projectLayoutMode', 'grid');
+    fixture.detectChanges();
+    expect(motion.kinds()).toEqual(['elsewhere:slow']);
+    expect(canvasClass(fixture)).toContain('section-canvas--grid');
+  });
+
+  it('an order or span change from the store while history steps (Undo, Redo) is the person’s own: a View Transition', async () => {
+    const pending = signal<'undo' | 'redo' | null>(null);
+    TestBed.configureTestingModule({ providers: [{ provide: ProjectHistoryStore, useValue: { readState: signal('ready'), retry: vi.fn(), transitionPending: pending } }] });
+    const motion = new MotionStub();
+    const { fixture } = await render({ motion, project: project({ projectLayoutMode: 'grid' }), sections: halves() });
+    motion.runs.length = 0;
+    motion.hold = true;
+    pending.set('undo');
+    fixture.detectChanges();
+    const store = fixture.debugElement.injector.get(ProjectPageStore);
+    store.setColumnSpan('section-text' as SectionId, 12);
+    fixture.detectChanges();
+
+    expect(motion.kinds()).toEqual(['discrete:base']);
+    // `displayedSpan` reads the displayed copy: the old width until the transition's update callback.
+    expect(query(fixture, '[data-section-id="section-text"]')?.classList).toContain('section-canvas__item--span-6');
+    motion.release();
+    expect(query(fixture, '[data-section-id="section-text"]')?.classList).toContain('section-canvas__item--span-12');
+  });
+
+  it('a drop and a resize release are gestures: their change lands at once, with no View Transition', async () => {
+    const motion = new MotionStub();
+    const { fixture } = await render({ motion, project: project({ projectLayoutMode: 'grid' }), sections: halves() });
+    motion.runs.length = 0;
+    motion.hold = true;
+    await fixture.componentInstance.drop({ previousIndex: 0, currentIndex: 1, item: { data: { kind: 'section', id: 'section-text' } } } as never);
+    fixture.detectChanges();
+    expect(ids(fixture)).toEqual(['section-tasks', 'section-text']);
+
+    const handle = query(fixture, '[data-section-id="section-text"] app-section-resize-handle [data-resize-handle]')!;
+    Object.assign(handle, { setPointerCapture: vi.fn(), hasPointerCapture: vi.fn(() => false), releasePointerCapture: vi.fn() });
+    const pointer = (type: string, clientX: number) => Object.assign(new Event(type, { bubbles: true, cancelable: true }), { clientX, pointerId: 3, button: 0 });
+    handle.dispatchEvent(pointer('pointerdown', 300));
+    expect(motion.gestureActive()).toBe(true);
+    fixture.componentInstance.setResizePreview('section-text', 4);
+    handle.dispatchEvent(pointer('pointerup', 300));
+    fixture.detectChanges();
+    expect(motion.gestureActive()).toBe(false);
+    expect(motion.runs.every((run) => run.kind === 'instant')).toBe(true);
+  });
+
+  it('each keyboard resize step goes through CanvasMotion as a discrete change on the fast token', async () => {
+    const motion = new MotionStub();
+    const { fixture } = await render({ motion, project: project({ projectLayoutMode: 'grid' }), sections: halves() });
+    motion.runs.length = 0;
+    motion.hold = true;
+    const handle = query(fixture, '[data-section-id="section-text"] app-section-resize-handle [data-resize-handle]')!;
+    handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    fixture.detectChanges();
+    expect(motion.kinds()).toEqual(['discrete:fast']);
+    expect(query(fixture, '[data-section-id="section-text"]')?.classList).toContain('section-canvas__item--span-6');
+    motion.release();
+    expect(query(fixture, '[data-section-id="section-text"]')?.classList).toContain('section-canvas__item--span-8');
+    expect(motion.gestureActive()).toBe(false);
+  });
+
+  it('the Width menu’s choice is a discrete change through the entry', async () => {
+    const motion = new MotionStub();
+    const { fixture } = await render({ motion, project: project({ projectLayoutMode: 'grid' }), sections: halves() });
+    motion.runs.length = 0;
+    const frame = fixture.debugElement.query(By.directive(ProjectSectionFrame));
+    frame.triggerEventHandler('widthChosen', 4);
+    fixture.detectChanges();
+    expect(motion.kinds()).toEqual(['discrete:base']);
+    expect(query(fixture, '[data-section-id="section-text"]')?.classList).toContain('section-canvas__item--span-4');
+  });
+
+  it('a keyboard move restores focus to the moved grip only after the transition’s update callback is done', async () => {
+    const motion = new MotionStub();
+    const { fixture } = await render({ motion });
+    motion.runs.length = 0;
+    motion.hold = true;
+    const grip = query(fixture, '[data-section-id="section-text"] [data-section-drag-handle]')!;
+    grip.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(motion.kinds()).toEqual(['discrete:base']);
+    expect(ids(fixture)).toEqual(['section-text', 'section-tasks']);
+    expect(document.activeElement).not.toBe(grip);
+
+    motion.release();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(ids(fixture)).toEqual(['section-tasks', 'section-text']);
+    expect(document.activeElement).toBe(query(fixture, '[data-section-id="section-text"] [data-section-drag-handle]'));
+  });
+
+  it('an add or a remove lands at once; collapse and content changes do not go through motion', async () => {
+    const motion = new MotionStub();
+    const { fixture } = await render({ motion });
+    motion.runs.length = 0;
+    const store = fixture.debugElement.injector.get(ProjectPageStore);
+    await store.setCollapsed('section-text' as SectionId, true);
+    fixture.detectChanges();
+    expect(motion.runs).toEqual([]);
+    await fixture.componentInstance.removeSectionFromCanvas('section-text' as SectionId);
+    fixture.detectChanges();
+    expect(motion.kinds()).toEqual(['instant:base']);
+    expect(ids(fixture)).toEqual(['section-tasks']);
+  });
+
+  it('derived values read the displayed copy: grid gaps follow the displayed spans', async () => {
+    const motion = new MotionStub();
+    const { fixture } = await render({ motion, project: project({ projectLayoutMode: 'grid' }), sections: [
+      section('section-text', 'markdown', 0, { columnSpan: 12 }),
+      section('section-tasks', 'task-list', 1, { columnSpan: 12 }),
+    ] });
+    motion.runs.length = 0;
+    motion.hold = true;
+    fixture.debugElement.query(By.directive(ProjectSectionFrame)).triggerEventHandler('widthChosen', 6);
+    fixture.detectChanges();
+    expect(queryAll(fixture, 'app-insertion-point[data-insertion-point="gap"]')).toHaveLength(0);
+    motion.release();
+    expect(queryAll(fixture, 'app-insertion-point[data-insertion-point="gap"]').length).toBeGreaterThan(0);
   });
 });
 

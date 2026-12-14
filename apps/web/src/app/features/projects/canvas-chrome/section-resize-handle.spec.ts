@@ -148,6 +148,16 @@ describe('SectionResizeHandle (§27)', () => {
     expect(started).toHaveBeenCalledTimes(2);
   });
 
+  it('names how a resize started, so the canvas knows a pointer gesture from keyboard steps (Slice 85.5, step 5)', () => {
+    const { button, handle } = render();
+    const sources: string[] = [];
+    handle.started.subscribe((source) => sources.push(source));
+    button.dispatchEvent(pointer('pointerdown', 300));
+    button.dispatchEvent(pointer('pointerup', 300));
+    button.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+    expect(sources).toEqual(['pointer', 'keyboard']);
+  });
+
   // Round 2, item 2 (WCAG 1.4.13): the tip shows with keyboard focus; Escape first cancels a pending draft, then hides
   // the tip, and focus stays on the handle; the tip takes the pointer, so moving onto it keeps it.
   describe('the keyboard tip', () => {

@@ -82,9 +82,11 @@ test.describe('K2 — frame timing', () => {
     await page.waitForTimeout(100);
     const busy = await readMotionRecorders(page);
     expect(busy.longest).toBeGreaterThanOrEqual(140);
+    // A main thread held for the frame is blocking time too (Slice 85.5 step 5's K2 gate reads it).
+    expect(busy.longestBlocking).toBeGreaterThanOrEqual(50);
     expect(busy.over50).toBeGreaterThanOrEqual(1);
 
-    expect(medianTiming([quiet, busy, busy])).toEqual({ over50: busy.over50, longest: busy.longest });
+    expect(medianTiming([quiet, busy, busy])).toEqual({ over50: busy.over50, longest: busy.longest, longestBlocking: busy.longestBlocking });
   });
 });
 

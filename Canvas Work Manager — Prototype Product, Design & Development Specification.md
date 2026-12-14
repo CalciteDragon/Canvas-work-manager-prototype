@@ -1885,6 +1885,15 @@ width" in flow, "8 of 12" in grid; the same wording is the handle's value and wh
 on touch, each a menu of the four widths with the current one checked, committed as a resize is
 ([decision](docs/decisions/2026-09-canvas-chrome-is-revealed-not-moded.md)).
 
+*Amended in Slice 85.5 (2026-12-14), motion.* The canvas animates its layout. A layout switch (and its Undo and Redo)
+moves every card to its new place and size over 240 ms, the cards' tools fading for the switch and the canvas keeping
+its height until it ends; a move by keyboard or the Section menu, a Width choice, each keyboard resize step and Undo
+and Redo of those move the affected cards over 180 ms (a keyboard step 120 ms); focus stays on the moved card's grip or
+Section button. A change made elsewhere (another tab, an agent) slides the cards into place too, without taking the
+pointer: a press during it still lands. A drop or a pointer resize's release lands at once (the drag already showed
+it), and nothing animates during a drag or a pointer resize. Under reduced motion nothing moves: every change lands in
+one frame ([decision](docs/decisions/2026-12-canvas-motion.md)).
+
 ---
 
 

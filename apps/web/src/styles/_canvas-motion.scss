@@ -1,0 +1,81 @@
+// Slice 85.5: the canvas's View Transitions (`CanvasMotion`, the canvas motion decision). Every rule hangs off
+// `html[data-canvas-motion]`, which `CanvasMotion` sets to the change's pace (`fast`, `base`, `slow`) only while one of
+// its transitions runs, so nothing here names an element otherwise: the CDK's drag preview and placeholder are clones
+// of a placement and would duplicate a fixed name.
+//
+// Step 0's spike: plain groups escape the workspace's scroll clip and paint over the top bar, so the workspace is a
+// group of its own while a transition runs, each placement a group nested in it (`view-transition-group: nearest`,
+// named by `match-element`), and the workspace's children are clipped to it. These are global: the pseudo-elements
+// belong to the document, not to a component.
+
+html[data-canvas-motion] main.workspace {
+  view-transition-name: workspace;
+}
+
+html[data-canvas-motion] .section-canvas__item {
+  view-transition-name: match-element;
+  view-transition-class: placement;
+  view-transition-group: nearest;
+}
+
+html[data-canvas-motion]::view-transition-group(*) {
+  animation-timing-function: var(--ease-out);
+}
+
+html[data-canvas-motion='fast']::view-transition-group(*),
+html[data-canvas-motion='fast']::view-transition-image-pair(*),
+html[data-canvas-motion='fast']::view-transition-old(*),
+html[data-canvas-motion='fast']::view-transition-new(*) {
+  animation-duration: var(--duration-fast);
+}
+
+html[data-canvas-motion='base']::view-transition-group(*),
+html[data-canvas-motion='base']::view-transition-image-pair(*),
+html[data-canvas-motion='base']::view-transition-old(*),
+html[data-canvas-motion='base']::view-transition-new(*) {
+  animation-duration: var(--duration-base);
+}
+
+html[data-canvas-motion='slow']::view-transition-group(*),
+html[data-canvas-motion='slow']::view-transition-image-pair(*),
+html[data-canvas-motion='slow']::view-transition-old(*),
+html[data-canvas-motion='slow']::view-transition-new(*) {
+  animation-duration: var(--duration-slow);
+}
+
+html[data-canvas-motion]::view-transition-group-children(workspace) {
+  overflow: clip;
+}
+
+// The rest of the page does not cross-fade: the top bar, the sidebar, the project header and the canvas bar show their
+// new state at once (a cross-fade doubled the header's history label). The new images are live, so the picker's thumb
+// still slides.
+html[data-canvas-motion]::view-transition-old(root),
+html[data-canvas-motion]::view-transition-old(workspace) {
+  animation: none;
+  opacity: 0;
+}
+
+html[data-canvas-motion]::view-transition-new(root),
+html[data-canvas-motion]::view-transition-new(workspace) {
+  animation: none;
+}
+
+// A placement whose size changes shows only its new image, at its own size from its top-left corner, clipped by its
+// moving group: a cross-fade of two sizes would double its text for the transition.
+html[data-canvas-motion]::view-transition-image-pair(.placement) {
+  overflow: clip;
+}
+
+html[data-canvas-motion]::view-transition-old(.placement) {
+  animation: none;
+  opacity: 0;
+}
+
+html[data-canvas-motion]::view-transition-new(.placement) {
+  animation: none;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: none;
+  object-position: left top;
+}

@@ -70,7 +70,12 @@ run by `ux/motion.config.ts` with no server (`npx playwright test -c ux/motion.c
 one on a page of its own: a deliberate shift, a long frame, a moving animation and a View Transition with and without
 reduced motion, a leftover inline transform, an interrupted transition and literal durations. Step 0's spike,
 `ux/spike/canvas-motion-spike.mjs`, ran against a throwaway build made from `ux/spike/canvas-motion-spike.patch`; its
-reading is `docs/roadmap/70-ui-ux/container-layout-85-5/motion-spike.json`.
+reading is `docs/roadmap/70-ui-ux/container-layout-85-5/motion-spike.json`. Since step 5 `readMotionRecorders` also reports
+`longestBlocking` (the longest LoAF `blockingDuration`): a View Transition's capture frame is long on the rig's
+software renderer while the main thread is free, so `container-layout.spec.ts`'s K2 gate for a switch reads it, and the
+journeys' `watchMotion` wraps `document.startViewTransition` to read each transition's pseudo-element animations when
+it is `ready`. `check-design-tokens.mjs` fails a literal duration in a `transition` or `animation` value (K6,
+`literal-duration`).
 
 Slice 85.4 (the close-out fixes) uses `ux/slice85-4.config.ts`: Slice 85.3's rig on its own ports (web 4266, host
 4368; never 4200 or 4310, never beside another rig), `.prototype/ux-slice85-4.json` (copied from

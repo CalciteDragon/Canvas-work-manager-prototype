@@ -218,6 +218,7 @@ undo its own receipt after checking that it remains next
 - [Canvas chrome is revealed, not moded](../../../decisions/2026-09-canvas-chrome-is-revealed-not-moded.md)
 - [Flow and grid both remain prototype layout candidates](../../../decisions/2026-08-flow-vs-grid-layout-experiment.md)
 - [The layout switch is a picker on the canvas](../../../decisions/2026-12-layout-picker-on-the-canvas.md)
+- [Canvas motion: View Transitions for one's own discrete changes, FLIP for the rest](../../../decisions/2026-12-canvas-motion.md)
 - [View Mode shows work; Edit Layout Mode shows canvas chrome](../../../decisions/2026-08-view-mode-section-chrome.md) (superseded)
 - [The project header's Quick Add adds a section](../../../decisions/2026-08-project-header-quick-add.md) (amended)
 - [The smallest surface that makes §81's project verbs demonstrable](../../../decisions/2026-08-project-create-edit-archive-surface.md)

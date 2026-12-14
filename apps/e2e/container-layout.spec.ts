@@ -7,9 +7,13 @@ import AxeBuilder from '@axe-core/playwright';
 import type { APIResponse, Locator, Page, Route } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 import type { ProjectSection } from '@cwm/contracts';
-import { historyControl, undoFromHeader } from './history-controls';
+import { historyControl, redoFromHeader, undoFromHeader } from './history-controls';
 import { api, seed, setClock } from './seed';
-import { diffBoxes, inlineMotionStyles, leftoverStyles, readBoxes, unexpectedShifts } from './ux/motion';
+import {
+  animationCensus, boxesOnNextFrame, computedTransitions, diffBoxes, inlineMotionStyles, leftoverStyles, medianTiming, movingAnimations,
+  readBoxes, readMotionRecorders, startMotionRecorders, tokenDurationMs, transitionMovesNothing, unexpectedShifts,
+  type FrameTiming,
+} from './ux/motion';
 
 const NOW = '2026-09-15T12:00:00.000Z';
 const KITCHEN = 'project-kitchen';
@@ -61,11 +65,12 @@ const holdProjectReplies = async (page: Page, projectId: string) => {
 };
 
 /**
- * K4's settle, narrowed to layout: no animation on a placement wrapper, in the canvas bar or on a View Transition
- * pseudo. The page-wide `settle` would also wait on content's own animations (Recent activity's arriving row, the
+ * K4's settle, narrowed to layout: no canvas View Transition running (between its update callback and `ready` it has
+ * no animations yet), and no animation on a placement wrapper, in the canvas bar or on a View Transition pseudo. The page-wide `settle` would also wait on content's own animations (Recent activity's arriving row, the
  * header's pending history control while a reply is held), which move nothing.
  */
-const settleCanvas = (page: Page) => page.waitForFunction(() => document.getAnimations().every((animation) => {
+const settleCanvas = (page: Page) => page.waitForFunction(() => !document.documentElement.hasAttribute('data-canvas-motion')
+  && document.getAnimations().every((animation) => {
   const effect = animation.effect as KeyframeEffect | null;
   const target = effect?.target as Element | null;
   return !(effect?.pseudoElement ?? '').startsWith('::view-transition')
@@ -163,9 +168,8 @@ for (const width of [1440, 1024]) {
 test.describe('J1 — Undo’s switch back animates', () => {
   test.use({ viewport: { width: 1440, height: 900 }, contextOptions: { reducedMotion: 'no-preference' } });
 
-  // Step 5 (CanvasMotion's state-keyed entry) animates a switch that arrives through Undo; until then this is
-  // expected to fail, and step 5 removes the marker.
-  test.fail(true, 'the animated switch is step 5');
+  // Step 5: CanvasMotion's state-keyed entry animates a switch that arrives through Undo (a View Transition: Undo is
+  // the person's own step).
   test('an animation runs on the placements while Undo switches back to Flow', async ({ page }) => {
     await kitchenWithHalves();
     await page.goto(`/projects/${KITCHEN}`);
@@ -643,5 +647,341 @@ test.describe('J8 — add section, the new look', () => {
       await page.keyboard.press('Escape');
       await page.mouse.up();
     });
+  });
+});
+
+// ── Step 5: discrete motion (M1). The switch, keyboard and menu moves, keyboard resize steps, the Width menu, Undo, and
+// changes from elsewhere, with K1–K6 on them. Pointer drags (J5, J6) are step 6a's; pointer resize snaps step 6b's. ──
+
+/**
+ * Records, until `motionSeen` reads it, every canvas animation: each View Transition's pseudo-element animations (read
+ * when the transition is `ready`, by wrapping `document.startViewTransition`) and, every frame, any animation on a
+ * placement wrapper (FLIP).
+ */
+const watchMotion = (page: Page) => page.evaluate(() => {
+  type Seen = { pseudo: string; target: string; duration: number; properties: string[] };
+  const seen: Seen[] = [];
+  const w = window as unknown as { __motionSeen: Seen[]; __motionWatching: boolean; __motionStart?: Document['startViewTransition'] };
+  w.__motionSeen = seen;
+  w.__motionWatching = true;
+  const record = (animation: Animation) => {
+    const effect = animation.effect as KeyframeEffect | null;
+    const pseudo = effect?.pseudoElement ?? '';
+    const target = effect?.target as Element | null;
+    if (!pseudo.startsWith('::view-transition') && target?.matches('[data-section-canvas] > *') !== true) return;
+    const properties = [...new Set((effect?.getKeyframes() ?? []).flatMap((frame) => Object.keys(frame)))];
+    seen.push({ pseudo, target: target?.getAttribute('data-section-id') ?? target?.tagName ?? '', duration: Number(effect?.getTiming().duration ?? 0), properties });
+  };
+  w.__motionStart ??= document.startViewTransition.bind(document);
+  const start = w.__motionStart;
+  document.startViewTransition = ((update: () => void) => {
+    const transition = start(update);
+    transition.ready.then(() => { if (w.__motionWatching) document.getAnimations().forEach(record); }, () => undefined);
+    return transition;
+  }) as Document['startViewTransition'];
+  const watch = () => {
+    if (!w.__motionWatching) return;
+    document.getAnimations().forEach(record);
+    requestAnimationFrame(watch);
+  };
+  requestAnimationFrame(watch);
+});
+const motionSeen = (page: Page) => page.evaluate(() => {
+  const w = window as unknown as { __motionSeen: { pseudo: string; target: string; duration: number; properties: string[] }[]; __motionWatching: boolean };
+  w.__motionWatching = false;
+  return w.__motionSeen;
+});
+const viewTransitionGroups = (seen: { pseudo: string; duration: number }[]) => seen.filter(({ pseudo }) => pseudo.startsWith('::view-transition-group('));
+const gripOf = (page: Page, id: string) => item(page, id).locator('[data-section-drag-handle]');
+/** Recent activity grows with every write; collapsed, its height holds still, so K1 and K4 read layout alone. */
+const quietActivity = async (): Promise<void> => {
+  const sections = await api.get<ProjectSection[]>(`/api/projects/${KITCHEN}/sections?pageId=page-${KITCHEN}`);
+  const activity = sections.find(({ type }) => type === 'recent-activity');
+  if (activity !== undefined) await api.patch(`/api/sections/${activity.id}`, { collapsed: true });
+};
+/** The page is loaded and quiet: the canvas bar is there and no read is in flight. */
+const opened = async (page: Page): Promise<void> => {
+  await page.goto(`/projects/${KITCHEN}`);
+  await expect(placements(page).first()).toBeVisible();
+  await expect(picker(page)).toBeVisible();
+  await page.waitForLoadState('networkidle');
+};
+const kitchenSections = async (): Promise<ProjectSection[]> =>
+  (await api.get<ProjectSection[]>(`/api/projects/${KITCHEN}/sections?pageId=page-${KITCHEN}`)).sort((a, b) => a.position - b.position);
+
+test.describe('J4 — the animated switch (step 5)', () => {
+  test.use({ viewport: { width: 1440, height: 900 }, contextOptions: { reducedMotion: 'no-preference' } });
+
+  test('a switch is a View Transition on --duration-slow; the canvas holds its height, the tools fade, nothing outside moves; K2 and K4', async ({ page }) => {
+    await kitchenWithHalves();
+    await quietActivity();
+    await opened(page);
+    const slow = await tokenDurationMs(page, '--duration-slow');
+    expect(slow, 'K6: the token resolves').toBe(240);
+    const runs: FrameTiming[] = [];
+    for (const [index, mode] of (['grid', 'flow', 'grid'] as const).entries()) {
+      const chromeBefore = await readBoxes(page, CHROME);
+      const stylesBefore = await inlineMotionStyles(page, PLACEMENTS.placement, 'data-section-id');
+      const heightBefore = (await canvas(page).boundingBox())!.height;
+      await startMotionRecorders(page);
+      await watchMotion(page);
+      await segment(page, mode).click();
+      // During the switch: the cards' tools are faded and (flow to grid shrinks the canvas) the height is held.
+      await expect(canvas(page)).toHaveClass(/section-canvas--switching/);
+      if (mode === 'grid') expect((await canvas(page).boundingBox())!.height).toBeGreaterThanOrEqual(heightBefore - 0.5);
+      await settleCanvas(page);
+      runs.push(await readMotionRecorders(page));
+      const seen = await motionSeen(page);
+      expect(viewTransitionGroups(seen).length, `switch ${index + 1} ran in a View Transition`).toBeGreaterThan(0);
+      expect(new Set(viewTransitionGroups(seen).map(({ duration }) => duration)), 'K6: on --duration-slow').toEqual(new Set([slow]));
+      await expect(canvas(page)).not.toHaveClass(/section-canvas--switching/);
+      expect(await canvas(page).evaluate((element) => element.style.minHeight), 'the height hold is let go').toBe('');
+      // K1: the canvas bar, the header, the sidebar and the top bar never move.
+      expect(unexpectedShifts(chromeBefore, await readBoxes(page, CHROME), () => false)).toEqual([]);
+      // K4: no leftover inline motion styles.
+      expect(leftoverStyles(stylesBefore, await inlineMotionStyles(page, PLACEMENTS.placement, 'data-section-id'))).toEqual({});
+    }
+    // K2: the gate is no frame over 100 ms in any run; the median is the sheet's.
+    // A View Transition's capture frame runs long on the rig's software renderer (90–120 ms here) while the main thread
+    // is free (LoAF blockingDuration 0), so the gate reads the blocking time; both go on the sheet (step 5's deviation).
+    for (const run of runs) expect(run.longestBlocking, `K2 ${JSON.stringify(run)}`).toBeLessThanOrEqual(100);
+    console.log('K2 switch', JSON.stringify(runs));
+    test.info().annotations.push({ type: 'K2 switch', description: JSON.stringify({ median: medianTiming(runs), runs }) });
+    // K4: the boxes equal a fresh render of the same layout.
+    const switched = await readBoxes(page, PLACEMENTS, 'data-section-id');
+    await page.reload();
+    await expect(canvas(page)).toHaveClass(/section-canvas--grid/);
+    await settleCanvas(page);
+    expect(diffBoxes(switched, await readBoxes(page, PLACEMENTS, 'data-section-id'))).toEqual([]);
+  });
+
+  test('K5: two switches 50 ms apart by keyboard end on the last choice, exact', async ({ page }) => {
+    await kitchenWithHalves();
+    await quietActivity();
+    await opened(page);
+    const flowBoxes = await readBoxes(page, PLACEMENTS, 'data-section-id');
+    const stylesBefore = await inlineMotionStyles(page, PLACEMENTS.placement, 'data-section-id');
+    await segment(page, 'flow').focus();
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(50);
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('Enter');
+    await expect(segment(page, 'flow')).toHaveAttribute('aria-pressed', 'true');
+    await settleCanvas(page);
+    await expect(canvas(page)).toHaveClass(/section-canvas--flow/);
+    expect(diffBoxes(flowBoxes, await readBoxes(page, PLACEMENTS, 'data-section-id'))).toEqual([]);
+    expect(leftoverStyles(stylesBefore, await inlineMotionStyles(page, PLACEMENTS.placement, 'data-section-id'))).toEqual({});
+    await expect.poll(async () => (await api.get<{ projectLayoutMode: string }>(`/api/projects/${KITCHEN}`)).projectLayoutMode).toBe('flow');
+  });
+
+  test('K5: a keyboard move during a switch ends in both, exact', async ({ page }) => {
+    const sections = await kitchenWithHalves();
+    await quietActivity();
+    await opened(page);
+    await segment(page, 'flow').focus();
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Enter');
+    // Focus moves without a press (a press during a View Transition is hit-tested to the document and lost).
+    await gripOf(page, sections[0]!.id).focus();
+    await page.keyboard.press('ArrowDown');
+    await expect(placements(page).nth(1)).toHaveAttribute('data-section-id', sections[0]!.id);
+    await expect(canvas(page)).toHaveClass(/section-canvas--grid/);
+    await settleCanvas(page);
+    await expect(gripOf(page, sections[0]!.id)).toBeFocused();
+    const moved = await readBoxes(page, PLACEMENTS, 'data-section-id');
+    await expect.poll(async () => (await kitchenSections()).map(({ id }) => id)[1]).toBe(sections[0]!.id);
+    await page.reload();
+    await expect(canvas(page)).toHaveClass(/section-canvas--grid/);
+    await settleCanvas(page);
+    expect(diffBoxes(moved, await readBoxes(page, PLACEMENTS, 'data-section-id'))).toEqual([]);
+  });
+
+  test('Redo of a switch animates too', async ({ page }) => {
+    await kitchenWithHalves();
+    await quietActivity();
+    await opened(page);
+    await segment(page, 'grid').click();
+    await settleCanvas(page);
+    await undoFromHeader(page, UNDO_LAYOUT);
+    await expect(canvas(page)).toHaveClass(/section-canvas--flow/);
+    await settleCanvas(page);
+    await watchMotion(page);
+    await redoFromHeader(page, /^Redo: Changed the layout of "Kitchen"$/);
+    await expect(canvas(page)).toHaveClass(/section-canvas--grid/);
+    await settleCanvas(page);
+    expect(viewTransitionGroups(await motionSeen(page)).length).toBeGreaterThan(0);
+  });
+});
+
+test.describe('J4 — reduced motion (K3, step 5)', () => {
+  test.use({ viewport: { width: 1440, height: 900 }, contextOptions: { reducedMotion: 'reduce' } });
+
+  test('a switch, a keyboard move and a keyboard resize step move nothing and land in the first frame', async ({ page }) => {
+    const sections = await kitchenWithHalves();
+    await quietActivity();
+    await opened(page);
+    // The reduce rule: no transition of a moving property on the canvas's own controls.
+    for (const transition of await computedTransitions(page, '[data-canvas-bar] .picker__thumb, [data-section-canvas] app-section-resize-handle .mark')) {
+      expect(transitionMovesNothing(transition), JSON.stringify(transition)).toBe(true);
+    }
+    const changes: [string, () => Promise<unknown>][] = [
+      ['switch', () => segment(page, 'grid').click()],
+      ['keyboard move', async () => { await gripOf(page, sections[0]!.id).focus(); await page.keyboard.press('ArrowDown'); }],
+      ['keyboard resize step', async () => { await handleOf(item(page, sections[2]!.id)).focus(); await page.keyboard.press('ArrowLeft'); }],
+    ];
+    for (const [name, change] of changes) {
+      await watchMotion(page);
+      const firstFrame = await boxesOnNextFrame(page, change, PLACEMENTS, 'data-section-id');
+      const census = movingAnimations(await animationCensus(page));
+      expect(census, `${name}: nothing moves`).toEqual([]);
+      await page.waitForTimeout(300);
+      const seen = await motionSeen(page);
+      expect(seen.filter(({ pseudo, properties }) => pseudo !== '' || properties.includes('transform')), `${name}: no View Transition or FLIP`).toEqual([]);
+      expect(diffBoxes(firstFrame, await readBoxes(page, PLACEMENTS, 'data-section-id')), `${name}: final in the first frame`).toEqual([]);
+    }
+    await page.keyboard.press('Escape');
+  });
+});
+
+test.describe('J5/J6 — keyboard and menu moves animate (step 5)', () => {
+  test.use({ viewport: { width: 1440, height: 900 }, contextOptions: { reducedMotion: 'no-preference' } });
+
+  for (const mode of ['flow', 'grid'] as const) {
+    test(`in ${mode}: ArrowDown on the grip moves one place in a View Transition; focus stays; K1 and K4`, async ({ page }) => {
+      const sections = mode === 'grid' ? await kitchenGrid() : await kitchenSections();
+      await quietActivity();
+      await opened(page);
+      await expect(canvas(page)).toHaveClass(new RegExp(`section-canvas--${mode}`));
+      const [first, second] = sections;
+      const before = await readBoxes(page, { ...CHROME, ...PLACEMENTS }, 'data-section-id');
+      const stylesBefore = await inlineMotionStyles(page, PLACEMENTS.placement, 'data-section-id');
+      await gripOf(page, first!.id).focus();
+      await watchMotion(page);
+      await page.keyboard.press('ArrowDown');
+      await expect(placements(page).nth(1)).toHaveAttribute('data-section-id', first!.id);
+      await settleCanvas(page);
+      const seen = await motionSeen(page);
+      expect(viewTransitionGroups(seen).length, 'a View Transition ran').toBeGreaterThan(0);
+      expect(new Set(viewTransitionGroups(seen).map(({ duration }) => duration))).toEqual(new Set([await tokenDurationMs(page, '--duration-base')]));
+      await expect(gripOf(page, first!.id)).toBeFocused();
+      await expect(liveRegion(page)).toContainText(/Moved .+ to position 2 of \d+\./);
+      // K1: only the two swapped placements (and in grid, those after them in the order) move.
+      const after = await readBoxes(page, { ...CHROME, ...PLACEMENTS }, 'data-section-id');
+      const order = sections.map(({ id }) => id);
+      const allowed = (name: string) => {
+        const id = name.split(':')[1];
+        if (id === undefined) return false;
+        if (id === first!.id || id === second!.id) return true;
+        return mode === 'grid' && order.indexOf(id as ProjectSection["id"]) > 1;
+      };
+      expect(unexpectedShifts(before, after, allowed)).toEqual([]);
+      expect(leftoverStyles(stylesBefore, await inlineMotionStyles(page, PLACEMENTS.placement, 'data-section-id'))).toEqual({});
+      await expect.poll(async () => (await kitchenSections()).map(({ id }) => id)[1]).toBe(first!.id);
+      await page.reload();
+      await expect(placements(page).nth(1)).toHaveAttribute('data-section-id', first!.id);
+      await settleCanvas(page);
+      expect(diffBoxes(await readBoxes(page, PLACEMENTS, 'data-section-id'), (({ bar, header, sidebar, topBar, ...rest }) => rest)(after))).toEqual([]);
+    });
+  }
+
+  test.describe('at 1024 touch', () => {
+    test.use({ viewport: { width: 1024, height: 900 }, ...TOUCH });
+
+    test('Move down in the Section menu animates in grid, and focus returns to the Section button', async ({ page }) => {
+      const sections = await kitchenGrid();
+      await quietActivity();
+      await opened(page);
+      await expect(canvas(page)).toHaveClass(/section-canvas--grid/);
+      const first = sections[0]!;
+      await item(page, first.id).locator('[data-section-menu-open]').click();
+      await watchMotion(page);
+      await page.locator('[data-section-menu]:popover-open [data-section-menu-item="move-down"]').click();
+      await expect(placements(page).nth(1)).toHaveAttribute('data-section-id', first.id);
+      await settleCanvas(page);
+      expect(viewTransitionGroups(await motionSeen(page)).length).toBeGreaterThan(0);
+      await expect(item(page, first.id).locator('[data-section-menu-open]')).toBeFocused();
+    });
+  });
+});
+
+test.describe('J7 — keyboard resize, the Width menu and Undo animate (step 5)', () => {
+  test.use({ viewport: { width: 1440, height: 900 }, contextOptions: { reducedMotion: 'no-preference' } });
+
+  test('each keyboard step is a View Transition on --duration-fast; Enter commits without one; Undo animates back; K1 and K4', async ({ page }) => {
+    const sections = await kitchenGrid();
+    await quietActivity();
+    await opened(page);
+    const first = sections[0]!;
+    const card = item(page, first.id);
+    const before = await readBoxes(page, { ...CHROME, ...PLACEMENTS }, 'data-section-id');
+    const stylesBefore = await inlineMotionStyles(page, PLACEMENTS.placement, 'data-section-id');
+    await handleOf(card).focus();
+    await watchMotion(page);
+    await page.keyboard.press('ArrowLeft');
+    await expect(card).toHaveClass(/section-canvas__item--span-6/);
+    await settleCanvas(page);
+    const step = viewTransitionGroups(await motionSeen(page));
+    expect(step.length, 'the step ran in a View Transition').toBeGreaterThan(0);
+    expect(new Set(step.map(({ duration }) => duration))).toEqual(new Set([await tokenDurationMs(page, '--duration-fast')]));
+    await watchMotion(page);
+    await page.keyboard.press('Enter');
+    await expect(liveRegion(page)).toContainText(/set to 6 of 12 columns\./);
+    await settleCanvas(page);
+    expect(viewTransitionGroups(await motionSeen(page)), 'the commit shows what the preview showed: no transition').toEqual([]);
+    // K1: the resized placement and those after it in the order move; the chrome and nothing before it do.
+    const order = sections.map(({ id }) => id);
+    expect(unexpectedShifts(before, await readBoxes(page, { ...CHROME, ...PLACEMENTS }, 'data-section-id'),
+      (name) => name.startsWith('placement:') && order.indexOf(name.split(":")[1] as ProjectSection["id"]) >= 0)).toEqual([]);
+    expect(leftoverStyles(stylesBefore, await inlineMotionStyles(page, PLACEMENTS.placement, 'data-section-id'))).toEqual({});
+
+    // Header Undo of the resize animates back.
+    await watchMotion(page);
+    await undoFromHeader(page, /^Undo: Resized the .+ section to 6 columns$/);
+    await expect(card).toHaveClass(/section-canvas__item--span-8/);
+    await settleCanvas(page);
+    expect(viewTransitionGroups(await motionSeen(page)).length, 'Undo of a resize animates').toBeGreaterThan(0);
+    expect(diffBoxes(before, await readBoxes(page, { ...CHROME, ...PLACEMENTS }, 'data-section-id'))).toEqual([]);
+  });
+
+  test('the Width menu’s choice is a View Transition', async ({ page }) => {
+    const [first] = await kitchenGrid();
+    await opened(page);
+    const card = item(page, first!.id);
+    await card.hover();
+    await card.locator('[data-section-width]').click();
+    await watchMotion(page);
+    await page.locator('[data-width-menu]:popover-open').getByRole('menuitemradio', { name: '4 of 12' }).click();
+    await expect(card).toHaveClass(/section-canvas__item--span-4/);
+    await settleCanvas(page);
+    expect(viewTransitionGroups(await motionSeen(page)).length).toBeGreaterThan(0);
+  });
+});
+
+test.describe('Open question 6 — a change from elsewhere animates by FLIP (step 5)', () => {
+  test.use({ viewport: { width: 1440, height: 900 }, contextOptions: { reducedMotion: 'no-preference' } });
+
+  test('another actor’s resize slides the placements on the wrappers, with no View Transition, and a press during it lands', async ({ page }) => {
+    const sections = await kitchenWithHalves();
+    await quietActivity();
+    await opened(page);
+    await segment(page, 'grid').click();
+    await settleCanvas(page);
+    const stylesBefore = await inlineMotionStyles(page, PLACEMENTS.placement, 'data-section-id');
+    await watchMotion(page);
+    // Elsewhere: straight to the host, which the page hears through its live events.
+    await api.patch(`/api/sections/${sections[0]!.id}`, { columnSpan: 12 });
+    await expect(item(page, sections[0]!.id)).toHaveClass(/section-canvas__item--span-12/);
+    // A press while it plays: Collapse on the last placement takes effect (hit testing stays live under FLIP).
+    const last = item(page, sections[2]!.id);
+    await last.locator('[data-section-collapse]').click();
+    await expect(last.locator('[data-section-collapse]')).toHaveAttribute('aria-expanded', 'false');
+    await settleCanvas(page);
+    const seen = await motionSeen(page);
+    expect(viewTransitionGroups(seen), 'no View Transition for a change from elsewhere').toEqual([]);
+    expect(seen.filter(({ properties }) => properties.includes('transform')).length, 'the wrappers slide (FLIP)').toBeGreaterThan(0);
+    expect(new Set(seen.filter(({ properties }) => properties.includes('transform')).map(({ duration }) => duration)))
+      .toEqual(new Set([await tokenDurationMs(page, '--duration-base')]));
+    expect(leftoverStyles(stylesBefore, await inlineMotionStyles(page, PLACEMENTS.placement, 'data-section-id'))).toEqual({});
   });
 });

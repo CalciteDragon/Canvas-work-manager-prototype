@@ -73,15 +73,20 @@ export function unexpectedShifts(before: Boxes, after: Boxes, allowed: (name: st
  */
 export async function startMotionRecorders(page: Page): Promise<void> {
   await page.evaluate(() => {
-    type Recorder = { loaf: number[]; supported: boolean; raf: number[]; shifts: Array<{ value: number; hadRecentInput: boolean }>; running: boolean };
+    type Recorder = { loaf: number[]; blocking: number[]; supported: boolean; raf: number[]; shifts: Array<{ value: number; hadRecentInput: boolean }>; running: boolean };
     const w = window as unknown as { __motion?: Recorder };
     if (w.__motion?.running) return;
-    const recorder: Recorder = { loaf: [], supported: false, raf: [], shifts: [], running: true };
+    const recorder: Recorder = { loaf: [], blocking: [], supported: false, raf: [], shifts: [], running: true };
     w.__motion = recorder;
     const types = (PerformanceObserver as unknown as { supportedEntryTypes?: string[] }).supportedEntryTypes ?? [];
     if (types.includes('long-animation-frame')) {
       recorder.supported = true;
-      new PerformanceObserver(list => { for (const entry of list.getEntries()) recorder.loaf.push(entry.duration); })
+      new PerformanceObserver(list => {
+        for (const entry of list.getEntries()) {
+          recorder.loaf.push(entry.duration);
+          recorder.blocking.push((entry as unknown as { blockingDuration?: number }).blockingDuration ?? entry.duration);
+        }
+      })
         .observe({ type: 'long-animation-frame' });
     }
     if (types.includes('layout-shift')) {
@@ -102,15 +107,19 @@ export async function startMotionRecorders(page: Page): Promise<void> {
   });
 }
 
-/** K2's reading: frames over 50 ms and the longest, from LoAF where supported, else from rAF intervals. */
-export type FrameTiming = { source: 'long-animation-frame' | 'raf'; over50: number; longest: number; frames: number; layoutShift: number };
+/**
+ * K2's reading: frames over 50 ms and the longest, from LoAF where supported, else from rAF intervals. `longestBlocking`
+ * is the longest LoAF's `blockingDuration`, the part of a frame the main thread held (Slice 85.5 step 5: a View
+ * Transition's capture frame is long on the rig's software renderer while the main thread is free, blocking 0 ms).
+ */
+export type FrameTiming = { source: 'long-animation-frame' | 'raf'; over50: number; longest: number; longestBlocking: number; frames: number; layoutShift: number };
 
 /** K2: stops the recorders and returns the reading. The gate is `longest <= 100` in every run. */
 export async function readMotionRecorders(page: Page): Promise<FrameTiming> {
   // Two frames, so a LoAF entry for the last long frame has been delivered to the observer.
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   return page.evaluate(() => {
-    const recorder = (window as unknown as { __motion?: { loaf: number[]; supported: boolean; raf: number[]; shifts: Array<{ value: number; hadRecentInput: boolean }>; running: boolean } }).__motion;
+    const recorder = (window as unknown as { __motion?: { loaf: number[]; blocking: number[]; supported: boolean; raf: number[]; shifts: Array<{ value: number; hadRecentInput: boolean }>; running: boolean } }).__motion;
     if (!recorder) throw new Error('startMotionRecorders was not called on this document');
     recorder.running = false;
     const durations = recorder.supported ? recorder.loaf : recorder.raf;
@@ -118,6 +127,7 @@ export async function readMotionRecorders(page: Page): Promise<FrameTiming> {
       source: recorder.supported ? 'long-animation-frame' as const : 'raf' as const,
       over50: durations.filter(d => d > 50).length,
       longest: Math.round(Math.max(0, ...durations) * 10) / 10,
+      longestBlocking: Math.round(Math.max(0, ...(recorder.supported ? recorder.blocking : recorder.raf)) * 10) / 10,
       frames: recorder.raf.length,
       layoutShift: Math.round(recorder.shifts.filter(s => !s.hadRecentInput).reduce((sum, s) => sum + s.value, 0) * 1000) / 1000,
     };
@@ -127,9 +137,9 @@ export async function readMotionRecorders(page: Page): Promise<FrameTiming> {
 }
 
 /** K2: the median of several runs' readings, as the sheet reports them. */
-export function medianTiming(runs: FrameTiming[]): { over50: number; longest: number } {
+export function medianTiming(runs: FrameTiming[]): { over50: number; longest: number; longestBlocking: number } {
   const median = (values: number[]) => { const sorted = [...values].sort((a, b) => a - b); return sorted[Math.floor(sorted.length / 2)] ?? 0; };
-  return { over50: median(runs.map(r => r.over50)), longest: median(runs.map(r => r.longest)) };
+  return { over50: median(runs.map(r => r.over50)), longest: median(runs.map(r => r.longest)), longestBlocking: median(runs.map(r => r.longestBlocking ?? r.longest)) };
 }
 
 /** One running animation, as K3 and K5 read it. */

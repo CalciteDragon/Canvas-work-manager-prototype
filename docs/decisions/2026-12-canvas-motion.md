@@ -1,0 +1,83 @@
+# Canvas motion: View Transitions for one's own discrete changes, FLIP for the rest, nothing under reduced motion
+
+**Question**
+
+The owner asked on 2026-12-14 for "seamless animations, and intuitive UX for resizing and moving sections in both
+modes". The canvas animated nothing: a layout switch, a move, a resize, Undo and Redo, and changes from elsewhere all
+repainted in one frame. Which technique animates which change, how do changes that reach the canvas through its inputs
+and the store (Undo, Redo, another tab, an agent) animate, what happens during a gesture, and what does reduced motion
+mean? (§27; [Slice 85.5](../roadmap/active/85.5-container-layout-pass.md), Design M, Open question 6, steps 0 and 5.)
+
+**Options tested**
+
+- *View Transitions for everything* (rejected): step 0's spike found that during a same-document View Transition every
+  press is hit-tested to `<html>` and lost (`::view-transition { pointer-events: none }` does not help), and a
+  transition started mid-drag stalls CDK's grid sort. A change that arrives on its own would swallow a press that lands
+  in its 180 ms.
+- *FLIP for everything* (rejected for one's own discrete changes): a FLIP of the wrappers cannot animate a size change
+  without scaling text, and in grid it feeds its own motion back into CDK's `elementFromPoint` sort (18 sorts instead
+  of 1 in the spike).
+- *View Transitions for one's own discrete changes with no gesture running, FLIP for changes from elsewhere and inside
+  gestures* (chosen).
+- *Plain View Transition groups* (rejected): they escape `main.workspace`'s scroll clip and paint over the top bar.
+  Nested groups (the workspace named only while a transition runs, placements `view-transition-group: nearest`, the
+  workspace's children clipped) keep everything inside.
+- *A cross-fade of a resized placement's two images* (rejected): text doubles for the transition. Only the new image
+  shows, at its own size from the top-left, clipped by its moving group.
+
+**What we learned**
+
+- `startViewTransition` must own the DOM update, so the canvas renders from a *displayed copy* of its layout (mode,
+  order, each span), and a state-keyed effect hands every change to `CanvasMotion`; inside the update callback the
+  canvas sets the copy and calls `detectChanges()` (zoneless and OnPush both work).
+- `ScrollHold`'s `ResizeObserver` correction lands after the transition captured the new state, so the working
+  placement's group slid 120 px and snapped back; the hold's `check()` is called at the end of the update callback.
+- A custom property computes to its unresolved text, so FLIP resolves `--duration-*` through a probe's
+  `transition-duration`.
+- In the product (Kitchen at 1440, the e2e build) a switch's long frame is the transition's capture frame: 57–120 ms of
+  frame time with a Long Animation Frame `blockingDuration` of 0 ms on the rig's software renderer; the update callback's
+  script is 9–13 ms.
+- Two pointer presses 50 ms apart cannot both land on the picker (the second is lost during the first transition), so
+  K5's "two switches 50 ms apart" is a keyboard case: keys reach the focused element during a transition. A pointer
+  press within a switch's 240 ms is lost; that window is accepted.
+
+**Current decision**
+
+`CanvasMotion` (`apps/web/src/app/features/projects/canvas-chrome/canvas-motion.ts`, provided by `ProjectCanvas`)
+owns every canvas animation, and `ProjectCanvas`'s state-keyed entry classifies each layout change:
+- **At once, no motion:** a first render, a page change or a refused move's re-mount, an add or a remove, a gesture's
+  own result (a pointer drop, a pointer resize's release, Enter or blur on a keyboard resize, which the preview already
+  showed), and any change while a gesture (a CDK drag or a pointer resize) runs. Step 6a and 6b hold a change from
+  elsewhere that arrives mid-gesture until it ends, and animate pointer snaps and drops with FLIP.
+- **View Transition (the person's own discrete change):** the picker's switch and its Undo and Redo on `--duration-slow`
+  (240 ms; design review round 2, item 7); a keyboard or Section-menu move, the Width menu, Undo and Redo of those and
+  a keyboard resize's Escape on `--duration-base`; each keyboard resize step on `--duration-fast`. Undo and Redo count
+  as one's own while the header's step is in flight and for 1.5 s after it answers. During a switch the cards keep
+  their DOM stacking order, their header tools fade (and come back on their own opacity transition), and the canvas
+  holds the larger of its old and new heights until the switch ends. The root and the workspace show their new state
+  at once (a cross-fade doubled the header's history label); placements' groups move and resize on `--ease-out`.
+  `moveWithKeyboard` restores focus after the transition's `updateCallbackDone`. Names exist only while one of the
+  canvas's transitions runs (`html[data-canvas-motion]`, `view-transition-name: match-element`), so CDK's clones never
+  duplicate one; the rules are global (`apps/web/src/styles/_canvas-motion.scss`).
+- **FLIP (a change from elsewhere):** another tab, an agent, a refresh or a failed write's rollback: each wrapper is
+  inverted to where it was and plays home on `--duration-base`, so hit testing stays live and a press during it lands
+  (Open question 6 (a), with the technique step 0 chose).
+- **Skips:** a change that arrives while one runs skips the running one to its end; a gesture's start does too. Without
+  `document.startViewTransition` a discrete change takes the FLIP path.
+- **Reduced motion:** under `prefers-reduced-motion: reduce` no View Transition and no FLIP starts: every change lands
+  in one frame. The picker's thumb and the handle's bar have no moving transition there; colour and opacity fades keep
+  the 80 ms cap.
+- **Durations are tokens:** `check-design-tokens.mjs` fails a literal duration in a `transition` or `animation` value
+  anywhere in the app (K6), and FLIP reads the token through a probe.
+
+**Confidence**
+
+Medium: unit cases in `canvas-motion.spec.ts` and `project-canvas.spec.ts` (motion), and journeys in
+`apps/e2e/container-layout.spec.ts` (J1's Undo, J4's switch, K5, K3, the keyboard and menu moves, the keyboard resize,
+the Width menu, a change from elsewhere) with K1–K6. Headless timing is a guard, not a proof of feel; real use is.
+
+**Revisit when**
+
+Real use finds a switch's 240 ms too slow or a lost press during it noticeable, Undo of a change made long before reads
+as someone else's (FLIP) instead of one's own, a browser without nested View Transition groups matters, or the
+flow-vs-grid experiment picks one layout.

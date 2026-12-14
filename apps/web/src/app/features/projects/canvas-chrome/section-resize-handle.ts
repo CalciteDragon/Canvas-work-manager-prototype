@@ -8,6 +8,9 @@ export interface ResizeMeasurement {
   columnGap: number;
 }
 
+/** How a resize started: a pointer press (a gesture) or a keyboard step (Slice 85.5). */
+export type ResizeSource = 'pointer' | 'keyboard';
+
 /** The slider's description, also its visible tip (Slice 85.5, design review round 2, item 16). */
 export const RESIZE_KEYBOARD_HINT = 'Arrow keys change the width. Enter or leaving saves, Escape cancels.';
 
@@ -78,8 +81,11 @@ export class SectionResizeHandle {
   /** Measures the canvas track; injectable so the component stays layout-independent in tests. */
   readonly measure = input.required<() => ResizeMeasurement>();
 
-  /** A resize began: a press, or the first keyboard step of a draft. The canvas shows its guide and badge. */
-  readonly started = output<void>();
+  /**
+   * A resize began: a press (`pointer`, a gesture: no View Transition may run until it ends) or the first keyboard step
+   * of a draft (`keyboard`, whose steps are discrete changes). The canvas shows its guide and badge.
+   */
+  readonly started = output<ResizeSource>();
   /** A live span preview while the user drags or presses a resize key. */
   readonly preview = output<SectionColumnSpan>();
   /** The span to persist on pointer release, Enter, or blur. */
@@ -119,7 +125,7 @@ export class SectionResizeHandle {
       button,
     };
     this.dragging.set(true);
-    this.started.emit();
+    this.started.emit('pointer');
     event.preventDefault();
     event.stopPropagation();
     try {
@@ -194,7 +200,7 @@ export class SectionResizeHandle {
 
     event.preventDefault();
     if (next === current) return;
-    if (this.keyboardSpan() === null) this.started.emit();
+    if (this.keyboardSpan() === null) this.started.emit('keyboard');
     this.keyboardSpan.set(next);
     this.preview.emit(next);
   }

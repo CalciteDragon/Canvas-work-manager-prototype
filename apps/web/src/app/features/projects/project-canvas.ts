@@ -40,7 +40,8 @@ import { SectionCreateDialog } from './section-create-dialog';
 import { Toast } from '../../shared/feedback/toast';
 import { Icon } from '../../shared/components/icon/icon';
 import { LiftStack } from '../../shared/lifts/lift-stack';
-import { attachScrollHold } from './canvas-chrome/scroll-hold';
+import { attachScrollHold, type ScrollHoldHandle } from './canvas-chrome/scroll-hold';
+import { CanvasMotion, type MotionKind, type MotionPace } from './canvas-chrome/canvas-motion';
 import { gridInsertionGaps, gridStartColumns } from './canvas-chrome/grid-insertion-gaps';
 import { ResizeGuide } from './canvas-chrome/resize-guide';
 import { spanAnnouncement, spanLabel } from './canvas-chrome/column-span';
@@ -48,7 +49,7 @@ import { InsertionPoint, type InsertionIntent } from './canvas-chrome/insertion-
 import { LayoutPicker } from './canvas-chrome/layout-picker';
 import { moveDirectionFor } from './canvas-chrome/move-keys';
 import { toolbarFocusin, toolbarKeydown } from './canvas-chrome/toolbar-keys';
-import { SectionResizeHandle, type ResizeMeasurement } from './canvas-chrome/section-resize-handle';
+import { SectionResizeHandle, type ResizeMeasurement, type ResizeSource } from './canvas-chrome/section-resize-handle';
 import { ProjectSectionFrame } from './sections/section-frame/project-section-frame';
 import { SECTION_REGISTRY, definitionFor } from './sections/registry';
 import { ShortcutFrame } from './shortcuts/shortcut-frame';
@@ -68,6 +69,33 @@ interface GridInsertionTarget {
   beforeId: string | null;
   hostSpan: SectionColumnSpan;
 }
+
+/**
+ * The canvas's layout as the template shows it (Slice 85.5): the key `CanvasMotion`'s state-keyed entry watches. The
+ * context changes on a page change or a refused move's re-mount (`canvasRevision`), which always land at once.
+ */
+interface CanvasLayout {
+  context: string;
+  mode: ProjectLayoutMode;
+  order: readonly string[];
+  spans: Readonly<Record<string, SectionColumnSpan>>;
+}
+
+const sameLayout = (a: CanvasLayout, b: CanvasLayout): boolean =>
+  a.context === b.context && a.mode === b.mode && a.order.length === b.order.length
+  && a.order.every((id, index) => id === b.order[index] && a.spans[id] === b.spans[id]);
+
+/** The same placements, in any order: a move or a resize, not an add or a remove. */
+const sameMembers = (a: CanvasLayout, b: CanvasLayout): boolean =>
+  a.order.length === b.order.length && b.order.every((id) => id in a.spans);
+
+/**
+ * How long a change the canvas announced (`expectChange`) waits for the store or the shell to paint it: they paint
+ * optimistically, at once, so this only bounds a change that never came (a drop back onto its own place).
+ */
+const EXPECTED_CHANGE_MS = 1000;
+/** After Undo or Redo answers, how long a layout change still counts as that step's (its refresh follows the reply). */
+const HISTORY_STEP_MS = 1500;
 
 /** How far the pointer travels, and how long it stays, before removal controls take it again. */
 const SETTLE_MOVE_PX = 8;
@@ -92,7 +120,7 @@ const SETTLE_MS = 700;
     SectionResizeHandle,
     ShortcutFrame,
   ],
-  providers: [ProjectPageStore, ShortcutStore],
+  providers: [ProjectPageStore, ShortcutStore, CanvasMotion],
   host: { '[attr.data-removal-settling]': 'removalSettling() ? "" : null' },
   templateUrl: './project-canvas.html',
   styleUrl: './project-canvas.scss',
@@ -177,7 +205,25 @@ export class ProjectCanvas {
   private returnFocusTo: HTMLElement | null = null;
   /** The placement a dialog create just made; closing the dialog reveals it instead of returning focus. */
   private createdPlacementId: string | null = null;
-  private releaseScrollHold: () => void = () => undefined;
+  private releaseScrollHold: ScrollHoldHandle = Object.assign(() => undefined, { check: () => undefined });
+  /** Slice 85.5: every canvas animation goes through it. */
+  private readonly motion = inject(CanvasMotion);
+  /**
+   * The canvas's layout as displayed (Slice 85.5). The template, `displayedSpan`, the grid gaps, `atCanvasEnd` and the
+   * guide read it; writes, `resolvePosition` and `layoutEditable` read the store. The motion entry sets it, inside a
+   * View Transition's update callback for the person's own change.
+   */
+  private readonly displayedLayout = signal<CanvasLayout | null>(null);
+  /** A layout switch is running: the cards' header tools are faded (design review round 2, item 7). */
+  readonly switching = signal(false);
+  /** The change the canvas just asked for, so the entry knows it is the person's own, or a gesture's result. */
+  private expected: { kind: 'own' | 'gesture'; pace: MotionPace; until: number; settle: () => void } | null = null;
+  private expectedTimer: ReturnType<typeof setTimeout> | null = null;
+  /** The placement a pointer resize is running on: a gesture (step 6b animates its snaps). */
+  private pointerResize: string | null = null;
+  private layoutSequence = 0;
+  /** Undo or Redo is in flight, or answered moments ago: its layout change is the person's own. */
+  private historyStepUntil = 0;
   private readonly route = inject(ActivatedRoute);
   private readonly fragment = toSignal(this.route.fragment, { initialValue: null });
   /** The task a link names beside its section fragment (Slice 82.1, R2.1). */
@@ -221,6 +267,30 @@ export class ProjectCanvas {
   readonly layoutMode = computed<ProjectLayoutMode>(() =>
     this.settings.flags().gridProjectLayout ? this.projectLayoutMode() : 'flow',
   );
+  /** The layout the inputs and the store say now; the motion entry carries it to `displayedLayout`. */
+  private readonly targetLayout = computed<CanvasLayout>(() => {
+    const placements = this.store.placements();
+    return {
+      context: `${this.projectId()}:${this.pageId()}:${this.store.canvasRevision()}`,
+      mode: this.layoutMode(),
+      order: placements.map(placementId),
+      spans: Object.fromEntries(placements.map((placement) => [placementId(placement), placementSpan(placement)])),
+    };
+  }, { equal: sameLayout });
+  /** The mode the canvas shows: the store's once the motion entry has carried it over. */
+  readonly displayedMode = computed<ProjectLayoutMode>(() => this.displayedLayout()?.mode ?? this.layoutMode());
+  /**
+   * The store's placements (their content is always current) in the displayed order. Until the entry has carried an
+   * add or a remove over, which it does at once, the store's own order.
+   */
+  readonly displayedPlacements = computed<ProjectCanvasPlacement[]>(() => {
+    const placements = this.store.placements();
+    const shown = this.displayedLayout();
+    if (shown === null || shown.order.length !== placements.length) return placements;
+    const byId = new Map(placements.map((placement) => [placementId(placement), placement]));
+    const ordered = shown.order.flatMap((id) => byId.get(id) ?? []);
+    return ordered.length === placements.length ? ordered : placements;
+  });
   /**
    * Insertion, add, drag and resize need a complete order and a page that is not read-only
    * (Slice 79: an archived project or ancestor shows its sections, never their layout writes).
@@ -240,36 +310,36 @@ export class ProjectCanvas {
    * The Width menu's layout for every frame, or `null` where a width cannot change here: a read-only page, or below
    * 48rem, where every placement is full width (Slice 85.5).
    */
-  readonly widthMode = computed<ProjectLayoutMode | null>(() => (this.readOnly() || this.narrow() ? null : this.layoutMode()));
+  readonly widthMode = computed<ProjectLayoutMode | null>(() => (this.readOnly() || this.narrow() ? null : this.displayedMode()));
   /** The guide's previewed width and, in grid, the resized placement's first column. */
   readonly resizeGuide = computed<{ span: SectionColumnSpan; start: number } | null>(() => {
     const id = this.activeResize();
     if (id === null) return null;
-    const placements = this.store.placements();
+    const placements = this.displayedPlacements();
     const index = placements.findIndex((placement) => placementId(placement) === id);
     if (index < 0) return null;
     const spans = placements.map((placement) => this.displayedSpan(placement));
-    return { span: spans[index]!, start: this.layoutMode() === 'grid' ? gridStartColumns(spans)[index]! : 0 };
+    return { span: spans[index]!, start: this.displayedMode() === 'grid' ? gridStartColumns(spans)[index]! : 0 };
   });
   /** The placements whose end edge is the canvas's (a full row in flow, the twelfth column in grid). */
   readonly atCanvasEnd = computed<ReadonlySet<string>>(() => {
-    const placements = this.store.placements();
+    const placements = this.displayedPlacements();
     const spans = placements.map((placement) => this.displayedSpan(placement));
-    const starts = this.layoutMode() === 'grid' ? gridStartColumns(spans) : spans.map(() => 0);
+    const starts = this.displayedMode() === 'grid' ? gridStartColumns(spans) : spans.map(() => 0);
     return new Set(placements.filter((_, index) => starts[index]! + spans[index]! === 12).map((placement) => placementId(placement)));
   });
   /** Grid gaps are fine-pointer targets: touch adds from the rows between sections and the end (round 2, item 9). */
   readonly insertionGaps = computed<GridInsertionTarget[]>(() => {
-    if (!this.layoutEditable() || this.layoutMode() !== 'grid' || this.coarse()) return [];
-    const placements = this.store.placements();
-    return gridInsertionGaps(placements.map((placement) => placementSpan(placement))).flatMap((gap) => {
+    if (!this.layoutEditable() || this.displayedMode() !== 'grid' || this.coarse()) return [];
+    const placements = this.displayedPlacements();
+    return gridInsertionGaps(placements.map((placement) => this.layoutSpan(placement))).flatMap((gap) => {
       const hostPlacement = placements[gap.index - 1];
       if (hostPlacement === undefined) return [];
       return [{
         ...gap,
         hostId: placementId(hostPlacement),
         beforeId: placements[gap.index] === undefined ? null : placementId(placements[gap.index]!),
-        hostSpan: placementSpan(hostPlacement),
+        hostSpan: this.layoutSpan(hostPlacement),
       }];
     });
   });
@@ -322,11 +392,14 @@ export class ProjectCanvas {
     });
     inject(DestroyRef).onDestroy(() => {
       this.destroyed = true;
+      this.settleExpected();
+      this.motion.skip();
       this.releaseArrivalWatch();
       this.releaseLift?.();
       this.releaseScrollHold();
     });
     this.watchRemovalSettling();
+    this.watchLayoutChanges();
     // The working placement stays still while placements above it grow (Slice 75, W1-030).
     afterNextRender(() => {
       this.releaseScrollHold = attachScrollHold(this.host.nativeElement, '.section-canvas__item');
@@ -496,8 +569,121 @@ export class ProjectCanvas {
       : shortcutNameOf(placement.shortcut.source, placement.shortcut.sourceProjectName);
   }
 
+  /** The width shown: a resize's preview over the displayed layout's span. */
   displayedSpan(placement: ProjectCanvasPlacement): SectionColumnSpan {
-    return this.resizePreview()[placementId(placement)] ?? placementSpan(placement);
+    return this.resizePreview()[placementId(placement)] ?? this.layoutSpan(placement);
+  }
+
+  /** The displayed layout's span, without a preview. */
+  private layoutSpan(placement: ProjectCanvasPlacement): SectionColumnSpan {
+    return this.displayedLayout()?.spans[placementId(placement)] ?? placementSpan(placement);
+  }
+
+  /**
+   * Slice 85.5: the state-keyed motion entry. A layout, order or span change reaching the inputs or the store does not
+   * reach the template directly: this effect hands it to `CanvasMotion`, which carries it to `displayedLayout`. A first
+   * render, a page change, an add or a remove, a gesture's own result (a drop, a resize's release, which showed it
+   * already) and any change while a gesture runs land at once; the person's own discrete change (announced with
+   * `expectChange`, or Undo and Redo) runs in a View Transition; anything else came from elsewhere and plays by FLIP.
+   */
+  private watchLayoutChanges(): void {
+    let stepping = false;
+    effect(() => {
+      const pending = this.history?.transitionPending() ?? null;
+      if (pending !== null) this.historyStepUntil = Number.POSITIVE_INFINITY;
+      else if (stepping) this.historyStepUntil = performance.now() + HISTORY_STEP_MS;
+      stepping = pending !== null;
+    });
+    effect(() => {
+      const next = this.targetLayout();
+      untracked(() => this.present(next));
+    });
+  }
+
+  private present(next: CanvasLayout): void {
+    const shown = this.displayedLayout();
+    if (shown !== null && sameLayout(shown, next)) return;
+    const expected = this.takeExpected();
+    const kind: MotionKind =
+      shown === null || shown.context !== next.context || !sameMembers(shown, next) || expected?.kind === 'gesture'
+        || this.motion.gestureActive() ? 'instant'
+      : expected?.kind === 'own' || performance.now() < this.historyStepUntil ? 'discrete' : 'elsewhere';
+    const switching = kind !== 'instant' && shown !== null && shown.mode !== next.mode;
+    // Round 2, item 7: the canvas holds the larger of its old and new heights until the switch ends.
+    const heldHeight = switching ? this.canvasElement()?.getBoundingClientRect().height ?? 0 : 0;
+    const sequence = ++this.layoutSequence;
+    const run = this.motion.run({
+      kind,
+      pace: shown !== null && shown.mode !== next.mode ? 'slow' : expected?.pace ?? 'base',
+      apply: () => {
+        this.displayedLayout.set(this.targetLayout());
+        this.switching.set(switching);
+      },
+      render: () => this.renderNow(),
+      rendered: () => {
+        this.releaseScrollHold.check();
+        if (heldHeight > 0) this.holdCanvasHeight(heldHeight);
+      },
+      items: () => this.placementElements(),
+    });
+    void run.updateCallbackDone.then(() => expected?.settle());
+    void run.finished.then(() => {
+      if (this.layoutSequence !== sequence) return;
+      this.switching.set(false);
+      this.holdCanvasHeight(0);
+    });
+  }
+
+  /**
+   * Says the next layout change is the canvas's own: `own` (a discrete change, a View Transition at `pace`) or
+   * `gesture` (lands at once). Resolves once that change is in the DOM, or after `EXPECTED_CHANGE_MS` if none came.
+   */
+  private expectChange(kind: 'own' | 'gesture', pace: MotionPace = 'base'): Promise<void> {
+    this.settleExpected();
+    return new Promise<void>((resolve) => {
+      const expected = { kind, pace, until: performance.now() + EXPECTED_CHANGE_MS, settle: resolve };
+      this.expected = expected;
+      this.expectedTimer = setTimeout(() => {
+        if (this.expected === expected) this.settleExpected();
+      }, EXPECTED_CHANGE_MS);
+    });
+  }
+
+  private takeExpected(): { kind: 'own' | 'gesture'; pace: MotionPace; settle: () => void } | null {
+    const expected = this.expected;
+    if (this.expectedTimer !== null) clearTimeout(this.expectedTimer);
+    this.expectedTimer = null;
+    this.expected = null;
+    if (expected === null) return null;
+    if (performance.now() > expected.until) {
+      expected.settle();
+      return null;
+    }
+    return expected;
+  }
+
+  private settleExpected(): void {
+    this.takeExpected()?.settle();
+  }
+
+  /** Inside a View Transition's update callback: render the new state now. */
+  private renderNow(): void {
+    if (!this.destroyed) this.changeDetector.detectChanges();
+  }
+
+  private canvasElement(): HTMLElement | null {
+    return this.host.nativeElement.querySelector<HTMLElement>('[data-section-canvas]');
+  }
+
+  private placementElements(): HTMLElement[] {
+    return [...this.host.nativeElement.querySelectorAll<HTMLElement>('[data-section-canvas] > .section-canvas__item')];
+  }
+
+  /** Holds the canvas at least `height` tall during a switch, so nothing below it snaps; 0 lets it go. */
+  private holdCanvasHeight(height: number): void {
+    const canvas = this.canvasElement();
+    if (canvas === null) return;
+    canvas.style.minHeight = height > canvas.getBoundingClientRect().height ? `${height}px` : '';
   }
 
   /** Every handle measures the same track, so one stable function serves them all. */
@@ -510,8 +696,32 @@ export class ProjectCanvas {
     };
   };
 
+  /**
+   * A resize's live width. A keyboard step is a discrete change, so it runs through `CanvasMotion` on the fast token
+   * (and is dropped if the resize ended before its transition's update callback); a pointer's lands at once (step 6b
+   * animates its snaps).
+   */
   setResizePreview(id: string, span: SectionColumnSpan): void {
-    this.resizePreview.update((current) => ({ ...current, [id]: span }));
+    const apply = () => this.resizePreview.update((current) => ({ ...current, [id]: span }));
+    if (this.pointerResize === id || this.activeResize() !== id) {
+      apply();
+      return;
+    }
+    this.runDiscrete('fast', () => {
+      if (this.activeResize() === id) apply();
+    });
+  }
+
+  /** One discrete change the canvas makes to its own displayed state (a keyboard resize step, its Escape). */
+  private runDiscrete(pace: MotionPace, apply: () => void): void {
+    this.motion.run({
+      kind: 'discrete',
+      pace,
+      apply,
+      render: () => this.renderNow(),
+      rendered: () => this.releaseScrollHold.check(),
+      items: () => this.placementElements(),
+    });
   }
 
   clearResizePreview(id: string): void {
@@ -523,37 +733,74 @@ export class ProjectCanvas {
     });
   }
 
-  startResize(placement: ProjectCanvasPlacement): void {
-    this.activeResize.set(placementId(placement));
+  /** A resize began; a pointer's is a gesture, so no View Transition runs until it ends. */
+  startResize(placement: ProjectCanvasPlacement, source: ResizeSource = 'keyboard'): void {
+    const id = placementId(placement);
+    this.activeResize.set(id);
+    if (source === 'pointer' && this.pointerResize === null) {
+      this.pointerResize = id;
+      this.motion.beginGesture();
+    }
   }
 
-  /** A pointer release, Enter or blur, and the Width menu: one write, one history step, one announcement. */
+  /**
+   * A pointer release, Enter or blur: one write, one history step, one announcement. The preview already showed the
+   * width, so the store's change is a gesture's result and lands at once.
+   */
   commitResize(placement: ProjectCanvasPlacement, span: SectionColumnSpan): void {
     const id = placementId(placement);
     this.clearResizePreview(id);
     this.endResize(id);
+    this.writeSpan(placement, span, 'gesture');
+  }
+
+  /** Escape or a cancelled pointer: a keyboard draft's width goes back as a discrete change, a pointer's at once. */
+  cancelResize(placement: ProjectCanvasPlacement): void {
+    const id = placementId(placement);
+    if (this.pointerResize === id || !(id in this.resizePreview())) this.clearResizePreview(id);
+    else this.runDiscrete('base', () => this.clearResizePreview(id));
+    if (this.endResize(id)) this.announce('Resize cancelled.');
+  }
+
+  /** The Width menu's choice (WCAG 2.5.7): the resize's write and history step, animated as a discrete change. */
+  chooseWidth(placement: ProjectCanvasPlacement, span: SectionColumnSpan): void {
+    this.writeSpan(placement, span, 'own');
+  }
+
+  private writeSpan(placement: ProjectCanvasPlacement, span: SectionColumnSpan, kind: 'own' | 'gesture'): void {
     if (span === placementSpan(placement)) return;
+    void this.expectChange(kind);
     this.announce(spanAnnouncement(this.placementName(placement), this.layoutMode(), span));
     if (placement.kind === 'section') void this.store.setColumnSpan(placement.section.id, span);
     else void this.store.setColumnSpanShortcut(placement.shortcut.id, span);
   }
 
-  cancelResize(placement: ProjectCanvasPlacement): void {
-    const id = placementId(placement);
-    this.clearResizePreview(id);
-    if (this.endResize(id)) this.announce('Resize cancelled.');
-  }
-
-  /** The Width menu's choice (WCAG 2.5.7), committed as a resize is. */
-  chooseWidth(placement: ProjectCanvasPlacement, span: SectionColumnSpan): void {
-    this.commitResize(placement, span);
-  }
-
   /** Ends the resize of `id`, if it is the one running; says whether it was. */
   private endResize(id: string): boolean {
+    if (this.pointerResize === id) {
+      this.pointerResize = null;
+      this.motion.endGesture();
+    }
     if (this.activeResize() !== id) return false;
     this.activeResize.set(null);
     return true;
+  }
+
+  /** A CDK drag is a gesture: no View Transition runs until it ends (Slice 85.5). */
+  dragStarted(): void {
+    this.sorting.set(true);
+    this.motion.beginGesture();
+  }
+
+  dragEnded(): void {
+    this.sorting.set(false);
+    this.motion.endGesture();
+  }
+
+  /** The picker's choice: the shell paints it at once, and the switch is the person's own (a View Transition). */
+  chooseLayout(mode: ProjectLayoutMode): void {
+    void this.expectChange('own', 'slow');
+    this.onLayoutModeChange()(mode);
   }
 
   /**
@@ -617,6 +864,8 @@ export class ProjectCanvas {
     const data = event.item.data as { kind?: string; id?: string } | string;
     const isShortcut = typeof data !== 'string' && data.kind === 'shortcut';
     const id = (typeof data === 'string' ? data : data.id) as string;
+    // The drop showed where it lands: the store's new order is the gesture's result and lands at once.
+    void this.expectChange('gesture');
     const persisted = isShortcut
       ? await this.store.moveShortcut(id as SectionShortcutId, event.currentIndex)
       : await this.store.moveSection(id as SectionId, event.currentIndex);
@@ -637,12 +886,17 @@ export class ProjectCanvas {
     if (position < 0 || position >= placements.length) return;
     const moved = placements[from]!;
     this.keyboardMovePending.update((current) => new Set(current).add(id));
+    // A discrete change of the person's own: a View Transition. Focus waits for its update callback, so it lands on
+    // the new DOM, not the old state's snapshot.
+    const shown = this.expectChange('own');
     const ok = moved.kind === 'section'
       ? await this.store.moveSection(moved.section.id, position)
       : await this.store.moveShortcut(moved.shortcut.id, position);
     if (ok) {
       this.announce(`Moved ${this.placementName(moved)} to position ${position + 1} of ${placements.length}.`);
     }
+    await shown;
+    if (this.destroyed) return;
     afterNextRender(() => {
       // On touch (Slice 85.1 R8) the moved item's Section button takes focus; there is no grip.
       const handle = [...this.host.nativeElement.querySelectorAll<HTMLElement>('[data-section-drag-handle], [data-shortcut-drag-handle], [data-section-menu-open]')]

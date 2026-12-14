@@ -83,6 +83,10 @@ schema-version-6 converter was removed in Slice 66.
   words while it runs, or through a Width menu (a tool on a fine pointer, a Section menu submenu on touch); adding a
   section is a hairline and chip between rows, a ghost cell in a grid gap and an "Add section" button at the end
   (Slice 85.5, step 4).
+  The canvas animates its layout through `CanvasMotion` (Slice 85.5, step 5): one's own switch, keyboard and menu
+  moves, Width choices and keyboard resize steps (and their Undo and Redo) in a View Transition, changes from elsewhere
+  by FLIP, a gesture's result at once, and nothing under reduced motion
+  ([decision](../../../decisions/2026-12-canvas-motion.md)).
   Section headings name their regions, tools form one roving toolbar on a fine pointer and one labelled Section menu on touch
   (with Move up and Move down, Slice 85.1 R8), and a persistent Add a
   section follows the drop list. Collapse and width are optimistic placement fields; collapse

@@ -785,7 +785,7 @@ repaints the confirmed mode. It shares the project-write count, `whileWriting` a
 second path for the same field — the old development-panel control is deleted, and `/prototype/state`'s list is rigging
 that the store hears about only through the live frame's refresh. The picker's tip sits on its start side in the bar's
 empty band; `keydown` marks keyboard modality, because `:focus-visible` is not reported for script focus everywhere.
-The switch does not animate yet (step 5's `CanvasMotion`); only the thumb's slide is a CSS transition.
+Step 5 animates the switch (below); the thumb's slide is a CSS transition.
 
 **Slice 85.5 (step 4): the controls.** `InsertionPoint` draws design A: `kind="before"` is a 24 px target centred in
 the canvas's `--canvas-row-gap` holding a hairline (`[data-insertion-rule]`) and a chip (`[data-insertion-chip]`, a
@@ -815,3 +815,29 @@ the current one checked); `open()` focuses the checked one, `chosen` emits only 
 radios are not toolbar stops) and, on touch, `SectionToolsMenu` nests it as a submenu after Move down (Right, Enter
 or Space open it, Left or Escape return). Both emit `widthChosen`, which the canvas's `chooseWidth` sends through
 `commitResize`, so it is one resize in history. The frames get `widthMode` only when the layout is editable and wide.
+
+**Slice 85.5 (step 5): canvas motion.** `ProjectCanvas` renders its layout from `displayedLayout` (mode, order and each
+span, keyed by a context of project, page and `canvasRevision`), not from the store: the template's placements
+(`displayedPlacements()`, the store's current placements in the displayed order), `displayedMode()`, `displayedSpan()`
+(a resize preview over the displayed span), `insertionGaps()`, `atCanvasEnd()`, `resizeGuide()` and `widthMode()` read
+it; writes, `resolvePosition`, `layoutEditable()` and announcements read the store. `watchLayoutChanges()`'s effect hands
+every change of `targetLayout` to `present()`, which classifies it and calls `CanvasMotion.run`:
+- *instant* for a first render, a context change, an add or a remove (`sameMembers`), a change the canvas announced as
+  a `gesture` (`drop()`, `commitResize()`), or any change while `motion.gestureActive()` (a CDK drag between
+  `dragStarted()` and `dragEnded()`, a pointer resize from `startResize(…, 'pointer')` to its commit or cancel);
+- *discrete* (a View Transition) for a change the canvas announced as `own` (`chooseLayout()`, `moveWithKeyboard()`,
+  `chooseWidth()`) or one that lands while the header's Undo or Redo is in flight or within `HISTORY_STEP_MS` of it;
+- *elsewhere* (FLIP) for anything else.
+
+`expectChange(kind, pace)` announces the next change and resolves when it is in the DOM (or after `EXPECTED_CHANGE_MS`);
+`moveWithKeyboard` awaits it before restoring focus. A switch is paced `slow`, sets `switching` (the cards' tools fade)
+and holds the canvas's `min-height` at its old height until the run finishes. Keyboard resize steps and a keyboard
+draft's Escape run as discrete changes on the resize preview (`runDiscrete`), dropped if the resize ended first.
+`attachScrollHold` returns its disposer with `check`, which the update callback calls (`rendered`) so the working
+placement's group does not slide. The View Transition CSS is global (`styles/_canvas-motion.scss`) and hangs off
+`html[data-canvas-motion]`, which `CanvasMotion` sets to the pace only while its transition runs.
+**The traps:** a placement name must never be fixed (CDK's preview and placeholder are clones), so it is
+`match-element` under the attribute only; a press during a View Transition is lost, so nothing that arrives on its own
+may start one; and a change must never reach the template around the entry, or it renders without motion and the
+displayed copy goes stale (`displayedPlacements()` falls back to the store's order only for a membership change, which
+the entry lands at once).
