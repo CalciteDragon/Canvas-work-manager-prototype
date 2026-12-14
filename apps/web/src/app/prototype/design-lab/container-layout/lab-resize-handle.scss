@@ -1,0 +1,150 @@
+// The host is the 24 px target: half the 16 px gap outward, one padding inward (never the content box).
+:host {
+  position: absolute;
+  z-index: var(--z-canvas-resize);
+  inset-block: 0;
+  inline-size: var(--size-target-min);
+  pointer-events: var(--canvas-overlay-pointer-events, auto);
+  opacity: var(--canvas-overlay-opacity, var(--canvas-chrome-opacity, 1));
+  touch-action: none;
+  transition: opacity var(--duration-fast) var(--ease-out);
+}
+
+:host([data-edge='end']) {
+  inset-inline-end: calc(var(--space-4) / -2);
+}
+
+:host([data-edge='start']) {
+  inset-inline-start: calc(var(--space-4) / -2);
+  opacity: var(--canvas-start-opacity, 0);
+}
+
+:host([data-lab-state]:not([data-lab-state='rest'])) {
+  opacity: 1;
+}
+
+[data-resize-handle] {
+  position: relative;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+[data-resize-handle]:focus-visible {
+  outline: none;
+}
+
+// The visible mark, vertically centred; each alternative places and draws it.
+.mark {
+  position: absolute;
+  inset-block-start: 50%;
+  display: grid;
+  place-items: center;
+  inline-size: var(--canvas-handle-bar);
+  block-size: var(--canvas-handle-bar-length);
+  border-radius: var(--radius-pill);
+  background: var(--canvas-control-ink);
+  translate: 0 -50%;
+  transition:
+    inline-size var(--duration-fast) var(--ease-out),
+    block-size var(--duration-base) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out),
+    opacity var(--duration-fast) var(--ease-out);
+}
+
+[data-resize-handle]:is(:hover, .is-hover, :focus-visible, .is-focus) .mark {
+  inline-size: var(--canvas-handle-bar-active);
+  block-size: var(--canvas-handle-bar-length-active);
+  background: var(--color-accent);
+}
+
+[data-resize-handle]:is(:focus-visible, .is-focus) .mark {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--border-focus);
+}
+
+// Dragging: the bar runs the card's straight edge.
+[data-resize-handle]:is(:active, .is-pressed) .mark {
+  inline-size: var(--canvas-handle-bar-active);
+  block-size: calc(100% - var(--radius-lg) * 2);
+  background: var(--color-accent);
+}
+
+// A: in the gap, a quarter-gap outside the edge.
+:host([data-variant='a'][data-edge='end']) .mark {
+  inset-inline-start: calc(100% - var(--space-4) / 4 - var(--canvas-handle-bar) / 2);
+}
+
+:host([data-variant='a'][data-edge='start']) .mark {
+  inset-inline-end: calc(100% - var(--space-4) / 4 - var(--canvas-handle-bar) / 2);
+}
+
+// B: just inside the edge, only while the card is hovered or focused.
+:host([data-variant='b'][data-edge='end']) .mark {
+  inset-inline-end: calc(var(--space-4) / 2 + var(--space-1));
+}
+
+:host([data-variant='b'][data-edge='start']) .mark {
+  inset-inline-start: calc(var(--space-4) / 2 + var(--space-1));
+}
+
+:host([data-variant='b']) {
+  opacity: var(--canvas-reveal-opacity, 0);
+}
+
+// C: a raised pill inside the card's padding with the splitter mark.
+:host([data-variant='c']) .mark {
+  inline-size: var(--canvas-handle-pill-width);
+  block-size: var(--canvas-handle-pill-length);
+  border: var(--border-hairline) solid var(--control-secondary-edge-hover);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-sm);
+  color: var(--canvas-control-ink);
+}
+
+:host([data-variant='c'][data-edge='end']) .mark {
+  inset-inline-end: calc(var(--space-4) / 2 + var(--border-focus));
+}
+
+:host([data-variant='c'][data-edge='start']) .mark {
+  inset-inline-start: calc(var(--space-4) / 2 + var(--border-focus));
+}
+
+:host([data-variant='c']) .mark app-icon {
+  inline-size: var(--canvas-handle-pill-width);
+}
+
+:host([data-variant='c']) [data-resize-handle]:is(:hover, .is-hover, :focus-visible, .is-focus, :active, .is-pressed) .mark {
+  inline-size: var(--canvas-handle-pill-width);
+  block-size: var(--canvas-handle-pill-length);
+  border-color: var(--color-accent);
+  background: var(--color-surface-raised);
+  color: var(--color-accent);
+}
+
+@media (any-pointer: coarse) {
+  :host,
+  :host([data-variant='b']) {
+    opacity: 1;
+  }
+}
+
+@media (forced-colors: active) {
+  .mark {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
+
+  [data-resize-handle]:is(:hover, .is-hover, :focus-visible, .is-focus, :active, .is-pressed) .mark {
+    background: Highlight;
+  }
+
+  :host([data-variant='c']) .mark {
+    border-color: CanvasText;
+    background: Canvas;
+    color: CanvasText;
+  }
+}

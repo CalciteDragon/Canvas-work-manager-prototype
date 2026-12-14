@@ -67,6 +67,7 @@
 | `DesignLabPage`, `DesignLabStore` | component / injectable | §67 | [API](../../../api/injectables/DesignLabStore.html) |
 | `DesignLabToken`, `DesignLabExport` | interfaces | A knob as data; the export shape | [API](../../../api/interfaces/DesignLabToken.html) |
 | `LivePanels`, `PrimitivePanels`, `ControlPanels`, `PlanePanels`, `SectionCanvasFrame`, `StubSectionContent` | components | The catalogue | [API](../../../api/components/LivePanels.html) |
+| `ContainerLayoutLab`, `LabLayoutPicker`, `LabInsertion`, `LabResizeHandle`, `LabResizeGuide` | components | Slice 85.5's container layout alternatives (design review) | [API](../../../api/components/ContainerLayoutLab.html) |
 
 ## Dependencies
 

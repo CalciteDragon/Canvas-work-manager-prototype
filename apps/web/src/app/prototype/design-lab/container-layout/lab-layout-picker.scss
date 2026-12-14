@@ -1,0 +1,184 @@
+// Quiet at rest (the canvas chrome's rest emphasis), full on hover and focus.
+:host {
+  display: inline-flex;
+  opacity: var(--canvas-chrome-rest-opacity);
+  transition: opacity var(--duration-fast) var(--ease-out);
+}
+
+:host(:hover),
+:host(:focus-within),
+:host([data-lab-state]:not([data-lab-state='rest'])) {
+  opacity: 1;
+}
+
+.picker {
+  display: inline-flex;
+  align-items: center;
+}
+
+.picker__segment {
+  position: relative;
+  display: inline-grid;
+  inline-size: var(--canvas-picker-segment);
+  block-size: var(--canvas-picker-segment);
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: var(--canvas-picker-segment-radius);
+  background: transparent;
+  color: var(--canvas-control-ink);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out);
+}
+
+.picker__segment[aria-pressed='true'] {
+  color: var(--canvas-control-ink-strong);
+}
+
+@media (hover: hover) {
+  .picker__segment:hover:not([aria-pressed='true'], [aria-disabled='true']) {
+    background: var(--canvas-control-fill-hover);
+    color: var(--canvas-control-ink-strong);
+  }
+}
+
+.picker__segment.is-hover:not([aria-pressed='true'], [aria-disabled='true']) {
+  background: var(--canvas-control-fill-hover);
+  color: var(--canvas-control-ink-strong);
+}
+
+.picker__segment:is(:active, .is-pressed):not([aria-disabled='true']) {
+  background: var(--canvas-control-fill-pressed);
+  color: var(--canvas-control-ink-strong);
+}
+
+.picker__segment:is(:focus-visible, .is-focus) {
+  z-index: var(--z-canvas-insertion);
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--border-focus);
+}
+
+.picker__segment[aria-disabled='true'] {
+  cursor: var(--cursor-disabled);
+}
+
+:host([data-disabled]) .picker {
+  opacity: var(--opacity-disabled);
+}
+
+// A visible name on hover and focus, under the segment and aligned to the canvas's inline end.
+.picker__tip {
+  position: absolute;
+  z-index: var(--z-sticky-control);
+  inset-block-start: calc(100% + var(--space-2));
+  inset-inline-end: 0;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-text);
+  color: var(--color-background);
+  font-size: var(--font-size-sm);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--duration-fast) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .picker__segment:hover .picker__tip { opacity: 1; }
+}
+
+.picker__segment:is(:focus-visible, .is-hover, .is-focus) .picker__tip {
+  opacity: 1;
+}
+
+// A: an inset track; the pressed segment is a raised thumb.
+:host([data-variant='a']) .picker {
+  padding: var(--canvas-picker-inset);
+  border-radius: var(--canvas-picker-radius);
+  background: var(--canvas-picker-track);
+}
+
+:host([data-variant='a']) .picker__segment[aria-pressed='true'] {
+  background: var(--canvas-picker-thumb);
+  box-shadow: var(--shadow-sm);
+}
+
+// B: an outlined pair with a hairline between; the pressed segment takes the pressed fill.
+:host([data-variant='b']) .picker {
+  border: var(--border-hairline) solid var(--control-secondary-edge-hover);
+  border-radius: var(--canvas-picker-radius);
+}
+
+:host([data-variant='b']) .picker__segment {
+  border-radius: 0;
+}
+
+:host([data-variant='b']) .picker__segment:first-child {
+  border-start-start-radius: var(--canvas-picker-segment-radius);
+  border-end-start-radius: var(--canvas-picker-segment-radius);
+  border-inline-end: var(--border-hairline) solid var(--control-secondary-edge-hover);
+}
+
+:host([data-variant='b']) .picker__segment:last-child {
+  border-start-end-radius: var(--canvas-picker-segment-radius);
+  border-end-end-radius: var(--canvas-picker-segment-radius);
+}
+
+:host([data-variant='b']) .picker__segment:is(:focus-visible, .is-focus) {
+  outline-offset: calc(var(--border-focus) * -1);
+}
+
+:host([data-variant='b']) .picker__segment[aria-pressed='true'] {
+  background: var(--canvas-control-fill-pressed);
+}
+
+// C: bare icons; the pressed one carries a short bar under it.
+:host([data-variant='c']) .picker {
+  gap: var(--space-1);
+}
+
+:host([data-variant='c']) .picker__segment::after {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline: var(--space-2);
+  block-size: var(--canvas-picker-indicator);
+  border-radius: var(--radius-pill);
+  background: currentColor;
+  content: '';
+  opacity: 0;
+  transition: opacity var(--duration-fast) var(--ease-out);
+}
+
+:host([data-variant='c']) .picker__segment[aria-pressed='true']::after {
+  opacity: 1;
+}
+
+@media (any-pointer: coarse) {
+  :host { opacity: 1; }
+
+  .picker__segment {
+    inline-size: var(--size-hit-target);
+    block-size: var(--size-hit-target);
+  }
+}
+
+@media (forced-colors: active) {
+  .picker {
+    border: var(--border-hairline) solid ButtonText;
+  }
+
+  .picker__segment[aria-pressed='true'] {
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+
+  .picker__tip {
+    border: var(--border-hairline) solid CanvasText;
+    background: Canvas;
+    color: CanvasText;
+  }
+}

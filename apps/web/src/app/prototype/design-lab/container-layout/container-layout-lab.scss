@@ -1,0 +1,193 @@
+@use '../../../../styles/breakpoints' as breakpoints;
+
+// The full-width stage: the panel over the whole viewport, the canvas as wide as a project page's.
+.panel--stage {
+  position: fixed;
+  z-index: var(--z-dialog);
+  inset: 0;
+  align-content: start;
+  padding: var(--space-4) var(--space-6) var(--space-6) calc(var(--layout-sidebar-width) + var(--space-6));
+  overflow-y: auto;
+  border-radius: 0;
+  background: var(--color-background);
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+}
+
+.choice {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.choice legend {
+  float: inline-start;
+  margin-inline-end: var(--space-2);
+  padding: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+// The specimen sits on the app's ground, as a canvas does.
+.specimen {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-4) var(--space-5) var(--space-6);
+  border-radius: var(--radius-md);
+  background: var(--color-background);
+}
+
+.canvas-bar {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.canvas {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.canvas--grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+}
+
+.item {
+  position: relative;
+  min-width: 0;
+  inline-size: calc(var(--span) / 12 * 100%);
+  --canvas-chrome-opacity: var(--canvas-chrome-rest-opacity);
+  --canvas-overlay-opacity: var(--canvas-chrome-rest-opacity);
+  --canvas-start-opacity: 0;
+  --canvas-reveal-opacity: 0;
+}
+
+.canvas--grid .item,
+.canvas--grid .gap {
+  inline-size: auto;
+  grid-column: span var(--span);
+}
+
+.canvas--grid .gap {
+  align-self: stretch;
+}
+
+.item:hover,
+.item:focus-within,
+.item--resizing {
+  --canvas-chrome-opacity: 1;
+  --canvas-overlay-opacity: 1;
+  --canvas-start-opacity: 1;
+  --canvas-reveal-opacity: 1;
+}
+
+// A sort or a resize hides the add controls of every placement.
+.canvas--resizing {
+  --canvas-insertion-opacity: 0;
+  --canvas-overlay-pointer-events: none;
+}
+
+.canvas--resizing .item--resizing {
+  --canvas-overlay-pointer-events: auto;
+}
+
+.canvas--resizing app-lab-insertion {
+  visibility: hidden;
+}
+
+// The placement being resized is outlined, above the guide.
+.item--resizing {
+  z-index: var(--z-canvas-resize);
+}
+
+.item--resizing::after {
+  position: absolute;
+  inset: 0;
+  border: var(--border-focus) solid var(--canvas-slot-edge);
+  border-radius: var(--radius-lg);
+  content: '';
+  pointer-events: none;
+}
+
+@media (hover: none), (any-pointer: coarse) {
+  .item {
+    --canvas-chrome-opacity: 1;
+  }
+}
+
+.badge {
+  position: absolute;
+  z-index: var(--z-canvas-resize);
+  inset-block-start: calc(var(--control-pill-height) / -2);
+  inset-inline-end: var(--space-4);
+  display: inline-flex;
+  align-items: center;
+  block-size: var(--control-pill-height);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-text);
+  box-shadow: var(--shadow-md);
+  color: var(--color-background);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--font-weight-semibold);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.end {
+  justify-self: stretch;
+}
+
+app-lab-insertion.end[data-variant='a'],
+app-lab-insertion.end[data-variant='c'] {
+  justify-self: start;
+}
+
+@media (max-width: breakpoints.$shell-narrow) {
+  .canvas-bar,
+  .gap,
+  app-lab-resize-handle {
+    display: none;
+  }
+
+  .item,
+  .canvas--grid .item {
+    inline-size: 100%;
+    grid-column: span 12;
+  }
+
+  .specimen {
+    padding-inline: var(--space-3);
+  }
+
+  .panel--stage {
+    padding-inline: var(--space-4);
+  }
+}
+
+@media (forced-colors: active) {
+  .badge {
+    border: var(--border-hairline) solid CanvasText;
+    background: Canvas;
+    color: CanvasText;
+  }
+
+  .item--resizing::after {
+    border-color: Highlight;
+  }
+}

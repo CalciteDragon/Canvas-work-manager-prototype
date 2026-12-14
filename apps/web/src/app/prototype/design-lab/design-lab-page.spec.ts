@@ -56,6 +56,7 @@ describe('DesignLabPage (§22, §67)', () => {
       'breadcrumb',
       'drawer',
       'activity',
+      'container-layout',
       'buttons',
       'inputs',
       'field-status',

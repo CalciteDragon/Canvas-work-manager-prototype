@@ -9,6 +9,7 @@ import { LivePanels } from './panels/live-panels';
 import { PrimitivePanels } from './panels/primitive-panels';
 import { PlanePanels } from './panels/plane-panels';
 import { ControlPanels } from './panels/control-panels';
+import { ContainerLayoutLab } from './container-layout/container-layout-lab';
 
 /**
  * §22 and §67's Design Lab, at `/prototype/design`: a control rail that writes live tokens,
@@ -30,7 +31,7 @@ import { ControlPanels } from './panels/control-panels';
 @Component({
   selector: 'app-design-lab-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, LivePanels, PrimitivePanels, ControlPanels, PlanePanels],
+  imports: [RouterLink, LivePanels, ContainerLayoutLab, PrimitivePanels, ControlPanels, PlanePanels],
   providers: [PinnedFailures],
   templateUrl: './design-lab-page.html',
   styleUrl: './design-lab-page.scss',

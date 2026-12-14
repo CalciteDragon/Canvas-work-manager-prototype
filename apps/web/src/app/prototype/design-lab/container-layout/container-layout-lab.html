@@ -1,0 +1,148 @@
+<section class="panel" data-panel="container-layout" data-panel-kind="live" [class.panel--stage]="stage()">
+  <h3 class="panel__title">Container layout <span class="panel__badge">live component · Slice 85.5 alternatives</span></h3>
+  <p class="panel__note">
+    Design review round 1: three alternatives each for the layout picker, the add-section controls and the resize
+    handle. The canvas below is live (resize by pointer or with the arrow keys on a focused end handle); the boards hold
+    every state still. Nothing here writes.
+  </p>
+
+  <div class="choices">
+    @for (control of controls; track control.id) {
+      <fieldset class="choice" [attr.data-lab-choice]="control.id">
+        <legend>{{ control.label }}</legend>
+        @for (alternative of alternatives; track alternative.id) {
+          <label>
+            <input type="radio" [name]="'lab-choice-' + control.id" [value]="alternative.id"
+              [checked]="choice()[control.id] === alternative.id" (change)="setChoice(control.id, alternative.id)" />
+            {{ alternative.label }}
+          </label>
+        }
+      </fieldset>
+    }
+    <div class="choice" role="group" aria-label="Specimen layout">
+      <button type="button" class="button button--sm" data-lab-set-mode="flow" (click)="mode.set('flow')">Flow</button>
+      <button type="button" class="button button--sm" data-lab-set-mode="grid" (click)="mode.set('grid')">Grid</button>
+      <label><input type="checkbox" data-lab-stage [checked]="stage()" (change)="stage.set(checked($event))" /> Full-width stage</label>
+      <label><input type="checkbox" data-lab-read-only [checked]="readOnly()" (change)="readOnly.set(checked($event))" /> Read-only</label>
+    </div>
+  </div>
+
+  <div class="specimen" data-lab-canvas [attr.data-lab-mode]="mode()">
+    <div class="canvas-bar" data-lab-canvas-bar>
+      <app-lab-layout-picker id="lab-canvas-picker" [variant]="choice().picker" [mode]="mode()" [disabled]="readOnly()" (chosen)="mode.set($event)" />
+    </div>
+    <div #track class="canvas" [class.canvas--grid]="mode() === 'grid'" [class.canvas--resizing]="resizing() !== null">
+      @if (resizing(); as active) {
+        <app-lab-resize-guide [mode]="mode()" [span]="active.span" [start]="startOf(active.id)" />
+      }
+      @for (item of items(); track item.section.id; let index = $index) {
+        <div class="item" data-lab-item [attr.data-span]="spanOf(item)" [style.--span]="spanOf(item)"
+          [class.item--resizing]="resizing()?.id === item.section.id">
+          @if (!readOnly()) {
+            <app-lab-insertion kind="before" [variant]="choice().add" [label]="'Add section before ' + item.section.title" />
+          }
+          <app-project-section-frame [section]="item.section" [definition]="definition" [rename]="rename" [saveConfig]="saveConfig"
+            [projectDataRevision]="0" [projectHierarchyRevision]="0" [readOnly]="readOnly()" [first]="index === 0" [last]="$last" />
+          @if (!readOnly()) {
+            <app-lab-resize-handle edge="start" [variant]="choice().resize" [mode]="mode()" [name]="item.section.title ?? ''"
+              [columnSpan]="item.section.columnSpan" [measure]="measure"
+              (pressed)="pressed(item)" (preview)="preview(item, $event)" (commit)="commit(item, $event)" (cancel)="cancel()" />
+            <app-lab-resize-handle edge="end" [variant]="choice().resize" [mode]="mode()" [name]="item.section.title ?? ''"
+              [columnSpan]="item.section.columnSpan" [measure]="measure"
+              (pressed)="pressed(item)" (preview)="preview(item, $event)" (commit)="commit(item, $event)" (cancel)="cancel()" />
+          }
+          @if (resizing()?.id === item.section.id) {
+            <span class="badge" data-lab-span-badge aria-hidden="true">{{ spanOf(item) }} of 12</span>
+          }
+        </div>
+        @if (!readOnly() && gapAfter(item); as free) {
+          <app-lab-insertion kind="gap" class="gap" [style.--span]="free" [variant]="choice().add" [label]="'Add section after ' + item.section.title" />
+        }
+      }
+    </div>
+    @if (!readOnly()) {
+      <app-lab-insertion kind="end" class="end" [variant]="choice().add" />
+    }
+  </div>
+
+  <h4 class="board__title">Layout picker: every state</h4>
+  <div class="board" data-lab-board="picker">
+    <span></span>
+    @for (state of pickerStates; track state.label) { <span class="board__head">{{ state.label }}</span> }
+    @for (alternative of alternatives; track alternative.id) {
+      <span class="board__row">{{ alternative.label }}</span>
+      @for (state of pickerStates; track state.label; let column = $index) {
+        <span class="board__cell board__cell--picker">
+          <app-lab-layout-picker [id]="'lab-picker-' + alternative.id + column" [variant]="alternative.id" [mode]="state.mode"
+            [force]="state.force" [forceOn]="state.on" [disabled]="state.disabled ?? false" />
+        </span>
+      }
+    }
+  </div>
+
+  <h4 class="board__title">Add section: every state (between, grid gap, end)</h4>
+  <div class="board board--add" data-lab-board="add">
+    <span></span>
+    @for (state of addStates; track state.label) { <span class="board__head">{{ state.label }}</span> }
+    @for (alternative of alternatives; track alternative.id) {
+      @for (kind of ['before', 'gap', 'end']; track kind) {
+        <span class="board__row">{{ alternative.label }} · {{ kind === 'before' ? 'between' : kind }}</span>
+        @for (state of addStates; track state.label) {
+          <span class="board__cell">
+            @if (kind === 'before') {
+              <span class="mini-stack">
+                <span class="mini"><span class="mini__title">Overview</span></span>
+                <span class="mini mini--anchor">
+                  <app-lab-insertion kind="before" [variant]="alternative.id" [force]="state.force" label="Add section before Tasks" />
+                  <span class="mini__title">Tasks</span>
+                </span>
+              </span>
+            } @else if (kind === 'gap') {
+              <span class="mini-row">
+                <span class="mini"><span class="mini__title">Activity</span></span>
+                <app-lab-insertion kind="gap" [variant]="alternative.id" [force]="state.force" label="Add section after Activity" />
+              </span>
+            } @else {
+              <app-lab-insertion kind="end" [variant]="alternative.id" [force]="state.force" />
+            }
+          </span>
+        }
+      }
+    }
+  </div>
+
+  <h4 class="board__title">Resize handle: every state (end edge; the start edge mirrors it on card hover)</h4>
+  <div class="board board--resize" data-lab-board="resize">
+    <span></span>
+    @for (state of resizeStates; track state.label) { <span class="board__head">{{ state.label }}</span> }
+    @for (alternative of alternatives; track alternative.id) {
+      <span class="board__row">{{ alternative.label }}</span>
+      @for (state of resizeStates; track state.label) {
+        <span class="board__cell">
+          <span class="mini mini--resize" [class.mini--hover]="state.cardHover">
+            <span class="mini__title">Tasks</span>
+            <span class="mini__line"></span><span class="mini__line mini__line--short"></span>
+            <app-lab-resize-handle edge="start" [variant]="alternative.id" mode="grid" name="Tasks" [columnSpan]="6" [measure]="measure" />
+            <app-lab-resize-handle edge="end" [variant]="alternative.id" mode="grid" name="Tasks" [columnSpan]="6" [measure]="measure" [force]="state.force" />
+            @if (state.force === 'drag') { <span class="badge">8 of 12</span> }
+          </span>
+        </span>
+      }
+    }
+  </div>
+
+  <h4 class="board__title">Move: the lifted preview and the drop slot (flow, grid)</h4>
+  <div class="move" data-lab-move="flow">
+    <span class="mini mini--full"><span class="mini__title">Overview</span></span>
+    <span class="slot slot--flow"></span>
+    <span class="mini mini--full"><span class="mini__title">Notes</span></span>
+    <span class="mini mini--lifted"><span class="mini__title">Tasks</span><span class="mini__line"></span></span>
+  </div>
+  <div class="move move--grid" data-lab-move="grid">
+    <span class="mini" style="grid-column: span 6"><span class="mini__title">Overview</span></span>
+    <span class="slot slot--grid" style="grid-column: span 6"></span>
+    <span class="mini" style="grid-column: span 4"><span class="mini__title">Progress</span></span>
+    <span class="mini" style="grid-column: span 8"><span class="mini__title">Timeline</span></span>
+    <span class="mini mini--lifted mini--lifted-grid"><span class="mini__title">Tasks</span><span class="mini__line"></span></span>
+  </div>
+</section>

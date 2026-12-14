@@ -1,0 +1,182 @@
+:host {
+  display: block;
+}
+
+// The strip over the gap above a placement: a 24 px target centred in the 16 px gap.
+:host([data-kind='before']) {
+  position: absolute;
+  z-index: var(--z-canvas-insertion);
+  inset-inline: 0;
+  inset-block-start: calc((var(--space-4) + var(--size-target-min)) / -2);
+  block-size: var(--size-target-min);
+}
+
+:host([data-kind='gap']) {
+  display: grid;
+  min-block-size: var(--canvas-end-tile-height);
+}
+
+:host([data-kind='gap']) button {
+  block-size: auto;
+}
+
+button:not(.end) {
+  position: relative;
+  display: grid;
+  inline-size: 100%;
+  block-size: 100%;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: var(--color-accent);
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+button:not(.end):is(:focus-visible, .is-focus) {
+  outline: none;
+}
+
+// The hairline runs along the cards' straight edge, never past their rounded corners.
+.rule {
+  position: absolute;
+  inset-inline: var(--radius-lg);
+  inset-block-start: 50%;
+  block-size: var(--canvas-insertion-line);
+  margin-inline: auto;
+  background: var(--canvas-insertion-rule);
+  opacity: 0;
+  transition:
+    opacity var(--duration-fast) var(--ease-out),
+    inline-size var(--duration-base) var(--ease-out);
+}
+
+.chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-inline-size: var(--canvas-insertion-chip);
+  block-size: var(--canvas-insertion-chip);
+  border: var(--border-hairline) solid var(--canvas-insertion-rule);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-sm);
+  color: var(--color-accent);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  white-space: nowrap;
+  opacity: 0;
+  transform: scale(0.85);
+  transition:
+    opacity var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out);
+}
+
+.chip app-icon {
+  inline-size: var(--canvas-insertion-chip-icon);
+  block-size: var(--canvas-insertion-chip-icon);
+}
+
+.chip__word {
+  display: none;
+}
+
+button:is(:hover, :focus-visible, .is-hover, .is-focus, .is-pressed) .rule,
+button:is(:hover, :focus-visible, .is-hover, .is-focus, .is-pressed) .chip {
+  opacity: 1;
+  transform: none;
+}
+
+button:is(:focus-visible, .is-focus) .chip {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--border-focus);
+}
+
+button:is(:active, .is-pressed) .chip {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+}
+
+// A grid gap: a dashed ghost cell over the free columns, on hover or focus.
+:host([data-kind='gap']) button {
+  border: var(--border-hairline) dashed transparent;
+  transition:
+    border-color var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out);
+}
+
+:host([data-kind='gap']) .rule {
+  display: none;
+}
+
+:host([data-kind='gap']) button:is(:hover, :focus-visible, .is-hover, .is-focus, .is-pressed) {
+  border-color: var(--canvas-slot-edge);
+  background: var(--canvas-slot-fill);
+}
+
+:host([data-kind='gap']) button:is(:focus-visible, .is-focus) {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--border-focus);
+}
+
+:host([data-kind='gap']) button:is(:focus-visible, .is-focus) .chip {
+  outline: none;
+}
+
+// B: a short dash at rest that grows into the hairline.
+:host([data-variant='b']) .rule {
+  inline-size: var(--canvas-insertion-dash);
+  inset-inline: 0;
+  block-size: var(--border-focus);
+  margin-block-start: calc(var(--border-focus) / -2);
+  border-radius: var(--radius-pill);
+  background: var(--canvas-control-ink);
+  opacity: var(--canvas-insertion-opacity, var(--canvas-chrome-rest-opacity));
+}
+
+:host([data-variant='b']) button:is(:hover, :focus-visible, .is-hover, .is-focus, .is-pressed) .rule {
+  inline-size: calc(100% - var(--radius-lg) * 2);
+  block-size: var(--canvas-insertion-line);
+  margin-block-start: 0;
+  background: var(--canvas-insertion-rule);
+  opacity: 1;
+}
+
+// C: today's small plus, softened, becoming a labelled pill.
+:host([data-variant='c']) .chip {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--canvas-control-ink);
+  opacity: var(--canvas-insertion-opacity, var(--canvas-chrome-rest-opacity));
+  transform: none;
+}
+
+:host([data-variant='c']) button:is(:hover, :focus-visible, .is-hover, .is-focus, .is-pressed) .chip {
+  padding-inline: var(--space-2) var(--space-3);
+  border-color: var(--canvas-insertion-rule);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-sm);
+  color: var(--color-accent);
+}
+
+:host([data-variant='c']:not([data-kind='gap'])) button:is(:hover, :focus-visible, .is-hover, .is-focus, .is-pressed) .chip__word {
+  display: inline;
+}
+
+:host([data-variant='c'][data-kind='gap']) button:is(:hover, :focus-visible, .is-hover, .is-focus, .is-pressed) .chip {
+  padding-inline: 0;
+}
+
+:host([data-variant='c']) button:is(:active, .is-pressed) .chip {
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+}
+

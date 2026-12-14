@@ -1,0 +1,66 @@
+:host {
+  position: absolute;
+  z-index: var(--z-canvas-insertion);
+  inset: 0;
+  pointer-events: none;
+}
+
+:host([data-mode='grid']) {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.column {
+  border-radius: var(--radius-sm);
+  background: var(--canvas-guide-column);
+}
+
+.column--on {
+  background: var(--canvas-slot-fill);
+  box-shadow: inset 0 calc(var(--border-focus) * -1) 0 var(--canvas-slot-edge);
+}
+
+.stop {
+  position: absolute;
+  inset-block: 0;
+  border-inline-start: var(--border-hairline) dashed var(--canvas-guide-line);
+}
+
+.stop--on {
+  border-inline-start: var(--border-focus) solid var(--color-accent);
+}
+
+.stop__label {
+  position: absolute;
+  inset-block-start: calc(var(--space-4) * -1 - var(--space-1));
+  inset-inline-start: 0;
+  color: var(--canvas-control-ink);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+  translate: -50% 0;
+}
+
+.stop--on .stop__label {
+  color: var(--color-accent);
+  font-weight: var(--font-weight-semibold);
+}
+
+@media (forced-colors: active) {
+  .column {
+    border-inline: var(--border-hairline) dashed GrayText;
+    background: transparent;
+  }
+
+  .column--on {
+    border-inline: var(--border-focus) solid Highlight;
+  }
+
+  .stop--on {
+    border-color: Highlight;
+  }
+
+  .stop {
+    border-color: GrayText;
+  }
+}
