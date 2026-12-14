@@ -23,6 +23,7 @@
 .mini {
   position: relative;
   display: grid;
+  min-inline-size: 0;
   align-content: start;
   gap: var(--space-2);
   min-block-size: calc(var(--space-6) * 2);
@@ -34,8 +35,11 @@
 }
 
 .mini__title {
+  overflow: hidden;
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .mini__line {

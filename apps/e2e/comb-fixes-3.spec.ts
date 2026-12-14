@@ -113,7 +113,7 @@ test('J3: the root’s first page has one name in page settings and shortcut sou
   await expect(settings.getByRole('checkbox', { name: 'Show Reflections page', exact: true })).toBeVisible();
   await page.keyboard.press('Escape');
 
-  await page.getByRole('button', { name: 'Add a section', exact: true }).first().click();
+  await page.getByRole('button', { name: 'Add section', exact: true }).first().click();
   await page.getByRole('button', { name: /^(Add shortcut|Shortcut)$/ }).click();
   const picker = page.locator('[data-shortcut-source-group]').first();
   await expect(picker).toBeVisible();
@@ -379,7 +379,7 @@ test.describe('J14 at 375 touch', () => {
 test('J15: Add a section offers Section or Shortcut as a visible choice', async ({ page }) => {
   await seed('nested-projects');
   await page.goto(KITCHEN);
-  await page.getByRole('button', { name: 'Add a section', exact: true }).first().click();
+  await page.getByRole('button', { name: 'Add section', exact: true }).first().click();
   const choice = page.getByRole('group', { name: 'What to add', exact: true });
   const section = choice.getByRole('button', { name: 'Section', exact: true });
   const shortcut = choice.getByRole('button', { name: 'Shortcut', exact: true });
@@ -420,5 +420,5 @@ test('J15: Add a section offers Section or Shortcut as a visible choice', async 
   await cascadeRoot();
   await page.goto(KITCHEN);
   await expect(banner(page)).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Add a section', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Add section', exact: true })).toHaveCount(0);
 });

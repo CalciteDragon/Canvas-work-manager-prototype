@@ -52,9 +52,14 @@
     class="section-canvas"
     [class.section-canvas--flow]="layoutMode() === 'flow'"
     [class.section-canvas--grid]="layoutMode() === 'grid'"
+    [class.section-canvas--editable]="layoutEditable()"
+    [class.section-canvas--resizing]="activeResize() !== null"
     [cdkDropListOrientation]="layoutMode() === 'grid' ? 'mixed' : 'vertical'"
     (cdkDropListDropped)="drop($event)"
   >
+    @if (resizeGuide(); as guide) {
+      <app-resize-guide [mode]="layoutMode()" [span]="guide.span" [start]="guide.start" />
+    }
     @if (store.placements().length === 0) {
       <div data-empty-canvas class="project-canvas__empty">
         @if (readOnly()) {
@@ -69,7 +74,7 @@
             class="button button--primary"
             (click)="openCreate({ kind: 'end', beforeId: null, columnSpan: 12 })"
           >
-            <app-icon name="plus" /> Add a section
+            <app-icon name="plus" /> Add section
           </button>
         }
       </div>
@@ -95,6 +100,8 @@
           [class.section-canvas__item--span-8]="displayedSpan(placement) === 8"
           [class.section-canvas__item--span-6]="displayedSpan(placement) === 6"
           [class.section-canvas__item--span-4]="displayedSpan(placement) === 4"
+          [class.section-canvas__item--resizing]="activeResize() === placementId(placement)"
+          [class.section-canvas__item--at-end]="atCanvasEnd().has(placementId(placement))"
         >
           @if (layoutEditable()) {
             <app-insertion-point
@@ -124,6 +131,8 @@
               (collapseToggled)="collapseShortcut($event)"
               (moveRequested)="moveWithKeyboard(placement.shortcut.id, $event)"
               (removeRequested)="removeShortcut($event)"
+              [widthMode]="widthMode()"
+              (widthChosen)="chooseWidth(placement, $event)"
             />
           } @else {
             @if (definitionFor(placement.section.type); as definition) {
@@ -152,6 +161,8 @@
                 [onOpenArchive]="onOpenArchive()"
                 (projectDataChanged)="projectDataChanged()"
                 (removeRequested)="removeSectionFromCanvas($event)"
+                [widthMode]="widthMode()"
+                (widthChosen)="chooseWidth(placement, $event)"
               />
             } @else {
               <section data-unknown-section class="unknown-section">
@@ -189,26 +200,20 @@
           }
 
           @if (!readOnly()) {
+          <!-- Slice 85.5: the end edge is the one handle (placements are anchored at their start). -->
           <app-section-resize-handle
-            edge="start"
             [mode]="layoutMode()"
             [name]="placementName(placement)"
             [columnSpan]="displayedSpan(placement)"
             [measure]="measureCanvas"
+            (started)="startResize(placement)"
             (preview)="setResizePreview(placementId(placement), $event)"
             (commit)="commitResize(placement, $event)"
             (cancel)="cancelResize(placement)"
           />
-          <app-section-resize-handle
-            edge="end"
-            [mode]="layoutMode()"
-            [name]="placementName(placement)"
-            [columnSpan]="displayedSpan(placement)"
-            [measure]="measureCanvas"
-            (preview)="setResizePreview(placementId(placement), $event)"
-            (commit)="commitResize(placement, $event)"
-            (cancel)="cancelResize(placement)"
-          />
+          }
+          @if (activeResize() === placementId(placement)) {
+            <span data-span-badge class="span-badge" aria-hidden="true">{{ spanLabel(layoutMode(), displayedSpan(placement)) }}</span>
           }
 
           @for (gap of gapTargetsAfter(placement); track gap.index) {
@@ -229,12 +234,12 @@
     }
   </div>
   @if (store.placements().length > 0 && layoutEditable()) {
-    <app-insertion-point kind="end" [beforeId]="null" [columnSpan]="12" label="Add a section"
+    <app-insertion-point kind="end" [beforeId]="null" [columnSpan]="12" label="Add section"
       [persistent]="true" [disabled]="sorting()" [attr.inert]="sorting() ? '' : null">
       <button data-canvas-add data-insertion-point-button type="button" class="button button--ghost"
         [attr.inert]="sorting() ? '' : null" [class.project-canvas__add--sorting]="sorting()"
         (click)="openCreate({ kind: 'end', beforeId: null, columnSpan: 12 })">
-        <app-icon name="plus" /> Add a section
+        <app-icon name="plus" /> Add section
       </button>
     </app-insertion-point>
   }

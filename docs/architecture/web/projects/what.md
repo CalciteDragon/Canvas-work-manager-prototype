@@ -116,7 +116,7 @@ sequenceDiagram
 | `ProjectPageStore`, `CanvasWriteResult`, `SectionRecoveryNoticeState` | `project-page-store.ts` | Sections and placements of one page; positioned creation that names the created placement, ID-only removal/retry, write reporting and recovery-notice state |
 | `ReceiptToast`, `Toast` | `core/history/receipt-toast.ts`, `shared/feedback/toast.ts` | One docked confirmation with receipt Undo, Open archive when listed, explicit removal retry or read-only refresh retry |
 | `SectionCreateDialog` | `section-create-dialog.ts` | Section or shortcut creation at the selected canvas position; the Section/Shortcut choice is an F2 choice group and its help line follows it (Slice 85.2 C1) |
-| `InsertionPoint`, `SectionResizeHandle`, `gridInsertionGaps`, `moveDirectionFor`, `ScrollHold` | `canvas-chrome/` | Insertion overlays, snapped resize, sparse-grid gap targets, grip move keys, and the hold that keeps the working placement still while placements above it grow |
+| `InsertionPoint`, `SectionResizeHandle`, `ResizeGuide`, `WidthMenu`, `gridInsertionGaps`, `gridStartColumns`, `spanLabel`, `moveDirectionFor`, `ScrollHold` | `canvas-chrome/` | Insertion overlays, snapped end-edge resize with its column guide and span wording (Slice 85.5), the Width menu, sparse-grid gap targets and replayed grid start columns, grip move keys, and the hold that keeps the working placement still while placements above it grow |
 | `LayoutPicker`, `LAYOUT_READ_ONLY_REASON` | `canvas-chrome/layout-picker.ts` | The canvas's layout picker (Slice 85.5): an inset track whose pressed segment sits on a raised thumb that slides; two `aria-pressed` buttons, "Flow layout" and "Grid layout", in a "Layout" group with one Tab stop (`toolbarKeydown`, `toolbarFocusin`), Enter or Space choose, the pressed one emits nothing; one tip on its start side on fine-pointer hover and keyboard focus, hidden by Escape anywhere and hoverable (WCAG 1.4.13); read-only: focusable, `aria-disabled`, described by "This project is archived, so its layout can’t change.", which a tap shows on touch |
 | `SectionToolsMenu`, `SectionToolItem`, `coarsePointer` | `canvas-chrome/` | The touch Section menu: every tool in words, Move up and Move down through the keyboard move, an unavailable item focusable with its reason; `coarsePointer` is the touch query as a signal (Slice 85.1 R8) |
 | `TodosPage`, `TodosPageStore` | `pages/todos-page*.ts` | §34's chronology with task complete/reopen checkboxes, one-way workstream Complete, serialized writes and Remove task, canonical content links, descendant owner-history links and committed Remove/Complete toasts; read-only: no checkbox, Complete or Remove task, and the hidden-count sentence (Slice 79) |
@@ -131,7 +131,7 @@ sequenceDiagram
 The header, section and shortcut frames consume shared plane tokens; their ownership and component composition stay unchanged.
 
 `canvas-chrome/toolbar-keys.ts` owns roving keyboard and focus-entry behavior. The canvas
-hosts persistent Add a section outside its drop list and suspends insertion during sorting.
+hosts the persistent "Add section" button outside its drop list and suspends insertion during sorting.
 `ProjectPageStore` holds pending collapse/span intent and per-placement collapse errors;
 shortcut frames show the same toolbar behavior with a Read-only source cue and unlink Remove.
 

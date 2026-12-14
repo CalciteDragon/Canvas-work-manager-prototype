@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import type { ProjectLayoutMode, ProjectSection, SectionColumnSpan } from '@cwm/contracts';
+import { ResizeGuide } from '../../../features/projects/canvas-chrome/resize-guide';
+import { spanAnnouncement, spanLabel } from '../../../features/projects/canvas-chrome/column-span';
 import { ProjectSectionFrame } from '../../../features/projects/sections/section-frame/project-section-frame';
 import type { ResizeMeasurement } from '../../../features/projects/canvas-chrome/section-resize-handle';
 import { labSection, stubSectionDefinition } from '../design-lab-fixtures';
@@ -7,7 +9,6 @@ import { LabInsertion } from './lab-insertion';
 import { LabLayoutPicker } from './lab-layout-picker';
 import { LabMoveBoard } from './lab-move-board';
 import { flip } from './lab-motion';
-import { LabResizeGuide } from './lab-resize-guide';
 import { LabResizeHandle } from './lab-resize-handle';
 import { LabWidthMenu } from './lab-width-menu';
 import type { LabForcedState } from './lab-types';
@@ -26,7 +27,7 @@ interface GridRow { items: { section: ProjectSection; start: number; span: Secti
 @Component({
   selector: 'app-design-lab-container-layout',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [LabInsertion, LabLayoutPicker, LabMoveBoard, LabResizeGuide, LabResizeHandle, LabWidthMenu, ProjectSectionFrame],
+  imports: [LabInsertion, LabLayoutPicker, LabMoveBoard, LabResizeHandle, ResizeGuide, LabWidthMenu, ProjectSectionFrame],
   templateUrl: './container-layout-lab.html',
   styleUrls: ['../panels/panels.scss', './container-layout-lab.scss', './container-layout-boards.scss'],
 })
@@ -135,12 +136,12 @@ export class ContainerLayoutLab {
 
   protected commit(section: ProjectSection, span: SectionColumnSpan): void {
     this.animate(() => { this.setSpan(section.id, span); this.resizing.set(null); }, 'fast');
-    this.announcement.set(`${section.title ?? 'Section'} set to ${span} of 12 columns`);
+    this.announce(spanAnnouncement(section.title ?? 'Section', this.mode(), span));
   }
 
   protected cancel(): void {
     this.animate(() => this.resizing.set(null), 'base');
-    this.announcement.set('Resize cancelled');
+    this.announce('Resize cancelled.');
   }
 
   /** The Width submenu writes through the same path as a resize commit. */
@@ -148,7 +149,7 @@ export class ContainerLayoutLab {
     const section = this.sections().find((candidate) => candidate.id === id);
     if (!section || section.columnSpan === span) return;
     this.animate(() => this.setSpan(id, span), 'base');
-    this.announcement.set(`${section.title ?? 'Section'} set to ${span} of 12 columns`);
+    this.announce(spanAnnouncement(section.title ?? 'Section', this.mode(), span));
   }
 
   /** Move up or down one place in the order (the grid's reading order). */
@@ -161,6 +162,15 @@ export class ContainerLayoutLab {
     this.animate(() => this.sections.set(sections), 'base');
     this.announcement.set(`${sections[target]!.title ?? 'Section'} moved to position ${target + 1} of ${sections.length}`);
   }
+
+  /** Cleared first, so the same words said twice are heard twice (design review round 2, item 15). */
+  private announce(text: string): void {
+    this.announcement.set('');
+    this.changes.detectChanges();
+    this.announcement.set(text);
+  }
+
+  protected readonly spanLabel = spanLabel;
 
   private setSpan(id: string, span: SectionColumnSpan): void {
     this.sections.update((sections) => sections.map((section) => section.id === id ? { ...section, columnSpan: span } : section));

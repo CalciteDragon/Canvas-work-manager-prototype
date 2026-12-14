@@ -76,7 +76,9 @@ steps, rename at the title, and create at a visible insertion point. Settings ap
 for a type with an inspector; removal is one ID-only gesture whose cascade and recovery are
 decided by the domain, and its receipt Undo appears in the acting toast
 ([canvas chrome](../../../decisions/2026-09-canvas-chrome-is-revealed-not-moded.md),
-[removal and Undo](../../../decisions/2026-09-disposable-removal-and-immediate-undo.md)).
+[removal and Undo](../../../decisions/2026-09-disposable-removal-and-immediate-undo.md)). Resize has one handle, on the end edge, because a start-edge handle that moved the end edge read
+as broken; dragging is never the only way, so a Width menu offers the same four widths on every pointer (WCAG 2.5.7)
+([canvas chrome, 2026-12-14](../../../decisions/2026-09-canvas-chrome-is-revealed-not-moded.md)).
 
 **Header Undo/Redo and receipt Undo share one guard.** The header covers the displayed project's
 whole history; a toast offers the exact step just committed, including another owner's action.

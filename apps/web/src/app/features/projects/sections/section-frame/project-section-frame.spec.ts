@@ -872,3 +872,88 @@ describe('ProjectSectionFrame on touch (85.1 R8)', () => {
     expect(items(fixture).map((item) => item.querySelector('.menu__label')?.textContent?.trim())).toEqual(['Collapse']);
   });
 });
+
+// Slice 85.5 (design review round 1, R4; WCAG 2.5.7): the width as a menu of radios on every pointer, through the
+// canvas's resize commit. A fine pointer's toolbar has a Width tool; touch's Section menu a Width submenu.
+describe('ProjectSectionFrame — Width (Slice 85.5)', () => {
+  beforeEach(() => {
+    Object.defineProperty(HTMLElement.prototype, 'showPopover', { configurable: true, writable: true, value(this: HTMLElement) { this.dispatchEvent(Object.assign(new Event('toggle'), { newState: 'open', oldState: 'closed' })); } });
+    Object.defineProperty(HTMLElement.prototype, 'hidePopover', { configurable: true, writable: true, value(this: HTMLElement) { this.dispatchEvent(Object.assign(new Event('toggle'), { newState: 'closed', oldState: 'open' })); } });
+  });
+  afterEach(() => {
+    Reflect.deleteProperty(HTMLElement.prototype, 'showPopover');
+    Reflect.deleteProperty(HTMLElement.prototype, 'hidePopover');
+  });
+
+  it('offers no Width without a width mode (read-only or below 48rem)', () => {
+    const fixture = render();
+    expect(query(fixture, '[data-section-width]')).toBeNull();
+    expect(query(fixture, '[data-width-menu]')).toBeNull();
+  });
+
+  it('a fine pointer’s Width tool opens the radios on the saved width, and a choice is handed to the canvas', () => {
+    const fixture = render({ columnSpan: 8 });
+    fixture.componentRef.setInput('widthMode', 'grid');
+    fixture.detectChanges();
+    document.body.append(fixture.nativeElement);
+    const chosen = vi.fn();
+    fixture.componentInstance.widthChosen.subscribe(chosen);
+    const tool = query(fixture, '[role="toolbar"] [data-section-width]')!;
+    expect(tool.getAttribute('aria-label')).toBe('Width of Test Content');
+    expect(tool.getAttribute('aria-haspopup')).toBe('menu');
+    expect(tool.tabIndex).toBe(-1);
+    expect(query(fixture, '[role="toolbar"] [data-width-menu]')).toBeNull();
+    tool.click();
+    fixture.detectChanges();
+    expect(tool.getAttribute('aria-expanded')).toBe('true');
+    const radios = [...fixture.nativeElement.querySelectorAll('[data-width-menu] [role="menuitemradio"]')] as HTMLElement[];
+    expect(document.activeElement).toBe(radios[2]);
+    radios[0]!.click();
+    fixture.detectChanges();
+    expect(chosen).toHaveBeenCalledWith(4);
+    expect(document.activeElement).toBe(tool);
+    fixture.nativeElement.remove();
+  });
+
+  describe('on touch', () => {
+    let original: typeof globalThis.matchMedia;
+    beforeEach(() => {
+      original = globalThis.matchMedia;
+      Object.defineProperty(globalThis, 'matchMedia', { configurable: true, writable: true, value: (query: string) => ({
+        matches: query.includes('pointer: coarse'), media: query, addEventListener: () => {}, removeEventListener: () => {},
+      }) });
+    });
+    afterEach(() => {
+      Object.defineProperty(globalThis, 'matchMedia', { configurable: true, writable: true, value: original });
+    });
+
+    it('the Section menu names Width after Move down with its value, and its submenu chooses', () => {
+      const fixture = render({ columnSpan: 6 });
+      fixture.componentRef.setInput('widthMode', 'flow');
+      fixture.detectChanges();
+      document.body.append(fixture.nativeElement);
+      const chosen = vi.fn();
+      fixture.componentInstance.widthChosen.subscribe(chosen);
+      const element = fixture.nativeElement as HTMLElement;
+      const items = [...element.querySelectorAll<HTMLElement>('[data-section-menu] [role="menuitem"]')];
+      expect(items.map((item) => item.querySelector('.menu__label')?.textContent?.trim()))
+        .toEqual(['Collapse', 'Move up', 'Move down', 'Width', 'Rename', 'Remove']);
+      const width = items[3]!;
+      expect(width.getAttribute('aria-haspopup')).toBe('menu');
+      expect(width.textContent).toContain('Half');
+      width.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+      fixture.detectChanges();
+      const radios = [...element.querySelectorAll<HTMLElement>('[data-section-menu] [data-width-menu] [role="menuitemradio"]')];
+      expect(radios.map((radio) => radio.textContent?.trim())).toEqual(['One third', 'Half', 'Two thirds', 'Full width']);
+      expect(document.activeElement).toBe(radios[1]);
+      radios[1]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+      expect(document.activeElement).toBe(width);
+      width.click();
+      radios[3]!.click();
+      fixture.detectChanges();
+      expect(chosen).toHaveBeenCalledWith(12);
+      expect(document.activeElement).toBe(element.querySelector('[data-section-menu-open]'));
+      fixture.nativeElement.remove();
+    });
+  });
+});

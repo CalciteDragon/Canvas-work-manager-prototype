@@ -22,10 +22,15 @@
   color: var(--color-text-muted);
 }
 
+// Slice 85.5: the canvas isolates its stacking, so the resize guide is a layer beneath the cards. `--canvas-row-gap`
+// is the gap between rows, which the add-section controls between sections sit in.
 .section-canvas {
+  --canvas-row-gap: var(--space-4);
+
   position: relative;
+  isolation: isolate;
   display: grid;
-  gap: var(--space-4);
+  gap: var(--canvas-row-gap) var(--space-4);
   min-width: 0;
 }
 
@@ -45,22 +50,84 @@
   min-width: 0;
   scroll-margin-block-start: var(--space-4);
   --canvas-chrome-opacity: var(--canvas-chrome-rest-opacity);
-  --canvas-overlay-opacity: var(--canvas-chrome-rest-opacity);
-  --canvas-start-opacity: 0;
 }
 
+// The card's hover or focus raises its tools, and its resize bar to the control ink (round 2, item 12).
 .section-canvas__item:hover,
 .section-canvas__item:focus-within {
   --canvas-chrome-opacity: 1;
-  --canvas-overlay-opacity: 1;
-  --canvas-start-opacity: 1;
+  --canvas-handle-ink: var(--canvas-control-ink);
 }
 
 // On touch there is no hover to raise the tools, so they rest at full opacity and their words meet
-// 4.5:1 (Slice 82.2 R1.2). A fine pointer keeps the quiet rest opacity.
+// 4.5:1 (Slice 82.2 R1.2). A fine pointer keeps the quiet rest opacity. Slice 85.5 (add section A): an editable
+// canvas's rows are the 44 px add-section rows, the first in the canvas's top padding.
 @media (hover: none), (any-pointer: coarse) {
   .section-canvas__item {
     --canvas-chrome-opacity: 1;
+  }
+
+  .section-canvas--editable {
+    --canvas-row-gap: var(--size-hit-target);
+
+    padding-block-start: var(--size-hit-target);
+  }
+}
+
+// Slice 85.5: a resize hides every add control and the other placements' handles; the resized placement's header
+// tools fade out of the span badge's way (they cannot act during a resize) and return on commit or cancel.
+.section-canvas--resizing {
+  --canvas-insertion-opacity: 0;
+  --canvas-overlay-pointer-events: none;
+}
+
+.section-canvas--resizing .section-canvas__item:not(.section-canvas__item--resizing) app-section-resize-handle {
+  visibility: hidden;
+}
+
+.section-canvas__item.section-canvas__item--resizing {
+  z-index: var(--z-canvas-resize);
+  --canvas-chrome-opacity: 0;
+  --canvas-overlay-pointer-events: auto;
+}
+
+.section-canvas__item--resizing app-insertion-point {
+  --canvas-overlay-pointer-events: none;
+}
+
+// The span badge: a glass chip 8 px inside the card's top-right corner.
+.span-badge {
+  position: absolute;
+  z-index: var(--z-canvas-resize);
+  inset-block-start: var(--space-2);
+  inset-inline-end: var(--space-2);
+  display: inline-flex;
+  align-items: center;
+  block-size: var(--control-pill-height);
+  padding: 0 var(--space-2);
+  border: var(--border-hairline) solid var(--control-secondary-edge-hover);
+  border-radius: var(--radius-pill);
+  background: var(--canvas-badge-fill);
+  backdrop-filter: blur(var(--plane-pane-blur));
+  box-shadow: var(--shadow-sm);
+  color: var(--color-text);
+  font-size: var(--canvas-badge-font-size);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--font-weight-semibold);
+  white-space: nowrap;
+  pointer-events: none;
+  animation: span-badge-in var(--duration-fast) var(--ease-out);
+}
+
+@keyframes span-badge-in {
+  from { opacity: 0; }
+}
+
+@media (forced-colors: active) {
+  .span-badge {
+    border-color: CanvasText;
+    background: Canvas;
+    color: CanvasText;
   }
 }
 
@@ -96,8 +163,8 @@
   grid-column: span 4;
 }
 
-// Item hover and the touch media query also set `--canvas-overlay-opacity` on the item, which
-// is closer than the list, so a sort hides insertion overlays through a variable no item sets.
+// A sort hides the handles (`--canvas-overlay-opacity`) and the add controls (`--canvas-insertion-opacity`, which no
+// item sets).
 .section-canvas.cdk-drop-list-dragging {
   --canvas-overlay-pointer-events: none;
   --canvas-overlay-opacity: 0;
@@ -157,8 +224,24 @@
   --control-ink: var(--control-danger-ink);
 }
 
+// Slice 85.5 (add section A): the ghost end button, as tall as the picker's track; 44 px on touch.
 [data-canvas-add] {
   justify-self: start;
+  block-size: var(--canvas-picker-height);
+  border-radius: var(--radius-md);
+}
+
+@media (hover: none), (any-pointer: coarse) {
+  [data-canvas-add] {
+    block-size: auto;
+    min-block-size: var(--size-hit-target);
+  }
+
+  // A handle on the canvas's end edge reaches only as far as the workspace's gutter, so the page never scrolls
+  // sideways; its target is 40 px there (the 44 px elsewhere would reach 4 px past the gutter).
+  .section-canvas__item--at-end {
+    --canvas-handle-touch-reach: var(--space-5);
+  }
 }
 
 .project-canvas__add--sorting,

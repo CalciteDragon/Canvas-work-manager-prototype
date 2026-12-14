@@ -1,6 +1,30 @@
 import type { ProjectLayoutMode, SectionColumnSpan } from '@cwm/contracts';
 
 const SUPPORTED_SPANS = [4, 6, 8, 12] as const satisfies readonly SectionColumnSpan[];
+
+/** The four supported widths, narrowest first. */
+export const COLUMN_SPANS: readonly SectionColumnSpan[] = SUPPORTED_SPANS;
+
+/** Flow names its stops as fractions of the canvas (Slice 85.5, design review round 2, item 13). */
+const FLOW_SPAN_NAMES: Record<SectionColumnSpan, string> = { 4: 'One third', 6: 'Half', 8: 'Two thirds', 12: 'Full width' };
+
+/** A width's short name: grid "8 of 12", flow "Two thirds". The span badge and the guide's labels. */
+export const spanLabel = (mode: ProjectLayoutMode, span: SectionColumnSpan): string =>
+  mode === 'flow' ? FLOW_SPAN_NAMES[span] : `${span} of 12`;
+
+/** A Width menu option: as `spanLabel`, but a full-width grid placement is "Full width" too. */
+export const widthOptionLabel = (mode: ProjectLayoutMode, span: SectionColumnSpan): string =>
+  span === 12 ? 'Full width' : spanLabel(mode, span);
+
+/** The resize slider's `aria-valuetext`: grid "6 of 12 columns", flow "Half". */
+export const spanValueText = (mode: ProjectLayoutMode, span: SectionColumnSpan): string =>
+  mode === 'flow' ? FLOW_SPAN_NAMES[span] : `${span} of 12 columns`;
+
+/** The live region's sentence after a width is saved: "Notes set to 8 of 12 columns." or "Notes set to half width." */
+export const spanAnnouncement = (name: string, mode: ProjectLayoutMode, span: SectionColumnSpan): string => {
+  if (mode === 'grid') return `${name} set to ${span} of 12 columns.`;
+  return `${name} set to ${span === 12 ? 'full width' : `${FLOW_SPAN_NAMES[span].toLowerCase()} width`}.`;
+};
 const DISTANCE_EPSILON = 0.01;
 
 export interface SnapColumnSpanInput {
@@ -9,22 +33,23 @@ export interface SnapColumnSpanInput {
   columnGap: number;
   startSpan: SectionColumnSpan;
   deltaPx: number;
-  edge: 'start' | 'end';
 }
 
-/** Convert a pointer drag into the nearest supported width for the current canvas layout. */
+/**
+ * Convert a pointer drag of the end edge into the nearest supported width for the current canvas layout. Placements are
+ * anchored at their start, so only the end edge resizes (Slice 85.5, design review round 2, item 1).
+ */
 export const snapColumnSpan = ({
   mode,
   trackWidth,
   columnGap,
   startSpan,
   deltaPx,
-  edge,
 }: SnapColumnSpanInput): SectionColumnSpan => {
   if (!Number.isFinite(trackWidth) || trackWidth <= 0 || !Number.isFinite(deltaPx)) return startSpan;
 
   const requestedWidth =
-    widthForSpan(mode, trackWidth, columnGap, startSpan) + deltaPx * (edge === 'start' ? -1 : 1);
+    widthForSpan(mode, trackWidth, columnGap, startSpan) + deltaPx;
   return SUPPORTED_SPANS.reduce((best, candidate) => {
     const distance = Math.abs(widthForSpan(mode, trackWidth, columnGap, candidate) - requestedWidth);
     const bestDistance = Math.abs(widthForSpan(mode, trackWidth, columnGap, best) - requestedWidth);

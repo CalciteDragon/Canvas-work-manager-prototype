@@ -79,6 +79,10 @@ schema-version-6 converter was removed in Slice 66.
   "Grid layout" as two `aria-pressed` icon buttons in a "Layout" group at the canvas's top right, absent with the
   `gridProjectLayout` flag off and below 48rem, `aria-disabled` with its reason on a read-only page; a choice goes
   through the shell's `onLayoutModeChange` to `ProjectWorkspaceStore.setLayoutMode`.
+  A placement resizes from its end edge only, with a column guide beneath the cards and a span badge in the layout's
+  words while it runs, or through a Width menu (a tool on a fine pointer, a Section menu submenu on touch); adding a
+  section is a hairline and chip between rows, a ghost cell in a grid gap and an "Add section" button at the end
+  (Slice 85.5, step 4).
   Section headings name their regions, tools form one roving toolbar on a fine pointer and one labelled Section menu on touch
   (with Move up and Move down, Slice 85.1 R8), and a persistent Add a
   section follows the drop list. Collapse and width are optimistic placement fields; collapse

@@ -274,9 +274,20 @@ const lab = {
  * 288 px found `.control-ground`). The sidebar specimen's tree icons are left out: their glyph is 19 px in a 16 px box
  * at every width, the real component's, not a layout.
  */
-const spills = (page: Page) => page.evaluate(() => [...document.querySelectorAll('.design-lab__catalogue *')]
-  .filter((e) => !e.classList.contains('tree-icon') && e.clientWidth > 0 && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflowX === 'visible')
-  .map((e) => `${e.closest('[data-panel]')?.getAttribute('data-panel')} ${e.tagName.toLowerCase()}.${[...e.classList].join('.')}: ${e.scrollWidth} in ${e.clientWidth}`));
+/**
+ * Every element whose content overflows it. A resize handle sits in the gap beside its card by design (§27, Slice
+ * 85.5's resize A), so the handles are set aside while measuring: what is left is content that does not fit. The
+ * handles themselves are still held inside their panel by the "past its panel" census.
+ */
+const spills = (page: Page) => page.evaluate(() => {
+  const handles = [...document.querySelectorAll<HTMLElement>('.design-lab__catalogue :is(app-section-resize-handle, app-lab-resize-handle)')];
+  for (const handle of handles) handle.style.setProperty('display', 'none');
+  const found = [...document.querySelectorAll('.design-lab__catalogue *')]
+    .filter((e) => !e.classList.contains('tree-icon') && e.clientWidth > 0 && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflowX === 'visible')
+    .map((e) => `${e.closest('[data-panel]')?.getAttribute('data-panel')} ${e.tagName.toLowerCase()}.${[...e.classList].join('.')}: ${e.scrollWidth} in ${e.clientWidth}`);
+  for (const handle of handles) handle.style.removeProperty('display');
+  return found;
+});
 
 /** The Lab's radius knob drives a card specimen: its computed radius moves with the knob. */
 const expectKnobDrivesSpecimen = async (page: Page) => {

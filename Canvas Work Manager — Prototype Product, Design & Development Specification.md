@@ -1869,6 +1869,22 @@ section kinds with the same four shortcut placements.*
 
 *Slice 82.2 (2026-12-01).* On touch, insertion points say "Add section" and their names begin "Add section before" or "Add section after"; section tools show their words at full opacity. After a removal paints, removal controls ignore the pointer until it moves 8 px or 700 ms pass, so nothing destructive lands under it.
 
+*Amended in Slice 85.5 (2026-12-14), the controls.* Every insertion point and the canvas's end button say
+**Add section** (the empty canvas's button too); their accessible names still begin "Add section before" or "Add
+section after". On a fine pointer an insertion point between rows is a hairline with a 24 px "+" chip that appears on
+hover or keyboard focus; a grid gap shows a dashed ghost cell on hover or focus only. On touch the canvas's rows are
+44 px apart and each holds a 32 px "Add section" pill clear of the cards; grid gaps offer no control on touch (the end
+button and the pills cover them). A resize has one handle, on the placement's end edge, in both layouts and on every
+pointer: it is quiet at rest and full ink while its card is hovered or holds focus, its touch target is 44 px (40 px at
+the canvas's end edge), and while one resize runs every other handle and insertion point hides and the resized card's
+header tools fade, returning on commit or cancel. During a resize a column guide sits beneath the cards (twelve
+columns in grid, the four widths in flow) and a badge names the width: "One third", "Half", "Two thirds" or "Full
+width" in flow, "8 of 12" in grid; the same wording is the handle's value and what a polite live region announces
+("Notes set to two thirds width.", "Resize cancelled."). Every pointer can also set the width without dragging
+(WCAG 2.5.7): a **Width** tool in the section's tools on a fine pointer, and a **Width** submenu in the Section menu
+on touch, each a menu of the four widths with the current one checked, committed as a resize is
+([decision](docs/decisions/2026-09-canvas-chrome-is-revealed-not-moded.md)).
+
 ---
 
 
@@ -2066,6 +2082,13 @@ rename keeps the entered text available to correct or retry. Unchanged saves, in
 untitled section's exact derived default, write nothing. Enter or Escape returns focus to
 Rename; blur leaves focus where it went. The tool remains present while editing
 ([why](docs/decisions/2026-09-canvas-chrome-is-revealed-not-moded.md)).
+
+*Amended in Slice 85.5 (2026-12-14).* The resize handle is on the end edge only; the start-edge handle is gone (dragging
+it moved the end edge). It is a slider ("Width of Notes", "Half" or "6 of 12 columns") described by "Arrow keys
+change the width. Enter or leaving saves, Escape cancels."; that sentence shows as a tooltip on keyboard focus, which
+stays while hovered and which Escape hides (after Escape has cancelled a pending width). The frame's tools gain
+**Width** after Move, opening the four widths as a menu; on touch the Section menu holds it as a submenu after Move
+down ([decision](docs/decisions/2026-09-canvas-chrome-is-revealed-not-moded.md)).
 
 **Remove preserves what the person can lose and deletes only an unreferenced disposable.**
 One remove gesture archives every live task or reflection still owned by the container with the

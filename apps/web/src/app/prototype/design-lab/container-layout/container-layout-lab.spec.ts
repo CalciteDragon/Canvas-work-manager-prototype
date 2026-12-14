@@ -49,17 +49,17 @@ describe('ContainerLayoutLab (Slice 85.5 step 2)', () => {
     const { fixture, element } = await render();
     const slider = tasksSlider(element);
     expect(slider.getAttribute('aria-label')).toBe('Resize Tasks');
-    expect(slider.getAttribute('aria-valuetext')).toBe('8 of 12 columns');
+    expect(slider.getAttribute('aria-valuetext')).toBe('Two thirds');
     expect(document.getElementById(slider.getAttribute('aria-describedby')!)?.textContent)
-      .toBe('Arrow keys change the width. Enter saves, Escape cancels.');
+      .toBe('Arrow keys change the width. Enter or leaving saves, Escape cancels.');
     slider.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
     fixture.detectChanges();
-    expect(element.querySelector('[data-lab-span-badge]')?.textContent?.trim()).toBe('12 of 12');
-    expect(element.querySelector('app-lab-resize-guide')).not.toBeNull();
+    expect(element.querySelector('[data-lab-span-badge]')?.textContent?.trim()).toBe('Full width');
+    expect(element.querySelector('app-resize-guide')).not.toBeNull();
     slider.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     fixture.detectChanges();
     expect(element.querySelector('[data-lab-span-badge]')).toBeNull();
-    expect(element.querySelector('[data-lab-announcer]')!.textContent).toBe('Resize cancelled');
+    expect(element.querySelector('[data-lab-announcer]')!.textContent).toBe('Resize cancelled.');
   });
 
   it('announces a committed width', async () => {
@@ -68,8 +68,8 @@ describe('ContainerLayoutLab (Slice 85.5 step 2)', () => {
     slider.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
     slider.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     fixture.detectChanges();
-    expect(element.querySelector('[data-lab-announcer]')!.textContent).toBe('Tasks set to 6 of 12 columns');
-    expect(tasksSlider(element).getAttribute('aria-valuetext')).toBe('6 of 12 columns');
+    expect(element.querySelector('[data-lab-announcer]')!.textContent).toBe('Tasks set to half width.');
+    expect(tasksSlider(element).getAttribute('aria-valuetext')).toBe('Half');
   });
 
   it('offers the Width submenu as menuitemradios with the current width checked, writing like a resize', async () => {
@@ -85,8 +85,8 @@ describe('ContainerLayoutLab (Slice 85.5 step 2)', () => {
       .toEqual(['One third', 'Half', 'Two thirds', 'Full width']);
     radios[3]!.click();
     fixture.detectChanges();
-    expect(tasksSlider(element).getAttribute('aria-valuetext')).toBe('12 of 12 columns');
-    expect(element.querySelector('[data-lab-announcer]')!.textContent).toBe('Tasks set to 12 of 12 columns');
+    expect(tasksSlider(element).getAttribute('aria-valuetext')).toBe('Full width');
+    expect(element.querySelector('[data-lab-announcer]')!.textContent).toBe('Tasks set to full width.');
   });
 
   it('moves a section one place from the menu', async () => {

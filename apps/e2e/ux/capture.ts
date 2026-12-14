@@ -57,7 +57,7 @@ async function state(page: Page, cell: CaptureCell) {
     case 'page-settings': await navItem('pageSettings').click(); break;
     case 'work-create': await navItem('addWorkstream').click(); break;
     case 'section-create': case 'shortcut-picker':
-      await button(legacyBefore ? 'Insert at the end' : 'Add a section').click();
+      await button(legacyBefore ? 'Insert at the end' : /^Add (a )?section$/).click();
       if (cell.state === 'shortcut-picker') await button(/^(Add shortcut|Shortcut)$/).click();
       break;
     case 'markdown-edit': await button(/^Edit Markdown for/).first().click(); break;
@@ -77,7 +77,7 @@ async function state(page: Page, cell: CaptureCell) {
     case 'refused':
       await page.route('**/api/projects/*/sections', route => route.request().method() === 'POST'
         ? route.fulfill({ status: 409, contentType: 'application/json', body: JSON.stringify({ error: 'rule_violation', message: 'Audit refusal: this page is not accepting new sections.' }) }) : route.fallback());
-      await button(legacyBefore ? 'Insert at the end' : 'Add a section').click(); await page.getByRole('dialog').getByRole('button', { name: 'Create', exact: true }).click();
+      await button(legacyBefore ? 'Insert at the end' : /^Add (a )?section$/).click(); await page.getByRole('dialog').getByRole('button', { name: 'Create', exact: true }).click();
       // Scoped: the toasts' persistent live regions are alerts too (Slice 74).
       await expect(page.getByRole('dialog').getByRole('alert')).toBeVisible(); break;
     case 'dev-panel': await page.keyboard.press('Control+Shift+D'); await expect(page.getByRole('heading', { name: 'Prototype controls' })).toBeVisible(); break;

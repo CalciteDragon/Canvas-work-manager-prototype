@@ -27,7 +27,8 @@
 
     @if (touch()) {
       <!-- Slice 85.1 R8: on touch, one labelled Section button whose menu names each tool. -->
-      <app-section-tools-menu [name]="name()" [items]="toolItems()" (chosen)="toolChosen($event)" />
+      <app-section-tools-menu [name]="name()" [items]="toolItems()" [width]="widthChoice()" (chosen)="toolChosen($event)"
+        (widthChosen)="widthChosen.emit($event)" />
     } @else {
     <div class="shortcut-frame__controls" role="toolbar" [attr.aria-label]="name() + ' tools'"
       (keydown)="toolbarKeydown($event)" (focusin)="toolbarFocusin($event)">
@@ -61,6 +62,12 @@
     >
       <app-icon name="grip" /><span class="tool__word" aria-hidden="true">Move</span>
     </button>
+    @if (widthChoice(); as choice) {
+    <button #widthTool data-shortcut-width class="tool" type="button" tabindex="-1" aria-haspopup="menu"
+      [attr.aria-expanded]="widthMenu()?.isOpen() ?? false" [attr.aria-controls]="widthMenu()?.menuId" [style.anchor-name]="widthAnchor"
+      [attr.aria-label]="'Width of ' + name()" (click)="widthMenu()?.open()"
+    ><app-icon name="resize" /><span class="tool__word" aria-hidden="true">Width</span></button>
+    }
 
 
       <button
@@ -76,6 +83,11 @@
       </button>
     }
     </div>
+    @if (widthChoice(); as choice) {
+      <!-- Outside the toolbar, so its radios are not toolbar stops. -->
+      <app-width-menu [mode]="choice.mode" [span]="choice.span" [anchor]="widthAnchor"
+        (chosen)="widthChosen.emit($event)" (closed)="widthClosed($event)" />
+    }
     }
   </header>
 

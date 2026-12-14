@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gridInsertionGaps } from './grid-insertion-gaps';
+import { gridInsertionGaps, gridStartColumns } from './grid-insertion-gaps';
 
 describe('gridInsertionGaps (§27)', () => {
   it('returns a target after every short row, including the trailing row', () => {
@@ -21,5 +21,12 @@ describe('gridInsertionGaps (§27)', () => {
     expect(gridInsertionGaps([6, 6])).toEqual([]);
     expect(gridInsertionGaps([4, 6, 12])).toEqual([]);
     expect(gridInsertionGaps([])).toEqual([]);
+  });
+
+  // Slice 85.5: the resize guide marks the resized placement's columns from where the grid placed it.
+  it('replays the same packing for each placement’s first column', () => {
+    expect(gridStartColumns([12, 8, 4, 4, 4, 6])).toEqual([0, 0, 8, 0, 4, 0]);
+    expect(gridStartColumns([6, 8])).toEqual([0, 0]);
+    expect(gridStartColumns([])).toEqual([]);
   });
 });

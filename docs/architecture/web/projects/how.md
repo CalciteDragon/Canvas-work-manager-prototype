@@ -424,6 +424,7 @@ item hover/focus. Insertion marks own a full-plus button box and show a line onl
 hover/focus. Add a section is a sibling after the drop list; `sorting` suspends it and the
 marks. End resize reaches `--space-4 / 2` into the gap and `--space-4` into frame padding;
 start keeps its original straddle. Narrow layouts still hide gap marks and resize handles.
+*Superseded in Slice 85.5 (step 4):* there is no start-edge handle; see "Slice 85.5 (step 4)" below.
 
 `ProjectPageStore` reapplies pending `collapsed` and `columnSpan` fields in `setCanvas`,
 including every `replaceSection` and `replaceShortcut`. Collapse records history normally,
@@ -455,7 +456,7 @@ clears it too. The frame's alert describes Collapse.
 | `SectionContentComponent`, `SectionContentInputs` | interfaces | Content contract | [API](../../../api/interfaces/SectionContentComponent.html) |
 | `ProjectSectionFrame` | component | §31's chrome | [API](../../../api/components/ProjectSectionFrame.html) |
 | `SectionCreateDialog` | component | Section and shortcut creation; owns pending/error state | [API](../../../api/components/SectionCreateDialog.html) |
-| `InsertionPoint`, `SectionResizeHandle` | components | Canvas insertion and resize controls; their marks come from the shared `Icon` | [API](../../../api/components/InsertionPoint.html) |
+| `InsertionPoint`, `SectionResizeHandle`, `ResizeGuide`, `WidthMenu` | components | Canvas insertion and resize controls, the column guide during a resize, and the Width menu; their marks come from the shared `Icon` | [API](../../../api/components/InsertionPoint.html) |
 | `toolbarKeydown`, `toolbarFocusin` | functions | Roving toolbar movement and active tool on any focus entry | [API](../../../api/miscellaneous/functions.html#toolbarKeydown) |
 | `gridInsertionGaps` | function | Sparse grid gaps that can fit a supported width | [API](../../../api/miscellaneous/variables.html#gridInsertionGaps) |
 | `CanvasWriteResult` | type | Success, or the canvas create's `Failure` for its popup | [API](../../../api/miscellaneous/typealiases.html#CanvasWriteResult) |
@@ -785,3 +786,32 @@ second path for the same field — the old development-panel control is deleted,
 that the store hears about only through the live frame's refresh. The picker's tip sits on its start side in the bar's
 empty band; `keydown` marks keyboard modality, because `:focus-visible` is not reported for script focus everywhere.
 The switch does not animate yet (step 5's `CanvasMotion`); only the thumb's slide is a CSS transition.
+
+**Slice 85.5 (step 4): the controls.** `InsertionPoint` draws design A: `kind="before"` is a 24 px target centred in
+the canvas's `--canvas-row-gap` holding a hairline (`[data-insertion-rule]`) and a chip (`[data-insertion-chip]`, a
+plus and the aria-hidden word "Add section"), the chip scaling in with `--shadow-sm` on hover or `:focus-visible`;
+`kind="gap"` is a dashed ghost cell (`--canvas-ghost-edge`) on hover or focus only. Under the touch query the canvas
+sets `--canvas-row-gap` to `--size-hit-target` and pads its top by the same, the before point is that 44 px row with
+the rule always drawn and a 32 px pill, and `insertionGaps()` returns none (no grid-gap controls on touch). The end
+button and the empty canvas say "Add section".
+`SectionResizeHandle` has no `edge` input: it is the end edge only (`data-edge="end"`), always a `slider` in the tab
+order with `aria-valuetext` from `spanValueText` (flow "Half", grid "6 of 12 columns") and described by
+`RESIZE_KEYBOARD_HINT`. Its `started` output fires on pointerdown and on a draft's first key; the canvas's
+`startResize` sets `activeResize`, which adds `section-canvas--resizing` (other handles `visibility: hidden`,
+insertion transparent) and `section-canvas__item--resizing` (`--canvas-chrome-opacity: 0` fades the frame's tools and
+the touch Section button), shows `ResizeGuide` as the drop list's first child (`isolation: isolate` on the canvas and
+`--z-behind` put it beneath the cards; grid columns lit from `gridStartColumns`, which replays grid auto-placement)
+and the `[data-span-badge]` glass chip with `spanLabel`. `commitResize` and `cancelResize` clear it; the canvas's
+`announce()` sets the live region to `''`, flushes, then sets the sentence (`spanAnnouncement`, "Resize cancelled."),
+so a repeat is read again. The bar's ink is `--canvas-handle-ink`, which the item sets to the control ink on hover or
+`:focus-within` over `--canvas-handle-rest-ink` at rest. The tip (`[data-resize-tip]`) opens on `:focus-visible` or a
+key, closes on focusout and on Escape (a document listener; the handle's own Escape cancels a draft first and stops
+there), and has a `::before` bridge so it stays while hovered. On touch the host widens to
+`--canvas-handle-touch-reach` (44 px, 40 px on `section-canvas__item--at-end`, which `atCanvasEnd` marks, so the
+target stays inside the 24 px gutter).
+`WidthMenu` (`canvas-chrome/width-menu.ts`) is a `role="menu"` popover of four `menuitemradio`s (`widthOptionLabel`,
+the current one checked); `open()` focuses the checked one, `chosen` emits only a different span, `closed` says why
+(`chosen`, `back`, `tab`, `dismiss`). The frames render it behind a Width tool after Move (outside the toolbar, so its
+radios are not toolbar stops) and, on touch, `SectionToolsMenu` nests it as a submenu after Move down (Right, Enter
+or Space open it, Left or Escape return). Both emit `widthChosen`, which the canvas's `chooseWidth` sends through
+`commitResize`, so it is one resize in history. The frames get `widthMode` only when the layout is editable and wide.

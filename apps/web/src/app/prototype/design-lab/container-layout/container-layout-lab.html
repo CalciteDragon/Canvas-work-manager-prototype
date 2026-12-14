@@ -20,7 +20,7 @@
     </div>
     <div #track class="canvas" [class.canvas--grid]="mode() === 'grid'" [class.canvas--resizing]="resizing() !== null">
       @if (resizing(); as active) {
-        <app-lab-resize-guide [mode]="mode()" [span]="active.span" [start]="startOf(active.id)" />
+        <app-resize-guide [mode]="mode()" [span]="active.span" [start]="startOf(active.id)" />
       }
       @for (section of sections(); track section.id; let index = $index) {
         <div class="item" data-lab-item [attr.data-key]="section.id" [attr.data-span]="spanOf(section)" [style.--span]="spanOf(section)"
@@ -31,15 +31,12 @@
           <app-project-section-frame [section]="section" [definition]="definition" [rename]="rename" [saveConfig]="saveConfig"
             [projectDataRevision]="0" [projectHierarchyRevision]="0" [readOnly]="readOnly()" [first]="index === 0" [last]="$last" />
           @if (!readOnly()) {
-            <app-lab-resize-handle edge="start" [mode]="mode()" [name]="section.title ?? ''"
+            <app-lab-resize-handle [mode]="mode()" [name]="section.title ?? ''"
               [columnSpan]="section.columnSpan" [measure]="measure"
-              (pressed)="pressed(section)" (preview)="preview(section, $event)" (commit)="commit(section, $event)" (cancel)="cancel()" />
-            <app-lab-resize-handle edge="end" [mode]="mode()" [name]="section.title ?? ''"
-              [columnSpan]="section.columnSpan" [measure]="measure"
-              (pressed)="pressed(section)" (preview)="preview(section, $event)" (commit)="commit(section, $event)" (cancel)="cancel()" />
+              (started)="pressed(section)" (preview)="preview(section, $event)" (commit)="commit(section, $event)" (cancel)="cancel()" />
           }
           @if (resizing()?.id === section.id) {
-            <span class="badge" data-lab-span-badge aria-hidden="true">{{ spanOf(section) }} of 12</span>
+            <span class="badge" data-lab-span-badge aria-hidden="true">{{ spanLabel(mode(), spanOf(section)) }}</span>
           }
         </div>
         @if (!readOnly() && gapAfter(section); as free) {
@@ -72,7 +69,7 @@
     @for (kind of ['before', 'gap', 'end']; track kind) {
       <span class="board__row">{{ kind === 'before' ? 'Between' : kind === 'gap' ? 'Grid gap' : 'End' }}</span>
       @for (state of addStates; track state.label) {
-        <span class="board__cell">
+        <span class="board__cell" [class.board__cell--gap]="kind === 'gap'">
           <span class="board__cell-label">{{ kind === 'before' ? 'Between' : kind === 'gap' ? 'Grid gap' : 'End' }} · {{ state.label }}</span>
           @if (kind === 'before') {
             <span class="mini-stack">
@@ -95,7 +92,7 @@
     }
   </div>
 
-  <h4 class="board__title">Resize handle: every state (end edge; the start edge mirrors it on card hover, fine pointer only)</h4>
+  <h4 class="board__title board__title--resize">Resize handle: every state (the end edge; there is no start-edge handle)</h4>
   <div class="board board--resize" data-lab-board="resize">
     <span></span>
     @for (row of ['Open', 'Collapsed']; track row) { <span class="board__head">{{ row }}</span> }
@@ -107,8 +104,7 @@
             [class.mini--target]="state.target" [class.mini--dragging]="state.force === 'drag'">
             <span class="mini__title">Tasks</span>
             @if (row === 'Open') { <span class="mini__line"></span><span class="mini__line mini__line--short"></span> }
-            <app-lab-resize-handle edge="start" mode="grid" name="Tasks" [columnSpan]="6" [measure]="measure" />
-            <app-lab-resize-handle edge="end" mode="grid" name="Tasks" [columnSpan]="6" [measure]="measure" [force]="state.force" />
+            <app-lab-resize-handle mode="grid" name="Tasks" [columnSpan]="6" [measure]="measure" [force]="state.force" />
             @if (state.force === 'drag') { <span class="badge">8 of 12</span> }
           </span>
         </span>

@@ -74,7 +74,6 @@
   border-radius: var(--radius-lg);
   background: var(--plane-sheet-background);
   box-shadow: var(--shadow-sm);
-  --canvas-start-opacity: 0;
 }
 
 .mini__title {
@@ -118,7 +117,7 @@
 }
 
 .mini--hover {
-  --canvas-start-opacity: 1;
+  --canvas-handle-ink: var(--canvas-control-ink);
 }
 
 .mini--dragging {
@@ -153,10 +152,28 @@
   font-size: var(--font-size-sm);
 }
 
-// Narrow: one column, each cell named.
+// Narrow: one column, each cell named. Below 48rem the product offers no grid gap and no resize (every placement is
+// full width), so those specimens go (design review round 2, item 11).
 @media (max-width: breakpoints.$shell-narrow) {
   .board--add {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .board__cell--gap,
+  .board--resize,
+  .board__title--resize {
+    display: none;
+  }
+
+  // The picker board, one state a row; the picker's tip wraps within its cell.
+  .board--picker {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .board--picker ::ng-deep .picker__tip {
+    inline-size: max-content;
+    max-inline-size: calc(var(--space-6) * 6);
+    white-space: normal;
   }
 
   .board--add > :is(.board__head, .board__row, :empty) {

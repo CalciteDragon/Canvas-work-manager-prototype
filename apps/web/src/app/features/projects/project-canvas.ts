@@ -41,7 +41,9 @@ import { Toast } from '../../shared/feedback/toast';
 import { Icon } from '../../shared/components/icon/icon';
 import { LiftStack } from '../../shared/lifts/lift-stack';
 import { attachScrollHold } from './canvas-chrome/scroll-hold';
-import { gridInsertionGaps } from './canvas-chrome/grid-insertion-gaps';
+import { gridInsertionGaps, gridStartColumns } from './canvas-chrome/grid-insertion-gaps';
+import { ResizeGuide } from './canvas-chrome/resize-guide';
+import { spanAnnouncement, spanLabel } from './canvas-chrome/column-span';
 import { InsertionPoint, type InsertionIntent } from './canvas-chrome/insertion-point';
 import { LayoutPicker } from './canvas-chrome/layout-picker';
 import { moveDirectionFor } from './canvas-chrome/move-keys';
@@ -84,6 +86,7 @@ const SETTLE_MS = 700;
     InsertionPoint,
     LayoutPicker,
     ProjectSectionFrame,
+    ResizeGuide,
     SectionCreateDialog,
     Toast,
     SectionResizeHandle,
@@ -158,6 +161,12 @@ export class ProjectCanvas {
   readonly toolbarFocusin = toolbarFocusin;
   readonly toolbarKeydown = toolbarKeydown;
   readonly resizePreview = signal<Record<string, SectionColumnSpan>>({});
+  /**
+   * The placement being resized (Slice 85.5): from a handle's press or first keyboard step until its commit or cancel.
+   * It shows the guide and the span badge, hides the other handles and the add controls, and fades its header tools.
+   */
+  readonly activeResize = signal<string | null>(null);
+  protected readonly spanLabel = spanLabel;
   readonly keyboardMovePending = signal<ReadonlySet<string>>(new Set());
   readonly liveAnnouncement = signal('');
   private readonly changeDetector = inject(ChangeDetectorRef);
@@ -227,8 +236,31 @@ export class ProjectCanvas {
   private readonly narrow = narrowViewport();
   /** Slice 85.1 R8: on touch a section moves from its Section menu, so the item itself never drags. */
   protected readonly coarse = coarsePointer();
+  /**
+   * The Width menu's layout for every frame, or `null` where a width cannot change here: a read-only page, or below
+   * 48rem, where every placement is full width (Slice 85.5).
+   */
+  readonly widthMode = computed<ProjectLayoutMode | null>(() => (this.readOnly() || this.narrow() ? null : this.layoutMode()));
+  /** The guide's previewed width and, in grid, the resized placement's first column. */
+  readonly resizeGuide = computed<{ span: SectionColumnSpan; start: number } | null>(() => {
+    const id = this.activeResize();
+    if (id === null) return null;
+    const placements = this.store.placements();
+    const index = placements.findIndex((placement) => placementId(placement) === id);
+    if (index < 0) return null;
+    const spans = placements.map((placement) => this.displayedSpan(placement));
+    return { span: spans[index]!, start: this.layoutMode() === 'grid' ? gridStartColumns(spans)[index]! : 0 };
+  });
+  /** The placements whose end edge is the canvas's (a full row in flow, the twelfth column in grid). */
+  readonly atCanvasEnd = computed<ReadonlySet<string>>(() => {
+    const placements = this.store.placements();
+    const spans = placements.map((placement) => this.displayedSpan(placement));
+    const starts = this.layoutMode() === 'grid' ? gridStartColumns(spans) : spans.map(() => 0);
+    return new Set(placements.filter((_, index) => starts[index]! + spans[index]! === 12).map((placement) => placementId(placement)));
+  });
+  /** Grid gaps are fine-pointer targets: touch adds from the rows between sections and the end (round 2, item 9). */
   readonly insertionGaps = computed<GridInsertionTarget[]>(() => {
-    if (!this.layoutEditable() || this.layoutMode() !== 'grid') return [];
+    if (!this.layoutEditable() || this.layoutMode() !== 'grid' || this.coarse()) return [];
     const placements = this.store.placements();
     return gridInsertionGaps(placements.map((placement) => placementSpan(placement))).flatMap((gap) => {
       const hostPlacement = placements[gap.index - 1];
@@ -491,16 +523,47 @@ export class ProjectCanvas {
     });
   }
 
+  startResize(placement: ProjectCanvasPlacement): void {
+    this.activeResize.set(placementId(placement));
+  }
+
+  /** A pointer release, Enter or blur, and the Width menu: one write, one history step, one announcement. */
   commitResize(placement: ProjectCanvasPlacement, span: SectionColumnSpan): void {
     const id = placementId(placement);
     this.clearResizePreview(id);
+    this.endResize(id);
     if (span === placementSpan(placement)) return;
+    this.announce(spanAnnouncement(this.placementName(placement), this.layoutMode(), span));
     if (placement.kind === 'section') void this.store.setColumnSpan(placement.section.id, span);
     else void this.store.setColumnSpanShortcut(placement.shortcut.id, span);
   }
 
   cancelResize(placement: ProjectCanvasPlacement): void {
-    this.clearResizePreview(placementId(placement));
+    const id = placementId(placement);
+    this.clearResizePreview(id);
+    if (this.endResize(id)) this.announce('Resize cancelled.');
+  }
+
+  /** The Width menu's choice (WCAG 2.5.7), committed as a resize is. */
+  chooseWidth(placement: ProjectCanvasPlacement, span: SectionColumnSpan): void {
+    this.commitResize(placement, span);
+  }
+
+  /** Ends the resize of `id`, if it is the one running; says whether it was. */
+  private endResize(id: string): boolean {
+    if (this.activeResize() !== id) return false;
+    this.activeResize.set(null);
+    return true;
+  }
+
+  /**
+   * The live region's words, cleared first and flushed, so the same words said twice are heard twice (design review
+   * round 2, item 15).
+   */
+  private announce(text: string): void {
+    this.liveAnnouncement.set('');
+    this.changeDetector.detectChanges();
+    this.liveAnnouncement.set(text);
   }
 
   gapTargetsAfter(placement: ProjectCanvasPlacement): GridInsertionTarget[] {
@@ -578,7 +641,7 @@ export class ProjectCanvas {
       ? await this.store.moveSection(moved.section.id, position)
       : await this.store.moveShortcut(moved.shortcut.id, position);
     if (ok) {
-      this.liveAnnouncement.set(`Moved ${this.placementName(moved)} to position ${position + 1} of ${placements.length}.`);
+      this.announce(`Moved ${this.placementName(moved)} to position ${position + 1} of ${placements.length}.`);
     }
     afterNextRender(() => {
       // On touch (Slice 85.1 R8) the moved item's Section button takes focus; there is no grip.

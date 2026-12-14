@@ -14,8 +14,9 @@ import {
   output,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
-import { nameOf, type ProjectSection, type SectionConfig, type SectionId } from '@cwm/contracts';
+import { nameOf, type ProjectLayoutMode, type ProjectSection, type SectionColumnSpan, type SectionConfig, type SectionId } from '@cwm/contracts';
 import { SECTION_FRAME_NAME } from '../section-frame-name';
 import { READ_ONLY_CONFIG, type ArrivalOutcome, type SectionContentInputs, type TaskArrival } from '../section-contract';
 import type { SectionDefinition } from '../registry';
@@ -26,7 +27,10 @@ import { PinnedFailureDirective } from '../../../../shared/feedback/pinned-failu
 import { toolbarKeydown, toolbarFocusin } from '../../canvas-chrome/toolbar-keys';
 import { moveDirectionFor } from '../../canvas-chrome/move-keys';
 import { coarsePointer } from '../../canvas-chrome/coarse-pointer';
-import { SectionToolsMenu, type SectionToolItem } from '../../canvas-chrome/section-tools-menu';
+import { SectionToolsMenu, type SectionToolItem, type SectionWidthChoice } from '../../canvas-chrome/section-tools-menu';
+import { WidthMenu, type WidthMenuClose } from '../../canvas-chrome/width-menu';
+
+let nextWidthId = 0;
 
 /**
  * §31's always-available section chrome. It emits intent and never touches a gateway, so one
@@ -35,7 +39,7 @@ import { SectionToolsMenu, type SectionToolItem } from '../../canvas-chrome/sect
 @Component({
   selector: 'app-project-section-frame',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CdkDragHandle, NgComponentOutlet, Icon, FailureMessage, PinnedFailureDirective, SectionToolsMenu],
+  imports: [CdkDragHandle, NgComponentOutlet, Icon, FailureMessage, PinnedFailureDirective, SectionToolsMenu, WidthMenu],
   templateUrl: './project-section-frame.html',
   styleUrl: './project-section-frame.scss',
   // Content names itself from what this frame displays (slice 72, L5-004).
@@ -69,6 +73,25 @@ export class ProjectSectionFrame {
    * and collapse toggles a local view that is never saved (Open question 4 (a)).
    */
   readonly readOnly = input(false);
+
+  /**
+   * The canvas's layout where this placement's width can change here (Slice 85.5: not read-only, 48rem or wider), or
+   * `null`: a fine pointer's toolbar then has a Width tool, touch's Section menu a Width submenu (WCAG 2.5.7).
+   */
+  readonly widthMode = input<ProjectLayoutMode | null>(null);
+  /** A new width from the Width menu, which the canvas commits as a resize. */
+  readonly widthChosen = output<SectionColumnSpan>();
+  protected readonly widthChoice = computed<SectionWidthChoice | null>(() => {
+    const mode = this.widthMode();
+    return mode === null ? null : { mode, span: this.section().columnSpan };
+  });
+  protected readonly widthAnchor = `--width-${nextWidthId++}`;
+  /** Choosing or going back returns focus to the Width tool; a light dismiss leaves it where the pointer put it. */
+  protected widthClosed(reason: WidthMenuClose): void {
+    if (reason !== 'dismiss') this.widthTool()?.nativeElement.focus();
+  }
+  protected readonly widthMenu = viewChild(WidthMenu);
+  private readonly widthTool = viewChild<ElementRef<HTMLElement>>('widthTool');
   /** A task link's arrival, passed only to an `arrival: true` type (Slice 82.1, R2.2). */
   readonly arrival = input<TaskArrival | null>(null);
   readonly reportArrival = input<((key: string, outcome: ArrivalOutcome, fromDestroy?: true) => void) | null>(null);

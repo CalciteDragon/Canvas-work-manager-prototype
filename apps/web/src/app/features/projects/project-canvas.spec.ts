@@ -219,15 +219,16 @@ describe('ProjectCanvas (§27, §31, §32)', () => {
     const host = query(fixture, 'app-insertion-point[data-insertion-point="end"]');
     expect(host).not.toBeNull();
     expect(host?.querySelector('[data-insertion-point-button]')).not.toBeNull();
-    expect(host?.querySelector('[data-canvas-add]')?.textContent).toContain('Add a section');
+    expect(host?.querySelector('[data-canvas-add]')?.textContent?.trim()).toBe('Add section');
     expect(host?.previousElementSibling).toBe(query(fixture, '[data-section-canvas]'));
   });
 
-  it('offers Add a section after, and outside, the populated drop list', async () => {
+  // Slice 85.5, design review round 2, item 8: one label, "Add section", on the end button and the touch pill.
+  it('offers Add section after, and outside, the populated drop list', async () => {
     const { fixture } = await render();
     const add = query(fixture, '[data-canvas-add]')!;
     expect(add).not.toBeNull();
-    expect(add.textContent).toContain('Add a section');
+    expect(add.textContent?.trim()).toBe('Add section');
     expect(add.parentElement?.previousElementSibling).toBe(query(fixture, '[data-section-canvas]'));
     expect(add.closest('[data-section-canvas]')).toBeNull();
     add.click();
@@ -383,7 +384,7 @@ describe('ProjectCanvas (§27, §31, §32)', () => {
   it('invites the user to add something when the canvas is empty', async () => {
     const { fixture } = await render({ sections: [] });
 
-    expect(query(fixture, '[data-empty-canvas]')?.textContent).toContain('Add a section');
+    expect(query(fixture, '[data-empty-canvas]')?.textContent).toContain('Add section');
     expect(query(fixture, '[data-empty-canvas-add]')).not.toBeNull();
     expect(queryAll(fixture, '[data-section-frame]')).toHaveLength(0);
   });
@@ -1383,6 +1384,112 @@ describe('ProjectCanvas (§27, §31, §32)', () => {
  * project keeps its own choice, so turning the flag back on restores it rather than
  * needing a data fix.
  */
+/**
+ * Slice 85.5 step 4 (design reviews 1 and 2): the end edge is the one resize handle; a resize marks its placement and
+ * the canvas, shows the guide and the span badge, hides the other handles, and is announced (cleared before the same
+ * words repeat); the Width menu commits through the same path; no grid-gap targets on touch.
+ */
+describe('ProjectCanvas — resize and width (Slice 85.5)', () => {
+  const grid = () => render({ project: project({ projectLayoutMode: 'grid' }), sections: [
+    section('section-text', 'markdown', 0, { columnSpan: 6 }),
+    section('section-tasks', 'task-list', 1, { columnSpan: 4 }),
+  ] });
+  const handle = (fixture: Awaited<ReturnType<typeof render>>['fixture'], id: string) =>
+    query(fixture, `[data-section-id="${id}"] app-section-resize-handle [data-resize-handle]`)!;
+  const key = (element: HTMLElement, name: string) => element.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true }));
+
+  it('offers one handle per placement, on its end edge', async () => {
+    const { fixture } = await grid();
+    const handles = queryAll(fixture, 'app-section-resize-handle');
+    expect(handles).toHaveLength(2);
+    expect(handles.every((element) => element.getAttribute('data-edge') === 'end')).toBe(true);
+  });
+
+  it('a keyboard draft shows the guide and the badge, marks the placement, and Escape clears them and says so', async () => {
+    const { fixture } = await grid();
+    key(handle(fixture, 'section-text'), 'ArrowRight');
+    fixture.detectChanges();
+    const canvas = query(fixture, '[data-section-canvas]')!;
+    expect(canvas.classList).toContain('section-canvas--resizing');
+    expect(query(fixture, '[data-section-id="section-text"]')?.classList).toContain('section-canvas__item--resizing');
+    expect(query(fixture, '[data-section-id="section-tasks"]')?.classList).not.toContain('section-canvas__item--resizing');
+    const guide = query(fixture, '[data-section-canvas] > app-resize-guide')!;
+    expect(guide.getAttribute('data-mode')).toBe('grid');
+    expect(guide.querySelectorAll('[data-guide-column][data-on]')).toHaveLength(8);
+    expect(query(fixture, '[data-section-id="section-text"] [data-span-badge]')?.textContent?.trim()).toBe('8 of 12');
+
+    key(handle(fixture, 'section-text'), 'Escape');
+    fixture.detectChanges();
+    expect(canvas.classList).not.toContain('section-canvas--resizing');
+    expect(query(fixture, 'app-resize-guide')).toBeNull();
+    expect(query(fixture, '[data-span-badge]')).toBeNull();
+    expect(query(fixture, '[data-canvas-live-region]')?.textContent?.trim()).toBe('Resize cancelled.');
+  });
+
+  it('names a flow width as a fraction on the badge', async () => {
+    const { fixture } = await render();
+    key(handle(fixture, 'section-text'), 'ArrowLeft');
+    fixture.detectChanges();
+    expect(query(fixture, '[data-span-badge]')?.textContent?.trim()).toBe('Two thirds');
+    expect(query(fixture, 'app-resize-guide')?.getAttribute('data-mode')).toBe('flow');
+  });
+
+  it('a committed width is announced, and the same words twice are cleared in between (round 2, item 15)', async () => {
+    const { fixture } = await grid();
+    const announced = vi.spyOn(fixture.componentInstance.liveAnnouncement, 'set');
+    key(handle(fixture, 'section-text'), 'Home');
+    key(handle(fixture, 'section-text'), 'Escape');
+    key(handle(fixture, 'section-text'), 'Home');
+    key(handle(fixture, 'section-text'), 'Escape');
+    expect(announced.mock.calls.map(([text]) => text)).toEqual(['', 'Resize cancelled.', '', 'Resize cancelled.']);
+    key(handle(fixture, 'section-text'), 'End');
+    key(handle(fixture, 'section-text'), 'Enter');
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(query(fixture, '[data-canvas-live-region]')?.textContent?.trim()).toBe('Markdown set to 12 of 12 columns.');
+  });
+
+  it('the Width menu commits through the resize’s path and announces it', async () => {
+    const { fixture, gateway } = await grid();
+    const frame = fixture.debugElement.query(By.directive(ProjectSectionFrame));
+    expect((frame.componentInstance as ProjectSectionFrame).widthMode()).toBe('grid');
+    frame.triggerEventHandler('widthChosen', 4);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(gateway.argumentTo('sections.update')).toMatchObject({ id: 'section-text', input: { columnSpan: 4 } });
+    expect(query(fixture, '[data-section-id="section-text"]')?.classList).toContain('section-canvas__item--span-4');
+    expect(query(fixture, '[data-canvas-live-region]')?.textContent?.trim()).toBe('Markdown set to 4 of 12 columns.');
+  });
+
+  it('hands the frames no width mode on a read-only page', async () => {
+    const { fixture } = await render({ readOnly: true });
+    const frame = fixture.debugElement.query(By.directive(ProjectSectionFrame));
+    expect((frame.componentInstance as ProjectSectionFrame).widthMode()).toBeNull();
+  });
+
+  it('offers no grid-gap targets on touch (round 2, item 9)', async () => {
+    const quarters = () => render({ project: project({ projectLayoutMode: 'grid' }), sections: [
+      section('section-text', 'markdown', 0, { columnSpan: 4 }),
+      section('section-tasks', 'task-list', 1, { columnSpan: 4 }),
+    ] });
+    const fine = await quarters();
+    expect(queryAll(fine.fixture, 'app-insertion-point[data-insertion-point="gap"]').length).toBeGreaterThan(0);
+    fine.fixture.destroy();
+    TestBed.resetTestingModule();
+    const original = globalThis.matchMedia;
+    Object.defineProperty(globalThis, 'matchMedia', { configurable: true, writable: true, value: (query: string) => ({
+      matches: query.includes('pointer: coarse'), media: query, addEventListener: () => {}, removeEventListener: () => {},
+    }) });
+    try {
+      const { fixture } = await quarters();
+      expect(queryAll(fixture, 'app-insertion-point[data-insertion-point="gap"]')).toHaveLength(0);
+      expect(queryAll(fixture, 'app-insertion-point[data-insertion-point="before"]')).toHaveLength(2);
+    } finally {
+      Object.defineProperty(globalThis, 'matchMedia', { configurable: true, writable: true, value: original });
+    }
+  });
+});
+
 describe('ProjectCanvas — the gridProjectLayout flag (§47)', () => {
   it('renders a grid project as grid while the flag is on', async () => {
     const { fixture } = await render({ project: project({ projectLayoutMode: 'grid' }) });

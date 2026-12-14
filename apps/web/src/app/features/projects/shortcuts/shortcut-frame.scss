@@ -29,6 +29,8 @@
 
 .shortcut-frame__header .tool {
   opacity: var(--canvas-chrome-opacity, var(--canvas-chrome-rest-opacity));
+  // Slice 85.5: the tools fade out of a resize's way and back (design review round 2, item 17).
+  transition: opacity var(--duration-fast) var(--ease-out);
 }
 
 .shortcut-frame__header .tool {

@@ -1,7 +1,6 @@
-import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import type { ProjectLayoutMode, SectionColumnSpan } from '@cwm/contracts';
-import { snapColumnSpan, stepColumnSpan } from './column-span';
-import { Icon } from '../../../shared/components/icon/icon';
+import { snapColumnSpan, spanValueText, stepColumnSpan } from './column-span';
 
 /** Canvas geometry needed to translate pointer travel into a supported column span. */
 export interface ResizeMeasurement {
@@ -9,52 +8,67 @@ export interface ResizeMeasurement {
   columnGap: number;
 }
 
+/** The slider's description, also its visible tip (Slice 85.5, design review round 2, item 16). */
+export const RESIZE_KEYBOARD_HINT = 'Arrow keys change the width. Enter or leaving saves, Escape cancels.';
+
+let nextId = 0;
+
 /**
- * A pointer-captured width handle with a keyboard equivalent on its end edge.
+ * A placement's width handle on its end edge: an ARIA `slider` (the role that may carry a current value), so assistive
+ * technology announces "Resize Notes, slider, 6 of 12 columns" (in flow, "Half") and follows each step, with a
+ * pointer-captured drag that snaps to the supported spans. Placements are anchored at their start, so there is no
+ * start-edge handle (Slice 85.5, design review round 2, item 1).
  *
- * The end edge is an ARIA `slider` — the role that may carry a current value — so assistive
- * technology announces "Resize Notes, slider, 6 of 12 columns" and follows each step. The start
- * edge is a second grip onto the same value for pointers only: it is neither focusable nor in
- * the accessibility tree, so the value has exactly one keyboard control.
+ * Slice 85.5's look (resize A): a slim bar a quarter-gap outside the card's edge, quiet at rest, full ink on the card's
+ * hover or focus, widening into the accent on its own hover and focus; keyboard focus rings a 12 × 52 px rectangle on
+ * the bar; a drag is one 4 px accent bar along the card's straight edge. The target is 24 px on a fine pointer and
+ * 44 px on touch. Keyboard focus shows the description as a tip under the ring, which meets WCAG 1.4.13: Escape hides
+ * it (after cancelling a pending draft) and focus stays; the tip takes the pointer, so it stays while hovered.
  */
 @Component({
   selector: 'app-section-resize-handle',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icon],
   template: `
     <div
       data-resize-handle
-      [attr.role]="isSlider() ? 'slider' : null"
-      [attr.tabindex]="isSlider() ? 0 : null"
-      [attr.aria-hidden]="isSlider() ? null : 'true'"
-      [attr.aria-label]="isSlider() ? 'Resize ' + name() : null"
-      [attr.aria-orientation]="isSlider() ? 'horizontal' : null"
-      [attr.aria-valuemin]="isSlider() ? 4 : null"
-      [attr.aria-valuemax]="isSlider() ? 12 : null"
-      [attr.aria-valuenow]="isSlider() ? displayedSpan() : null"
-      [attr.aria-valuetext]="isSlider() ? displayedSpan() + ' of 12 columns' : null"
+      role="slider"
+      tabindex="0"
+      [attr.aria-label]="'Resize ' + name()"
+      [attr.aria-describedby]="hintId"
+      aria-orientation="horizontal"
+      aria-valuemin="4"
+      aria-valuemax="12"
+      [attr.aria-valuenow]="displayedSpan()"
+      [attr.aria-valuetext]="valueText()"
+      [class.is-dragging]="dragging()"
       (pointerdown)="pointerDown($event)"
       (pointermove)="pointerMove($event)"
       (pointerup)="pointerUp($event)"
       (pointercancel)="pointerCancel($event)"
       (lostpointercapture)="pointerCancel($event)"
       (keydown)="keyDown($event)"
+      (focusin)="focusIn($event)"
+      (focusout)="tipOpen.set(false)"
       (blur)="commitKeyboardPreview()"
     >
-      <app-icon name="resize" />
+      <span class="ring" aria-hidden="true"></span>
+      <span class="mark" aria-hidden="true"></span>
+      @if (tipOpen() && !dragging()) {
+        <span data-resize-tip class="tip" aria-hidden="true">{{ hint }}</span>
+      }
     </div>
+    <span class="visually-hidden" [id]="hintId">{{ hint }}</span>
   `,
   styleUrl: './section-resize-handle.scss',
   host: {
-    '[attr.data-edge]': 'edge()',
-    // The pressed handle never takes focus (pointerdown's default is prevented), so Escape
-    // during a drag has to be heard wherever focus happens to be.
-    '(document:keydown.escape)': 'escapeDuringPointerDrag($event)',
+    // One edge now; kept as an attribute so selectors and the journeys name it.
+    'data-edge': 'end',
+    // The pressed handle never takes focus (pointerdown's default is prevented), so Escape during a drag has to be
+    // heard wherever focus happens to be; without a drag, Escape anywhere hides an open tip (WCAG 1.4.13).
+    '(document:keydown.escape)': 'documentEscape($event)',
   },
 })
 export class SectionResizeHandle {
-  /** Which side the handle controls; dragging the start edge reverses pointer direction. */
-  readonly edge = input.required<'start' | 'end'>();
   /** The currently rendered canvas mode. */
   readonly mode = input.required<ProjectLayoutMode>();
   /** Resolved section or shortcut name, used to label the keyboard handle. */
@@ -64,6 +78,8 @@ export class SectionResizeHandle {
   /** Measures the canvas track; injectable so the component stays layout-independent in tests. */
   readonly measure = input.required<() => ResizeMeasurement>();
 
+  /** A resize began: a press, or the first keyboard step of a draft. The canvas shows its guide and badge. */
+  readonly started = output<void>();
   /** A live span preview while the user drags or presses a resize key. */
   readonly preview = output<SectionColumnSpan>();
   /** The span to persist on pointer release, Enter, or blur. */
@@ -71,6 +87,11 @@ export class SectionResizeHandle {
   /** Escape or pointer cancellation abandons the current preview. */
   readonly cancel = output<void>();
 
+  protected readonly hint = RESIZE_KEYBOARD_HINT;
+  protected readonly hintId = `resize-hint-${nextId++}`;
+  /** The keyboard tip is showing (keyboard focus, until Escape or the focus leaves). */
+  protected readonly tipOpen = signal(false);
+  protected readonly dragging = signal(false);
   private readonly keyboardSpan = signal<SectionColumnSpan | null>(null);
   private pointerDrag: {
     pointerId: number;
@@ -80,11 +101,9 @@ export class SectionResizeHandle {
     button: HTMLElement;
   } | null = null;
 
-  /** Only the end edge is a keyboard control; see the class comment. */
-  readonly isSlider = () => this.edge() === 'end';
-
   /** The local keyboard draft takes precedence until it is committed or cancelled. */
   readonly displayedSpan = () => this.keyboardSpan() ?? this.columnSpan();
+  protected readonly valueText = computed(() => spanValueText(this.mode(), this.displayedSpan()));
 
   /** Starts pointer capture so mouse, pen, and touch can leave the small handle safely. */
   pointerDown(event: PointerEvent): void {
@@ -99,6 +118,8 @@ export class SectionResizeHandle {
       previewSpan: startSpan,
       button,
     };
+    this.dragging.set(true);
+    this.started.emit();
     event.preventDefault();
     event.stopPropagation();
     try {
@@ -122,8 +143,7 @@ export class SectionResizeHandle {
     const drag = this.pointerDrag;
     if (drag === null || event.pointerId !== drag.pointerId) return;
     this.previewPointer(event, drag);
-    this.releasePointer(drag);
-    this.pointerDrag = null;
+    this.endPointer(drag);
     this.commit.emit(drag.previewSpan);
     event.preventDefault();
     event.stopPropagation();
@@ -133,8 +153,7 @@ export class SectionResizeHandle {
   pointerCancel(event: PointerEvent): void {
     const drag = this.pointerDrag;
     if (drag === null || event.pointerId !== drag.pointerId) return;
-    this.releasePointer(drag);
-    this.pointerDrag = null;
+    this.endPointer(drag);
     this.cancel.emit();
     event.preventDefault();
     event.stopPropagation();
@@ -147,17 +166,17 @@ export class SectionResizeHandle {
         this.cancelPointerDrag();
         event.preventDefault();
         event.stopPropagation();
-      } else if (this.edge() === 'end' && this.keyboardSpan() !== null) {
+      } else if (this.keyboardSpan() !== null) {
         this.keyboardSpan.set(null);
         this.cancel.emit();
         event.preventDefault();
         event.stopPropagation();
       }
+      // Without a draft, Escape reaches the document and hides the tip there.
       return;
     }
 
-    if (this.edge() !== 'end') return;
-
+    this.tipOpen.set(true);
     if (event.key === 'Enter') {
       this.commitKeyboardPreview();
       if (this.keyboardSpan() === null) event.preventDefault();
@@ -175,13 +194,24 @@ export class SectionResizeHandle {
 
     event.preventDefault();
     if (next === current) return;
+    if (this.keyboardSpan() === null) this.started.emit();
     this.keyboardSpan.set(next);
     this.preview.emit(next);
   }
 
-  /** Escape anywhere cancels an active pointer drag; without one it is left to its target. */
-  escapeDuringPointerDrag(event: Event): void {
-    if (this.pointerDrag === null) return;
+  /** Keyboard focus (`:focus-visible`) opens the tip; a press does not. */
+  protected focusIn(event: FocusEvent): void {
+    let visible = false;
+    try { visible = (event.target as HTMLElement).matches(':focus-visible'); } catch { /* no :focus-visible support */ }
+    if (visible && this.pointerDrag === null) this.tipOpen.set(true);
+  }
+
+  /** Escape anywhere cancels an active pointer drag; without one it hides an open tip and is left to its target. */
+  documentEscape(event: Event): void {
+    if (this.pointerDrag === null) {
+      this.tipOpen.set(false);
+      return;
+    }
     this.cancelPointerDrag();
     event.preventDefault();
     event.stopPropagation();
@@ -206,7 +236,6 @@ export class SectionResizeHandle {
       columnGap: geometry.columnGap,
       startSpan: drag.startSpan,
       deltaPx: event.clientX - drag.startX,
-      edge: this.edge(),
     });
     if (span === drag.previewSpan) return;
     drag.previewSpan = span;
@@ -216,12 +245,13 @@ export class SectionResizeHandle {
   private cancelPointerDrag(): void {
     const drag = this.pointerDrag;
     if (drag === null) return;
-    this.releasePointer(drag);
-    this.pointerDrag = null;
+    this.endPointer(drag);
     this.cancel.emit();
   }
 
-  private releasePointer(drag: NonNullable<SectionResizeHandle['pointerDrag']>): void {
+  private endPointer(drag: NonNullable<SectionResizeHandle['pointerDrag']>): void {
+    this.pointerDrag = null;
+    this.dragging.set(false);
     try {
       if (drag.button.hasPointerCapture(drag.pointerId))
         drag.button.releasePointerCapture(drag.pointerId);

@@ -16,14 +16,12 @@
   min-width: 0;
   --canvas-chrome-opacity: var(--canvas-chrome-rest-opacity);
   --canvas-overlay-opacity: var(--canvas-chrome-rest-opacity);
-  --canvas-start-opacity: 0;
 }
 .canvas__item:hover,
 .canvas__item:focus-within,
 .canvas__item--focus {
   --canvas-chrome-opacity: 1;
   --canvas-overlay-opacity: 1;
-  --canvas-start-opacity: 1;
 }
 // Slice 85.1 RX (C85-L5-002): as the product does on touch (82.2 R1.2), the tools rest at full
 // opacity, so their words meet 4.5:1.

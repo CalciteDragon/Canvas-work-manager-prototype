@@ -18,6 +18,16 @@
   background-attachment: fixed;
 }
 
+// The panel holds its live regions and descriptions (the product fixes them to the viewport's corner, which would
+// put them outside the panel), so nothing in the specimen lies past its box.
+.panel:not(.panel--stage) {
+  position: relative;
+}
+
+:host ::ng-deep .visually-hidden {
+  position: absolute;
+}
+
 .choices {
   display: flex;
   flex-wrap: wrap;
@@ -62,7 +72,6 @@
   min-width: 0;
   inline-size: calc(var(--span) / 12 * 100%);
   --canvas-chrome-opacity: var(--canvas-chrome-rest-opacity);
-  --canvas-start-opacity: 0;
 }
 
 .canvas--grid .item,
@@ -79,7 +88,7 @@
 .item:focus-within,
 .item--resizing {
   --canvas-chrome-opacity: 1;
-  --canvas-start-opacity: 1;
+  --canvas-handle-ink: var(--canvas-control-ink);
 }
 
 // A resize hides every add control and the other placements' handles.

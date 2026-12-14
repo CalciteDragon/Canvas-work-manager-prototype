@@ -97,7 +97,7 @@ test('section picker offers exactly the six current types', async ({ page }) => 
   await seed('nested-projects');
   await setClock(PINNED_NOW);
   await page.goto(`/projects/${HOME_RENOVATION}`);
-  await page.getByRole('button', { name: 'Add a section', exact: true }).click();
+  await page.getByRole('button', { name: 'Add section', exact: true }).click();
   await expect(page.locator('[data-create-section-type]')).toBeVisible();
   expect(await page.locator('[data-create-section-type] option').evaluateAll((options) =>
     options.map((option) => (option as HTMLOptionElement).value),
@@ -449,7 +449,7 @@ test('contextual insertion preserves a combined order, remembers anchors and rep
   const firstPlacement = (await orderOf(root.id, home))[0]!;
   expect(firstPlacement.position).toBe(0);
 
-  await page.getByRole('button', { name: 'Add a section', exact: true }).click();
+  await page.getByRole('button', { name: 'Add section', exact: true }).click();
   await page.locator('[data-create-section-type]').selectOption('markdown');
   await page.locator('[data-create-section-name]').fill('Last placement');
   await page.locator('[data-create-section-submit]').click();
@@ -495,7 +495,7 @@ test('contextual insertion preserves a combined order, remembers anchors and rep
 
   // A failed create keeps the form state for correction. The host failure panel is client-side,
   // so it is enabled only after the page and popup have loaded and always reset in finally.
-  await page.getByRole('button', { name: 'Add a section', exact: true }).click();
+  await page.getByRole('button', { name: 'Add section', exact: true }).click();
   await page.locator('[data-create-section-type]').selectOption('markdown');
   await page.locator('[data-create-section-name]').fill('Retry after failure');
   try {
@@ -521,7 +521,7 @@ test('contextual insertion preserves a combined order, remembers anchors and rep
     await route.continue();
   });
   try {
-    await page.getByRole('button', { name: 'Add a section', exact: true }).click();
+    await page.getByRole('button', { name: 'Add section', exact: true }).click();
     await page.locator('[data-create-section-type]').selectOption('markdown');
     await page.locator('[data-create-section-name]').fill('One click only');
     const submit = page.locator('[data-create-section-submit]');
@@ -1329,16 +1329,22 @@ test('hover and focus actually reveal chrome, neighbouring handles resize their 
   await page.mouse.move(5, 5);
   const rest = await grip.evaluate(element => getComputedStyle(element).getPropertyValue('--canvas-chrome-rest-opacity').trim());
   expect(Number(await opacityOf(grip))).toBe(Number(rest));
+  // Slice 85.5: the tools fade in on the motion token (round 2, item 17), so the reveal is polled; the resize bar is
+  // quiet at rest and takes the control ink on the card's hover (item 12); the add chip paints nothing at rest.
+  const bar = leftItem.locator('app-section-resize-handle .mark');
+  const barAtRest = await bar.evaluate((element) => getComputedStyle(element).backgroundColor);
   await leftItem.hover({ position: { x: 200, y: 60 } });
-  expect(await opacityOf(grip)).toBe('1');
-  expect(await opacityOf(leftItem.locator('app-section-resize-handle').first())).toBe('1');
-  // Hovering a section does not paint its insertion line; hovering or focusing the line does.
-  expect(Number(await opacityOf(leftItem.locator(':scope > app-insertion-point')))).toBe(Number(rest));
+  await expect.poll(() => opacityOf(grip)).toBe('1');
+  await expect.poll(() => bar.evaluate((element) => getComputedStyle(element).backgroundColor)).not.toBe(barAtRest);
+  // Hovering a section does not paint its add chip; hovering or focusing the control does.
+  const chip = (locator: Locator) => locator.locator('[data-insertion-chip]');
+  expect(await opacityOf(chip(leftItem.locator(':scope > app-insertion-point')))).toBe('0');
   await page.mouse.move(5, 5);
   await rightItem.locator('[data-section-remove]').focus();
-  expect(await opacityOf(rightItem.locator('[data-section-remove]'))).toBe('1');
+  await expect.poll(() => opacityOf(rightItem.locator('[data-section-remove]'))).toBe('1');
+  await page.keyboard.press('Shift');
   await before.locator('button').focus();
-  expect(await opacityOf(before)).toBe('1');
+  await expect.poll(() => opacityOf(chip(before))).toBe('1');
 
   const overflow = await page.evaluate(() => {
     const workspace = document.querySelector<HTMLElement>('main.workspace')!;

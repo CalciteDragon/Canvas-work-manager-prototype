@@ -1,11 +1,13 @@
 import { CdkDragHandle } from '@angular/cdk/drag-drop';
 import { NgComponentOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, input, linkedSignal, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, input, linkedSignal, output, signal, viewChild } from '@angular/core';
 import { SECTION_FRAME_NAME } from '../sections/section-frame-name';
 import {
   shortcutNameOf,
+  type ProjectLayoutMode,
   type ResolvedSectionShortcut,
+  type SectionColumnSpan,
   type SectionConfig,
   type SectionShortcutId,
 } from '@cwm/contracts';
@@ -18,15 +20,18 @@ import { PinnedFailureDirective } from '../../../shared/feedback/pinned-failure.
 import { toolbarKeydown, toolbarFocusin } from '../canvas-chrome/toolbar-keys';
 import { moveDirectionFor } from '../canvas-chrome/move-keys';
 import { coarsePointer } from '../canvas-chrome/coarse-pointer';
-import { SectionToolsMenu, type SectionToolItem } from '../canvas-chrome/section-tools-menu';
+import { SectionToolsMenu, type SectionToolItem, type SectionWidthChoice } from '../canvas-chrome/section-tools-menu';
+import { WidthMenu, type WidthMenuClose } from '../canvas-chrome/width-menu';
 import type { OwnerLink } from '../../../shared/projects/task-link';
 import { shortcutSourceLocation } from './shortcut-source-location';
+
+let nextWidthId = 0;
 
 /** §27's read-only reference frame. It owns placement chrome and never the source's content. */
 @Component({
   selector: 'app-shortcut-frame',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CdkDragHandle, NgComponentOutlet, RouterLink, Icon, FailureMessage, PinnedFailureDirective, SectionToolsMenu],
+  imports: [CdkDragHandle, NgComponentOutlet, RouterLink, Icon, FailureMessage, PinnedFailureDirective, SectionToolsMenu, WidthMenu],
   templateUrl: './shortcut-frame.html',
   styleUrl: './shortcut-frame.scss',
   // Content names itself from what this frame displays (slice 72, L5-004).
@@ -66,6 +71,25 @@ export class ShortcutFrame {
    * toggles a local view that is never saved (Open question 4 (a)).
    */
   readonly readOnly = input(false);
+
+  /**
+   * The canvas's layout where this placement's width can change here (Slice 85.5: not read-only, 48rem or wider), or
+   * `null`: a fine pointer's toolbar then has a Width tool, touch's Section menu a Width submenu (WCAG 2.5.7).
+   */
+  readonly widthMode = input<ProjectLayoutMode | null>(null);
+  /** A new width from the Width menu, which the canvas commits as a resize. */
+  readonly widthChosen = output<SectionColumnSpan>();
+  protected readonly widthChoice = computed<SectionWidthChoice | null>(() => {
+    const mode = this.widthMode();
+    return mode === null ? null : { mode, span: this.shortcut().columnSpan };
+  });
+  protected readonly widthAnchor = `--width-${nextWidthId++}`;
+  /** Choosing or going back returns focus to the Width tool; a light dismiss leaves it where the pointer put it. */
+  protected widthClosed(reason: WidthMenuClose): void {
+    if (reason !== 'dismiss') this.widthTool()?.nativeElement.focus();
+  }
+  protected readonly widthMenu = viewChild(WidthMenu);
+  private readonly widthTool = viewChild<ElementRef<HTMLElement>>('widthTool');
   /**
    * The label of the source's page when that optional root page is switched off (82.3 R1.2), else
    * `null`. The canvas works it out from the workspace store; while it is set the frame says why the

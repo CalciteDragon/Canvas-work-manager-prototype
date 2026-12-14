@@ -74,7 +74,7 @@ const treeRows = (page: Page) => page.evaluate(() => {
 const refusedWith = (code: 'conflict' | 'rule_violation', message: string) => async (page: Page) => {
   await page.route('**/api/projects/*/sections', route => route.request().method() === 'POST'
     ? route.fulfill({ status: 409, contentType: 'application/json', body: JSON.stringify({ error: code, message }) }) : route.fallback());
-  await page.getByRole('button', { name: 'Add a section', exact: true }).first().click();
+  await page.getByRole('button', { name: /^Add (a )?section$/ }).first().click();
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('button', { name: 'Create', exact: true }).click();
   const alert = dialog.getByRole('alert').first();

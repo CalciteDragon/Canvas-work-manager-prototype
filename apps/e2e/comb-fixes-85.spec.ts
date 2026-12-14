@@ -24,7 +24,7 @@ test('J1: Tab reaches every source in the shortcut list, and the placed frame cl
   await seed('nested-projects');
   await page.goto(KITCHEN);
   await page.locator('[data-section-frame]').first().waitFor();
-  await page.getByRole('button', { name: 'Add a section', exact: true }).first().focus();
+  await page.getByRole('button', { name: 'Add section', exact: true }).first().focus();
   await page.keyboard.press('Enter');
   const dialog = page.locator('[data-section-create-dialog]');
   await expect(dialog).toBeVisible();
@@ -125,7 +125,7 @@ for (const [label, viewport, touch] of [['1440 mouse', { width: 1440, height: 90
       // task's checkbox: the closing tap must not complete it.
       const checkbox = page.locator('main [data-task-complete]');
       const checked = await page.locator('main [data-task-complete]:checked').count();
-      const target = await outside(page, touch ? checkbox : /^(Add a section|Collapse )/, popover);
+      const target = await outside(page, touch ? checkbox : /^(Add section|Collapse )/, popover);
       const label = touch ? 'checkbox' : await target.control.getAttribute('aria-label') ?? await target.control.textContent();
       await tap(target.x, target.y);
       await expect(popover).toBeHidden();
@@ -581,10 +581,12 @@ test.describe('J8 at 375 touch', () => {
     // One Section button per frame, and no tool row.
     expect(await page.locator('[data-section-menu-open]').count()).toBe(await items.count());
     await expect(page.locator('.section-frame__controls, .shortcut-frame__controls')).toHaveCount(0);
-    // Each line between sections is a 24 px band whose button is itself a 44 px target, the census's measure.
+    // Slice 85.5 (add section A): each row between sections is the canvas's 44 px gap, its button the 44 px target,
+    // holding a 32 px "Add section" pill.
     for (const point of await page.locator('app-insertion-point[data-insertion-point="before"]').all()) {
-      expect(Math.round((await box(point)).height)).toBe(24);
+      expect(Math.round((await box(point)).height)).toBe(44);
       expect((await box(point.locator('button'))).height).toBeGreaterThanOrEqual(44);
+      expect(Math.round((await box(point.locator('[data-insertion-chip]'))).height)).toBe(32);
     }
     // The first screen shows the first task row: its checkbox and its title.
     const row = page.locator('[data-task-row]').first();
@@ -616,7 +618,7 @@ test.describe('J8 at 375 touch', () => {
 test.describe('J8 at 1024 touch', () => {
   test.use({ viewport: { width: 1024, height: 768 }, ...TOUCH });
 
-  test('J8: on the grid, one Section button per frame and quiet gap controls that overlap nothing', async ({ page }) => {
+  test('J8: on the grid, one Section button per frame and quiet add pills that overlap nothing', async ({ page }) => {
     await seed('busy-week');
     await page.goto(LAUNCH);
     const items = page.locator('[data-section-item], [data-shortcut-item]');
@@ -640,17 +642,17 @@ test.describe('J8 at 1024 touch', () => {
     const frames = await Promise.all((await items.all()).map((item) => box(item)));
     const overlaps = (a: { x: number; y: number; width: number; height: number }, b: typeof a) =>
       a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
-    let gaps = 0;
-    for (const point of await page.locator('app-insertion-point button').all()) {
-      if (!(await point.isVisible())) continue;
-      const color = await point.evaluate((e) => getComputedStyle(e).color);
-      expect(color).not.toBe(accent);
-      if (await point.evaluate((e) => e.closest('[data-insertion-point="gap"]') !== null)) {
-        gaps += 1;
-        const b = await box(point);
-        for (const frame of frames) expect(overlaps(b, frame)).toBe(false);
-      }
+    // Slice 85.5 (design review round 2, item 9): no grid-gap controls on touch; the pills between sections are the
+    // quiet control ink, not the accent, and overlap no frame.
+    await expect(page.locator('app-insertion-point[data-insertion-point="gap"]')).toHaveCount(0);
+    let pills = 0;
+    for (const pill of await page.locator('app-insertion-point [data-insertion-chip]').all()) {
+      if (!(await pill.isVisible())) continue;
+      pills += 1;
+      expect(await pill.evaluate((e) => getComputedStyle(e).color)).not.toBe(accent);
+      const b = await box(pill);
+      for (const frame of frames) expect(overlaps(b, frame)).toBe(false);
     }
-    test.info().annotations.push({ type: 'gap controls checked', description: String(gaps) });
+    expect(pills).toBeGreaterThan(0);
   });
 });

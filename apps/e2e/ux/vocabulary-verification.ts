@@ -39,7 +39,7 @@ const CONTEXTS: Context[] = [
   // J5: Recent Activity after adding a Task List named Lighting jobs.
   { id: 'vocab-activity-added', seed: 'nested-projects', route: KITCHEN,
     act: async page => {
-      await page.getByRole('button', { name: 'Add a section', exact: true }).click();
+      await page.getByRole('button', { name: /^Add (a )?section$/ }).click();
       await page.locator('[data-create-section-type]').selectOption('task-list');
       await page.locator('[data-create-section-name]').fill('Lighting jobs');
       await page.locator('[data-create-section-submit]').click();

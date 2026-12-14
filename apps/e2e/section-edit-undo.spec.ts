@@ -154,7 +154,7 @@ test('canvas gestures and the Reflections page are undone from the header, and s
   const beforeOrder = await orderOf(projectId, homePageId);
   await page.goto(`/projects/${projectId}`);
 
-  const endInsertion = page.getByRole('button', { name: 'Add a section', exact: true });
+  const endInsertion = page.getByRole('button', { name: 'Add section', exact: true });
   await endInsertion.click();
   await page.locator('[data-create-section-type]').selectOption('markdown');
   await page.locator('[data-create-section-name]').fill('Contextual add');

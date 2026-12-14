@@ -226,7 +226,7 @@ export const CONTEXTS: Context[] = [
   { id: 'kitchen-section-create-failing', seed: 'nested-projects', route: KITCHEN, reason: 'Audit: section create failed',
     setup: c => fail(c.page, /^\/api\/projects\/project-kitchen\/sections$/, 'POST', 'Audit: section create failed'),
     act: async c => {
-      await c.page.getByRole('button', { name: 'Add a section', exact: true }).click();
+      await c.page.getByRole('button', { name: /^Add (a )?section$/ }).click();
       await c.page.getByRole('dialog').getByRole('button', { name: 'Create', exact: true }).click();
       await waitForFailure(c.page, 'app-section-create-dialog', 'Audit: section create failed');
     } },
@@ -263,7 +263,7 @@ export const CONTEXTS: Context[] = [
   { id: 'picker-discovery-failing', seed: 'nested-projects', route: KITCHEN, reason: 'Audit: shortcut sources read failed',
     setup: c => fail(c.page, /^\/api\/projects\/[^/]+\/shortcut-sources$/, 'GET', 'Audit: shortcut sources read failed'),
     act: async c => {
-      await c.page.getByRole('button', { name: 'Add a section', exact: true }).click();
+      await c.page.getByRole('button', { name: /^Add (a )?section$/ }).click();
       await c.page.getByRole('button', { name: /^(Add shortcut|Shortcut)$/ }).click();
       await waitForFailure(c.page, 'app-shortcut-picker', 'Audit: shortcut sources read failed');
     } },

@@ -49,7 +49,7 @@ const CONTEXTS: Context[] = [
       for (const name of ['Lighting notes', 'Supplier notes']) await addSection(KITCHEN, { type: 'markdown', title: name, config: { markdown: name } } as never).catch(() => undefined);
     },
     act: async page => {
-      await page.getByRole('button', { name: 'Add a section', exact: true }).first().click();
+      await page.getByRole('button', { name: /^Add (a )?section$/ }).first().click();
       await page.getByRole('button', { name: 'Shortcut', exact: true }).click();
       const adds = page.locator('[data-shortcut-add]:not([disabled])');
       await adds.first().waitFor();
@@ -73,7 +73,7 @@ const CONTEXTS: Context[] = [
       // After R8 a touch frame's Collapse is inside its Section menu, a lift opener that F1 lets through, and
       // the page is shorter, so the insertion lines on screen sit under Pages; the tap then goes to the first
       // task checkbox whose centre is in view outside Pages. The baseline still taps Collapse.
-      const candidates = [page.locator('main').getByRole('button', { name: /^(Add a section|Collapse |Add section )/ }), page.locator('main [data-task-complete]')];
+      const candidates = [page.locator('main').getByRole('button', { name: /^(Add (a )?section|Collapse |Add section )/ }), page.locator('main [data-task-complete]')];
       const checkedBefore = await page.locator('main [data-task-complete]:checked').count();
       let tapped: { x: number; y: number } | null = null;
       for (const inserts of candidates) {
