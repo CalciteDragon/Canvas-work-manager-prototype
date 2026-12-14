@@ -2,22 +2,25 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
 import type { ProjectLayoutMode } from '@cwm/contracts';
 import { Icon, type IconName } from '../../../shared/components/icon/icon';
 import { toolbarKeydown } from '../../../features/projects/canvas-chrome/toolbar-keys';
-import type { LabAlternative, LabForcedState } from './lab-types';
+import type { LabForcedState } from './lab-types';
 
 /**
- * Slice 85.5 step 1: the canvas's layout picker as a Design Lab specimen, in three alternatives (`a` an inset track
- * with a raised thumb, `b` an outlined pair, `c` bare icons with an indicator). Two `aria-pressed` buttons in a
- * "Layout" group, one Tab stop (Left, Right, Home and End rove; Enter and Space choose); choosing the pressed one
- * emits nothing. `force` holds a state still on one segment for the review set (`is-hover`, `is-focus`, `is-pressed`,
- * as the Controls panel does). Step 3 builds the reviewed one as `canvas-chrome/layout-picker.ts`.
+ * Slice 85.5 step 2 (design review round 1's decision, picker A): the canvas's layout picker as a Design Lab
+ * specimen. An inset track whose pressed segment is a raised thumb (the raised surface, a hairline edge at 3:1 against
+ * the track, the small shadow) that slides between the two segments; the unpressed segment is the control ink at full
+ * strength, and hover changes only its ink and a wash under 5%, so it never looks pressed. Two `aria-pressed` buttons
+ * in a "Layout" group, one Tab stop (Left, Right, Home and End rove; Enter and Space choose); choosing the pressed one
+ * emits nothing. Read-only: both stay focusable, `aria-disabled`, and the tooltip gives the reason. `force` holds a
+ * state still on one segment for the review set. Step 3 builds it as `canvas-chrome/layout-picker.ts`.
  */
 @Component({
   selector: 'app-lab-layout-picker',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Icon],
   template: `
-    <div class="picker" role="group" aria-label="Layout" (keydown)="keydown($event)">
-      @for (option of options; track option.mode; let index = $index) {
+    <div class="picker" role="group" aria-label="Layout" [attr.data-pressed]="mode()" (keydown)="keydown($event)">
+      <span class="picker__thumb" aria-hidden="true"></span>
+      @for (option of options; track option.mode) {
         <button
           type="button"
           class="picker__segment"
@@ -43,13 +46,11 @@ import type { LabAlternative, LabForcedState } from './lab-types';
   `,
   styleUrl: './lab-layout-picker.scss',
   host: {
-    '[attr.data-variant]': 'variant()',
     '[attr.data-lab-state]': 'force()',
     '[attr.data-disabled]': 'disabled() ? "" : null',
   },
 })
 export class LabLayoutPicker {
-  readonly variant = input<LabAlternative>('a');
   readonly mode = input.required<ProjectLayoutMode>();
   readonly disabled = input(false);
   /** A held state for the review set, on `forceOn`'s segment. */

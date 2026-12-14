@@ -60,4 +60,199 @@ the span) are one proposal, shown for C12.
 - Add-section A shows nothing between placements at rest on a fine pointer; the end control and the hover or focus
   reveal carry discovery.
 
-**Scores and findings.** (Filled in by the main session from the reviewers' reports.)
+**Scores** (two reviewers, each scoring the combination it would pick):
+
+| Reviewer | Pass | Fail |
+|---|---|---|
+| R1, visual design | C1, C2, C3 (with a caveat), C4, C7, C10 | C5, C6, C8, C9, C11, C12 |
+| R2, accessibility and interaction | C1, C2, C4, C7, C9, C10 | C3, C5, C6, C8, C11, C12 |
+
+Both blocked sign-off, first for an evidence gap: the 21 state-board images were 56–57 px tall (only the column
+headers), and the picker crops were 32–36 px tall, clipping the focus ring and leaving out the tooltip. Both reviews
+are blocking, so round 2 is required.
+
+**Findings and the main session's decision** (one design, built in step 2; numbered for round 2's "what changed"):
+
+- **P — Picker: A**, the inset track with a raised thumb.
+  - P1 (blocking) The pressed thumb: the raised surface with the small shadow and a 1 px edge at 3:1 or more against
+    the track in both themes (verified), the pressed glyph in the strong ink.
+  - P2 (blocking) Hover on the unpressed segment changes its ink, or a wash under 5%; it must never look pressed (in
+    dark, hover looked the same as pressed).
+  - P3 (blocking) No rest opacity on the picker; the unpressed ink at least 4.5:1 nominal so it stays 3:1 after
+    antialiasing (light measured 3.08:1).
+  - P4 (blocking) Forced colours: the pressed rule lost to the variant rules; scope it, with a `Highlight` fill,
+    `HighlightText` and a 1 px `ButtonText` edge.
+  - P5 A disabled (read-only) state with its reason tooltip, captured.
+  - P6 The glyphs drawn at the header icons' 16 px.
+- **A — Add section: A everywhere** (R2 asked for B's dash at rest; kept A, since the reveal on hover and focus, the
+  Tab-reachable targets and the always-present end button carry discovery, and B's dashes read as stray marks).
+  - A1 The between hairline 1 px at text 20%, its ends fading over 16 px.
+  - A2 The grid-gap ghost cell a neutral 1 px dash at text 24%, no tint, the large radius; the accent only on the
+    chip; under forced colours hidden at rest or its chip in `ButtonText`.
+  - A3 (blocking) Touch, 1024 and 375: the gap between sections at least 32 px with a 44 px row; a 32 px pill inside
+    a 44 px target, fully inside the gap, never over a card's border or header row; the touch ghost dash at 3:1 or
+    dropped.
+  - A4 The end button with the medium radius, as tall as the picker's track.
+- **R — Resize: A**, the slim bar in the gap.
+  - R1 (blocking) Touch: a 44 × 44 px target from the handle's own padding, the gap and up to 12 px of the
+    neighbour's padding or the gutter, never a content box; the bar unchanged; a hit test at 1024 touch.
+  - R2 (blocking) Dragging shows one indicator (the 4 px accent bar, no ring); the ring is for keyboard focus only,
+    around a 12 × 52 px rounded rectangle on the bar.
+  - R3 (blocking) Keyboard: `aria-describedby` "Arrow keys change the width. Enter saves, Escape cancels.", the same
+    words as a visible tooltip on focus, and a polite announcement on commit ("‹Section› set to 8 of 12 columns") and
+    on Escape ("Resize cancelled").
+  - R4 (blocking, WCAG 2.5.7) A Width submenu in the Section menu (`menuitemradio`; grid "4 of 12", "6 of 12",
+    "8 of 12", "Full width"; flow its stops), the current one checked, on every pointer, writing through the resize's
+    path.
+- **G — Guide and badge.**
+  - G1 The guide beneath the cards; columns at text 4% (dark) and 3% (light), no warm tint; the target span a 1 px
+    accent top tick; the flow stop lines beneath the cards; the last label ("12") right-aligned to its stop.
+  - G2 Forced colours: only 1 px `GrayText` outlines or ticks in the gaps and at the canvas's top and bottom,
+    `Highlight` on the active edge, no line across text, no green dashes.
+  - G3 The span badge a glass chip (the raised surface at 85% with a blur, a hairline, the pill radius, 12 px at 600),
+    8 px inside the card's top-right corner, never straddling the border, never bright white.
+- **M — Move preview and slot.**
+  - M1 (blocking, C12) The lifted card on the raised surface (one step lighter in dark), a 1 px edge at 3:1 against
+    the background (verified), the medium shadow, scale 1.02, checked in dark.
+  - M2 One slot in flow and grid: a 1.5 px dashed accent edge, an 8% accent fill, the large radius (flow was solid).
+  - M3 Grid: a visible hint under the grip, "Up and Down move in reading order".
+- **L — Lab and capture.**
+  - L1 (blocking) State boards at full height; picker crops with at least 24 px of padding and the tooltip in frame.
+  - L2 Blur between steps, so no stale focus ring shows in a hover capture.
+  - L3 A Lab stage on the product's gradient ground with glass cards (for C9).
+  - L4 An 8-span card and a collapsed 4-span card on the Lab canvas.
+  - L5 The read-only canvas: the picker disabled with its tooltip; no handles, add controls or grips.
+  - L6 Each control's states at 1440, 1024 mouse, 1024 touch and 375 touch, both themes and forced colours.
+  - L7 The motion spec for round 2, with frame strips from the Lab.
+
+## Round 2 (step 2, 2026-12-14): the one design, revised, and the motion spec
+
+**Inputs.** The same specimen, now holding only the decided design (the A/B/C choice is deleted), captured by
+`container-layout-verification.ts` (`CL_PART=lab`) on the rig: every board and canvas state at 1440, 1024 mouse,
+1024 touch and 375 touch in both themes, and at 1440 and 1024 touch under forced colours; padded picker crops with the
+tooltip; the read-only canvas; the 1024 touch hit test; the measured contrasts; and the motion spec's frame strips
+(`reducedMotion: 'no-preference'`, each beside its `reduce` strip). Everything is on the full-width stage, the product's
+gradient ground with its glass sheets. The package (images and an index of what changed per finding) is handed to the
+reviewers by the main session; the captures are under `apps/e2e/ux-output/<commit>/container-layout/` (git-ignored).
+
+**What changed, per round 1 finding** (P, A, R, G, M, L as numbered above):
+
+- P1 The thumb is the raised surface (`--surface-raised-base`) with the small shadow, a 1 px edge `--canvas-control-edge`
+  (the text mixed into the raised surface at a per-theme strength, 52% dark and 70% light, so it reaches 3:1 against
+  the track on the ground art) and the pressed glyph in the strong ink. The thumb is one element that slides between
+  the segments (the motion spec).
+- P2 Hover on the unpressed segment: the strong ink and a 4% text wash (`--canvas-picker-hover-wash`); the thumb, its
+  edge and its shadow appear only on the pressed one. Pressing (mouse down) adds the 9% wash.
+- P3 No rest opacity anywhere on the picker; the unpressed ink is `--canvas-picker-ink` (the muted ink 55% towards the
+  text), because the muted ink alone measured 3.76:1 on the light ground art's purple corner where the picker sits.
+- P4 Forced colours: no variant rules remain; the thumb is a `Highlight` fill with a `ButtonText` edge
+  (`forced-color-adjust: none`), the pressed glyph `HighlightText`, the track a `ButtonText` outline; disabled, the thumb
+  is `GrayText`.
+- P5 Read-only: both segments stay focusable and `aria-disabled`, described by the reason, which the tooltip shows on
+  hover and focus; the unpressed glyph and the thumb at the disabled opacity, the pressed glyph full.
+- P6 The glyphs are `app-icon` at `--size-icon-sm` (16 px), the header tools' size.
+- A1 The hairline is a gradient of `--canvas-insertion-rule` (text 20%), transparent over the first and last 16 px.
+- A2 The ghost cell is a 1 px `--canvas-ghost-edge` (text 24%) dash with no fill, `--radius-lg`, on hover or focus
+  only; the chip carries the accent. Forced colours: nothing at rest; the dash and the chip's edge in `ButtonText`.
+- A3 Touch (any coarse pointer): the canvas's row gap is the 44 px insertion row (the first one sits in the canvas's
+  top padding); the 32 px "Add section" pill (`--radius-pill`, its edge `--canvas-control-edge`) is centred in it, 6 px
+  clear of each card, with the hairline either side. The grid gap shows the pill without a dash (dropped).
+- A4 The end button is the ghost button with `--radius-md`, `--canvas-picker-height` (36 px) tall; 44 px on touch.
+- R1 Touch: the end handle's target is 44 px wide (16 px of its own padding, the 16 px gap, 12 px of the neighbour's
+  padding or the gutter) and the card's full height; the bar does not move; the start edge is not offered on touch;
+  the capture hit-tests it at 1024 touch.
+- R2 Dragging: the 4 px accent bar along the card's straight edge and no ring; keyboard focus: the ring around a
+  12 × 52 px rounded rectangle (`--canvas-handle-ring-*`) centred on the bar (no taller than a collapsed card).
+- R3 The slider is described by "Arrow keys change the width. Enter saves, Escape cancels.", shown as a tooltip under
+  the ring on focus; the specimen's polite live region says "Tasks set to 6 of 12 columns" on commit and "Resize
+  cancelled" on Escape (unit-tested).
+- R4 The Width submenu is a specimen of its own (the board "Section menu"): Move up, Move down, Width (with the current
+  value) opening a submenu of `menuitemradio`s, grid "4 of 12", "6 of 12", "8 of 12", "Full width", flow "One third",
+  "Half", "Two thirds", "Full width", the current one checked; a choice goes through the resize's commit and its
+  announcement (unit-tested). The product build is step 4.
+- G1 The guide is a negative layer in the canvas's isolated stacking context, beneath the sheets; grid columns
+  `--canvas-guide-column` (text 4% dark, 3% light), the target span's columns a 1 px accent tick along their tops,
+  risen 8 px into the gap above the canvas so the tick shows above every card; flow stop lines `--canvas-guide-line`
+  (text 24%) with the previewed stop in the accent; "12" right-aligned to its stop.
+- G2 Forced colours: 1 px `GrayText` column outlines (they show only in the gaps, since the sheets are solid above
+  them), the target's columns `Highlight` with a 2 px top and bottom; flow stops `GrayText`, the previewed one
+  `Highlight`.
+- G3 The badge: `--canvas-badge-fill` (the raised surface at 85%) with the pane blur, a hairline, the pill radius,
+  12 px (`--canvas-badge-font-size`) at 600, 8 px inside the card's top-right corner; while a card is resized its
+  header tools fade out of the badge's way (they cannot act during a resize). The accent outline round the resized card
+  is gone: the bar, the badge and the guide's tick mark it.
+- M1 The lifted card: `--canvas-lift-fill` (the raised surface, one step lighter than a sheet in dark), a 1 px
+  `--canvas-lift-edge` (text into the raised surface at 50% dark, 72% light: text 18% measured about 2:1), the medium
+  shadow, scale 1.02 (`--canvas-lift-scale`).
+- M2 One slot in both layouts: a 1.5 px (`--canvas-slot-line`) dashed accent edge over an 8% accent fill, `--radius-lg`.
+- M3 Grid: a focused grip with the hint "Up and Down move in reading order" under it (the move board).
+- L1 Every capture is a clip of a viewport tall enough for it (2000 px, 2600 at 375), never an element screenshot:
+  Chromium's element capture of a tall element changed the device metrics, which is what cut round 1's boards and
+  dropped the coarse pointer. Picker crops are the picker and any visible tooltip with 24 px of padding.
+- L2 Focus is blurred and the pointer parked before every capture; keyboard focus is taken with a key press first.
+- L3 The full-width stage paints the product's ground (`--plane-ground-background`, the gradient art) behind the
+  canvas and the boards; the sheets are the product's glass.
+- L4 The canvas holds spans 12, 8, 4 (collapsed), 4, 4 and 6, so rows show 8 + 4, 4 + 4 with a 4-column gap, and 6
+  with a 6-column gap.
+- L5 The read-only canvas is captured at every width, with the picker's reason on focus and on hover.
+- L6 1440, 1024 mouse, 1024 touch and 375 touch in both themes; forced colours at 1440 and 1024 touch. The resize board
+  is not captured at 375, where the product offers no resize; the picker board is (the picker itself is absent below
+  48rem).
+- L7 The motion spec below, with strips.
+
+**Motion spec** (round 2's second input). Durations are the motion tokens (`--duration-fast` 120 ms, `--duration-base`
+180 ms, both scaled by `--motion-scale`), easing `--ease-out` (`cubic-bezier(0.16, 1, 0.3, 1)`) throughout: things
+arrive quickly and settle, nothing bounces. A change that arrives while one runs starts from where things are on
+screen. Under `prefers-reduced-motion: reduce` nothing moves or resizes: the change lands in one frame, and only
+opacity fades remain (capped at 80 ms).
+
+| Interaction | Duration | Technique in the product (step) | In the Lab | Reduced motion |
+|---|---|---|---|---|
+| Layout switch (picker, Undo, Redo) | base, 180 ms | View Transition, state-keyed (5) | FLIP of every placement | one frame |
+| Picker thumb slide | base, 180 ms (with the switch) | CSS `translate` transition | the same | none |
+| Keyboard or menu move (Move up, Move down) | base, 180 ms | View Transition (5) | FLIP | one frame |
+| Width submenu choice | base, 180 ms | View Transition (5) | FLIP | one frame |
+| Keyboard resize step | fast, 120 ms | View Transition (5) | FLIP (width and position) | one frame |
+| Pointer resize snap | fast, 120 ms | FLIP (6b) | FLIP | one frame |
+| Resize commit | none (the preview is the result) | — | — | — |
+| Escape, pointer cancel, a failed write's rollback | base, 180 ms | FLIP (6b) | FLIP | one frame |
+| Sibling slide during a drag | fast, 120 ms | flow: `transform` transition on `.cdk-drag`; grid: FLIP of the inner plate (6a) | FLIP | none (the slot still moves) |
+| Drop settle | base, 180 ms | flow: `.cdk-drag-animating`; grid: FLIP (6a) | FLIP of the card into the slot | one frame |
+| Lift on drag start | fast, 120 ms | scale to 1.02 and the medium shadow (6a) | static | no scale change |
+| Add-control reveal (hairline, chip) | fast, 120 ms | opacity, and the chip's scale 0.85 → 1 | the same | opacity only, 80 ms |
+| Handle hover (bar widens; lengthens) | fast, 120 ms (width), base, 180 ms (length) | CSS transitions | the same | none |
+| Tooltips, guide, span badge | fast, 120 ms | opacity | the same | 80 ms |
+| A change from elsewhere (another tab, an agent) | base, 180 ms | FLIP, never during a gesture (5) | — | one frame |
+
+**Measured contrasts** (the capture's `measure`: a screenshot's most contrasting pixel in the foreground against one
+background pixel beside it, so antialiasing counts; at 1440 on the stage's ground art, where the picker sits on its
+strongest corner, and on the plain ground; touch at 1024 and 375):
+
+| Pair | Dark, art | Dark, plain | Light, art | Light, plain |
+|---|---|---|---|---|
+| Picker thumb edge vs track (P1, at least 3:1) | 3.44 | 5.50 | 3.55 | 5.02 |
+| Picker unpressed ink vs track (P3, at least 4.5:1) | 7.36 | 11.76 | 6.24 | 8.81 |
+| Picker pressed ink vs thumb | 13.77 | 13.77 | 18.08 | 18.08 |
+| Resize bar at rest vs ground (C3) | 8.22 | 10.02 | 5.46 | 6.49 |
+| End button text vs ground | 17.38 | 17.38 | 15.43 | 15.43 |
+| Lifted card top edge vs ground, flow / grid (M1) | 3.68 / 3.54 | 3.68 / 3.68 | 3.72 / 3.66 | 3.72 / 3.72 |
+| Lifted card side edge vs what is beside it, flow / grid | 4.65 / 3.01 | 5.63 / 2.71 | 4.24 / 2.66 | 5.57 / 2.46 |
+| Drop slot edge vs ground, flow / grid | 10.50 / 8.08 | 10.50 / 10.50 | 5.80 / 5.29 | 5.80 / 5.80 |
+| Grid gap ghost dash vs ground (hover only; A2's text 24%) | 2.09 | 2.03 | 1.67 | 1.68 |
+
+| Touch pair (1024 touch; 375 the same) | Dark | Light |
+|---|---|---|
+| Touch pill text vs its fill | 7.93 | 7.61 |
+| Touch pill edge vs ground (A3) | 6.17 | 5.46 |
+| Touch between hairline vs ground (decorative, A1's text 20%) | 1.86 | 1.55 |
+| Resize bar at rest vs ground | 8.18 | 5.46 |
+| Touch ghost-cell dash | dropped (A3) | dropped |
+
+Below 3:1, for the reviewers to judge: the lifted card's **side** edge in the grid board, where the scale of 1.02
+puts the 1 px edge across two device pixels and the sample beside it is a lighter sheet (its top edge, against the
+ground, measures 3.5 to 3.7); the ghost cell's dash, a hover-only boundary whose chip carries the control (the
+decision's text 24%); and the between hairline, which is decorative (the chip or the pill is the control).
+
+**Touch hit test** (1024 touch, both layouts and themes): the Tasks end handle's target is 44 px wide and the card's
+height, its bar 20 px from its inner side; 210 of 210 points of the 44 × 44 px square at the bar's height hit the
+handle; it reaches neither its own content box nor the neighbour's. **PASS**.

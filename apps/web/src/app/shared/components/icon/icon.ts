@@ -19,7 +19,7 @@ export const ICON_NAMES = [
   // Activity actors.
   'user', 'agent', 'system',
   // The canvas's layout picker and the edge resize grip (Slice 85.5, Design Lab alternatives first).
-  'layout-flow', 'layout-grid', 'resize-edge',
+  'layout-flow', 'layout-grid',
 ] as const;
 
 /** One of {@link ICON_NAMES}. */
@@ -68,11 +68,6 @@ export type IconName = (typeof ICON_NAMES)[number];
           <rect x="13.5" y="4.5" width="6.5" height="5.5" rx="1.5" />
           <rect x="4" y="14" width="6.5" height="5.5" rx="1.5" />
           <rect x="13.5" y="14" width="6.5" height="5.5" rx="1.5" />
-        </svg>
-      }
-      @case ('resize-edge') {
-        <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24">
-          <path d="M9.5 6v12M14.5 6v12" />
         </svg>
       }
       @case ('plus') {

@@ -1,21 +1,26 @@
-// The host is the 24 px target: half the 16 px gap outward, one padding inward (never the content box).
+// The host is the target. Fine pointer: 24 px, half the gap outward and one padding inward. The bar's centre is
+// one padding and a quarter-gap from the host's inner side at every size, so the bar never moves between them.
 :host {
+  --handle-gap: var(--space-4);
+  --handle-bar-centre: calc(var(--space-4) + var(--handle-gap) / 4);
+
   position: absolute;
   z-index: var(--z-canvas-resize);
   inset-block: 0;
-  inline-size: var(--size-target-min);
+  inline-size: calc(var(--space-4) + var(--handle-gap) / 2);
+  min-inline-size: var(--size-target-min);
   pointer-events: var(--canvas-overlay-pointer-events, auto);
-  opacity: var(--canvas-overlay-opacity, var(--canvas-chrome-opacity, 1));
+  opacity: var(--canvas-overlay-opacity, 1);
   touch-action: none;
   transition: opacity var(--duration-fast) var(--ease-out);
 }
 
 :host([data-edge='end']) {
-  inset-inline-end: calc(var(--space-4) / -2);
+  inset-inline-end: calc(var(--handle-gap) / -2);
 }
 
 :host([data-edge='start']) {
-  inset-inline-start: calc(var(--space-4) / -2);
+  inset-inline-start: calc(var(--handle-gap) / -2);
   opacity: var(--canvas-start-opacity, 0);
 }
 
@@ -37,99 +42,102 @@
   outline: none;
 }
 
-// The visible mark, vertically centred; each alternative places and draws it.
-.mark {
+// The bar: 3 × 28 px in the control ink at rest.
+.mark,
+.ring {
   position: absolute;
   inset-block-start: 50%;
-  display: grid;
-  place-items: center;
+  translate: -50% -50%;
+}
+
+:host([data-edge='end']) :is(.mark, .ring) {
+  inset-inline-start: var(--handle-bar-centre);
+}
+
+:host([data-edge='start']) :is(.mark, .ring) {
+  inset-inline-start: calc(100% - var(--handle-bar-centre));
+}
+
+.mark {
   inline-size: var(--canvas-handle-bar);
   block-size: var(--canvas-handle-bar-length);
   border-radius: var(--radius-pill);
   background: var(--canvas-control-ink);
-  translate: 0 -50%;
   transition:
     inline-size var(--duration-fast) var(--ease-out),
     block-size var(--duration-base) var(--ease-out),
-    background-color var(--duration-fast) var(--ease-out),
-    opacity var(--duration-fast) var(--ease-out);
+    background-color var(--duration-fast) var(--ease-out);
 }
 
+// Hover and focus: 4 × 48 px in the accent.
 [data-resize-handle]:is(:hover, .is-hover, :focus-visible, .is-focus) .mark {
   inline-size: var(--canvas-handle-bar-active);
-  block-size: var(--canvas-handle-bar-length-active);
+  block-size: min(var(--canvas-handle-bar-length-active), calc(100% - var(--space-4)));
   background: var(--color-accent);
 }
 
-[data-resize-handle]:is(:focus-visible, .is-focus) .mark {
-  outline: var(--focus-ring-width) solid var(--focus-ring-color);
-  outline-offset: var(--border-focus);
+// Keyboard focus only: the ring around a 12 × 52 px rounded rectangle on the bar.
+.ring {
+  inline-size: var(--canvas-handle-ring-width);
+  block-size: min(var(--canvas-handle-ring-length), 100%);
+  border-radius: var(--radius-sm);
 }
 
-// Dragging: the bar runs the card's straight edge.
+[data-resize-handle]:is(:focus-visible, .is-focus) .ring {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+}
+
+// Dragging: one indicator, the 4 px accent bar along the card's straight edge; no ring.
 [data-resize-handle]:is(:active, .is-pressed) .mark {
   inline-size: var(--canvas-handle-bar-active);
-  block-size: calc(100% - var(--radius-lg) * 2);
+  block-size: min(calc(100% - var(--space-4)), max(var(--canvas-handle-bar-length-active), calc(100% - var(--radius-lg) * 2)));
   background: var(--color-accent);
 }
 
-// A: in the gap, a quarter-gap outside the edge.
-:host([data-variant='a'][data-edge='end']) .mark {
-  inset-inline-start: calc(100% - var(--space-4) / 4 - var(--canvas-handle-bar) / 2);
+[data-resize-handle]:is(:active, .is-pressed) .ring {
+  outline: none;
 }
 
-:host([data-variant='a'][data-edge='start']) .mark {
-  inset-inline-end: calc(100% - var(--space-4) / 4 - var(--canvas-handle-bar) / 2);
+// The keyboard hint, shown with the focus ring.
+.tip {
+  position: absolute;
+  z-index: var(--z-sticky-control);
+  inset-block-start: calc(50% + min(var(--canvas-handle-ring-length), 100%) / 2 + var(--space-2));
+  inset-inline-start: var(--handle-bar-centre);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-text);
+  color: var(--color-background);
+  font-size: var(--font-size-sm);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  translate: -50% 0;
+  transition: opacity var(--duration-fast) var(--ease-out);
 }
 
-// B: just inside the edge, only while the card is hovered or focused.
-:host([data-variant='b'][data-edge='end']) .mark {
-  inset-inline-end: calc(var(--space-4) / 2 + var(--space-1));
+[data-resize-handle]:is(:focus-visible, .is-focus):not(:active, .is-pressed) .tip {
+  opacity: 1;
 }
 
-:host([data-variant='b'][data-edge='start']) .mark {
-  inset-inline-start: calc(var(--space-4) / 2 + var(--space-1));
-}
-
-:host([data-variant='b']) {
-  opacity: var(--canvas-reveal-opacity, 0);
-}
-
-// C: a raised pill inside the card's padding with the splitter mark.
-:host([data-variant='c']) .mark {
-  inline-size: var(--canvas-handle-pill-width);
-  block-size: var(--canvas-handle-pill-length);
-  border: var(--border-hairline) solid var(--control-secondary-edge-hover);
-  background: var(--color-surface-raised);
-  box-shadow: var(--shadow-sm);
-  color: var(--canvas-control-ink);
-}
-
-:host([data-variant='c'][data-edge='end']) .mark {
-  inset-inline-end: calc(var(--space-4) / 2 + var(--border-focus));
-}
-
-:host([data-variant='c'][data-edge='start']) .mark {
-  inset-inline-start: calc(var(--space-4) / 2 + var(--border-focus));
-}
-
-:host([data-variant='c']) .mark app-icon {
-  inline-size: var(--canvas-handle-pill-width);
-}
-
-:host([data-variant='c']) [data-resize-handle]:is(:hover, .is-hover, :focus-visible, .is-focus, :active, .is-pressed) .mark {
-  inline-size: var(--canvas-handle-pill-width);
-  block-size: var(--canvas-handle-pill-length);
-  border-color: var(--color-accent);
-  background: var(--color-surface-raised);
-  color: var(--color-accent);
-}
-
+// Touch: a 44 × 44 px target (one padding in, the gap and 12 px of the neighbour's padding out); no start edge.
 @media (any-pointer: coarse) {
-  :host,
-  :host([data-variant='b']) {
+  :host {
+    inline-size: var(--size-hit-target);
     opacity: 1;
   }
+
+  :host([data-edge='end']) {
+    inset-inline-end: calc((var(--size-hit-target) - var(--space-4)) * -1);
+  }
+
+  :host([data-edge='start']) {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mark { transition: none; }
 }
 
 @media (forced-colors: active) {
@@ -142,8 +150,12 @@
     background: Highlight;
   }
 
-  :host([data-variant='c']) .mark {
-    border-color: CanvasText;
+  [data-resize-handle]:is(:focus-visible, .is-focus) .ring {
+    outline-color: Highlight;
+  }
+
+  .tip {
+    border: var(--border-hairline) solid CanvasText;
     background: Canvas;
     color: CanvasText;
   }

@@ -1,11 +1,14 @@
+// Beneath the cards: the canvas isolates its stacking context, so a negative layer sits over its ground only.
 :host {
   position: absolute;
-  z-index: var(--z-canvas-insertion);
+  z-index: var(--z-behind);
   inset: 0;
   pointer-events: none;
 }
 
 :host([data-mode='grid']) {
+  // The columns rise 8 px into the gap above the canvas, where the target's tick shows above every card.
+  inset-block-start: calc(var(--space-2) * -1);
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   gap: var(--space-4);
@@ -16,29 +19,39 @@
   background: var(--canvas-guide-column);
 }
 
+// The target span: a 1 px accent tick along its top.
 .column--on {
-  background: var(--canvas-slot-fill);
-  box-shadow: inset 0 calc(var(--border-focus) * -1) 0 var(--canvas-slot-edge);
+  border-start-start-radius: 0;
+  border-start-end-radius: 0;
+  box-shadow: inset 0 var(--border-hairline) 0 var(--color-accent);
 }
 
 .stop {
   position: absolute;
   inset-block: 0;
-  border-inline-start: var(--border-hairline) dashed var(--canvas-guide-line);
+  border-inline-start: var(--border-hairline) solid var(--canvas-guide-line);
+}
+
+.stop--last {
+  translate: calc(var(--border-hairline) * -1) 0;
 }
 
 .stop--on {
-  border-inline-start: var(--border-focus) solid var(--color-accent);
+  border-inline-start-color: var(--color-accent);
 }
 
 .stop__label {
   position: absolute;
-  inset-block-start: calc(var(--space-4) * -1 - var(--space-1));
+  inset-block-end: calc(100% + var(--space-1));
   inset-inline-start: 0;
   color: var(--canvas-control-ink);
-  font-size: var(--font-size-sm);
+  font-size: var(--canvas-badge-font-size);
   font-variant-numeric: tabular-nums;
   translate: -50% 0;
+}
+
+.stop--last .stop__label {
+  translate: -100% 0;
 }
 
 .stop--on .stop__label {
@@ -46,21 +59,25 @@
   font-weight: var(--font-weight-semibold);
 }
 
+// Forced colours: 1 px GrayText column outlines, which show only in the gaps (the cards are solid above them), ticks
+// at the canvas's top and bottom, the target in Highlight. No line crosses text.
 @media (forced-colors: active) {
   .column {
-    border-inline: var(--border-hairline) dashed GrayText;
+    border: var(--border-hairline) solid GrayText;
     background: transparent;
   }
 
   .column--on {
-    border-inline: var(--border-focus) solid Highlight;
-  }
-
-  .stop--on {
     border-color: Highlight;
+    border-block-width: var(--border-focus);
+    box-shadow: none;
   }
 
   .stop {
     border-color: GrayText;
+  }
+
+  .stop.stop--on {
+    border-color: Highlight;
   }
 }

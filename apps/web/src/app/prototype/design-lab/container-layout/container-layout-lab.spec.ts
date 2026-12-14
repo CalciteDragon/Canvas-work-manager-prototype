@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vitest';
 import { ContainerLayoutLab } from './container-layout-lab';
 
-/** Slice 85.5 step 1: the Lab's container layout specimen (alternatives for design review round 1). Nothing writes. */
+/** Slice 85.5 step 2: the Lab's container layout specimen in its one reviewed design (before design review round 2). */
 const render = async () => {
   TestBed.configureTestingModule({ imports: [ContainerLayoutLab] });
   const fixture = TestBed.createComponent(ContainerLayoutLab);
@@ -10,8 +10,11 @@ const render = async () => {
   await fixture.whenStable();
   return { fixture, element: fixture.nativeElement as HTMLElement };
 };
+const canvasOf = (element: HTMLElement) => element.querySelector('[data-lab-canvas]')!;
+const tasksSlider = (element: HTMLElement) =>
+  canvasOf(element).querySelector<HTMLElement>('[data-key="lab-tasks"] app-lab-resize-handle[data-edge="end"] [role="slider"]')!;
 
-describe('ContainerLayoutLab (Slice 85.5 step 1)', () => {
+describe('ContainerLayoutLab (Slice 85.5 step 2)', () => {
   it('draws the picker as a "Layout" group of two aria-pressed buttons, one pressed, one Tab stop', async () => {
     const { element } = await render();
     const group = element.querySelector('[data-lab-canvas-bar] [role="group"]')!;
@@ -24,48 +27,94 @@ describe('ContainerLayoutLab (Slice 85.5 step 1)', () => {
 
   it('switches the specimen to grid from the picker, and choosing the pressed segment does nothing', async () => {
     const { fixture, element } = await render();
-    const flow = element.querySelector<HTMLButtonElement>('[data-lab-canvas-bar] [data-layout-option="flow"]')!;
-    flow.click();
+    element.querySelector<HTMLButtonElement>('[data-lab-canvas-bar] [data-layout-option="flow"]')!.click();
     fixture.detectChanges();
-    expect(element.querySelector('[data-lab-canvas]')!.getAttribute('data-lab-mode')).toBe('flow');
+    expect(canvasOf(element).getAttribute('data-lab-mode')).toBe('flow');
     element.querySelector<HTMLButtonElement>('[data-lab-canvas-bar] [data-layout-option="grid"]')!.click();
     fixture.detectChanges();
-    expect(element.querySelector('[data-lab-canvas]')!.getAttribute('data-lab-mode')).toBe('grid');
-    expect(element.querySelectorAll('[data-lab-canvas] app-lab-insertion[data-kind="gap"]').length).toBe(1);
+    expect(canvasOf(element).getAttribute('data-lab-mode')).toBe('grid');
+    expect(element.querySelector('[data-lab-canvas-bar] .picker')!.getAttribute('data-pressed')).toBe('grid');
+    // Rows 12 | 8 4 | 4 4 (+4) | 6 (+6): two grid gaps.
+    expect(canvasOf(element).querySelectorAll('app-lab-insertion[data-kind="gap"]').length).toBe(2);
   });
 
-  it('draws every control in the chosen alternative', async () => {
-    const { fixture, element } = await render();
-    element.querySelector<HTMLInputElement>('[data-lab-choice="resize"] input[value="c"]')!.click();
-    element.querySelector<HTMLInputElement>('[data-lab-choice="add"] input[value="b"]')!.click();
-    fixture.detectChanges();
-    const canvas = element.querySelector('[data-lab-canvas]')!;
-    expect(new Set([...canvas.querySelectorAll('app-lab-resize-handle')].map((handle) => handle.getAttribute('data-variant')))).toEqual(new Set(['c']));
-    expect(new Set([...canvas.querySelectorAll('app-lab-insertion')].map((point) => point.getAttribute('data-variant')))).toEqual(new Set(['b']));
+  it('holds spans 12, 8, 4 (collapsed), 4, 4 and 6 on the canvas', async () => {
+    const { element } = await render();
+    const items = [...canvasOf(element).querySelectorAll<HTMLElement>('[data-lab-item]')];
+    expect(items.map((item) => item.dataset['span'])).toEqual(['12', '8', '4', '4', '4', '6']);
+    expect(items[2]!.querySelector('.section-frame--collapsed')).not.toBeNull();
   });
 
-  it('keeps the end handle a slider over the real span and previews a keyboard step with the guide and badge', async () => {
+  it('describes the end handle with its keys, previews a keyboard step with the guide and badge, and announces Escape', async () => {
     const { fixture, element } = await render();
-    const slider = element.querySelectorAll<HTMLElement>('[data-lab-item]')[1]!.querySelector<HTMLElement>('app-lab-resize-handle[data-edge="end"] [role="slider"]')!;
+    const slider = tasksSlider(element);
     expect(slider.getAttribute('aria-label')).toBe('Resize Tasks');
-    expect(slider.getAttribute('aria-valuetext')).toBe('6 of 12 columns');
+    expect(slider.getAttribute('aria-valuetext')).toBe('8 of 12 columns');
+    expect(document.getElementById(slider.getAttribute('aria-describedby')!)?.textContent)
+      .toBe('Arrow keys change the width. Enter saves, Escape cancels.');
     slider.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
     fixture.detectChanges();
-    expect(element.querySelector('[data-lab-span-badge]')?.textContent?.trim()).toBe('8 of 12');
+    expect(element.querySelector('[data-lab-span-badge]')?.textContent?.trim()).toBe('12 of 12');
     expect(element.querySelector('app-lab-resize-guide')).not.toBeNull();
     slider.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     fixture.detectChanges();
     expect(element.querySelector('[data-lab-span-badge]')).toBeNull();
+    expect(element.querySelector('[data-lab-announcer]')!.textContent).toBe('Resize cancelled');
   });
 
-  it('shows the picker disabled with its reason and no add or resize controls on a read-only specimen', async () => {
+  it('announces a committed width', async () => {
+    const { fixture, element } = await render();
+    const slider = tasksSlider(element);
+    slider.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+    slider.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    fixture.detectChanges();
+    expect(element.querySelector('[data-lab-announcer]')!.textContent).toBe('Tasks set to 6 of 12 columns');
+    expect(tasksSlider(element).getAttribute('aria-valuetext')).toBe('6 of 12 columns');
+  });
+
+  it('offers the Width submenu as menuitemradios with the current width checked, writing like a resize', async () => {
+    const { fixture, element } = await render();
+    const menus = element.querySelectorAll('[data-lab-board="menu"] app-lab-width-menu');
+    const grid = menus[0]!;
+    const width = grid.querySelector('[data-lab-menu-item="width"]')!;
+    expect(width.getAttribute('aria-haspopup')).toBe('menu');
+    const radios = [...grid.querySelectorAll<HTMLElement>('[role="menuitemradio"]')];
+    expect(radios.map((radio) => radio.textContent?.trim())).toEqual(['4 of 12', '6 of 12', '8 of 12', 'Full width']);
+    expect(radios.map((radio) => radio.getAttribute('aria-checked'))).toEqual(['false', 'false', 'true', 'false']);
+    expect([...menus[1]!.querySelectorAll('[role="menuitemradio"]')].map((radio) => radio.textContent?.trim()))
+      .toEqual(['One third', 'Half', 'Two thirds', 'Full width']);
+    radios[3]!.click();
+    fixture.detectChanges();
+    expect(tasksSlider(element).getAttribute('aria-valuetext')).toBe('12 of 12 columns');
+    expect(element.querySelector('[data-lab-announcer]')!.textContent).toBe('Tasks set to 12 of 12 columns');
+  });
+
+  it('moves a section one place from the menu', async () => {
+    const { fixture, element } = await render();
+    element.querySelector<HTMLElement>('[data-lab-board="menu"] [data-lab-menu-item="move-down"]')!.click();
+    fixture.detectChanges();
+    const keys = [...canvasOf(element).querySelectorAll<HTMLElement>('[data-lab-item]')].map((item) => item.dataset['key']);
+    expect(keys.slice(0, 3)).toEqual(['lab-overview', 'lab-notes', 'lab-tasks']);
+  });
+
+  it('shows the picker disabled with its reason and no add, resize or move controls on a read-only specimen', async () => {
     const { fixture, element } = await render();
     element.querySelector<HTMLInputElement>('[data-lab-read-only]')!.click();
     fixture.detectChanges();
-    const canvas = element.querySelector('[data-lab-canvas]')!;
+    const canvas = canvasOf(element);
     const flow = canvas.querySelector('[data-layout-option="flow"]')!;
     expect(flow.getAttribute('aria-disabled')).toBe('true');
     expect(document.getElementById(flow.getAttribute('aria-describedby')!)?.textContent).toContain('archived');
-    expect(canvas.querySelectorAll('app-lab-insertion, app-lab-resize-handle').length).toBe(0);
+    expect(canvas.querySelectorAll('app-lab-insertion, app-lab-resize-handle, [data-section-drag-handle]').length).toBe(0);
+  });
+
+  it('settles the lifted card into its slot on Drop', async () => {
+    const { fixture, element } = await render();
+    const board = element.querySelector('app-lab-move-board')!;
+    expect(board.querySelector('[data-lab-slot]')).not.toBeNull();
+    board.querySelector<HTMLElement>('[data-lab-move-drop]')!.click();
+    fixture.detectChanges();
+    expect(board.querySelector('[data-lab-slot]')).toBeNull();
+    expect(board.querySelector('[data-lab-lifted]')).toBeNull();
   });
 });

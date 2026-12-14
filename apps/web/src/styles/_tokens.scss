@@ -86,6 +86,9 @@
   --glass-saturation: 140%;
   --lift-shadow: 0 30px 80px rgb(0 0 0 / 55%), 0 0 0 1px rgb(255 255 255 / 12%) inset;
   --field-line: rgb(255 255 255 / 38%);
+  --canvas-control-edge-strength: 52%;
+  --canvas-lift-edge-strength: 50%;
+  --canvas-guide-strength: 4%;
 
   --focus-ring-width: 2px;
   --focus-ring-offset: 4px;
@@ -189,36 +192,48 @@
   --canvas-chrome-rest-opacity: 0.7;
   --canvas-insertion-rest-size: var(--space-3);
   --canvas-resize-end-hit-width: calc(var(--space-4) * 1.5);
-  // Slice 85.5 step 1: the container layout alternatives in the Design Lab (picker, add section, resize, the resize
-  // guide and badge, the move slot). Step 2 keeps the chosen design's and deletes the rest.
+  // Slice 85.5 step 2: the container layout design (design review round 1's decision) in the Design Lab: the picker,
+  // add section, the resize handle, the resize guide and span badge, the move preview and its slot. The strengths
+  // that must reach 3:1 are per theme (`--canvas-*-strength`, measured in `design-review.md`).
   --canvas-picker-segment: 2rem;
   --canvas-picker-inset: 0.125rem;
+  --canvas-picker-height: calc(var(--canvas-picker-segment) + var(--canvas-picker-inset) * 2);
   --canvas-picker-radius: calc(0.625rem * var(--knob-radius-scale));
   --canvas-picker-segment-radius: calc(0.5rem * var(--knob-radius-scale));
-  --canvas-picker-indicator: 0.125rem;
   --canvas-handle-bar: 0.1875rem;
   --canvas-handle-bar-active: 0.25rem;
   --canvas-handle-bar-length: 1.75rem;
   --canvas-handle-bar-length-active: 3rem;
-  --canvas-handle-pill-width: 0.75rem;
-  --canvas-handle-pill-length: 2.25rem;
+  --canvas-handle-ring-width: 0.75rem;
+  --canvas-handle-ring-length: 3.25rem;
+  --canvas-handle-reach: 0.75rem;
   --canvas-insertion-chip: 1.5rem;
   --canvas-insertion-chip-icon: 0.875rem;
-  --canvas-insertion-dash: 1.5rem;
+  --canvas-insertion-pill: 2rem;
   --canvas-insertion-line: var(--border-hairline);
+  --canvas-insertion-fade: var(--space-4);
   --canvas-end-tile-height: 3rem;
-  --canvas-guide-tick: 0.375rem;
+  --canvas-slot-line: 1.5px;
+  --canvas-lift-scale: 1.02;
+  --canvas-badge-font-size: 0.75rem;
   --canvas-control-ink: var(--color-text-muted);
   --canvas-control-ink-strong: var(--color-text);
   --canvas-control-fill-hover: color-mix(in srgb, var(--color-text) 9%, transparent);
   --canvas-control-fill-pressed: color-mix(in srgb, var(--color-text) 15%, transparent);
   --canvas-picker-track: color-mix(in srgb, var(--color-text) 6%, transparent);
-  --canvas-picker-thumb: var(--color-surface-raised);
-  --canvas-insertion-rule: color-mix(in srgb, var(--color-accent) 70%, transparent);
-  --canvas-slot-fill: color-mix(in srgb, var(--color-accent) 7%, transparent);
-  --canvas-slot-edge: color-mix(in srgb, var(--color-accent) 65%, transparent);
-  --canvas-guide-column: color-mix(in srgb, var(--color-accent) 6%, transparent);
-  --canvas-guide-line: color-mix(in srgb, var(--color-accent) 40%, transparent);
+  --canvas-picker-thumb: var(--surface-raised-base);
+  --canvas-control-edge: color-mix(in srgb, var(--color-text) var(--canvas-control-edge-strength), var(--surface-raised-base));
+  --canvas-picker-ink: color-mix(in srgb, var(--color-text-muted) 55%, var(--color-text));
+  --canvas-picker-hover-wash: color-mix(in srgb, var(--color-text) 4%, transparent);
+  --canvas-insertion-rule: color-mix(in srgb, var(--color-text) 20%, transparent);
+  --canvas-ghost-edge: color-mix(in srgb, var(--color-text) 24%, transparent);
+  --canvas-slot-fill: color-mix(in srgb, var(--color-accent) 8%, transparent);
+  --canvas-slot-edge: var(--color-accent);
+  --canvas-guide-column: color-mix(in srgb, var(--color-text) var(--canvas-guide-strength), transparent);
+  --canvas-guide-line: color-mix(in srgb, var(--color-text) 24%, transparent);
+  --canvas-lift-fill: var(--surface-raised-base);
+  --canvas-lift-edge: color-mix(in srgb, var(--color-text) var(--canvas-lift-edge-strength), var(--surface-raised-base));
+  --canvas-badge-fill: color-mix(in srgb, var(--surface-raised-base) 85%, transparent);
 
   // ── Slice 72's controls (`_controls.scss`). Heights follow the density knob; the two target
   // sizes never do, so density cannot shrink a control below WCAG 2.5.8's minimum. ──
@@ -317,6 +332,9 @@
   --plane-lift-solid: #ffffff;
   --lift-shadow: 0 30px 80px rgb(16 24 40 / 22%), 0 0 0 1px rgb(255 255 255 / 70%) inset;
   --field-line: rgb(18 22 32 / 42%);
+  --canvas-control-edge-strength: 70%;
+  --canvas-lift-edge-strength: 72%;
+  --canvas-guide-strength: 3%;
 }
 
 :root[data-theme='light'] {

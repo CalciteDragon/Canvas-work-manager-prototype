@@ -2,22 +2,18 @@
   display: block;
 }
 
-// The strip over the gap above a placement: a 24 px target centred in the 16 px gap.
+// Between: a 24 px target centred in the gap above the placement (the canvas's row gap).
 :host([data-kind='before']) {
   position: absolute;
   z-index: var(--z-canvas-insertion);
   inset-inline: 0;
-  inset-block-start: calc((var(--space-4) + var(--size-target-min)) / -2);
+  inset-block-start: calc((var(--canvas-row-gap, var(--space-4)) + var(--size-target-min)) / -2);
   block-size: var(--size-target-min);
 }
 
 :host([data-kind='gap']) {
   display: grid;
   min-block-size: var(--canvas-end-tile-height);
-}
-
-:host([data-kind='gap']) button {
-  block-size: auto;
 }
 
 button:not(.end) {
@@ -40,20 +36,19 @@ button:not(.end):is(:focus-visible, .is-focus) {
   outline: none;
 }
 
-// The hairline runs along the cards' straight edge, never past their rounded corners.
+// The hairline: text 20%, its ends fading over 16 px.
 .rule {
   position: absolute;
-  inset-inline: var(--radius-lg);
+  inset-inline: var(--space-2);
   inset-block-start: 50%;
   block-size: var(--canvas-insertion-line);
-  margin-inline: auto;
-  background: var(--canvas-insertion-rule);
+  background: linear-gradient(to right, transparent, var(--canvas-insertion-rule) var(--canvas-insertion-fade),
+    var(--canvas-insertion-rule) calc(100% - var(--canvas-insertion-fade)), transparent);
   opacity: 0;
-  transition:
-    opacity var(--duration-fast) var(--ease-out),
-    inline-size var(--duration-base) var(--ease-out);
+  transition: opacity var(--duration-fast) var(--ease-out);
 }
 
+// The chip: the only accent.
 .chip {
   position: relative;
   display: inline-flex;
@@ -62,13 +57,13 @@ button:not(.end):is(:focus-visible, .is-focus) {
   gap: var(--space-1);
   min-inline-size: var(--canvas-insertion-chip);
   block-size: var(--canvas-insertion-chip);
-  border: var(--border-hairline) solid var(--canvas-insertion-rule);
+  border: var(--border-hairline) solid var(--control-secondary-edge-hover);
   border-radius: var(--radius-pill);
   background: var(--color-surface-raised);
   box-shadow: var(--shadow-sm);
   color: var(--color-accent);
   font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   white-space: nowrap;
   opacity: 0;
   transform: scale(0.85);
@@ -87,8 +82,7 @@ button:not(.end):is(:focus-visible, .is-focus) {
   display: none;
 }
 
-button:is(:hover, :focus-visible, .is-hover, .is-focus, .is-pressed) .rule,
-button:is(:hover, :focus-visible, .is-hover, .is-focus, .is-pressed) .chip {
+button:is(:hover, :focus-visible, .is-hover, .is-focus, .is-pressed) :is(.rule, .chip) {
   opacity: 1;
   transform: none;
 }
@@ -104,12 +98,11 @@ button:is(:active, .is-pressed) .chip {
   color: var(--color-accent-contrast);
 }
 
-// A grid gap: a dashed ghost cell over the free columns, on hover or focus.
+// A grid gap: a neutral dashed ghost cell over the free columns, on hover or focus; no tint.
 :host([data-kind='gap']) button {
+  block-size: auto;
   border: var(--border-hairline) dashed transparent;
-  transition:
-    border-color var(--duration-fast) var(--ease-out),
-    background-color var(--duration-fast) var(--ease-out);
+  transition: border-color var(--duration-fast) var(--ease-out);
 }
 
 :host([data-kind='gap']) .rule {
@@ -117,8 +110,7 @@ button:is(:active, .is-pressed) .chip {
 }
 
 :host([data-kind='gap']) button:is(:hover, :focus-visible, .is-hover, .is-focus, .is-pressed) {
-  border-color: var(--canvas-slot-edge);
-  background: var(--canvas-slot-fill);
+  border-color: var(--canvas-ghost-edge);
 }
 
 :host([data-kind='gap']) button:is(:focus-visible, .is-focus) {
@@ -130,53 +122,86 @@ button:is(:active, .is-pressed) .chip {
   outline: none;
 }
 
-// B: a short dash at rest that grows into the hairline.
-:host([data-variant='b']) .rule {
-  inline-size: var(--canvas-insertion-dash);
-  inset-inline: 0;
-  block-size: var(--border-focus);
-  margin-block-start: calc(var(--border-focus) / -2);
-  border-radius: var(--radius-pill);
-  background: var(--canvas-control-ink);
-  opacity: var(--canvas-insertion-opacity, var(--canvas-chrome-rest-opacity));
+// The end: the ghost button, always shown, as tall as the picker's track.
+.end {
+  block-size: var(--canvas-picker-height);
+  border-radius: var(--radius-md);
 }
 
-:host([data-variant='b']) button:is(:hover, :focus-visible, .is-hover, .is-focus, .is-pressed) .rule {
-  inline-size: calc(100% - var(--radius-lg) * 2);
-  block-size: var(--canvas-insertion-line);
-  margin-block-start: 0;
-  background: var(--canvas-insertion-rule);
-  opacity: 1;
+.end.is-hover {
+  border-color: var(--control-secondary-edge-hover);
+  background: var(--control-secondary-fill-hover);
 }
 
-// C: today's small plus, softened, becoming a labelled pill.
-:host([data-variant='c']) .chip {
-  border-color: transparent;
-  background: transparent;
-  box-shadow: none;
-  color: var(--canvas-control-ink);
-  opacity: var(--canvas-insertion-opacity, var(--canvas-chrome-rest-opacity));
-  transform: none;
+.end.is-pressed {
+  background: var(--control-secondary-fill-pressed);
 }
 
-:host([data-variant='c']) button:is(:hover, :focus-visible, .is-hover, .is-focus, .is-pressed) .chip {
-  padding-inline: var(--space-2) var(--space-3);
-  border-color: var(--canvas-insertion-rule);
-  background: var(--color-surface-raised);
-  box-shadow: var(--shadow-sm);
-  color: var(--color-accent);
+.end:is(:focus-visible, .is-focus) {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
 }
 
-:host([data-variant='c']:not([data-kind='gap'])) button:is(:hover, :focus-visible, .is-hover, .is-focus, .is-pressed) .chip__word {
-  display: inline;
+// Touch: the gap between sections is the 44 px row; a 32 px pill with the word sits centred in it, clear of both
+// cards. The grid gap shows the pill without a dash.
+@media (any-pointer: coarse) {
+  :host([data-kind='before']) {
+    inset-block-start: calc(var(--canvas-row-gap, var(--size-hit-target)) * -1);
+    block-size: var(--size-hit-target);
+  }
+
+  :host([data-kind='before']) .rule {
+    opacity: 1;
+  }
+
+  .chip {
+    block-size: var(--canvas-insertion-pill);
+    padding-inline: var(--space-2) var(--space-3);
+    border-color: var(--canvas-control-edge);
+    box-shadow: none;
+    color: var(--canvas-control-ink);
+    opacity: 1;
+    transform: none;
+  }
+
+  .chip__word {
+    display: inline;
+  }
+
+  :host([data-kind='gap']) button:is(:hover, :focus-visible, .is-hover, .is-focus, .is-pressed) {
+    border-color: transparent;
+  }
+
+  .end {
+    min-block-size: var(--size-hit-target);
+  }
 }
 
-:host([data-variant='c'][data-kind='gap']) button:is(:hover, :focus-visible, .is-hover, .is-focus, .is-pressed) .chip {
-  padding-inline: 0;
+@media (prefers-reduced-motion: reduce) {
+  .chip { transform: none; }
 }
 
-:host([data-variant='c']) button:is(:active, .is-pressed) .chip {
-  background: var(--color-accent);
-  color: var(--color-accent-contrast);
-}
+// Forced colours: nothing at rest; on hover or focus the hairline and the ghost cell's dash in ButtonText.
+@media (forced-colors: active) {
+  .rule {
+    background: ButtonText;
+    forced-color-adjust: none;
+  }
 
+  .chip {
+    border-color: ButtonText;
+  }
+
+  :host([data-kind='gap']) button {
+    border-style: none;
+  }
+
+  :host([data-kind='gap']) button:is(:hover, :focus-visible, .is-hover, .is-focus, .is-pressed) {
+    border-style: dashed;
+    border-color: ButtonText;
+  }
+
+  button:is(:active, .is-pressed) .chip {
+    border-width: var(--border-focus);
+  }
+}

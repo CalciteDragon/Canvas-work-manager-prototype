@@ -1,15 +1,21 @@
 @use '../../../../styles/breakpoints' as breakpoints;
 
-// The full-width stage: the panel over the whole viewport, the canvas as wide as a project page's.
+// The full-width stage: the panel over the whole viewport on the product's ground (its gradient art), the canvas as
+// wide as a project page's, the sheets the product's glass. Rows size to their content (a grid in a fixed box would
+// otherwise squeeze them).
 .panel--stage {
+  --lab-ground: transparent;
+
   position: fixed;
   z-index: var(--z-dialog);
   inset: 0;
+  grid-auto-rows: max-content;
   align-content: start;
   padding: var(--space-4) var(--space-6) var(--space-6) calc(var(--layout-sidebar-width) + var(--space-6));
   overflow-y: auto;
   border-radius: 0;
-  background: var(--color-background);
+  background: var(--plane-ground-background);
+  background-attachment: fixed;
 }
 
 .choices {
@@ -19,32 +25,13 @@
   gap: var(--space-3) var(--space-5);
 }
 
-.choice {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.choice legend {
-  float: inline-start;
-  margin-inline-end: var(--space-2);
-  padding: 0;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-}
-
-// The specimen sits on the app's ground, as a canvas does.
 .specimen {
   display: grid;
   gap: var(--space-4);
   min-width: 0;
   padding: var(--space-4) var(--space-5) var(--space-6);
   border-radius: var(--radius-md);
-  background: var(--color-background);
+  background: var(--lab-ground, var(--color-background));
 }
 
 .canvas-bar {
@@ -52,12 +39,16 @@
   justify-content: flex-end;
 }
 
+// The canvas isolates its stacking so the resize guide can sit beneath the cards.
 .canvas {
+  --canvas-row-gap: var(--space-4);
+
   position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--space-4);
+  gap: var(--canvas-row-gap) var(--space-4);
   min-width: 0;
 }
 
@@ -71,9 +62,7 @@
   min-width: 0;
   inline-size: calc(var(--span) / 12 * 100%);
   --canvas-chrome-opacity: var(--canvas-chrome-rest-opacity);
-  --canvas-overlay-opacity: var(--canvas-chrome-rest-opacity);
   --canvas-start-opacity: 0;
-  --canvas-reveal-opacity: 0;
 }
 
 .canvas--grid .item,
@@ -90,14 +79,11 @@
 .item:focus-within,
 .item--resizing {
   --canvas-chrome-opacity: 1;
-  --canvas-overlay-opacity: 1;
   --canvas-start-opacity: 1;
-  --canvas-reveal-opacity: 1;
 }
 
-// A sort or a resize hides the add controls of every placement.
+// A resize hides every add control and the other placements' handles.
 .canvas--resizing {
-  --canvas-insertion-opacity: 0;
   --canvas-overlay-pointer-events: none;
 }
 
@@ -109,53 +95,65 @@
   visibility: hidden;
 }
 
-// The placement being resized is outlined, above the guide.
-.item--resizing {
+.canvas--resizing .item:not(.item--resizing) app-lab-resize-handle {
+  opacity: 0;
+}
+
+// The placement being resized: above the others, its header tools out of the badge's way.
+.item.item--resizing {
   z-index: var(--z-canvas-resize);
+  --canvas-chrome-opacity: 0;
 }
 
-.item--resizing::after {
-  position: absolute;
-  inset: 0;
-  border: var(--border-focus) solid var(--canvas-slot-edge);
-  border-radius: var(--radius-lg);
-  content: '';
-  pointer-events: none;
-}
-
-@media (hover: none), (any-pointer: coarse) {
-  .item {
-    --canvas-chrome-opacity: 1;
-  }
-}
-
+// The span badge: a glass chip 8 px inside the card's top-right corner.
 .badge {
   position: absolute;
   z-index: var(--z-canvas-resize);
-  inset-block-start: calc(var(--control-pill-height) / -2);
-  inset-inline-end: var(--space-4);
+  inset-block-start: var(--space-2);
+  inset-inline-end: var(--space-2);
   display: inline-flex;
   align-items: center;
   block-size: var(--control-pill-height);
   padding: 0 var(--space-2);
+  border: var(--border-hairline) solid var(--control-secondary-edge-hover);
   border-radius: var(--radius-pill);
-  background: var(--color-text);
-  box-shadow: var(--shadow-md);
-  color: var(--color-background);
-  font-size: var(--font-size-sm);
+  background: var(--canvas-badge-fill);
+  backdrop-filter: blur(var(--plane-pane-blur));
+  box-shadow: var(--shadow-sm);
+  color: var(--color-text);
+  font-size: var(--canvas-badge-font-size);
   font-variant-numeric: tabular-nums;
   font-weight: var(--font-weight-semibold);
   white-space: nowrap;
   pointer-events: none;
+  animation: badge-in var(--duration-fast) var(--ease-out);
+}
+
+@keyframes badge-in {
+  from { opacity: 0; }
 }
 
 .end {
-  justify-self: stretch;
+  justify-self: start;
 }
 
-app-lab-insertion.end[data-variant='a'],
-app-lab-insertion.end[data-variant='c'] {
-  justify-self: start;
+// Touch: the gap between sections is the 44 px insertion row (the first one sits in the canvas's top padding).
+@media (any-pointer: coarse) {
+  .canvas {
+    --canvas-row-gap: var(--size-hit-target);
+
+    padding-block-start: var(--size-hit-target);
+  }
+
+  .item {
+    --canvas-chrome-opacity: 1;
+  }
+
+  [data-lab-locked] .canvas {
+    --canvas-row-gap: var(--space-4);
+
+    padding-block-start: 0;
+  }
 }
 
 @media (max-width: breakpoints.$shell-narrow) {
@@ -182,12 +180,8 @@ app-lab-insertion.end[data-variant='c'] {
 
 @media (forced-colors: active) {
   .badge {
-    border: var(--border-hairline) solid CanvasText;
+    border-color: CanvasText;
     background: Canvas;
     color: CanvasText;
-  }
-
-  .item--resizing::after {
-    border-color: Highlight;
   }
 }
