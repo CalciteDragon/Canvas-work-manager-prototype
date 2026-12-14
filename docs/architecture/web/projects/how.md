@@ -927,3 +927,15 @@ stacks its date under the title, and its text wraps anywhere. `.project-header` 
 container; above 48rem, under `$header-history-icons` (35rem of content) `ProjectHistoryControls` shows Undo and Redo
 as 44 px icons, the label hidden (the name stays in `aria-label` and `title`).
 
+**Slice 85.5 (step 7, design review round 3d).** A folded card's tools are in the DOM but `display: none` (the
+container query), so `focus()` on one does nothing and the browser leaves focus on the body. Every focus return to a
+card's tools goes through `focusFirstShown(root, anchor)` (`canvas-chrome/shown-focus.ts`): the first match, in document
+order, that `checkVisibility()` says shows (anything, where the browser cannot say). `RENAME_ANCHOR` (Rename tool,
+then Section button) is `finishRename`'s; `WIDTH_ANCHOR` (Width tool, then Section button) is the canvas's after a
+width write that began with focus in the card: once `expectChange` resolves and the next render is done,
+`keepFocusShown` moves focus only if it was lost (on the body, or on a control in the card that no longer shows).
+`moveBy` notes whether focus was on the card's Section button (the menu closes back to it before it emits the move); if
+so focus returns to the moved card's Section button, otherwise `MOVE_ANCHOR` (the grip, then the Section button on
+touch). The fold is not in jsdom, so unit cases stub `checkVisibility` (`canvas-chrome/testing/check-visibility.ts`:
+hidden where an inline `display: none` is on the element or an ancestor). On a fine pointer the folded menu's host
+(`.section-tools--folded`) draws its opener as a 32 px tool.

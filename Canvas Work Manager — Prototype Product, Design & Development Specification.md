@@ -1943,6 +1943,13 @@ label, Undo and Redo show their icons alone, still named in full by their access
 the canvas (the header's history row while a write is in flight) is held like growth on it
 ([decision](docs/decisions/2026-12-canvas-motion.md)).
 
+*Amended in Slice 85.5 (2026-12-14), design review round 3d.* Focus never goes to a tool a narrow card has folded
+away: after a rename, a width change (from the Width tool, the Section menu or the resize handle) or a move, it returns
+to the card's control that shows, the Rename or Width tool where the card shows its tools and its Section button where
+they are folded. A move chosen from the Section menu returns to the Section button, as on touch; a move made with the
+grip keeps the grip. With a mouse, the folded Section button is a 32 px tool like the grip beside it; on touch it stays
+44 px.
+
 ---
 
 
