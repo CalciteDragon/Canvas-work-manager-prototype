@@ -105,10 +105,16 @@
 }
 
 .shortcut-frame__controls {
+  position: relative;
   display: flex;
   flex: 0 0 auto;
   align-items: center;
   gap: var(--space-2);
+}
+
+// Slice 85.5 step 6a: the grid grip's reading-order hint shows with the grip's keyboard focus, until Escape.
+.shortcut-frame__handle:focus-visible + app-move-hint:not(.move-hint--dismissed) {
+  display: block;
 }
 
 .shortcut-frame__unavailable {

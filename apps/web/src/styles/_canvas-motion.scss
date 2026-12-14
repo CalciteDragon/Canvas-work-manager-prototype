@@ -79,3 +79,105 @@ html[data-canvas-motion]::view-transition-new(.placement) {
   object-fit: none;
   object-position: left top;
 }
+
+// ── Step 6a: pointer move. CDK's drag preview is a clone of the placement appended to the document (outside the
+// canvas's encapsulated styles) and its placeholder a clone left in the list, so these rules are global too. ──
+
+// The lifted card: the placement at its own size, raised (scale and the medium shadow on the raised surface, its edge
+// at 3:1 against the ground; design review rounds 1 and 2, M1 and item 18), lifting in on the fast token. Its handles
+// and add controls are hidden. The plate scales, not the preview: CDK measures the preview's box for its boundary, and
+// a scaled full-width card is wider than the canvas, which shifted it sideways at the lift.
+.section-canvas__item.cdk-drag-preview {
+  --canvas-overlay-pointer-events: none;
+  --canvas-overlay-opacity: 0;
+  --canvas-insertion-opacity: 0;
+
+  cursor: grabbing;
+}
+
+.section-canvas__item.cdk-drag-preview > .section-canvas__plate {
+  scale: var(--canvas-lift-scale);
+  animation: canvas-lift var(--duration-fast) var(--ease-out);
+}
+
+.section-canvas__item.cdk-drag-preview > .section-canvas__plate > :is(.section-frame, .shortcut-frame),
+.section-canvas__item.cdk-drag-preview > .section-canvas__plate.unknown-section {
+  border-color: var(--canvas-lift-edge);
+  background: var(--canvas-lift-fill);
+  box-shadow: var(--shadow-md);
+}
+
+@keyframes canvas-lift {
+  from { scale: 1; }
+}
+
+// The drop settles: CDK moves the preview onto the slot on this transition, then drops (both layouts: the slot already
+// holds the final place, because grid's sort moved it there).
+.section-canvas__item.cdk-drag-preview.cdk-drag-animating {
+  transition: transform var(--duration-base) var(--ease-out);
+}
+
+.section-canvas__item.cdk-drag-preview.cdk-drag-animating > .section-canvas__plate {
+  scale: 1;
+  transition: scale var(--duration-base) var(--ease-out);
+}
+
+// The slot (round 1, M2): one in both layouts, where the placement lands and at its width: its plate's box, a dashed
+// accent edge over an accent fill. The clone's content keeps its size but is not seen.
+.section-canvas > .section-canvas__item.cdk-drag-placeholder {
+  opacity: 1;
+}
+
+.section-canvas__item.cdk-drag-placeholder * {
+  visibility: hidden;
+}
+
+.section-canvas__item.cdk-drag-placeholder > .section-canvas__plate {
+  position: relative;
+}
+
+.section-canvas__item.cdk-drag-placeholder > .section-canvas__plate::after {
+  position: absolute;
+  inset: 0;
+  border: var(--canvas-slot-line) dashed var(--canvas-slot-edge);
+  border-radius: var(--radius-lg);
+  background: var(--canvas-slot-fill);
+  content: '';
+  visibility: visible;
+}
+
+// Flow: CDK moves the siblings and the slot with transforms, which slide on the fast token.
+.section-canvas--flow.cdk-drop-list-dragging > .section-canvas__item {
+  transition: transform var(--duration-fast) var(--ease-out);
+}
+
+// Grid: the mixed sort moves DOM nodes and finds its target with `elementFromPoint`, so the wrappers keep their layout
+// boxes and take the pointer; their plates slide by FLIP (`CanvasMotion.slidePlates`) and take none.
+.section-canvas--grid.cdk-drop-list-dragging > .section-canvas__item > * {
+  pointer-events: none;
+}
+
+// Reduced motion: nothing slides, settles or scales; the slot still shows where the placement lands.
+@media (prefers-reduced-motion: reduce) {
+  .section-canvas__item.cdk-drag-preview > .section-canvas__plate {
+    scale: none;
+    animation: none;
+  }
+
+  .section-canvas__item.cdk-drag-preview.cdk-drag-animating,
+  .section-canvas__item.cdk-drag-preview.cdk-drag-animating > .section-canvas__plate,
+  .section-canvas--flow.cdk-drop-list-dragging > .section-canvas__item {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .section-canvas__item.cdk-drag-preview > .section-canvas__plate > :is(.section-frame, .shortcut-frame),
+  .section-canvas__item.cdk-drag-preview > .section-canvas__plate.unknown-section {
+    border: var(--border-focus) solid CanvasText;
+  }
+
+  .section-canvas__item.cdk-drag-placeholder > .section-canvas__plate::after {
+    border-color: Highlight;
+  }
+}

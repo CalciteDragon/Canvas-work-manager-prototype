@@ -307,6 +307,20 @@ export class ProjectCanvas {
   /** Slice 85.1 R8: on touch a section moves from its Section menu, so the item itself never drags. */
   protected readonly coarse = coarsePointer();
   /**
+   * The pointer move's boundary (Slice 85.5 step 6a): the canvas's inline extent, so the lifted card never covers the
+   * sidebar, and no block bound. CDK sorts by the clamped point, so a bound at the canvas's bottom kept a tall card's
+   * grip out of a short last placement and its slot unreachable; the pointer and autoscroll bound it instead. CDK takes
+   * any element-like with a rect (`getBoundingClientRect`), read when the press starts.
+   */
+  readonly dragBounds = new ElementRef({
+    getBoundingClientRect: (): DOMRect => {
+      const canvas = this.canvasElement()?.getBoundingClientRect();
+      const left = canvas?.left ?? 0;
+      const width = canvas?.width ?? 0;
+      return new DOMRect(left, -UNBOUNDED, width, UNBOUNDED * 2);
+    },
+  } as unknown as HTMLElement);
+  /**
    * The Width menu's layout for every frame, or `null` where a width cannot change here: a read-only page, or below
    * 48rem, where every placement is full width (Slice 85.5).
    */
@@ -582,9 +596,10 @@ export class ProjectCanvas {
   /**
    * Slice 85.5: the state-keyed motion entry. A layout, order or span change reaching the inputs or the store does not
    * reach the template directly: this effect hands it to `CanvasMotion`, which carries it to `displayedLayout`. A first
-   * render, a page change, an add or a remove, a gesture's own result (a drop, a resize's release, which showed it
-   * already) and any change while a gesture runs land at once; the person's own discrete change (announced with
-   * `expectChange`, or Undo and Redo) runs in a View Transition; anything else came from elsewhere and plays by FLIP.
+   * render, a page change, an add or a remove and a gesture's own result (a drop, a resize's release, which showed it
+   * already) land at once; the person's own discrete change (announced with `expectChange`, or Undo and Redo) runs in a
+   * View Transition; anything else came from elsewhere and plays by FLIP. While a gesture runs, `CanvasMotion` holds a
+   * change that would animate until the gesture ends (step 6a), and the gesture's own result supersedes it.
    */
   private watchLayoutChanges(): void {
     let stepping = false;
@@ -605,8 +620,7 @@ export class ProjectCanvas {
     if (shown !== null && sameLayout(shown, next)) return;
     const expected = this.takeExpected();
     const kind: MotionKind =
-      shown === null || shown.context !== next.context || !sameMembers(shown, next) || expected?.kind === 'gesture'
-        || this.motion.gestureActive() ? 'instant'
+      shown === null || shown.context !== next.context || !sameMembers(shown, next) || expected?.kind === 'gesture' ? 'instant'
       : expected?.kind === 'own' || performance.now() < this.historyStepUntil ? 'discrete' : 'elsewhere';
     const switching = kind !== 'instant' && shown !== null && shown.mode !== next.mode;
     // Round 2, item 7: the canvas holds the larger of its old and new heights until the switch ends.
@@ -786,14 +800,38 @@ export class ProjectCanvas {
     return true;
   }
 
-  /** A CDK drag is a gesture: no View Transition runs until it ends (Slice 85.5). */
+  /**
+   * A CDK drag is a gesture (Slice 85.5): no View Transition runs and a layout change from elsewhere is held until it
+   * ends. In grid the sort's plates start where their wrappers are.
+   */
   dragStarted(): void {
     this.sorting.set(true);
+    // CDK's preview is a clone of the card, grip and ids and all, left in the document until it settles: a picture of
+    // the card, so assistive technology and the pointer skip it (the card itself is in its slot).
+    for (const preview of document.querySelectorAll<HTMLElement>('.section-canvas__item.cdk-drag-preview')) {
+      preview.setAttribute('aria-hidden', 'true');
+      preview.setAttribute('inert', '');
+    }
     this.motion.beginGesture();
+    if (this.displayedMode() === 'grid') this.motion.trackSort(this.placementElements());
+  }
+
+  /**
+   * The sort moved the placeholder (`cdkDropListSorted`). Flow's siblings slide on CDK's own transforms (a CSS
+   * transition); grid's mixed sort moves DOM nodes, so each wrapper's plate slides by FLIP while the wrapper keeps the
+   * layout box CDK's `elementFromPoint` reads (step 0: a FLIP of the wrappers sorted 18 times instead of once).
+   */
+  sorted(): void {
+    if (this.displayedMode() !== 'grid') return;
+    this.motion.slidePlates(this.placementElements().flatMap((item) => {
+      const plate = item.querySelector<HTMLElement>(':scope > .section-canvas__plate');
+      return plate === null ? [] : [{ item, plate }];
+    }));
   }
 
   dragEnded(): void {
     this.sorting.set(false);
+    this.motion.endSort();
     this.motion.endGesture();
   }
 
@@ -864,11 +902,18 @@ export class ProjectCanvas {
     const data = event.item.data as { kind?: string; id?: string } | string;
     const isShortcut = typeof data !== 'string' && data.kind === 'shortcut';
     const id = (typeof data === 'string' ? data : data.id) as string;
+    // Dropped where it started: nothing to write or say.
+    if (event.previousIndex === event.currentIndex) return;
+    const placements = this.store.placements();
+    const moved = placements.find((placement) => placementId(placement) === id);
     // The drop showed where it lands: the store's new order is the gesture's result and lands at once.
     void this.expectChange('gesture');
     const persisted = isShortcut
       ? await this.store.moveShortcut(id as SectionShortcutId, event.currentIndex)
       : await this.store.moveSection(id as SectionId, event.currentIndex);
+    if (persisted && moved !== undefined) {
+      this.announce(`Moved ${this.placementName(moved)} to position ${event.currentIndex + 1} of ${placements.length}.`);
+    }
     if (!persisted && this.pageId() === droppedPageId) {
       this.canvasMounted.set(false);
       this.changeDetector.detectChanges();
@@ -879,6 +924,8 @@ export class ProjectCanvas {
 
   async moveWithKeyboard(id: string, direction: 'previous' | 'next'): Promise<void> {
     if (!this.layoutEditable()) return;
+    // A drag, or its drop's settle, holds the dragged wrapper out of the list: one move at a time (step 6a).
+    if (this.sorting()) return;
     const placements = this.store.placements();
     const from = placements.findIndex((placement) => placementId(placement) === id);
     if (from < 0) return;
@@ -1079,6 +1126,9 @@ export class ProjectCanvas {
 
 /** The canvas's own create refusals: product sentences with no host reason, so no Details (Slice 78). */
 const refusal = (sentence: string): Failure => ({ sentence, reason: null });
+/** The drag boundary's block extent either side of the viewport: far enough that nothing clamps. */
+const UNBOUNDED = 1_000_000;
+
 const INSERTION_POINT_GONE = 'That insertion point is no longer available. Close this dialog and choose another point.';
 
 const placementId = (placement: ProjectCanvasPlacement): string =>

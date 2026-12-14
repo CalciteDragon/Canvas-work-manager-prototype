@@ -177,15 +177,8 @@
   --canvas-insertion-opacity: 0;
 }
 
-:host ::ng-deep .cdk-drag-preview {
-  --canvas-overlay-pointer-events: none;
-  --canvas-overlay-opacity: 0;
-  --canvas-insertion-opacity: 0;
-}
-
-.section-canvas__item.cdk-drag-placeholder {
-  opacity: var(--opacity-drag-placeholder);
-}
+// The drag's lifted preview, its slot and the sort's motion are global (`styles/_canvas-motion.scss`): CDK's preview is
+// a clone appended to the document, outside this component's styles.
 
 .project-canvas__empty {
   display: grid;

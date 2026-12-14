@@ -1894,6 +1894,14 @@ pointer: a press during it still lands. A drop or a pointer resize's release lan
 it), and nothing animates during a drag or a pointer resize. Under reduced motion nothing moves: every change lands in
 one frame ([decision](docs/decisions/2026-12-canvas-motion.md)).
 
+*Amended in Slice 85.5 (2026-12-14), pointer move.* Dragging a card by its grip lifts it (slightly larger, a deeper
+shadow, on the raised surface) and holds it within the canvas's width; in flow it moves only up and down. Where it
+will land shows as a dashed slot at its width, and the other cards slide aside as the slot moves (in grid they reflow
+into their new rows). Near the window's top or bottom edge the page scrolls. On release the card settles into the slot
+and the new order is saved once, and the live region says where it went ("Moved Notes to position 3 of 6."). A change
+made elsewhere while a card is held waits until it is released, then slides in. Under reduced motion the slot still
+shows but nothing slides, lifts or settles ([decision](docs/decisions/2026-12-canvas-motion.md)).
+
 ---
 
 
@@ -2098,6 +2106,8 @@ change the width. Enter or leaving saves, Escape cancels."; that sentence shows 
 stays while hovered and which Escape hides (after Escape has cancelled a pending width). The frame's tools gain
 **Width** after Move, opening the four widths as a menu; on touch the Section menu holds it as a submenu after Move
 down ([decision](docs/decisions/2026-09-canvas-chrome-is-revealed-not-moded.md)).
+In grid, the grip's keyboard focus shows "Up and Down move in reading order.", which is also its description: Up and
+Down move one place in the order, which the grid reads left to right, row by row (Slice 85.5, step 6a).
 
 **Remove preserves what the person can lose and deletes only an unreferenced disposable.**
 One remove gesture archives every live task or reflection still owned by the container with the

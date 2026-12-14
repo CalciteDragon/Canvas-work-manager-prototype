@@ -190,6 +190,8 @@ test('sorting hides insertion and add, then a refused keyboard move restores ord
   expect(await add.evaluate(e => getComputedStyle(e).visibility)).toBe('hidden');
   for (const mark of await page.locator('app-insertion-point').all()) expect(await mark.evaluate(e => getComputedStyle(e).pointerEvents)).toBe('none');
   await page.mouse.up();
+  // Slice 85.5 step 6a: the drop settles (the card glides into its slot) before the grip takes a key move.
+  await expect(page.locator('.cdk-drag-preview')).toHaveCount(0);
   await page.route('**/api/sections/*/move', route => route.fulfill({ status: 409, contentType: 'application/json', body: JSON.stringify({ error: 'conflict', message: 'Move refused' }) }));
   await grip.focus(); await page.keyboard.press('ArrowDown');
   await expect(page.locator('[data-section-error]')).toContainText('Move refused');

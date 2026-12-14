@@ -57,6 +57,7 @@
     [class.section-canvas--switching]="switching()"
     [cdkDropListOrientation]="displayedMode() === 'grid' ? 'mixed' : 'vertical'"
     (cdkDropListDropped)="drop($event)"
+    (cdkDropListSorted)="sorted()"
   >
     @if (resizeGuide(); as guide) {
       <app-resize-guide [mode]="displayedMode()" [span]="guide.span" [start]="guide.start" />
@@ -91,6 +92,8 @@
           [attr.data-shortcut-item]="placement.kind === 'shortcut' ? '' : null"
           cdkDrag
           [cdkDragDisabled]="!layoutEditable() || coarse()"
+          [cdkDragBoundary]="dragBounds"
+          [cdkDragLockAxis]="displayedMode() === 'flow' ? 'y' : null"
           class="section-canvas__item"
           [attr.data-section-id]="placement.kind === 'section' ? placement.section.id : null"
           [attr.data-shortcut-id]="placement.kind === 'shortcut' ? placement.shortcut.id : null"
@@ -118,6 +121,7 @@
 
           @if (placement.kind === 'shortcut') {
             <app-shortcut-frame
+              class="section-canvas__plate"
               [shortcut]="placement.shortcut"
               [movePending]="keyboardMovePending().has(placement.shortcut.id)"
               [moveAllowed]="store.orderComplete()"
@@ -138,6 +142,7 @@
           } @else {
             @if (definitionFor(placement.section.type); as definition) {
               <app-project-section-frame
+                class="section-canvas__plate"
                 [section]="placement.section"
                 [definition]="definition"
                 [rename]="renameSection"
@@ -166,7 +171,7 @@
                 (widthChosen)="chooseWidth(placement, $event)"
               />
             } @else {
-              <section data-unknown-section class="unknown-section">
+              <section data-unknown-section class="unknown-section section-canvas__plate">
                 <header>
                   <h2>Unrecognised section</h2>
                   @if (!readOnly()) {

@@ -74,7 +74,8 @@ const settleCanvas = (page: Page) => page.waitForFunction(() => !document.docume
   const effect = animation.effect as KeyframeEffect | null;
   const target = effect?.target as Element | null;
   return !(effect?.pseudoElement ?? '').startsWith('::view-transition')
-    && target?.matches('[data-section-canvas] > *') !== true && target?.closest('[data-canvas-bar]') == null;
+    && target?.matches('[data-section-canvas] > *, [data-section-canvas] > * > .section-canvas__plate, .cdk-drag-preview') !== true
+    && target?.closest('[data-canvas-bar]') == null;
 }), undefined, { timeout: 5_000, polling: 'raf' }).catch(async (error: Error) => {
   const census = await page.evaluate(() => document.getAnimations().map((animation) => {
     const effect = animation.effect as KeyframeEffect | null;
@@ -659,7 +660,7 @@ test.describe('J8 — add section, the new look', () => {
  * placement wrapper (FLIP).
  */
 const watchMotion = (page: Page) => page.evaluate(() => {
-  type Seen = { pseudo: string; target: string; duration: number; properties: string[] };
+  type Seen = { pseudo: string; target: string; duration: number; properties: string[]; plate: boolean; placeholder: boolean };
   const seen: Seen[] = [];
   const w = window as unknown as { __motionSeen: Seen[]; __motionWatching: boolean; __motionStart?: Document['startViewTransition'] };
   w.__motionSeen = seen;
@@ -668,9 +669,14 @@ const watchMotion = (page: Page) => page.evaluate(() => {
     const effect = animation.effect as KeyframeEffect | null;
     const pseudo = effect?.pseudoElement ?? '';
     const target = effect?.target as Element | null;
-    if (!pseudo.startsWith('::view-transition') && target?.matches('[data-section-canvas] > *') !== true) return;
+    const plate = target?.matches('[data-section-canvas] > * > .section-canvas__plate') === true;
+    if (!pseudo.startsWith('::view-transition') && target?.matches('[data-section-canvas] > *') !== true && !plate) return;
     const properties = [...new Set((effect?.getKeyframes() ?? []).flatMap((frame) => Object.keys(frame)))];
-    seen.push({ pseudo, target: target?.getAttribute('data-section-id') ?? target?.tagName ?? '', duration: Number(effect?.getTiming().duration ?? 0), properties });
+    // A CSS transition's keyframes name the property; its target is the wrapper.
+    const transition = (animation as unknown as { transitionProperty?: string }).transitionProperty;
+    if (transition !== undefined && !properties.includes(transition)) properties.push(transition);
+    const owner = plate ? target!.parentElement : target;
+    seen.push({ pseudo, target: owner?.getAttribute('data-section-id') ?? owner?.tagName ?? '', duration: Number(effect?.getTiming().duration ?? 0), properties, plate, placeholder: owner?.classList.contains('cdk-drag-placeholder') === true });
   };
   w.__motionStart ??= document.startViewTransition.bind(document);
   const start = w.__motionStart;
@@ -687,7 +693,7 @@ const watchMotion = (page: Page) => page.evaluate(() => {
   requestAnimationFrame(watch);
 });
 const motionSeen = (page: Page) => page.evaluate(() => {
-  const w = window as unknown as { __motionSeen: { pseudo: string; target: string; duration: number; properties: string[] }[]; __motionWatching: boolean };
+  const w = window as unknown as { __motionSeen: { pseudo: string; target: string; duration: number; properties: string[]; plate: boolean; placeholder: boolean }[]; __motionWatching: boolean };
   w.__motionWatching = false;
   return w.__motionSeen;
 });
@@ -983,5 +989,337 @@ test.describe('Open question 6 — a change from elsewhere animates by FLIP (ste
     expect(new Set(seen.filter(({ properties }) => properties.includes('transform')).map(({ duration }) => duration)))
       .toEqual(new Set([await tokenDurationMs(page, '--duration-base')]));
     expect(leftoverStyles(stylesBefore, await inlineMotionStyles(page, PLACEMENTS.placement, 'data-section-id'))).toEqual({});
+  });
+});
+
+// ── Step 6a: pointer move (M2). J5 in flow and J6 in grid: the lifted card held inside the canvas (and on the vertical
+// axis in flow), the slot at the landing place and width, siblings sliding (flow: CSS transitions on CDK's transforms;
+// grid: FLIP of each wrapper's plate), the drop settling and committing once, autoscroll, a change from elsewhere held
+// until the drop, the grid grip's hint, and K1–K4. ──
+
+/** A pointer drag by a grip: pressed at its centre, moved in `steps` steps to `to`, released unless `hold`. */
+/** `to` is read after the grip is hovered, which scrolls it into view, so it reads boxes at the drag's scroll. */
+const dragGrip = async (page: Page, grip: Locator, to: (start: { x: number; y: number }) => Promise<{ x: number; y: number }>,
+  options: { steps?: number; hold?: boolean; during?: (step: number) => Promise<void> } = {}) => {
+  await grip.hover();
+  const start = centre((await grip.boundingBox())!);
+  const end = await to(start);
+  const steps = options.steps ?? 60;
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  for (let step = 1; step <= steps; step += 1) {
+    await page.mouse.move(start.x + ((end.x - start.x) * step) / steps, start.y + ((end.y - start.y) * step) / steps);
+    await options.during?.(step);
+  }
+  if (!options.hold) await page.mouse.up();
+  return { start, end };
+};
+/** The lifted preview, the slot's plate and the canvas, read mid-drag. */
+const dragState = (page: Page) => page.evaluate(() => {
+  const preview = document.querySelector<HTMLElement>('.cdk-drag-preview');
+  const placeholder = document.querySelector<HTMLElement>('[data-section-canvas] > .cdk-drag-placeholder');
+  const plate = placeholder?.querySelector<HTMLElement>(':scope > .section-canvas__plate') ?? null;
+  const card = preview?.querySelector<HTMLElement>(':scope > .section-canvas__plate > *') ?? null;
+  const box = (element: Element | null) => {
+    if (element === null) return null;
+    const { x, y, width, height } = element.getBoundingClientRect();
+    return { x, y, width, height };
+  };
+  return {
+    preview: box(preview),
+    scale: preview === null ? null : getComputedStyle(preview.querySelector(':scope > .section-canvas__plate')!).scale,
+    shadow: card === null ? null : getComputedStyle(card).boxShadow,
+    canvas: box(document.querySelector('[data-section-canvas]')),
+    placeholder: box(placeholder),
+    slot: plate === null ? null : { ...box(plate), border: getComputedStyle(plate, '::after').borderTopStyle },
+    placeholderSpan: [...(placeholder?.classList ?? [])].find((name) => name.startsWith('section-canvas__item--span-')) ?? null,
+    // In the order shown: flow's sort moves the slot and siblings with transforms, grid's moves DOM nodes.
+    order: [...document.querySelectorAll<HTMLElement>('[data-section-canvas] > .section-canvas__item')]
+      .map((element) => ({ element, rect: element.getBoundingClientRect() }))
+      .sort((a, b) => a.rect.top - b.rect.top || a.rect.left - b.rect.left)
+      .map(({ element }) => element.classList.contains('cdk-drag-placeholder') ? 'slot' : element.dataset['sectionId'] ?? ''),
+  };
+});
+/** Counts the section move writes the page sends. */
+const countMoves = (page: Page) => {
+  const moves: string[] = [];
+  page.on('request', (request) => {
+    if (request.method() === 'POST' && /\/api\/(sections|shortcuts)\/[^/]+\/move$/.test(request.url())) moves.push(request.url());
+  });
+  return moves;
+};
+/** The workspace's scroll, which a drag near its edge moves (autoscroll): K1 compares boxes at the same scroll. */
+const workspaceScroll = (page: Page) => page.locator('main.workspace').evaluate((element) => element.scrollTop);
+const scrollWorkspaceTo = (page: Page, top: number) => page.locator('main.workspace').evaluate((element, top) => { element.scrollTop = top; }, top);
+const canvasOrder = (page: Page) => placements(page).evaluateAll((elements) => elements.map((element) => (element as HTMLElement).dataset['sectionId']));
+const centreY = (locator: Locator) => locator.boundingBox().then((box) => box!.y + box!.height / 2);
+
+test.describe('J5 — pointer move in flow (step 6a)', () => {
+  test.use({ viewport: { width: 1440, height: 900 }, contextOptions: { reducedMotion: 'no-preference' } });
+
+  test('the lifted card stays inside the canvas on the vertical axis, the slot shows, siblings slide, the drop settles and commits once; K1, K2, K4', async ({ page }) => {
+    const sections = await kitchenSections();
+    await quietActivity();
+    await opened(page);
+    const moves = countMoves(page);
+    const fast = await tokenDurationMs(page, '--duration-fast');
+    const runs: FrameTiming[] = [];
+    // The canvas at the top of the workspace, so the three places are in the window.
+    await canvas(page).evaluate((element) => element.scrollIntoView({ block: 'start' }));
+    // Three drags (K2's three runs): the first section to the third's place, back, and again.
+    for (const [index, [from, past]] of ([[0, 2], [2, 0], [0, 2]] as const).entries()) {
+      const order = await canvasOrder(page);
+      const moved = order[from]!;
+      const target = order[past]!;
+      const before = await readBoxes(page, { ...CHROME, ...PLACEMENTS }, 'data-section-id');
+      const scrolled = await workspaceScroll(page);
+      const stylesBefore = await inlineMotionStyles(page, PLACEMENTS.placement, 'data-section-id');
+      await startMotionRecorders(page);
+      await watchMotion(page);
+      let mid: Awaited<ReturnType<typeof dragState>> | null = null;
+      await dragGrip(page, gripOf(page, moved), async (point) => ({ x: point.x - 240, y: (await centreY(item(page, target))) + (past > from ? 40 : -40) }), {
+        hold: true,
+        during: async (step) => { if (step === 60) mid = await dragState(page); },
+      });
+      const state = mid!;
+      // The lift: scaled up, the medium shadow.
+      expect(state.scale).toBe('1.02');
+      expect(state.shadow).not.toBe('none');
+      // Held inside the canvas and, in flow, on the vertical axis: the pointer went 240 px sideways, the card did not.
+      expect(state.preview!.x).toBeGreaterThanOrEqual(state.canvas!.x - 0.5);
+      expect(state.preview!.x + state.preview!.width).toBeLessThanOrEqual(state.canvas!.x + state.canvas!.width + 0.5);
+      expect(Math.abs(state.preview!.x - before[`placement:${moved}`]!.x)).toBeLessThan(0.5);
+      // The slot: dashed, at the card's width, in the landing place.
+      expect(state.slot!.border).toBe('dashed');
+      expect(Math.abs(state.slot!.width! - before[`placement:${moved}`]!.width)).toBeLessThan(1);
+      expect(state.order.indexOf('slot')).toBe(past);
+      await page.mouse.up();
+      await expect(placements(page).nth(past)).toHaveAttribute('data-section-id', moved);
+      await settleCanvas(page);
+      runs.push(await readMotionRecorders(page));
+      const seen = await motionSeen(page);
+      const slides = seen.filter(({ properties, pseudo }) => pseudo === '' && properties.includes('transform'));
+      expect(slides.length, `drag ${index + 1}: the siblings slid`).toBeGreaterThan(0);
+      expect(new Set(slides.map(({ duration }) => duration)), 'on --duration-fast').toEqual(new Set([fast]));
+      expect(viewTransitionGroups(seen), 'no View Transition during or after a drag').toEqual([]);
+      // K1: only the placements between the two places move.
+      await scrollWorkspaceTo(page, scrolled);
+      const span = order.slice(Math.min(from, past), Math.max(from, past) + 1);
+      expect(unexpectedShifts(before, await readBoxes(page, { ...CHROME, ...PLACEMENTS }, 'data-section-id'),
+        (name) => span.includes(name.split(':')[1] as ProjectSection['id']))).toEqual([]);
+      // K4: no inline transform left behind on any wrapper.
+      expect(leftoverStyles(stylesBefore, await inlineMotionStyles(page, PLACEMENTS.placement, 'data-section-id'))).toEqual({});
+      await expect(liveRegion(page)).toHaveText(`Moved ${await item(page, moved).locator('h2, h3').first().innerText()} to position ${past + 1} of ${order.length}.`);
+    }
+    // Each drop wrote once.
+    await expect.poll(() => moves.length).toBe(3);
+    // K2: the gate is the blocking time (a frame the main thread held); the frame length is reported beside it.
+    for (const run of runs) expect(run.longestBlocking, `K2 ${JSON.stringify(run)}`).toBeLessThanOrEqual(100);
+    console.log('K2 flow drag', JSON.stringify(runs));
+    test.info().annotations.push({ type: 'K2 flow drag', description: JSON.stringify({ median: medianTiming(runs), runs }) });
+    // K4: the boxes equal a fresh render of the same order, at the same (top) scroll.
+    await scrollWorkspaceTo(page, 0);
+    const dropped = await readBoxes(page, PLACEMENTS, 'data-section-id');
+    await expect.poll(async () => (await kitchenSections()).map(({ id }) => id)[2]).toBe(sections[0]!.id);
+    await page.reload();
+    await expect(placements(page).nth(2)).toHaveAttribute('data-section-id', sections[0]!.id);
+    await settleCanvas(page);
+    expect(diffBoxes(dropped, await readBoxes(page, PLACEMENTS, 'data-section-id'))).toEqual([]);
+  });
+
+  test('on a canvas taller than the window the drag autoscrolls the workspace to a far slot', async ({ page }) => {
+    test.setTimeout(60_000);
+    await page.setViewportSize({ width: 1440, height: 640 });
+    const sections = await kitchenSections();
+    await quietActivity();
+    await opened(page);
+    const workspace = page.locator('main.workspace');
+    expect(await workspace.evaluate((element) => element.scrollHeight - element.clientHeight)).toBeGreaterThan(200);
+    const bottom = (await workspace.boundingBox())!;
+    const last = sections.at(-1)!;
+    await dragGrip(page, gripOf(page, sections[0]!.id), async (point) => ({ x: point.x, y: bottom.y + bottom.height - 6 }), { steps: 30, hold: true });
+    // Held near the workspace's bottom edge, it scrolls to the end (CDK's step is 2 px a frame), and the slot follows
+    // the placements passing under the pointer to the last place.
+    await expect.poll(() => workspace.evaluate((element) => element.scrollHeight - element.clientHeight - element.scrollTop), { timeout: 30_000 }).toBeLessThan(1);
+    await expect.poll(async () => (await dragState(page)).order.at(-1)).toBe('slot');
+    await page.mouse.up();
+    await expect(placements(page).last()).toHaveAttribute('data-section-id', sections[0]!.id);
+    await expect(placements(page).nth(-2)).toHaveAttribute('data-section-id', last.id);
+    await expect.poll(async () => (await kitchenSections()).at(-1)!.id).toBe(sections[0]!.id);
+  });
+
+  test('Open question 6: a change from elsewhere during a drag is held until the drop, then slides in by FLIP', async ({ page }) => {
+    const sections = await kitchenSections();
+    await quietActivity();
+    await opened(page);
+    const moves = countMoves(page);
+    const { start } = await dragGrip(page, gripOf(page, sections[0]!.id), async (point) => ({ x: point.x, y: point.y + 30 }), { steps: 10, hold: true });
+    // Elsewhere: straight to the host, the fourth section to the second place; the page hears it and reads again.
+    const read = page.waitForResponse((response) => response.request().method() === 'GET' && response.url().includes(`/api/projects/${KITCHEN}/sections`));
+    await api.post(`/api/sections/${sections[3]!.id}/move`, { position: 1 });
+    await read;
+    await page.waitForTimeout(300);
+    // Nothing moves under the drag: the canvas still shows the order it had.
+    expect((await dragState(page)).order).toEqual(['slot', ...sections.slice(1).map(({ id }) => id)]);
+    await watchMotion(page);
+    // Back where it started, then released: no move is written, and the held order slides in.
+    await page.mouse.move(start.x, start.y, { steps: 5 });
+    await page.mouse.up();
+    await expect(placements(page).nth(1)).toHaveAttribute('data-section-id', sections[3]!.id);
+    await settleCanvas(page);
+    const seen = await motionSeen(page);
+    expect(viewTransitionGroups(seen), 'no View Transition for the held change').toEqual([]);
+    expect(seen.filter(({ properties, plate }) => !plate && properties.includes('transform')).length, 'it slid in by FLIP').toBeGreaterThan(0);
+    await expect(placements(page).first()).toHaveAttribute('data-section-id', sections[0]!.id);
+    expect(moves).toEqual([]);
+  });
+});
+
+test.describe('J5 — pointer move under reduced motion (K3, step 6a)', () => {
+  test.use({ viewport: { width: 1440, height: 900 }, contextOptions: { reducedMotion: 'reduce' } });
+
+  for (const mode of ['flow', 'grid'] as const) {
+    test(`in ${mode}: nothing slides, lifts or settles; the slot still shows; the drop lands in the first frame`, async ({ page }) => {
+      const sections = mode === 'grid' ? await kitchenGrid() : await kitchenSections();
+      await quietActivity();
+      await opened(page);
+      await expect(canvas(page)).toHaveClass(new RegExp(`section-canvas--${mode}`));
+      await watchMotion(page);
+      let census: Awaited<ReturnType<typeof animationCensus>> = [];
+      let mid: Awaited<ReturnType<typeof dragState>> | null = null;
+      await dragGrip(page, gripOf(page, sections[0]!.id), async (point) => ({ x: point.x - (mode === 'grid' ? 0 : 120), y: await centreY(item(page, sections[3]!.id)) }), {
+        hold: true,
+        during: async (step) => {
+          if (step % 10 === 0) census.push(...movingAnimations(await animationCensus(page)));
+          if (step === 50) mid = await dragState(page);
+        },
+      });
+      expect(census, 'nothing moves during the drag').toEqual([]);
+      expect(mid!.slot!.border, 'the slot still shows').toBe('dashed');
+      expect(mid!.scale, 'no lift scale').toBe('none');
+      // The reduce rule: no moving transition on the wrappers while sorting.
+      for (const transition of await computedTransitions(page, '[data-section-canvas] > .section-canvas__item')) {
+        expect(transitionMovesNothing(transition), JSON.stringify(transition)).toBe(true);
+      }
+      const firstFrame = await boxesOnNextFrame(page, () => page.mouse.up(), PLACEMENTS, 'data-section-id');
+      census = movingAnimations(await animationCensus(page));
+      expect(census, 'the drop settles with no animation').toEqual([]);
+      await expect(placements(page).nth(0)).not.toHaveAttribute('data-section-id', sections[0]!.id);
+      await page.waitForTimeout(300);
+      const seen = await motionSeen(page);
+      expect(seen.filter(({ pseudo, properties }) => pseudo !== '' || properties.includes('transform') || properties.includes('scale'))).toEqual([]);
+      expect(diffBoxes(firstFrame, await readBoxes(page, PLACEMENTS, 'data-section-id')), 'final in the first frame').toEqual([]);
+    });
+  }
+});
+
+test.describe('J6 — pointer move in grid (step 6a)', () => {
+  test.use({ viewport: { width: 1440, height: 900 }, contextOptions: { reducedMotion: 'no-preference' } });
+
+  test('across rows: the slot shows the span where it lands, the plates slide (never the wrappers), the drop lands where the slot showed and commits once; K1, K2, K4', async ({ page }) => {
+    // 8, 6, 6, then full rows: the 8 is carried down over the halves and back.
+    await kitchenGrid();
+    await quietActivity();
+    await opened(page);
+    await expect(canvas(page)).toHaveClass(/section-canvas--grid/);
+    const moves = countMoves(page);
+    const fast = await tokenDurationMs(page, '--duration-fast');
+    const runs: FrameTiming[] = [];
+    let moved = '';
+    for (const [index, toward] of ([3, 0, 3] as const).entries()) {
+      const order = await canvasOrder(page);
+      if (index === 0) moved = order[0]!;
+      const from = order.indexOf(moved);
+      const before = await readBoxes(page, { ...CHROME, ...PLACEMENTS }, 'data-section-id');
+      const scrolled = await workspaceScroll(page);
+      const stylesBefore = await inlineMotionStyles(page, PLACEMENTS.placement, 'data-section-id');
+      await startMotionRecorders(page);
+      await watchMotion(page);
+      let mid: Awaited<ReturnType<typeof dragState>> | null = null;
+      await dragGrip(page, gripOf(page, moved), async () => centre((await item(page, order[toward]!).boundingBox())!), {
+        hold: true,
+        during: async (step) => { if (step === 60) mid = await dragState(page); },
+      });
+      const state = mid!;
+      const landing = state.order.indexOf('slot');
+      expect(landing, `drag ${index + 1}: the slot moved`).not.toBe(from);
+      // The slot: dashed, at the dragged span (8 of 12), where it will land.
+      expect(state.slot!.border).toBe('dashed');
+      expect(state.placeholderSpan).toBe('section-canvas__item--span-8');
+      expect(Math.abs(state.slot!.width! - before[`placement:${moved}`]!.width)).toBeLessThan(1);
+      // Inside the canvas's width.
+      expect(state.preview!.x).toBeGreaterThanOrEqual(state.canvas!.x - 0.5);
+      expect(state.preview!.x + state.preview!.width).toBeLessThanOrEqual(state.canvas!.x + state.canvas!.width + 0.5);
+      await page.mouse.up();
+      // It lands where the slot showed (step 0: a FLIP of the wrappers landed one place short).
+      await expect(placements(page).nth(landing)).toHaveAttribute('data-section-id', moved);
+      await settleCanvas(page);
+      runs.push(await readMotionRecorders(page));
+      const seen = await motionSeen(page);
+      const plates = seen.filter(({ plate, properties }) => plate && properties.includes('transform'));
+      expect(plates.length, `drag ${index + 1}: the siblings' plates slid`).toBeGreaterThan(0);
+      expect(new Set(plates.map(({ duration }) => duration)), 'on --duration-fast').toEqual(new Set([fast]));
+      expect(seen.filter(({ plate, properties }) => !plate && properties.includes('transform')), 'no wrapper moves (step 0)').toEqual([]);
+      expect(viewTransitionGroups(seen)).toEqual([]);
+      // K1: the placements from the earlier of the two places on may move (rows reflow); nothing before, nor the chrome.
+      await scrollWorkspaceTo(page, scrolled);
+      const allowed = order.slice(Math.min(from, landing));
+      expect(unexpectedShifts(before, await readBoxes(page, { ...CHROME, ...PLACEMENTS }, 'data-section-id'),
+        (name) => allowed.includes(name.split(':')[1] as ProjectSection['id']))).toEqual([]);
+      expect(leftoverStyles(stylesBefore, await inlineMotionStyles(page, PLACEMENTS.placement, 'data-section-id'))).toEqual({});
+      expect(await page.locator('[data-section-canvas] .section-canvas__plate').evaluateAll((elements) =>
+        elements.filter((element) => (element as HTMLElement).style.transform !== '' || element.getAnimations().length > 0).length)).toBe(0);
+      await expect.poll(async () => (await kitchenSections()).map(({ id }) => id).indexOf(moved as ProjectSection['id'])).toBe(landing);
+    }
+    await expect.poll(() => moves.length).toBe(3);
+    for (const run of runs) expect(run.longestBlocking, `K2 ${JSON.stringify(run)}`).toBeLessThanOrEqual(100);
+    console.log('K2 grid drag', JSON.stringify(runs));
+    test.info().annotations.push({ type: 'K2 grid drag', description: JSON.stringify({ median: medianTiming(runs), runs }) });
+    await scrollWorkspaceTo(page, 0);
+    const dropped = await readBoxes(page, PLACEMENTS, 'data-section-id');
+    const order = await canvasOrder(page);
+    await page.reload();
+    await expect(placements(page).last()).toHaveAttribute('data-section-id', order.at(-1)!);
+    await settleCanvas(page);
+    expect(await canvasOrder(page)).toEqual(order);
+    expect(diffBoxes(dropped, await readBoxes(page, PLACEMENTS, 'data-section-id'))).toEqual([]);
+  });
+
+  test('the grip’s hint: keyboard focus shows "Up and Down move in reading order." as its description; Escape hides it', async ({ page }) => {
+    const sections = await kitchenGrid();
+    await opened(page);
+    const grip = gripOf(page, sections[1]!.id);
+    const hint = item(page, sections[1]!.id).locator('app-move-hint');
+    await expect(hint).toBeHidden();
+    // Keyboard focus: from the card's Collapse, Right reaches the grip in the toolbar.
+    await item(page, sections[1]!.id).locator('[data-section-collapse]').focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(grip).toBeFocused();
+    await expect(hint).toBeVisible();
+    await expect(hint).toHaveText('Up and Down move in reading order.');
+    await expect(grip).toHaveAccessibleDescription('Up and Down move in reading order.');
+    // It sits under the toolbar and inside the window.
+    const box = (await hint.boundingBox())!;
+    expect(box.x + box.width).toBeLessThanOrEqual(1440);
+    await page.keyboard.press('Escape');
+    await expect(hint).toBeHidden();
+    await expect(grip).toBeFocused();
+    // In flow there is none.
+    await segment(page, 'flow').click();
+    await settleCanvas(page);
+    await expect(item(page, sections[1]!.id).locator('app-move-hint')).toHaveCount(0);
+  });
+
+  test.describe('at 1024 touch', () => {
+    test.use({ viewport: { width: 1024, height: 900 }, ...TOUCH });
+
+    test('the grid is two-up, the pointer drag is off, and no grip shows; the Section menu moves', async ({ page }) => {
+      const sections = await kitchenGrid();
+      await opened(page);
+      await expect(canvas(page)).toHaveClass(/section-canvas--grid/);
+      await expect(placements(page).first()).toHaveClass(/cdk-drag-disabled/);
+      await expect(page.locator('[data-section-canvas] [data-section-drag-handle]')).toHaveCount(0);
+      await expect(item(page, sections[0]!.id).locator('[data-section-menu-open]')).toBeVisible();
+    });
   });
 });

@@ -27,6 +27,7 @@ import { PinnedFailureDirective } from '../../../../shared/feedback/pinned-failu
 import { toolbarKeydown, toolbarFocusin } from '../../canvas-chrome/toolbar-keys';
 import { moveDirectionFor } from '../../canvas-chrome/move-keys';
 import { coarsePointer } from '../../canvas-chrome/coarse-pointer';
+import { MoveHint } from '../../canvas-chrome/move-hint';
 import { SectionToolsMenu, type SectionToolItem, type SectionWidthChoice } from '../../canvas-chrome/section-tools-menu';
 import { WidthMenu, type WidthMenuClose } from '../../canvas-chrome/width-menu';
 
@@ -39,7 +40,7 @@ let nextWidthId = 0;
 @Component({
   selector: 'app-project-section-frame',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CdkDragHandle, NgComponentOutlet, Icon, FailureMessage, PinnedFailureDirective, SectionToolsMenu, WidthMenu],
+  imports: [CdkDragHandle, NgComponentOutlet, Icon, FailureMessage, PinnedFailureDirective, SectionToolsMenu, WidthMenu, MoveHint],
   templateUrl: './project-section-frame.html',
   styleUrl: './project-section-frame.scss',
   // Content names itself from what this frame displays (slice 72, L5-004).
@@ -86,6 +87,9 @@ export class ProjectSectionFrame {
     return mode === null ? null : { mode, span: this.section().columnSpan };
   });
   protected readonly widthAnchor = `--width-${nextWidthId++}`;
+  /** The grid grip's hint (Slice 85.5 step 6a): its id, and whether Escape hid it until the grip loses focus. */
+  protected readonly moveHintId = `move-hint-${nextWidthId++}`;
+  protected readonly moveHintDismissed = signal(false);
   /** Choosing or going back returns focus to the Width tool; a light dismiss leaves it where the pointer put it. */
   protected widthClosed(reason: WidthMenuClose): void {
     if (reason !== 'dismiss') this.widthTool()?.nativeElement.focus();
@@ -302,6 +306,11 @@ export class ProjectSectionFrame {
   }
 
   moveKeydown(event: KeyboardEvent): void {
+    // WCAG 1.4.13: Escape hides the grid hint, and focus stays on the grip.
+    if (event.key === 'Escape' && this.widthMode() === 'grid' && !this.moveHintDismissed()) {
+      this.moveHintDismissed.set(true);
+      return;
+    }
     const direction = moveDirectionFor(event.key);
     if (direction === null) return;
     // Only move keys are swallowed while a move is unavailable; Tab must still leave the grip.

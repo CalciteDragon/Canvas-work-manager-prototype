@@ -81,3 +81,32 @@ the Width menu, a change from elsewhere) with K1–K6. Headless timing is a guar
 Real use finds a switch's 240 ms too slow or a lost press during it noticeable, Undo of a change made long before reads
 as someone else's (FLIP) instead of one's own, a browser without nested View Transition groups matters, or the
 flow-vs-grid experiment picks one layout.
+
+**Amendment (2026-12-14, Slice 85.5 step 6a): pointer move, and the held change**
+
+- *Held, not landed:* a change from elsewhere that arrives while a gesture runs (a CDK drag, a pointer resize) is no
+  longer applied at once. `CanvasMotion` holds it (only the latest: each carries the canvas's current target), and plays it by
+  FLIP after the gesture ends and the canvas has rendered, unless a change that lands at once first supersedes it (the
+  gesture's own result, a drop's order or a release's width, which carries the held one with it), and never in a View
+  Transition. An add or a remove still lands at once, and so does the person's own discrete change under a gesture
+  (Undo, or a key move, while a drop settles): its focus waits for the new DOM. The grip's key move itself waits for
+  the drag and its settle to end, because CDK holds the dragged wrapper out of the list until then. A FLIP that was
+  skipped before it rendered starts nothing.
+- *Flow's sort:* CDK moves the siblings and the slot with transforms, which slide on a CSS transition on
+  `--duration-fast` (`.section-canvas--flow.cdk-drop-list-dragging > .section-canvas__item`).
+- *Grid's sort:* CDK's mixed strategy moves DOM nodes and finds its target with `elementFromPoint`, so each wrapper
+  keeps its layout box and the pointer (its children take none while it sorts) and its inner plate (the card, class
+  `section-canvas__plate`) slides by FLIP on `--duration-fast` (`trackSort`, `slidePlates`, `endSort`), starting from
+  where it shows if it is still sliding. Step 0's wrapper FLIP sorted 18 times instead of once and landed one place
+  short; the journey checks that a drop lands where the slot showed.
+- *The drop settles* on CDK's own preview animation onto the slot in both layouts (a `transform` transition on
+  `--duration-base` under `.cdk-drag-animating`), not a FLIP: in grid the slot already holds the final place, because
+  the sort moved it there. The plan's "FLIP in grid" for the settle was not needed.
+- *The lift* scales the preview's plate (not the preview, whose box CDK measures for its boundary: a scaled full-width
+  card is wider than the canvas and was shifted sideways), on `--duration-fast`.
+- *The boundary* is the canvas's inline extent with no block bound: CDK sorts by the clamped point, so a boundary at the
+  canvas's bottom kept a tall card's grip out of a short last placement and its slot unreachable. The workspace is a
+  CDK scrollable (`cdkScrollable` on `main.workspace`), so a drag near its edge autoscrolls it, and CDK's cached
+  positions follow its scroll.
+- *Reduced motion:* no sibling slide, plate slide, lift scale or settle; the slot still shows.
+

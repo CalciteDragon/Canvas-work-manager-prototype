@@ -1,5 +1,7 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { Router } from '@angular/router';
+import { CdkScrollable } from '@angular/cdk/scrolling';
+import { By } from '@angular/platform-browser';
 import { ProjectSchema, type ProjectId } from '@cwm/contracts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GatewayError } from '../gateway/gateway-error';
@@ -41,6 +43,14 @@ describe('AppShell', () => {
   });
 
   // Slice 81 (L5-014, W3-001): the first focusable element skips the navigation and lands in `main`.
+  // Slice 85.5 step 6a: the workspace, not the document, scrolls; a canvas drag autoscrolls only the scrollers CDK
+  // knows, so the workspace registers as one.
+  it('registers the workspace as a CDK scrollable, so a drag near its edge scrolls it', async () => {
+    const { fixture } = await renderShell();
+    const main = fixture.debugElement.query(By.css('main.workspace'));
+    expect(main.injector.get(CdkScrollable, null)).not.toBeNull();
+  });
+
   it('starts with a Skip to content link that moves focus to main', async () => {
     const { fixture, element } = await renderShell();
     document.body.append(element);

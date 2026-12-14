@@ -139,16 +139,97 @@ describe('CanvasMotion (Slice 85.5, §27)', () => {
     expect(request.applied).toBe(1);
   });
 
-  it('takes the FLIP path for a discrete change while a gesture is running, and never a View Transition', () => {
+  // Step 6a (Open question 6 (a)): nothing moves under a gesture. A change that would animate is held and plays by
+  // FLIP once the gesture has ended and the canvas has rendered, never in a View Transition.
+  it('holds a change that arrives during a gesture and plays it by FLIP after the gesture ends', async () => {
     const started = installViewTransitions();
     motion.beginGesture();
-    const request = change();
+    const request = change({ kind: 'elsewhere' });
     const run = motion.run(request);
-    expect(run.technique).toBe('flip');
-    expect(started).toHaveLength(0);
-    expect(request.applied).toBe(1);
+    expect(run.technique).toBe('held');
+    expect(request.applied).toBe(0);
     motion.endGesture();
     expect(motion.gestureActive()).toBe(false);
+    // Not yet: the gesture's own result (a drop, a release) renders first and may supersede it.
+    expect(request.applied).toBe(0);
+    TestBed.inject(ApplicationRef).tick();
+    expect(request.applied).toBe(1);
+    expect(started).toHaveLength(0);
+    await run.updateCallbackDone;
+    await run.finished;
+  });
+
+  // The person's own discrete change during a gesture (a key move or Undo while a drop still settles) lands at once:
+  // its focus waits for the new DOM, which a held run would keep from it until the gesture ends.
+  it('lands the person\'s own discrete change at once during a gesture, superseding a held one', async () => {
+    const started = installViewTransitions();
+    motion.beginGesture();
+    const held = change({ kind: 'elsewhere' });
+    const heldRun = motion.run(held);
+    const request = change({ kind: 'discrete' });
+    const run = motion.run(request);
+    expect(run.technique).toBe('none');
+    expect(request.applied).toBe(1);
+    await heldRun.finished;
+    motion.endGesture();
+    TestBed.inject(ApplicationRef).tick();
+    expect(held.applied).toBe(0);
+    expect(started).toHaveLength(0);
+  });
+
+  it('keeps only the latest held change: each one applies the current state', async () => {
+    motion.beginGesture();
+    const first = change({ kind: 'elsewhere' });
+    const firstRun = motion.run(first);
+    const second = change({ kind: 'elsewhere' });
+    motion.run(second);
+    // The superseded one is settled, never applied.
+    await firstRun.finished;
+    motion.endGesture();
+    TestBed.inject(ApplicationRef).tick();
+    expect(first.applied).toBe(0);
+    expect(second.applied).toBe(1);
+  });
+
+  it('a change that lands at once before the gesture’s end renders (a drop’s own order) supersedes the held one', async () => {
+    motion.beginGesture();
+    const held = change({ kind: 'elsewhere' });
+    const heldRun = motion.run(held);
+    motion.endGesture();
+    const own = change({ kind: 'instant' });
+    motion.run(own);
+    expect(own.applied).toBe(1);
+    TestBed.inject(ApplicationRef).tick();
+    await heldRun.finished;
+    expect(held.applied).toBe(0);
+  });
+
+  it('an instant change during a gesture lands at once (an add or a remove) and supersedes a held one', () => {
+    motion.beginGesture();
+    const held = change({ kind: 'elsewhere' });
+    motion.run(held);
+    const instant = change({ kind: 'instant' });
+    expect(motion.run(instant).technique).toBe('none');
+    expect(instant.applied).toBe(1);
+    motion.endGesture();
+    TestBed.inject(ApplicationRef).tick();
+    expect(held.applied).toBe(0);
+  });
+
+  it('a skipped FLIP never starts its animations afterwards', async () => {
+    const item = document.createElement('div');
+    document.body.append(item);
+    let top = 0;
+    item.getBoundingClientRect = () => ({ left: 0, top, width: 100, height: 50 }) as DOMRect;
+    const animate = vi.fn(() => ({ finished: Promise.resolve(), cancel: () => undefined, finish: () => undefined }));
+    (item as unknown as { animate: unknown }).animate = animate;
+    vi.spyOn(motion, 'durationMs').mockReturnValue(180);
+    const run = motion.run(change({ kind: 'elsewhere', apply: () => { top = 120; }, items: () => [item] }));
+    motion.skip();
+    TestBed.inject(ApplicationRef).tick();
+    await run.finished;
+    expect(animate).not.toHaveBeenCalled();
+    item.remove();
   });
 
   it('takes the FLIP path for a change from elsewhere, so presses keep landing', () => {
@@ -227,5 +308,103 @@ describe('CanvasMotion (Slice 85.5, §27)', () => {
     expect(options.duration).toBe(180);
     expect(motion.durationMs).toHaveBeenCalledWith('base');
     item.remove();
+  });
+});
+
+/**
+ * Step 6a: the grid's sort. CDK's mixed strategy moves the wrappers' DOM nodes and finds its target with
+ * `elementFromPoint`, so a FLIP of the wrappers fed its own motion back into the sort (step 0). The wrapper keeps its
+ * layout box; its plate (the card) slides from where it showed to its new place.
+ */
+describe('CanvasMotion — the grid sort’s plates (Slice 85.5, step 6a)', () => {
+  const originalMatchMedia = globalThis.matchMedia;
+  let motion: CanvasMotion;
+
+  /** A wrapper whose layout box the case moves, and a plate whose animations it records. */
+  const placement = (left: number, top: number) => {
+    const item = document.createElement('div');
+    const plate = document.createElement('div');
+    item.append(plate);
+    document.body.append(item);
+    const box = { left, top };
+    item.getBoundingClientRect = () => ({ left: box.left, top: box.top, width: 100, height: 50 }) as DOMRect;
+    const itemAnimate = vi.fn();
+    (item as unknown as { animate: unknown }).animate = itemAnimate;
+    const running: { cancel: ReturnType<typeof vi.fn>; finish: ReturnType<typeof vi.fn> }[] = [];
+    const animate = vi.fn(() => {
+      const animation = { cancel: vi.fn(), finish: vi.fn(), finished: Promise.resolve() };
+      running.push(animation);
+      return animation;
+    });
+    (plate as unknown as { animate: unknown }).animate = animate;
+    return { item, plate, box, animate, itemAnimate, running, pair: { item, plate } };
+  };
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({ providers: [CanvasMotion] });
+    motion = TestBed.inject(CanvasMotion);
+    setReducedMotion(false);
+    vi.spyOn(motion, 'durationMs').mockReturnValue(120);
+  });
+
+  afterEach(() => {
+    Object.defineProperty(globalThis, 'matchMedia', { configurable: true, writable: true, value: originalMatchMedia });
+    document.body.replaceChildren();
+  });
+
+  it('slides each moved plate from where it was on the fast token; the wrapper never animates', () => {
+    const a = placement(0, 0);
+    const b = placement(200, 0);
+    motion.trackSort([a.item, b.item]);
+    // The sort swapped them.
+    a.box.left = 200;
+    b.box.left = 0;
+    motion.slidePlates([a.pair, b.pair]);
+    expect(motion.durationMs).toHaveBeenCalledWith('fast');
+    expect(a.animate).toHaveBeenCalledTimes(1);
+    const [keyframes, options] = a.animate.mock.calls[0] as unknown as [Keyframe[], KeyframeAnimationOptions];
+    expect(keyframes[0]).toMatchObject({ transform: 'translate(-200px, 0px)' });
+    expect(keyframes[1]).toMatchObject({ transform: 'none' });
+    expect(options.duration).toBe(120);
+    expect((b.animate.mock.calls[0] as unknown as [Keyframe[]])[0][0]).toMatchObject({ transform: 'translate(200px, 0px)' });
+    expect(a.itemAnimate).not.toHaveBeenCalled();
+  });
+
+  it('leaves a plate whose wrapper did not move alone', () => {
+    const a = placement(0, 0);
+    motion.trackSort([a.item]);
+    motion.slidePlates([a.pair]);
+    expect(a.animate).not.toHaveBeenCalled();
+  });
+
+  it('a second sort starts a sliding plate from where it shows, and cancels its first slide', () => {
+    const a = placement(0, 0);
+    motion.trackSort([a.item]);
+    a.box.top = 100;
+    motion.slidePlates([a.pair]);
+    // Midway, the plate shows 40 px above its new place.
+    a.plate.style.transform = 'translate(0px, -40px)';
+    a.box.top = 300;
+    motion.slidePlates([a.pair]);
+    expect(a.running[0]!.cancel).toHaveBeenCalled();
+    expect((a.animate.mock.calls[1] as unknown as [Keyframe[]])[0][0]).toMatchObject({ transform: 'translate(0px, -240px)' });
+  });
+
+  it('slides nothing under reduced motion', () => {
+    setReducedMotion(true);
+    const a = placement(0, 0);
+    motion.trackSort([a.item]);
+    a.box.top = 100;
+    motion.slidePlates([a.pair]);
+    expect(a.animate).not.toHaveBeenCalled();
+  });
+
+  it('the sort’s end finishes every sliding plate, so the drop lands exact', () => {
+    const a = placement(0, 0);
+    motion.trackSort([a.item]);
+    a.box.top = 100;
+    motion.slidePlates([a.pair]);
+    motion.endSort();
+    expect(a.running[0]!.finish).toHaveBeenCalled();
   });
 });

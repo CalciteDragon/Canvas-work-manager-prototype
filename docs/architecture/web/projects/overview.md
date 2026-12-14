@@ -86,7 +86,10 @@ schema-version-6 converter was removed in Slice 66.
   The canvas animates its layout through `CanvasMotion` (Slice 85.5, step 5): one's own switch, keyboard and menu
   moves, Width choices and keyboard resize steps (and their Undo and Redo) in a View Transition, changes from elsewhere
   by FLIP, a gesture's result at once, and nothing under reduced motion
-  ([decision](../../../decisions/2026-12-canvas-motion.md)).
+  ([decision](../../../decisions/2026-12-canvas-motion.md)). A pointer move (step 6a) lifts the card within the
+  canvas's width (flow: vertical only), shows a dashed slot at its width, slides the others (flow on CDK's transforms,
+  grid by FLIP of each card's plate), autoscrolls the workspace, settles on release and holds a change from elsewhere
+  until it ends; in grid the grip's hint says Up and Down move in reading order.
   Section headings name their regions, tools form one roving toolbar on a fine pointer and one labelled Section menu on touch
   (with Move up and Move down, Slice 85.1 R8), and a persistent Add a
   section follows the drop list. Collapse and width are optimistic placement fields; collapse

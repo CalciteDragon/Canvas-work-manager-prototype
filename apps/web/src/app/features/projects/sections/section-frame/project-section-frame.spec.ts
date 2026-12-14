@@ -957,3 +957,46 @@ describe('ProjectSectionFrame — Width (Slice 85.5)', () => {
     });
   });
 });
+
+// Slice 85.5 step 6a (design review round 2, item 19): in grid, Up and Down still move one place in the order, which
+// is the grid's reading order; the grip says so in a hint shown with its keyboard focus and named as its description.
+describe('ProjectSectionFrame — the grid grip’s hint (Slice 85.5, step 6a)', () => {
+  it('in grid the grip is described by the reading-order hint', () => {
+    const fixture = render();
+    fixture.componentRef.setInput('widthMode', 'grid');
+    fixture.detectChanges();
+    const grip = query(fixture, '[data-section-drag-handle]')!;
+    const id = grip.getAttribute('aria-describedby');
+    expect(id).toBeTruthy();
+    const hint = fixture.nativeElement.querySelector(`[id="${id}"]`) as HTMLElement;
+    expect(hint.textContent?.trim()).toBe('Up and Down move in reading order.');
+    expect(hint.getAttribute('role')).toBe('tooltip');
+    // It follows the grip, so the grip's keyboard focus shows it.
+    expect(grip.nextElementSibling).toBe(hint);
+  });
+
+  it('in flow, and without a width mode, there is no hint', () => {
+    const fixture = render();
+    fixture.componentRef.setInput('widthMode', 'flow');
+    fixture.detectChanges();
+    expect(query(fixture, '[data-section-drag-handle]')!.hasAttribute('aria-describedby')).toBe(false);
+    expect(query(fixture, 'app-move-hint')).toBeNull();
+    fixture.componentRef.setInput('widthMode', null);
+    fixture.detectChanges();
+    expect(query(fixture, 'app-move-hint')).toBeNull();
+  });
+
+  it('Escape hides it with focus kept (WCAG 1.4.13); leaving the grip resets it', () => {
+    const fixture = render();
+    fixture.componentRef.setInput('widthMode', 'grid');
+    fixture.detectChanges();
+    const grip = query(fixture, '[data-section-drag-handle]')!;
+    const escape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    grip.dispatchEvent(escape);
+    fixture.detectChanges();
+    expect(query(fixture, 'app-move-hint')!.classList).toContain('move-hint--dismissed');
+    grip.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+    fixture.detectChanges();
+    expect(query(fixture, 'app-move-hint')!.classList).not.toContain('move-hint--dismissed');
+  });
+});

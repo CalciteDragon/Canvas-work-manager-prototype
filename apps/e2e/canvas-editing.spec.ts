@@ -819,6 +819,8 @@ test('resize previews, snapping, Escape, failure rollback, keyboard resizing and
     flowWrapper.locator('app-section-resize-handle[data-edge="end"] [data-resize-handle]'),
     await resizeDelta(page.locator('[data-section-canvas]'), 12, 4, 'flow'),
   );
+  // The release's width lands, then the body rewraps: wait for the rewrap before reading (flaky at 4f4275e too).
+  await expect.poll(async () => (await flowText.boundingBox())?.height ?? 0).toBeGreaterThan(textBeforeResize.height);
   const textAfterResize = await flowText.boundingBox();
   const nextAfter = await nextWrapper.boundingBox();
   if (textAfterResize === null || nextAfter === null) throw new Error('Flow resize geometry did not render');

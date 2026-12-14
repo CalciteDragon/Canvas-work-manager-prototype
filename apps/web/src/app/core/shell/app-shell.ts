@@ -1,3 +1,4 @@
+import { CdkScrollable } from '@angular/cdk/scrolling';
 import { CdkTrapFocus } from '@angular/cdk/a11y';
 import { DOCUMENT } from '@angular/common';
 import {
@@ -65,7 +66,7 @@ const isPlainLinkActivation = (event: MouseEvent, within: HTMLElement): boolean 
 @Component({
   selector: 'app-shell',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CdkTrapFocus, RouterOutlet, Sidebar, TopBar, PinnedFailureSlot],
+  imports: [CdkTrapFocus, CdkScrollable, RouterOutlet, Sidebar, TopBar, PinnedFailureSlot],
   providers: [ShellStore, { provide: SHELL_COMMANDS, useExisting: AppShell }],
   styleUrl: './app-shell.scss',
   templateUrl: './app-shell.html',

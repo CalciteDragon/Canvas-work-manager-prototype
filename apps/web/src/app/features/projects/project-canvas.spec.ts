@@ -1,5 +1,5 @@
 import { DeferBlockState, TestBed } from '@angular/core/testing';
-import { signal } from '@angular/core';
+import { ApplicationRef, signal } from '@angular/core';
 import { CdkDrag } from '@angular/cdk/drag-drop';
 import { By } from '@angular/platform-browser';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
@@ -223,6 +223,12 @@ class MotionStub {
   endGesture(): void { this.gestures -= 1; }
   skip(): void { this.skips(); }
   durationMs(): number { return 0; }
+  readonly tracked: HTMLElement[][] = [];
+  readonly slides: { item: HTMLElement; plate: HTMLElement }[][] = [];
+  sortsEnded = 0;
+  trackSort(items: HTMLElement[]): void { this.tracked.push(items); }
+  slidePlates(placements: { item: HTMLElement; plate: HTMLElement }[]): void { this.slides.push(placements); }
+  endSort(): void { this.sortsEnded += 1; }
   run(change: MotionChange): MotionRun {
     this.runs.push(change);
     if (this.hold && change.kind === 'discrete') {
@@ -1734,6 +1740,154 @@ describe('ProjectCanvas — motion (Slice 85.5, step 5)', () => {
     expect(queryAll(fixture, 'app-insertion-point[data-insertion-point="gap"]')).toHaveLength(0);
     motion.release();
     expect(queryAll(fixture, 'app-insertion-point[data-insertion-point="gap"]').length).toBeGreaterThan(0);
+  });
+});
+
+/**
+ * Slice 85.5 step 6a: pointer move. The preview is held inside the canvas (`cdkDragBoundary`) and, in flow, on the
+ * vertical axis; each wrapper holds one plate (the card) that the grid's sort slides; nothing moves under a drag, so a
+ * change from elsewhere is held until it ends; the drop says where the placement went.
+ */
+describe('ProjectCanvas — pointer move (Slice 85.5, step 6a)', () => {
+  const ids = (fixture: Awaited<ReturnType<typeof render>>['fixture']) =>
+    queryAll(fixture, '[data-section-canvas] > [data-section-item]').map((item) => item.dataset['sectionId']);
+  const drags = (fixture: Awaited<ReturnType<typeof render>>['fixture']) =>
+    fixture.debugElement.queryAll(By.css('[data-section-canvas] > .section-canvas__item')).map((element) => element.injector.get(CdkDrag));
+  const halves = () => [
+    section('section-text', 'markdown', 0, { columnSpan: 6 }),
+    section('section-tasks', 'task-list', 1, { columnSpan: 6 }),
+  ];
+
+  it('holds the preview inside the canvas’s width, unbounded down and up, and on the vertical axis in flow only', async () => {
+    const { fixture } = await render({ sections: halves() });
+    const canvas = query(fixture, '[data-section-canvas]')!;
+    canvas.getBoundingClientRect = () => new DOMRect(200, 300, 900, 400);
+    // CDK sorts by the clamped point, so a boundary at the canvas's bottom would keep a tall card's grip out of a
+    // short last placement: the block axis is left free (the pointer, and autoscroll, bound it).
+    for (const drag of drags(fixture)) {
+      const bounds = (drag.boundaryElement as { nativeElement: HTMLElement }).nativeElement.getBoundingClientRect();
+      expect([bounds.left, bounds.right, bounds.width]).toEqual([200, 1100, 900]);
+      expect(bounds.top).toBeLessThan(-100_000);
+      expect(bounds.bottom).toBeGreaterThan(100_000);
+    }
+    expect(drags(fixture).map((drag) => drag.lockAxis)).toEqual(['y', 'y']);
+    fixture.componentRef.setInput('projectLayoutMode', 'grid');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(drags(fixture).map((drag) => drag.lockAxis)).toEqual([null, null]);
+  });
+
+  it('gives each wrapper one plate, the card, which the grid’s sort slides', async () => {
+    const { fixture } = await render({ shortcuts: [] });
+    for (const wrapper of queryAll(fixture, '[data-section-canvas] > .section-canvas__item')) {
+      const plates = wrapper.querySelectorAll(':scope > .section-canvas__plate');
+      expect(plates).toHaveLength(1);
+      expect(plates[0]!.matches('app-project-section-frame, app-shortcut-frame, section.unknown-section')).toBe(true);
+    }
+  });
+
+  it('in grid a sort slides the plates from where they were; flow leaves its sort to CSS', async () => {
+    const motion = new MotionStub();
+    const { fixture } = await render({ motion, project: project({ projectLayoutMode: 'grid' }), sections: halves() });
+    const canvas = fixture.componentInstance;
+    canvas.dragStarted();
+    expect(motion.tracked).toHaveLength(1);
+    expect(motion.tracked[0]).toEqual(queryAll(fixture, '[data-section-canvas] > .section-canvas__item'));
+    canvas.sorted();
+    expect(motion.slides).toHaveLength(1);
+    expect(motion.slides[0]!.map(({ item, plate }) => [item.dataset['sectionId'], plate.tagName.toLowerCase()])).toEqual([
+      ['section-text', 'app-project-section-frame'],
+      ['section-tasks', 'app-project-section-frame'],
+    ]);
+    canvas.dragEnded();
+    expect(motion.sortsEnded).toBe(1);
+
+    fixture.componentRef.setInput('projectLayoutMode', 'flow');
+    fixture.detectChanges();
+    canvas.dragStarted();
+    canvas.sorted();
+    canvas.dragEnded();
+    expect(motion.tracked).toHaveLength(1);
+    expect(motion.slides).toHaveLength(1);
+  });
+
+  it('a change from elsewhere during a drag goes to CanvasMotion as one, not at once (CanvasMotion holds it)', async () => {
+    const motion = new MotionStub();
+    const { fixture } = await render({ motion, sections: halves() });
+    motion.runs.length = 0;
+    fixture.componentInstance.dragStarted();
+    fixture.componentRef.setInput('projectLayoutMode', 'grid');
+    fixture.detectChanges();
+    expect(motion.kinds()).toEqual(['elsewhere:slow']);
+    fixture.componentInstance.dragEnded();
+  });
+
+  it('with the real CanvasMotion, the change is held until the drag ends, then lands', async () => {
+    const { fixture } = await render({ sections: halves() });
+    const canvasClass = () => query(fixture, '[data-section-canvas]')!.classList;
+    fixture.componentInstance.dragStarted();
+    fixture.componentRef.setInput('projectLayoutMode', 'grid');
+    fixture.detectChanges();
+    expect(canvasClass()).toContain('section-canvas--flow');
+    fixture.componentInstance.dragEnded();
+    TestBed.inject(ApplicationRef).tick();
+    fixture.detectChanges();
+    expect(canvasClass()).toContain('section-canvas--grid');
+  });
+
+  it('a drop’s own order lands at once even with a change held, and says where the placement went', async () => {
+    const { fixture } = await render({ project: project({ projectLayoutMode: 'grid' }), sections: halves() });
+    const store = fixture.debugElement.injector.get(ProjectPageStore);
+    fixture.componentInstance.dragStarted();
+    // Elsewhere, during the drag: a width change.
+    store.setColumnSpan('section-tasks' as SectionId, 12);
+    fixture.detectChanges();
+    expect(query(fixture, '[data-section-id="section-tasks"]')?.classList).toContain('section-canvas__item--span-6');
+    fixture.componentInstance.dragEnded();
+    const dropped = fixture.componentInstance.drop({ previousIndex: 0, currentIndex: 1, item: { data: { kind: 'section', id: 'section-text' } } } as never);
+    fixture.detectChanges();
+    expect(ids(fixture)).toEqual(['section-tasks', 'section-text']);
+    expect(query(fixture, '[data-section-id="section-tasks"]')?.classList).toContain('section-canvas__item--span-12');
+    await dropped;
+    fixture.detectChanges();
+    expect(query(fixture, '[data-canvas-live-region]')?.textContent?.trim()).toMatch(/^Moved .+ to position 2 of 2\.$/);
+  });
+
+  it('the lifted preview is a picture of the card: hidden from assistive technology and inert', async () => {
+    const { fixture } = await render({ sections: halves() });
+    // CDK appends its clone, grip and all, to the document before the drag starts.
+    const preview = document.createElement('div');
+    preview.className = 'section-canvas__item cdk-drag-preview';
+    document.body.append(preview);
+    fixture.componentInstance.dragStarted();
+    expect(preview.getAttribute('aria-hidden')).toBe('true');
+    expect(preview.hasAttribute('inert')).toBe(true);
+    fixture.componentInstance.dragEnded();
+    preview.remove();
+  });
+
+  it('a drop where it started writes nothing and says nothing', async () => {
+    const { fixture, gateway } = await render({ sections: halves() });
+    const move = vi.spyOn(gateway.sections, 'move');
+    await fixture.componentInstance.drop({ previousIndex: 1, currentIndex: 1, item: { data: { kind: 'section', id: 'section-tasks' } } } as never);
+    fixture.detectChanges();
+    expect(move).not.toHaveBeenCalled();
+    expect(query(fixture, '[data-canvas-live-region]')?.textContent?.trim()).toBe('');
+  });
+
+  // CDK takes the dragged wrapper out of the list until its drop settles; a key move then would re-render the order
+  // under it. The grip's key move waits for the settle to end (a pointer gesture is one move at a time).
+  it('a key move while a drag or its settle runs writes nothing', async () => {
+    const motion = new MotionStub();
+    const { fixture, gateway } = await render({ motion, sections: halves() });
+    const move = vi.spyOn(gateway.sections, 'move');
+    fixture.componentInstance.dragStarted();
+    await fixture.componentInstance.moveWithKeyboard('section-text', 'next');
+    expect(move).not.toHaveBeenCalled();
+    fixture.componentInstance.dragEnded();
+    await fixture.componentInstance.moveWithKeyboard('section-text', 'next');
+    expect(move).toHaveBeenCalledTimes(1);
   });
 });
 

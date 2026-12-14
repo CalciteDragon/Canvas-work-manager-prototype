@@ -1,0 +1,32 @@
+// Slice 85.5 step 6a: the grid grip's hint, styled as the resize handle's keyboard tip. Hidden until the frame's rule
+// shows it with the grip's keyboard focus; it sits under the toolbar, from its start, and wraps rather than growing wide.
+:host {
+  position: absolute;
+  z-index: var(--z-sticky-control);
+  inset-block-start: calc(100% + var(--space-1));
+  inset-inline-start: 0;
+  display: none;
+  inline-size: max-content;
+  max-inline-size: var(--canvas-handle-tip-width);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-text);
+  color: var(--color-background);
+  font-size: var(--font-size-sm);
+  font-weight: normal;
+  white-space: normal;
+  pointer-events: none;
+  animation: move-hint-in var(--duration-fast) var(--ease-out);
+}
+
+@keyframes move-hint-in {
+  from { opacity: 0; }
+}
+
+@media (forced-colors: active) {
+  :host {
+    border: var(--border-hairline) solid CanvasText;
+    background: Canvas;
+    color: CanvasText;
+  }
+}

@@ -82,9 +82,14 @@
       [attr.aria-label]="'Move ' + name()"
       [attr.aria-disabled]="movePending() || !moveAllowed()"
       (keydown)="moveKeydown($event)"
+      (focusout)="moveHintDismissed.set(false)"
+      [attr.aria-describedby]="widthMode() === 'grid' ? moveHintId : null"
     >
       <app-icon name="grip" /><span class="tool__word" aria-hidden="true">Move</span>
     </button>
+    @if (widthMode() === 'grid') {
+    <app-move-hint [id]="moveHintId" [class.move-hint--dismissed]="moveHintDismissed()" />
+    }
     @if (widthChoice(); as choice) {
     <button #widthTool data-section-width class="tool" type="button" tabindex="-1" aria-haspopup="menu"
       [attr.aria-expanded]="widthMenu()?.isOpen() ?? false" [attr.aria-controls]="widthMenu()?.menuId" [style.anchor-name]="widthAnchor"

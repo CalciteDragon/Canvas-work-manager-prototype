@@ -75,7 +75,11 @@ reading is `docs/roadmap/70-ui-ux/container-layout-85-5/motion-spike.json`. Sinc
 software renderer while the main thread is free, so `container-layout.spec.ts`'s K2 gate for a switch reads it, and the
 journeys' `watchMotion` wraps `document.startViewTransition` to read each transition's pseudo-element animations when
 it is `ready`. `check-design-tokens.mjs` fails a literal duration in a `transition` or `animation` value (K6,
-`literal-duration`).
+`literal-duration`). Since step 6a `watchMotion` also records the grid sort's plate animations (`plate`, keyed by
+their wrapper) and a CSS transition's property, and the pointer-move journeys (J5, J6) drive `dragGrip` (press, 60
+steps, release or hold), read `dragState` mid-drag (the preview's box, the plate's scale, the slot's dashed edge and
+span, and the order as shown, since flow's sort moves the slot by transform) and compare K1's boxes at the scroll the
+drag began at (a drag near the workspace's edge autoscrolls it).
 
 Slice 85.4 (the close-out fixes) uses `ux/slice85-4.config.ts`: Slice 85.3's rig on its own ports (web 4266, host
 4368; never 4200 or 4310, never beside another rig), `.prototype/ux-slice85-4.json` (copied from

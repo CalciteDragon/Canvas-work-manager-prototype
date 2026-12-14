@@ -107,7 +107,6 @@
   --opacity-disabled: 0.5;
   --cursor-disabled: default;
   --opacity-scrim: 0.6;
-  --opacity-drag-placeholder: 0.35;
   --z-behind: -1;
   --z-canvas-insertion: 1;
   --z-canvas-resize: 2;
@@ -334,7 +333,8 @@
   --lift-shadow: 0 30px 80px rgb(16 24 40 / 22%), 0 0 0 1px rgb(255 255 255 / 70%) inset;
   --field-line: rgb(18 22 32 / 42%);
   --canvas-control-edge-strength: 70%;
-  --canvas-lift-edge-strength: 72%;
+  // Design review round 2, item 18: the lifted card's edge in light at 40% (was 72%); scale, shadow and slot carry the lift.
+  --canvas-lift-edge-strength: 40%;
   --canvas-guide-strength: 3%;
 }
 

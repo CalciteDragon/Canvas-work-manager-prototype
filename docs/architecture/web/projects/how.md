@@ -822,9 +822,8 @@ span, keyed by a context of project, page and `canvasRevision`), not from the st
 (a resize preview over the displayed span), `insertionGaps()`, `atCanvasEnd()`, `resizeGuide()` and `widthMode()` read
 it; writes, `resolvePosition`, `layoutEditable()` and announcements read the store. `watchLayoutChanges()`'s effect hands
 every change of `targetLayout` to `present()`, which classifies it and calls `CanvasMotion.run`:
-- *instant* for a first render, a context change, an add or a remove (`sameMembers`), a change the canvas announced as
-  a `gesture` (`drop()`, `commitResize()`), or any change while `motion.gestureActive()` (a CDK drag between
-  `dragStarted()` and `dragEnded()`, a pointer resize from `startResize(…, 'pointer')` to its commit or cancel);
+- *instant* for a first render, a context change, an add or a remove (`sameMembers`), or a change the canvas announced
+  as a `gesture` (`drop()`, `commitResize()`);
 - *discrete* (a View Transition) for a change the canvas announced as `own` (`chooseLayout()`, `moveWithKeyboard()`,
   `chooseWidth()`) or one that lands while the header's Undo or Redo is in flight or within `HISTORY_STEP_MS` of it;
 - *elsewhere* (FLIP) for anything else.
@@ -841,3 +840,25 @@ placement's group does not slide. The View Transition CSS is global (`styles/_ca
 may start one; and a change must never reach the template around the entry, or it renders without motion and the
 displayed copy goes stale (`displayedPlacements()` falls back to the store's order only for a membership change, which
 the entry lands at once).
+
+**Slice 85.5 (step 6a): pointer move.** While a gesture runs (`motion.gestureActive()`: a CDK drag between
+`dragStarted()` and `dragEnded()`, a pointer resize from `startResize(…, 'pointer')` to its commit or cancel),
+`CanvasMotion.run` holds an `elsewhere` change (only the latest; a `discrete` one lands at once, so a key move's or
+Undo's focus finds the new DOM) and `endGesture()` plays it by FLIP after the next render, unless an instant run (the drop's or the release's own result, which `drop()` and `commitResize()`
+write right after the gesture ends) supersedes it first. Each wrapper holds one plate, the frame host or the unknown
+section, classed `section-canvas__plate`. `dragStarted()` hands the wrappers to `trackSort` in grid, `sorted()`
+(`cdkDropListSorted`) hands each wrapper and its plate to `slidePlates`, which slides the plates of moved wrappers
+from where they showed, and `dragEnded()` calls `endSort` (the plates are home before the drop). The drag's CSS is
+global (`styles/_canvas-motion.scss`, CDK's preview is a clone in the document): the preview's plate lifts
+(`--canvas-lift-*`, scale on the plate), the placeholder's content is hidden and its plate's `::after` draws the slot
+(`--canvas-slot-*`), flow's wrappers slide on their CDK transforms while the list drags, grid's wrappers' children take
+no pointer while it drags, and the preview settles under `.cdk-drag-animating`. `[cdkDragBoundary]` is `dragBounds`, an
+element-like whose rect is the canvas's inline extent and unbounded in the block axis; `[cdkDragLockAxis]` is `y` in
+flow. `drop()` writes nothing for a drop where it started, and announces "Moved X to position n of m." after a move.
+`moveWithKeyboard` does nothing while `sorting()` (a drag, through its drop's settle: CDK holds the dragged wrapper out
+of the list until `dragEnded`).
+In grid each frame's grip is described by `MoveHint` (`canvas-chrome/move-hint.ts`, "Up and Down move in reading
+order."), placed right after the grip and shown with its `:focus-visible` until Escape (`moveHintDismissed`).
+**The traps:** CDK sorts by the boundary-clamped point, so a block bound makes slots unreachable; flow's sort moves
+the slot with transforms (the DOM order does not change until the drop) while grid's moves DOM nodes; a FLIP of a grid
+wrapper feeds its motion back into CDK's `elementFromPoint` sort; and a scaled preview is wider than the canvas.
