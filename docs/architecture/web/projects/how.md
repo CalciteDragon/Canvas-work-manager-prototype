@@ -581,8 +581,11 @@ pnpm e2e                                # project-history (header Undo/Redo), we
   dialog's Tab trap recovers focus to an in-dialog control if the active element is not present.
 - **Layout that moves the scroll:** `ScrollHold` (`canvas-chrome/scroll-hold.ts`) is the one
   mechanism. It keeps the working placement (the one holding focus, or the last one pressed) still
-  while placements above it change height, lets any scroll since its last check stand as the new
-  baseline the moment its `scroll` event fires, and holds nothing at offset 0, off screen or mid-drag. The canvas host sets
+  while placements above it change height, or anything else above the canvas in its scroller does (the header's
+  history row while a write is in flight; `attachScrollHold` observes the earlier siblings of the host and of each
+  ancestor up to the scroller, Slice 85.5 round 3c), lets any scroll since its last check stand as the new
+  baseline the moment its `scroll` event fires (except the browser's clamp to the scroller's new end, which is not the
+  person's scroll), and holds nothing at offset 0, off screen or mid-drag. The canvas host sets
   `overflow-anchor: none` so native anchoring never corrects the same growth too. A reveal that
   scrolls (a quick-added row, a created placement) is a scroll like any other and is not undone.
 - **Browser geometry:** add the assertion to `apps/e2e/canvas-editing.spec.ts`; unit
@@ -908,3 +911,19 @@ last keyframe sits a feather past the new one. The frames' toolbars (`.section-f
 `.shortcut-frame__controls`) are `flex: 0 1 auto`, wrap, and keep the line's end (`margin-inline-start: auto`), so a
 toolbar wrapped under the name ends at the card's content edge, and in a card too narrow for it wraps its own tools;
 the grip's `MoveHint` is capped at `100cqi` of the `canvas-card` container.
+
+**Slice 85.5 (step 7, design review round 3c).** In `snap`, a fading card's opacity animation (and its edge chrome's)
+waits (`delay`, `fill: backwards`) until every sliding card's box, interpolated from where it showed to where it lands,
+has left the fading card's new box (`clearsAt`), turned into time on the easing's curve (`timeForProgress`), capped at
+`--duration-fast`. The reveal's end-edge mask ends at the card's moving edge (its last keyframe at the new edge; the
+bottom still ends a feather past). While `html[data-canvas-motion]` is set the open toast (`[data-toast]:popover-open`)
+is the `canvas-toast` group on `--z-canvas-motion-toast`, unanimated. The frames render their `SectionToolsMenu` on a
+fine pointer too, outside the toolbar (`.section-frame__folded-tools`, `.shortcut-frame__folded-tools`); it is
+`display: none` until the `canvas-card` container is under `$card-tools-menu` (11.5rem of content, a card about
+218 px), where the toolbar (`--foldable`, editable only) hides every tool but the grip, the menu shows as its icon,
+and the grip's `MoveHint` is offset past the button so it still ends at the content edge; `toolbarKeydown` roves over
+the tools that show. `ReflectionsSection`'s host is an inline-size container: under `$row-stack` a reflection's header
+stacks its date under the title, and its text wraps anywhere. `.project-header` is the `project-header` inline-size
+container; above 48rem, under `$header-history-icons` (35rem of content) `ProjectHistoryControls` shows Undo and Redo
+as 44 px icons, the label hidden (the name stays in `aria-label` and `title`).
+

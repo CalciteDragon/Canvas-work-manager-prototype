@@ -1932,6 +1932,17 @@ key or menu move, Undo, Redo), and its glass returns over 120 ms. A card's tools
 card too narrow for them they wrap onto a second line at the card's end, and the grip's hint ends at that edge
 ([decision](docs/decisions/2026-12-canvas-motion.md)).
 
+*Amended in Slice 85.5 (2026-12-14), design review round 3c.* In a snap or rollback, a card that fades in at a new row
+waits until the cards sliding out of its new place have left it (at most 120 ms), so it fades into empty space and no
+card shows through it half faded. A growing card's soft edge ends at its moving edge, so no faded text shows past the
+handle. A toast stays above the cards while they animate. A card about 218 px wide or less, on any pointer, shows its
+grip and one icon-only Section button whose menu holds every tool (Collapse, Move up and down, Width, Rename,
+Settings, Remove), instead of the separate tools; no content crosses a card's edge (a reflection's date stacks under
+its title in a narrow card). Above 48rem, where the project header is too narrow for about twelve characters of Undo's
+label, Undo and Redo show their icons alone, still named in full by their accessible names and tooltips. Growth above
+the canvas (the header's history row while a write is in flight) is held like growth on it
+([decision](docs/decisions/2026-12-canvas-motion.md)).
+
 ---
 
 

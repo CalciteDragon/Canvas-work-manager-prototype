@@ -499,7 +499,9 @@ for (const width of [375, 320] as const) {
 /** Removes a section by its own control, or through its Section menu on touch (R8). */
 const removeSection = async (page: Page, id: string) => {
   const frame = page.locator(`[data-section-id="${id}"]`).first();
-  const menu = frame.locator('[data-section-menu-open]');
+  // The Section button that shows: touch's, or a narrow card's (Slice 85.5 round 3c; a wide card on a fine pointer
+  // renders it hidden).
+  const menu = frame.locator('[data-section-menu-open]:visible');
   if (await menu.count()) {
     await menu.click();
     await page.locator('[data-section-menu]:popover-open [data-section-menu-item="remove"]').click();

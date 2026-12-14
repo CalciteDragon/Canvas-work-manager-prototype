@@ -269,8 +269,9 @@ async function productRows(browser: Browser) {
         }
       }
       if (offers.sectionMenu) await run('section-menu', async (page) => {
-        const open = item(page, 1).locator('[data-section-menu-open]').first();
-        await open.scrollIntoViewIfNeeded(); if (mouse) await item(page, 1).hover();
+        // The first Section button that shows (round 3c: on a fine pointer only a narrow card shows one).
+        const open = page.locator('[data-section-canvas] [data-section-menu-open]:visible').first();
+        await open.scrollIntoViewIfNeeded(); if (mouse) await open.hover();
         await open.click(); await page.locator('[data-section-menu]:popover-open').waitFor();
       });
       // Design review round 3c (item 3): Website launch's 4-column cards (Progress, Reflections) at 800 with a mouse: at
@@ -838,7 +839,7 @@ async function productStrips(browser: Browser) {
       await sample('drop settle', 4, baseMs + 30);
       return 'Kitchen in grid (8, 6, 6): the first card lifted by its grip, carried onto the third (the slot at its span, the plates slide on --duration-fast), dropped (settle on --duration-base).';
     });
-    for (const device of [desk, ...(theme === 'dark' ? [DEVICES[2]!] : [])]) if (want('resize-snap')) await productStrip(browser, device, theme, 'resize-snap', 'grid', async (page, sections, shot, sample) => {
+    for (const device of [desk, DEVICES[2]!]) if (want('resize-snap')) await productStrip(browser, device, theme, 'resize-snap', 'grid', async (page, sections, shot, sample) => {
       const card = placed(page, sections[1]!.id);
       await card.evaluate((element) => element.scrollIntoView({ block: 'start' }));
       await settled(page);

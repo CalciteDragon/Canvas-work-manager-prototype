@@ -177,3 +177,28 @@ flow-vs-grid experiment picks one layout.
   move: two for a quick burst). Each is a real, announced write; merging them would need the host's operation history
   to coalesce entries, not just the canvas.
 
+**Amendment (2026-12-14, Slice 85.5 step 7, design review round 3c): the fade waits, the toast rides above**
+
+- *A wrapping snap's fade waits for its box to clear:* for 2–3 frames the card sliding down a row (Reflections) showed
+  its header through the card fading in where it had been (Progress at 40–60 %). The fading card now waits, held at
+  opacity 0 (`fill: backwards`), until every card sliding through its new box has left it, then fades on
+  `--duration-fast`. The wait is computed per snap from the slides' boxes (each edge moves linearly, so the overlap is
+  one span of the move) and turned into time on the slides' easing, capped at `--duration-fast`: the slide comes first,
+  then the card fades into empty space. Of the two options the review offered, this one (rather than an opaque plate
+  first and the content after) reads as cause, then effect, and needs no change to the cards' structure. A journey
+  checks every frame at 1440 and 1024 touch: no sliding card's box over a card between 5 % and 95 % faded in.
+- *The reveal's feather ends at the card's moving edge:* the end edge's ramp to transparent now ends at the card's
+  edge as it moves (the end keyframe's mask ends at the new edge), which is just inside the bar in the gap, so no faded
+  text shows past the sliding bar (3b's keyframe ran a feather past the new edge: about 15 px of faded text past the
+  bar late in the reveal). The last frames show the end of a row's text a little faded until the reveal ends; the
+  bottom edge, which has no bar, still ends a feather past the new bottom.
+- *The toast during a canvas transition:* the toast is a top-layer popover, so it was part of the root's image, which
+  paints beneath the workspace's group and the cards nested in it: in the Undo of a switch a card slid over the toast,
+  then the toast popped on top when the transition ended. While a canvas transition runs the open toast is its own
+  group (`view-transition-name: canvas-toast`, outside the workspace, whose clip would cut it), on
+  `--z-canvas-motion-toast` above the workspace's group, with no animation and its new state at once, as the root.
+  `ToastSlot` keeps one toast open at a time, so the name is unique.
+- *Not done:* the review's optional display floor (render span 4 as 6 where a 4-column card would be under about
+  200 px) is not taken; the narrow card's header folds instead (the canvas decision's round 3c amendment in the spec,
+  §27).
+
