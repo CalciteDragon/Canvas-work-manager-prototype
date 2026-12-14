@@ -87,6 +87,29 @@ html[data-canvas-motion] app-move-hint {
   visibility: hidden;
 }
 
+// Design review round 3c, item 2: the toast is a top-layer popover, so it was part of the root's image, which shows
+// beneath the workspace's group and the cards nested in it: a card sliding over it covered it until the transition
+// ended, then it popped on top. While a canvas transition runs it is a group of its own (outside the workspace, whose
+// clip would cut it), above the workspace's, showing its new state at once with no animation, as the root does. One
+// toast is open at a time (`ToastSlot`), so the name is unique.
+html[data-canvas-motion] [data-toast]:popover-open {
+  view-transition-name: canvas-toast;
+}
+
+html[data-canvas-motion]::view-transition-group(canvas-toast) {
+  z-index: var(--z-canvas-motion-toast);
+  animation: none;
+}
+
+html[data-canvas-motion]::view-transition-old(canvas-toast) {
+  animation: none;
+  opacity: 0;
+}
+
+html[data-canvas-motion]::view-transition-new(canvas-toast) {
+  animation: none;
+}
+
 html[data-canvas-motion]::view-transition-group-children(workspace) {
   overflow: clip;
 }

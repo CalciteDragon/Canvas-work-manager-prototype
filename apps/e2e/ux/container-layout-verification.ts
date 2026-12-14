@@ -273,6 +273,27 @@ async function productRows(browser: Browser) {
         await open.scrollIntoViewIfNeeded(); if (mouse) await item(page, 1).hover();
         await open.click(); await page.locator('[data-section-menu]:popover-open').waitFor();
       });
+      // Design review round 3c (item 3): Website launch's 4-column cards (Progress, Reflections) at 800 with a mouse: at
+      // rest, on hover and with the first one's Section menu open, clipped to the row (and the open menu).
+      if (grid && mouse && device.id === '800') {
+        const fourColumn = (page: Page) => page.locator('[data-section-canvas] > .section-canvas__item--span-4');
+        const rowClip = async (page: Page): Promise<Clip> => {
+          const rects = await page.locator('[data-section-canvas] > .section-canvas__item--span-4, [data-section-menu]:popover-open').evaluateAll((elements) =>
+            elements.map((element) => element.getBoundingClientRect()).map((r) => ({ l: r.left, t: r.top, r: r.right, b: r.bottom })));
+          const viewport = page.viewportSize()!;
+          const x = Math.max(0, Math.min(...rects.map((r) => r.l)) - 24); const y = Math.max(0, Math.min(...rects.map((r) => r.t)) - 24);
+          return { x, y, width: Math.min(viewport.width, Math.max(...rects.map((r) => r.r)) + 24) - x, height: Math.min(viewport.height, Math.max(...rects.map((r) => r.b)) + 24) - y };
+        };
+        const toRow = async (page: Page) => { await fourColumn(page).first().evaluate((element) => element.scrollIntoView({ block: 'start' })); await page.mouse.move(0, 0); };
+        await run('4col-rest', async (page) => { await toRow(page); return rowClip(page); });
+        await run('4col-hover', async (page) => { await toRow(page); await fourColumn(page).first().locator('header').hover(); await page.waitForTimeout(150); return rowClip(page); });
+        await run('4col-section-menu', async (page) => {
+          await toRow(page); await fourColumn(page).first().hover();
+          await fourColumn(page).first().locator('[data-section-menu-open]').click();
+          await page.locator('[data-section-menu]:popover-open').waitFor();
+          return rowClip(page);
+        });
+      }
       if (mouse && offers.grip) {
         // Mid-drag move, under motion so the lift's scale and shadow show: carried onto the third placement.
         await run('drag-move', async (page) => {

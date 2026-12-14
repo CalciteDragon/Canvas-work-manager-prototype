@@ -78,11 +78,12 @@ const REVEAL_FEATHER = 40;
 /**
  * A mask layer's size along one axis: the plate's box plus the outset on both sides (nothing hidden), or, where the card
  * grows, the box less what is still hidden plus one outset (the layer starts an outset before the box), so its feather
- * ends at the old edge. `done` is the reveal's end for a growing axis: the feather just past the new edge, so the mask's
- * edge keeps pace with the bar.
+ * ends at the old edge. `done` is the reveal's end for a growing axis, given as how far past the new edge the feather
+ * ends: on the end edge, 0, so the ramp ends at the card's edge as it moves, just inside the bar in the gap, and no faded
+ * text shows past the sliding bar (design review round 3c, nit 5); on the bottom, which has no bar, a feather past it.
  */
-const revealSize = (hidden: number, done = false) => {
-  const extra = done ? REVEAL_OUTSET + REVEAL_FEATHER : hidden < 0.5 ? 2 * REVEAL_OUTSET : REVEAL_OUTSET - hidden;
+const revealSize = (hidden: number, done: number | null = null) => {
+  const extra = done !== null ? REVEAL_OUTSET + done : hidden < 0.5 ? 2 * REVEAL_OUTSET : REVEAL_OUTSET - hidden;
   return extra < 0 ? `calc(100% - ${-extra}px)` : `calc(100% + ${extra}px)`;
 };
 /**
@@ -96,8 +97,69 @@ const revealMask = (wider: number, taller: number, done: { wider: boolean; talle
   maskPosition: `-${REVEAL_OUTSET}px -${REVEAL_OUTSET}px`,
   maskClip: 'no-clip',
   maskComposite: 'intersect',
-  maskSize: `${revealSize(wider, done.wider)} ${revealSize(0)}, ${revealSize(0)} ${revealSize(taller, done.taller)}`,
+  maskSize: `${revealSize(wider, done.wider ? 0 : null)} ${revealSize(0)}, ${revealSize(0)} ${revealSize(taller, done.taller ? REVEAL_FEATHER : null)}`,
 });
+
+type Rect = { left: number; top: number; width: number; height: number };
+
+/** The control points of a CSS easing (`cubic-bezier(…)` or a keyword); anything else is linear. */
+const bezierOf = (easing: string): [number, number, number, number] => {
+  const keywords: Record<string, [number, number, number, number]> = {
+    ease: [0.25, 0.1, 0.25, 1], 'ease-in': [0.42, 0, 1, 1], 'ease-out': [0, 0, 0.58, 1], 'ease-in-out': [0.42, 0, 0.58, 1],
+  };
+  const keyword = keywords[easing.trim()];
+  if (keyword !== undefined) return keyword;
+  const curve = /^cubic-bezier\(([^)]+)\)$/.exec(easing.trim());
+  const values = curve?.[1]!.split(',').map((part) => Number.parseFloat(part));
+  return values?.length === 4 && values.every(Number.isFinite) ? values as [number, number, number, number] : [0, 0, 1, 1];
+};
+
+/** The fraction of an animation's time at which its eased progress first reaches `progress` (0–1). */
+const timeForProgress = (progress: number, easing: string): number => {
+  if (progress <= 0) return 0;
+  if (progress >= 1) return 1;
+  const [x1, y1, x2, y2] = bezierOf(easing);
+  const at = (a: number, b: number, s: number) => 3 * (1 - s) * (1 - s) * s * a + 3 * (1 - s) * s * s * b + s * s * s;
+  // The curve's progress rises with its parameter for the motion tokens' easings: bisect for the parameter.
+  let low = 0;
+  let high = 1;
+  for (let step = 0; step < 30; step += 1) {
+    const middle = (low + high) / 2;
+    if (at(y1, y2, middle) < progress) low = middle;
+    else high = middle;
+  }
+  return at(x1, x2, high);
+};
+
+/**
+ * How far through its move (0–1, linear) a box sliding from `from` to `to` has left `target` for good: 0 when it never
+ * overlaps it, 1 when it still does at the end. Each edge moves linearly, so the overlap is one span of the move.
+ */
+const clearsAt = (from: Rect, to: Rect, target: Rect): number => {
+  let start = 0;
+  let end = 1;
+  // Each overlap condition `a + p·b > 0` holds on a half-line of p.
+  const keep = (a: number, b: number) => {
+    if (Math.abs(b) < 1e-9) {
+      if (a <= 0) end = -1;
+      return;
+    }
+    const root = -a / b;
+    if (b > 0) start = Math.max(start, root);
+    else end = Math.min(end, root);
+  };
+  const lerp = (a: number, b: number) => [a, b - a] as const;
+  const [left, dLeft] = lerp(from.left, to.left);
+  const [right, dRight] = lerp(from.left + from.width, to.left + to.width);
+  const [top, dTop] = lerp(from.top, to.top);
+  const [bottom, dBottom] = lerp(from.top + from.height, to.top + to.height);
+  const slack = 0.5;
+  keep(target.left + target.width - slack - left, -dLeft);
+  keep(right - target.left - slack, dRight);
+  keep(target.top + target.height - slack - top, -dTop);
+  keep(bottom - target.top - slack, dBottom);
+  return start < end ? Math.max(0, end) : 0;
+};
 
 /** The part of a browser `ViewTransition` this helper uses. */
 interface RunningTransition {
@@ -254,13 +316,15 @@ export class CanvasMotion {
    *   and its end-edge chrome (its handle's bar, the badge) rides with it;
    * - a card that changes rows (its row, counted by the distinct tops of the cards, is another) and its inline place
    *   never slides across the others: it and its edge chrome fade in at the new place on `--duration-fast` (design
-   *   review round 3, item 2b), stacked above the cards that slide; a card that only moves up or down a row slides
+   *   review round 3, item 2b), stacked above the cards that slide, once the cards sliding through its new box have
+   *   left it (at most `--duration-fast` later; round 3c, item 1); a card that only moves up or down a row slides
    *   (round 3b, item 2: a wrap no longer blinks the lower canvas);
    * - every card that moves is solid (`data-motion-solid` on its wrapper, the fading ones also `data-motion-fading`)
    *   until the snap has finished, so no glass shows another card through it;
-   * - the resized card's growth is revealed by a mask from its old size whose edge is soft (40 px, ending at the old edge),
-   *   so a row's meta dissolves in rather than showing cut mid-word (item 2a), its edge chrome following the edge; a narrower card shows its new width at once, and its edge chrome jumps with
-   *   the edge (item 1b).
+   * - the resized card's growth is revealed by a mask from its old size whose edge is soft (40 px, ending at the card's
+   *   edge as it moves, just inside the bar), so a row's meta dissolves in rather than showing cut mid-word (item 2a)
+   *   and none shows past the bar (round 3c, nit 5), its edge chrome following the edge; a narrower card shows its new
+   *   width at once, and its edge chrome jumps with the edge (item 1b).
    * Only plates and the edge's chrome animate: the wrappers keep their layout boxes. A change that lands at once (the
    * release's own width) leaves a running snap to settle; a new gesture finishes it. Under reduced motion nothing
    * moves. The promise settles once every animation the snap started has finished (or was cancelled).
@@ -282,9 +346,9 @@ export class CanvasMotion {
     const fade = this.durationMs('fast');
     const easing = getComputedStyle(document.documentElement).getPropertyValue('--ease-out').trim() || 'ease-out';
     const started: Animation[] = [];
-    const play = (element: HTMLElement, from: Keyframe, to: Keyframe, length = duration) => {
+    const play = (element: HTMLElement, from: Keyframe, to: Keyframe, length = duration, delay = 0) => {
       if (typeof element.animate !== 'function' || length <= 0) return false;
-      const animation = element.animate([from, to], { duration: length, easing });
+      const animation = element.animate([from, to], delay > 0 ? { duration: length, easing, delay, fill: 'backwards' } : { duration: length, easing });
       this.snaps.set(element, animation);
       started.push(animation);
       return true;
@@ -300,6 +364,20 @@ export class CanvasMotion {
     const now = new Map(placements.map((placement) => [placement.item, placement.plate.getBoundingClientRect()]));
     const rowsBefore = rowOf([...before.values()].map(({ plate }) => plate.top));
     const rowsAfter = rowOf([...now.values()].map(({ top }) => top));
+    // A card that changes rows and its inline place would cross under the others: it fades in at its new place. A card
+    // that only moves up or down (a full-width card pushed down a row) slides, as a row-mate does.
+    const fades = (placement: SnapPlacement) => {
+      const was = before.get(placement.item);
+      const box = now.get(placement.item);
+      return was !== undefined && box !== undefined && rowsBefore(was.plate.top) !== rowsAfter(box.top)
+        && Math.abs(was.plate.left - box.left) >= 0.5;
+    };
+    // The cards that slide, from where they show to where they land: a fading card waits for them to leave its box.
+    const sliding = placements.filter((placement) => !fades(placement)).flatMap((placement) => {
+      const was = before.get(placement.item);
+      const box = now.get(placement.item);
+      return was === undefined || box === undefined ? [] : [{ from: was.plate, to: box }];
+    });
     for (const placement of placements) {
       const was = before.get(placement.item);
       const box = now.get(placement.item);
@@ -307,11 +385,14 @@ export class CanvasMotion {
       const edges = placement.edges ?? [];
       const dx = was.plate.left - box.left;
       const dy = was.plate.top - box.top;
-      // A card that changes rows and its inline place would cross under the others: it fades in at its new place. A
-      // card that only moves up or down (a full-width card pushed down a row) slides, as a row-mate does.
-      if (rowsBefore(was.plate.top) !== rowsAfter(box.top) && Math.abs(dx) >= 0.5) {
-        if (play(placement.plate, { opacity: 0 }, { opacity: 1 }, fade)) mark(placement.item, true);
-        edges.forEach((edge) => play(edge, { opacity: 0 }, { opacity: 1 }, fade));
+      if (fades(placement)) {
+        // It fades into empty space: its fade waits until every card sliding through its new box has left it (on the
+        // slides' easing), at most the fast token, held at opacity 0 meanwhile, so no header shows through a card
+        // half faded in (design review round 3c, item 1).
+        const clear = Math.max(0, ...sliding.map(({ from, to }) => clearsAt(from, to, box)));
+        const wait = Math.min(fade, Math.round(timeForProgress(clear, easing) * duration));
+        if (play(placement.plate, { opacity: 0 }, { opacity: 1 }, fade, wait)) mark(placement.item, true);
+        edges.forEach((edge) => play(edge, { opacity: 0 }, { opacity: 1 }, fade, wait));
         continue;
       }
       const narrower = placement.resized === true && box.width < was.plate.width - 0.5;

@@ -923,13 +923,32 @@ describe('ProjectSectionFrame — Width (Slice 85.5)', () => {
     tool.click();
     fixture.detectChanges();
     expect(tool.getAttribute('aria-expanded')).toBe('true');
-    const radios = [...fixture.nativeElement.querySelectorAll('[data-width-menu] [role="menuitemradio"]')] as HTMLElement[];
+    // The toolbar's own submenu, not the folded Section menu's (round 3c).
+    const radios = [...fixture.nativeElement.querySelectorAll('header > app-width-menu [role="menuitemradio"]')] as HTMLElement[];
     expect(document.activeElement).toBe(radios[2]);
     radios[0]!.click();
     fixture.detectChanges();
     expect(chosen).toHaveBeenCalledWith(4);
     expect(document.activeElement).toBe(tool);
     fixture.nativeElement.remove();
+  });
+
+  it('a fine pointer also has the folded Section menu, outside the toolbar, holding every tool; a read-only one has none (round 3c)', () => {
+    // A container query shows it, and hides the separate tools but the grip, in a card about 218 px wide or less.
+    const fixture = render({ columnSpan: 4 });
+    fixture.componentRef.setInput('widthMode', 'grid');
+    fixture.detectChanges();
+    const folded = query(fixture, 'header > app-section-tools-menu.section-frame__folded-tools')!;
+    expect(folded).not.toBeNull();
+    expect(query(fixture, '[role="toolbar"] [data-section-menu-open]')).toBeNull();
+    expect(query(fixture, '[role="toolbar"]')!.classList).toContain('section-frame__controls--foldable');
+    expect(folded.querySelector('[data-section-menu-open]')!.getAttribute('aria-label')).toBe('Section tools for Test Content');
+    const keys = [...folded.querySelectorAll('[data-section-menu-item]')].map((entry) => entry.getAttribute('data-section-menu-item'));
+    expect(keys).toEqual(['collapse', 'move-up', 'move-down', 'width', 'rename', 'remove']);
+    fixture.componentRef.setInput('readOnly', true);
+    fixture.detectChanges();
+    expect(query(fixture, 'app-section-tools-menu')).toBeNull();
+    expect(query(fixture, '[role="toolbar"]')!.classList).not.toContain('section-frame__controls--foldable');
   });
 
   describe('on touch', () => {

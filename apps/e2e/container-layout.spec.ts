@@ -2125,8 +2125,14 @@ for (const width of [800, 1024]) {
       // The grip's hint, on keyboard focus, stays inside each card.
       for (const section of sections.slice(0, 5)) {
         const card = item(page, section.id);
-        await card.locator('[data-section-collapse]').focus();
-        await page.keyboard.press('ArrowRight');
+        // A card that has folded its tools into the Section button (round 3c) keeps the grip alone in its toolbar.
+        const collapse = card.locator('[data-section-collapse]');
+        if (await collapse.isVisible()) {
+          await collapse.focus();
+          await page.keyboard.press('ArrowRight');
+        } else {
+          await gripOf(page, section.id).focus();
+        }
         await expect(gripOf(page, section.id)).toBeFocused();
         const hint = card.locator('app-move-hint');
         await expect(hint).toBeVisible();
@@ -2138,3 +2144,305 @@ for (const width of [800, 1024]) {
     });
   });
 }
+
+// ── Design review round 3c: a wrapping snap's fading card waits for what slides out of its box; the toast rides above a
+// canvas transition; a narrow card's tools fold into the Section menu on any pointer and nothing crosses a card's edge;
+// the header's Undo and Redo are icons when their labels would be cut. ──
+
+/** Every frame, each card whose plate animates: its plate's box, its opacity, and whether it is the snap's fading one. */
+const watchSnapFrames = (page: Page) => page.evaluate(() => {
+  type Card = { id: string; fading: boolean; opacity: number; delay: number; box: [number, number, number, number] };
+  const w = window as unknown as { __snapFrames: Card[][]; __snapWatching: boolean };
+  w.__snapFrames = [];
+  w.__snapWatching = true;
+  const watch = () => {
+    if (!w.__snapWatching) return;
+    const frame: Card[] = [];
+    for (const item of document.querySelectorAll<HTMLElement>('[data-section-canvas] > [data-section-item]')) {
+      const plate = item.querySelector<HTMLElement>(':scope > .section-canvas__plate');
+      if (plate === null || plate.getAnimations().length === 0) continue;
+      const box = plate.getBoundingClientRect();
+      frame.push({
+        id: item.getAttribute('data-section-id') ?? '',
+        fading: item.hasAttribute('data-motion-fading'),
+        opacity: Number(getComputedStyle(plate).opacity),
+        delay: Math.max(0, ...plate.getAnimations().map((animation) => Number(animation.effect?.getTiming().delay ?? 0))),
+        box: [box.left, box.top, box.right, box.bottom],
+      });
+    }
+    if (frame.length > 0) w.__snapFrames.push(frame);
+    requestAnimationFrame(watch);
+  };
+  requestAnimationFrame(watch);
+});
+const snapFramesSeen = (page: Page) => page.evaluate(() => {
+  const w = window as unknown as { __snapFrames: { id: string; fading: boolean; opacity: number; delay: number; box: [number, number, number, number] }[][]; __snapWatching: boolean };
+  w.__snapWatching = false;
+  return w.__snapFrames;
+});
+/** The frames where a card half faded in (5–95 %) has a sliding card's box over it, by more than a pixel. */
+const ghostFrames = (frames: Awaited<ReturnType<typeof snapFramesSeen>>) => frames.flatMap((frame, index) => frame
+  .filter(({ fading, opacity }) => fading && opacity > 0.05 && opacity < 0.95)
+  .flatMap((fader) => frame.filter((card) => !card.fading && card.id !== fader.id
+    && Math.min(card.box[2], fader.box[2]) - Math.max(card.box[0], fader.box[0]) > 1
+    && Math.min(card.box[3], fader.box[3]) - Math.max(card.box[1], fader.box[1]) > 1)
+    .map((card) => `frame ${index}: ${card.id} over ${fader.id} at ${fader.opacity.toFixed(2)}`)));
+
+for (const device of ['1440', '1024 touch'] as const) {
+  test.describe(`Design review round 3c — a wrapping snap at ${device}`, () => {
+    const touch = device !== '1440';
+    test.use(touch
+      ? { viewport: { width: 1024, height: 900 }, ...TOUCH, contextOptions: { reducedMotion: 'no-preference' } }
+      : { viewport: { width: 1440, height: 900 }, contextOptions: { reducedMotion: 'no-preference' } });
+
+    test('no frame shows a sliding card over a card half faded in: the fade waits for its box to clear', async ({ page }) => {
+      const sections = await kitchenGrid();
+      await quietActivity();
+      await opened(page);
+      const card = item(page, sections[1]!.id);
+      await card.evaluate((element) => element.scrollIntoView({ block: 'start' }));
+      const step = await gridStep(page);
+      const fast = await tokenDurationMs(page, '--duration-fast');
+      const seen: Awaited<ReturnType<typeof snapFramesSeen>> = [];
+      for (const [dx, badge] of [[2, '8 of 12'], [4, 'Full width'], [-4, '8 of 12'], [-2, '6 of 12']] as const) {
+        await watchSnapFrames(page);
+        const resize = await pressResize(page, card, { touch });
+        await resize.move(dx * step);
+        await expect(card.locator('[data-span-badge]')).toHaveText(badge);
+        await settleCanvas(page);
+        seen.push(...await snapFramesSeen(page));
+        await resize.release();
+        await settleCanvas(page);
+      }
+      const faders = seen.flat().filter(({ fading }) => fading);
+      if (!touch) {
+        expect(faders.length, 'a card faded in at a new row').toBeGreaterThan(0);
+        expect(faders.some(({ delay }) => delay > 0), 'one waited for the card sliding out of its box').toBe(true);
+      }
+      expect(ghostFrames(seen)).toEqual([]);
+      // The wait is at most the fast token.
+      for (const { delay } of faders) expect(delay).toBeLessThanOrEqual(fast);
+    });
+  });
+}
+
+test.describe('Design review round 3c — the growth reveal at 1440', () => {
+  test.use({ viewport: { width: 1440, height: 900 }, contextOptions: { reducedMotion: 'no-preference' } });
+
+  test('the reveal’s feather ends at the card’s moving edge: no faded text past the sliding bar (nit 5)', async ({ page }) => {
+    const sections = await kitchenGrid();
+    await quietActivity();
+    await opened(page);
+    const card = item(page, sections[1]!.id);
+    await card.evaluate((element) => element.scrollIntoView({ block: 'start' }));
+    const step = await gridStep(page);
+    await page.evaluate((id) => {
+      const w = window as unknown as { __reveal: string[]; __revealWatching: boolean };
+      w.__reveal = [];
+      w.__revealWatching = true;
+      const watch = () => {
+        if (!w.__revealWatching) return;
+        const item = document.querySelector<HTMLElement>(`[data-section-canvas] > [data-section-id="${id}"]`)!;
+        const plate = item.querySelector<HTMLElement>(':scope > .section-canvas__plate')!;
+        const bar = item.querySelector<HTMLElement>(':scope > app-section-resize-handle .mark')!;
+        const size = getComputedStyle(plate).maskSize;
+        const end = /^calc\(100% ([+-]) ([\d.]+)px\)/.exec(size);
+        if (end !== null) {
+          const box = plate.getBoundingClientRect();
+          // The end layer starts 64 px before the plate (its outset) and its feather ramps to transparent at its end.
+          const rampEnd = box.left - 64 + box.width + (end[1] === '-' ? -1 : 1) * Number(end[2]);
+          const barStart = bar.getBoundingClientRect().left;
+          w.__reveal.push(`${(rampEnd - barStart).toFixed(1)}`);
+        }
+        requestAnimationFrame(watch);
+      };
+      requestAnimationFrame(watch);
+    }, sections[1]!.id);
+    const resize = await pressResize(page, card);
+    await resize.move(6 * step);
+    await expect(card.locator('[data-span-badge]')).toHaveText('Full width');
+    await settleCanvas(page);
+    const past = await page.evaluate(() => {
+      const w = window as unknown as { __reveal: string[]; __revealWatching: boolean };
+      w.__revealWatching = false;
+      return w.__reveal.map(Number);
+    });
+    await resize.release();
+    expect(past.length, 'the growth was revealed').toBeGreaterThan(0);
+    expect(past.filter((beyond) => beyond > 0.5), 'px of feather past the bar’s near side').toEqual([]);
+  });
+});
+
+test.describe('Design review round 3c — the toast during a canvas transition', () => {
+  test.use({ viewport: { width: 1440, height: 900 }, contextOptions: { reducedMotion: 'no-preference' } });
+
+  test('Undo of a switch: the toast is its own group above the cards, not part of the page beneath them', async ({ page }) => {
+    await kitchenWithHalves();
+    await quietActivity();
+    await opened(page);
+    await segment(page, 'grid').click();
+    await expect(historyControl(page, 'undo')).toHaveAttribute('aria-label', UNDO_LAYOUT);
+    await settleCanvas(page);
+    await page.evaluate(() => {
+      const w = window as unknown as { __toastSeen: string[]; __start?: Document['startViewTransition'] };
+      w.__toastSeen = [];
+      w.__start ??= document.startViewTransition.bind(document);
+      const start = w.__start;
+      document.startViewTransition = ((update: () => void) => {
+        const transition = start(update);
+        transition.ready.then(() => {
+          const toast = document.querySelector<HTMLElement>('[data-toast]:popover-open');
+          if (toast === null) {
+            w.__toastSeen.push('no toast');
+            return;
+          }
+          const group = getComputedStyle(document.documentElement, '::view-transition-group(canvas-toast)');
+          const card = getComputedStyle(document.documentElement).getPropertyValue('--z-canvas-motion-card').trim();
+          const rising = getComputedStyle(document.documentElement).getPropertyValue('--z-canvas-motion-rising').trim();
+          const above = Number(group.zIndex) > Math.max(Number(card), Number(rising));
+          w.__toastSeen.push(`${getComputedStyle(toast).viewTransitionName} ${above ? 'above' : `z ${group.zIndex}`} ${group.animationName}`);
+        }, () => undefined);
+        return transition;
+      }) as Document['startViewTransition'];
+    });
+    await undoFromHeader(page, UNDO_LAYOUT);
+    await expect(canvas(page)).toHaveClass(/section-canvas--flow/);
+    await expect(page.locator('[data-toast]:popover-open')).toBeVisible();
+    await settleCanvas(page);
+    const seen = await page.evaluate(() => (window as unknown as { __toastSeen: string[] }).__toastSeen);
+    expect(seen.length, 'Undo ran in a View Transition').toBeGreaterThan(0);
+    expect(seen.filter((entry) => entry !== 'no toast'), 'the toast showed during it').not.toEqual([]);
+    for (const entry of seen.filter((value) => value !== 'no toast')) expect(entry).toBe('canvas-toast above none');
+    // Named only while the transition runs.
+    expect(await page.locator('[data-toast]:popover-open').evaluate((toast) => getComputedStyle(toast).viewTransitionName)).toBe('none');
+  });
+});
+
+/** Each piece of text inside a card's plate that shows past the plate's edge (after any clipping ancestor inside it). */
+const textOutsideCards = (page: Page) => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('[data-section-canvas] > * > .section-canvas__plate')].flatMap((plate) => {
+  const card = plate.getBoundingClientRect();
+  const out: string[] = [];
+  const walker = document.createTreeWalker(plate, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+    if ((node.textContent ?? '').trim() === '') continue;
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    for (const rect of range.getClientRects()) {
+      let [left, top, right, bottom] = [rect.left, rect.top, rect.right, rect.bottom];
+      for (let element = node.parentElement; element !== null && element !== plate; element = element.parentElement) {
+        const style = getComputedStyle(element);
+        if (style.overflowX === 'visible' && style.overflowY === 'visible') continue;
+        const clip = element.getBoundingClientRect();
+        [left, top, right, bottom] = [Math.max(left, clip.left), Math.max(top, clip.top), Math.min(right, clip.right), Math.min(bottom, clip.bottom)];
+      }
+      if (right - left <= 0.5 || bottom - top <= 0.5) continue;
+      if (left < card.left - 0.5 || right > card.right + 0.5 || top < card.top - 0.5 || bottom > card.bottom + 0.5) {
+        out.push(`${plate.parentElement?.getAttribute('data-section-id')}: “${(node.textContent ?? '').trim().slice(0, 30)}” ${Math.round(left)}–${Math.round(right)} in ${Math.round(card.left)}–${Math.round(card.right)}`);
+      }
+    }
+  }
+  return out;
+}));
+
+test.describe('Design review round 3c — 4-column cards at 800 with a mouse', () => {
+  test.use({ viewport: { width: 800, height: 900 } });
+
+  test('every section type: the grip and one icon Section button hold every tool, and no content crosses the card’s edge', async ({ page }) => {
+    const sections = await kitchenSections();
+    // Kitchen holds every section type: Markdown, Task List, Progress, Reflections, Timeline and Recent activity.
+    expect(new Set(sections.map(({ type }) => type))).toEqual(new Set(['markdown', 'task-list', 'progress', 'reflections', 'timeline', 'recent-activity']));
+    for (const section of sections) await api.patch(`/api/sections/${section.id}`, { columnSpan: 4 });
+    // Kitchen's Reflections is empty: two reflections, one titled as the review's Website launch one, whose date ran
+    // past a 160 px card's edge.
+    const reflections = sections.find(({ type }) => type === 'reflections')!;
+    for (const title of ['Launch risk check', undefined]) {
+      await api.post('/api/reflections', { projectId: KITCHEN, sectionId: reflections.id, body: 'The supplier confirmed the worktop date; the tiler is booked.', ...(title ? { title } : {}) });
+    }
+    await api.patch(`/api/projects/${KITCHEN}`, { projectLayoutMode: 'grid' });
+    await opened(page);
+    await expect(canvas(page)).toHaveClass(/section-canvas--grid/);
+    await expect(item(page, reflections.id).locator('[data-reflection-entry]')).toHaveCount(2);
+    for (const section of sections) {
+      const card = item(page, section.id);
+      const plate = (await card.locator('.section-canvas__plate').boundingBox())!;
+      expect(plate.width, `${section.type} is a narrow card`).toBeLessThan(200);
+      // The grip stays, the drag target; the separate tools fold into one icon-only Section button.
+      await expect(gripOf(page, section.id), section.type).toBeVisible();
+      for (const tool of ['[data-section-collapse]', '[data-section-width]', '[data-section-title-edit]', '[data-section-config]', '[data-section-remove]']) {
+        await expect(card.locator(tool), `${section.type} ${tool}`).toBeHidden();
+      }
+      const button = card.locator('[data-section-menu-open]');
+      await expect(button).toBeVisible();
+      await expect(button).toHaveAccessibleName(/^Section tools for /);
+      await expect(button.locator('.section-tools__word')).toBeHidden();
+      // One line of two icons under the title.
+      const grip = (await gripOf(page, section.id).boundingBox())!;
+      const opener = (await button.boundingBox())!;
+      expect(Math.abs(centre(grip).y - centre(opener).y), `${section.type}: grip and button share a line`).toBeLessThan(2);
+      for (const box of [grip, opener]) {
+        expect(box.x, `${section.type}: inside the card`).toBeGreaterThanOrEqual(plate.x - 0.5);
+        expect(box.x + box.width, `${section.type}: inside the card`).toBeLessThanOrEqual(plate.x + plate.width + 0.5);
+      }
+    }
+    // The menu reaches every tool: Collapse, Move, Width, Rename, Settings where there are some, Remove.
+    for (const section of sections) {
+      const card = item(page, section.id);
+      await card.locator('[data-section-menu-open]').click();
+      const menu = card.locator('[data-section-menu]');
+      await expect(menu).toBeVisible();
+      const keys = await menu.locator('[data-section-menu-item]').evaluateAll((items) => items.map((entry) => entry.getAttribute('data-section-menu-item')));
+      expect(keys, section.type).toEqual(expect.arrayContaining(['collapse', 'move-up', 'move-down', 'width', 'rename', 'remove']));
+      await page.keyboard.press('Escape');
+      await expect(menu).toBeHidden();
+    }
+    // Width from the menu changes the width, as the tool did.
+    const first = item(page, sections[0]!.id);
+    await first.locator('[data-section-menu-open]').click();
+    await first.locator('[data-section-menu-item="width"]').click();
+    await page.getByRole('menuitemradio', { name: /^6 of 12/ }).click();
+    await expect(first).toHaveClass(/section-canvas__item--span-6/);
+    await api.patch(`/api/sections/${sections[0]!.id}`, { columnSpan: 4 });
+    await page.reload();
+    await expect(first).toHaveClass(/section-canvas__item--span-4/);
+    await page.waitForLoadState('networkidle');
+    expect(await textOutsideCards(page)).toEqual([]);
+  });
+
+  test('a wider card keeps its separate tools and no Section button', async ({ page }) => {
+    const sections = await kitchenSections();
+    await api.patch(`/api/projects/${KITCHEN}`, { projectLayoutMode: 'grid' });
+    await opened(page);
+    const card = item(page, sections[0]!.id);
+    await expect(card.locator('[data-section-collapse]')).toBeVisible();
+    await expect(card.locator('[data-section-remove]')).toBeVisible();
+    await expect(card.locator('[data-section-menu-open]')).toBeHidden();
+  });
+
+  test('the header’s Undo and Redo are icons, named in full', async ({ page }) => {
+    await kitchenWithHalves();
+    await opened(page);
+    await segment(page, 'grid').click();
+    const undo = historyControl(page, 'undo');
+    await expect(undo).toHaveAttribute('aria-label', UNDO_LAYOUT);
+    await expect(undo).toHaveAttribute('title', UNDO_LAYOUT);
+    for (const control of [undo, historyControl(page, 'redo')]) {
+      await expect(control.locator('.history-control__label')).toBeHidden();
+      await expect(control.locator('app-icon')).toBeVisible();
+      const box = (await control.boundingBox())!;
+      expect(Math.round(box.width)).toBe(44);
+    }
+    await expect(historyControl(page, 'redo')).toHaveAttribute('title', 'Nothing to redo');
+  });
+});
+
+test.describe('Design review round 3c — the header at 1440', () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  test('Undo shows its label where it fits', async ({ page }) => {
+    await kitchenWithHalves();
+    await opened(page);
+    await segment(page, 'grid').click();
+    await expect(historyControl(page, 'undo')).toHaveAttribute('aria-label', UNDO_LAYOUT);
+    await expect(historyControl(page, 'undo').locator('.history-control__label')).toBeVisible();
+  });
+});

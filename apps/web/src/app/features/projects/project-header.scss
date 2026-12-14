@@ -8,6 +8,8 @@
 // the name row; the description and facts sit under the name. L1-006: the header's inline padding
 // is a section frame's, so its first column (path, icon) starts on the content's edge.
 .project-header {
+  // Design review round 3c, item 4: a query container, so Undo and Redo go icon-only where their labels would be cut.
+  container: project-header / inline-size;
   display: grid;
   // Slice 85.1 R17: the name keeps at least 12rem beside the history labels, which shrink to their
   // ellipsis before it does.

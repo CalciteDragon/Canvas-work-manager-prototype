@@ -31,6 +31,7 @@
         (widthChosen)="widthChosen.emit($event)" />
     } @else {
     <div class="shortcut-frame__controls" role="toolbar" [attr.aria-label]="name() + ' tools'"
+      [class.shortcut-frame__controls--foldable]="!readOnly()"
       (keydown)="toolbarKeydown($event)" (focusin)="toolbarFocusin($event)">
     <button
       data-shortcut-collapse
@@ -91,6 +92,12 @@
       </button>
     }
     </div>
+    @if (!readOnly()) {
+      <!-- Design review round 3c: in a narrow card the separate tools fold into this Section button beside the grip, on
+           a fine pointer as on touch (a container query shows it). -->
+      <app-section-tools-menu class="shortcut-frame__folded-tools" [name]="name()" [items]="toolItems()" [width]="widthChoice()"
+        (chosen)="toolChosen($event)" (widthChosen)="widthChosen.emit($event)" />
+    }
     @if (widthChoice(); as choice) {
       <!-- Outside the toolbar, so its radios are not toolbar stops. -->
       <app-width-menu [mode]="choice.mode" [span]="choice.span" [anchor]="widthAnchor"

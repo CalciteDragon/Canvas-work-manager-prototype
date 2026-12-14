@@ -71,6 +71,24 @@
   flex-shrink: 0;
 }
 
+// Slice 85.5 (design review round 3c, item 4): above 48rem, in a project header too narrow for about 12 characters of
+// Undo's label (800 px showed "U…"), Undo and Redo are their 44 px icons alone. Each is still named in full: its
+// accessible name and its tooltip are the step or the reason, as before.
+@media (width > breakpoints.$shell-narrow) {
+  @container project-header (max-width: #{breakpoints.$header-history-icons}) {
+    .history-controls .history-control {
+      flex: none;
+      inline-size: var(--size-hit-target);
+      padding-inline: 0;
+      justify-content: center;
+    }
+
+    .history-controls .history-control__label {
+      display: none;
+    }
+  }
+}
+
 .history-control__label {
   min-inline-size: 0;
   font-size: var(--font-size-sm);

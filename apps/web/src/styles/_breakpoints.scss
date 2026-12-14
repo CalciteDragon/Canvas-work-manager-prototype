@@ -11,3 +11,11 @@ $row-stack: 32rem;
 // Slice 85.5 (design review round 3, item 12): a card narrower than this (a 4-column card at 1024 touch) shows its
 // Section button as its icon alone, so its header stays one line.
 $card-icon-only: 20rem;
+// Slice 85.5 (design review round 3c, item 3): a card narrower than this content width (about 218 px with its padding and
+// edge: a 4-column card on a fine pointer up to about 960 px, where its five tools took two ragged lines) folds its
+// separate header tools into the icon-only Section button beside the grip, on any pointer.
+$card-tools-menu: 11.5rem;
+// Slice 85.5 (design review round 3c, item 4): above 48rem, a project header narrower than this (the window under about
+// 880 px beside the sidebar) leaves Undo's label fewer than about 12 characters, so Undo and Redo show their icons
+// alone, named in full by their accessible name and tooltip.
+$header-history-icons: 35rem;

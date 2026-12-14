@@ -116,6 +116,8 @@
   /* Slice 85.5: a canvas View Transition's card groups, and beneath them a card that moves up. */
   --z-canvas-motion-rising: 0;
   --z-canvas-motion-card: 1;
+  /* Design review round 3c: the toast's group, above the workspace's (whose cards nest in it) while one runs. */
+  --z-canvas-motion-toast: 2;
   /* A control that sticks while its section scrolls under it (Slice 75's quick-add). */
   --z-sticky-control: 3;
   --z-notice: 10;

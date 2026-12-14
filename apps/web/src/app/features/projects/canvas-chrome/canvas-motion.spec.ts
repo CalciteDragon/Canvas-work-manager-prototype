@@ -514,13 +514,18 @@ describe('CanvasMotion — a pointer resize’s snaps (Slice 85.5, step 6b)', ()
       maskClip: 'no-clip',
       maskComposite: 'intersect',
     });
-    expect(revealed[1]).toMatchObject({ transform: 'none', maskSize: 'calc(100% + 104px) calc(100% + 128px), calc(100% + 128px) calc(100% + 104px)' });
+    // It ends with the end edge's feather finishing at the card's new edge, just inside the bar (which sits in the gap),
+    // so the ramp keeps to the near side of the sliding bar every frame and no faded text shows past it (round 3c,
+    // nit 5); the bottom, which has no bar, still finishes a feather past the new edge.
+    expect(revealed[1]).toMatchObject({ transform: 'none', maskSize: 'calc(100% + 64px) calc(100% + 128px), calc(100% + 128px) calc(100% + 104px)' });
     expect(revealed[0]).not.toHaveProperty('clipPath');
     // Its row-mate wrapped to the next row: it never slides under the glass between rows; it fades in at its new
     // place on the fast token (item 2b).
     const [faded, fadeOptions] = keyframes(otherPlate.animate);
     expect(faded).toEqual([{ opacity: 0 }, { opacity: 1 }]);
     expect(fadeOptions.duration).toBe(120);
+    // Nothing slides through its new place, so it fades at once (round 3c, item 1).
+    expect(fadeOptions.delay ?? 0).toBe(0);
     // The end edge's handle follows the edge.
     expect(keyframes(handle.animate)[0][0]).toMatchObject({ transform: 'translate(-100px, 0px)' });
     expect(item.animate).not.toHaveBeenCalled();
@@ -592,6 +597,46 @@ describe('CanvasMotion — a pointer resize’s snaps (Slice 85.5, step 6b)', ()
       expect(moving.node.hasAttribute('data-motion-solid')).toBe(false);
       expect(moving.node.hasAttribute('data-motion-fading')).toBe(false);
     }
+  });
+
+  it('a card that fades in waits for the card sliding out of its new place, then fades into empty space (round 3c, item 1)', () => {
+    const { otherPlate, grow, placements } = scene();
+    // A full-width card under the row is pushed down a row, out of the box the wrapped card fades in at.
+    const belowItem = element({ left: 0, top: 116, width: 616, height: 80 });
+    const belowPlate = element({ left: 0, top: 116, width: 616, height: 80 });
+    const otherHandle = element({ left: 616, top: 0, width: 24, height: 100 });
+    motion.snap({
+      pace: 'fast',
+      apply: () => { grow(); otherHandle.box.left = 300; otherHandle.box.top = 156; belowItem.box.top = 272; belowPlate.box.top = 272; },
+      render: () => undefined,
+      placements: () => [placements()[0]!, { ...placements()[1]!, edges: [otherHandle.node] },
+        { item: belowItem.node, plate: belowPlate.node }],
+    });
+    // The card below overlaps the wrapped card's new box (156–256) until it has slid 140 of its 156 px: on the
+    // easing's curve that is part of the way through the slide. The fade waits that long, held at opacity 0.
+    const [, options] = keyframes(otherPlate.animate);
+    expect(options.delay).toBeGreaterThan(0);
+    expect(options.delay).toBeLessThan(120);
+    expect(options.fill).toBe('backwards');
+    expect(options.duration).toBe(120);
+    // Its handle fades with it.
+    expect(keyframes(otherHandle.animate)[1]).toMatchObject({ delay: options.delay, fill: 'backwards' });
+    // The slide itself does not wait.
+    expect(keyframes(belowPlate.animate)[1].delay ?? 0).toBe(0);
+  });
+
+  it('the fade’s wait is capped at the fast token, even when a slower slide crosses its box to the end', () => {
+    const { otherPlate, grow, placements } = scene();
+    // A rollback's pace (base, 180 ms): the card below slides through the whole of the wrapped card's new box.
+    const belowItem = element({ left: 0, top: 116, width: 616, height: 80 });
+    const belowPlate = element({ left: 0, top: 116, width: 616, height: 80 });
+    motion.snap({
+      pace: 'base',
+      apply: () => { grow(); belowItem.box.top = 200; belowPlate.box.top = 200; },
+      render: () => undefined,
+      placements: () => [...placements(), { item: belowItem.node, plate: belowPlate.node }],
+    });
+    expect(keyframes(otherPlate.animate)[1]).toMatchObject({ delay: 120, duration: 120, fill: 'backwards' });
   });
 
   it('a second snap takes the first one’s solid marks off the cards it no longer moves', () => {

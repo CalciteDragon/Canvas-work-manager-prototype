@@ -4,10 +4,13 @@ export function toolbarFocusin(event: FocusEvent): void {
   for (const button of toolbar.querySelectorAll('button')) button.tabIndex = button === event.target ? 0 : -1;
 }
 
-/** One toolbar stop: horizontal arrows wrap, Home/End jump; vertical keys belong to Move. */
+/** A tool that shows: a narrow card folds its tools away (`display: none`, Slice 85.5 design review round 3c). */
+const shown = (button: HTMLElement): boolean => getComputedStyle(button).display !== 'none';
+
+/** One toolbar stop: horizontal arrows wrap over the tools that show, Home/End jump; vertical keys belong to Move. */
 export function toolbarKeydown(event: KeyboardEvent): void {
   if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
-  const buttons = [...(event.currentTarget as HTMLElement).querySelectorAll('button')];
+  const buttons = [...(event.currentTarget as HTMLElement).querySelectorAll('button')].filter(shown);
   const index = buttons.indexOf(event.target as HTMLButtonElement);
   if (index < 0) return;
   event.preventDefault();
