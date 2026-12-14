@@ -23,7 +23,10 @@ import { SEED_NOW } from './matrix';
  * Output: `ux-output/<commit>/container-layout/` and its `container-layout.json`.
  */
 const commit = process.env['UX_BEFORE'] || execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
-const out = resolve('ux-output', commit, 'container-layout');
+// `CL_OUT` names a review folder of its own (e.g. `ux-output/62ba1a9-review3`): stills in `stills/`, strips in `strips/`.
+const root = process.env['CL_OUT'] ? resolve(process.env['CL_OUT']) : resolve('ux-output', commit, 'container-layout');
+const out = process.env['CL_OUT'] ? resolve(root, 'stills') : root;
+const stripsOut = process.env['CL_OUT'] ? resolve(root, 'strips') : resolve(root, 'frames');
 const part = process.env['CL_PART'] ?? 'all';
 type Theme = 'dark' | 'light';
 interface Device { id: string; width: number; height: number; touch: boolean }
@@ -33,16 +36,26 @@ const DEVICES: Device[] = [
   { id: '1024t', width: 1024, height: 768, touch: true },
   { id: '375t', width: 375, height: 812, touch: true },
 ];
+/** The product set (round 3): 1440, 1024 mouse (for the before/after compare), 1024 touch, 768 mouse and 375 touch. */
+const PRODUCT_DEVICES: Device[] = [
+  DEVICES[0]!, DEVICES[1]!, DEVICES[2]!,
+  { id: '768', width: 768, height: 1024, touch: false },
+  DEVICES[3]!,
+];
 const THEMES: Theme[] = ['dark', 'light'];
+/** `CL_DEVICES` and `CL_THEMES` narrow a run (e.g. `1440,1024t,768,375t` and `dark`). */
+const pick = <T extends { id: string } | Theme>(list: T[], env: string) => list.filter((value) => !process.env[env]
+  || process.env[env]!.split(',').includes(typeof value === 'string' ? value : (value as { id: string }).id));
 interface Entry { file: string; part: string; row: string; alternative: string; state: string; device: string; theme: Theme | 'forced'; note?: string; error?: string }
 const entries: Entry[] = [];
 const save = () => writeFile(resolve(out, 'container-layout.json'), JSON.stringify({ commit, part, complete: false, entries }, null, 2));
 
-async function open(browser: Browser, device: Device, theme: Theme, extra: BrowserContextOptions = {}) {
+async function open(browser: Browser, device: Device, theme: Theme, extra: BrowserContextOptions = {}, clock = true) {
   const context = await browser.newContext({ viewport: { width: device.width, height: device.height }, hasTouch: device.touch, isMobile: device.touch, colorScheme: theme, timezoneId: 'UTC', locale: 'en-US', reducedMotion: 'reduce', ...extra });
   await configureContext(context);
   const page = await context.newPage();
-  await page.clock.install({ time: new Date(SEED_NOW) });
+  // The strips keep the page's own timers and frames (a fake clock would hold back the motion's requestAnimationFrame).
+  if (clock) await page.clock.install({ time: new Date(SEED_NOW) });
   return { context, page };
 }
 
@@ -63,13 +76,12 @@ async function shoot(page: Page, entry: Omit<Entry, 'file'>, act: () => Promise<
     const target = await act();
     // A clip of the page, never an element screenshot: Chromium's element capture of a tall element changes the
     // device metrics for the shot, which drops the emulated coarse pointer (round 1's touch captures).
-    if (target && 'screenshot' in target && entry.part === 'lab') {
+    if (target && 'screenshot' in target) {
       const box = (await target.boundingBox())!;
       const viewport = page.viewportSize()!;
       const x = Math.max(0, box.x); const y = Math.max(0, box.y);
-      await page.screenshot({ path: resolve(out, file), animations: 'disabled', clip: { x, y, width: Math.min(box.width, viewport.width - x), height: Math.min(box.height, viewport.height - y) } });
-    } else if (target && 'screenshot' in target) await target.screenshot({ path: resolve(out, file), animations: 'disabled' });
-    else if (target) await page.screenshot({ path: resolve(out, file), animations: 'disabled', clip: target });
+      await page.screenshot({ path: resolve(out, file), animations: 'disabled', clip: { x, y, width: Math.min(box.x + box.width, viewport.width) - x, height: Math.min(box.y + box.height, viewport.height) - y } });
+    } else if (target) await page.screenshot({ path: resolve(out, file), animations: 'disabled', clip: target });
     else await page.screenshot({ path: resolve(out, file), animations: 'disabled' });
   } catch (error) {
     record.error = String(error).split('\n')[0]!.slice(0, 240);
@@ -93,21 +105,95 @@ const canvas = (page: Page) => page.locator('[data-section-canvas]');
 const item = (page: Page, index: number) => page.locator('[data-section-canvas] .section-canvas__item').nth(index);
 const endHandle = (scope: Locator) => scope.locator('app-section-resize-handle[data-edge="end"] [data-resize-handle]');
 
+/** The canvas bar's picker with 24 px of padding on every side and its tooltip in frame (a viewport clip). */
+async function productPickerClip(page: Page): Promise<Clip> {
+  const boxes = await page.locator('[data-canvas-bar] [role="group"]').first().evaluate((group) => {
+    const host = group.closest('[data-canvas-bar]') ?? group;
+    const rects = [group.getBoundingClientRect(), ...[...host.querySelectorAll('[data-layout-tip]')]
+      .filter((tip) => Number(getComputedStyle(tip).opacity) > 0 && tip.getBoundingClientRect().width > 0).map((tip) => tip.getBoundingClientRect())];
+    return { x: Math.min(...rects.map((r) => r.left)), y: Math.min(...rects.map((r) => r.top)), r: Math.max(...rects.map((r) => r.right)), b: Math.max(...rects.map((r) => r.bottom)) };
+  });
+  const viewport = page.viewportSize()!;
+  const pad = 24;
+  const x = Math.max(0, boxes.x - pad); const y = Math.max(0, boxes.y - pad);
+  return { x, y, width: Math.min(viewport.width, boxes.r + pad) - x, height: Math.min(viewport.height, boxes.b + pad) - y };
+}
+
+/** A touch press on `target`'s centre through CDP (a touch pointer), moved `dx` px in `steps` steps and held. */
+async function touchPress(page: Page, target: Locator, dx: number, steps = 8) {
+  const box = (await target.boundingBox())!;
+  const start = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  const session = await page.context().newCDPSession(page);
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', x: number) =>
+    session.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y: start.y, id: 1 }] });
+  await touch('touchStart', start.x);
+  let at = start.x;
+  const move = async (by: number, count = steps) => { const from = at; for (let step = 1; step <= count; step += 1) await touch('touchMove', from + (by * step) / count); at = from + by; };
+  if (dx) await move(dx);
+  return { move, release: async () => { await touch('touchEnd', at); await session.detach(); } };
+}
+
+const sectionsOf = async (projectId: string) => (await api.get<ProjectSection[]>(`/api/projects/${projectId}/sections?pageId=page-${projectId}`)).sort((a, b) => a.position - b.position);
+const placed = (page: Page, id: string) => page.locator(`[data-section-canvas] > [data-section-id="${id}"]`);
+/** No running animation on the canvas, its plates, the handles' bars or a View Transition. */
+const settled = (page: Page) => page.waitForFunction(() => !document.documentElement.hasAttribute('data-canvas-motion')
+  && document.getAnimations().every((animation) => {
+    const effect = animation.effect as KeyframeEffect | null;
+    const target = effect?.target as Element | null;
+    return !(effect?.pseudoElement ?? '').startsWith('::view-transition')
+      && target?.matches('[data-section-canvas] > *, [data-section-canvas] > * > .section-canvas__plate, [data-section-canvas] > * > app-section-resize-handle .mark, .cdk-drag-preview, .cdk-drag-preview *') !== true
+      && target?.closest('[data-canvas-bar]') == null;
+  }), undefined, { timeout: 30_000, polling: 'raf' }).catch(() => undefined);
+
+/**
+ * Round 3's product set (the built result): Kitchen in flow (`nested-projects`, spans 12, 8, 6, 4) and Website launch
+ * in grid (`busy-week`, spans 6, 6, 4, 4, 12), each state on a fresh seed and page; the read-only picker on the
+ * archived Legacy attic. Every capture is a viewport screenshot or a clip of it (never an element screenshot).
+ */
 async function productRows(browser: Browser) {
-  for (const theme of THEMES) for (const device of DEVICES) {
+  for (const theme of pick(THEMES, 'CL_THEMES')) for (const device of pick(PRODUCT_DEVICES, 'CL_DEVICES')) {
     const mouse = !device.touch;
+    const picker = device.width >= 768;
+    const resizes = device.width >= 768;
     const base = { part: 'product', alternative: 'current', device: device.id, theme } as const;
     for (const [row, seedName, route] of [['kitchen-flow', 'nested-projects', '/projects/project-kitchen'], ['launch-grid', 'busy-week', '/projects/project-launch']] as const) {
-      const run = async (state: string, act: (page: Page) => Promise<Locator | Clip | null | void>) => {
-        await seed(seedName); await setClock(SEED_NOW); await shape(route.split('/').at(-1)!);
+      const grid = row === 'launch-grid';
+      const visible = (page: Page, selector: string) => page.locator(selector).evaluateAll((elements) => elements.some((element) => {
+        const box = element.getBoundingClientRect(); const style = getComputedStyle(element);
+        return box.width > 0 && box.height > 0 && style.visibility !== 'hidden' && style.display !== 'none';
+      }));
+      // What this width offers (the shell below 60rem has no picker, no resize and no grid; touch has no grip).
+      await seed(seedName); await setClock(SEED_NOW); await shape(route.split('/').at(-1)!);
+      const offers = await (async () => {
         const { context, page } = await open(browser, device, theme);
         try {
-          await go(page, route, theme);
+          await go(page, route, theme); await canvas(page).waitFor();
+          const found = {
+            picker: await visible(page, '[data-canvas-bar] [data-layout-option]'),
+            handles: await visible(page, '[data-section-canvas] app-section-resize-handle[data-edge="end"] [data-resize-handle]'),
+            sectionMenu: await visible(page, '[data-section-canvas] [data-section-menu-open]'),
+            grip: await visible(page, '[data-section-canvas] [data-section-drag-handle]'),
+            between: await page.locator('app-insertion-point[data-insertion-point="before"] button').count() > 0,
+            gap: await visible(page, 'app-insertion-point[data-insertion-point="gap"] button'),
+            collapse: await visible(page, '[data-section-canvas] [data-section-collapse]'),
+            gridClass: await canvas(page).evaluate((element) => element.classList.contains('section-canvas--grid')),
+          };
+          entries.push({ ...base, row, state: 'offers', file: '', note: JSON.stringify(found) });
+          return found;
+        } finally { await context.close(); }
+      })();
+      const run = async (state: string, act: (page: Page) => Promise<Locator | Clip | null | void>, motion = false) => {
+        await seed(seedName); await setClock(SEED_NOW); await shape(route.split('/').at(-1)!);
+        const { context, page } = await open(browser, device, theme, motion ? { reducedMotion: 'no-preference' } : {});
+        page.setDefaultTimeout(10_000);
+        try {
+          await go(page, route, theme, motion);
+          await canvas(page).waitFor();
           await shoot(page, { ...base, row, state }, () => act(page));
         } finally { await context.close(); }
       };
-      await run('rest', async (page) => { await canvas(page).waitFor(); });
-      // Where the picker goes: the canvas's top right, under the header.
+      await run('rest', async (page) => { await page.mouse.move(0, 0); });
+      // Where the picker sits: the canvas's top right, under the header.
       await run('top-right', async (page) => {
         const box = (await canvas(page).boundingBox())!;
         const groups = await page.getByRole('group', { name: 'Layout' }).count();
@@ -115,40 +201,102 @@ async function productRows(browser: Browser) {
         const width = Math.min(560, box.width);
         return { x: box.x + box.width - width, y: Math.max(0, box.y - 120), width, height: 280 };
       });
-      if (!mouse) continue;
-      await run('hover-section', async (page) => { await item(page, 1).hover(); });
-      await run('hover-between', async (page) => {
-        const button = item(page, 1).locator('app-insertion-point[data-insertion-point="before"] button');
-        await button.hover(); return null;
-      });
-      await run('focus-between', async (page) => {
-        await page.keyboard.press('Shift');
-        await item(page, 1).locator('app-insertion-point[data-insertion-point="before"] button').focus();
-      });
-      await run('hover-end', async (page) => { const add = page.locator('[data-canvas-add]'); await add.scrollIntoViewIfNeeded(); await add.hover(); });
-      await run('focus-end', async (page) => { await page.keyboard.press('Shift'); const add = page.locator('[data-canvas-add]'); await add.scrollIntoViewIfNeeded(); await add.focus(); });
-      if (row === 'launch-grid') await run('hover-gap', async (page) => {
-        const gap = page.locator('app-insertion-point[data-insertion-point="gap"] button').first();
-        await gap.scrollIntoViewIfNeeded(); await gap.hover();
-      });
+      const pressedMode = grid ? 'grid' : 'flow';
+      const other = grid ? 'flow' : 'grid';
+      const option = (page: Page, mode: string) => page.locator(`[data-canvas-bar] [data-layout-option="${mode}"]`);
+      if (picker && offers.picker) {
+        await run('picker-rest', async (page) => { await page.mouse.move(0, 0); return productPickerClip(page); });
+        await run('picker-focus-pressed', async (page) => { await page.keyboard.press('Shift'); await option(page, pressedMode).focus(); return productPickerClip(page); });
+        await run('picker-focus-unpressed', async (page) => { await page.keyboard.press('Shift'); await option(page, pressedMode).focus(); await page.keyboard.press(grid ? 'ArrowLeft' : 'ArrowRight'); return productPickerClip(page); });
+        if (mouse) {
+          await run('picker-hover-unpressed', async (page) => { await option(page, other).hover(); await page.waitForTimeout(150); return productPickerClip(page); });
+          await run('picker-hover-pressed', async (page) => { await option(page, pressedMode).hover(); await page.waitForTimeout(150); return productPickerClip(page); });
+          await run('picker-pressing', async (page) => { await option(page, other).hover(); await page.mouse.down(); return productPickerClip(page); });
+        }
+      }
+      if (mouse && offers.between) {
+        await run('hover-section', async (page) => { await item(page, 1).hover(); });
+        await run('hover-between', async (page) => { await item(page, 1).locator('app-insertion-point[data-insertion-point="before"] button').hover(); return null; });
+        await run('focus-between', async (page) => {
+          await page.keyboard.press('Shift');
+          await item(page, 1).locator('app-insertion-point[data-insertion-point="before"] button').focus();
+        });
+        await run('hover-end', async (page) => { const add = page.locator('[data-canvas-add]'); await add.scrollIntoViewIfNeeded(); await add.hover(); });
+        await run('focus-end', async (page) => { await page.keyboard.press('Shift'); const add = page.locator('[data-canvas-add]'); await add.scrollIntoViewIfNeeded(); await add.focus(); });
+        if (grid && offers.gap) {
+          await run('hover-gap', async (page) => { const gap = page.locator('app-insertion-point[data-insertion-point="gap"] button').first(); await gap.scrollIntoViewIfNeeded(); await gap.hover(); });
+          await run('focus-gap', async (page) => { await page.keyboard.press('Shift'); const gap = page.locator('app-insertion-point[data-insertion-point="gap"] button').first(); await gap.scrollIntoViewIfNeeded(); await gap.focus(); });
+        }
+      } else {
+        await run('end-add', async (page) => { const add = page.locator('[data-canvas-add]'); await add.scrollIntoViewIfNeeded(); });
+      }
       const resizable = (page: Page) => page.locator('[data-section-canvas] :is(.section-canvas__item--span-6, .section-canvas__item--span-8)').first();
-      await run('hover-resize', async (page) => { const handle = endHandle(resizable(page)); await handle.scrollIntoViewIfNeeded(); await handle.hover(); });
-      await run('focus-resize', async (page) => { await page.keyboard.press('Shift'); const handle = endHandle(resizable(page)); await handle.scrollIntoViewIfNeeded(); await handle.focus(); });
-      await run('keyboard-resize', async (page) => { const handle = endHandle(resizable(page)); await handle.scrollIntoViewIfNeeded(); await handle.focus(); await page.keyboard.press('ArrowRight'); });
-      await run('drag-resize', async (page) => {
-        const handle = endHandle(resizable(page)); await handle.scrollIntoViewIfNeeded();
-        const box = (await handle.boundingBox())!;
-        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down();
-        await page.mouse.move(box.x + box.width / 2 + 220, box.y + box.height / 2, { steps: 8 });
+      if (resizes && offers.handles) {
+        if (mouse) {
+          await run('hover-resize', async (page) => { const handle = endHandle(resizable(page)); await handle.scrollIntoViewIfNeeded(); await handle.hover(); });
+          await run('focus-resize', async (page) => { await page.keyboard.press('Shift'); const handle = endHandle(resizable(page)); await handle.scrollIntoViewIfNeeded(); await handle.focus(); });
+          await run('keyboard-resize', async (page) => { const handle = endHandle(resizable(page)); await handle.scrollIntoViewIfNeeded(); await handle.focus(); await page.keyboard.press('ArrowRight'); });
+          await run('drag-resize', async (page) => {
+            const handle = endHandle(resizable(page)); await handle.scrollIntoViewIfNeeded();
+            const box = (await handle.boundingBox())!;
+            await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down();
+            await page.mouse.move(box.x + box.width / 2 + 220, box.y + box.height / 2, { steps: 8 });
+          });
+          await run('width-menu', async (page) => {
+            const card = resizable(page); await card.scrollIntoViewIfNeeded(); await card.hover();
+            await card.locator('[data-section-width]').first().click();
+            await page.locator('[data-width-menu]:popover-open').waitFor();
+          });
+        } else {
+          await run('rest-resize-handle', async (page) => { await resizable(page).scrollIntoViewIfNeeded(); });
+          await run('drag-resize', async (page) => {
+            const handle = endHandle(resizable(page)); await handle.scrollIntoViewIfNeeded();
+            await touchPress(page, handle, 220);
+          });
+        }
+      }
+      if (offers.sectionMenu) await run('section-menu', async (page) => {
+        const open = item(page, 1).locator('[data-section-menu-open]').first();
+        await open.scrollIntoViewIfNeeded(); if (mouse) await item(page, 1).hover();
+        await open.click(); await page.locator('[data-section-menu]:popover-open').waitFor();
       });
-      await run('drag-move', async (page) => {
-        const grip = item(page, 0).locator('[data-section-drag-handle], [data-shortcut-drag-handle]').first();
-        await grip.scrollIntoViewIfNeeded();
-        const box = (await grip.boundingBox())!;
-        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down();
-        await page.mouse.move(box.x + box.width / 2 + 40, box.y + box.height / 2 + 260, { steps: 12 });
-      });
-      await run('collapsed', async (page) => { await page.locator('main').getByRole('button', { name: /^Collapse / }).first().click(); await page.mouse.move(0, 0); });
+      if (mouse && offers.grip) {
+        // Mid-drag move, under motion so the lift's scale and shadow show: carried onto the third placement.
+        await run('drag-move', async (page) => {
+          const grip = item(page, 0).locator('[data-section-drag-handle], [data-shortcut-drag-handle]').first();
+          await grip.scrollIntoViewIfNeeded(); await grip.hover();
+          const box = (await grip.boundingBox())!;
+          const start = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+          const target = (await item(page, 2).boundingBox())!;
+          const end = { x: target.x + target.width / 2, y: Math.min(target.y + target.height / 2, page.viewportSize()!.height - 60) };
+          await page.mouse.move(start.x, start.y); await page.mouse.down();
+          for (let step = 1; step <= 30; step += 1) await page.mouse.move(start.x + ((end.x - start.x) * step) / 30, start.y + ((end.y - start.y) * step) / 30);
+          await page.waitForTimeout(250); await settled(page);
+        }, true);
+        if (grid && offers.gridClass && offers.picker) await run('grip-hint', async (page) => {
+          await page.keyboard.press('Shift');
+          await item(page, 1).locator('[data-section-collapse]').first().focus();
+          await page.keyboard.press('ArrowRight');
+          await item(page, 1).locator('app-move-hint').first().waitFor({ state: 'visible', timeout: 5_000 });
+        });
+      }
+      if (offers.collapse) await run('collapsed', async (page) => { await page.locator('[data-section-canvas] [data-section-collapse]').first().click(); await page.mouse.move(0, 0); });
+    }
+    // Read-only: the archived Legacy attic, its picker aria-disabled with the reason.
+    await seed('nested-projects'); await setClock(SEED_NOW);
+    for (const state of ['rest', ...(picker ? ['picker-rest', 'picker-focus', ...(mouse ? ['picker-hover'] : [])] : [])]) {
+      const { context, page } = await open(browser, device, theme);
+      page.setDefaultTimeout(10_000);
+      try {
+        await go(page, '/projects/project-legacy', theme);
+        if (state !== 'rest' && await page.locator('[data-canvas-bar] [data-layout-option]').count() === 0) { entries.push({ ...base, row: 'read-only', state, file: '', note: 'no picker at this width' }); continue; }
+        await shoot(page, { ...base, row: 'read-only', state }, async () => {
+          if (state === 'rest') return null;
+          if (state === 'picker-focus') { await page.keyboard.press('Shift'); await page.locator('[data-canvas-bar] [data-layout-option="flow"]').focus(); }
+          if (state === 'picker-hover') { await page.locator('[data-canvas-bar] [data-layout-option="grid"]').hover(); await page.waitForTimeout(150); }
+          return productPickerClip(page);
+        });
+      } finally { await context.close(); }
     }
     // The empty canvas: a new root's Home.
     await seed('nested-projects'); await setClock(SEED_NOW);
@@ -415,8 +563,8 @@ async function strip(page: Page, device: Device, theme: Theme, motion: 'motion' 
     for (const [index, fraction] of frames.entries()) {
       await page.evaluate((time) => { for (const animation of (window as unknown as { stripAnimations: Animation[] }).stripAnimations) animation.currentTime = Math.min(time, Number(animation.effect?.getComputedTiming().endTime ?? 0)); }, span * fraction);
       for (const [name, clip] of Object.entries(clips)) {
-        const file = `frames/lab-strip-${spec.name}${name ? `-${name}` : ''}-${motion}-${device.id}-${theme}-f${index}.png`;
-        await page.screenshot({ path: resolve(out, file), clip, animations: 'allow' });
+        const file = `lab-strip-${spec.name}${name ? `-${name}` : ''}-${motion}-${device.id}-${theme}-f${index}.png`;
+        await page.screenshot({ path: resolve(stripsOut, file), clip, animations: 'allow' });
       }
     }
     await page.evaluate(() => { for (const animation of (window as unknown as { stripAnimations: Animation[] }).stripAnimations) animation.finish(); });
@@ -492,10 +640,214 @@ async function labRows(browser: Browser) {
   }
 }
 
+/**
+ * Round 3's frame strips on the product: `reducedMotion: 'no-preference'`, the page's animations slowed through CDP
+ * (`Animation.setPlaybackRate`, `CL_RATE`, 0.05 by default: a 180 ms slide runs 3.6 s), frames sampled on the wall
+ * clock and labelled with the animation time they stand for (wall time × rate, so approximate). Each strip's frames
+ * are saved to `strips/frames/` and composed into one PNG in `strips/`. Kitchen (`nested-projects`) at 1440, both
+ * themes; the pointer resize snap at 1024 touch too.
+ */
+const RATE = Number(process.env['CL_RATE'] ?? 0.05);
+interface Frame { file: string; label: string }
+interface MotionStrip { name: string; device: Device; theme: Theme; note: string; frames: Frame[]; error?: string }
+const motionStrips: MotionStrip[] = [];
+
+/** Kitchen in grid at spans 8, 6, 6 (then full rows), or in flow with its first two at 6; Recent activity collapsed. */
+async function kitchen(mode: 'flow' | 'grid') {
+  await seed('nested-projects'); await setClock(SEED_NOW);
+  const sections = await sectionsOf('project-kitchen');
+  const spans = mode === 'grid' ? [8, 6, 6] : [6, 6];
+  for (const [index, columnSpan] of spans.entries()) await api.patch(`/api/sections/${sections[index]!.id}`, { columnSpan });
+  const activity = sections.find(({ type }) => type === 'recent-activity');
+  if (activity) await api.patch(`/api/sections/${activity.id}`, { collapsed: true });
+  if (mode === 'grid') await api.patch('/api/projects/project-kitchen', { projectLayoutMode: 'grid' });
+  return sections;
+}
+
+async function productStrip(browser: Browser, device: Device, theme: Theme, name: string, mode: 'flow' | 'grid',
+  body: (page: Page, sections: ProjectSection[], shot: (label: string) => Promise<void>, sample: (label: string, count: number, animationMs: number) => Promise<void>, slow: (on: boolean) => Promise<void>) => Promise<string>) {
+  const record: MotionStrip = { name, device, theme, note: '', frames: [] };
+  const sections = await kitchen(mode);
+  const { context, page } = await open(browser, device, theme, { reducedMotion: 'no-preference' }, false);
+  const cdp = await context.newCDPSession(page);
+  try {
+    await go(page, '/projects/project-kitchen', theme, true);
+    await canvas(page).waitFor();
+    await page.waitForLoadState('networkidle');
+    await settled(page);
+    await cdp.send('Animation.enable');
+    const slow = async (on: boolean) => { await cdp.send('Animation.setPlaybackRate', { playbackRate: on ? RATE : 1 }); };
+    // The canvas bar and as much of the canvas as the window shows.
+    const region = async (): Promise<Clip> => {
+      const bar = (await page.locator('[data-canvas-bar]').boundingBox()) ?? (await canvas(page).boundingBox())!;
+      const area = (await canvas(page).boundingBox())!;
+      const viewport = page.viewportSize()!;
+      const x = Math.max(0, Math.min(bar.x, area.x) - 12); const y = Math.max(0, Math.min(bar.y, area.y) - 12);
+      return { x, y, width: Math.min(viewport.width, Math.max(bar.x + bar.width, area.x + area.width) + 12) - x, height: viewport.height - y };
+    };
+    let index = 0;
+    const shot = async (label: string) => {
+      const file = `frames/${name}-${device.id}-${theme}-f${String(index).padStart(2, '0')}.png`;
+      index += 1;
+      await page.screenshot({ path: resolve(stripsOut, file), clip: await region(), animations: 'allow' });
+      record.frames.push({ file, label });
+    };
+    // `count` frames evenly over `animationMs` of animation time (from now), each labelled with its time.
+    const sample = async (label: string, count: number, animationMs: number) => {
+      const t0 = Date.now(); const wall = animationMs / RATE;
+      for (let frame = 0; frame < count; frame += 1) {
+        const due = t0 + (wall * frame) / Math.max(1, count - 1);
+        const wait = due - Date.now(); if (wait > 0) await page.waitForTimeout(wait);
+        await shot(`${label} ~${Math.round((Date.now() - t0) * RATE)} ms`);
+      }
+    };
+    await slow(true);
+    record.note = await body(page, sections, shot, sample, slow);
+  } catch (error) {
+    record.error = String(error).split('\n')[0]!.slice(0, 240);
+  } finally {
+    await cdp.send('Animation.setPlaybackRate', { playbackRate: 1 }).catch(() => undefined);
+    await context.close();
+    await setClock(null).catch(() => undefined);
+  }
+  motionStrips.push(record);
+  await compose(browser, record);
+}
+
+/** One PNG per strip: the frames in reading order, four to a row at half size, each with its label. */
+async function compose(browser: Browser, strip: MotionStrip) {
+  if (strip.frames.length === 0) return;
+  const { readFile } = await import('node:fs/promises');
+  const images = await Promise.all(strip.frames.map(async (frame) => `data:image/png;base64,${(await readFile(resolve(stripsOut, frame.file))).toString('base64')}`));
+  const context = await browser.newContext({ viewport: { width: 2000, height: 600 }, colorScheme: strip.theme });
+  try {
+    const page = await context.newPage();
+    const columns = Math.min(4, strip.frames.length);
+    await page.setContent(`<!doctype html><html><body style="margin:0;padding:16px;background:${strip.theme === 'dark' ? '#111' : '#f4f4f4'};color:${strip.theme === 'dark' ? '#eee' : '#111'};font:14px/1.3 system-ui,sans-serif;width:max-content">
+      <div style="font-weight:600;margin-bottom:4px">${strip.name} · ${strip.device.id} · ${strip.theme} · playback ${RATE}×</div>
+      <div style="margin-bottom:12px;max-width:1800px">${strip.note.replaceAll('<', '&lt;')}</div>
+      <div id="grid" style="display:grid;grid-template-columns:repeat(${columns}, auto);gap:12px">
+      ${images.map((src, i) => `<figure style="margin:0"><img src="${src}" style="display:block;outline:1px solid #888"><figcaption style="margin-top:4px">f${i}: ${strip.frames[i]!.label.replaceAll('<', '&lt;')}</figcaption></figure>`).join('')}
+      </div></body></html>`);
+    await page.evaluate(async () => {
+      const imgs = [...document.images]; await Promise.all(imgs.map((img) => img.decode()));
+      for (const img of imgs) img.style.width = `${Math.round(img.naturalWidth / 2)}px`;
+    });
+    await page.screenshot({ path: resolve(stripsOut, `${strip.name}-${strip.device.id}-${strip.theme}.png`), fullPage: true });
+  } finally { await context.close(); }
+}
+
+async function productStrips(browser: Browser) {
+  const only = process.env['CL_STRIPS']?.split(',');
+  const want = (name: string) => !only || only.includes(name);
+  const slowMs = 240; const baseMs = 180; const fastMs = 120;
+  const step = async (page: Page) => ((await canvas(page).boundingBox())!.width - 11 * 16) / 12 + 16;
+  const option = (page: Page, mode: string) => page.locator(`[data-canvas-bar] [data-layout-option="${mode}"]`);
+  const wall = (page: Page, ms: number) => page.waitForTimeout(ms / RATE + 300);
+  for (const theme of pick(THEMES, 'CL_THEMES')) {
+    const desk = DEVICES[0]!;
+    if (want('switch')) await productStrip(browser, desk, theme, 'switch-flow-to-grid', 'flow', async (page, _s, shot, sample) => {
+      await shot('before');
+      await option(page, 'grid').click();
+      await sample('after click', 8, slowMs + 40);
+      return 'Kitchen in flow (first two at 6), Grid pressed in the picker: the View Transition (--duration-slow) and the thumb slide.';
+    });
+    if (want('keyboard-move')) await productStrip(browser, desk, theme, 'keyboard-move-grid', 'grid', async (page, sections, shot, sample) => {
+      const grip = placed(page, sections[0]!.id).locator('[data-section-drag-handle]');
+      await page.keyboard.press('Shift'); await grip.focus();
+      await shot('before (grip focused)');
+      await page.keyboard.press('ArrowDown');
+      await sample('after ArrowDown', 7, baseMs + 30);
+      return 'Kitchen in grid (8, 6, 6): ArrowDown on the first card’s grip moves it one place (a View Transition on --duration-base).';
+    });
+    if (want('undo-switch')) await productStrip(browser, desk, theme, 'undo-switch', 'flow', async (page, _s, shot, sample, slow) => {
+      await slow(false);
+      await option(page, 'grid').click();
+      await page.locator('[data-history-undo]').and(page.locator('[aria-label^="Undo: Changed the layout"]')).waitFor({ timeout: 15_000 });
+      await settled(page); await page.mouse.move(0, 0);
+      await slow(true);
+      await shot('before (grid)');
+      await page.locator('[data-history-undo]').click();
+      await sample('after Undo', 8, slowMs + 40);
+      return 'Kitchen switched to grid, then the header’s Undo: the switch back to flow animates (View Transition).';
+    });
+    if (want('drag-move')) await productStrip(browser, desk, theme, 'drag-move-grid', 'grid', async (page, sections, shot, sample) => {
+      const grip = placed(page, sections[0]!.id).locator('[data-section-drag-handle]');
+      await grip.hover();
+      const box = (await grip.boundingBox())!;
+      const start = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      await shot('rest (pointer on grip)');
+      await page.mouse.move(start.x, start.y); await page.mouse.down();
+      await page.mouse.move(start.x + 6, start.y + 6, { steps: 2 }); await page.mouse.move(start.x + 12, start.y + 12, { steps: 2 });
+      await sample('lift', 3, fastMs);
+      const target = (await placed(page, sections[2]!.id).boundingBox())!;
+      const end = { x: target.x + target.width / 2, y: Math.min(target.y + target.height / 2, page.viewportSize()!.height - 80) };
+      const from = { x: start.x + 12, y: start.y + 12 };
+      for (let i = 1; i <= 20; i += 1) await page.mouse.move(from.x + ((end.x - from.x) * i) / 20, from.y + ((end.y - from.y) * i) / 20);
+      await sample('carried over the third card: slot, siblings slide', 3, fastMs + 30);
+      await page.mouse.up();
+      await sample('drop settle', 4, baseMs + 30);
+      return 'Kitchen in grid (8, 6, 6): the first card lifted by its grip, carried onto the third (the slot at its span, the plates slide on --duration-fast), dropped (settle on --duration-base).';
+    });
+    for (const device of [desk, ...(theme === 'dark' ? [DEVICES[2]!] : [])]) if (want('resize-snap')) await productStrip(browser, device, theme, 'resize-snap', 'grid', async (page, sections, shot, sample) => {
+      const card = placed(page, sections[1]!.id);
+      await card.evaluate((element) => element.scrollIntoView({ block: 'start' }));
+      await settled(page);
+      const unit = await step(page);
+      const handle = endHandle(card);
+      const box = (await handle.boundingBox())!;
+      const start = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      await shot('rest (6 of 12)');
+      let press: { move: (by: number, count?: number) => Promise<void>; release: () => Promise<void> };
+      if (device.touch) press = await touchPress(page, handle, 0);
+      else {
+        await page.mouse.move(start.x, start.y); await page.mouse.down();
+        let at = start.x;
+        press = { move: async (by, count = 8) => { await page.mouse.move(at + by, start.y, { steps: count }); at += by; }, release: () => page.mouse.up() };
+      }
+      await sample('pressed: guide, badge, tools fade', 2, fastMs);
+      await press.move(2 * unit);
+      await sample('snap 6 → 8', 4, fastMs + 20);
+      await press.move(4 * unit);
+      await sample('snap 8 → 12 (growth revealed)', 4, fastMs + 20);
+      await press.release();
+      await sample('released (no motion)', 2, fastMs);
+      return `Kitchen in grid (8, 6, 6): the second card's end handle dragged ${device.touch ? 'by touch (CDP) ' : ''}two columns (6 → 8), then four more (8 → 12), then released.`;
+    });
+    if (want('escape-rollback')) await productStrip(browser, desk, theme, 'escape-rollback', 'grid', async (page, sections, shot, sample) => {
+      const card = placed(page, sections[1]!.id);
+      await card.evaluate((element) => element.scrollIntoView({ block: 'start' }));
+      await settled(page);
+      const unit = await step(page);
+      const box = (await endHandle(card).boundingBox())!;
+      const start = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      await page.mouse.move(start.x, start.y); await page.mouse.down();
+      await page.mouse.move(start.x + 6 * unit, start.y, { steps: 8 });
+      await wall(page, fastMs); await settled(page);
+      await shot('mid-drag at 12 of 12');
+      await page.keyboard.press('Escape');
+      await sample('after Escape', 7, baseMs + 30);
+      await page.mouse.up();
+      return 'Kitchen in grid (8, 6, 6): the second card dragged from 6 to 12, then Escape: the rollback (--duration-base).';
+    });
+    if (want('elsewhere')) await productStrip(browser, desk, theme, 'change-from-elsewhere', 'grid', async (page, sections, shot, sample) => {
+      await shot('before');
+      const id = sections[0]!.id;
+      await api.patch(`/api/sections/${id}`, { columnSpan: 12 });
+      await page.waitForFunction((sid) => document.querySelector(`[data-section-canvas] > [data-section-id="${sid}"]`)?.classList.contains('section-canvas__item--span-12') === true, id, { timeout: 15_000, polling: 'raf' });
+      await sample('after the change arrives', 7, baseMs + 30);
+      return 'Kitchen in grid (8, 6, 6): another actor sets the first card to 12 through the API; the page hears it and slides the placements (FLIP, --duration-base).';
+    });
+  }
+  await writeFile(resolve(stripsOut, 'strips.json'), JSON.stringify({ commit, rate: RATE, strips: motionStrips }, null, 2));
+}
+
 test('container layout review set', async ({ browser }) => {
   test.setTimeout(3_600_000);
   await mkdir(resolve(out, 'frames'), { recursive: true });
+  await mkdir(resolve(stripsOut, 'frames'), { recursive: true });
   if (part === 'all' || part === 'product') await productRows(browser);
+  if (part === 'all' || part === 'strips') await productStrips(browser);
   if (part === 'all' || part === 'lab') await labRows(browser);
   await writeFile(resolve(out, 'container-layout.json'), JSON.stringify({ commit, part, complete: true, entries }, null, 2));
 });
