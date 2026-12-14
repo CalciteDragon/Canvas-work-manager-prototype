@@ -873,5 +873,7 @@ test('container layout review set', async ({ browser }) => {
   if (part === 'all' || part === 'product') await productRows(browser);
   if (part === 'all' || part === 'strips') await productStrips(browser);
   if (part === 'all' || part === 'lab') await labRows(browser);
+  // A strips-only run records nothing here: it leaves a product run's entries in the same folder alone.
+  if (part === 'strips') return;
   await writeFile(resolve(out, 'container-layout.json'), JSON.stringify({ commit, part, complete: true, entries }, null, 2));
 });

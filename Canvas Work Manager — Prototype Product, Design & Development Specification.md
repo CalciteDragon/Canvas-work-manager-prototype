@@ -1914,7 +1914,7 @@ the title keeps the row's width ([decision](docs/decisions/2026-12-canvas-motion
 
 *Amended in Slice 85.5 (2026-12-14), design review round 3.* No card ever slides across another: in a pointer resize's
 snap or rollback a card that changes rows fades in at its new place over 120 ms (a card that stays in its row still
-slides), and a growing card is revealed with its own rounded corners; a card that narrows shows its width at once, its
+slides), and a growing card's new part dissolves in through a soft edge, so no text is shown cut; a card that narrows shows its width at once, its
 handle jumping with its edge. Escape returns the handle to rest at once, and the resized card stays above the others
 until what moves has settled. In a layout switch the cards are solid until it ends, and a card moving up passes beneath
 the others. A grid card's handle is as tall as the card, never its row. Full width is "Full width" in both layouts (the

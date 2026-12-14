@@ -137,8 +137,11 @@ flow-vs-grid experiment picks one layout.
 - *Snap and rollback:* a card whose row changes (its row counted by the distinct tops of the cards; in flow each card is
   its own row) no longer slides between rows under the others' translucent glass: it and its edge chrome fade in at the
   new place (`opacity`, on `--duration-fast` whatever the snap's pace). A card that stays in its row still slides on the
-  snap's pace. The resized card's growth is revealed by a clip with the card's own rounded corners
-  (`inset(0 … round var(--radius-lg))`, its top on the card's edge so both corners at the leading edge are rounded); a
+  snap's pace. The resized card's growth is revealed through a soft edge: a two-layer mask (end edge and
+  bottom, `mask-composite: intersect`, 64 px of outset with `mask-clip: no-clip` so the shadow and focus ring stay
+  whole) whose 40 px feather sits over the old edge and whose size grows to the new one. A rounded clip was tried first
+  (`inset(0 … round var(--radius-lg))`); the re-capture showed it still cut a row's meta mid-word at the old edge
+  ("Due 18 Sep 202"), so the reveal dissolves the growth in instead (item 2a's fallback). A
   narrower card shows its width at once and its edge chrome jumps with the edge. `CanvasMotion.snap` returns a promise
   that settles when its animations have finished.
 - *Escape's rollback:* the handle drops its dragging state before the rollback renders (the bar's drag look keys on
