@@ -29,6 +29,7 @@ verification follow-ups rather than feature slices.
 | 23 | Slice 23 — Dashboard configuration | Add, remove, reorder, hide and resize dashboard widgets from the UI, persisted per persona | [23-dashboard-configuration.md](planned/23-dashboard-configuration.md) |
 | 24 | Slice 24 — AI project summaries and tool experiments | AI Summary section behind aiSummarySections, and the §56 tool-shape experiments run against real clients | [24-ai-project-summaries-and-tool-experiments.md](planned/24-ai-project-summaries-and-tool-experiments.md) |
 | 86 | Slice 86 — Touch and real-device follow-up | The touch work the overhaul deferred: the hybrid-device touch query, a real-device check of 85.1 deviations 1 and 9, the non-Chromium header Tab order and the 320 More menu's scroll cue | [86-touch-and-real-device-follow-up.md](planned/86-touch-and-real-device-follow-up.md) |
+| 88 | Slice 88 — Agent-written daily digest | The daily digest is written by the person's connected agent over MCP instead of by a host-side AI provider, so no API key is needed | [88-agent-written-daily-digest.md](planned/88-agent-written-daily-digest.md) |
 
 ### Completed
 

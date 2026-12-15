@@ -505,3 +505,16 @@ describe('MCP stdio entry (§59)', () => {
     await activityRead(restoreEventId);
   }, budget(3));
 });
+
+describe('stdio in hosted mode (Slice 87)', () => {
+  it('refuses to start: a hosted machine has no headerless door', async () => {
+    const { spawnSync } = await import('node:child_process');
+    const result = spawnSync(process.execPath, ['--import', 'tsx', join(here, 'stdio.ts')], {
+      env: { ...process.env, CWM_MODE: 'hosted', CWM_MCP_TOKEN: 'prototype-user-a-readwrite' },
+      encoding: 'utf8',
+      timeout: 30_000,
+    });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toMatch(/local-only/);
+  }, 40_000);
+});

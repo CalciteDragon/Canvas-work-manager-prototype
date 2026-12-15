@@ -89,7 +89,16 @@ const loadDefinitions = async (path: string, load: () => Promise<Persistence>): 
 };
 
 /** Start the ordinary stdio server, optionally composing a test child's clock, persistence and reply gate. */
+/** `CWM_MODE` as `readHostConfig` reads it, without demanding the hosted settings stdio would never use. */
+const readHostConfigMode = (): string => process.env['CWM_MODE']?.trim() || 'local';
+
 export const startStdio = async (hooks: StdioStartupHooks = {}): Promise<void> => {
+  // Slice 87: stdio has no headers and authenticates with §51's fixture tokens, which are dead
+  // in hosted mode. A hosted machine has no stdio door at all.
+  if (readHostConfigMode() === 'hosted') {
+    console.error('the stdio MCP server is local-only; a hosted workspace connects agents at /mcp/c/<connection>');
+    process.exit(1);
+  }
   const token = process.env['CWM_MCP_TOKEN'];
   if (token === undefined || token.trim() === '') {
     console.error('CWM_MCP_TOKEN is required for the prototype stdio server');

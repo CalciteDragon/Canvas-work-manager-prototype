@@ -78,11 +78,11 @@ an MCP URL and signing in, with no process on anyone's machine.
   - On a match, it records the user's WorkOS id (only when WorkOS reports `email_verified: true`, so an
     unverified sign-up with the owner's address binds nothing) in the **owner binding**
     (`<data dir>/auth.json`, owned by the host's auth module, outside schema-v6 data). It
-    sets an `HttpOnly`, `Secure`, `SameSite=Lax` sealed cookie
-    `{ sub, email, expiresAt }` with a 7-day max-age, and redirects to `/`.
+    sets an `HttpOnly`, `Secure`, `SameSite=Lax` signed cookie
+    `{ sub, email, expiresAt }` with a 30-day max-age, and redirects to `/`.
   - Otherwise it sets no cookie and serves a plain "This workspace is private" page.
-- `POST /auth/logout` clears the cookie. A sealed cookie has no server state, so a copied
-  cookie stays valid until it expires. The 7-day limit bounds that, and the decision entry
+- `POST /auth/logout` clears the cookie. A signed cookie has no server state, so a copied
+  cookie stays valid until it expires. The 30-day limit bounds that, and the decision entry
   records the trade-off.
 - Every hosted actor is the document's **owner user** (the first user), so the domain sees
   exactly today's `ActorContext`. Both `resolveActor` and `resolveIdentityUser` (`/api/me`)
@@ -228,7 +228,7 @@ unchanged.
 | `apps/prototype-host/api/routes.ts` | modify | `setupOf` answers `auth: bearer` or `auth: oauth` and the matching `mcpUrl` |
 | `apps/prototype-host/router.ts` | modify | Raw prefix mounts; hosted same-origin check; no CORS when hosted |
 | `apps/prototype-host/static.ts` | create | Confined static serving, GET-only fallback outside reserved prefixes |
-| `apps/prototype-host/auth/session.ts` | create | Sealed cookie: seal, unseal, set, clear; 7-day max-age |
+| `apps/prototype-host/auth/session.ts` | create | Signed cookie: seal, unseal, set, clear; 30-day max-age |
 | `apps/prototype-host/auth/owner-binding.ts` | create | `auth.json` beside the data file: the owner's WorkOS ids |
 | `apps/prototype-host/auth/authkit.ts` | create | Authorization URL, code exchange, JWKS cache, access-token verification |
 | `apps/prototype-host/auth/hosted-agent-authenticator.ts` | create | Verified token + connection id → `ActorContext`; one 401 |
@@ -258,7 +258,7 @@ unchanged.
 | `Dockerfile`, `.dockerignore`, `render.yaml` | create | Acceptance step 4 |
 | `docs/decisions/2026-12-hosted-mode-lifts-production-oauth.md` | create | §80 lifted for one origin; provider over our own server; Render |
 | `docs/decisions/2026-12-agents-connect-to-a-per-connection-url.md` | create | Permissions chosen up front, bound by `aud`; generic `/mcp` rejected |
-| `docs/decisions/2026-12-browser-session-is-a-sealed-cookie.md` | create | Cookie (`EventSource`, no tokens in JS); logout trade-off |
+| `docs/decisions/2026-12-browser-session-is-a-signed-cookie.md` | create | Cookie (`EventSource`, no tokens in JS); logout trade-off |
 | Amendments: `2026-08-agent-tokens-are-fixtures-not-records.md`, `2026-08-host-cors-over-dev-proxy.md`, `2026-08-stdio-token-and-live-auth.md` | modify | Local-only in hosted mode |
 | `docs/decisions/README.md` | modify | Index |
 | Spec §5–§7, §18, §46, §50, §51, §61 (setup answer), §62, §80 | modify | Dated amendments |
@@ -342,8 +342,10 @@ unchanged.
 
 ## Open questions
 
-Asked of Tyler on 2026-12-15 with recommendations. Work proceeds on the recommended
-answers.
+Asked of Tyler on 2026-12-15 with recommendations. He answered at 10:21Z: the
+recommended answers for 3 to 6, a 30-day sign-in for 7, and for 8 "rewire the AI digest to
+run on MCP calls so we don't need an anthropic key". The rewire is the next slice (88), so
+this one stays focused. Here, hosted uses the mock provider and needs no key.
 
 1. **Hosting platform.** *Answered: Render* (Tyler, 2026-12-15). It needs the $7-a-month
    instance plus $0.25 a month for a 1 GB disk.
@@ -361,7 +363,7 @@ answers.
    suggested 87a (hosted, sign-in, deploy) and 87b (agent OAuth). Pending Tyler's answer,
    the build runs in that order inside one slice. Part A's commits land first and are
    green on their own, so a split stays cheap.
-7. **Sign-in length.** 7 days. Recommended.
+7. **Sign-in length.** *Answered: 30 days* (Tyler).
 8. **AI digest when hosted.** Mock until Tyler sets both `PROTOTYPE_AI_PROVIDER=real`
    and `ANTHROPIC_API_KEY` in Render (the switch is `PROTOTYPE_AI_PROVIDER`, `main.ts`).
    Recommended.

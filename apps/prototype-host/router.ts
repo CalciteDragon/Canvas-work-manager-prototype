@@ -137,7 +137,31 @@ export const corsHeaders = (origin: string | undefined): Record<string, string> 
   };
 };
 
-export function createRequestHandler(routes: RouteTable, rawRoutes: RawRouteTable = {}) {
+/**
+ * Slice 87's hosted additions to the request handler. Absent locally, where nothing changes.
+ *
+ * - `prefixRoutes`: raw mounts matched by path prefix (`/auth/`, `/mcp/c/`,
+ *   `/.well-known/oauth-protected-resource/`), for answers the JSON route table cannot give:
+ *   redirects, cookies, HTML, the MCP transport.
+ * - `fallback`: the web app's static files, for any path outside {@link RESERVED_PREFIXES}.
+ * - `publicOrigin`: no CORS headers at all (browser, API and MCP share one origin), and every
+ *   write must carry an `Origin` equal to it, since the session cookie is ambient (CSRF).
+ */
+export interface HostedRequestOptions {
+  readonly publicOrigin: string;
+  readonly prefixRoutes?: readonly (readonly [prefix: string, handler: RawRouteHandler])[];
+  readonly fallback?: RawRouteHandler;
+}
+
+/** Paths the static fallback never answers: each has its own 404 in its own words. */
+export const RESERVED_PREFIXES = ['/api/', '/api', '/prototype/', '/mcp', '/auth/', '/.well-known/'] as const;
+
+export const isReservedPath = (path: string): boolean =>
+  RESERVED_PREFIXES.some((prefix) => path === prefix || path.startsWith(prefix.endsWith('/') ? prefix : `${prefix}/`));
+
+const SAFE_METHODS = new Set(['GET', 'HEAD']);
+
+export function createRequestHandler(routes: RouteTable, rawRoutes: RawRouteTable = {}, hosted?: HostedRequestOptions) {
   return async function handleRequest(request: IncomingMessage, response: ServerResponse): Promise<void> {
     const url = new URL(request.url ?? '/', 'http://127.0.0.1');
     const raw = rawRoutes[url.pathname];
@@ -145,7 +169,21 @@ export function createRequestHandler(routes: RouteTable, rawRoutes: RawRouteTabl
       await raw(request, response);
       return;
     }
-    const cors = corsHeaders(request.headers.origin);
+    const prefixed = hosted?.prefixRoutes?.find(([prefix]) => url.pathname.startsWith(prefix));
+    if (prefixed !== undefined) {
+      await prefixed[1](request, response);
+      return;
+    }
+    if (hosted !== undefined && !isReservedPath(url.pathname) && hosted.fallback !== undefined) {
+      await hosted.fallback(request, response);
+      return;
+    }
+    if (hosted !== undefined && !SAFE_METHODS.has(request.method ?? 'GET') && request.headers.origin !== hosted.publicOrigin) {
+      response.writeHead(403, { 'content-type': 'application/json' });
+      response.end(JSON.stringify({ error: 'forbidden', message: 'cross-origin request refused' }));
+      return;
+    }
+    const cors = hosted === undefined ? corsHeaders(request.headers.origin) : {};
 
     // Preflight is answered before the route table, not through it: `match()` requires the
     // pattern's method to equal the request's, and no pattern is OPTIONS — so a preflight

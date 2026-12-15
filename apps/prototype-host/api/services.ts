@@ -1,3 +1,4 @@
+import { createToolRegistry } from '@cwm/mcp-tools';
 import { ActivityService, AgentConnectionService, ArchivedProjectsService, DashboardService, OperationHistoryService, ProgressService, ProjectArchiveService, ProjectJournalService, ProjectTodosService, PrototypeAIProvider, PrototypeIdGenerator, ProjectPageService, ProjectService, ReflectionService, RepositoryOperationRecorder, SectionService, SectionShortcutService, SimulatedClock, TaskService, TimelineService, WorkspaceService } from '@cwm/domain';
 import type { AIProvider } from '@cwm/domain';
 import { PrototypeAgentAuthenticator } from '../auth/prototype-agent-authenticator.ts';
@@ -29,6 +30,12 @@ export interface CreateApiOptions {
   ai?: AIProvider;
   /** §62's fan-out. Injected by tests that want to watch it; built here otherwise. */
   events?: LiveEventHub;
+  /**
+   * Slice 87: `false` in hosted mode. §51's fixture and derived tokens are pointers with no
+   * security value, and a derived token is readable from a hosted connection's public URL, so
+   * the hosted host never builds the authenticator that would accept them.
+   */
+  localAgentTokens?: boolean;
 }
 
 export interface HostServices extends ApiDependencies {
@@ -81,8 +88,26 @@ export const createApi = (persistence: Persistence, options: CreateApiOptions = 
     history: new OperationHistoryService({ histories: operationHistories, actions: operationActions, sections, shortcuts, pages, projects, tasks, milestones, reflections, activity, clock, unitOfWork }),
     agents: connections,
     // §51's tokens only work on localhost — `main.ts` binds to 127.0.0.1 for this reason.
-    authenticator: new PrototypeAgentAuthenticator({ agents, users, connections }),
+    ...(options.localAgentTokens === false ? {} : { authenticator: new PrototypeAgentAuthenticator({ agents, users, connections }) }),
   };
 };
+
+/** The MCP tool registry over the host's services: the same thirty-eight tools in every mode. */
+export const toolRegistryFor = (api: HostServices) =>
+  createToolRegistry({
+    projects: api.projects,
+    pages: api.pages,
+    todos: api.todos,
+    archive: api.archive,
+    archivedProjects: api.archivedProjects,
+    journal: api.journal,
+    tasks: api.tasks,
+    reflections: api.reflections,
+    sections: api.sections,
+    shortcuts: api.shortcuts,
+    dashboard: api.dashboard,
+    workspace: api.workspace,
+    history: api.history,
+  });
 
 export const createApiRouteTable = (persistence: Persistence) => createApiRoutes(createApi(persistence));

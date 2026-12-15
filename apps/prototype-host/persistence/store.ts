@@ -64,8 +64,10 @@ export interface Persistence {
 }
 
 /** Seeds on first run so a fresh clone can `curl` without a setup step (§76). */
-export const loadPersistence = async (path = dataFilePath()): Promise<Persistence> => {
-  if (!(await exists(path))) await writeSeedFile(undefined, { targetPath: path });
+export const loadPersistence = async (path = dataFilePath(), options: { ownerOnly?: boolean } = {}): Promise<Persistence> => {
+  // Slice 87: the hosted first boot keeps only the owner persona and workspace. An existing file
+  // is never reseeded, hosted or not.
+  if (!(await exists(path))) await writeSeedFile(undefined, { targetPath: path, ownerOnly: options.ownerOnly === true });
 
   const store = await JsonDataStore.load(path);
   return {

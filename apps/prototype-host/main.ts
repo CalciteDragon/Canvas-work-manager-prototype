@@ -3,9 +3,11 @@ import { fileURLToPath } from 'node:url';
 import { resolve as resolvePath } from 'node:path';
 import type { AddressInfo } from 'node:net';
 import { SimulatedClock } from '@cwm/domain';
-import { createToolRegistry } from '@cwm/mcp-tools';
-import { createRequestHandler, healthRoutes, type RawRouteTable, type RouteTable } from './router.ts';
-import { aiProviderFor, createApi } from './api/services.ts';
+import { createRequestHandler, healthRoutes, type HostedRequestOptions, type RawRouteTable, type RouteTable } from './router.ts';
+import { readHostConfig } from './config.ts';
+import { buildHostedHost } from './hosted-host.ts';
+import { loadOwnerBinding, ownerBindingPath } from './auth/owner-binding.ts';
+import { aiProviderFor, createApi, toolRegistryFor } from './api/services.ts';
 import { createApiRoutes } from './api/routes.ts';
 import { acquireDataFileOwnership, type DataFileOwnership, type UnitOfWork } from '@cwm/repositories';
 import { dataFilePath, loadPersistence } from './persistence/store.ts';
@@ -63,9 +65,10 @@ export function start(
   port: number = DEFAULT_PORT,
   routes: RouteTable = healthRoutes,
   rawRoutes: RawRouteTable = {},
+  hosted?: { bindAddress: string; options: HostedRequestOptions },
 ): Promise<Server> {
   return new Promise((resolve, reject) => {
-    const server = createServer(createRequestHandler(routes, rawRoutes));
+    const server = createServer(createRequestHandler(routes, rawRoutes, hosted?.options));
     let listening = false;
 
     // Kept for the server's whole life: without it, any error after a successful
@@ -79,7 +82,7 @@ export function start(
       reject(error);
     });
 
-    server.listen(port, HOST, () => {
+    server.listen(port, hosted?.bindAddress ?? HOST, () => {
       listening = true;
       resolve(server);
     });
@@ -153,6 +156,13 @@ export function releaseOnExit(ownership: HostOwnership): void {
   }
 }
 
+/**
+ * Slice 87: the built web app the hosted host serves. `CWM_WEB_ROOT` overrides it; the default
+ * is Angular's output for `apps/web`.
+ */
+export const webRootPath = (): string =>
+  process.env['CWM_WEB_ROOT']?.trim() || fileURLToPath(new URL('../web/dist/web/browser', import.meta.url));
+
 const isDirectRun =
   process.argv[1] !== undefined &&
   resolvePath(process.argv[1]) === resolvePath(fileURLToPath(import.meta.url));
@@ -178,7 +188,8 @@ if (isDirectRun) {
     process.on('exit', () => releaseOnExit(held));
     // Loading the data file after the port means a broken or missing document fails the
     // start loudly, rather than surfacing as a 500 on the first request.
-    const persistence = await loadPersistence();
+    const config = readHostConfig();
+    const persistence = await loadPersistence(undefined, { ownerOnly: config.mode === 'hosted' });
 
     // The clock and the AI provider are built here, not inside `createApi`, because the
     // development panel has to hold the *same instances* the services are wired with —
@@ -187,41 +198,47 @@ if (isDirectRun) {
     const clock = new SimulatedClock();
     const ai = new SwitchableAIProvider(aiProviderFor(process.env['PROTOTYPE_AI_PROVIDER']));
     const runtime = new PrototypeRuntime({ persistence, clock, ai, aiProvider: aiProviderMode });
-    const api = createApi(persistence, { clock, ai });
-    const registry = createToolRegistry({
-      projects: api.projects,
-      pages: api.pages,
-      todos: api.todos,
-      archive: api.archive,
-      archivedProjects: api.archivedProjects,
-      journal: api.journal,
-      tasks: api.tasks,
-      reflections: api.reflections,
-      sections: api.sections,
-      shortcuts: api.shortcuts,
-      dashboard: api.dashboard,
-      workspace: api.workspace,
-      history: api.history,
-    });
-    const mcp = createAuthenticatedMcpHandler({ registry, authenticator: api.authenticator! });
+    const api = createApi(persistence, { clock, ai, localAgentTokens: config.mode === 'local' });
+    const registry = toolRegistryFor(api);
+    let mcp: { close(): Promise<void> };
+    let server: Server;
+    if (config.mode === 'hosted') {
+      // Slice 87: one owner's workspace at a public origin. No rig routes, no plain `/mcp`,
+      // no §51 tokens: see `hosted-host.ts`.
+      const hosted = buildHostedHost({
+        config,
+        persistence,
+        api,
+        registry,
+        owners: await loadOwnerBinding(ownerBindingPath(persistence.path)),
+        webRoot: webRootPath(),
+      });
+      mcp = hosted;
+      server = await start(port, hosted.routes, hosted.rawRoutes, { bindAddress: config.bindAddress, options: hosted.options });
+      const actualPort = (server.address() as AddressInfo).port;
+      console.log(`prototype-host (hosted) listening on ${config.bindAddress}:${actualPort} as ${config.publicOrigin} — data ${persistence.path}`);
+    } else {
+      const local = createAuthenticatedMcpHandler({ registry, authenticator: api.authenticator! });
 
-    // Slice 83: a connection's setup names this host's own `/mcp`, with the port it bound
-    // (read after the listen, since a configured 0 binds a free one).
-    let mcpUrl = `http://${HOST}:${port}/mcp`;
-    const server = await start(port, {
-      ...healthRoutes,
-      ...createPrototypeRoutes(runtime, {}, api.events),
-      ...createApiRoutes({ ...api, mcpUrl: () => mcpUrl }),
-    }, {
-      '/mcp': createMcpNodeHandler(mcp),
-      // §62. A raw mount because a route table returning one result cannot hold a socket
-      // open. Shutdown needs nothing extra: `stop()`'s `closeAllConnections()` destroys the
-      // mid-request socket and the handler's own `close` listener clears its heartbeat.
-      '/prototype/events': createEventStreamHandler(api.events, persistence.store),
-    });
-    const actualPort = (server.address() as AddressInfo).port;
-    mcpUrl = `http://${HOST}:${actualPort}/mcp`;
-    console.log(`prototype-host listening on http://${HOST}:${actualPort} — data ${persistence.path}`);
+      // Slice 83: a connection's setup names this host's own `/mcp`, with the port it bound
+      // (read after the listen, since a configured 0 binds a free one).
+      let mcpUrl = `http://${HOST}:${port}/mcp`;
+      server = await start(port, {
+        ...healthRoutes,
+        ...createPrototypeRoutes(runtime, {}, api.events),
+        ...createApiRoutes({ ...api, mcpUrl: () => mcpUrl }),
+      }, {
+        '/mcp': createMcpNodeHandler(local),
+        // §62. A raw mount because a route table returning one result cannot hold a socket
+        // open. Shutdown needs nothing extra: `stop()`'s `closeAllConnections()` destroys the
+        // mid-request socket and the handler's own `close` listener clears its heartbeat.
+        '/prototype/events': createEventStreamHandler(api.events, persistence.store),
+      });
+      const actualPort = (server.address() as AddressInfo).port;
+      mcpUrl = `http://${HOST}:${actualPort}/mcp`;
+      console.log(`prototype-host listening on http://${HOST}:${actualPort} — data ${persistence.path}`);
+      mcp = local;
+    }
 
     let stopping = false;
     for (const signal of ['SIGINT', 'SIGTERM'] as const) {

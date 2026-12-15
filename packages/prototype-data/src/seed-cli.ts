@@ -14,7 +14,37 @@ export interface SeedFileOperations {
 export interface WriteSeedOptions {
   targetPath?: string;
   fileOperations?: SeedFileOperations;
+  /**
+   * Slice 87: keep only the first persona and that persona's workspace. The hosted host's
+   * first boot writes the default seed this way, so the public workspace starts with its one
+   * owner and no strangers' empty workspaces.
+   */
+  ownerOnly?: boolean;
 }
+
+/**
+ * The document with every persona but the first removed, together with the workspaces they own
+ * and anything that names them. Refuses, rather than leaving a dangling reference, when a
+ * removed persona still owns content: the result must load under the store's integrity checks.
+ */
+export const ownerOnlyDocument = <T extends ReturnType<typeof buildSeed>>(document: T): T => {
+  const owner = document.users[0];
+  if (owner === undefined) throw new RangeError('the seed has no users');
+  const others = new Set(document.users.slice(1).map(({ id }) => id as string));
+  const otherWorkspaces = new Set(document.workspaces.filter(({ id }) => id !== owner.workspaceId).map(({ id }) => id as string));
+  const mentions = (row: unknown): boolean =>
+    Object.values(row as Record<string, unknown>).some((value) => typeof value === 'string' && (others.has(value) || otherWorkspaces.has(value)));
+  for (const [key, rows] of Object.entries(document)) {
+    if (!Array.isArray(rows) || key === 'users' || key === 'workspaces') continue;
+    const stray = rows.find(mentions);
+    if (stray !== undefined) throw new RangeError(`ownerOnly: ${key} still references a removed persona`);
+  }
+  return {
+    ...document,
+    users: [owner],
+    workspaces: document.workspaces.filter(({ id }) => id === owner.workspaceId),
+  };
+};
 
 export const DEFAULT_SEED_NAME = 'personal-workspace';
 export const DEFAULT_DATA_PATH = fileURLToPath(new URL('../../../.prototype/data.json', import.meta.url));
@@ -33,7 +63,8 @@ export const writeSeedFile = async (seedNameInput?: string, options: WriteSeedOp
   const seedName = resolveSeedName(seedNameInput);
   const targetPath = options.targetPath ?? DEFAULT_DATA_PATH;
   const fileOperations = options.fileOperations ?? nodeFileOperations;
-  const document = PrototypeDocumentSchema.parse(buildSeed(seedName));
+  const seed = buildSeed(seedName);
+  const document = PrototypeDocumentSchema.parse(options.ownerOnly === true ? ownerOnlyDocument(seed) : seed);
   const temporaryPath = `${targetPath}.tmp`;
 
   await fileOperations.mkdir(dirname(targetPath), { recursive: true });
