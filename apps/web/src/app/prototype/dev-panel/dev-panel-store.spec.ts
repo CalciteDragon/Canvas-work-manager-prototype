@@ -136,9 +136,9 @@ describe('DevPanelStore', () => {
       });
     });
 
-    it('files notes under the slice in progress (Slice 85.5, the container layout pass)', () => {
-      // The one literal: the container layout pass's friction notes must read `slice: 85.5` (§79). Bump it with the constant.
-      expect(CURRENT_SLICE).toBe(85.5);
+    it('files notes under the slice in progress (Slice 87, the hosted workspace)', () => {
+      // The one literal: the hosted workspace's friction notes must read `slice: 87` (§79). Bump it with the constant.
+      expect(CURRENT_SLICE).toBe(87);
     });
 
     it('captures a null project off a project page, and does not reload', async () => {

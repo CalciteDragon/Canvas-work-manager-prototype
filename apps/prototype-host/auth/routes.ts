@@ -36,6 +36,8 @@ const page = (response: ServerResponse, status: number, title: string, body: str
   response.end(
     `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">` +
       `<title>${title} · Canvas Work Manager</title>` +
+      // The app's own theme isn't loaded here; follow the device's light or dark setting at least.
+      `<style>:root{color-scheme:light dark}a{color:inherit}</style>` +
       `<body style="font-family: system-ui, sans-serif; max-width: 32rem; margin: 15vh auto; padding: 0 1.5rem; line-height: 1.5">` +
       `<h1 style="font-size: 1.4rem">${title}</h1>${body}</body></html>`,
   );
@@ -99,7 +101,7 @@ export const createAuthRoutes = (dependencies: AuthRouteDependencies) => {
       // Only a verified address on the allowlist is the owner: an unverified sign-up that
       // borrowed the owner's email binds nothing and gets no session.
       if (!user.emailVerified || !config.ownerEmails.has(user.email)) {
-        page(response, 403, 'This workspace is private', '<p>You’re signed in, but this workspace belongs to someone else.</p>', {
+        page(response, 403, 'This workspace is private', '<p>You’re signed in, but this workspace belongs to someone else.</p><p><a href="/auth/login">Sign in with another account</a></p>', {
           'set-cookie': clearLogin,
         });
         return;

@@ -186,7 +186,10 @@ describe('browser sign-in (Slice 87)', () => {
     const rig = await startRig({ bindOwner: false });
     const done = await signIn(rig, 'someone@example.com');
     expect(done.status).toBe(403);
-    expect(await done.text()).toContain('This workspace is private');
+    const html = await done.text();
+    expect(html).toContain('This workspace is private');
+    // A way back, for someone who signed in with the wrong account.
+    expect(html).toContain('href="/auth/login"');
     expect(done.headers.getSetCookie().some((cookie) => cookie.startsWith(`${SESSION_COOKIE}=`))).toBe(false);
   });
 
