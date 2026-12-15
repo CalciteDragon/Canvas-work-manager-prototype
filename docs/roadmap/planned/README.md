@@ -29,10 +29,10 @@ Archive layouts](../completed/81.1-dashboard-and-archive-layouts.md), the last r
 the routes 85.1's Open question 1 (a) split off, completed on 2026-12-10 (Gate 2 passed). The targeted close-out, [Slice 85.3](../completed/85.3-targeted-close-out.md),
 completed on 2026-12-12: the stop rule holds, and the owner routed the 11 open S2 records to be fixed. It created two
 candidates that are not on §82's list:
-- [Slice 85.4 — Close-out fixes](../active/85.4-close-out-fixes.md) holds those 11 S2 records and is active (Gate 2 passed;
-  its real use waits for [Slice 85.5 — Container layout pass](../active/85.5-container-layout-pass.md), the owner's
-  container layout pass, active, its plan accepted);
+- [Slice 85.4 — Close-out fixes](../completed/85.4-close-out-fixes.md) fixed those 11 S2 records and completed on
+  2026-12-15, after [Slice 85.5 — Container layout pass](../completed/85.5-container-layout-pass.md), the owner's
+  container layout pass, completed the same day; 85.4's re-measure counts 0 open S2, so the UI/UX overhaul is closed;
 - [Slice 86 — Touch and real-device follow-up](86-touch-and-real-device-follow-up.md) holds the touch work the
   overhaul deferred.
 
-See the umbrella's [handoff](../active/70-ui-ux-overhaul.md#next-chat-handoff--phase-3-slice-plan).
+See the umbrella's [handoff](../completed/70-ui-ux-overhaul.md#next-chat-handoff--phase-3-slice-plan).

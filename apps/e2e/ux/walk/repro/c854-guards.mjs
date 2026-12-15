@@ -1,4 +1,4 @@
-// Slice 85.4 step 7a, the guards at `CY` (docs/roadmap/active/85.4-close-out-fixes.md, "The re-measure"): axe through
+// Slice 85.4 step 7a, the guards at `CY` (docs/roadmap/completed/85.4-close-out-fixes.md, "The re-measure"): axe through
 // `AxeBuilder` (with `target-size`, as `capture.ts` runs it, reduced motion) over the cells RU, RT, RL and RP change, both
 // themes, at their widths (the 320 run's light cells, and task-remove-feedback's four panels). Two walk daemons on the
 // static build of `CY` (`static.mjs apps/web/dist/web/browser 4202`, `walkd.mjs --static 4202`): c854-desk (host 4369,

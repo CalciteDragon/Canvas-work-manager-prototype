@@ -262,6 +262,11 @@ into, leaves 0 open S2, after a re-measure of that criterion alone. See the amen
 close-out](../decisions/2026-12-targeted-close-out-after-85-1.md) and [the S2
 threshold](../decisions/2026-11-overhaul-s2-stop-threshold.md).
 
+**Slice 85.4 close note (2026-12-15).** The re-measure of open S2 at 85.4's `CY`, after the owner's container layout
+pass (Slice 85.5), counted 0, with the guards holding, so the overhaul ended and its umbrella closed. See the
+amendments to [the close-out](../decisions/2026-12-targeted-close-out-after-85-1.md) and [the S2
+threshold](../decisions/2026-11-overhaul-s2-stop-threshold.md).
+
 Close the umbrella with an outcome that links the baseline and final contact sheets.
 
 ---

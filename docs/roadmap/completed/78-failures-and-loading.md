@@ -633,7 +633,7 @@ The raw write slots left by parts a–d are listed in their entries above.
   that was built. The rig presses pins before opening Details (S4E).
 - Profile 78 in `build-sheet.mjs` is not written yet; it is Stage 5's.
 
-Redesign slice 6b-1 under the [UI/UX overhaul umbrella](../active/70-ui-ux-overhaul.md). Redesign slice 6b
+Redesign slice 6b-1 under the [UI/UX overhaul umbrella](../completed/70-ui-ux-overhaul.md). Redesign slice 6b
 ("States", theme **TH10** "Empty, loading, error and archived states are accidental" in
 [themes.json](../70-ui-ux/themes.json)) is **split** by the user's choice on 2026-10-29, as slices
 4 and 6 were. This slice, **6b-1**, takes the failure and loading half. **6b-2** is
@@ -1536,7 +1536,7 @@ Paths are under `apps/web/src/app/` unless stated. "(+ spec)" means the colocate
 | `README.md` (line 147) | modify | The real provider leaves a `null` digest and six widgets; the reason is still on the console |
 | `docs/architecture/prototype-host/why.md` (line 52), `docs/architecture/prototype-host/prototype-runtime/why.md` (line 63), `docs/architecture/prototype-host/api/how.md` (line 57), `docs/architecture/web/dashboard/why.md` (line 39) | modify | Same |
 | `docs/architecture/web/{how,what}.md`, `web/core/*`, `web/dashboard/*`, `web/projects/*`, `web/tasks/*`, `web/prototype-tooling/*`, `docs/architecture/contracts/what.md`, `docs/architecture/domain/{how,what}.md`, `docs/architecture/mcp-tools/what.md`, `docs/architecture/testing/{how,what}.md` | modify | What is now true |
-| `docs/roadmap/active/70-ui-ux-overhaul.md` | modify | Handoff: 6b split into 78 and 79 |
+| `docs/roadmap/completed/70-ui-ux-overhaul.md` | modify | Handoff: 6b split into 78 and 79 |
 | `docs/architecture/web/overview.md`, `docs/architecture/prototype-host/api/overview.md`, `docs/architecture/{contracts,domain}/why.md`, `docs/roadmap/planned/79-empty-archived-and-editing.md` | modify | What is now true; the decision linked from each system it shapes; 79's handoff |
 
 ## Implementation sequence

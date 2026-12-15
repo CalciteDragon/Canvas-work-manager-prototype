@@ -1,7 +1,7 @@
 # Slice 85.4 Gate 2: close-out fixes
 
 **Zero gate failures: every routed record's "after" shows its expected outcome, and nothing outside the four fixes
-moved.** This is the owner's Gate 2 sheet for [Slice 85.4](../../active/85.4-close-out-fixes.md), which fixes the 11
+moved.** This is the owner's Gate 2 sheet for [Slice 85.4](../../completed/85.4-close-out-fixes.md), which fixes the 11
 S2 records the targeted close-out left open (with two joined S2 records and one S3 anchor), so the UI/UX overhaul can
 close at 0 open S2. Zero gate failures does not mean visual acceptance: that is the owner's call below.
 

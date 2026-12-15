@@ -989,7 +989,7 @@ Confirmed for B at step 3 (2026-11-10).
 | `docs/decisions/README.md` | Index |
 | `docs/architecture/web/{overview,why,what,how}.md`, `web/core/*`, `web/projects/*`, `web/dashboard/how.md`, `web/prototype-tooling/*`, `testing/{what,how}.md` | What is now true |
 | `docs/guides/first-milestone-walkthrough.md`, `README.md` | Where they name the column or the gear |
-| `docs/roadmap/active/70-ui-ux-overhaul.md`, `docs/roadmap/goals.md` | Handoff; comb item 1 closed; slice 81.1 queued (Q1 (a)) |
+| `docs/roadmap/completed/70-ui-ux-overhaul.md`, `docs/roadmap/goals.md` | Handoff; comb item 1 closed; slice 81.1 queued (Q1 (a)) |
 
 ## Implementation sequence
 
@@ -1932,7 +1932,7 @@ a file of their own; `work-create-dialog.html` and `.stories.ts`, `project-more-
 needed no change; and step 15 made the one fix above.
 
 **Deferred**
-- To the umbrella's [§8 comb list](../active/70-ui-ux-overhaul.md#8-comb-list) (items 18–22): the current item keeps its own
+- To the umbrella's [§8 comb list](../completed/70-ui-ux-overhaul.md#8-comb-list) (items 18–22): the current item keeps its own
   workstreams collapsed, so an agent's new child arrives hidden; Legacy shelving cannot be reached from the tree;
   focus falls to `body` after header Undo or Redo of a creation (true on the pre-slice build too); "1 items" on
   Archive; and the phone header's end edge, should the comb want it, with the measurements above. Leftover comb

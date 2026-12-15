@@ -13,11 +13,7 @@ verification follow-ups rather than feature slices.
 <!-- roadmap:begin -->
 ### Active
 
-| Slice | Title | Summary | Plan |
-|---|---|---|---|
-| 70 | Slice 70 — UI/UX overhaul — evidence and direction | User-requested frosted-glass redesign: evidence and direction through Gate 1 (done), then the redesign slices in layer order until the protocol's stop rule | [70-ui-ux-overhaul.md](active/70-ui-ux-overhaul.md) |
-| 85.4 | Slice 85.4 — Close-out fixes | The overhaul's open S2 records, routed by the owner at the close-out sheet: the phone Undo label, the 320 removal toast, the Design Lab at phone width and the Calendar and Search placeholders | [85.4-close-out-fixes.md](active/85.4-close-out-fixes.md) |
-| 85.5 | Slice 85.5 — Container layout pass | The owner's container layout pass before 85.4's real use: a flow and grid picker on the canvas, clean add-section and resize controls, and animated, intuitive moving and resizing in both layouts | [85.5-container-layout-pass.md](active/85.5-container-layout-pass.md) |
+_Nothing is active. Start one with `node scripts/roadmap.mjs start docs/roadmap/planned/<file>`._
 
 ### Planned
 
@@ -135,4 +131,7 @@ verification follow-ups rather than feature slices.
 | 85.1 | Slice 85.1 — Comb fixes | 2026-12-09 | The second comb's canvas, overlay and layout records: W3-006 first, 0 gate failures, Gate 2 passed; navigation, words and states split to 85.2 | [85.1-comb-fixes-2.md](completed/85.1-comb-fixes-2.md) |
 | 85.2 | Slice 85.2 — Comb fixes: navigation, words and states | 2026-12-10 | The second comb's navigation, words and states records: 0 gate failures, Gate 2 passed, real use recorded; the targeted close-out follows | [85.2-comb-fixes-navigation-words-states.md](completed/85.2-comb-fixes-navigation-words-states.md) |
 | 85.3 | Slice 85.3 — Targeted close-out | 2026-12-12 | The overhaul's targeted close-out: all five stop-rule criteria hold at CX (11 open S2); the owner routed the 11 open S2 to Slice 85.4 to be fixed, so the umbrella stays open; Slice 86 holds the touch follow-up | [85.3-targeted-close-out.md](completed/85.3-targeted-close-out.md) |
+| 70 | Slice 70 — UI/UX overhaul — evidence and direction | 2026-12-15 | The UI/UX overhaul: Gate 0 baseline, Gate 1's Depth direction, the redesign slices with their Gate 2s, two §8 combs and a targeted close-out; closed at 0 open S2 after Slices 85.4 and 85.5 | [70-ui-ux-overhaul.md](completed/70-ui-ux-overhaul.md) |
+| 85.4 | Slice 85.4 — Close-out fixes | 2026-12-15 | The overhaul's last open S2 records fixed (the phone Undo label, the 320 toast, the Design Lab at phone width, Calendar and Search): all 14 routed ids gone at CY 69ef4c5, 0 open S2; the umbrella closes | [85.4-close-out-fixes.md](completed/85.4-close-out-fixes.md) |
+| 85.5 | Slice 85.5 — Container layout pass | 2026-12-15 | The owner's container layout pass: a flow and grid picker on the canvas, the reviewed add-section and resize controls, animated moves and resizes in both layouts, and flow only on mobile; Gate 2 passed, real use recorded | [85.5-container-layout-pass.md](completed/85.5-container-layout-pass.md) |
 <!-- roadmap:end -->

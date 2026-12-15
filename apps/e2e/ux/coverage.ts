@@ -4,7 +4,7 @@ import { MATRIX } from './matrix';
 
 /** Every inventory row remains visible, even where selected screenshots are only a partial view. */
 export async function inventoryCoverage() {
-  const text = await readFile(fileURLToPath(new URL('../../../docs/roadmap/active/70-ui-ux-overhaul.md', import.meta.url)), 'utf8');
+  const text = await readFile(fileURLToPath(new URL('../../../docs/roadmap/completed/70-ui-ux-overhaul.md', import.meta.url)), 'utf8');
   return text.split('\n').filter(line => /^\|\s*\[ \]/.test(line)).map((line,index)=>{
     const columns=line.split('|').slice(1,-1).map(v=>v.trim());
     return { id:`S${String(index+1).padStart(2,'0')}`, surface:columns[1], source:columns[2], targetStates:columns[3],

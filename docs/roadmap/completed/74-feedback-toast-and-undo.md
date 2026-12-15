@@ -7,7 +7,7 @@ revision. Implementation, independent review repairs, real use and comparison ev
 the earlier paused handoffs and pending-gate statements below are historical. The Outcome
 records the accepted result and the limits of its verification.
 
-Redesign slice 4a under the [UI/UX overhaul umbrella](../active/70-ui-ux-overhaul.md). Theme **TH07**,
+Redesign slice 4a under the [UI/UX overhaul umbrella](../completed/70-ui-ux-overhaul.md). Theme **TH07**,
 "Feedback is detached from the action", in [themes.json](../70-ui-ux/themes.json). This slice takes
 its confirmation and Undo half. The pending, saved and scroll-into-view half is
 [slice 75](75-feedback-pending-and-placement.md). The user chose this split on
@@ -606,7 +606,7 @@ Paths are under `apps/web/src/app/` unless stated.
 | `docs/architecture/web/overview.md` | modify | The rule "`core` imports only `shared/components/icon` from outside itself" now also allows `shared/feedback` |
 | `docs/architecture/mcp-tools/how.md`, `docs/guides/mcp-setup.md` | modify | Drop "§31 keeps Open archive reachable" as the reason page toggles work on an archived root, and state the real one |
 | `docs/guides/first-milestone-walkthrough.md` | modify | "Undo is in the header" and Open Archive steps |
-| `docs/roadmap/goals.md`, `docs/roadmap/active/70-ui-ux-overhaul.md` | modify | Direction and the umbrella's handoff |
+| `docs/roadmap/goals.md`, `docs/roadmap/completed/70-ui-ux-overhaul.md` | modify | Direction and the umbrella's handoff |
 | `.prototype/notes.json` | modify | Real-use friction only |
 
 ## Implementation sequence

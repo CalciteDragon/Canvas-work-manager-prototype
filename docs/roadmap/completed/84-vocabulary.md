@@ -103,7 +103,7 @@ machine timestamp.
 - **§77** (verify in real use) and **§78** (decisions recorded).
 - The [overhaul protocol §6–§8](../../guides/ui-ux-overhaul-protocol.md#6-phase-3--slice-plan), the
   [Gate 3 answers](../70-ui-ux/comb-82/gate3.md#gate-3-answers) and the umbrella's
-  [proposed slice sequence](../active/70-ui-ux-overhaul.md#proposed-slice-sequence-layer-order-re-confirm-at-planning) item 9,
+  [proposed slice sequence](../completed/70-ui-ux-overhaul.md#proposed-slice-sequence-layer-order-re-confirm-at-planning) item 9,
   the brief: "Product words for IDs, enums, dates and casing. Gate 3 routed 24 S2 records."
 
 ## Build
@@ -569,7 +569,7 @@ scripts' other steps, every core task.
 | `docs/architecture/web/dashboard/what.md`, `how.md` | Active Projects' context line |
 | `docs/architecture/web/what.md`, `how.md` | `shared/dates/` |
 | `docs/architecture/domain/what.md`, `how.md` | The four domain word changes |
-| `docs/roadmap/active/70-ui-ux-overhaul.md`, `docs/roadmap/goals.md` | Hand-off at close (Slice 81.1 next) |
+| `docs/roadmap/completed/70-ui-ux-overhaul.md`, `docs/roadmap/goals.md` | Hand-off at close (Slice 81.1 next) |
 
 ## Implementation sequence
 

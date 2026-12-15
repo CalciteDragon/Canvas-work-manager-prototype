@@ -565,7 +565,7 @@ independent walkthroughs. Run `node --test apps/e2e/ux/harness.test.mjs` and
 
 This harness is an evidence collector, not an accessibility or performance certification.
 Its selected matrix and unresolved coverage are recorded in the
-[umbrella](../../roadmap/active/70-ui-ux-overhaul.md).
+[umbrella](../../roadmap/completed/70-ui-ux-overhaul.md).
 
 ### Interactive audit rig (Slice 70 Phase 1)
 

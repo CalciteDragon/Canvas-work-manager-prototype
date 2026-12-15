@@ -96,15 +96,9 @@ proofs (reopen over both MCP transports, MCP Markdown read-back, themed phone an
 Markdown, the browser picker) each seen to fail under a reverted fault, real touch and SDK use,
 all nine child friction notes triaged and the documentation audited for drift.
 
-### Candidate — Second Prototype Milestone (§82)
+### Done — UI/UX overhaul (Slices 70–85.5)
 
-Not a plan. A list of things that become slices **only when observed use justifies them**.
-The candidates are in [`planned/`](progress.md#planned), each with the spec sections it
-would implement and the scope guards it inherits.
-
-## Now
-
-**User-requested — UI/UX overhaul (2026-10-12).** [Slice 70](active/70-ui-ux-overhaul.md) starts the [overhaul protocol](../guides/ui-ux-overhaul-protocol.md): a real redesign toward a coherent frosted-glass system, calm layering, purposeful motion and clear action hierarchy. This session covers baseline, independent audits and alternatives through Gate 1 only. AA contrast in both themes over busy backing content, reduced motion/transparency, solid fallback, restrained blur on long canvases and touch, and token-based live tuning are constraints. The user chooses direction and alternatives before any redesign slices are planned. **Gate 1 answered (2026-10-14):** the user chose Depth, held to the eight principles and AA. They also decided that connecting an agent becomes a product surface, that the theme follows the device and persists, that navigation becomes one tree, and that the two creation defaults change. Split accents and the prototype scaffolding stay ([decisions](../decisions/README.md)). Next: plan redesign slices in layer order. **Slice 71 completed (2026-10-14):** [Depth tokens and theme](completed/71-depth-tokens-and-theme.md) put Depth's V2 planes (blurred panes, unblurred sheets), one focus ring and the device-following theme in place; the user accepted it at Gate 2. **Slice 72 completed (2026-10-15):** [Primitives](completed/72-primitives.md) gave every product control one token-built primitive and app-owned marks one SVG set; the user accepted it at Gate 2. **Slice 73 completed (2026-10-17):** [Lifts and focus](completed/73-lifts-and-focus.md) made the task drawer, More and page settings native top-layer lifts that take and return focus, and landed lost focus on the page heading after navigation; the user accepted it at Gate 2. Quick-add no longer opens details; scroll-into-view and feedback remain with redesign slice 4. It closed 57 bytes under the 1050 kB bundle ceiling; the user then raised the ceiling to 1100 kB ([decision](../decisions/2026-08-initial-bundle-budget.md)).
+**User-requested — UI/UX overhaul (2026-10-12).** [Slice 70](completed/70-ui-ux-overhaul.md) starts the [overhaul protocol](../guides/ui-ux-overhaul-protocol.md): a real redesign toward a coherent frosted-glass system, calm layering, purposeful motion and clear action hierarchy. This session covers baseline, independent audits and alternatives through Gate 1 only. AA contrast in both themes over busy backing content, reduced motion/transparency, solid fallback, restrained blur on long canvases and touch, and token-based live tuning are constraints. The user chooses direction and alternatives before any redesign slices are planned. **Gate 1 answered (2026-10-14):** the user chose Depth, held to the eight principles and AA. They also decided that connecting an agent becomes a product surface, that the theme follows the device and persists, that navigation becomes one tree, and that the two creation defaults change. Split accents and the prototype scaffolding stay ([decisions](../decisions/README.md)). Next: plan redesign slices in layer order. **Slice 71 completed (2026-10-14):** [Depth tokens and theme](completed/71-depth-tokens-and-theme.md) put Depth's V2 planes (blurred panes, unblurred sheets), one focus ring and the device-following theme in place; the user accepted it at Gate 2. **Slice 72 completed (2026-10-15):** [Primitives](completed/72-primitives.md) gave every product control one token-built primitive and app-owned marks one SVG set; the user accepted it at Gate 2. **Slice 73 completed (2026-10-17):** [Lifts and focus](completed/73-lifts-and-focus.md) made the task drawer, More and page settings native top-layer lifts that take and return focus, and landed lost focus on the page heading after navigation; the user accepted it at Gate 2. Quick-add no longer opens details; scroll-into-view and feedback remain with redesign slice 4. It closed 57 bytes under the 1050 kB bundle ceiling; the user then raised the ceiling to 1100 kB ([decision](../decisions/2026-08-initial-bundle-budget.md)).
 
 
 **Slice 74 completed — Gate 2 accepted (2026-10-18).** [Feedback toast and Undo](completed/74-feedback-toast-and-undo.md)
@@ -141,7 +135,7 @@ refused says so before the commit. The digest lists overdue tasks, Markdown draf
 navigation, and a long reason in a toast opens from View details. The accepted sheet has 194 pairs and
 zero gate failures. The initial bundle is 1,149.69 kB, 0.31 kB under the ceiling. Redesign slice 6b is
 done. Five wording points the user left for later are on the umbrella's
-[§8 comb list](active/70-ui-ux-overhaul.md#8-comb-list).
+[§8 comb list](completed/70-ui-ux-overhaul.md#8-comb-list).
 
 **Slice 80 completed — Gate 2 accepted (2026-11-09).** [Cascading project archive](completed/80-cascading-project-archive.md)
 (a user decision of 2026-11-05) reverses the no-cascade rule of Slice 25.0 and §31. Archiving a project
@@ -150,14 +144,14 @@ workstreams, in the web by confirming the list and through MCP by passing their 
 with their statuses. Every restore, Undo and Redo moves exactly that group. The initial bundle is
 1,139.37 kB, under an unchanged 1,150 kB ceiling, because `/settings/archived-projects` became lazy. Real
 use through the web and MCP found no defect. Its wording points join the umbrella's
-[§8 comb list](active/70-ui-ux-overhaul.md#8-comb-list) as items 10–17.
+[§8 comb list](completed/70-ui-ux-overhaul.md#8-comb-list) as items 10–17.
 
 **Slice 81 completed — Gate 2 accepted (2026-11-24).** [One navigation tree](completed/81-one-navigation-tree.md)
 (redesign slice 7) replaces the project column with one sidebar tree. The tree has one current item, a back-chevron
 and a pencil menu for page settings and Add workstream. The phone gets one Menu and a drawer with no Close. Headers
 have breadcrumbs, and pages have titles, a skip link and one `h1`. The initial bundle is 932.25 kB under the
 unchanged 1,150 kB ceiling. Real use across both seeds, three input modes and MCP found one defect, fixed in the
-slice. What else it surfaced joins the [§8 comb list](active/70-ui-ux-overhaul.md#8-comb-list) as items 18–22.
+slice. What else it surfaced joins the [§8 comb list](completed/70-ui-ux-overhaul.md#8-comb-list) as items 18–22.
 **Slice 82 completed — Gate 3 passed (2026-11-26).** The [protocol §8 comb](completed/82-overhaul-comb.md)
 recaptured the matrix, repeated the core tasks and routed the verified findings. [Slice 82.1 — Comb fixes](completed/82.1-comb-fixes.md) completed on 2026-12-01 (Gate 2 passed): a typed due
 date saves once, and a task link lands on its row, marked and focused. [Slice 82.2 — Comb fixes: canvas, focus and
@@ -192,14 +186,30 @@ the 26 routed S2 records, C85-CL-01 and 63 S3 records that ride along, each with
 stop rule at one commit, and all five criteria hold: no S1, 11 open S2 against fewer than 15, the core tasks at or
 below baseline with no dead end, 0 serious or critical axe results, and "mostly S3" carried
 ([decision](../decisions/2026-12-targeted-close-out-after-85-1.md), amended). The owner answered its sheet "just keep
-going until you fix all the serious issues". [Slice 85.4 — Close-out fixes](active/85.4-close-out-fixes.md) (active; Gate 2 passed 2026-12-14)
-fixes all 11 open S2, including the 9 that were open by decision (the Design Lab at phone width and the Calendar and
-Search placeholders). **Now: [Slice 85.5 — Container layout pass](active/85.5-container-layout-pass.md)** (active; plan
-accepted 2026-12-14), which the owner asked for before 85.4's real use: a flow and grid picker on the canvas, clean
-add-section and resize controls, and animated moving and resizing; 85.4's real use runs together with 85.5's. The umbrella stays active until 85.4 leaves 0 open S2, and then closes with an Outcome that
-links the baseline and final contact sheets. [Slice 86](planned/86-touch-and-real-device-follow-up.md) holds the
-deferred touch and real-device work. See the
-umbrella’s [handoff](active/70-ui-ux-overhaul.md#next-chat-handoff--phase-3-slice-plan).
+going until you fix all the serious issues". **Closed 2026-12-15: [Slice 85.5 — Container layout
+pass](completed/85.5-container-layout-pass.md)** (Gate 2 passed, with the owner's one change, flow only on mobile),
+which the owner asked for before 85.4's real use: a flow and grid picker on the canvas, the reviewed add-section and
+resize controls, and animated moving and resizing. **Closed 2026-12-15: [Slice 85.4 — Close-out
+fixes](completed/85.4-close-out-fixes.md)** (Gate 2 passed; real use combined with 85.5's): it fixed all 11 open S2,
+including the 9 that were open by decision (the Design Lab at phone width and the Calendar and Search placeholders),
+and its re-measure at `CY` (`69ef4c5`) counts **0 open S2**. **The overhaul is done:** the umbrella closed the same day
+with an Outcome that links the Gate 0 baseline, the final contact sheet and the two last Gate 2 sheets
+([Slice 70](completed/70-ui-ux-overhaul.md)). [Slice 86](planned/86-touch-and-real-device-follow-up.md) holds the
+deferred touch and real-device work.
+
+### Candidate — Second Prototype Milestone (§82)
+
+Not a plan. A list of things that become slices **only when observed use justifies them**.
+The candidates are in [`planned/`](progress.md#planned), each with the spec sections it
+would implement and the scope guards it inherits.
+
+## Now
+
+**The UI/UX overhaul closed on 2026-12-15** at 0 open S2 (see Done above). No slice is active; the owner chooses
+what comes next from the candidates in [`planned/`](progress.md#planned), with
+[Slice 86 — Touch and real-device follow-up](planned/86-touch-and-real-device-follow-up.md) holding the overhaul's
+deferred touch work.
+
 
 **Done — two shortcut friction notes.** On 2026-10-09 the user promoted two Slice 65 notes
 after the Markdown and work navigation direction; both are now resolved:

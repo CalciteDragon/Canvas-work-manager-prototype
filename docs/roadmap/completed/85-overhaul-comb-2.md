@@ -321,11 +321,11 @@ file changed.
   close-out.
 - *Not created here.* Slice 85.1 is not created as a `planned/` file. That departs from § Severity and routing
   rule ("created at step 7 with `roadmap.mjs new`"): on the orchestrator's instruction, its planning brief is in
-  the [umbrella](../active/70-ui-ux-overhaul.md#slice-851-comb-fixes--planning-brief), and the session that plans 85.1
+  the [umbrella](../completed/70-ui-ux-overhaul.md#slice-851-comb-fixes--planning-brief), and the session that plans 85.1
   creates it.
 
 The owner asked for this pass on 2026-12-05 ("start the overhaul review sweep").
-It is the fresh comb the [umbrella](../active/70-ui-ux-overhaul.md) names as **Next**. Its model is
+It is the fresh comb the [umbrella](../completed/70-ui-ux-overhaul.md) names as **Next**. Its model is
 [Slice 82](../completed/82-overhaul-comb.md), and it reuses that slice's rig, briefs and tooling.
 
 ## Goal
@@ -792,7 +792,7 @@ proposals follow C82's rule:
 | File | Change | Responsibility |
 |---|---|---|
 | `docs/roadmap/active/85-overhaul-comb-2.md` | modify | This plan: the State header each session, Revisions, Outcome |
-| `docs/roadmap/active/70-ui-ux-overhaul.md` | modify | Plan session: **Next** says Slice 85 is active. Step 7: the result, and the routed ids or the umbrella's Outcome. The §8 comb list becomes a pointer to `comb-85/comb-list.json`. |
+| `docs/roadmap/completed/70-ui-ux-overhaul.md` | modify | Plan session: **Next** says Slice 85 is active. Step 7: the result, and the routed ids or the umbrella's Outcome. The §8 comb list becomes a pointer to `comb-85/comb-list.json`. |
 | `docs/roadmap/goals.md` | modify | **Now**: Slice 85 active. Step 7: what is next. |
 | `docs/roadmap/70-ui-ux/direction.md` | modify (7, only if Gate 3 amends it) | A dated amendment |
 | `docs/decisions/2026-11-overhaul-s2-stop-threshold.md`, `docs/decisions/README.md` | amend (`<plan-accept>`, under Q5 (b)) | A dated amendment saying how this comb counts a re-found open-by-decision record; the tally's rule rests on it |
@@ -1202,7 +1202,7 @@ The decision log has two new entries,
 [the S2 stop threshold](../../decisions/2026-11-overhaul-s2-stop-threshold.md) and
 [section chrome is quiet at rest](../../decisions/2026-10-section-chrome-is-quiet-at-rest.md). The protocol §8 guide
 has a dated note. The 85.1 planning brief is in the
-[umbrella](../active/70-ui-ux-overhaul.md#slice-851-comb-fixes--planning-brief). No `planned/` file was created,
+[umbrella](../completed/70-ui-ux-overhaul.md#slice-851-comb-fixes--planning-brief). No `planned/` file was created,
 on the orchestrator's instruction.
 
 Operating notes for the next comb or close-out:

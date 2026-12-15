@@ -4,7 +4,7 @@
 **State (2026-10-21):** complete. The user accepted the before/after sheet at Gate 2 on
 2026-10-21; see the Outcome.
 
-Redesign slice 5 under the [UI/UX overhaul umbrella](../active/70-ui-ux-overhaul.md). Theme **TH08**,
+Redesign slice 5 under the [UI/UX overhaul umbrella](../completed/70-ui-ux-overhaul.md). Theme **TH08**,
 "Section chrome is hidden yet heavy", in [themes.json](../70-ui-ux/themes.json), plus **L3-016**
 (collapse waits on the server), which slice 74's split moved here. It also owns slice 72's two
 remaining canvas census exceptions: the insertion points and the section title button.
@@ -456,7 +456,7 @@ Paths are under `apps/web/src/app/` unless stated.
 | `docs/architecture/web/projects/{overview,how,what,why}.md` | modify | Toolbar, heading (including `how.md:211`'s "Rename …" heading text), insertion, resize geometry, optimistic collapse |
 | `docs/architecture/web/prototype-tooling/{how,what}.md` | modify | The knob and specimens; `CURRENT_SLICE` |
 | `docs/architecture/testing/how.md`, `what.md` | modify | `section-chrome.spec.ts`, the slice-76 rig, the census slider, profile 76; `how.md:258`'s "Rename Markdown" control |
-| `docs/roadmap/goals.md`, `docs/roadmap/active/70-ui-ux-overhaul.md` | modify | Handoff at close; L6-010, W1-028 and the open halves of L1-006 and L3-018 named for their slices |
+| `docs/roadmap/goals.md`, `docs/roadmap/completed/70-ui-ux-overhaul.md` | modify | Handoff at close; L6-010, W1-028 and the open halves of L1-006 and L3-018 named for their slices |
 | `.prototype/notes.json` | modify | Real-use friction only |
 
 ## Implementation sequence

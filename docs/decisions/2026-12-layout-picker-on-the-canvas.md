@@ -6,7 +6,7 @@
 the "Flow layout / Grid layout" card from above every canvas, the panel's Layout mode control (Ctrl/Cmd+Shift+D) was
 the only product-adjacent way to switch, and the owner asked on 2026-12-14 for flow and grid to be "easily switched
 between with a subtle picker in the top right that has two icons for each layout". Where does the switch live, when
-is it offered, and what happens to the panel's control? (§27, §28; [Slice 85.5](../roadmap/active/85.5-container-layout-pass.md)
+is it offered, and what happens to the panel's control? (§27, §28; [Slice 85.5](../roadmap/completed/85.5-container-layout-pass.md)
 Open questions 1, 2, 3, 4, 7 and 8.)
 
 **Options tested**

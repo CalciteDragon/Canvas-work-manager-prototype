@@ -1,5 +1,5 @@
 /**
- * Slice 85.5's journeys (docs/roadmap/active/85.5-container-layout-pass.md, Test plan). Step 3 holds J1 to J3, the
+ * Slice 85.5's journeys (docs/roadmap/completed/85.5-container-layout-pass.md, Test plan). Step 3 holds J1 to J3, the
  * layout picker at the canvas's top right; step 4 adds J8 and the static half of J7; steps 5 to 6b the rest. Seeds: `nested-projects` (Kitchen, a
  * workstream's Work canvas, and the archived Legacy attic).
  */

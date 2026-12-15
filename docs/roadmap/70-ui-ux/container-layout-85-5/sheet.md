@@ -2,7 +2,7 @@
 
 **Zero gate failures: the picker, the add-section and resize controls and the motion are built, the design review on
 the built product signed them off, and nothing outside the canvas moved.** This is Tyler's Gate 2 sheet for
-[Slice 85.5](../../active/85.5-container-layout-pass.md), the container layout pass he asked for on 2026-12-14 before
+[Slice 85.5](../../completed/85.5-container-layout-pass.md), the container layout pass he asked for on 2026-12-14 before
 85.4's real use. Before: `e56c93a` (85.4's Gate 2 build). After: `786cda7`, the slice's last product commit.
 Captured on the 85.5 rig (4267/4371, headless Chromium, seed `empty.json` reset before each run).
 

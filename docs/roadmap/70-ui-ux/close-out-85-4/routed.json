@@ -1,5 +1,5 @@
 {
-  "rule": "Slice 85.4 routing table (docs/roadmap/active/85.4-close-out-fixes.md, Routed records): group A RU, B RT, C RL, D RP; joins names the open-by-decision record a C85 record joins (comb-85/reproduction.json matches). Severities as the C85, close-out-85, C82 and Gate 1 records give them.",
+  "rule": "Slice 85.4 routing table (docs/roadmap/completed/85.4-close-out-fixes.md, Routed records): group A RU, B RT, C RL, D RP; joins names the open-by-decision record a C85 record joins (comb-85/reproduction.json matches). Severities as the C85, close-out-85, C82 and Gate 1 records give them.",
   "records": [
     {
       "id": "C85-L3-001",

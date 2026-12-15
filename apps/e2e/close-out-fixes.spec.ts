@@ -5,7 +5,7 @@ import { collectWordBreaks, wordBreaks } from './text-breaks';
 
 /**
  * Slice 85.4: the close-out fixes for the S2 records the targeted close-out left open. Each journey reseeds first.
- * J-letters follow the plan (`docs/roadmap/active/85.4-close-out-fixes.md`): JU (the phone Undo label, C85-L3-001),
+ * J-letters follow the plan (`docs/roadmap/completed/85.4-close-out-fixes.md`): JU (the phone Undo label, C85-L3-001),
  * JT (the narrow toast's message, CO85-001), JL (the Design Lab at phone width, L1-024 and its six C82 records) and JP
  * (Calendar and Search leave the navigation until they are built; L7-011, C82-L7-005, C85-L7-004, C85-L6-001).
  */

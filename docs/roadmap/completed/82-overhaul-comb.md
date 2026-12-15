@@ -283,7 +283,7 @@ passed 81/81. `pnpm test` then `pnpm lint` passed. Synthesis commit: `e4dd0d9`
 
 **Steps 6 and 7 (2026-11-26).** The product owner passed [Gate 3](../70-ui-ux/comb-82/gate3.md#gate-3-answers)
 on the handoff at `e977268` and accepted all six recommendations. Routing is recorded in the
-[umbrella](../active/70-ui-ux-overhaul.md#next-chat-handoff--phase-3-slice-plan): 51 of 117 open S2s
+[umbrella](../completed/70-ui-ux-overhaul.md#next-chat-handoff--phase-3-slice-plan): 51 of 117 open S2s
 to 82.1, 25 to 81.1 including the extra dashboard and Archive layouts, 24 to redesign slice 9,
 three to redesign slice 8 with the agent S1s, and 14 open by decision. The 21 outstanding comb-list
 items go to 82.1 and other S3s stay recorded. The stop rule is fewer than 15 open S2s. Task links
@@ -630,7 +630,7 @@ Routes to slices 8, 9 and 81.1 are written as id lists in the umbrella's sequenc
 | File | Change | Responsibility |
 |---|---|---|
 | `docs/roadmap/active/82-overhaul-comb.md` | modify | This plan: State header each session, Revisions, Outcome |
-| `docs/roadmap/active/70-ui-ux-overhaul.md` | modify | Handoff: Slice 82 active (plan session); at step 7 the comb result, routed ids per slice, the comb list replaced by a pointer to `comb-list.json`, the next slice |
+| `docs/roadmap/completed/70-ui-ux-overhaul.md` | modify | Handoff: Slice 82 active (plan session); at step 7 the comb result, routed ids per slice, the comb list replaced by a pointer to `comb-list.json`, the next slice |
 | `docs/roadmap/goals.md` | modify | "Now": Slice 82 active (plan session); at step 7 what is next |
 | `docs/roadmap/70-ui-ux/direction.md` | modify (7, only if Gate 3 amends) | Dated amendment under the principle it changes |
 | `docs/decisions/*.md`, `docs/decisions/README.md` | create / amend (7) | One entry per Gate 3 answer; dated amendments to reopened ones |

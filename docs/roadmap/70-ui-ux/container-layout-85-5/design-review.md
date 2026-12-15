@@ -1,6 +1,6 @@
 # Slice 85.5 — design review
 
-The plan's V phase ([85.5](../../active/85.5-container-layout-pass.md), Design, "Design review rounds"): each round's
+The plan's V phase ([85.5](../../completed/85.5-container-layout-pass.md), Design, "Design review rounds"): each round's
 inputs, the reviewers' scores per criterion, their findings (blocking or not) and the answers. At least two fresh
 reviewers per round (visual design; accessibility and interaction), at most four rounds before the open findings go to
 the owner.

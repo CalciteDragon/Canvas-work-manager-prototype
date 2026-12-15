@@ -55,7 +55,7 @@ product-only presentation.
   [close-out sheet](../roadmap/70-ui-ux/close-out-85/sheet.md#owners-answers) on 2026-12-12 at 00:47Z: "just keep going
   until you fix all the serious issues, and go with recommended otherwise".
 - **What it supersedes.** This decision left 9 TH12 S2 records open, and the answer supersedes that choice for them.
-  They are routed to [Slice 85.4](../roadmap/active/85.4-close-out-fixes.md) to be fixed:
+  They are routed to [Slice 85.4](../roadmap/completed/85.4-close-out-fixes.md) to be fixed:
   - the Design Lab at phone width: L1-024, C82-L1-003, C82-L2-010, C82-L3-006, C82-L4-007, C82-L5-011 and
     C82-L7-008;
   - the Calendar and Search placeholders: L7-011 and C82-L7-005, with the joined C85-L6-001 and C85-L7-004.
@@ -66,7 +66,7 @@ product-only presentation.
 **Amended, 2026-12-12 (Slice 85.4 plan acceptance, owner decision).** The owner's standing answer at the
 [close-out sheet](../roadmap/70-ui-ux/close-out-85/sheet.md#owners-answers) (Tyler, 2026-12-12 00:47Z, "just keep going
 until you fix all the serious issues, and go with recommended otherwise") takes the recommendation of each
-[Slice 85.4 plan](../roadmap/active/85.4-close-out-fixes.md#open-questions) Open question:
+[Slice 85.4 plan](../roadmap/completed/85.4-close-out-fixes.md#open-questions) Open question:
 - **The Design Lab (2 (a)).** Below 48rem it stacks: a "Go to specimens" link, the token rail (no longer sticky), then
   the specimens, with nothing scrolling sideways. It stays a development tool, whole at every width.
 - **Calendar and Search (3 (a)).** They leave the workspace navigation until Slices 18 and 21 build them. Their routes
@@ -90,3 +90,10 @@ in the development panel" no longer holds: the switch is the canvas's own layout
 ([decision](2026-12-layout-picker-on-the-canvas.md)), and the panel's Layout mode control is deleted. The panel keeps
 the `gridProjectLayout` flag, and `/prototype/state` keeps its per-project overview buttons as rigging. The layout card
 stays gone. Every other TH12 element is unchanged.
+
+**Amended, 2026-12-15 (Slice 85.4 close).** The nine S2 records this entry once left open, L1-024, C82-L1-003,
+C82-L2-010, C82-L3-006, C82-L4-007, C82-L5-011, C82-L7-008, L7-011 and C82-L7-005, and the S3 C82-L6-016 are
+closed: the live re-check at `CY` (`69ef4c5`) found each `gone` (the Design Lab reads at phone width; Calendar and
+Search left the navigation and their pages speak plain words), and `close-out-85-4/ledger.json` closes them with
+basis `fix-recheck` on lines of [Slice 85.4's Outcome](../roadmap/completed/85.4-close-out-fixes.md). The other TH12 S3 records stay open by decision under
+this entry, as before.

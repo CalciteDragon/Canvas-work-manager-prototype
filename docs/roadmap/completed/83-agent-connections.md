@@ -99,7 +99,7 @@ dead end.
 - **§21** (tokens only), **§77** (verify in real use) and **§78** (decisions recorded).
 - The [overhaul protocol §6–§8](../../guides/ui-ux-overhaul-protocol.md#6-phase-3--slice-plan) and the
   [Gate 3 answers](../70-ui-ux/comb-82/gate3.md#gate-3-answers) set the scope; the umbrella's
-  [proposed slice sequence](../active/70-ui-ux-overhaul.md#proposed-slice-sequence-layer-order-re-confirm-at-planning)
+  [proposed slice sequence](../completed/70-ui-ux-overhaul.md#proposed-slice-sequence-layer-order-re-confirm-at-planning)
   item 8 is the brief: "Its token mechanism is the first design question. Address the T10 blocker first."
 
 ## Build
@@ -491,7 +491,7 @@ steps, every other core task.
 | `docs/architecture/prototype-host/prototype-runtime/how.md`, `what.md` | The roster lists every connection |
 | `docs/architecture/web/what.md`, `how.md`, `web/core/how.md`, `web/prototype-tooling/what.md` | The page, the gateway members, the roster note |
 | `docs/guides/mcp-setup.md` | "Connect an agent in Settings › AI & Agents" ahead of the fixture tokens; the grant note at `:160` and `:401` |
-| `docs/roadmap/active/70-ui-ux-overhaul.md`, `docs/roadmap/goals.md` | Hand-off to redesign slice 9 at close |
+| `docs/roadmap/completed/70-ui-ux-overhaul.md`, `docs/roadmap/goals.md` | Hand-off to redesign slice 9 at close |
 
 ## Implementation sequence
 

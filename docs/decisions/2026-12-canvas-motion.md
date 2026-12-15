@@ -6,7 +6,7 @@ The owner asked on 2026-12-14 for "seamless animations, and intuitive UX for res
 modes". The canvas animated nothing: a layout switch, a move, a resize, Undo and Redo, and changes from elsewhere all
 repainted in one frame. Which technique animates which change, how do changes that reach the canvas through its inputs
 and the store (Undo, Redo, another tab, an agent) animate, what happens during a gesture, and what does reduced motion
-mean? (§27; [Slice 85.5](../roadmap/active/85.5-container-layout-pass.md), Design M, Open question 6, steps 0 and 5.)
+mean? (§27; [Slice 85.5](../roadmap/completed/85.5-container-layout-pass.md), Design M, Open question 6, steps 0 and 5.)
 
 **Options tested**
 
