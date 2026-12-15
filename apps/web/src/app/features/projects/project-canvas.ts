@@ -58,9 +58,9 @@ import { canvasRefreshFailedFeedback, sectionRemoveFailedFeedback } from './hist
 import { FailureMessage } from '../../shared/feedback/failure-message';
 import type { Failure } from '../../shared/feedback/failure';
 import type { ArrivalOutcome, TaskArrival } from './sections/section-contract';
-import { coarsePointer, mediaMatches } from './canvas-chrome/coarse-pointer';
+import { coarsePointer } from './canvas-chrome/coarse-pointer';
+import { canvasDisplayMode, flowOnlyViewport } from './canvas-chrome/display-mode';
 import { MOVE_ANCHOR, WIDTH_ANCHOR, focusFirstShown, focusVisible, shows } from './canvas-chrome/shown-focus';
-import { SHELL_NARROW_BREAKPOINT } from '../../core/layout/breakpoints';
 
 interface GridInsertionTarget {
   index: number;
@@ -78,12 +78,14 @@ interface GridInsertionTarget {
 interface CanvasLayout {
   context: string;
   mode: ProjectLayoutMode;
+  /** The viewport forced flow (post-Gate-2): a change of it is a rotation or a resize, which lands at once. */
+  flowOnly: boolean;
   order: readonly string[];
   spans: Readonly<Record<string, SectionColumnSpan>>;
 }
 
 const sameLayout = (a: CanvasLayout, b: CanvasLayout): boolean =>
-  a.context === b.context && a.mode === b.mode && a.order.length === b.order.length
+  a.context === b.context && a.mode === b.mode && a.flowOnly === b.flowOnly && a.order.length === b.order.length
   && a.order.every((id, index) => id === b.order[index] && a.spans[id] === b.spans[id]);
 
 /** The same placements, in any order: a move or a resize, not an add or a remove. */
@@ -276,15 +278,22 @@ export class ProjectCanvas {
     const target = this.targetSectionId();
     return target === null || target === this.releasedTarget() ? null : target;
   });
-  readonly layoutMode = computed<ProjectLayoutMode>(() =>
-    this.settings.flags().gridProjectLayout ? this.projectLayoutMode() : 'flow',
-  );
+  /**
+   * The mode the canvas shows (before the motion entry carries it over): the stored one, or flow with the flag off or on
+   * a flow-only viewport (Slice 85.5, post-Gate-2: at or below 48rem, or a coarse primary pointer in portrait). A display
+   * rule: the stored mode and the spans are untouched, so the project is still grid on a desktop.
+   */
+  readonly layoutMode = computed<ProjectLayoutMode>(() => canvasDisplayMode(this.projectLayoutMode(), {
+    gridEnabled: this.settings.flags().gridProjectLayout,
+    flowOnly: this.flowOnly(),
+  }));
   /** The layout the inputs and the store say now; the motion entry carries it to `displayedLayout`. */
   private readonly targetLayout = computed<CanvasLayout>(() => {
     const placements = this.store.placements();
     return {
       context: `${this.projectId()}:${this.pageId()}:${this.store.canvasRevision()}`,
       mode: this.layoutMode(),
+      flowOnly: this.flowOnly(),
       order: placements.map(placementId),
       spans: Object.fromEntries(placements.map((placement) => [placementId(placement), placementSpan(placement)])),
     };
@@ -309,13 +318,14 @@ export class ProjectCanvas {
    */
   readonly layoutEditable = computed(() => this.store.orderComplete() && !this.readOnly());
   /**
-   * Slice 85.5: the canvas bar and its layout picker, with the flag on and wider than 48rem (Open question 1 (a):
-   * below it every placement is full width, so a switch would change nothing visible). Not tied to
-   * `layoutEditable()`: a layout write names no placement, so an incomplete order cannot misplace anything; a
-   * read-only page shows it disabled with its reason.
+   * Slice 85.5: the canvas bar and its layout picker, with the flag on and off a flow-only viewport (Open question 1
+   * (a), widened after Gate 2: wider than 48rem and not a coarse primary pointer in portrait, where the canvas always
+   * shows flow, so a switch would change nothing visible). Not tied to `layoutEditable()`: a layout write names no
+   * placement, so an incomplete order cannot misplace anything; a read-only page shows it disabled with its reason.
    */
-  readonly showLayoutPicker = computed(() => this.settings.flags().gridProjectLayout && !this.narrow());
-  private readonly narrow = narrowViewport();
+  readonly showLayoutPicker = computed(() => this.settings.flags().gridProjectLayout && !this.flowOnly());
+  /** At or below 48rem, or a coarse primary pointer in portrait (`FLOW_ONLY_QUERY`), kept current through a rotation. */
+  readonly flowOnly = flowOnlyViewport();
   /** Slice 85.1 R8: on touch a section moves from its Section menu, so the item itself never drags. */
   protected readonly coarse = coarsePointer();
   /**
@@ -337,10 +347,10 @@ export class ProjectCanvas {
     }),
   );
   /**
-   * The Width menu's layout for every frame, or `null` where a width cannot change here: a read-only page, or below
-   * 48rem, where every placement is full width (Slice 85.5).
+   * The Width menu's layout for every frame, or `null` where a width cannot change here: a read-only page, or a
+   * flow-only viewport, where every placement is full width (Slice 85.5).
    */
-  readonly widthMode = computed<ProjectLayoutMode | null>(() => (this.readOnly() || this.narrow() ? null : this.displayedMode()));
+  readonly widthMode = computed<ProjectLayoutMode | null>(() => (this.readOnly() || this.flowOnly() ? null : this.displayedMode()));
   /** The guide's previewed width and, in grid, the resized placement's first column. */
   readonly resizeGuide = computed<{ span: SectionColumnSpan; start: number } | null>(() => {
     const id = this.activeResize();
@@ -430,6 +440,7 @@ export class ProjectCanvas {
     });
     this.watchRemovalSettling();
     this.watchLayoutChanges();
+    this.watchFlowOnly();
     // The working placement stays still while placements above it grow (Slice 75, W1-030).
     afterNextRender(() => {
       this.releaseScrollHold = attachScrollHold(this.host.nativeElement, '.section-canvas__item');
@@ -635,8 +646,11 @@ export class ProjectCanvas {
     const shown = this.displayedLayout();
     if (shown !== null && sameLayout(shown, next)) return;
     const expected = this.takeExpected();
+    // A rotation or a window resize that crosses the flow-only rule lands at once: the viewport itself just jumped, and
+    // the canvas follows it in the same frame, as everything else on the page does (post-Gate-2).
     const kind: MotionKind =
-      shown === null || shown.context !== next.context || !sameMembers(shown, next) || expected?.kind === 'gesture' ? 'instant'
+      shown === null || shown.context !== next.context || !sameMembers(shown, next) || expected?.kind === 'gesture'
+      || shown.flowOnly !== next.flowOnly ? 'instant'
       : expected?.kind === 'own' || performance.now() < this.historyStepUntil ? 'discrete' : 'elsewhere';
     const switching = kind !== 'instant' && shown !== null && shown.mode !== next.mode;
     // Round 2, item 7: the canvas holds the larger of its old and new heights until the switch ends.
@@ -662,6 +676,43 @@ export class ProjectCanvas {
       this.switching.set(false);
       this.holdCanvasHeight(0);
     });
+  }
+
+  /**
+   * Post-Gate-2 (WCAG 2.4.3): a rotation or a window resize across the flow-only rule removes the picker, the Width tool
+   * and the resize handles, or brings them back (and a card's new width can fold its tools). Focus the change took goes
+   * to the nearest control that shows: in a card, its Width tool or else its first tool (grip or Section button); from
+   * the picker, the first card's first tool, which follows it in the reading order, or else the canvas. Focus the
+   * change left alone stays. The effect runs before the template takes the change, so it still sees where focus was.
+   */
+  private watchFlowOnly(): void {
+    let previous: boolean | null = null;
+    effect(() => {
+      const flowOnly = this.flowOnly();
+      const changed = previous !== null && previous !== flowOnly;
+      previous = flowOnly;
+      if (changed) untracked(() => this.keepFocusThroughViewportChange());
+    });
+  }
+
+  private keepFocusThroughViewportChange(): void {
+    const active = document.activeElement;
+    if (!(active instanceof HTMLElement) || !this.host.nativeElement.contains(active)) return;
+    const fromBar = active.closest('[data-canvas-bar]') !== null;
+    const card = active.closest<HTMLElement>('[data-section-canvas] > .section-canvas__item');
+    const id = card?.dataset['sectionId'] ?? card?.dataset['shortcutId'] ?? null;
+    if (!fromBar && id === null) return;
+    afterNextRender(() => {
+      const now = document.activeElement;
+      if (now !== null && now !== document.body && now.isConnected && shows(now)) return;
+      if (id !== null) {
+        const placement = this.placementElement(id);
+        if (placement !== null) focusFirstShown(placement, WIDTH_ANCHOR) ?? focusFirstShown(placement, MOVE_ANCHOR);
+        return;
+      }
+      const first = this.placementElements()[0];
+      if ((first === undefined ? null : focusFirstShown(first, MOVE_ANCHOR)) === null) this.canvasElement()?.focus();
+    }, { injector: this.injector });
   }
 
   /**
@@ -1287,7 +1338,3 @@ const requestedSectionId = (fragment: string | null): SectionId | null => {
   return id === '' ? null : (id as SectionId);
 };
 
-/** Below 48rem (the shell's narrow breakpoint), kept current; `false` where there is no `matchMedia` (jsdom). */
-function narrowViewport(): () => boolean {
-  return mediaMatches(`(max-width: ${SHELL_NARROW_BREAKPOINT})`);
-}

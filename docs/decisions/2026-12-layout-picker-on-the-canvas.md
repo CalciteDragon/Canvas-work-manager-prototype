@@ -64,3 +64,51 @@ experiment ([decision](2026-08-flow-vs-grid-layout-experiment.md)) picks one lay
 shell's narrow breakpoint, `(max-width: 48rem)`, which includes 768 px, so at exactly 768 px every placement is full
 width and the picker is absent. The rule is "wider than 48rem"; the build is unchanged (moving only the picker to
 `width < 48rem` would show it at 768 px over a canvas that cannot show a grid there).
+
+**Amendment (2026-12-15, Slice 85.5 after Gate 2, owner request): flow only on mobile**
+
+At Gate 2 the owner (Tyler) asked: "force flow layout only on mobile. having two items side by side on a vertical
+screen makes them too thin." A probe of Kitchen in grid (spans 6, 6, 4, 4, 4, 8, 4, 12) at `4519673` found that a phone
+held upright already showed one card a row (375, 390, 430, 600 and 768 px wide with touch: every viewport at or below
+48rem drew each card full width, though the canvas still rendered as grid), but a tablet held upright did not: at
+820 × 1180 touch the canvas beside the sidebar is 528 px, so two halves drew 256 px each and three thirds 165 px; at
+1024 × 1366 touch, 358 and 233 px. Those are the "too thin" cards.
+
+- *The rule:* the canvas **shows** flow, every placement full width, where `FLOW_ONLY_QUERY` matches
+  (`canvas-chrome/display-mode.ts`): `(max-width: 48rem), (pointer: coarse) and (orientation: portrait)`.
+  - The first half is the shell's narrow breakpoint (`SHELL_NARROW_BREAKPOINT`, the token every phone rule in the app
+    uses, and the one this decision's Open question 1 already hid the picker below), so a phone held upright and a
+    narrow desktop window behave as before.
+  - The second half is a touch device held upright, whatever its width.
+  - The pointer test is the **primary** pointer (`pointer: coarse`), not the app's touch query
+    (`(hover: none), (any-pointer: coarse)`). A touchscreen laptop's primary pointer is fine, so a tall window on it
+    keeps its grid. A phone or tablet's primary pointer is coarse.
+  - `orientation: portrait` is the viewport's own shape (at least as tall as wide), so it changes when the device turns
+    and when a split-screen pane is narrower than tall.
+  - Options weighed: a width threshold alone (a breakpoint between 48rem and 75rem) also turned a desktop window of the
+    same width to flow, which the request did not ask for, and missed a large tablet held upright. The
+    canvas's own width (a container query) would follow the sidebar rather than the device. Neither matches "a vertical
+    screen".
+- *A display rule only.* `layoutMode()` (`canvasDisplayMode(stored, { gridEnabled, flowOnly })`) becomes `flow`; the
+  project's stored `projectLayoutMode` and every placement's `columnSpan` are untouched. Nothing is written, no history
+  step is recorded, and the same project is still grid on a desktop or a tablet turned to landscape.
+- *The picker follows it.* This decision's phones rule (Open question 1 (a)) is widened rather than joined by a second
+  mechanism: the picker shows where the viewport is **not** flow-only, so it is absent on a tablet held upright too. The
+  Width tool, the Section menu's Width item, the resize handles and the grid's gap controls follow the displayed
+  layout, so none shows there.
+- *Rotation.* The query is watched (`flowOnlyViewport()`), so turning the device or resizing the window switches the
+  display live. The switch lands at once, in the same frame as the viewport's own jump, with no View Transition or FLIP
+  (the motion decision's "lands at once" kind, which reduced motion also gets); a first load never animates. If the
+  switch hides the control that had focus, focus moves to the nearest control that shows. From the picker, that is
+  the first card's first tool. From a card's Width tool or resize handle, it is that card's Width tool or else its
+  first tool.
+- *Moves.* The order is the reading order in both layouts, so the Section menu's Move up and Move down and their
+  announcement ("Moved X to position 2 of 8.") mean the same thing while a stored grid shows as flow.
+
+Phone landscape (844 × 390 with touch) is neither narrow nor portrait, so it keeps grid: two halves draw about 268 px
+there. The owner's words were about a vertical screen; landscape phones are left for real use to judge.
+
+Confidence: medium. Unit cases in `display-mode.spec.ts` and `project-canvas.spec.ts` ("flow only on mobile"), and
+journeys in `apps/e2e/container-layout.spec.ts` ("Flow only on mobile"): 390 and 820 × 1180 touch upright show flow at
+full width with no picker; 1180 × 820 touch and 1440 mouse show grid; rotating switches live with focus kept and
+nothing written.

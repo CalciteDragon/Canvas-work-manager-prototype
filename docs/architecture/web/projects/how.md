@@ -775,9 +775,9 @@ runs path, actions; only the route focus on the `h1` sits below the actions it p
 **Slice 85.2 K2.** The touch Section menu's items may carry `describedBy` and `takesFocus`: Collapse is described by `section-collapse-error-<id>` (a shortcut's by `shortcut-collapse-error-<id>`) while that error shows, and Settings reads "Hide settings" while its panel is open; choosing it to open moves focus to the panel's first field, and closing returns it to the menu's opener. The header's name column reads `--layout-header-name-min` (K3).
 
 **Slice 85.5 (step 3): the layout picker.** `ProjectCanvas` renders `[data-canvas-bar]` before the drop list (and
-before the empty canvas) while `showLayoutPicker()`: the `gridProjectLayout` flag on and the viewport at 48rem or wider
-(`narrowViewport()`, false without `matchMedia`). The bar holds `LayoutPicker` at the inline end, `[mode]` the
-`projectLayoutMode` input (the stored choice, not `layoutMode()`, which the flag forces to flow) and `[disabled]` the
+before the empty canvas) while `showLayoutPicker()`: the `gridProjectLayout` flag on and the viewport not flow-only
+(`flowOnly`, below; it was "wider than 48rem" until the post-Gate-2 change). The bar holds `LayoutPicker` at the inline end, `[mode]` the
+`projectLayoutMode` input (the stored choice, not `layoutMode()`, which the flag or a flow-only viewport forces to flow) and `[disabled]` the
 `readOnly` input; it is **not** gated on `layoutEditable()`, because a layout write names no placement. A choice calls
 the `onLayoutModeChange` callback input, which the shell builds as a stable class-property arrow over
 `ProjectWorkspaceStore.setLayoutMode`. That write is not `writeProject`: it paints only `projectLayoutMode` at once,
@@ -947,3 +947,26 @@ so focus returns to the moved card's Section button, otherwise `MOVE_ANCHOR` (th
 touch). The fold is not in jsdom, so unit cases stub `checkVisibility` (`canvas-chrome/testing/check-visibility.ts`:
 hidden where an inline `display: none` is on the element or an ancestor). On a fine pointer the folded menu's host
 (`.section-tools--folded`) draws its opener as a 32 px tool.
+
+**Slice 85.5 (after Gate 2): flow only on mobile.** `canvas-chrome/display-mode.ts` holds the rule. `FLOW_ONLY_QUERY` is
+`(max-width: 48rem), (pointer: coarse) and (orientation: portrait)`, its width from `SHELL_NARROW_BREAKPOINT`.
+`flowOnlyViewport()` is `mediaMatches` over it (false without `matchMedia`). `canvasDisplayMode(stored, { gridEnabled,
+flowOnly })` is the stored mode, or `flow` with the flag off or on a flow-only viewport.
+- `ProjectCanvas.layoutMode()` is that display mode, so `targetLayout`, `displayedMode()`, the gaps, the guide and the
+  drag's orientation all read flow there. The `projectLayoutMode` input (the stored choice) and every span are left
+  alone, and nothing is written.
+- `flowOnly` replaces the old `narrowViewport()` in `showLayoutPicker()` and `widthMode()`, so the picker, the Width
+  tool and the Section menu's Width item go with it.
+- The drop list carries `section-canvas--flow-only`. Under that class `project-canvas.scss` draws every item at full
+  width and hides the resize handles and the gap controls. It used to be a `max-width: 48rem` media query; the class
+  means the CSS and the signal change in the same render.
+- `CanvasLayout` carries `flowOnly`. A change of it (a rotation, or a window resized across the rule) is presented as
+  `instant`: no View Transition or FLIP, as the viewport itself jumps.
+- `watchFlowOnly`'s effect runs before the template takes the change, so it still sees where focus is. If focus is in
+  the canvas bar or in a card, then after the next render, where focus was lost (the body, or a control that no longer
+  shows), it goes to the card's `WIDTH_ANCHOR` or else `MOVE_ANCHOR`, or, from the picker, the first card's
+  `MOVE_ANCHOR` or else the canvas.
+- Unit cases mock `matchMedia` for `FLOW_ONLY_QUERY` exactly. The two touch cases that predate it answer the touch
+  query only, as a landscape tablet would.
+- `canvas-editing.spec.ts`'s coarse-pointer journey and `comb-fixes-2.spec.ts`'s "J1 at … touch, grid" now hold the
+  tablet in landscape (1366 × 1024), since upright it shows flow.

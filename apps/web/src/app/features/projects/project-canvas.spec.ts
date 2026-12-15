@@ -34,6 +34,7 @@ import { ProjectPageStore } from './project-page-store';
 import { SECTION_REGISTRY } from './sections/registry';
 import { CanvasMotion, type MotionChange, type MotionRun, type SnapChange, type SnapPlacement } from './canvas-chrome/canvas-motion';
 import { stubCheckVisibility } from './canvas-chrome/testing/check-visibility';
+import { FLOW_ONLY_QUERY } from './canvas-chrome/display-mode';
 
 const AT = '2026-08-27T16:00:00.000Z';
 
@@ -905,7 +906,8 @@ describe('ProjectCanvas (§27, §31, §32)', () => {
   it('moves a section from its touch Section menu through the keyboard move', async () => {
     const original = globalThis.matchMedia;
     Object.defineProperty(globalThis, 'matchMedia', { configurable: true, writable: true, value: (query: string) => ({
-      matches: query.includes('pointer: coarse'), media: query, addEventListener: () => {}, removeEventListener: () => {},
+      // Touch held in landscape: the touch query matches, the flow-only one (post-Gate-2) does not.
+      matches: query !== FLOW_ONLY_QUERY && query.includes('pointer: coarse'), media: query, addEventListener: () => {}, removeEventListener: () => {},
     }) });
     try {
       const { fixture, gateway } = await render();
@@ -1544,7 +1546,8 @@ describe('ProjectCanvas — resize and width (Slice 85.5)', () => {
     TestBed.resetTestingModule();
     const original = globalThis.matchMedia;
     Object.defineProperty(globalThis, 'matchMedia', { configurable: true, writable: true, value: (query: string) => ({
-      matches: query.includes('pointer: coarse'), media: query, addEventListener: () => {}, removeEventListener: () => {},
+      // Touch held in landscape: the touch query matches, the flow-only one (post-Gate-2) does not.
+      matches: query !== FLOW_ONLY_QUERY && query.includes('pointer: coarse'), media: query, addEventListener: () => {}, removeEventListener: () => {},
     }) });
     try {
       const { fixture } = await quarters();
@@ -2297,6 +2300,122 @@ describe('ProjectCanvas — the layout picker (Slice 85.5, §27, §28)', () => {
     } finally {
       Object.defineProperty(globalThis, 'matchMedia', { configurable: true, writable: true, value: original });
     }
+  });
+});
+
+/**
+ * Slice 85.5, a post-Gate-2 change (Tyler, 2026-12-15: "force flow layout only on mobile"): on a flow-only viewport (at
+ * or below 48rem, or a coarse primary pointer in portrait) the canvas shows flow whatever the project stores, with no
+ * picker and no width tools; a rotation switches it live, at once, writing nothing.
+ */
+describe('ProjectCanvas — flow only on mobile (Slice 85.5, post-Gate-2)', () => {
+  const halves = () => [
+    section('section-text', 'markdown', 0, { columnSpan: 6 }),
+    section('section-tasks', 'task-list', 1, { columnSpan: 6 }),
+  ];
+  const original = globalThis.matchMedia;
+  let flowOnlyNow = false;
+  const listeners = new Set<(event: { matches: boolean }) => void>();
+  /** Turns the device: the flow-only query's answer changes and its listeners hear it. */
+  const rotate = (flowOnly: boolean) => {
+    flowOnlyNow = flowOnly;
+    for (const listener of listeners) listener({ matches: flowOnly });
+  };
+  let restoreVisibility: () => void = () => undefined;
+  beforeEach(() => {
+    flowOnlyNow = false;
+    listeners.clear();
+    restoreVisibility = stubCheckVisibility();
+    Object.defineProperty(globalThis, 'matchMedia', { configurable: true, writable: true, value: (media: string) => ({
+      matches: media === FLOW_ONLY_QUERY ? flowOnlyNow : false,
+      media,
+      addEventListener: (_: string, listener: (event: { matches: boolean }) => void) => { if (media === FLOW_ONLY_QUERY) listeners.add(listener); },
+      removeEventListener: (_: string, listener: (event: { matches: boolean }) => void) => listeners.delete(listener),
+    }) });
+  });
+  afterEach(() => {
+    Object.defineProperty(globalThis, 'matchMedia', { configurable: true, writable: true, value: original });
+    restoreVisibility();
+  });
+  const writes = (gateway: FakeWorkManagerGateway) =>
+    gateway.calls.filter((call) => call.method === 'projects.update' || call.method === 'sections.update');
+
+  it('shows a grid project as flow, at full width, with no picker and no Width tool, and writes nothing', async () => {
+    flowOnlyNow = true;
+    const { fixture, gateway } = await render({ project: project({ projectLayoutMode: 'grid' }), sections: halves() });
+    const canvas = query(fixture, '[data-section-canvas]')!;
+    expect(canvas.classList).toContain('section-canvas--flow');
+    expect(canvas.classList).toContain('section-canvas--flow-only');
+    expect(canvas.classList).not.toContain('section-canvas--grid');
+    expect(query(fixture, '[data-canvas-bar]')).toBeNull();
+    expect(query(fixture, '[data-section-width]')).toBeNull();
+    expect(fixture.componentInstance.widthMode()).toBeNull();
+    expect(writes(gateway)).toEqual([]);
+  });
+
+  it('keeps a grid project as grid where the viewport allows it', async () => {
+    const { fixture } = await render({ project: project({ projectLayoutMode: 'grid' }), sections: halves() });
+    const canvas = query(fixture, '[data-section-canvas]')!;
+    expect(canvas.classList).toContain('section-canvas--grid');
+    expect(canvas.classList).not.toContain('section-canvas--flow-only');
+    expect(query(fixture, '[data-canvas-bar]')).not.toBeNull();
+    expect(fixture.componentInstance.widthMode()).toBe('grid');
+  });
+
+  it('switches the display live on a rotation, at once (no View Transition or FLIP), writing nothing', async () => {
+    const motion = new MotionStub();
+    const { fixture, gateway } = await render({ motion, project: project({ projectLayoutMode: 'grid' }), sections: halves() });
+    motion.runs.length = 0;
+    rotate(true);
+    fixture.detectChanges();
+    expect(query(fixture, '[data-section-canvas]')!.classList).toContain('section-canvas--flow');
+    expect(motion.runs.map((run) => run.kind)).toEqual(['instant']);
+    rotate(false);
+    fixture.detectChanges();
+    expect(query(fixture, '[data-section-canvas]')!.classList).toContain('section-canvas--grid');
+    expect(motion.runs.map((run) => run.kind)).toEqual(['instant', 'instant']);
+    expect(writes(gateway)).toEqual([]);
+  });
+
+  it('a rotation that hides the focused picker moves focus to the first card’s first tool', async () => {
+    const { fixture } = await render({ project: project({ projectLayoutMode: 'grid' }), sections: halves() });
+    query(fixture, '[data-canvas-bar] [data-layout-option="grid"]')!.focus();
+    rotate(true);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(document.activeElement).toBe(query(fixture, '[data-section-id="section-text"] [data-section-drag-handle]'));
+  });
+
+  it('a rotation that hides a focused Width tool moves focus to that card’s tool that shows', async () => {
+    const { fixture } = await render({ project: project({ projectLayoutMode: 'grid' }), sections: halves() });
+    const card = query(fixture, '[data-section-id="section-tasks"]')!;
+    card.querySelector<HTMLElement>('app-section-tools-menu.section-frame__folded-tools')!.style.display = 'none';
+    card.querySelector<HTMLElement>('[data-section-width]')!.focus();
+    rotate(true);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(document.activeElement).toBe(card.querySelector('[data-section-drag-handle]'));
+  });
+
+  it('leaves focus that still shows where it is', async () => {
+    const { fixture } = await render({ project: project({ projectLayoutMode: 'grid' }), sections: halves() });
+    const grip = query(fixture, '[data-section-id="section-tasks"] [data-section-drag-handle]')!;
+    grip.focus();
+    rotate(true);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(document.activeElement).toBe(grip);
+  });
+
+  it('moves in reading order, said as a position, while a stored grid shows as flow', async () => {
+    flowOnlyNow = true;
+    const { fixture, gateway } = await render({ project: project({ projectLayoutMode: 'grid' }), sections: halves() });
+    await fixture.componentInstance.moveWithKeyboard('section-text', 'next');
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(gateway.argumentTo('sections.move')).toEqual({ id: 'section-text', input: { position: 1 } });
+    expect(query(fixture, '[data-canvas-live-region]')?.textContent).toContain('Moved Markdown to position 2 of 2');
+    expect(gateway.calls.some((call) => call.method === 'projects.update')).toBe(false);
   });
 });
 

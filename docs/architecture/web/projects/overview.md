@@ -77,8 +77,11 @@ schema-version-6 converter was removed in Slice 66.
   retains the removal report for its receipt-specific toast Undo.
   A canvas bar above the first placement holds the layout picker (`LayoutPicker`, Slice 85.5): "Flow layout" and
   "Grid layout" as two `aria-pressed` icon buttons in a "Layout" group at the canvas's top right, absent with the
-  `gridProjectLayout` flag off and below 48rem, `aria-disabled` with its reason on a read-only page; a choice goes
+  `gridProjectLayout` flag off and on a flow-only viewport, `aria-disabled` with its reason on a read-only page; a choice goes
   through the shell's `onLayoutModeChange` to `ProjectWorkspaceStore.setLayoutMode`.
+  On a phone or a touch device held upright (at or below 48rem, or a coarse primary pointer in portrait) the canvas
+  always shows flow at full width, whatever the project stores, and turning the device switches it at once, writing
+  nothing (Slice 85.5, after Gate 2; [decision](../../../decisions/2026-12-layout-picker-on-the-canvas.md)).
   A placement resizes from its end edge only, with a column guide beneath the cards and a span badge in the layout's
   words while it runs, or through a Width menu (a tool on a fine pointer, a Section menu submenu on touch); adding a
   section is a hairline and chip between rows, a ghost cell in a grid gap and an "Add section" button at the end

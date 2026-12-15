@@ -2591,3 +2591,142 @@ test.describe('Design review round 3d — focus on a folded card at 800 with a m
     await expect.poll(() => focusInCard(card)).toMatch(/^Move /);
   });
 });
+
+// ── Post-Gate-2 (Tyler, 2026-12-15: "force flow layout only on mobile. having two items side by side on a vertical
+// screen makes them too thin."): at or below 48rem, or on a coarse primary pointer held in portrait, the canvas shows
+// flow with every card at full width and no picker; a display rule that writes nothing. ──
+
+/** Each placement's box against the canvas's content box. */
+const placementBoxes = (page: Page) => page.evaluate(() => {
+  const canvasBox = document.querySelector('[data-section-canvas]')!.getBoundingClientRect();
+  return {
+    canvas: { left: canvasBox.left, width: canvasBox.width },
+    items: [...document.querySelectorAll('[data-section-canvas] > .section-canvas__item')].map((element) => {
+      const box = element.getBoundingClientRect();
+      return { top: Math.round(box.top), left: box.left, width: box.width };
+    }),
+  };
+});
+/** The project as the host stores it. */
+const storedKitchen = async () => ({
+  mode: (await api.get<{ projectLayoutMode: string }>(`/api/projects/${KITCHEN}`)).projectLayoutMode,
+  spans: (await api.get<ProjectSection[]>(`/api/projects/${KITCHEN}/sections?pageId=page-${KITCHEN}`))
+    .sort((a, b) => a.position - b.position).map(({ columnSpan }) => columnSpan),
+});
+/** Every request that could write: none may leave the page while the display alone changes. */
+const watchWrites = (page: Page) => {
+  const sent: string[] = [];
+  page.on('request', (request) => {
+    if (request.method() !== 'GET' && request.url().includes('/api/')) sent.push(`${request.method()} ${request.url()}`);
+  });
+  return sent;
+};
+
+for (const [label, viewport] of [['390 touch portrait', { width: 390, height: 844 }], ['820×1180 touch portrait', { width: 820, height: 1180 }]] as const) {
+  test.describe(`Flow only on mobile — a grid project at ${label}`, () => {
+    test.use({ viewport, ...TOUCH });
+
+    test('shows flow, every card at full width, with no picker and no resize handle; the stored grid is untouched', async ({ page }) => {
+      await kitchenGrid();
+      const before = await storedKitchen();
+      const writes = watchWrites(page);
+      await page.goto(`/projects/${KITCHEN}`);
+      await expect(placements(page).first()).toBeVisible();
+      await expect(canvas(page)).toHaveClass(/section-canvas--flow\b/);
+      await expect(canvas(page)).not.toHaveClass(/section-canvas--grid/);
+      await expect(page.locator('[data-canvas-bar]')).toHaveCount(0);
+      await expect(page.getByRole('group', { name: 'Layout' })).toHaveCount(0);
+      for (const handle of await page.locator('app-section-resize-handle').all()) await expect(handle).toBeHidden();
+      const { canvas: track, items } = await placementBoxes(page);
+      expect(items.length).toBeGreaterThan(2);
+      for (const box of items) {
+        expect(Math.abs(box.left - track.left)).toBeLessThanOrEqual(1);
+        expect(Math.abs(box.width - track.width)).toBeLessThanOrEqual(1);
+      }
+      // One card a row: no two share a top.
+      expect(new Set(items.map(({ top }) => top)).size).toBe(items.length);
+      expect(await storedKitchen()).toEqual(before);
+      expect(before.mode).toBe('grid');
+      expect(writes).toEqual([]);
+    });
+  });
+}
+
+for (const [label, use] of [
+  ['1180×820 touch landscape', { viewport: { width: 1180, height: 820 }, ...TOUCH }],
+  ['1440 mouse', { viewport: { width: 1440, height: 900 } }],
+] as const) {
+  test.describe(`Flow only on mobile — the same project at ${label}`, () => {
+    test.use(use);
+
+    test('shows grid, with the picker, and the two halves side by side', async ({ page }) => {
+      await kitchenGrid();
+      await page.goto(`/projects/${KITCHEN}`);
+      await expect(placements(page).first()).toBeVisible();
+      await expect(canvas(page)).toHaveClass(/section-canvas--grid/);
+      await expect(canvas(page)).not.toHaveClass(/section-canvas--flow-only/);
+      await expect(segment(page, 'grid')).toHaveAttribute('aria-pressed', 'true');
+      const { canvas: track, items } = await placementBoxes(page);
+      // Kitchen at 8, 6, 6: the second and third cards share a row, each about half the track.
+      expect(items[1]!.top).toBe(items[2]!.top);
+      expect(items[1]!.width).toBeLessThan(track.width / 2);
+      expect(items[2]!.left).toBeGreaterThan(items[1]!.left);
+    });
+  });
+}
+
+test.describe('Flow only on mobile — rotating a tablet', () => {
+  test.use({ viewport: { width: 1180, height: 820 }, ...TOUCH });
+
+  test('switches the display live, at once, keeping focus where it shows, and writes nothing', async ({ page }) => {
+    await kitchenGrid();
+    const before = await storedKitchen();
+    await page.goto(`/projects/${KITCHEN}`);
+    await expect(canvas(page)).toHaveClass(/section-canvas--grid/);
+    const undoName = () => historyControl(page, 'undo').evaluate((element) => `${element.getAttribute('aria-label') ?? ''}|${element.textContent?.trim() ?? ''}`);
+    const undoBefore = await undoName();
+    const writes = watchWrites(page);
+    // Any View Transition or canvas animation during the rotation would set this attribute or start an animation on a
+    // placement.
+    await page.evaluate(() => {
+      const seen = { motion: false, animations: 0 };
+      (window as unknown as { rotationSeen: typeof seen }).rotationSeen = seen;
+      new MutationObserver(() => { if (document.documentElement.hasAttribute('data-canvas-motion')) seen.motion = true; })
+        .observe(document.documentElement, { attributes: true, attributeFilter: ['data-canvas-motion'] });
+      const sample = () => {
+        seen.animations += document.getAnimations().filter((animation) =>
+          ((animation.effect as KeyframeEffect | null)?.target as Element | null)?.matches('[data-section-canvas] > *, [data-section-canvas] > * > *') === true).length;
+        requestAnimationFrame(sample);
+      };
+      requestAnimationFrame(sample);
+    });
+
+    // A Section button shows in both layouts: it keeps focus through the rotation.
+    const sectionButton = placements(page).nth(2).locator('[data-section-menu-open]:visible');
+    await sectionButton.focus();
+    await page.setViewportSize({ width: 820, height: 1180 });
+    await expect(canvas(page)).toHaveClass(/section-canvas--flow-only/);
+    await expect(canvas(page)).toHaveClass(/section-canvas--flow\b/);
+    await expect(page.locator('[data-canvas-bar]')).toHaveCount(0);
+    await expect(sectionButton).toBeFocused();
+    const portrait = await placementBoxes(page);
+    for (const box of portrait.items) expect(Math.abs(box.width - portrait.canvas.width)).toBeLessThanOrEqual(1);
+
+    await page.setViewportSize({ width: 1180, height: 820 });
+    await expect(canvas(page)).toHaveClass(/section-canvas--grid/);
+    await expect(segment(page, 'grid')).toHaveAttribute('aria-pressed', 'true');
+    await expect(sectionButton).toBeFocused();
+
+    // The picker had focus: it goes away with the rotation, and focus goes to the first card's first tool.
+    await segment(page, 'grid').focus();
+    await page.setViewportSize({ width: 820, height: 1180 });
+    await expect(page.locator('[data-canvas-bar]')).toHaveCount(0);
+    await expect(placements(page).first().locator('[data-section-menu-open]:visible')).toBeFocused();
+
+    const seen = await page.evaluate(() => (window as unknown as { rotationSeen: { motion: boolean; animations: number } }).rotationSeen);
+    expect(seen).toEqual({ motion: false, animations: 0 });
+    expect(writes).toEqual([]);
+    expect(await storedKitchen()).toEqual(before);
+    expect(await undoName()).toBe(undoBefore);
+  });
+});

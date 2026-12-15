@@ -1078,7 +1078,9 @@ test('keyboard removal of a live Home Task List archives its live task tree and 
 });
 
 test.describe('coarse pointer', () => {
-  test.use({ viewport: { width: 1024, height: 1366 }, hasTouch: true, isMobile: true });
+  // Slice 85.5 post-Gate-2 (changed with intent): a touch device held upright always shows flow with no resize handle,
+  // so this grid journey holds the tablet in landscape.
+  test.use({ viewport: { width: 1366, height: 1024 }, hasTouch: true, isMobile: true });
 
   test('touch users can see and tap canvas controls and resize through captured pointer events', async ({ page }) => {
     await seed('empty');

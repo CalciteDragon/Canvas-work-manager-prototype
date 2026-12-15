@@ -1950,6 +1950,15 @@ they are folded. A move chosen from the Section menu returns to the Section butt
 grip keeps the grip. With a mouse, the folded Section button is a 32 px tool like the grip beside it; on touch it stays
 44 px.
 
+*Amended in Slice 85.5 (2026-12-15), after Gate 2, at the owner's request.* On a phone, or on any touch device held
+upright, the canvas always shows flow with every section at full width. Precisely, that is a window at or below 48rem,
+or a coarse primary pointer in portrait orientation. It is a display rule: the project's stored layout and the sections'
+widths are unchanged, so the same project is still a grid on a desktop or on a tablet turned to landscape. There the
+layout picker, the Width tool and the resize handles are absent. Turning the device switches the display at once, with
+no animation and nothing saved. Focus that was on a control the switch hides moves to the nearest control that shows.
+Moves keep the reading order
+([decision](docs/decisions/2026-12-layout-picker-on-the-canvas.md), 2026-12-15 amendment).
+
 ---
 
 
@@ -1973,8 +1982,8 @@ Switch it from the canvas: a two-icon layout picker ("Flow layout", "Grid layout
 canvas. The development panel's `gridProjectLayout` flag still turns grid off everywhere.
 
 *Corrected in Slice 85.5 (2026-12-14):* this section said "Switch it from the development panel." The owner asked for
-the switch on the canvas, so the panel's control is deleted and the picker replaces it; it is absent below 48rem and
-with the flag off, and disabled with its reason on a read-only project
+the switch on the canvas, so the panel's control is deleted and the picker replaces it; it is absent below 48rem (and,
+since Gate 2, on a touch device held upright, where the canvas always shows flow; §27) and with the flag off, and disabled with its reason on a read-only project
 ([decision](docs/decisions/2026-12-layout-picker-on-the-canvas.md)).
 
 The prototype should deliberately compare the two approaches.
@@ -2159,6 +2168,9 @@ Down move one place in the order, which the grid reads left to right, row by row
 toolbar's end, inside the card, and hides while a move animates; in flow the grip is described by "Up and Down move it
 one place." with no visible hint. The keyboard resize tooltip closes on the first width step (the badge and guide show
 the draft), and the Section menu's Width item shows a chevron for its submenu (Slice 85.5, design review round 3).
+*Amended in Slice 85.5 (2026-12-15), after Gate 2.* Where the canvas always shows flow (at or below 48rem, or a touch
+device held upright; §27), the frame has no Width tool or Width item and no resize handle, and its Move up and Move down
+move one place in the reading order.
 
 **Remove preserves what the person can lose and deletes only an unreferenced disposable.**
 One remove gesture archives every live task or reflection still owned by the container with the

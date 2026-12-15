@@ -52,6 +52,7 @@
     class="section-canvas"
     [class.section-canvas--flow]="displayedMode() === 'flow'"
     [class.section-canvas--grid]="displayedMode() === 'grid'"
+    [class.section-canvas--flow-only]="flowOnly()"
     [class.section-canvas--editable]="layoutEditable()"
     [class.section-canvas--resizing]="activeResize() !== null"
     [class.section-canvas--switching]="switching()"

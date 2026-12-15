@@ -159,8 +159,10 @@ test.describe('J1 at 375 touch', () => {
   });
 });
 
-test.describe('J1 at 1024 touch, grid', () => {
-  test.use({ viewport: { width: 1024, height: 1366 }, ...TOUCH });
+test.describe('J1 at 1366 touch landscape, grid', () => {
+  // Slice 85.5 post-Gate-2 (changed with intent): a touch device held upright always shows flow, so this grid journey
+  // holds the tablet in landscape.
+  test.use({ viewport: { width: 1366, height: 1024 }, ...TOUCH });
 
   // Slice 85.5 step 4 (add section A, changed with intent): touch has no grid-gap controls; the 44 px "Add section"
   // pills between rows and the end button cover them, each clear of every card.
