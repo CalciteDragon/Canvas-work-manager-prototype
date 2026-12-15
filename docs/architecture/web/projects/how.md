@@ -949,7 +949,9 @@ hidden where an inline `display: none` is on the element or an ancestor). On a f
 (`.section-tools--folded`) draws its opener as a 32 px tool.
 
 **Slice 85.5 (after Gate 2): flow only on mobile.** `canvas-chrome/display-mode.ts` holds the rule. `FLOW_ONLY_QUERY` is
-`(max-width: 48rem), (pointer: coarse) and (orientation: portrait)`, its width from `SHELL_NARROW_BREAKPOINT`.
+`(max-width: 48rem), (pointer: coarse) and (orientation: portrait), (pointer: coarse) and (max-height: 30rem)`. The
+width comes from `SHELL_NARROW_BREAKPOINT`. The height comes from `PHONE_LANDSCAPE_MAX_HEIGHT` (a phone held sideways;
+`$phone-landscape-height`, kept in agreement by the token lint).
 `flowOnlyViewport()` is `mediaMatches` over it (false without `matchMedia`). `canvasDisplayMode(stored, { gridEnabled,
 flowOnly })` is the stored mode, or `flow` with the flag off or on a flow-only viewport.
 - `ProjectCanvas.layoutMode()` is that display mode, so `targetLayout`, `displayedMode()`, the gaps, the guide and the

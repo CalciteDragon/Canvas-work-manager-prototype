@@ -23,8 +23,22 @@ describe('canvasDisplayMode (Slice 85.5, flow only on mobile)', () => {
 });
 
 describe('FLOW_ONLY_QUERY', () => {
-  it('is the shell’s narrow breakpoint or a coarse primary pointer held in portrait', () => {
-    expect(FLOW_ONLY_QUERY).toBe('(max-width: 48rem), (pointer: coarse) and (orientation: portrait)');
+  const clauses = () => FLOW_ONLY_QUERY.split(', ');
+
+  it('is the shell’s narrow breakpoint, a coarse primary pointer held in portrait, or a phone held sideways', () => {
+    expect(clauses()).toEqual([
+      '(max-width: 48rem)',
+      '(pointer: coarse) and (orientation: portrait)',
+      '(pointer: coarse) and (max-height: 30rem)',
+    ]);
+  });
+
+  // The coordinator's follow-up (2026-12-15): "on mobile" includes a phone turned sideways (844 × 390, 932 × 430), whose
+  // landscape grid drew thirds 173 px wide; a tablet in landscape (744 px tall or more) keeps its grid.
+  it('the phone-landscape bound sits between a phone’s landscape height and a tablet’s', () => {
+    const bound = Number(/max-height: ([\d.]+)rem/.exec(FLOW_ONLY_QUERY)![1]) * 16;
+    for (const phone of [320, 360, 390, 414, 430, 480]) expect(phone).toBeLessThanOrEqual(bound);
+    for (const tablet of [744, 768, 820, 1024]) expect(tablet).toBeGreaterThan(bound);
   });
 });
 

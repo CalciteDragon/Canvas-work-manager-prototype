@@ -1951,8 +1951,9 @@ grip keeps the grip. With a mouse, the folded Section button is a 32 px tool lik
 44 px.
 
 *Amended in Slice 85.5 (2026-12-15), after Gate 2, at the owner's request.* On a phone, or on any touch device held
-upright, the canvas always shows flow with every section at full width. Precisely, that is a window at or below 48rem,
-or a coarse primary pointer in portrait orientation. It is a display rule: the project's stored layout and the sections'
+upright or sideways, the canvas always shows flow with every section at full width. Precisely, that is a window at or
+below 48rem, a coarse primary pointer in portrait orientation, or a coarse primary pointer on a viewport at most 30rem
+(480 px) tall, which is a phone held sideways. It is a display rule: the project's stored layout and the sections'
 widths are unchanged, so the same project is still a grid on a desktop or on a tablet turned to landscape. There the
 layout picker, the Width tool and the resize handles are absent. Turning the device switches the display at once, with
 no animation and nothing saved. Focus that was on a control the switch hides moves to the nearest control that shows.

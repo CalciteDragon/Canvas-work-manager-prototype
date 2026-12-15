@@ -79,7 +79,8 @@ schema-version-6 converter was removed in Slice 66.
   "Grid layout" as two `aria-pressed` icon buttons in a "Layout" group at the canvas's top right, absent with the
   `gridProjectLayout` flag off and on a flow-only viewport, `aria-disabled` with its reason on a read-only page; a choice goes
   through the shell's `onLayoutModeChange` to `ProjectWorkspaceStore.setLayoutMode`.
-  On a phone or a touch device held upright (at or below 48rem, or a coarse primary pointer in portrait) the canvas
+  On a phone (upright or sideways) or a touch device held upright (at or below 48rem, a coarse primary pointer in
+  portrait, or one at most 30rem tall) the canvas
   always shows flow at full width, whatever the project stores, and turning the device switches it at once, writing
   nothing (Slice 85.5, after Gate 2; [decision](../../../decisions/2026-12-layout-picker-on-the-canvas.md)).
   A placement resizes from its end edge only, with a column guide beneath the cards and a span badge in the layout's

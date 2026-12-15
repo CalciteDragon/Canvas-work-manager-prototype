@@ -105,8 +105,19 @@ held upright already showed one card a row (375, 390, 430, 600 and 768 px wide w
 - *Moves.* The order is the reading order in both layouts, so the Section menu's Move up and Move down and their
   announcement ("Moved X to position 2 of 8.") mean the same thing while a stored grid shows as flow.
 
-Phone landscape (844 × 390 with touch) is neither narrow nor portrait, so it keeps grid: two halves draw about 268 px
-there. The owner's words were about a vertical screen; landscape phones are left for real use to judge.
+*Phone landscape (same day, follow-up).* As first built, a phone held sideways (844 × 390 with touch) was neither
+narrow nor portrait, so it kept grid, with halves at 268 px and thirds at 173 px. "On mobile" includes a phone turned
+sideways, and 173 px is the thinness the owner objected to, so a third clause was added:
+`(pointer: coarse) and (max-height: 30rem)`.
+- The bound is a new shared token, `PHONE_LANDSCAPE_MAX_HEIGHT` (`core/layout/breakpoints.ts`) and
+  `$phone-landscape-height` (`styles/_breakpoints.scss`), both 30rem. The token lint checks that the two agree.
+- 30rem is 480 px. Phones in landscape have viewports about 320 to 430 px tall (844 × 390, 932 × 430, less any browser
+  bar), so 480 px covers them with a margin. The shortest tablet in landscape, an iPad mini, is 744 px tall, and the
+  common ones are 768 to 1024 px, so they stay well clear and keep their grid. Any height between 480 and 744 px would
+  also work; 30rem is the round value nearest the phones, so a short desktop-class touch window is the least likely to
+  be caught.
+- Height rather than width, because a phone held sideways is as wide as a small tablet (844 to 932 px) but much
+  shorter than any tablet.
 
 Confidence: medium. Unit cases in `display-mode.spec.ts` and `project-canvas.spec.ts` ("flow only on mobile"), and
 journeys in `apps/e2e/container-layout.spec.ts` ("Flow only on mobile"): 390 and 820 × 1180 touch upright show flow at

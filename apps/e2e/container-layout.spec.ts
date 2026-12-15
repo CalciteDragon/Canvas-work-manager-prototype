@@ -2622,7 +2622,12 @@ const watchWrites = (page: Page) => {
   return sent;
 };
 
-for (const [label, viewport] of [['390 touch portrait', { width: 390, height: 844 }], ['820×1180 touch portrait', { width: 820, height: 1180 }]] as const) {
+for (const [label, viewport] of [
+  ['390 touch portrait', { width: 390, height: 844 }],
+  ['820×1180 touch portrait', { width: 820, height: 1180 }],
+  // The coordinator's follow-up: a phone held sideways is still mobile (thirds were 173 px here).
+  ['844×390 touch landscape (a phone sideways)', { width: 844, height: 390 }],
+] as const) {
   test.describe(`Flow only on mobile — a grid project at ${label}`, () => {
     test.use({ viewport, ...TOUCH });
 

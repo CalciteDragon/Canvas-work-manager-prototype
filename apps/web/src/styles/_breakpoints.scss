@@ -19,3 +19,6 @@ $card-tools-menu: 11.5rem;
 // 880 px beside the sidebar) leaves Undo's label fewer than about 12 characters, so Undo and Redo show their icons
 // alone, named in full by their accessible name and tooltip.
 $header-history-icons: 35rem;
+// Slice 85.5 after Gate 2: a coarse pointer's viewport at most this tall is a phone held sideways (about 320 to 480 px),
+// never a tablet (744 px or more), so the canvas shows flow there (PHONE_LANDSCAPE_MAX_HEIGHT, display-mode.ts).
+$phone-landscape-height: 30rem;
