@@ -36,6 +36,9 @@ an MCP URL and signing in, with no process on anyone's machine.
     hosted run);
   - `CWM_AUTHKIT_DOMAIN` (the issuer; the local hosted run points it at the fake issuer);
   - `CWM_WORKOS_CLIENT_ID` and `WORKOS_API_KEY` (secret), for the browser code exchange;
+  - `CWM_WORKOS_API_BASE_URL` (default `https://api.workos.com`; the local hosted run
+    points it at the fake issuer, which serves the user-management authorize and
+    authenticate endpoints too);
   - `CWM_COOKIE_SECRET` (secret, at least 32 bytes);
   - `CWM_OWNER_EMAILS` (comma-separated);
   - `CWM_BIND_ADDRESS` (default `0.0.0.0` hosted, `127.0.0.1` for the local hosted run).
@@ -87,8 +90,14 @@ an MCP URL and signing in, with no process on anyone's machine.
   or without a session.
 - **An expired session in an open tab.** `app.config.hosted.ts` wraps the gateway in a
   small decorator. On the existing `unauthorized` wire code it sends the browser to
-  `/auth/login`. The hosted live-updates provider stops retrying once the stream answers
-  401 and sends the browser to sign-in too. Neither is a branch in `core/`.
+  `/auth/login`.
+- **Hosted live updates.** `apps/web/src/app/hosted/hosted-live-updates.ts` is a full
+  `LIVE_UPDATES` adapter, not a wrapper, because `EventSource` never reports a status
+  code. It opens a same-origin stream with no `?user=`. When the stream goes `CLOSED`, it
+  fetches `/api/me`, sends the browser to sign-in on a 401, and otherwise backs off and
+  reconnects. The "only file that names `EventSource`" note in
+  `prototype-live-updates.ts` and the web docs is amended. Nothing here is a branch in
+  `core/`.
 
 **C. Live updates**
 - Hosted: `/prototype/events` answers **401 before `writeHead(200)`** when there is no
@@ -163,16 +172,23 @@ unchanged.
 1. `pnpm test`, `pnpm lint` and `pnpm e2e` are green, and `pnpm e2e` collects **no** hosted
    spec. The main config ignores `apps/e2e/hosted/`. Local mode is the default, and every
    existing test runs in it.
-2. **Hosted suites, offline.** `pnpm --filter @cwm/prototype-host test` runs every
-   test-plan row against the **fake issuer**. The fake issuer is an in-process OAuth AS:
+2. **Hosted suites, offline.** `pnpm test` runs every test-plan row. The host rows run
+   against the **fake issuer**; the web, contracts and repositories rows run in their own
+   packages. The fake issuer is an in-process OAuth AS:
    - RFC 8414 metadata advertising CIMD (`client_id_metadata_document_supported`, `none`
      auth) and PKCE S256;
    - a JWKS;
    - `/authorize` and `/token` endpoints;
    - the user-management code exchange the browser flow calls.
 3. **Hosted end to end, locally.** `pnpm acceptance:hosted` (root script) builds `web` with
-   `--configuration production,hosted` and starts the host with `CWM_MODE=hosted` on `127.0.0.1`
-   against the fake issuer. It then runs `apps/e2e/playwright.hosted.config.ts`:
+   `--configuration production,hosted`. It starts the fake issuer
+   (`apps/e2e/hosted/fake-issuer-server.ts`, a `webServer` entry that wraps
+   `apps/prototype-host/test/fake-issuer.ts`; `main.ts` never imports test code). It
+   starts the host with `CWM_MODE=hosted`, `CWM_BIND_ADDRESS=127.0.0.1` and
+   `CWM_PUBLIC_ORIGIN=http://localhost:<port>`, with both `CWM_AUTHKIT_DOMAIN` and
+   `CWM_WORKOS_API_BASE_URL` pointed at the issuer. The origin is `localhost`, not
+   `127.0.0.1`, because Chromium treats `localhost` as a secure origin, which the `Secure`
+   cookie and the exact `Host` check rely on. It then runs `apps/e2e/playwright.hosted.config.ts`:
    - A logged-out `/` goes to sign-in. Sign-in as the owner shows Home with no dev panel.
      A non-owner email gets the private page.
    - The test creates a connection in Settings. The copy shows `…/mcp/c/<id>` and no
@@ -232,7 +248,7 @@ unchanged.
 | `apps/prototype-host/scripts/agent-acceptance.mjs`, `api/routes.test.ts`, `agent-connect-dialog.stories.ts`, `agent-connect-dialog.spec.ts`, `agent-connections-store.spec.ts`, `prototype-work-manager-gateway.spec.ts` | modify | Read the new setup shape (`auth.token`) |
 | `apps/web/src/app/features/settings/agents/agent-client-settings.ts`, `agent-connect-dialog.*` | modify | Render from `auth.kind`: bearer snippets, or the connector URL and `claude mcp add` line |
 | `apps/web/src/app/core/gateway/testing/fake-gateway.ts` | modify | The new setup shape |
-| `apps/e2e/hosted/*.spec.ts`, `apps/e2e/playwright.hosted.config.ts`, `apps/e2e/playwright.config.ts` | create / modify | Acceptance step 3; main config ignores `hosted/` |
+| `apps/e2e/hosted/*.spec.ts`, `apps/e2e/hosted/fake-issuer-server.ts`, `apps/e2e/playwright.hosted.config.ts`, `apps/e2e/playwright.config.ts` | create / modify | Acceptance step 3, with the issuer launched as a `webServer`; main config ignores `hosted/` |
 | `package.json` (root) | modify | `acceptance:hosted` |
 | `Dockerfile`, `.dockerignore`, `render.yaml` | create | Acceptance step 4 |
 | `docs/decisions/2026-12-hosted-mode-lifts-production-oauth.md` | create | §80 lifted for one origin; provider over our own server; Render |
@@ -340,7 +356,8 @@ answers.
    the build runs in that order inside one slice. Part A's commits land first and are
    green on their own, so a split stays cheap.
 7. **Sign-in length.** 7 days. Recommended.
-8. **AI digest when hosted.** Mock until `ANTHROPIC_API_KEY` is set in Render.
+8. **AI digest when hosted.** Mock until Tyler sets both `PROTOTYPE_AI_PROVIDER=real`
+   and `ANTHROPIC_API_KEY` in Render (the switch is `PROTOTYPE_AI_PROVIDER`, `main.ts`).
    Recommended.
 
 ## Revisions
@@ -384,6 +401,17 @@ answers.
   - Minor fixes: the seed has no connections, and the other personas must go with their
     workspaces; tini is PID 1; dev dependencies are needed at runtime.
   - The suggested split is recorded under Open question 6.
+- **Round 3 (2026-12-15):** the review confirmed the round 2 fixes and found 3 more
+  problems. All are fixed:
+  - A live-updates wrapper can't see a 401 from `EventSource`. It is now a full hosted
+    adapter that checks `/api/me` whenever the stream closes.
+  - The browser code exchange hit `api.workos.com`, which nothing could override. It now
+    has `CWM_WORKOS_API_BASE_URL`, which the fake issuer serves.
+  - Nothing launched the fake issuer for step 3. It is now a Playwright `webServer`, and
+    the run uses a `localhost` origin.
+  - Minor fixes: the AI switch is `PROTOTYPE_AI_PROVIDER`; step 2 spans packages; the
+    lock's `host` field is kept as cheap insurance, even though the own-pid reclaim covers
+    the usual case.
 
 <!-- ───────────── Written before roadmap.mjs complete ───────────── -->
 
