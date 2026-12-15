@@ -576,7 +576,10 @@ test command:
 - `static.mjs <dist> 4201` serves a production web build.
 - `env.sh <name> <hostPort> <ctlPort> [--touch] [--theme light]` starts a host on its own port with
   its own data file, copied from the empty seed. It also starts `walkd.mjs`, a headless Chromium
-  page that forwards `localhost:4200` to 4201 and `:4310` to that host. It runs on Linux as well
+  page that forwards `localhost:4200` to 4201 (or the port `--static <port>` names, so a daemon can
+  use a rig's own static build, as Slice 85.4's re-check on 4202 and 85.5's real use on 4267 did) and
+  `:4310` to that host. Its `axe` command takes axe-core `options` in its body (the guards pass
+  `target-size`, as `capture.ts` does). It runs on Linux as well
   as Git Bash (`pwd -W` falls back to `pwd`); `env.sh --print-paths <name> …` prints the data and
   log paths, all under `apps/e2e/ux-output/walk-env/`, and exits (a `harness.test.mjs` case).
 - `walk.mjs <ctlPort> seed|goto|run|shot|aria|axe|console|quit` drives the page.
