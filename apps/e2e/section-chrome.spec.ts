@@ -12,9 +12,11 @@ for (const theme of ['dark','light'] as const) test.describe(`Section chrome ${t
     const toolbar=frame.getByRole('toolbar',{name:'Markdown tools'});
     await expect(toolbar.locator('[tabindex="0"]')).toHaveCount(1);
     const rename=toolbar.getByRole('button',{name:'Rename Markdown',exact:true});
-    // Order (Gate 2 of Slice 82.2): Collapse, Move, Rename, Settings, Remove.
+    // Order (Gate 2 of Slice 82.2; Slice 85.5 adds Width after Move): Collapse, Move, Width, Rename, Settings, Remove.
     await expect(toolbar.getByRole('button',{name:'Collapse Markdown',exact:true})).toHaveAttribute('tabindex','0');
     await rename.focus();await page.keyboard.press('ArrowLeft');
+    await expect(toolbar.getByRole('button',{name:'Width of Markdown',exact:true})).toBeFocused();
+    await page.keyboard.press('ArrowLeft');
     await expect(toolbar.getByRole('button',{name:'Move Markdown',exact:true})).toBeFocused();
     await page.keyboard.press('End');await expect(toolbar.getByRole('button',{name:'Remove section Markdown',exact:true})).toBeFocused();
     await page.keyboard.press('Home');await expect(toolbar.getByRole('button',{name:'Collapse Markdown',exact:true})).toBeFocused();
@@ -24,7 +26,7 @@ for (const theme of ['dark','light'] as const) test.describe(`Section chrome ${t
     await input.press('Escape');await expect(rename).toBeFocused();
   });
   test('persistent add is outside the drop list and reveals the created heading',async({page})=>{
-    await page.goto('/projects/project-kitchen');const add=page.getByRole('button',{name:'Add a section',exact:true});
+    await page.goto('/projects/project-kitchen');const add=page.getByRole('button',{name:'Add section',exact:true});
     expect(await add.evaluate(e=>e.closest('.cdk-drop-list')===null)).toBe(true);await add.click();
     await page.getByRole('dialog').getByRole('textbox').fill('Chrome test');await page.getByRole('dialog').getByRole('button',{name:'Create',exact:true}).click();
     await expect(page.getByRole('heading',{name:'Chrome test',exact:true})).toBeFocused();
@@ -127,6 +129,8 @@ for (const layout of ['flow', 'grid'] as const) for (const fixture of [['nested-
   test.info().annotations.push({ type: 'gap-stops', description: String(stops.filter(stop => stop.kind === 'gap').length) });
 });
 
+// Slice 85.5 (design review round 2, item 1): the end edge is the one handle. It owns its card's border and reaches no
+// further than the gap's midline; the neighbour's start edge has none.
 test('resize handles own their borders without taking the neighbour across a grid gap', async ({ page }) => {
   const root = await createRoot('Chrome resize geometry'); await setLayout(root.id, 'grid');
   const left = await addSection(root.id, { type: 'markdown', title: 'Left', columnSpan: 6 });
@@ -137,12 +141,21 @@ test('resize handles own their borders without taking the neighbour across a gri
   const facts = await page.evaluate(({ left, right }) => {
     const a = document.querySelector(`[data-section-item][data-section-id="${left}"]`)!, b = document.querySelector(`[data-section-item][data-section-id="${right}"]`)!;
     const ar = a.getBoundingClientRect(), br = b.getBoundingClientRect(), y = ar.top + ar.height / 2;
-    const end = a.querySelector('app-section-resize-handle[data-edge=end] [data-resize-handle]')!, start = b.querySelector('app-section-resize-handle[data-edge=start] [data-resize-handle]')!;
+    const end = a.querySelector('app-section-resize-handle[data-edge=end] [data-resize-handle]')!;
+    const any = (x: number) => document.elementFromPoint(x, y)?.closest('app-section-resize-handle') ?? null;
     const hit = (e: Element, x: number) => e.contains(document.elementFromPoint(x, y));
-    return { width: end.getBoundingClientRect().width, inside: [1, 5].flatMap(n => [hit(end, ar.right - n), hit(start, br.left + n)]), gap: Array.from({ length: Math.ceil(br.left - ar.right) }, (_, i) => { const x = ar.right + i + .5; return { side: x < (ar.right + br.left) / 2 ? 'left' : 'right', left: hit(end, x), right: hit(start, x) }; }) };
+    return {
+      handles: b.querySelectorAll('app-section-resize-handle').length,
+      width: end.getBoundingClientRect().width,
+      inside: [1, 5].map(n => hit(end, ar.right - n)),
+      neighbourStart: [1, 5].map(n => any(br.left + n) !== null),
+      gap: Array.from({ length: Math.ceil(br.left - ar.right) }, (_, i) => { const x = ar.right + i + .5; return { side: x < (ar.right + br.left) / 2 ? 'left' : 'right', left: hit(end, x) }; }),
+    };
   }, { left: left.id, right: right.id });
-  expect(facts.width).toBeGreaterThanOrEqual(24); expect(facts.inside).toEqual([true, true, true, true]);
-  expect(facts.gap.every(point => point.side === 'left' ? !point.right : !point.left)).toBe(true);
+  expect(facts.handles).toBe(1);
+  expect(facts.width).toBeGreaterThanOrEqual(24); expect(facts.inside).toEqual([true, true]);
+  expect(facts.neighbourStart).toEqual([false, false]);
+  expect(facts.gap.every(point => point.side === 'left' || !point.left)).toBe(true);
 });
 
 test('a failed collapse owes one quiet read and the read can confirm it committed', async ({ page }) => {
@@ -177,6 +190,8 @@ test('sorting hides insertion and add, then a refused keyboard move restores ord
   expect(await add.evaluate(e => getComputedStyle(e).visibility)).toBe('hidden');
   for (const mark of await page.locator('app-insertion-point').all()) expect(await mark.evaluate(e => getComputedStyle(e).pointerEvents)).toBe('none');
   await page.mouse.up();
+  // Slice 85.5 step 6a: the drop settles (the card glides into its slot) before the grip takes a key move.
+  await expect(page.locator('.cdk-drag-preview')).toHaveCount(0);
   await page.route('**/api/sections/*/move', route => route.fulfill({ status: 409, contentType: 'application/json', body: JSON.stringify({ error: 'conflict', message: 'Move refused' }) }));
   await grip.focus(); await page.keyboard.press('ArrowDown');
   await expect(page.locator('[data-section-error]')).toContainText('Move refused');

@@ -175,6 +175,10 @@
   centres and focuses the title (the read-only span is `tabindex="-1"`) only when `arrivalMayMove`
   allows; `missing` and `unavailable` report without marking; a click, Tab out of the row or a
   selection clears the mark. `apps/e2e/task-arrival.spec.ts` (A1–A9) is the browser proof.
+- **The row's width decides its layout** (Slice 85.5 step 6b): `TaskRow`'s host is an inline-size container, and a
+  row narrower than `$row-stack` (32rem, `styles/_breakpoints.scss`) stacks its meta and Remove under the title, as
+  `_controls.scss` does for every object row below `$compact`. Beside them, a Task List in a 4- or 6-column card left
+  the title a letter wide (one letter per line at 1024 on touch, where the control is 44 px).
 - **Tokens only** in `task-row.scss` and `task-detail-drawer.scss`.
 - **Native top-layer behavior is browser-tested** — `task-lifts.spec.ts` covers viewport
   placement, phone inertness, heading-to-Title focus, forced closes, live removal and breakpoint

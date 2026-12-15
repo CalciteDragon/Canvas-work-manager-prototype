@@ -1,0 +1,252 @@
+// Slice 85.5: the canvas's View Transitions (`CanvasMotion`, the canvas motion decision). Every rule hangs off
+// `html[data-canvas-motion]`, which `CanvasMotion` sets to the change's pace (`fast`, `base`, `slow`) only while one of
+// its transitions runs, so nothing here names an element otherwise: the CDK's drag preview and placeholder are clones
+// of a placement and would duplicate a fixed name.
+//
+// Step 0's spike: plain groups escape the workspace's scroll clip and paint over the top bar, so the workspace is a
+// group of its own while a transition runs, each placement a group nested in it (`view-transition-group: nearest`,
+// named by `match-element`), and the workspace's children are clipped to it. These are global: the pseudo-elements
+// belong to the document, not to a component.
+
+html[data-canvas-motion] main.workspace {
+  view-transition-name: workspace;
+}
+
+html[data-canvas-motion] .section-canvas__item {
+  view-transition-name: match-element;
+  view-transition-class: placement;
+  view-transition-group: nearest;
+}
+
+html[data-canvas-motion]::view-transition-group(*) {
+  animation-timing-function: var(--ease-out);
+}
+
+// Design review round 3, item 8: a card that moves up (`CanvasMotion` marks it while the transition runs) passes
+// beneath the others; the rest stay above it.
+html[data-canvas-motion] .section-canvas__item[data-motion-rising] {
+  view-transition-class: placement rising;
+}
+
+html[data-canvas-motion]::view-transition-group(.placement) {
+  z-index: var(--z-canvas-motion-card);
+}
+
+html[data-canvas-motion]::view-transition-group(.rising) {
+  z-index: var(--z-canvas-motion-rising);
+}
+
+// While any canvas View Transition runs (a switch, a key or menu move, a keyboard resize step, Undo and Redo), and on a
+// card a pointer resize's snap moves (`data-motion-solid`, until the snap has finished), the cards are solid (the
+// planes' solid fallback, no backdrop blur): no snapshot or sliding card shows another through its glass as they cross
+// (design review round 3, item 8; round 3b, items 2 and 3). The solid fill comes on at once (the old snapshot is taken
+// with it) and the glass comes back over the fast token, its blur at once (round 3b, nit 8).
+.section-canvas__item > .section-canvas__plate > :is(.section-frame, .shortcut-frame),
+.section-canvas__item > .section-canvas__plate.unknown-section {
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+html[data-canvas-motion] .section-canvas__item > .section-canvas__plate > :is(.section-frame, .shortcut-frame),
+html[data-canvas-motion] .section-canvas__item > .section-canvas__plate.unknown-section,
+.section-canvas__item[data-motion-solid] > .section-canvas__plate > :is(.section-frame, .shortcut-frame),
+.section-canvas__item[data-motion-solid] > .section-canvas__plate.unknown-section {
+  background: var(--plane-sheet-solid);
+  backdrop-filter: none;
+  transition: none;
+}
+
+// A snap's card that fades in at a new row is stacked above the cards that slide (round 3b, item 2).
+.section-canvas > .section-canvas__item[data-motion-fading] {
+  z-index: var(--z-canvas-motion-card);
+}
+
+html[data-canvas-motion='fast']::view-transition-group(*),
+html[data-canvas-motion='fast']::view-transition-image-pair(*),
+html[data-canvas-motion='fast']::view-transition-old(*),
+html[data-canvas-motion='fast']::view-transition-new(*) {
+  animation-duration: var(--duration-fast);
+}
+
+html[data-canvas-motion='base']::view-transition-group(*),
+html[data-canvas-motion='base']::view-transition-image-pair(*),
+html[data-canvas-motion='base']::view-transition-old(*),
+html[data-canvas-motion='base']::view-transition-new(*) {
+  animation-duration: var(--duration-base);
+}
+
+html[data-canvas-motion='slow']::view-transition-group(*),
+html[data-canvas-motion='slow']::view-transition-image-pair(*),
+html[data-canvas-motion='slow']::view-transition-old(*),
+html[data-canvas-motion='slow']::view-transition-new(*) {
+  animation-duration: var(--duration-slow);
+}
+
+// Design review round 3, item 9: the grip's hint never rides in a card's snapshot (it was cut at the card's edge); it
+// shows again when the transition has finished, since focus stays on the grip.
+html[data-canvas-motion] app-move-hint {
+  visibility: hidden;
+}
+
+// Design review round 3c, item 2: the toast is a top-layer popover, so it was part of the root's image, which shows
+// beneath the workspace's group and the cards nested in it: a card sliding over it covered it until the transition
+// ended, then it popped on top. While a canvas transition runs it is a group of its own (outside the workspace, whose
+// clip would cut it), above the workspace's, showing its new state at once with no animation, as the root does. One
+// toast is open at a time (`ToastSlot`), so the name is unique.
+html[data-canvas-motion] [data-toast]:popover-open {
+  view-transition-name: canvas-toast;
+}
+
+html[data-canvas-motion]::view-transition-group(canvas-toast) {
+  z-index: var(--z-canvas-motion-toast);
+  animation: none;
+}
+
+html[data-canvas-motion]::view-transition-old(canvas-toast) {
+  animation: none;
+  opacity: 0;
+}
+
+html[data-canvas-motion]::view-transition-new(canvas-toast) {
+  animation: none;
+}
+
+html[data-canvas-motion]::view-transition-group-children(workspace) {
+  overflow: clip;
+}
+
+// The rest of the page does not cross-fade: the top bar, the sidebar, the project header and the canvas bar show their
+// new state at once (a cross-fade doubled the header's history label). The new images are live, so the picker's thumb
+// still slides.
+html[data-canvas-motion]::view-transition-old(root),
+html[data-canvas-motion]::view-transition-old(workspace) {
+  animation: none;
+  opacity: 0;
+}
+
+html[data-canvas-motion]::view-transition-new(root),
+html[data-canvas-motion]::view-transition-new(workspace) {
+  animation: none;
+}
+
+// A placement whose size changes shows only its new image, at its own size from its top-left corner, clipped by its
+// moving group: a cross-fade of two sizes would double its text for the transition.
+html[data-canvas-motion]::view-transition-image-pair(.placement) {
+  overflow: clip;
+}
+
+html[data-canvas-motion]::view-transition-old(.placement) {
+  animation: none;
+  opacity: 0;
+}
+
+html[data-canvas-motion]::view-transition-new(.placement) {
+  animation: none;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: none;
+  object-position: left top;
+}
+
+// ── Step 6a: pointer move. CDK's drag preview is a clone of the placement appended to the document (outside the
+// canvas's encapsulated styles) and its placeholder a clone left in the list, so these rules are global too. ──
+
+// The lifted card: the placement at its own size, raised (scale and the medium shadow on the raised surface, its edge
+// at 3:1 against the ground; design review rounds 1 and 2, M1 and item 18), lifting in on the fast token. Its handles
+// and add controls are hidden. The plate scales, not the preview: CDK measures the preview's box for its boundary, and
+// a scaled full-width card is wider than the canvas, which shifted it sideways at the lift.
+.section-canvas__item.cdk-drag-preview {
+  --canvas-overlay-pointer-events: none;
+  --canvas-overlay-opacity: 0;
+  --canvas-insertion-opacity: 0;
+
+  cursor: grabbing;
+}
+
+.section-canvas__item.cdk-drag-preview > .section-canvas__plate {
+  scale: var(--canvas-lift-scale);
+  animation: canvas-lift var(--duration-fast) var(--ease-out);
+}
+
+.section-canvas__item.cdk-drag-preview > .section-canvas__plate > :is(.section-frame, .shortcut-frame),
+.section-canvas__item.cdk-drag-preview > .section-canvas__plate.unknown-section {
+  border-color: var(--canvas-lift-edge);
+  background: var(--canvas-lift-fill);
+  box-shadow: var(--shadow-md);
+}
+
+@keyframes canvas-lift {
+  from { scale: 1; }
+}
+
+// The drop settles: CDK moves the preview onto the slot on this transition, then drops (both layouts: the slot already
+// holds the final place, because grid's sort moved it there).
+.section-canvas__item.cdk-drag-preview.cdk-drag-animating {
+  transition: transform var(--duration-base) var(--ease-out);
+}
+
+.section-canvas__item.cdk-drag-preview.cdk-drag-animating > .section-canvas__plate {
+  scale: 1;
+  transition: scale var(--duration-base) var(--ease-out);
+}
+
+// The slot (round 1, M2): one in both layouts, where the placement lands and at its width: its plate's box, a dashed
+// accent edge over an accent fill. The clone's content keeps its size but is not seen.
+.section-canvas > .section-canvas__item.cdk-drag-placeholder {
+  opacity: 1;
+}
+
+.section-canvas__item.cdk-drag-placeholder * {
+  visibility: hidden;
+}
+
+.section-canvas__item.cdk-drag-placeholder > .section-canvas__plate {
+  position: relative;
+}
+
+.section-canvas__item.cdk-drag-placeholder > .section-canvas__plate::after {
+  position: absolute;
+  inset: 0;
+  border: var(--canvas-slot-line) dashed var(--canvas-slot-edge);
+  border-radius: var(--radius-lg);
+  background: var(--canvas-slot-fill);
+  content: '';
+  visibility: visible;
+}
+
+// Flow: CDK moves the siblings and the slot with transforms, which slide on the fast token.
+.section-canvas--flow.cdk-drop-list-dragging > .section-canvas__item {
+  transition: transform var(--duration-fast) var(--ease-out);
+}
+
+// Grid: the mixed sort moves DOM nodes and finds its target with `elementFromPoint`, so the wrappers keep their layout
+// boxes and take the pointer; their plates slide by FLIP (`CanvasMotion.slidePlates`) and take none.
+.section-canvas--grid.cdk-drop-list-dragging > .section-canvas__item > * {
+  pointer-events: none;
+}
+
+// Reduced motion: nothing slides, settles or scales; the slot still shows where the placement lands.
+@media (prefers-reduced-motion: reduce) {
+  .section-canvas__item.cdk-drag-preview > .section-canvas__plate {
+    scale: none;
+    animation: none;
+  }
+
+  .section-canvas__item > .section-canvas__plate > :is(.section-frame, .shortcut-frame),
+  .section-canvas__item > .section-canvas__plate.unknown-section,
+  .section-canvas__item.cdk-drag-preview.cdk-drag-animating,
+  .section-canvas__item.cdk-drag-preview.cdk-drag-animating > .section-canvas__plate,
+  .section-canvas--flow.cdk-drop-list-dragging > .section-canvas__item {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .section-canvas__item.cdk-drag-preview > .section-canvas__plate > :is(.section-frame, .shortcut-frame),
+  .section-canvas__item.cdk-drag-preview > .section-canvas__plate.unknown-section {
+    border: var(--border-focus) solid CanvasText;
+  }
+
+  .section-canvas__item.cdk-drag-placeholder > .section-canvas__plate::after {
+    border-color: Highlight;
+  }
+}

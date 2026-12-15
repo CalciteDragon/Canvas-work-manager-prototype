@@ -595,13 +595,10 @@ test('Slice 45 · 3. layout, progress and shortcut moves undo and redo from the 
   const projectOf = () => api.get<{ projectLayoutMode: string; progressFormula: string }>(`/api/projects/${ROOT}`);
   const initial = await projectOf();
 
-  // Saved layout, through the development panel's control of the real project write.
+  // Saved layout, through the canvas's layout picker (Slice 85.5), the real project write.
   const target = initial.projectLayoutMode === 'grid' ? 'flow' : 'grid';
-  await page.keyboard.press('Control+Shift+D');
-  const panel = page.locator('[data-dev-panel]');
-  await expect(panel).toBeVisible();
-  await panel.locator(`[data-panel-layout][data-mode="${target}"]`).click();
-  await panel.locator('[data-dev-panel-close]').click();
+  await page.locator('[data-canvas-bar]').getByRole('group', { name: 'Layout' })
+    .getByRole('button', { name: target === 'grid' ? 'Grid layout' : 'Flow layout', exact: true }).click();
   await expect(historyControl(page, 'undo')).toHaveAttribute('aria-label', /^Undo: Changed the layout of /);
   expect((await projectOf()).projectLayoutMode).toBe(target);
 

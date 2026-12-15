@@ -1,11 +1,13 @@
 import { CdkDragHandle } from '@angular/cdk/drag-drop';
 import { NgComponentOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, input, linkedSignal, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, input, linkedSignal, output, signal, viewChild } from '@angular/core';
 import { SECTION_FRAME_NAME } from '../sections/section-frame-name';
 import {
   shortcutNameOf,
+  type ProjectLayoutMode,
   type ResolvedSectionShortcut,
+  type SectionColumnSpan,
   type SectionConfig,
   type SectionShortcutId,
 } from '@cwm/contracts';
@@ -18,15 +20,19 @@ import { PinnedFailureDirective } from '../../../shared/feedback/pinned-failure.
 import { toolbarKeydown, toolbarFocusin } from '../canvas-chrome/toolbar-keys';
 import { moveDirectionFor } from '../canvas-chrome/move-keys';
 import { coarsePointer } from '../canvas-chrome/coarse-pointer';
-import { SectionToolsMenu, type SectionToolItem } from '../canvas-chrome/section-tools-menu';
+import { FLOW_MOVE_HINT, MoveHint } from '../canvas-chrome/move-hint';
+import { SectionToolsMenu, type SectionToolItem, type SectionWidthChoice } from '../canvas-chrome/section-tools-menu';
+import { WidthMenu, type WidthMenuClose } from '../canvas-chrome/width-menu';
 import type { OwnerLink } from '../../../shared/projects/task-link';
 import { shortcutSourceLocation } from './shortcut-source-location';
+
+let nextWidthId = 0;
 
 /** §27's read-only reference frame. It owns placement chrome and never the source's content. */
 @Component({
   selector: 'app-shortcut-frame',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CdkDragHandle, NgComponentOutlet, RouterLink, Icon, FailureMessage, PinnedFailureDirective, SectionToolsMenu],
+  imports: [CdkDragHandle, NgComponentOutlet, RouterLink, Icon, FailureMessage, PinnedFailureDirective, SectionToolsMenu, WidthMenu, MoveHint],
   templateUrl: './shortcut-frame.html',
   styleUrl: './shortcut-frame.scss',
   // Content names itself from what this frame displays (slice 72, L5-004).
@@ -66,6 +72,30 @@ export class ShortcutFrame {
    * toggles a local view that is never saved (Open question 4 (a)).
    */
   readonly readOnly = input(false);
+
+  /**
+   * The canvas's layout where this placement's width can change here (Slice 85.5: not read-only, 48rem or wider), or
+   * `null`: a fine pointer's toolbar then has a Width tool, touch's Section menu a Width submenu (WCAG 2.5.7).
+   */
+  readonly widthMode = input<ProjectLayoutMode | null>(null);
+  /** A new width from the Width menu, which the canvas commits as a resize. */
+  readonly widthChosen = output<SectionColumnSpan>();
+  protected readonly widthChoice = computed<SectionWidthChoice | null>(() => {
+    const mode = this.widthMode();
+    return mode === null ? null : { mode, span: this.shortcut().columnSpan };
+  });
+  protected readonly widthAnchor = `--width-${nextWidthId++}`;
+  /** The grid grip's hint (Slice 85.5 step 6a): its id, and whether Escape hid it until the grip loses focus. */
+  protected readonly moveHintId = `move-hint-${nextWidthId++}`;
+  /** Flow's grip description (a visually hidden text; grid shows `MoveHint`). */
+  protected readonly flowMoveHint = FLOW_MOVE_HINT;
+  protected readonly moveHintDismissed = signal(false);
+  /** Choosing or going back returns focus to the Width tool; a light dismiss leaves it where the pointer put it. */
+  protected widthClosed(reason: WidthMenuClose): void {
+    if (reason !== 'dismiss') this.widthTool()?.nativeElement.focus();
+  }
+  protected readonly widthMenu = viewChild(WidthMenu);
+  private readonly widthTool = viewChild<ElementRef<HTMLElement>>('widthTool');
   /**
    * The label of the source's page when that optional root page is switched off (82.3 R1.2), else
    * `null`. The canvas works it out from the workspace store; while it is set the frame says why the
@@ -153,11 +183,17 @@ export class ShortcutFrame {
   }
 
   moveKeydown(event: KeyboardEvent): void {
+    // WCAG 1.4.13: Escape hides the grid hint, and focus stays on the grip.
+    if (event.key === 'Escape' && this.widthMode() === 'grid' && !this.moveHintDismissed()) {
+      this.moveHintDismissed.set(true);
+      return;
+    }
     const direction = moveDirectionFor(event.key);
     if (direction === null) return;
-    // Only move keys are swallowed while a move is unavailable; Tab must still leave the grip.
+    // Only move keys are swallowed while a move is unavailable; Tab must still leave the grip. A key pressed while a
+    // move is pending reaches the canvas, which queues it (design review round 3, accessibility item 5).
     event.preventDefault();
-    if (this.movePending() || !this.moveAllowed()) return;
+    if (!this.moveAllowed()) return;
     this.moveRequested.emit(direction);
   }
 }

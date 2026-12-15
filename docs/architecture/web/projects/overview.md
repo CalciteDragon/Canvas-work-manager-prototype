@@ -75,6 +75,29 @@ schema-version-6 converter was removed in Slice 66.
   one-gesture removal (live rows cascade with their owner), removal feedback with Undo, plus canonical navigation to
   `#section-<id>`. Every canvas write reports its receipt to the header's history; the canvas
   retains the removal report for its receipt-specific toast Undo.
+  A canvas bar above the first placement holds the layout picker (`LayoutPicker`, Slice 85.5): "Flow layout" and
+  "Grid layout" as two `aria-pressed` icon buttons in a "Layout" group at the canvas's top right, absent with the
+  `gridProjectLayout` flag off and on a flow-only viewport, `aria-disabled` with its reason on a read-only page; a choice goes
+  through the shell's `onLayoutModeChange` to `ProjectWorkspaceStore.setLayoutMode`.
+  On a phone (upright or sideways) or a touch device held upright (at or below 48rem, a coarse primary pointer in
+  portrait, or one at most 30rem tall) the canvas
+  always shows flow at full width, whatever the project stores, and turning the device switches it at once, writing
+  nothing (Slice 85.5, after Gate 2; [decision](../../../decisions/2026-12-layout-picker-on-the-canvas.md)).
+  A placement resizes from its end edge only, with a column guide beneath the cards and a span badge in the layout's
+  words while it runs, or through a Width menu (a tool on a fine pointer, a Section menu submenu on touch); adding a
+  section is a hairline and chip between rows, a ghost cell in a grid gap and an "Add section" button at the end
+  (Slice 85.5, step 4).
+  The canvas animates its layout through `CanvasMotion` (Slice 85.5, step 5): one's own switch, keyboard and menu
+  moves, Width choices and keyboard resize steps (and their Undo and Redo) in a View Transition, changes from elsewhere
+  by FLIP, a gesture's result at once, and nothing under reduced motion
+  ([decision](../../../decisions/2026-12-canvas-motion.md)). A pointer move (step 6a) lifts the card within the
+  canvas's width (flow: vertical only), shows a dashed slot at its width, slides the others (flow on CDK's transforms,
+  grid by FLIP of each card's plate), autoscrolls the workspace, settles on release and holds a change from elsewhere
+  until it ends; in grid the grip's hint says Up and Down move in reading order. A pointer resize (step 6b) shows each
+  snap at once and animates it on each card's plate (what stays in its row slides, a card that changes rows fades in
+  at its new place, a card that grows is revealed from its old edge with rounded corners, the handles and badge follow
+  the edges), rolls back the same way on Escape or a cancelled touch with the resized card kept on top until it
+  settles, and holds a change from elsewhere until the release (design review round 3, step 7).
   Section headings name their regions, tools form one roving toolbar on a fine pointer and one labelled Section menu on touch
   (with Move up and Move down, Slice 85.1 R8), and a persistent Add a
   section follows the drop list. Collapse and width are optimistic placement fields; collapse

@@ -31,8 +31,22 @@ describe('InsertionPoint (§27)', () => {
     const button = fixture.nativeElement.querySelector('button') as HTMLButtonElement;
     const word = button.querySelector('[data-insertion-word]') as HTMLElement;
     expect(word.textContent?.trim()).toBe('Add section');
-    expect(word.getAttribute('aria-hidden')).toBe('true');
+    expect(word.closest('[aria-hidden="true"]')).not.toBeNull();
     expect(button.getAttribute('aria-label')).toBe('Add section before Backlog');
+  });
+
+  // Slice 85.5, add section A (design reviews 1 and 2): a hairline and a 24 px chip that fade in on hover or focus;
+  // a grid gap is a ghost cell with the chip and no hairline. The chip holds the plus and, on touch, the word.
+  it('paints a hairline and a chip holding the plus and the word between sections, and only the chip in a grid gap', () => {
+    const before = render('before', 'section-a');
+    const gap = render('gap', 'section-a', 4);
+    const chip = before.nativeElement.querySelector('button [data-insertion-chip]') as HTMLElement;
+    expect(before.nativeElement.querySelector('button [data-insertion-rule]')?.getAttribute('aria-hidden')).toBe('true');
+    expect(chip.getAttribute('aria-hidden')).toBe('true');
+    expect(chip.querySelector('app-icon')).not.toBeNull();
+    expect(chip.querySelector('[data-insertion-word]')?.textContent?.trim()).toBe('Add section');
+    expect(gap.nativeElement.querySelector('[data-insertion-rule]')).toBeNull();
+    expect(gap.nativeElement.querySelector('button [data-insertion-chip] app-icon')).not.toBeNull();
   });
 
   it('refuses selection while sorting even when called programmatically', () => {

@@ -4,7 +4,7 @@
 **State (2026-10-20):** complete. The user accepted Gate 2 on 2026-10-20, including the listed
 24 px rise; see the Outcome.
 
-Redesign slice 4b under the [UI/UX overhaul umbrella](../active/70-ui-ux-overhaul.md). Theme
+Redesign slice 4b under the [UI/UX overhaul umbrella](../completed/70-ui-ux-overhaul.md). Theme
 **TH07**, "Feedback is detached from the action", in [themes.json](../70-ui-ux/themes.json): this
 slice takes the half that [slice 74](../completed/74-feedback-toast-and-undo.md) left, by the
 user's split of 2026-10-17. It also closes the four TH15 quick-add findings that
@@ -346,7 +346,7 @@ Paths are under `apps/web/src/app/` unless stated.
 | `docs/architecture/web/prototype-tooling/{how,what}.md` | modify | The new Lab specimens; `CURRENT_SLICE` |
 | `docs/architecture/web/core/how.md`, `docs/architecture/web/how.md` | modify | Sidebar refusal; agent connections failure placement |
 | `docs/architecture/testing/how.md`, `testing/what.md` | modify | `placement.spec.ts` and the slice-75 verification script |
-| `docs/roadmap/goals.md`, `docs/roadmap/active/70-ui-ux-overhaul.md`, `docs/roadmap/completed/74-feedback-toast-and-undo.md` | modify | Links retargeted from `planned/` to `active/` (done at start, mechanical); direction and the umbrella's handoff at close |
+| `docs/roadmap/goals.md`, `docs/roadmap/completed/70-ui-ux-overhaul.md`, `docs/roadmap/completed/74-feedback-toast-and-undo.md` | modify | Links retargeted from `planned/` to `active/` (done at start, mechanical); direction and the umbrella's handoff at close |
 | `.prototype/notes.json` | modify | Real-use friction only |
 
 ## Implementation sequence

@@ -18,6 +18,8 @@ export const ICON_NAMES = [
   'calendar',
   // Activity actors.
   'user', 'agent', 'system',
+  // The canvas's layout picker and the edge resize grip (Slice 85.5, Design Lab alternatives first).
+  'layout-flow', 'layout-grid',
 ] as const;
 
 /** One of {@link ICON_NAMES}. */
@@ -52,6 +54,20 @@ export type IconName = (typeof ICON_NAMES)[number];
       @case ('chevron') {
         <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24">
           <path d="m5 9 7 7 7-7" />
+        </svg>
+      }
+      @case ('layout-flow') {
+        <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+          <rect x="4" y="4.5" width="16" height="5.5" rx="1.5" />
+          <rect x="4" y="14" width="16" height="5.5" rx="1.5" />
+        </svg>
+      }
+      @case ('layout-grid') {
+        <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+          <rect x="4" y="4.5" width="6.5" height="5.5" rx="1.5" />
+          <rect x="13.5" y="4.5" width="6.5" height="5.5" rx="1.5" />
+          <rect x="4" y="14" width="6.5" height="5.5" rx="1.5" />
+          <rect x="13.5" y="14" width="6.5" height="5.5" rx="1.5" />
         </svg>
       }
       @case ('plus') {

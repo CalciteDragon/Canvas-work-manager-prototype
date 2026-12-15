@@ -159,31 +159,28 @@ test.describe('J1 at 375 touch', () => {
   });
 });
 
-test.describe('J1 at 1024 touch, grid', () => {
-  test.use({ viewport: { width: 1024, height: 1366 }, ...TOUCH });
+test.describe('J1 at 1366 touch landscape, grid', () => {
+  // Slice 85.5 post-Gate-2 (changed with intent): a touch device held upright always shows flow, so this grid journey
+  // holds the tablet in landscape.
+  test.use({ viewport: { width: 1366, height: 1024 }, ...TOUCH });
 
-  test('gap controls say "Add section", are named after their host, and overlap nothing', async ({ page }) => {
+  // Slice 85.5 step 4 (add section A, changed with intent): touch has no grid-gap controls; the 44 px "Add section"
+  // pills between rows and the end button cover them, each clear of every card.
+  test('there are no grid-gap controls; the "Add section" pills overlap no card', async ({ page }) => {
     await seed('nested-projects');
     await setLayout('project-renovation', 'grid');
     await page.goto(RENOVATION);
     await expect(page.locator('[data-section-frame]').first()).toBeVisible();
-    const gaps = page.locator('app-insertion-point[data-insertion-point="gap"] [data-insertion-point-button]');
-    expect(await gaps.count()).toBeGreaterThan(0);
+    await expect(page.locator('app-insertion-point[data-insertion-point="gap"]')).toHaveCount(0);
+    const pills = page.locator('app-insertion-point[data-insertion-point="before"] [data-insertion-point-button]');
+    expect(await pills.count()).toBeGreaterThan(0);
     const frames = await page.locator('[data-section-frame], [data-shortcut-frame]').all();
-    const others = await page.locator('[data-insertion-point-button], .tool, [data-resize-handle]').all();
-    for (const gap of await gaps.all()) {
-      await gap.scrollIntoViewIfNeeded();
-      await expect(gap).toHaveAccessibleName(/^Add section after /);
-      await expect(gap.locator('[data-insertion-word]')).toBeVisible();
-      const box = (await gap.boundingBox())!;
+    for (const pill of await pills.all()) {
+      await expect(pill).toHaveAccessibleName(/^Add section before /);
+      const box = (await pill.locator('.chip').boundingBox())!;
       for (const frame of frames) {
         const other = await frame.boundingBox();
         if (other) expect(overlaps(box, other)).toBe(false);
-      }
-      for (const control of others) {
-        if (await control.evaluate((element, target) => element === target, await gap.elementHandle())) continue;
-        const other = await control.boundingBox();
-        if (other && other.width > 0) expect(overlaps(box, other)).toBe(false);
       }
     }
   });

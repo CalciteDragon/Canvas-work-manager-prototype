@@ -1,0 +1,199 @@
+@use '../../../../styles/breakpoints' as breakpoints;
+
+// The state boards: each control's states held still, on the canvas's ground (the product's on the stage).
+.board__title {
+  margin: var(--space-3) 0 0;
+  font-size: var(--font-size-md);
+}
+
+.board {
+  display: grid;
+  grid-template-columns: max-content repeat(4, minmax(0, 1fr));
+  align-items: center;
+  gap: var(--space-5) var(--space-5);
+  padding: var(--space-5) var(--space-5) var(--space-6);
+  border-radius: var(--radius-md);
+  background: var(--lab-ground, var(--color-background));
+}
+
+.board--picker {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--space-6) * 5)), 1fr));
+  align-items: start;
+}
+
+.board--resize {
+  grid-template-columns: max-content repeat(2, minmax(0, 1fr));
+  row-gap: calc(var(--space-6) + var(--space-4));
+}
+
+.board--menu {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--space-6) * 11)), 1fr));
+  align-items: start;
+}
+
+.board--move {
+  grid-template-columns: 1fr;
+  padding: 0;
+  background: none;
+}
+
+.board__head,
+.board__row {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.board__row {
+  font-weight: var(--font-weight-semibold);
+}
+
+.board__cell {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+// The picker's cell leaves room for its tooltip (under the picker, right-aligned).
+.board__cell--picker {
+  justify-items: end;
+  padding: var(--space-2) var(--space-2) calc(var(--space-6) + var(--space-4));
+}
+
+.board__cell--picker .board__head {
+  justify-self: start;
+}
+
+.mini {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  min-block-size: var(--space-6);
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-hairline) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--plane-sheet-background);
+  box-shadow: var(--shadow-sm);
+}
+
+.mini__title {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.mini__line {
+  display: block;
+  block-size: var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--control-secondary-fill-hover);
+}
+
+.mini__line--short {
+  inline-size: 60%;
+}
+
+.mini-stack {
+  display: grid;
+  gap: var(--canvas-row-gap, var(--space-4));
+}
+
+.mini-row {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: var(--space-4);
+}
+
+.mini-row .mini {
+  min-block-size: calc(var(--space-6) * 2);
+}
+
+.mini--resize {
+  min-block-size: calc(var(--space-6) * 3);
+  margin-inline: var(--space-4) var(--space-6);
+}
+
+.mini--collapsed {
+  min-block-size: 0;
+}
+
+.mini--hover {
+  --canvas-handle-ink: var(--canvas-control-ink);
+}
+
+.mini--dragging {
+  --canvas-chrome-opacity: 0;
+}
+
+// The handle's target, outlined so its extent (24 px fine, 44 px touch) can be read.
+.mini--target app-lab-resize-handle[data-edge='end'] {
+  outline: var(--border-hairline) dashed var(--color-accent);
+}
+
+.mini .badge {
+  position: absolute;
+  inset-block-start: var(--space-2);
+  inset-inline-end: var(--space-2);
+  display: inline-flex;
+  align-items: center;
+  block-size: var(--control-pill-height);
+  padding: 0 var(--space-2);
+  border: var(--border-hairline) solid var(--control-secondary-edge-hover);
+  border-radius: var(--radius-pill);
+  background: var(--canvas-badge-fill);
+  backdrop-filter: blur(var(--plane-pane-blur));
+  box-shadow: var(--shadow-sm);
+  font-size: var(--canvas-badge-font-size);
+  font-weight: var(--font-weight-semibold);
+}
+
+.board__cell-label {
+  display: none;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+// Narrow: one column, each cell named. Below 48rem the product offers no grid gap and no resize (every placement is
+// full width), so those specimens go (design review round 2, item 11).
+@media (max-width: breakpoints.$shell-narrow) {
+  .board--add {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .board__cell--gap,
+  .board--resize,
+  .board__title--resize {
+    display: none;
+  }
+
+  // The picker board, one state a row; the picker's tip wraps within its cell.
+  .board--picker {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .board--picker ::ng-deep .picker__tip {
+    inline-size: max-content;
+    max-inline-size: calc(var(--space-6) * 6);
+    white-space: normal;
+  }
+
+  .board--add > :is(.board__head, .board__row, :empty) {
+    display: none;
+  }
+
+  .board__cell-label {
+    display: block;
+  }
+}
+
+// Touch: the boards' between rows take the canvas's 44 px gap too.
+@media (any-pointer: coarse) {
+  .mini-stack {
+    --canvas-row-gap: var(--size-hit-target);
+  }
+}
+
+@media (forced-colors: active) {
+  .mini .badge {
+    border-color: CanvasText;
+  }
+}

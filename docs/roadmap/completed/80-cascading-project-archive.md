@@ -595,7 +595,7 @@ not in `pnpm test` or `pnpm e2e`, and stays as the frozen record's tool with a o
 | `docs/architecture/domain/{what,why,how}.md`, `docs/architecture/contracts/`, `docs/architecture/repositories/`, `docs/architecture/mcp-tools/`, `docs/architecture/web/projects/{overview,what,why,how}.md` (`overview.md:55` "the blocked form"; `what.md:102` `liveChildrenOf`), `docs/architecture/testing/{what,how}.md` (the rig) | Current behaviour; where `why.md` says "reaches down without cascading" and "archiving never cascades" |
 | `docs/guides/mcp-setup.md` (`:273`), `docs/guides/first-milestone-walkthrough.md` (`:82`) | Both state the old refusal |
 | `README.md` | Only if a command changes |
-| `docs/roadmap/goals.md`, `docs/roadmap/active/70-ui-ux-overhaul.md` | Handoff at close |
+| `docs/roadmap/goals.md`, `docs/roadmap/completed/70-ui-ux-overhaul.md` | Handoff at close |
 
 ## Implementation sequence
 

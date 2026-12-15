@@ -128,3 +128,18 @@ The old end-overlay padding is removed. All insertion controls are inert while s
 
 **Amended, 2026-12-02 (Slice 82.3, R6).** Add a section's "Add shortcut" corner button is replaced by a visible
 "What to add" choice ([decision](2026-12-add-a-section-offers-a-shortcut-choice.md)).
+
+**Amended, 2026-12-14 (Slice 85.5, step 4, design review rounds 1 and 2).** The start-edge resize grip is removed in
+both layouts on every pointer: dragging it moved the end edge, which read as broken. One handle remains, on the end
+edge, quiet at rest (about 3.5:1) and full ink while its card is hovered or holds focus; its touch target is 44 px
+(40 px at the canvas's end edge, where the gutter is narrower). While a resize runs every other handle and insertion
+point hides, and the resized card's header tools fade, returning on commit or cancel; a column guide beneath the
+cards and a span badge name the width in the layout's words (flow fractions, grid "*n* of 12"), and the polite live
+region clears before each announcement so a repeated sentence is read again. The handle's keyboard description shows
+as a tooltip on keyboard focus only; it is hoverable and Escape hides it, after first cancelling a pending width
+(WCAG 1.4.13). Dragging is not the only way to set a width (WCAG 2.5.7): a **Width** tool after Move opens the four
+widths as a menu of radio items on a fine pointer, and on touch the Section menu holds the same choice as a submenu;
+a choice commits through the resize's own path, so it is one undoable resize. Insertion is design A: a hairline with
+a 24 px chip between rows, a dashed ghost cell in a grid gap (hover or focus only on a fine pointer), and on touch a
+44 px row with a 32 px pill clear of the cards and no grid-gap controls. The no-mode rule, the reserved slot and the
+inert-while-sorting rule stand.

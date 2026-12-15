@@ -424,6 +424,7 @@ item hover/focus. Insertion marks own a full-plus button box and show a line onl
 hover/focus. Add a section is a sibling after the drop list; `sorting` suspends it and the
 marks. End resize reaches `--space-4 / 2` into the gap and `--space-4` into frame padding;
 start keeps its original straddle. Narrow layouts still hide gap marks and resize handles.
+*Superseded in Slice 85.5 (step 4):* there is no start-edge handle; see "Slice 85.5 (step 4)" below.
 
 `ProjectPageStore` reapplies pending `collapsed` and `columnSpan` fields in `setCanvas`,
 including every `replaceSection` and `replaceShortcut`. Collapse records history normally,
@@ -455,7 +456,7 @@ clears it too. The frame's alert describes Collapse.
 | `SectionContentComponent`, `SectionContentInputs` | interfaces | Content contract | [API](../../../api/interfaces/SectionContentComponent.html) |
 | `ProjectSectionFrame` | component | §31's chrome | [API](../../../api/components/ProjectSectionFrame.html) |
 | `SectionCreateDialog` | component | Section and shortcut creation; owns pending/error state | [API](../../../api/components/SectionCreateDialog.html) |
-| `InsertionPoint`, `SectionResizeHandle` | components | Canvas insertion and resize controls; their marks come from the shared `Icon` | [API](../../../api/components/InsertionPoint.html) |
+| `InsertionPoint`, `SectionResizeHandle`, `ResizeGuide`, `WidthMenu` | components | Canvas insertion and resize controls, the column guide during a resize, and the Width menu; their marks come from the shared `Icon` | [API](../../../api/components/InsertionPoint.html) |
 | `toolbarKeydown`, `toolbarFocusin` | functions | Roving toolbar movement and active tool on any focus entry | [API](../../../api/miscellaneous/functions.html#toolbarKeydown) |
 | `gridInsertionGaps` | function | Sparse grid gaps that can fit a supported width | [API](../../../api/miscellaneous/variables.html#gridInsertionGaps) |
 | `CanvasWriteResult` | type | Success, or the canvas create's `Failure` for its popup | [API](../../../api/miscellaneous/typealiases.html#CanvasWriteResult) |
@@ -498,8 +499,8 @@ clears it too. The frame's alert describes Collapse.
 - `ShellStore` in [core](../core/overview.md) shares the `project.*` frames but does not
   import this feature.
 - [prototype-tooling](../prototype-tooling/overview.md) — the Design Lab's live panels
-  render `ProjectSectionFrame` and the canvas with fixtures; `ProjectLayoutControl`
-  writes `projectLayoutMode`.
+  render `ProjectSectionFrame` and the canvas with fixtures; its inspector's layout list writes
+  `projectLayoutMode` as rigging (the product switch is the canvas's `LayoutPicker`, Slice 85.5).
 - [testing](../../testing/overview.md) — the web, todos, archive and reflections e2e
   journeys, plus direct canvas editing.
 
@@ -580,8 +581,11 @@ pnpm e2e                                # project-history (header Undo/Redo), we
   dialog's Tab trap recovers focus to an in-dialog control if the active element is not present.
 - **Layout that moves the scroll:** `ScrollHold` (`canvas-chrome/scroll-hold.ts`) is the one
   mechanism. It keeps the working placement (the one holding focus, or the last one pressed) still
-  while placements above it change height, lets any scroll since its last check stand as the new
-  baseline the moment its `scroll` event fires, and holds nothing at offset 0, off screen or mid-drag. The canvas host sets
+  while placements above it change height, or anything else above the canvas in its scroller does (the header's
+  history row while a write is in flight; `attachScrollHold` observes the earlier siblings of the host and of each
+  ancestor up to the scroller, Slice 85.5 round 3c), lets any scroll since its last check stand as the new
+  baseline the moment its `scroll` event fires (except the browser's clamp to the scroller's new end, which is not the
+  person's scroll), and holds nothing at offset 0, off screen or mid-drag. The canvas host sets
   `overflow-anchor: none` so native anchoring never corrects the same growth too. A reveal that
   scrolls (a quick-added row, a created placement) is a scroll like any other and is not undone.
 - **Browser geometry:** add the assertion to `apps/e2e/canvas-editing.spec.ts`; unit
@@ -631,7 +635,7 @@ archived owner, where no tree holds what is live and the first sentence would lo
 `restoredCascadeCount` come from the response, so an `operation: null` retry invents no count.
 
 A refused project write is the store's `writeError()`, a `Failure` named by what it was for
-("Couldn’t rename “X”. Try again.", change the status, description or date of, archive, or save
+("Couldn’t rename “X”. Try again.", change the status, description, layout or date of, archive, or save
 the details of): `[data-project-write-error]` in the header, or the details dialog's alert while
 it is open, each with the reason under Details (Slice 78). A page toggle's failure is
 `pageWriteError()` in the page settings: "Couldn’t turn on the Todos page. Try again.", or, when
@@ -764,8 +768,207 @@ the name had about 120 px beside them and broke inside words; now no header name
 phone header is one name line taller. The DOM order is unchanged (icon, name, actions), so the Tab order still
 runs path, actions; only the route focus on the `h1` sits below the actions it precedes in the DOM.
 
-**Slice 85.1 (R9, R17): the phone header's rows and the labelled history.** `ProjectHeader`'s DOM is read in the phone's order: path row, icon, `h1`, More (`.project-header__actions`), the facts line (`[data-project-summary]`, drawn only below 48rem: the status pill, the due or target date and the Details toggle), the details region (whose Status and date facts, `.project-header__fact--summarised`, are hidden below 48rem because the facts line shows them) and the history slot (`.project-header__history`, holding the projected `[projectHistoryControls]`). Above 48rem the grid areas put history on the name row before More, its column `minmax(0, max-content)` beside a name column of at least 12rem, and `reading-flow: grid-rows` keeps Tab in the seen order. `Breadcrumb`'s `parentOnlyNarrow` input adds `breadcrumb--parent-narrow`, which below 48rem draws only the second-to-last step, "‹ Parent", on one line. `ProjectHistoryControls` renders each control's name as `.history-control__label` (aria-hidden; the button's `aria-label` is the same string) and the labels shrink to an ellipsis rather than wrap. The top bar's product name is a visually hidden full name plus two aria-hidden forms, the short "Canvas" drawn below `breakpoints.$product-name-short` (22rem). Covered by `project-header.spec.ts` ("phone rows"), `top-bar.spec.ts`, `project-history-controls.spec.ts`, `history-feedback.spec.ts` and `apps/e2e/comb-fixes-85.spec.ts` J9 and J17.
+**Slice 85.1 (R9, R17): the phone header's rows and the labelled history.** `ProjectHeader`'s DOM is read in the phone's order: path row, icon, `h1`, More (`.project-header__actions`), the facts line (`[data-project-summary]`, drawn only below 48rem: the status pill, the due or target date and the Details toggle), the details region (whose Status and date facts, `.project-header__fact--summarised`, are hidden below 48rem because the facts line shows them) and the history slot (`.project-header__history`, holding the projected `[projectHistoryControls]`). Above 48rem the grid areas put history on the name row before More, its column `minmax(0, max-content)` beside a name column of at least 12rem, and `reading-flow: grid-rows` keeps Tab in the seen order. `Breadcrumb`'s `parentOnlyNarrow` input adds `breadcrumb--parent-narrow`, which below 48rem draws only the second-to-last step, "‹ Parent", on one line. `ProjectHistoryControls` renders each control's name as `.history-control__label` (aria-hidden; the button's `aria-label` is the same string) and at 48rem and up the labels shrink to an ellipsis rather than wrap. Below 48rem (Slice 85.4 RU, C85-L3-001) the step is never cut: each control is `block-size: auto` with `min-block-size: var(--size-hit-target)`, and its label wraps between words (`white-space: normal`, no `text-overflow`, no line limit). `.history-controls` wraps, and Redo is `flex: 1 1 0` between `min-content` and `max-content`, each capped at the row with `calc-size()` (a long unbroken word, such as a URL title, is otherwise Redo's min-content and pushed it past the row; Slice 85.4 step 6), so the line break is decided by Undo's whole name beside Redo's narrowest: with nothing to undo the row is one 44 px row as before, and a step too long for that takes the row while Redo moves under it at its own width. That is the plan's stacked fallback, taken only where needed, because beside Redo a long task title's step took four lines at 320 and 375; on its own row it takes three. It lives in the component's stylesheet, not `project-header.scss`, because the flex container is the component's own; the recovery page's controls wrap the same way. The top bar's product name is a visually hidden full name plus two aria-hidden forms, the short "Canvas" drawn below `breakpoints.$product-name-short` (22rem). Covered by `project-header.spec.ts` ("phone rows"), `top-bar.spec.ts`, `project-history-controls.spec.ts`, `history-feedback.spec.ts`, `apps/e2e/comb-fixes-85.spec.ts` J9 and J17, and `apps/e2e/close-out-fixes.spec.ts` JU.
 
 **Slice 85.1 (R8): touch section chrome.** `coarsePointer()` (`canvas-chrome/coarse-pointer.ts`) is a signal of the app's touch query, `(hover: none), (any-pointer: coarse)`, false without `matchMedia`. Under it `ProjectSectionFrame` and `ShortcutFrame` render `SectionToolsMenu` (`canvas-chrome/section-tools-menu.ts`) in place of the toolbar: a `[data-section-menu-open]` button ("Section", named "Section tools for &lt;name&gt;", `popovertarget` to its own auto-popover `[data-section-menu]` with `lift--gutter-narrow`, anchored by a per-instance anchor name, keyboard by `menuKeys`, guarded by `guardLightDismiss`). Each frame builds its `toolItems()` (`SectionToolItem`: key, words, an unavailable reason) and maps the chosen key onto its existing intents (`toggleCollapsed`, `moveRequested`, `beginRename`, `toggleConfig`, `requestRemoval`). The canvas passes each item's `first` and `last`, disables `cdkDrag` under the touch query, and after a keyboard move focuses the moved item's grip or, on touch, its Section button. `insertion-point.scss` draws the touch lines in the muted ink, the ones between sections in a 24 px band whose button is itself the 44 px target, overhanging the band into the gap with negative block margins, so the control census and WCAG 2.5.8 measure the target the finger gets (Step 6, after the first sheet run counted the 24 px box). The UX rig's `collapsed` and `remove-feedback` states use the menu when the page shows one (`sectionTool` in `apps/e2e/ux/capture.ts`).
 
 **Slice 85.2 K2.** The touch Section menu's items may carry `describedBy` and `takesFocus`: Collapse is described by `section-collapse-error-<id>` (a shortcut's by `shortcut-collapse-error-<id>`) while that error shows, and Settings reads "Hide settings" while its panel is open; choosing it to open moves focus to the panel's first field, and closing returns it to the menu's opener. The header's name column reads `--layout-header-name-min` (K3).
+
+**Slice 85.5 (step 3): the layout picker.** `ProjectCanvas` renders `[data-canvas-bar]` before the drop list (and
+before the empty canvas) while `showLayoutPicker()`: the `gridProjectLayout` flag on and the viewport not flow-only
+(`flowOnly`, below; it was "wider than 48rem" until the post-Gate-2 change). The bar holds `LayoutPicker` at the inline end, `[mode]` the
+`projectLayoutMode` input (the stored choice, not `layoutMode()`, which the flag or a flow-only viewport forces to flow) and `[disabled]` the
+`readOnly` input; it is **not** gated on `layoutEditable()`, because a layout write names no placement. A choice calls
+the `onLayoutModeChange` callback input, which the shell builds as a stable class-property arrow over
+`ProjectWorkspaceStore.setLayoutMode`. That write is not `writeProject`: it paints only `projectLayoutMode` at once,
+so `rendererInputs` hands the canvas the new mode in the same frame, and takes a sequence number. Only the latest
+choice's reply speaks on screen; any success newer than the confirmed one advances `layoutConfirmed`; the latest's
+failure restores the confirmed mode with "Couldn’t change the layout of “X”."; a stale success after the latest failed
+repaints the confirmed mode. The confirmed mode and the writes out belong to one load (`layoutWrites.generation`), so a
+choice still in flight on the project left behind lends nothing to the next project's rollback; and `writeProject`
+(a rename, a status) keeps the screen's `projectLayoutMode` in its reply and its rollback once a layout choice was made
+while it was out, since it sends no layout (step 9 review). It shares the project-write count, `whileWriting` and
+`reportedWrite`. **The trap:** a
+second path for the same field — the old development-panel control is deleted, and `/prototype/state`'s list is rigging
+that the store hears about only through the live frame's refresh. The picker's tip sits on its start side in the bar's
+empty band; `keydown` marks keyboard modality, because `:focus-visible` is not reported for script focus everywhere.
+Step 5 animates the switch (below); the thumb's slide is a CSS transition.
+
+**Slice 85.5 (step 4): the controls.** `InsertionPoint` draws design A: `kind="before"` is a 24 px target centred in
+the canvas's `--canvas-row-gap` holding a hairline (`[data-insertion-rule]`) and a chip (`[data-insertion-chip]`, a
+plus and the aria-hidden word "Add section"), the chip scaling in with `--shadow-sm` on hover or `:focus-visible`;
+`kind="gap"` is a dashed ghost cell (`--canvas-ghost-edge`) on hover or focus only. Under the touch query the canvas
+sets `--canvas-row-gap` to `--size-hit-target` and pads its top by the same, the before point is that 44 px row with
+the rule always drawn and a 32 px pill, and `insertionGaps()` returns none (no grid-gap controls on touch). The end
+button and the empty canvas say "Add section".
+`SectionResizeHandle` has no `edge` input: it is the end edge only (`data-edge="end"`), always a `slider` in the tab
+order with `aria-valuetext` from `spanValueText` (flow "Half", grid "6 of 12 columns") and described by
+`RESIZE_KEYBOARD_HINT`. Its `started` output fires on pointerdown and on a draft's first key; the canvas's
+`startResize` sets `activeResize`, which adds `section-canvas--resizing` (other handles `visibility: hidden`,
+insertion transparent) and `section-canvas__item--resizing` (`--canvas-chrome-opacity: 0` fades the frame's tools and
+the touch Section button), shows `ResizeGuide` as the drop list's first child (`isolation: isolate` on the canvas and
+`--z-behind` put it beneath the cards; grid columns lit from `gridStartColumns`, which replays grid auto-placement)
+and the `[data-span-badge]` glass chip with `spanLabel`. `commitResize` and `cancelResize` clear it; the canvas's
+`announce()` sets the live region to `''`, flushes, then sets the sentence (`spanAnnouncement`, "Resize cancelled."),
+so a repeat is read again. The bar's ink is `--canvas-handle-ink`, which the item sets to the control ink on hover or
+`:focus-within` over `--canvas-handle-rest-ink` at rest. The tip (`[data-resize-tip]`) opens on `:focus-visible` or a
+key, closes on focusout and on Escape (a document listener; the handle's own Escape cancels a draft first and stops
+there), and has a `::before` bridge so it stays while hovered. On touch the host widens to
+`--canvas-handle-touch-reach` (44 px; on `section-canvas__item--at-end`, which `atCanvasEnd` marks, the 24 px gutter
+plus a 4 px end margin on the editable canvas and its bar keep the 44 px inside the workspace, round 3b). The frame
+in which a drag ends (release or Escape) the handle is `.is-settling`, which drops the bar's transitions so it rests at
+once.
+`WidthMenu` (`canvas-chrome/width-menu.ts`) is a `role="menu"` popover of four `menuitemradio`s (`spanLabel`,
+the current one checked); `open()` focuses the checked one, `chosen` emits only a different span, `closed` says why
+(`chosen`, `back`, `tab`, `dismiss`). The frames render it behind a Width tool after Move (outside the toolbar, so its
+radios are not toolbar stops) and, on touch, `SectionToolsMenu` nests it as a submenu after Move down (Right, Enter
+or Space open it, Left or Escape return). Both emit `widthChosen`, which the canvas's `chooseWidth` sends through
+`commitResize`, so it is one resize in history. The frames get `widthMode` only when the layout is editable and wide.
+
+**Slice 85.5 (step 5): canvas motion.** `ProjectCanvas` renders its layout from `displayedLayout` (mode, order and each
+span, keyed by a context of project, page and `canvasRevision`), not from the store: the template's placements
+(`displayedPlacements()`, the store's current placements in the displayed order), `displayedMode()`, `displayedSpan()`
+(a resize preview over the displayed span), `insertionGaps()`, `atCanvasEnd()`, `resizeGuide()` and `widthMode()` read
+it; writes, `resolvePosition`, `layoutEditable()` and announcements read the store. `watchLayoutChanges()`'s effect hands
+every change of `targetLayout` to `present()`, which classifies it and calls `CanvasMotion.run`:
+- *instant* for a first render, a context change, an add or a remove (`sameMembers`), or a change the canvas announced
+  as a `gesture` (`drop()`, `commitResize()`);
+- *discrete* (a View Transition) for a change the canvas announced as `own` (`chooseLayout()`, `moveWithKeyboard()`,
+  `chooseWidth()`) or one that lands while the header's Undo or Redo is in flight or within `HISTORY_STEP_MS` of it;
+- *elsewhere* (FLIP) for anything else.
+
+`expectChange(kind, pace)` announces the next change and resolves when it is in the DOM (or after `EXPECTED_CHANGE_MS`);
+`moveWithKeyboard` awaits it before restoring focus. A switch is paced `slow`, sets `switching` (the cards' tools fade)
+and holds the canvas's `min-height` at its old height until the run finishes. Keyboard resize steps and a keyboard
+draft's Escape run as discrete changes on the resize preview (`runDiscrete`), dropped if the resize ended first.
+`attachScrollHold` returns its disposer with `check`, which the update callback calls (`rendered`) so the working
+placement's group does not slide. The View Transition CSS is global (`styles/_canvas-motion.scss`) and hangs off
+`html[data-canvas-motion]`, which `CanvasMotion` sets to the pace only while its transition runs.
+**The traps:** a placement name must never be fixed (CDK's preview and placeholder are clones), so it is
+`match-element` under the attribute only; a press during a View Transition is lost, so nothing that arrives on its own
+may start one; and a change must never reach the template around the entry, or it renders without motion and the
+displayed copy goes stale (`displayedPlacements()` falls back to the store's order only for a membership change, which
+the entry lands at once).
+
+**Slice 85.5 (step 6a): pointer move.** While a gesture runs (`motion.gestureActive()`: a CDK drag between
+`dragStarted()` and `dragEnded()`, a pointer resize from `startResize(…, 'pointer')` to its commit or cancel),
+`CanvasMotion.run` holds an `elsewhere` change (only the latest; a `discrete` one lands at once, so a key move's or
+Undo's focus finds the new DOM) and `endGesture()` plays it by FLIP after the next render, unless an instant run (the drop's or the release's own result, which `drop()` and `commitResize()`
+write right after the gesture ends) supersedes it first. Each wrapper holds one plate, the frame host or the unknown
+section, classed `section-canvas__plate`. `dragStarted()` hands the wrappers to `trackSort` in grid, `sorted()`
+(`cdkDropListSorted`) hands each wrapper and its plate to `slidePlates`, which slides the plates of moved wrappers
+from where they showed, and `dragEnded()` calls `endSort` (the plates are home before the drop). The drag's CSS is
+global (`styles/_canvas-motion.scss`, CDK's preview is a clone in the document): the preview's plate lifts
+(`--canvas-lift-*`, scale on the plate), the placeholder's content is hidden and its plate's `::after` draws the slot
+(`--canvas-slot-*`), flow's wrappers slide on their CDK transforms while the list drags, grid's wrappers' children take
+no pointer while it drags, and the preview settles under `.cdk-drag-animating`. `[cdkDragBoundary]` is `dragBounds`, a
+detached `div` whose rect is the canvas's inline extent and unbounded in the block axis (a real node, because CDK asks
+the scrolled element whether it `contains` the boundary on every scroll of a drag; step 9 review); `[cdkDragLockAxis]` is `y` in
+flow. `drop()` writes nothing for a drop where it started, and announces "Moved X to position n of m." after a move.
+CDK's indices count the displayed order, which a change from elsewhere held during the drag leaves behind the store's,
+so `storePositionOfDrop` keeps the neighbour the drop showed (moved down, after the card now before it; moved up,
+before the card now after it); with nothing held it is `currentIndex` (step 9 review).
+`moveWithKeyboard` does nothing while `sorting()` (a drag, through its drop's settle: CDK holds the dragged wrapper out
+of the list until `dragEnded`).
+In grid each frame's grip is described by `MoveHint` (`canvas-chrome/move-hint.ts`, "Up and Down move in reading
+order."), placed right after the grip and shown with its `:focus-visible` until Escape (`moveHintDismissed`).
+**The traps:** CDK sorts by the boundary-clamped point, so a block bound makes slots unreachable; flow's sort moves
+the slot with transforms (the DOM order does not change until the drop) while grid's moves DOM nodes; a FLIP of a grid
+wrapper feeds its motion back into CDK's `elementFromPoint` sort; and a scaled preview is wider than the canvas.
+
+**Slice 85.5 (step 6b): pointer resize.** `startResize(…, 'pointer')` begins the gesture and `commitResize` or
+`cancelResize` ends it. Each pointer preview goes through `snapResize(id, 'fast', apply)`, which hands
+`CanvasMotion.snap` the change and every wrapper with its plate and its end-edge chrome (each handle's `.mark`, never
+its target, which stays at its layout place so a press there lands mid-slide, and the resized one's
+`[data-span-badge]`), the resized one marked; the snap applies the preview and calls
+`detectChanges()` at once (a snap is the gesture, so it is neither held nor run in a View Transition), then animates
+plates and chrome only. `cancelResize` of a pointer resize rolls back through the same path on `'base'`; a keyboard
+draft's Escape stays a discrete change. The release (`commitResize`) clears the preview and writes the span as a
+`gesture` change, which lands at once and leaves a running snap to settle (`snap`'s animations are not `skip()`'s:
+only a new gesture finishes them). **The traps:** a snap's FLIP must not move the wrappers (they hold the layout
+boxes the next snap and the grid read); a width FLIP of the resized plate would rewrap its text every frame and shift
+the rows below mid-slide, so its growth is a reveal instead (a `clip-path` in step 6b, a soft-edged `mask` since round 3).
+
+**Slice 85.5 (step 7, design review round 3).** `snap` slides only a card that stays in its row (rows by the cards'
+distinct tops); one whose row changes fades in at its new place on `--duration-fast`, its edge chrome with it, so no
+glass card passes under another. The reveal is a two-layer `mask` (end edge and bottom) with a 40 px feather over
+the old edge and 64 px of outset (`mask-clip: no-clip`, so the shadow stays), so no row's meta shows cut mid-word; a
+second snap reads the shown size back from the running `mask-size`. A narrower card's
+edge chrome is not animated. `snap` returns a promise that settles when its animations end: `raisedResize` (the
+`section-canvas__item--raised` class, which now holds the resize's `z-index` apart from `--resizing`) stays on the card
+until the last snap or rollback has finished. A pointer's `cancelResize` ends the resize inside the rollback's `apply`,
+so the rollback renders without the guide and badge, and the handle's drag look keys on `.is-dragging` only (the held
+button keeps `:active`). In a View Transition `CanvasMotion` marks each item that moves up `data-motion-rising` (a lower
+group layer), and a switch renders the cards solid (keyed on `html[data-canvas-motion]` since round 3b); the grid grip's hint hides under
+`html[data-canvas-motion]`. `moveWithKeyboard` queues a move key pressed while that placement's move is pending
+(`queuedMoves`) and runs the net move once the pending one has landed; the frames no longer swallow keys while
+`movePending`, and the flow grip is described by "Up and Down move it one place.". `chooseLayout` says a pointer's
+choice ("Layout set to grid."), and the canvas bar fades during a resize (`canvas-bar--resizing`). A grid item is
+`align-self: start`, so its handle is as tall as its card. The section and shortcut frames are `canvas-card` inline-size
+containers (the Section button goes icon-only under `$card-icon-only`), and Timeline stacks its rows under
+`$row-stack` as `TaskRow` does.
+
+**Slice 85.5 (step 7, design review round 3b).** `.section-canvas--grid` is `align-content: start`, so the switch's
+height hold (`holdCanvasHeight`) no longer stretches the rows in the transition's new image. `snap` fades only a card
+whose row and inline place both change (its wrapper `data-motion-fading`, stacked above the rest); a card that only
+moves vertically slides. Every wrapper whose plate a snap animates is `data-motion-solid` until that snap's animations
+end (a later snap or `beginGesture` clears them first), and `styles/_canvas-motion.scss` paints those plates, and every
+plate while `html[data-canvas-motion]` is set, on `--plane-sheet-solid` with no backdrop blur; the frames'
+`background-color` transitions back to glass on `--duration-fast`. The reveal's feather ends at the old edge and its
+last keyframe sits a feather past the new one. The frames' toolbars (`.section-frame__controls`,
+`.shortcut-frame__controls`) are `flex: 0 1 auto`, wrap, and keep the line's end (`margin-inline-start: auto`), so a
+toolbar wrapped under the name ends at the card's content edge, and in a card too narrow for it wraps its own tools;
+the grip's `MoveHint` is capped at `100cqi` of the `canvas-card` container.
+
+**Slice 85.5 (step 7, design review round 3c).** In `snap`, a fading card's opacity animation (and its edge chrome's)
+waits (`delay`, `fill: backwards`) until every sliding card's box, interpolated from where it showed to where it lands,
+has left the fading card's new box (`clearsAt`), turned into time on the easing's curve (`timeForProgress`), capped at
+`--duration-fast`. The reveal's end-edge mask ends at the card's moving edge (its last keyframe at the new edge; the
+bottom still ends a feather past). While `html[data-canvas-motion]` is set the open toast (`[data-toast]:popover-open`)
+is the `canvas-toast` group on `--z-canvas-motion-toast`, unanimated. The frames render their `SectionToolsMenu` on a
+fine pointer too, outside the toolbar (`.section-frame__folded-tools`, `.shortcut-frame__folded-tools`); it is
+`display: none` until the `canvas-card` container is under `$card-tools-menu` (11.5rem of content, a card about
+218 px), where the toolbar (`--foldable`, editable only) hides every tool but the grip, the menu shows as its icon,
+and the grip's `MoveHint` is offset past the button so it still ends at the content edge; `toolbarKeydown` roves over
+the tools that show. `ReflectionsSection`'s host is an inline-size container: under `$row-stack` a reflection's header
+stacks its date under the title, and its text wraps anywhere. `.project-header` is the `project-header` inline-size
+container; above 48rem, under `$header-history-icons` (35rem of content) `ProjectHistoryControls` shows Undo and Redo
+as 44 px icons, the label hidden (the name stays in `aria-label` and `title`).
+
+**Slice 85.5 (step 7, design review round 3d).** A folded card's tools are in the DOM but `display: none` (the
+container query), so `focus()` on one does nothing and the browser leaves focus on the body. Every focus return to a
+card's tools goes through `focusFirstShown(root, anchor)` (`canvas-chrome/shown-focus.ts`): the first match, in document
+order, that `checkVisibility()` says shows (anything, where the browser cannot say). `RENAME_ANCHOR` (Rename tool,
+then Section button) is `finishRename`'s; `WIDTH_ANCHOR` (Width tool, then Section button) is the canvas's after a
+width write that began with focus in the card: once `expectChange` resolves and the next render is done,
+`keepFocusShown` moves focus only if it was lost (on the body, or on a control in the card that no longer shows).
+`moveBy` notes whether focus was on the card's Section button (the menu closes back to it before it emits the move); if
+so focus returns to the moved card's Section button, otherwise `MOVE_ANCHOR` (the grip, then the Section button on
+touch). The fold is not in jsdom, so unit cases stub `checkVisibility` (`canvas-chrome/testing/check-visibility.ts`:
+hidden where an inline `display: none` is on the element or an ancestor). On a fine pointer the folded menu's host
+(`.section-tools--folded`) draws its opener as a 32 px tool.
+
+**Slice 85.5 (after Gate 2): flow only on mobile.** `canvas-chrome/display-mode.ts` holds the rule. `FLOW_ONLY_QUERY` is
+`(max-width: 48rem), (pointer: coarse) and (orientation: portrait), (pointer: coarse) and (max-height: 30rem)`. The
+width comes from `SHELL_NARROW_BREAKPOINT`. The height comes from `PHONE_LANDSCAPE_MAX_HEIGHT` (a phone held sideways;
+`$phone-landscape-height`, kept in agreement by the token lint).
+`flowOnlyViewport()` is `mediaMatches` over it (false without `matchMedia`). `canvasDisplayMode(stored, { gridEnabled,
+flowOnly })` is the stored mode, or `flow` with the flag off or on a flow-only viewport.
+- `ProjectCanvas.layoutMode()` is that display mode, so `targetLayout`, `displayedMode()`, the gaps, the guide and the
+  drag's orientation all read flow there. The `projectLayoutMode` input (the stored choice) and every span are left
+  alone, and nothing is written.
+- `flowOnly` replaces the old `narrowViewport()` in `showLayoutPicker()` and `widthMode()`, so the picker, the Width
+  tool and the Section menu's Width item go with it.
+- The drop list carries `section-canvas--flow-only`. Under that class `project-canvas.scss` draws every item at full
+  width and hides the resize handles and the gap controls. It used to be a `max-width: 48rem` media query; the class
+  means the CSS and the signal change in the same render.
+- `CanvasLayout` carries `flowOnly`. A change of it (a rotation, or a window resized across the rule) is presented as
+  `instant`: no View Transition or FLIP, as the viewport itself jumps.
+- `watchFlowOnly`'s effect runs before the template takes the change, so it still sees where focus is. If focus is in
+  the canvas bar or in a card, then after the next render, where focus was lost (the body, or a control that no longer
+  shows), it goes to the card's `WIDTH_ANCHOR` or else `MOVE_ANCHOR`, or, from the picker, the first card's
+  `MOVE_ANCHOR` or else the canvas.
+- Unit cases mock `matchMedia` for `FLOW_ONLY_QUERY` exactly. The two touch cases that predate it answer the touch
+  query only, as a landscape tablet would.
+- `canvas-editing.spec.ts`'s coarse-pointer journey and `comb-fixes-2.spec.ts`'s "J1 at … touch, grid" now hold the
+  tablet in landscape (1366 × 1024), since upright it shows flow.

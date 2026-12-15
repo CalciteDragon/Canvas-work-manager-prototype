@@ -69,7 +69,8 @@
   </div>
 
   <!-- Focusable so a drawer that closed behind a chosen link can hand focus to what it opened. -->
-  <main #main id="main-content" class="workspace" tabindex="-1" [attr.inert]="drawerOpen() ? '' : null">
+  <!-- Slice 85.5: a CDK scrollable, so a canvas drag near its edge autoscrolls it. -->
+  <main #main id="main-content" class="workspace" cdkScrollable tabindex="-1" [attr.inert]="drawerOpen() ? '' : null">
     <router-outlet />
     <!-- Off-screen write failures pinned to this scroll port's edges; out of flow, so no geometry. -->
     <app-pinned-failure-slot />

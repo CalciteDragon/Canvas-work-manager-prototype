@@ -12,3 +12,5 @@
 .full { opacity: 100%; }
 @media (max-width: breakpoints.$shell-narrow) { .control { display: block; } }
 .quoted { content: '@media (width < 42rem)'; }
+.fade { transition: opacity 120ms var(--ease-out); }
+.motion { transition: opacity var(--duration-fast) var(--ease-out); animation-delay: 0s; animation: fade-2s-in var(--duration-base); }

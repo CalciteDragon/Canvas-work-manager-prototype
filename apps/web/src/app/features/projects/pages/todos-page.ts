@@ -70,6 +70,8 @@ export class TodosPage {
   readonly onProjectDataChange = input<() => void>(() => {});
   readonly onProjectHierarchyChange = input<() => void>(() => {});
   readonly onOpenArchive = input<(returnTo: HTMLElement) => void>(() => {});
+  /** Page contract input; this page has no layout, so it never offers the picker (Slice 85.5). */
+  readonly onLayoutModeChange = input<(mode: ProjectLayoutMode) => void>(() => {});
 
   readonly store = inject(TodosPageStore);
   private readonly shell = inject(SHELL_COMMANDS, { optional: true });

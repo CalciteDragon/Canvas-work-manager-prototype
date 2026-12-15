@@ -1,9 +1,14 @@
+@use '../../../../../styles/breakpoints' as bp;
+
 :host {
   display: block;
   min-width: 0;
 }
 
+// Slice 85.5 (design review round 3, item 12): the card is a query container, so its Section button goes icon-only in a
+// narrow card and the grip's hint stays inside it.
 .section-frame {
+  container: canvas-card / inline-size;
   display: grid;
   gap: var(--space-4);
   min-width: 0;
@@ -39,6 +44,8 @@
 
 .section-frame__header .tool {
   opacity: var(--canvas-chrome-opacity, var(--canvas-chrome-rest-opacity));
+  // Slice 85.5: the tools fade out of a resize's way and back (design review round 2, item 17).
+  transition: opacity var(--duration-fast) var(--ease-out);
   flex: none;
 }
 
@@ -87,11 +94,24 @@
   inline-size: 100%;
 }
 
+// Design review round 3b (items 4 and 5): the toolbar keeps the card's end edge when it wraps under the name, and in a
+// card too narrow for it (a 4-column card on a fine pointer between 48rem and about 60rem) it wraps its own tools onto
+// a second line rather than running onto the next card. Its end is the card's content edge, where the grip's hint ends.
 .section-frame__controls {
+  position: relative;
   display: flex;
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
   gap: var(--space-2);
+  min-width: 0;
+  margin-inline-start: auto;
+}
+
+// Slice 85.5 step 6a: the grid grip's reading-order hint shows with the grip's keyboard focus, until Escape.
+.section-frame__handle:focus-visible + app-move-hint:not(.move-hint--dismissed) {
+  display: block;
 }
 
 .section-frame__inspector {
@@ -126,4 +146,39 @@
   margin: 0 0 var(--space-2);
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
+}
+
+// Design review round 3, item 12: on touch in a narrow card the Section button (its icon alone) stays beside the name,
+// which truncates, so the headers of a row line up.
+@media (hover: none), (any-pointer: coarse) {
+  @container canvas-card (max-width: #{bp.$card-icon-only}) {
+    .section-frame__name-row {
+      flex-basis: 0;
+    }
+  }
+}
+
+// Design review round 3c, item 3: the Section button that holds the tools in a narrow card shows only there. Below about
+// 218 px of card (a 4-column card at 800 to about 960 px), on any pointer, the separate tools fold into it: the grip (the drag
+// target) and the icon-only Section button share one line, rather than five tools in two ragged lines. Every tool
+// stays reachable through the menu: Collapse, Move up and down, Width, Rename, Settings and Remove.
+.section-frame__folded-tools {
+  display: none;
+}
+
+@container canvas-card (max-width: #{bp.$card-tools-menu}) {
+  .section-frame__controls--foldable > .tool:not(.section-frame__handle) {
+    display: none;
+  }
+
+  .section-frame__folded-tools {
+    display: contents;
+  }
+
+  // The toolbar is the grip alone, and the Section button follows it at the line's end: the grip's hint keeps the
+  // card's content edge, as before, past the button (a 32 px tool on a fine pointer, the only pointer with a grip;
+  // design review round 3d, nit 3).
+  .section-frame__controls--foldable > app-move-hint {
+    inset-inline-end: calc(-1 * (var(--control-height-sm) + var(--space-2)));
+  }
 }

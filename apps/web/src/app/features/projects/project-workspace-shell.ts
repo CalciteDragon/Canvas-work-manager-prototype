@@ -18,7 +18,7 @@ import {
 import { DestroyRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
-import { ProjectPageKindSchema, canonicalPageKindFor, type Project, type ProjectId, type ProjectPageKind, type ProjectRestoreStatus, type UpdateProjectInput } from '@cwm/contracts';
+import { ProjectPageKindSchema, canonicalPageKindFor, type Project, type ProjectId, type ProjectLayoutMode, type ProjectPageKind, type ProjectRestoreStatus, type UpdateProjectInput } from '@cwm/contracts';
 import { TaskDrawerCoordinator } from '../tasks/task-drawer-coordinator';
 import { LiftStack } from '../../shared/lifts/lift-stack';
 import { LiftFocus } from '../../shared/lifts/lift-focus';
@@ -353,6 +353,7 @@ export class ProjectWorkspaceShell {
   private readonly onProjectDataChange = (): void => void this.store.refreshProgress();
   private readonly onProjectHierarchyChange = (): void => this.store.notifyHierarchyChanged();
   private readonly onOpenArchive = (returnTo: HTMLElement): void => void this.openArchive(returnTo);
+  private readonly onLayoutModeChange = (mode: ProjectLayoutMode): void => void this.store.setLayoutMode(mode);
 
   /**
    * The failed project's name and where it sits, from the shell's projects read (Slice 85.2 R20), so
@@ -382,6 +383,7 @@ export class ProjectWorkspaceShell {
       onProjectDataChange: this.onProjectDataChange,
       onProjectHierarchyChange: this.onProjectHierarchyChange,
       onOpenArchive: this.onOpenArchive,
+      onLayoutModeChange: this.onLayoutModeChange,
     };
   });
 

@@ -91,6 +91,8 @@ returning it. `projects.update(id, { status })` is the existing Restore write us
    entrance, handed to the sidebar through `--plane-pane-*`.
    Escape inside it, Close navigation and the backdrop return focus to Menu; a plain activation of any link
    in it closes it and focuses `<main>` (`tabindex="-1"`), including the route already current.
+   `<main>` is the page's scroller and a CDK `cdkScrollable` (Slice 85.5, step 6a), so a canvas drag near its
+   edge autoscrolls it and CDK's cached drop positions follow its scroll.
    A create that fails after the drawer was dismissed reopens it, so the error and the restored
    form are reachable. A resize resets it to closed, keeps or rescues focus
    ([why](../../../decisions/2026-09-phone-navigation-drawer.md)). Opening New project moves

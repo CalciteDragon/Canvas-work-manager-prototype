@@ -57,7 +57,7 @@ test('J15: Progress shows one number at rest; the formula changes behind Change 
 test('JC1: the section dialog’s help line follows the choice, an F2 group (C1)', async ({ page }) => {
   await seed('nested-projects');
   await page.goto(KITCHEN);
-  await page.getByRole('button', { name: 'Add a section', exact: true }).first().click();
+  await page.getByRole('button', { name: 'Add section', exact: true }).first().click();
   const dialog = page.locator('[data-section-create-dialog]');
   const group = dialog.getByRole('group', { name: 'What to add' });
   await expect(group).toHaveClass(/choice-group/);
@@ -354,7 +354,7 @@ const refuseAdd = async (page: Page, answer: { status: number; error: string; me
   await page.route('**/api/projects/*/sections', route => route.request().method() === 'POST'
     ? route.fulfill({ status: answer.status, contentType: 'application/json', body: JSON.stringify({ error: answer.error, message: answer.message }) })
     : route.fallback());
-  await page.getByRole('button', { name: 'Add a section', exact: true }).first().click();
+  await page.getByRole('button', { name: 'Add section', exact: true }).first().click();
   const dialog = page.locator('[data-section-create-dialog]');
   await dialog.getByRole('button', { name: 'Create', exact: true }).click();
   return dialog.getByRole('alert');
@@ -381,7 +381,7 @@ test('J21: under a project archived meanwhile, a refused add names it, from a re
   // Kept off the live stream, so the archive does not turn the page read-only before Create.
   await page.route((url) => url.pathname === '/prototype/events', (route) => route.abort());
   await page.goto(KITCHEN);
-  await page.getByRole('button', { name: 'Add a section', exact: true }).first().click();
+  await page.getByRole('button', { name: 'Add section', exact: true }).first().click();
   const dialog = page.locator('[data-section-create-dialog]');
   // Its workstream first: a project with live workstreams is not archived alone.
   await api.patch('/api/projects/project-cabinets', { status: 'archived' });

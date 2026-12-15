@@ -25,6 +25,8 @@ type Surface = {
   id: string; group: Group; seed: string; route: string;
   /** The C85 surface this one stands in for, written into each `surfaces.json` entry (Slice 85.3). */
   replaces?: string;
+  /** Its own theme and width panels, in place of `PANELS` (Slice 85.4's `task-remove-feedback` reads the phone toast at 375 and 320). */
+  panels?: readonly (readonly ['light' | 'dark', number])[];
   /** Fake the page clock at the seed date (default true). Slice 75's delayed saves ran on the real clock. */
   clock?: boolean;
   /** Host-side fixture; a returned path replaces `route`. */
@@ -62,6 +64,15 @@ export const SURFACES: Surface[] = [
   // a touch frame's tools sit behind its Section button (at 375), so the removal goes through that menu there.
   { id: 'toast-undo-section-removal', group: 'feedback', seed: 'nested-projects', route: KITCHEN,
     act: async page => { await removeSection(page); await expect(toast(page)).toBeVisible(); } },
+  // Slice 85.4 (RT): a task removal's toast carries Undo, Open archive and Dismiss, the three actions that left the
+  // narrow toast's message a one-word column at 320 (CO85-001). Outside `MATRIX`, so the 194 and 42 counts hold.
+  { id: 'task-remove-feedback', group: 'feedback', seed: 'nested-projects', route: KITCHEN,
+    panels: [['light', 375], ['dark', 375], ['light', 320], ['dark', 320]],
+    act: async page => {
+      await page.getByRole('button', { name: 'Remove task Choose appliance finishes', exact: true }).click();
+      await expect(toast(page)).toBeVisible();
+      await expect(toast(page).getByRole('button', { name: 'Open archive', exact: true })).toBeVisible();
+    } },
   // Slice 75 (`placement-verification.ts`, row-failures): two failed completions in one list.
   { id: 'row-failure', group: 'placement', seed: 'busy-week', route: '/projects/project-launch',
     setup: page => page.route('**/api/tasks/*/complete', route => route.fulfill(failure('Injected failure'))),
@@ -159,7 +170,8 @@ test('comb runtime surfaces', async ({ browser }) => {
   const file = resolve(combDir, 'surfaces.json');
   const entries: Record<string, unknown>[] = await readFile(file, 'utf8').then(s => JSON.parse(s).entries).catch(() => []);
   const key = (e: Record<string, unknown>) => [e['surface'], e['theme'], e['width']].join('|');
-  for (const surface of SURFACES.filter(s => !only || s.group === only)) for (const [theme, width] of PANELS) {
+  // `UX_COMB=surfaces:<group>` runs one group, and `surfaces:<id>` one surface (Slice 85.4).
+  for (const surface of SURFACES.filter(s => !only || s.group === only || s.id === only)) for (const [theme, width] of surface.panels ?? PANELS) {
     const entry: Record<string, unknown> = { surface: surface.id, group: surface.group, seed: surface.seed, theme, width, route: surface.route, ...(surface.replaces ? { replaces: surface.replaces } : {}), frames: [] };
     const consoleErrors: string[] = [];
     const state: Record<string, unknown> = {};

@@ -126,6 +126,10 @@ details (Slice 73).
   ([decision](../../decisions/2026-10-theme-follows-device-and-persists.md)).
 - The split accents stay ([decision](../../decisions/2026-10-accents-stay-split-per-theme.md)).
 - Navigation condenses into one tree ([decision](../../decisions/2026-10-one-navigation-tree.md)).
+  Its 2026-12-12 amendment (Slice 85.4 RP) takes Calendar and Search out of the top level until
+  Slices 18 and 21 build them: a link to a page that only says it is not there yet presented an
+  unbuilt place as a working one. Their routes stay, render `UnavailablePage` in plain words, and,
+  like the not-found page, mark no item current.
 - Two creation defaults change: Add workstream defaults to the open workstream, and adding a task
   does not open its details ([decision](../../decisions/2026-10-creation-defaults-follow-the-open-work.md)).
 

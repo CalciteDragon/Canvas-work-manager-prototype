@@ -22,6 +22,17 @@
 //   answers.json { answers: [{ id, route: 85.4, source: <path>.md:<line> }] }; findings.json { findings: [CO85-nnn] };
 //   core-tasks.json (C85's shape plus rewalks: [{ task: T07, inputMode: keyboard, viewport, theme, deadEnds }]); axe.json.
 //
+// Slice 85.4's close-out fixes add a third, which never writes into comb-82/, comb-85/ or close-out-85/:
+//   node docs/roadmap/70-ui-ux/tooling/build-comb.mjs --close-out-fixes [--check | --evidence] [--dir <dir>] [--repo <dir>]
+//                                       validate close-out-85-4/; --check reports the tally over a dry-run ledger and
+//                                       writes nothing; without it, once recheck.json exists, write ledger.json
+//                                       (close-out-85/ledger.json with the routed ledger ids re-decided) and tally.json
+//                                       (open S2 at CY against 0; openS1, coreTasks, axe and mostlyS3 carried from CX)
+//   close-out-85-4/: routed.json { records: [{ id, group: A-D, severity, joins? }] }; recheck.json { commit, records:
+//   { <id>: { verdict, method, evidence } }, guards: { axe: [{ cell, theme, width, serious, critical, evidence }],
+//   t05: { status, clicks, baselineClicks, evidence }, t07: [{ theme, viewport, deadEnds, evidence }] } };
+//   findings.json { findings: [CO854-nnn, guard?] }.
+//
 // Each comb is described in COMBS: its folder, id prefix, comb-list size, prior record sets and capture commit.
 // C82's prior set is Gate 1; C85's are Gate 1, C82's admitted verdicts and C82's comb-list records. C85's tally
 // adds Slice 85's rules: Q5 (b) (a still-open match to an open-by-decision record joins it), Q6 (a) ("mostly S3"),
@@ -927,6 +938,286 @@ export function checkCloseOutEvidence(c, repo) {
   return out;
 }
 
+// ── --close-out-fixes (Slice 85.4, step 1) ───────────────────────────────────────────────────────
+
+/**
+ * The close-out fixes' rules (docs/roadmap/active/85.4-close-out-fixes.md, "The ledger" and "The re-measure"): the 14
+ * routed ids with their group, severity and, for a joined record, the open-by-decision record it joins; the completed
+ * record whose Outcome sources each closure; and the target, 0 open S2 (the S2 threshold decision's 2026-12-12
+ * amendment). close-out-85/ is read and never written.
+ */
+export const CLOSE_OUT_FIXES = {
+  folder: 'close-out-85-4',
+  from: 'docs/roadmap/70-ui-ux/close-out-85',
+  outcome: 'docs/roadmap/completed/85.4-close-out-fixes.md',
+  recheck: 'docs/roadmap/70-ui-ux/close-out-85-4/recheck.json',
+  target: 0,
+  s2Limit: 15,
+  groups: ['A', 'B', 'C', 'D'],
+  routed: [
+    { id: 'C85-L3-001', group: 'A' },
+    { id: 'CO85-001', group: 'B' },
+    ...['L1-024', 'C82-L1-003', 'C82-L2-010', 'C82-L3-006', 'C82-L4-007', 'C82-L5-011', 'C82-L7-008'].map(id => ({ id, group: 'C' })),
+    { id: 'L7-011', group: 'D' },
+    { id: 'C82-L7-005', group: 'D' },
+    { id: 'C85-L7-004', group: 'D' },
+    { id: 'C85-L6-001', group: 'D' },
+    { id: 'C82-L6-016', group: 'D' },
+  ],
+  carried: ['coreTasks', 'axe', 'mostlyS3'],
+  rewalks: CLOSE_OUT.rewalks,
+  frozen: ['comb-82', 'comb-85', 'close-out-85'],
+};
+
+/**
+ * Reads close-out-85-4/ and the frozen records it builds on: close-out-85/'s ledger, tally and findings, and the
+ * severities' sources (comb-85/ and comb-82/'s verdicts, Gate 1's reproduction.json). `repo` resolves Outcome lines.
+ */
+export function loadCloseOutFixes(dir, { repo, from = resolve(dir, '..', 'close-out-85'), comb85 = resolve(dir, '..', 'comb-85'), comb82 = resolve(dir, '..', 'comb-82'), gate1 = resolve(dir, '..', 'reproduction.json') }) {
+  return {
+    dir, repo,
+    from: { ledger: readJson(join(from, 'ledger.json')), tally: readJson(join(from, 'tally.json')), findings: readJson(join(from, 'findings.json')) },
+    sources: { c85: readJson(join(comb85, 'reproduction.json')), c82: readJson(join(comb82, 'reproduction.json')), gate1: readJson(gate1) },
+    routed: readJson(join(dir, 'routed.json')),
+    recheck: readJson(join(dir, 'recheck.json')),
+    findings: readJson(join(dir, 'findings.json')),
+    ledger: readJson(join(dir, 'ledger.json')),
+    tally: readJson(join(dir, 'tally.json')),
+  };
+}
+
+const fixesRecheck = (c, id) => c.recheck?.records?.[id];
+const co854Records = c => c.findings?.findings ?? [];
+/** The routed ids that are close-out-85 ledger entries (the 9 open-by-decision S2 and C82-L6-016), in routed order. */
+export const fixesLedgerIds = c => { const known = new Set((c.from.ledger?.entries ?? []).map(e => e.id)); return (c.routed?.records ?? []).map(r => r.id).filter(id => known.has(id)); };
+/** Where a routed id's severity is recorded: C85's verdicts, close-out-85's CO85 findings, C82's verdicts, or Gate 1's. */
+function fixesSeverity(c, id) {
+  if (/^CO85-/.test(id)) return ['close-out-85', (c.from.findings?.findings ?? []).find(r => r.id === id)?.severity ?? null];
+  const [name, set] = /^C85-/.test(id) ? ['C85', c.sources.c85] : /^C82-/.test(id) ? ['C82', c.sources.c82] : ['Gate 1', c.sources.gate1];
+  const v = set?.verdicts?.[id];
+  return [name, v && ADMITTED.includes(v.status) ? v.severity : null];
+}
+/** The `<outcome>.md:<line>` of the first line inside the completed 85.4 Outcome naming `id`, or null. */
+function fixesOutcomeLine(c, id) {
+  const lines = readLines(c, CLOSE_OUT_FIXES.outcome);
+  if (!lines) return null;
+  const start = lines.findIndex(l => /^## Outcome/.test(l));
+  if (start === -1) return null;
+  const at = lines.findIndex((l, i) => i > start && namesId(l, id));
+  return at === -1 ? null : `${CLOSE_OUT_FIXES.outcome}:${at + 1}`;
+}
+/** The guards that failed, by key: `axe:<cell>:<theme>:<width>`, `t05`, `t07:<theme>:<viewport>`. */
+export function fixesGuardFailures(c) {
+  const g = c.recheck?.guards;
+  if (!g) return [];
+  return [
+    ...(g.axe ?? []).filter(a => (a.serious ?? 0) + (a.critical ?? 0) > 0).map(a => `axe:${a.cell}:${a.theme}:${a.width}`),
+    ...(g.t05 && (g.t05.status !== 'completed' || g.t05.clicks > g.t05.baselineClicks) ? ['t05'] : []),
+    ...(g.t07 ?? []).filter(w => w.deadEnds > 0).map(w => `t07:${w.theme}:${w.viewport}`),
+  ];
+}
+
+/**
+ * The second close-out ledger state: close-out-85/ledger.json with only routed.json's ledger ids re-decided by their
+ * live verdict at `CY`. Gone closes the entry (basis fix-recheck, source the completed 85.4 Outcome line naming it, or
+ * null in the dry run); any other verdict leaves it open-unrouted, never open-by-decision. Null until recheck.json exists.
+ */
+export function computeFixesLedger(c, { dryRun = false } = {}) {
+  if (!c.recheck || !c.from.ledger) return null;
+  const ids = new Set(fixesLedgerIds(c)), commit = c.recheck.commit;
+  const entries = c.from.ledger.entries.map(e => {
+    if (!ids.has(e.id)) return e;
+    const verdict = fixesRecheck(c, e.id)?.verdict ?? 'missing';
+    const { route, basis, ...rest } = e;
+    const recheck = { file: CLOSE_OUT_FIXES.recheck, commit, verdict };
+    const earlier = `Earlier: ${e.note ?? ''}`.trim();
+    if (verdict === 'gone') return { ...rest, status: 'closed', basis: 'fix-recheck', source: dryRun ? null : fixesOutcomeLine(c, e.id), recheck, note: `Closed by the close-out fixes (Slice 85.4): gone at ${commit}. ${earlier}` };
+    return { ...rest, status: 'open-unrouted', source: `${CLOSE_OUT_FIXES.recheck} (${e.id} ${verdict})`, recheck, note: `Still open after the close-out fixes (Slice 85.4): ${verdict} at ${commit}; the scaffolding decision no longer covers it. ${earlier}` };
+  });
+  const counts = {};
+  for (const e of entries) counts[e.status] = (counts[e.status] ?? 0) + 1;
+  return {
+    rule: 'Generated by build-comb.mjs --close-out-fixes (Slice 85.4). close-out-85/ledger.json with only the routed ledger ids re-decided by their live re-check at CY: gone closes the entry (basis fix-recheck, source the completed 85.4 Outcome line that names it); partly, holds or regressed leaves it open-unrouted, never open-by-decision. Every other entry is copied unchanged.',
+    from: `${CLOSE_OUT_FIXES.from}/ledger.json`,
+    commit,
+    changed: [...ids],
+    counts,
+    entries,
+  };
+}
+
+/**
+ * The close-out fixes' tally: open S2 re-measured at `CY` against the target of 0; openS1, coreTasks, axe and mostlyS3
+ * carried from close-out-85/tally.json (CX); the guards reported beside them, outside the stop rule.
+ */
+export function computeFixesTally(c, options = {}) {
+  const ledger = computeFixesLedger(c, options);
+  const fromFile = `${CLOSE_OUT_FIXES.from}/tally.json`, fromTally = c.from.tally ?? {}, cx = fromTally.commit ?? null;
+  const byId = new Map((ledger?.entries ?? c.from.ledger?.entries ?? []).map(e => [e.id, e]));
+  const routed = c.routed?.records ?? [], ledgerIds = new Set(fixesLedgerIds(c)), routedIds = new Set(routed.map(r => r.id));
+  const verdictOf = id => fixesRecheck(c, id)?.verdict ?? 'missing';
+  const notGone = id => verdictOf(id) !== 'gone';
+  const byDecisionNotClosed = routed.filter(r => ledgerIds.has(r.id) && r.severity === 'S2' && byId.get(r.id)?.status !== 'closed').map(r => r.id);
+  const routedNotGone = routed.filter(r => !ledgerIds.has(r.id) && !r.joins && r.severity === 'S2' && notGone(r.id)).map(r => ({ id: r.id, verdict: verdictOf(r.id) }));
+  const joinedNotGone = routed.filter(r => r.joins && r.severity === 'S2' && notGone(r.id) && byId.get(r.joins)?.status !== 'open-by-decision').map(r => ({ id: r.id, joins: r.joins, verdict: verdictOf(r.id) }));
+  const co854 = co854Records(c).filter(r => r.severity === 'S2').map(r => r.id);
+  const otherOpen = [
+    ...[...byId.values()].filter(e => !routedIds.has(e.id) && LEDGER_OPEN.includes(e.status) && e.severity === 'S2').map(e => e.id),
+    ...(fromTally.openS2?.unroutedC85 ?? []),
+    ...(c.from.findings?.findings ?? []).filter(r => r.severity === 'S2' && !routedIds.has(r.id)).map(r => r.id),
+  ];
+  const total = byDecisionNotClosed.length + routedNotGone.length + joinedNotGone.length + co854.length + otherOpen.length;
+  const measured = Boolean(c.recheck);
+  const carry = key => ({ carried: true, from: fromFile, commit: cx, value: fromTally[key] ?? null });
+  const s1 = co854Records(c).filter(r => r.severity === 'S1').map(r => r.id);
+  const g = c.recheck?.guards;
+  const counts = {};
+  for (const r of Object.values(c.recheck?.records ?? {})) counts[r.verdict] = (counts[r.verdict] ?? 0) + 1;
+  const status = s => (ledger?.entries ?? []).filter(e => ledger.changed.includes(e.id) && e.status === s).map(e => e.id);
+  return {
+    generatedBy: 'docs/roadmap/70-ui-ux/tooling/build-comb.mjs --close-out-fixes',
+    commit: c.recheck?.commit ?? null,
+    openS2: { total, target: CLOSE_OUT_FIXES.target, limit: CLOSE_OUT_FIXES.s2Limit, closesUmbrella: measured && total === CLOSE_OUT_FIXES.target, byDecisionNotClosed, routedNotGone, joinedNotGone, co854, otherOpen,
+      rule: 'each of the 9 not closed; C85-L3-001 or CO85-001 not gone; a joined record not gone once its anchor is no longer open by decision; each CO854 S2; any other S2 the ledger holds open' },
+    openS1: { carried: { from: fromFile, commit: cx, value: fromTally.openS1 ?? null }, co854: s1 },
+    ...Object.fromEntries(CLOSE_OUT_FIXES.carried.map(key => [key, carry(key)])),
+    guards: g ? {
+      axe: { cells: (g.axe ?? []).length, serious: (g.axe ?? []).reduce((n, a) => n + (a.serious ?? 0), 0), critical: (g.axe ?? []).reduce((n, a) => n + (a.critical ?? 0), 0) },
+      t05: { status: g.t05?.status ?? null, clicks: g.t05?.clicks ?? null, baselineClicks: g.t05?.baselineClicks ?? null },
+      t07: (g.t07 ?? []).map(({ theme, viewport, deadEnds }) => ({ theme, viewport, deadEnds })),
+      failed: fixesGuardFailures(c),
+    } : null,
+    recheck: measured ? { routed: routed.length, verdicts: counts } : null,
+    ledgerState: ledger ? { closed: status('closed'), openUnrouted: status('open-unrouted') } : null,
+    stopRule: {
+      openS1: s1.length ? 'fails' : fromTally.stopRule?.openS1 ?? 'not-measured',
+      openS2: verdict(measured ? total < CLOSE_OUT_FIXES.s2Limit : null),
+      ...Object.fromEntries(CLOSE_OUT_FIXES.carried.map(key => [key, fromTally.stopRule?.[key] ?? 'not-measured'])),
+    },
+  };
+}
+
+const evidenceList = v => Array.isArray(v) && v.length > 0 && v.every(e => typeof e === 'string' && e.trim());
+
+/** Each close-out fixes check returns null (inputs not written yet, skipped) or a list of errors. */
+export const FIXES_CHECKS = {
+  'routed': c => (!c.routed ? null : collect(err => {
+    const records = c.routed.records ?? [], want = new Map(CLOSE_OUT_FIXES.routed.map(r => [r.id, r]));
+    const seen = new Map();
+    for (const r of records) seen.set(r.id, (seen.get(r.id) ?? 0) + 1);
+    for (const [id, n] of seen) if (n > 1) err(`${id}: listed ${n} times`);
+    for (const id of want.keys()) if (!seen.has(id)) err(`${id}: routed by the plan but missing from routed.json`);
+    const byDecision = new Set((c.from.ledger?.entries ?? []).filter(e => e.status === 'open-by-decision').map(e => e.id));
+    for (const r of records) {
+      if (!want.has(r.id)) { err(`${r.id}: not one of the 14 routed ids`); continue; }
+      if (r.group !== want.get(r.id).group) err(`${r.id}: group ${r.group} (want ${want.get(r.id).group})`);
+      const [source, severity] = fixesSeverity(c, r.id);
+      if (severity === null) err(`${r.id}: no admitted severity in ${source}`);
+      else if (r.severity !== severity) err(`${r.id}: severity ${r.severity}, but ${source} has ${severity}`);
+      if (!/^C85-/.test(r.id)) { if (r.joins) err(`${r.id}: only a C85 record joins`); continue; }
+      const v = c.sources.c85?.verdicts?.[r.id], matches = v?.classification === 'still-open' && byDecision.has(v.matches) ? v.matches : null;
+      if ((r.joins ?? null) !== matches) err(`${r.id}: joins ${r.joins ?? 'nothing'}, but comb-85 matches it to ${matches ?? 'no open-by-decision record'}`);
+      else if (matches && !seen.has(matches)) err(`${r.id}: joins ${matches}, which is not routed`);
+    }
+  })),
+  'recheck': c => (!c.recheck || !c.routed ? null : collect(err => {
+    const routed = new Set((c.routed.records ?? []).map(r => r.id)), records = c.recheck.records ?? {};
+    if (!c.recheck.commit) err('recheck.json: no commit');
+    for (const id of routed) if (!(id in records)) err(`${id}: routed but has no re-check verdict`);
+    for (const [id, r] of Object.entries(records)) {
+      if (!routed.has(id)) { err(`${id}: has a verdict but was not routed`); continue; }
+      if (!RECHECK_VERDICTS.includes(r?.verdict)) err(`${id}: verdict ${r?.verdict} is not one of ${RECHECK_VERDICTS.join(', ')}`);
+      if (typeof r?.method !== 'string' || !r.method.trim()) err(`${id}: no method`);
+      if (!evidenceList(r?.evidence)) err(`${id}: no evidence (a non-empty list of paths)`);
+    }
+  })),
+  'guards': c => (!c.recheck ? null : collect(err => {
+    const g = c.recheck.guards;
+    if (!g) return err('recheck.json: no guards (axe over the touched cells, T05 and both T07 re-walks)');
+    if (!Array.isArray(g.axe) || g.axe.length === 0) err('guards.axe: no cells');
+    for (const a of g.axe ?? []) {
+      for (const field of ['cell', 'theme']) if (typeof a[field] !== 'string') err(`guards.axe: a cell without ${field}`);
+      for (const field of ['width', 'serious', 'critical']) if (typeof a[field] !== 'number') err(`guards.axe ${a.cell}: ${field} must be a number`);
+      if (!evidenceList(a.evidence)) err(`guards.axe ${a.cell}: no evidence`);
+    }
+    if (!g.t05) err('guards.t05: missing');
+    else {
+      if (typeof g.t05.status !== 'string') err('guards.t05: no status');
+      for (const field of ['clicks', 'baselineClicks']) if (typeof g.t05[field] !== 'number') err(`guards.t05: ${field} must be a number`);
+      if (!evidenceList(g.t05.evidence)) err('guards.t05: no evidence');
+    }
+    for (const { theme, viewport } of CLOSE_OUT_FIXES.rewalks) {
+      const rows = (g.t07 ?? []).filter(w => w.theme === theme && w.viewport === viewport);
+      if (rows.length !== 1 || typeof rows[0].deadEnds !== 'number') err(`guards.t07: ${rows.length ? `${rows.length} rows` : 'no T07 keyboard re-walk'} in ${theme} at ${viewport} (want 1, with deadEnds)`);
+      else if (!evidenceList(rows[0].evidence)) err(`guards.t07 ${theme} ${viewport}: no evidence`);
+    }
+    const filed = new Set(co854Records(c).map(r => r.guard).filter(Boolean));
+    for (const key of fixesGuardFailures(c)) if (!filed.has(key)) err(`failed guard ${key} has no CO854 record (filed in findings.json with guard: "${key}")`);
+  })),
+  'findings': c => (!c.findings ? null : collect(err => {
+    if (!Array.isArray(c.findings.findings)) return err('findings.json: no findings array');
+    const seen = new Set(), failed = new Set(fixesGuardFailures(c));
+    for (const r of c.findings.findings) {
+      if (!/^CO854-\d{3}$/.test(String(r.id))) err(`${r.id}: id should match CO854-nnn`);
+      if (seen.has(r.id)) err(`${r.id}: filed twice`); seen.add(r.id);
+      for (const field of GATE1_FIELDS) if (!(field in r)) err(`${r.id}: missing ${field}`);
+      for (const field of ['evidence', 'repro']) if (field in r && (!Array.isArray(r[field]) || r[field].length === 0)) err(`${r.id}: ${field} must be a non-empty list`);
+      if (!['S1', 'S2', 'S3'].includes(r.severity)) err(`${r.id}: severity ${r.severity}`);
+      if (r.guard && !failed.has(r.guard)) err(`${r.id}: guard ${r.guard} did not fail in recheck.json`);
+    }
+  })),
+  'ledger-generated': c => (!c.ledger ? null : collect(err => {
+    if (canonical(computeFixesLedger(c)) !== canonical(c.ledger)) err('ledger.json differs from what build-comb.mjs --close-out-fixes computes; regenerate it, never hand-edit');
+  })),
+  'ledger-state': c => (!c.ledger || !c.from.ledger ? null : collect(err => {
+    const ids = new Set(fixesLedgerIds(c));
+    const before = new Map(c.from.ledger.entries.map(e => [e.id, e]));
+    if (canonical((c.ledger.entries ?? []).map(e => e.id)) !== canonical([...before.keys()])) err('ledger.json does not hold close-out-85/ledger.json\'s ids in its order');
+    for (const e of c.ledger.entries ?? []) {
+      if (!ids.has(e.id)) { if (canonical(e) !== canonical(before.get(e.id))) err(`${e.id}: differs from close-out-85/ledger.json but is not a routed ledger id`); continue; }
+      if (e.status === 'open-by-decision') { err(`${e.id}: open-by-decision, but the decision no longer covers a routed record (closed or open-unrouted)`); continue; }
+      if (e.status !== 'closed') { if (e.status !== 'open-unrouted') err(`${e.id}: status ${e.status} (closed or open-unrouted)`); continue; }
+      if (fixesRecheck(c, e.id)?.verdict !== 'gone') err(`${e.id}: closed, but its re-check verdict is ${fixesRecheck(c, e.id)?.verdict ?? 'missing'}`);
+      if (e.basis !== 'fix-recheck') err(`${e.id}: closed without basis fix-recheck`);
+      if (e.source === null || e.source === undefined) { err(`${e.id}: no source (no line in the completed 85.4 Outcome names it)`); continue; }
+      const line = sourceLine(c, e.source);
+      if (line.error) { err(`${e.id}: ${line.error}`); continue; }
+      if (line.path !== CLOSE_OUT_FIXES.outcome) { err(`${e.id}: ${e.source} is not in ${CLOSE_OUT_FIXES.outcome}`); continue; }
+      const start = line.lines.findIndex(l => /^## Outcome/.test(l)) + 1;
+      if (start === 0 || line.line <= start) err(`${e.id}: ${e.source} is not inside the 85.4 Outcome`);
+      else if (!namesId(line.text, e.id)) err(`${e.id}: ${e.source} does not name ${e.id}`);
+    }
+  })),
+  'tally': c => (!c.tally ? null : collect(err => {
+    const want = computeFixesTally(c);
+    for (const key of new Set([...Object.keys(want), ...Object.keys(c.tally)])) if (canonical(want[key]) !== canonical(c.tally[key])) err(`tally.json ${key} differs from what build-comb.mjs --close-out-fixes computes; regenerate it, never hand-edit`);
+  })),
+};
+
+/** Runs the named close-out fixes checks (default all): `{ name: null | errors[] }`. */
+export function runFixesChecks(c, names = Object.keys(FIXES_CHECKS)) {
+  return Object.fromEntries(names.map(name => [name, FIXES_CHECKS[name](c)]));
+}
+
+/** `--close-out-fixes --evidence`: every evidence path in recheck.json's records and guards and in findings.json. */
+export function checkFixesEvidence(c, repo) {
+  const out = { checked: 0, missing: [] };
+  const g = c.recheck?.guards ?? {};
+  const items = [
+    ...Object.entries(c.recheck?.records ?? {}).flatMap(([id, r]) => (r.evidence ?? []).map(e => [id, e])),
+    ...(g.axe ?? []).flatMap(a => (a.evidence ?? []).map(e => [`guards.axe:${a.cell}:${a.theme}:${a.width}`, e])),
+    ...(g.t05?.evidence ?? []).map(e => ['guards.t05', e]),
+    ...(g.t07 ?? []).flatMap(w => (w.evidence ?? []).map(e => [`guards.t07:${w.theme}:${w.viewport}`, e])),
+    ...co854Records(c).flatMap(r => (r.evidence ?? []).map(e => [r.id, e])),
+  ];
+  for (const [id, item] of items) {
+    const path = String(item).trim().split(/\s/)[0];
+    out.checked++;
+    if (!existsSync(resolve(repo, path))) out.missing.push({ id, path });
+  }
+  return out;
+}
+
 const argValue = name => { const at = process.argv.indexOf(name); return at === -1 ? null : process.argv[at + 1] ?? null; };
 
 function runAxeCli(here, repo) {
@@ -969,9 +1260,44 @@ function runCloseOutCli(here, repo) {
   console.log('close-out files valid');
 }
 
+function runFixesCli(here, repoRoot) {
+  // `--repo` resolves Outcome lines and evidence against another root (fixtures); the default is this repository.
+  const repo = resolve(argValue('--repo') ?? repoRoot);
+  const dir = resolve(argValue('--dir') ?? resolve(here, '..', CLOSE_OUT_FIXES.folder));
+  for (const frozen of CLOSE_OUT_FIXES.frozen) if (dir === resolve(here, '..', frozen)) { console.error(`--dir ${dir}: ${frozen}/ is frozen; --close-out-fixes never writes into it`); process.exit(2); }
+  const load = () => loadCloseOutFixes(dir, { repo });
+  if (process.argv.includes('--evidence')) {
+    const result = checkFixesEvidence(load(), repo);
+    for (const { id, path } of result.missing) console.error(`missing: ${id} ${path}`);
+    console.log(`evidence: ${result.checked} paths checked, ${result.missing.length} missing`);
+    process.exit(result.missing.length ? 1 : 0);
+  }
+  const generated = ['ledger-generated', 'ledger-state', 'tally'];
+  const report = res => {
+    for (const [name, errors] of Object.entries(res)) for (const e of errors ?? []) console.error(`${name}: ${e}`);
+    for (const [name, errors] of Object.entries(res)) if (errors === null) console.log(`${name}: skipped (inputs not written yet)`);
+    return Object.values(res).some(errors => errors?.length);
+  };
+  const loaded = load();
+  if (report(runFixesChecks(loaded, Object.keys(FIXES_CHECKS).filter(name => !generated.includes(name))))) process.exit(1);
+  // Step 7b: --check writes nothing; it reports the tally over a dry-run ledger built in memory (sources unresolved).
+  if (process.argv.includes('--check') && loaded.recheck) {
+    const dry = computeFixesTally(loaded, { dryRun: true });
+    console.log(`dry run: openS2.total ${dry.openS2.total} (target ${dry.openS2.target}), closesUmbrella ${dry.openS2.closesUmbrella}, guards failed ${dry.guards?.failed.length ?? 'n/a'}`);
+  }
+  if (!process.argv.includes('--check') && loaded.recheck) {
+    writeFileSync(join(dir, 'ledger.json'), `${JSON.stringify(computeFixesLedger(loaded), null, 2)}\n`);
+    writeFileSync(join(dir, 'tally.json'), `${JSON.stringify(computeFixesTally(loaded), null, 2)}\n`);
+    console.log(`wrote ${CLOSE_OUT_FIXES.folder}/ledger.json and tally.json`);
+  }
+  if (report(runFixesChecks(load(), generated))) process.exit(1);
+  console.log('close-out fixes files valid');
+}
+
 if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
   const toolDir = import.meta.dirname, repoRoot = resolve(toolDir, '..', '..', '..', '..');
   if (process.argv.includes('--axe')) { runAxeCli(toolDir, repoRoot); process.exit(0); }
+  if (process.argv.includes('--close-out-fixes')) { runFixesCli(toolDir, repoRoot); process.exit(0); }
   if (process.argv.includes('--close-out')) { runCloseOutCli(toolDir, repoRoot); process.exit(0); }
   const at = process.argv.indexOf('--comb');
   const which = at === -1 ? '82' : process.argv[at + 1];

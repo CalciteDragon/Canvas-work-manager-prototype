@@ -157,7 +157,7 @@ test('J5: an activity line names the section it is about', async ({ page }) => {
   await start('nested-projects');
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(KITCHEN);
-  await page.getByRole('button', { name: 'Add a section', exact: true }).click();
+  await page.getByRole('button', { name: 'Add section', exact: true }).click();
   await page.locator('[data-create-section-type]').selectOption('task-list');
   await page.locator('[data-create-section-name]').fill('Lighting jobs');
   await page.locator('[data-create-section-submit]').click();

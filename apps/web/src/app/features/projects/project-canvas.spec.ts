@@ -1,5 +1,5 @@
 import { DeferBlockState, TestBed } from '@angular/core/testing';
-import { signal } from '@angular/core';
+import { ApplicationRef, signal } from '@angular/core';
 import { CdkDrag } from '@angular/cdk/drag-drop';
 import { By } from '@angular/platform-browser';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
@@ -32,6 +32,9 @@ import { ProjectSectionFrame } from './sections/section-frame/project-section-fr
 import { ShortcutFrame } from './shortcuts/shortcut-frame';
 import { ProjectPageStore } from './project-page-store';
 import { SECTION_REGISTRY } from './sections/registry';
+import { CanvasMotion, type MotionChange, type MotionRun, type SnapChange, type SnapPlacement } from './canvas-chrome/canvas-motion';
+import { stubCheckVisibility } from './canvas-chrome/testing/check-visibility';
+import { FLOW_ONLY_QUERY } from './canvas-chrome/display-mode';
 
 const AT = '2026-08-27T16:00:00.000Z';
 
@@ -145,6 +148,8 @@ const render = async (
     task?: BehaviorSubject<string | null>;
     /** Holds the section read open, so "the target has not loaded yet" is a real state. */
     sectionsGate?: ReturnType<typeof deferred<void>>;
+    /** Replaces the canvas's `CanvasMotion` (Slice 85.5). */
+    motion?: MotionStub;
   } = {},
 ) => {
   const renderedProject = options.project ?? project();
@@ -182,6 +187,10 @@ const render = async (
         } }]),
     ],
   });
+  if (options.motion !== undefined) {
+    TestBed.overrideComponent(ProjectCanvas, { add: { providers: [{ provide: CanvasMotion, useValue: options.motion }] } });
+    await TestBed.compileComponents();
+  }
   const fixture = TestBed.createComponent(ProjectCanvas);
   fixture.componentRef.setInput('projectId', renderedProject.id);
   fixture.componentRef.setInput('pageId', options.pageId ?? 'page-project-a');
@@ -201,6 +210,63 @@ const render = async (
   return { fixture, gateway };
 };
 
+/**
+ * `CanvasMotion`, recorded (Slice 85.5): every change the canvas hands it, and how a run would go. With `hold` on, a
+ * discrete change waits, as a View Transition's update callback does, until `release()`.
+ */
+class MotionStub {
+  readonly runs: MotionChange[] = [];
+  hold = false;
+  gestures = 0;
+  readonly skips = vi.fn();
+  private readonly held: { change: MotionChange; done: () => void }[] = [];
+  readonly gestureActive = (): boolean => this.gestures > 0;
+  beginGesture(): void { this.gestures += 1; }
+  endGesture(): void { this.gestures -= 1; }
+  skip(): void { this.skips(); }
+  durationMs(): number { return 0; }
+  readonly tracked: HTMLElement[][] = [];
+  readonly slides: { item: HTMLElement; plate: HTMLElement }[][] = [];
+  sortsEnded = 0;
+  trackSort(items: HTMLElement[]): void { this.tracked.push(items); }
+  slidePlates(placements: { item: HTMLElement; plate: HTMLElement }[]): void { this.slides.push(placements); }
+  endSort(): void { this.sortsEnded += 1; }
+  readonly snaps: { pace: string; placements: SnapPlacement[]; finish: () => void }[] = [];
+  /** Called after each snap's render, before anything would animate. */
+  afterSnapRender: () => void = () => undefined;
+  snap(change: SnapChange): Promise<void> {
+    change.apply();
+    change.render();
+    change.rendered?.();
+    this.afterSnapRender();
+    const finished = deferred<void>();
+    this.snaps.push({ pace: change.pace, placements: change.placements(), finish: () => finished.resolve() });
+    return finished.promise;
+  }
+  run(change: MotionChange): MotionRun {
+    this.runs.push(change);
+    if (this.hold && change.kind === 'discrete') {
+      const done = deferred<void>();
+      this.held.push({ change, done: () => done.resolve() });
+      return { technique: 'view-transition', updateCallbackDone: done.promise, finished: done.promise };
+    }
+    change.apply();
+    return { technique: change.kind === 'instant' ? 'none' : change.kind === 'discrete' ? 'view-transition' : 'flip',
+      updateCallbackDone: Promise.resolve(), finished: Promise.resolve() };
+  }
+  /** Runs the held update callbacks, as the browser does after capturing the old state. */
+  release(): void {
+    for (const { change, done } of this.held.splice(0)) {
+      change.apply();
+      change.render();
+      change.rendered?.();
+      done();
+    }
+  }
+  /** The kinds of the runs that changed something visible (instant ones included). */
+  kinds(): string[] { return this.runs.map((run) => `${run.kind}:${run.pace}`); }
+}
+
 const query = (fixture: Awaited<ReturnType<typeof render>>['fixture'], selector: string) =>
   fixture.nativeElement.querySelector(selector.startsWith('[data-toast') ? `:scope > app-toast ${selector}` : selector) as HTMLElement | null;
 
@@ -219,15 +285,16 @@ describe('ProjectCanvas (§27, §31, §32)', () => {
     const host = query(fixture, 'app-insertion-point[data-insertion-point="end"]');
     expect(host).not.toBeNull();
     expect(host?.querySelector('[data-insertion-point-button]')).not.toBeNull();
-    expect(host?.querySelector('[data-canvas-add]')?.textContent).toContain('Add a section');
+    expect(host?.querySelector('[data-canvas-add]')?.textContent?.trim()).toBe('Add section');
     expect(host?.previousElementSibling).toBe(query(fixture, '[data-section-canvas]'));
   });
 
-  it('offers Add a section after, and outside, the populated drop list', async () => {
+  // Slice 85.5, design review round 2, item 8: one label, "Add section", on the end button and the touch pill.
+  it('offers Add section after, and outside, the populated drop list', async () => {
     const { fixture } = await render();
     const add = query(fixture, '[data-canvas-add]')!;
     expect(add).not.toBeNull();
-    expect(add.textContent).toContain('Add a section');
+    expect(add.textContent?.trim()).toBe('Add section');
     expect(add.parentElement?.previousElementSibling).toBe(query(fixture, '[data-section-canvas]'));
     expect(add.closest('[data-section-canvas]')).toBeNull();
     add.click();
@@ -383,7 +450,7 @@ describe('ProjectCanvas (§27, §31, §32)', () => {
   it('invites the user to add something when the canvas is empty', async () => {
     const { fixture } = await render({ sections: [] });
 
-    expect(query(fixture, '[data-empty-canvas]')?.textContent).toContain('Add a section');
+    expect(query(fixture, '[data-empty-canvas]')?.textContent).toContain('Add section');
     expect(query(fixture, '[data-empty-canvas-add]')).not.toBeNull();
     expect(queryAll(fixture, '[data-section-frame]')).toHaveLength(0);
   });
@@ -434,8 +501,9 @@ describe('ProjectCanvas (§27, §31, §32)', () => {
     });
     const gap = query(fixture, 'app-insertion-point[data-insertion-point="gap"] button');
     expect(gap).not.toBeNull();
-    // Slice 82.2 R1.1: the visible words begin the name; the position stays in it.
-    expect(gap!.getAttribute('aria-label')).toBe('Add section after Markdown');
+    // Slice 82.2 R1.1: the visible words begin the name; the position stays in it. Design review round 3 (nit 13): it
+    // says the width it adds, after the visible words (WCAG 2.5.3).
+    expect(gap!.getAttribute('aria-label')).toBe('Add section after Markdown, 4 columns wide');
     expect(query(fixture, 'app-insertion-point[data-insertion-point="before"] button')?.getAttribute('aria-label')).toMatch(/^Add section before /);
     gap!.click();
     fixture.detectChanges();
@@ -618,7 +686,7 @@ describe('ProjectCanvas (§27, §31, §32)', () => {
   // Slice 82.2 R5.4 (C82-CL-06): history re-reads after the workspace answers, with no write.
   describe('history recovery', () => {
     const provideHistory = (readState: 'loading' | 'ready' | 'unavailable') => {
-      const history = { readState: signal(readState), retry: vi.fn() };
+      const history = { readState: signal(readState), retry: vi.fn(), transitionPending: signal(null) };
       TestBed.configureTestingModule({ providers: [{ provide: ProjectHistoryStore, useValue: history }] });
       return history;
     };
@@ -838,7 +906,8 @@ describe('ProjectCanvas (§27, §31, §32)', () => {
   it('moves a section from its touch Section menu through the keyboard move', async () => {
     const original = globalThis.matchMedia;
     Object.defineProperty(globalThis, 'matchMedia', { configurable: true, writable: true, value: (query: string) => ({
-      matches: query.includes('pointer: coarse'), media: query, addEventListener: () => {}, removeEventListener: () => {},
+      // Touch held in landscape: the touch query matches, the flow-only one (post-Gate-2) does not.
+      matches: query !== FLOW_ONLY_QUERY && query.includes('pointer: coarse'), media: query, addEventListener: () => {}, removeEventListener: () => {},
     }) });
     try {
       const { fixture, gateway } = await render();
@@ -1383,6 +1452,113 @@ describe('ProjectCanvas (§27, §31, §32)', () => {
  * project keeps its own choice, so turning the flag back on restores it rather than
  * needing a data fix.
  */
+/**
+ * Slice 85.5 step 4 (design reviews 1 and 2): the end edge is the one resize handle; a resize marks its placement and
+ * the canvas, shows the guide and the span badge, hides the other handles, and is announced (cleared before the same
+ * words repeat); the Width menu commits through the same path; no grid-gap targets on touch.
+ */
+describe('ProjectCanvas — resize and width (Slice 85.5)', () => {
+  const grid = () => render({ project: project({ projectLayoutMode: 'grid' }), sections: [
+    section('section-text', 'markdown', 0, { columnSpan: 6 }),
+    section('section-tasks', 'task-list', 1, { columnSpan: 4 }),
+  ] });
+  const handle = (fixture: Awaited<ReturnType<typeof render>>['fixture'], id: string) =>
+    query(fixture, `[data-section-id="${id}"] app-section-resize-handle [data-resize-handle]`)!;
+  const key = (element: HTMLElement, name: string) => element.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true }));
+
+  it('offers one handle per placement, on its end edge', async () => {
+    const { fixture } = await grid();
+    const handles = queryAll(fixture, 'app-section-resize-handle');
+    expect(handles).toHaveLength(2);
+    expect(handles.every((element) => element.getAttribute('data-edge') === 'end')).toBe(true);
+  });
+
+  it('a keyboard draft shows the guide and the badge, marks the placement, and Escape clears them and says so', async () => {
+    const { fixture } = await grid();
+    key(handle(fixture, 'section-text'), 'ArrowRight');
+    fixture.detectChanges();
+    const canvas = query(fixture, '[data-section-canvas]')!;
+    expect(canvas.classList).toContain('section-canvas--resizing');
+    expect(query(fixture, '[data-section-id="section-text"]')?.classList).toContain('section-canvas__item--resizing');
+    expect(query(fixture, '[data-section-id="section-tasks"]')?.classList).not.toContain('section-canvas__item--resizing');
+    const guide = query(fixture, '[data-section-canvas] > app-resize-guide')!;
+    expect(guide.getAttribute('data-mode')).toBe('grid');
+    expect(guide.querySelectorAll('[data-guide-column][data-on]')).toHaveLength(8);
+    expect(query(fixture, '[data-section-id="section-text"] [data-span-badge]')?.textContent?.trim()).toBe('8 of 12');
+
+    key(handle(fixture, 'section-text'), 'Escape');
+    fixture.detectChanges();
+    expect(canvas.classList).not.toContain('section-canvas--resizing');
+    expect(query(fixture, 'app-resize-guide')).toBeNull();
+    expect(query(fixture, '[data-span-badge]')).toBeNull();
+    expect(query(fixture, '[data-canvas-live-region]')?.textContent?.trim()).toBe('Resize cancelled.');
+  });
+
+  it('names a flow width as a fraction on the badge', async () => {
+    const { fixture } = await render();
+    key(handle(fixture, 'section-text'), 'ArrowLeft');
+    fixture.detectChanges();
+    expect(query(fixture, '[data-span-badge]')?.textContent?.trim()).toBe('Two thirds');
+    expect(query(fixture, 'app-resize-guide')?.getAttribute('data-mode')).toBe('flow');
+  });
+
+  it('a committed width is announced, and the same words twice are cleared in between (round 2, item 15)', async () => {
+    const { fixture } = await grid();
+    const announced = vi.spyOn(fixture.componentInstance.liveAnnouncement, 'set');
+    key(handle(fixture, 'section-text'), 'Home');
+    key(handle(fixture, 'section-text'), 'Escape');
+    key(handle(fixture, 'section-text'), 'Home');
+    key(handle(fixture, 'section-text'), 'Escape');
+    expect(announced.mock.calls.map(([text]) => text)).toEqual(['', 'Resize cancelled.', '', 'Resize cancelled.']);
+    key(handle(fixture, 'section-text'), 'End');
+    key(handle(fixture, 'section-text'), 'Enter');
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(query(fixture, '[data-canvas-live-region]')?.textContent?.trim()).toBe('Markdown set to full width.');
+  });
+
+  it('the Width menu commits through the resize’s path and announces it', async () => {
+    const { fixture, gateway } = await grid();
+    const frame = fixture.debugElement.query(By.directive(ProjectSectionFrame));
+    expect((frame.componentInstance as ProjectSectionFrame).widthMode()).toBe('grid');
+    frame.triggerEventHandler('widthChosen', 4);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(gateway.argumentTo('sections.update')).toMatchObject({ id: 'section-text', input: { columnSpan: 4 } });
+    expect(query(fixture, '[data-section-id="section-text"]')?.classList).toContain('section-canvas__item--span-4');
+    expect(query(fixture, '[data-canvas-live-region]')?.textContent?.trim()).toBe('Markdown set to 4 of 12 columns.');
+  });
+
+  it('hands the frames no width mode on a read-only page', async () => {
+    const { fixture } = await render({ readOnly: true });
+    const frame = fixture.debugElement.query(By.directive(ProjectSectionFrame));
+    expect((frame.componentInstance as ProjectSectionFrame).widthMode()).toBeNull();
+  });
+
+  it('offers no grid-gap targets on touch (round 2, item 9)', async () => {
+    const quarters = () => render({ project: project({ projectLayoutMode: 'grid' }), sections: [
+      section('section-text', 'markdown', 0, { columnSpan: 4 }),
+      section('section-tasks', 'task-list', 1, { columnSpan: 4 }),
+    ] });
+    const fine = await quarters();
+    expect(queryAll(fine.fixture, 'app-insertion-point[data-insertion-point="gap"]').length).toBeGreaterThan(0);
+    fine.fixture.destroy();
+    TestBed.resetTestingModule();
+    const original = globalThis.matchMedia;
+    Object.defineProperty(globalThis, 'matchMedia', { configurable: true, writable: true, value: (query: string) => ({
+      // Touch held in landscape: the touch query matches, the flow-only one (post-Gate-2) does not.
+      matches: query !== FLOW_ONLY_QUERY && query.includes('pointer: coarse'), media: query, addEventListener: () => {}, removeEventListener: () => {},
+    }) });
+    try {
+      const { fixture } = await quarters();
+      expect(queryAll(fixture, 'app-insertion-point[data-insertion-point="gap"]')).toHaveLength(0);
+      expect(queryAll(fixture, 'app-insertion-point[data-insertion-point="before"]')).toHaveLength(2);
+    } finally {
+      Object.defineProperty(globalThis, 'matchMedia', { configurable: true, writable: true, value: original });
+    }
+  });
+});
+
 describe('ProjectCanvas — the gridProjectLayout flag (§47)', () => {
   it('renders a grid project as grid while the flag is on', async () => {
     const { fixture } = await render({ project: project({ projectLayoutMode: 'grid' }) });
@@ -1412,6 +1588,834 @@ describe('ProjectCanvas — no layout card', () => {
     expect(query(fixture, '[data-layout-name]')).toBeNull();
     expect(text).not.toContain('Grid layout');
     expect(text).not.toContain('Switch layout');
+  });
+});
+
+/**
+ * Slice 85.5 step 5: the state-keyed motion entry. The canvas renders from a displayed copy of its layout (mode, order,
+ * spans); a change reaching the inputs or the store goes through `CanvasMotion` before it renders, as the person's own
+ * discrete change (a View Transition), a change from elsewhere (FLIP), or at once (a gesture's result, a first render,
+ * an add or a remove).
+ */
+describe('ProjectCanvas — motion (Slice 85.5, step 5)', () => {
+  const ids = (fixture: Awaited<ReturnType<typeof render>>['fixture']) =>
+    queryAll(fixture, '[data-section-canvas] > [data-section-item]').map((item) => item.dataset['sectionId']);
+  const canvasClass = (fixture: Awaited<ReturnType<typeof render>>['fixture']) => query(fixture, '[data-section-canvas]')!.classList;
+  const halves = () => [
+    section('section-text', 'markdown', 0, { columnSpan: 6 }),
+    section('section-tasks', 'task-list', 1, { columnSpan: 6 }),
+  ];
+
+  it('a first render lands at once', async () => {
+    const motion = new MotionStub();
+    const { fixture } = await render({ motion });
+    expect(motion.runs.every((run) => run.kind === 'instant')).toBe(true);
+    expect(ids(fixture)).toEqual(['section-text', 'section-tasks']);
+  });
+
+  it('the picker’s choice reaches the canvas through a View Transition on the slow token, before it renders', async () => {
+    const motion = new MotionStub();
+    const { fixture } = await render({ motion, sections: halves() });
+    motion.runs.length = 0;
+    motion.hold = true;
+    fixture.componentRef.setInput('onLayoutModeChange', (mode: string) => fixture.componentRef.setInput('projectLayoutMode', mode));
+    fixture.detectChanges();
+    query(fixture, '[data-canvas-bar] [data-layout-option="grid"]')!.click();
+    fixture.detectChanges();
+
+    expect(motion.kinds()).toEqual(['discrete:slow']);
+    // The picker follows the choice at once; the canvas waits for the transition's update callback.
+    expect(query(fixture, '[data-layout-option="grid"]')?.getAttribute('aria-pressed')).toBe('true');
+    expect(canvasClass(fixture)).toContain('section-canvas--flow');
+    motion.release();
+    expect(canvasClass(fixture)).toContain('section-canvas--grid');
+    // Round 2, item 7: the cards' header tools are faded for the switch.
+    expect(canvasClass(fixture)).toContain('section-canvas--switching');
+  });
+
+  it('a layout change nobody here chose (another tab, an agent) runs as a change from elsewhere: FLIP', async () => {
+    const motion = new MotionStub();
+    const { fixture } = await render({ motion, sections: halves() });
+    motion.runs.length = 0;
+    fixture.componentRef.setInput('projectLayoutMode', 'grid');
+    fixture.detectChanges();
+    expect(motion.kinds()).toEqual(['elsewhere:slow']);
+    expect(canvasClass(fixture)).toContain('section-canvas--grid');
+  });
+
+  it('an order or span change from the store while history steps (Undo, Redo) is the person’s own: a View Transition', async () => {
+    const pending = signal<'undo' | 'redo' | null>(null);
+    TestBed.configureTestingModule({ providers: [{ provide: ProjectHistoryStore, useValue: { readState: signal('ready'), retry: vi.fn(), transitionPending: pending } }] });
+    const motion = new MotionStub();
+    const { fixture } = await render({ motion, project: project({ projectLayoutMode: 'grid' }), sections: halves() });
+    motion.runs.length = 0;
+    motion.hold = true;
+    pending.set('undo');
+    fixture.detectChanges();
+    const store = fixture.debugElement.injector.get(ProjectPageStore);
+    store.setColumnSpan('section-text' as SectionId, 12);
+    fixture.detectChanges();
+
+    expect(motion.kinds()).toEqual(['discrete:base']);
+    // `displayedSpan` reads the displayed copy: the old width until the transition's update callback.
+    expect(query(fixture, '[data-section-id="section-text"]')?.classList).toContain('section-canvas__item--span-6');
+    motion.release();
+    expect(query(fixture, '[data-section-id="section-text"]')?.classList).toContain('section-canvas__item--span-12');
+  });
+
+  it('a drop and a resize release are gestures: their change lands at once, with no View Transition', async () => {
+    const motion = new MotionStub();
+    const { fixture } = await render({ motion, project: project({ projectLayoutMode: 'grid' }), sections: halves() });
+    motion.runs.length = 0;
+    motion.hold = true;
+    await fixture.componentInstance.drop({ previousIndex: 0, currentIndex: 1, item: { data: { kind: 'section', id: 'section-text' } } } as never);
+    fixture.detectChanges();
+    expect(ids(fixture)).toEqual(['section-tasks', 'section-text']);
+
+    const handle = query(fixture, '[data-section-id="section-text"] app-section-resize-handle [data-resize-handle]')!;
+    Object.assign(handle, { setPointerCapture: vi.fn(), hasPointerCapture: vi.fn(() => false), releasePointerCapture: vi.fn() });
+    const pointer = (type: string, clientX: number) => Object.assign(new Event(type, { bubbles: true, cancelable: true }), { clientX, pointerId: 3, button: 0 });
+    handle.dispatchEvent(pointer('pointerdown', 300));
+    expect(motion.gestureActive()).toBe(true);
+    fixture.componentInstance.setResizePreview('section-text', 4);
+    handle.dispatchEvent(pointer('pointerup', 300));
+    fixture.detectChanges();
+    expect(motion.gestureActive()).toBe(false);
+    expect(motion.runs.every((run) => run.kind === 'instant')).toBe(true);
+  });
+
+  // Step 6b: a pointer resize's snaps and its rollback are the gesture itself: rendered at once through
+  // `CanvasMotion.snap`, which slides the plates and the resized edge's chrome (never the wrappers).
+  it('a pointer resize snaps through CanvasMotion.snap on the fast token, and Escape rolls back on the base token', async () => {
+    const motion = new MotionStub();
+    const { fixture, gateway } = await render({ motion, project: project({ projectLayoutMode: 'grid' }), sections: halves() });
+    motion.runs.length = 0;
+    const update = vi.spyOn(gateway.sections, 'update');
+    const handle = query(fixture, '[data-section-id="section-text"] app-section-resize-handle [data-resize-handle]')!;
+    Object.assign(handle, { setPointerCapture: vi.fn(), hasPointerCapture: vi.fn(() => false), releasePointerCapture: vi.fn() });
+    const pointer = (type: string, clientX: number) => Object.assign(new Event(type, { bubbles: true, cancelable: true }), { clientX, pointerId: 4, button: 0 });
+    handle.dispatchEvent(pointer('pointerdown', 300));
+    fixture.detectChanges();
+    fixture.componentInstance.setResizePreview('section-text', 8);
+    expect(motion.snaps.map(({ pace }) => pace)).toEqual(['fast']);
+    // Rendered at once: the snap is the gesture, not a change to hold or transition.
+    expect(query(fixture, '[data-section-id="section-text"]')?.classList).toContain('section-canvas__item--span-8');
+    expect(query(fixture, '[data-section-id="section-text"] [data-span-badge]')?.textContent?.trim()).toBe('8 of 12');
+    const [placements] = motion.snaps.map((snap) => snap.placements);
+    expect(placements!.map(({ item }) => item.dataset['sectionId'])).toEqual(['section-text', 'section-tasks']);
+    expect(placements!.map(({ plate }) => plate.classList.contains('section-canvas__plate'))).toEqual([true, true]);
+    expect(placements!.map(({ resized }) => resized === true)).toEqual([true, false]);
+    // The resized edge's chrome: its handle's bar (not its target, which stays put for the next press) and its badge.
+    expect(placements![0]!.edges!.map((edge) => edge.classList.contains('mark') || edge.hasAttribute('data-span-badge')))
+      .toEqual([true, true]);
+    // The other placement's bar follows its own plate.
+    expect(placements![1]!.edges!.map((edge) => edge.className)).toEqual(['mark']);
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    fixture.detectChanges();
+    expect(motion.snaps.map(({ pace }) => pace)).toEqual(['fast', 'base']);
+    expect(query(fixture, '[data-section-id="section-text"]')?.classList).toContain('section-canvas__item--span-6');
+    expect(query(fixture, '[data-canvas-live-region]')?.textContent?.trim()).toBe('Resize cancelled.');
+    expect(motion.gestureActive()).toBe(false);
+    expect(motion.runs.filter((run) => run.kind !== 'instant')).toEqual([]);
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  // Design review round 3, item 1: Escape's rollback drops the dragging bar before the snap renders, and the card stays
+  // raised until the rollback's animations have finished, so no sibling passes over the card that just shrank.
+  it('Escape mid-drag: the bar is back at rest before the rollback renders, and the card stays raised until it ends', async () => {
+    const motion = new MotionStub();
+    const { fixture } = await render({ motion, project: project({ projectLayoutMode: 'grid' }), sections: halves() });
+    const handle = query(fixture, '[data-section-id="section-text"] app-section-resize-handle [data-resize-handle]')!;
+    Object.assign(handle, { setPointerCapture: vi.fn(), hasPointerCapture: vi.fn(() => false), releasePointerCapture: vi.fn() });
+    const pointer = (type: string) => Object.assign(new Event(type, { bubbles: true, cancelable: true }), { clientX: 300, pointerId: 6, button: 0 });
+    const card = () => query(fixture, '[data-section-id="section-text"]')!;
+    handle.dispatchEvent(pointer('pointerdown'));
+    fixture.detectChanges();
+    expect(card().classList).toContain('section-canvas__item--raised');
+    fixture.componentInstance.setResizePreview('section-text', 12);
+    motion.snaps[0]!.finish();
+    const dragging: boolean[] = [];
+    motion.afterSnapRender = () => dragging.push(handle.classList.contains('is-dragging'));
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    fixture.detectChanges();
+    expect(dragging).toEqual([false]);
+    expect(card().classList).not.toContain('section-canvas__item--resizing');
+    expect(card().classList).toContain('section-canvas__item--raised');
+    motion.snaps[1]!.finish();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(card().classList).not.toContain('section-canvas__item--raised');
+  });
+
+  it('a cancelled pointer (pointercancel) rolls back through the snap too', async () => {
+    const motion = new MotionStub();
+    const { fixture } = await render({ motion, project: project({ projectLayoutMode: 'grid' }), sections: halves() });
+    const handle = query(fixture, '[data-section-id="section-text"] app-section-resize-handle [data-resize-handle]')!;
+    Object.assign(handle, { setPointerCapture: vi.fn(), hasPointerCapture: vi.fn(() => false), releasePointerCapture: vi.fn() });
+    const pointer = (type: string) => Object.assign(new Event(type, { bubbles: true, cancelable: true }), { clientX: 300, pointerId: 5, button: 0 });
+    handle.dispatchEvent(pointer('pointerdown'));
+    fixture.componentInstance.setResizePreview('section-text', 4);
+    handle.dispatchEvent(pointer('pointercancel'));
+    fixture.detectChanges();
+    expect(motion.snaps.map(({ pace }) => pace)).toEqual(['fast', 'base']);
+    expect(query(fixture, '[data-section-id="section-text"]')?.classList).toContain('section-canvas__item--span-6');
+  });
+
+  // Open question 6 (a) for a resize (step 6b): a refresh that arrives mid-resize is held until the release.
+  it('with the real CanvasMotion, a change from elsewhere during a pointer resize is held until the release, then lands', async () => {
+    const { fixture } = await render({ project: project({ projectLayoutMode: 'grid' }), sections: halves() });
+    const store = fixture.debugElement.injector.get(ProjectPageStore);
+    const handle = query(fixture, '[data-section-id="section-text"] app-section-resize-handle [data-resize-handle]')!;
+    Object.assign(handle, { setPointerCapture: vi.fn(), hasPointerCapture: vi.fn(() => false), releasePointerCapture: vi.fn() });
+    const pointer = (type: string) => Object.assign(new Event(type, { bubbles: true, cancelable: true }), { clientX: 300, pointerId: 6, button: 0 });
+    handle.dispatchEvent(pointer('pointerdown'));
+    fixture.detectChanges();
+    // Elsewhere, mid-resize: the other placement's width.
+    store.setColumnSpan('section-tasks' as SectionId, 12);
+    fixture.detectChanges();
+    expect(query(fixture, '[data-section-id="section-tasks"]')?.classList).toContain('section-canvas__item--span-6');
+    // Released where it started: nothing to write, and the held change plays after the next render.
+    handle.dispatchEvent(pointer('pointerup'));
+    TestBed.inject(ApplicationRef).tick();
+    fixture.detectChanges();
+    expect(query(fixture, '[data-section-id="section-tasks"]')?.classList).toContain('section-canvas__item--span-12');
+  });
+
+  it('a release’s own width lands at once and carries a change held during the resize with it', async () => {
+    const { fixture } = await render({ project: project({ projectLayoutMode: 'grid' }), sections: halves() });
+    const store = fixture.debugElement.injector.get(ProjectPageStore);
+    const handle = query(fixture, '[data-section-id="section-text"] app-section-resize-handle [data-resize-handle]')!;
+    Object.assign(handle, { setPointerCapture: vi.fn(), hasPointerCapture: vi.fn(() => false), releasePointerCapture: vi.fn() });
+    // A 1200 px track: a column and its gap are 101⅓ px.
+    Object.assign(fixture.componentInstance, { measureCanvas: () => ({ trackWidth: 1200, columnGap: 16 }) });
+    fixture.detectChanges();
+    const pointer = (type: string, clientX: number) => Object.assign(new Event(type, { bubbles: true, cancelable: true }), { clientX, pointerId: 7, button: 0 });
+    handle.dispatchEvent(pointer('pointerdown', 300));
+    fixture.detectChanges();
+    handle.dispatchEvent(pointer('pointermove', 97));
+    fixture.detectChanges();
+    expect(query(fixture, '[data-section-id="section-text"]')?.classList).toContain('section-canvas__item--span-4');
+    store.setColumnSpan('section-tasks' as SectionId, 12);
+    fixture.detectChanges();
+    expect(query(fixture, '[data-section-id="section-tasks"]')?.classList).toContain('section-canvas__item--span-6');
+    handle.dispatchEvent(pointer('pointerup', 97));
+    fixture.detectChanges();
+    expect(query(fixture, '[data-section-id="section-text"]')?.classList).toContain('section-canvas__item--span-4');
+    expect(query(fixture, '[data-section-id="section-tasks"]')?.classList).toContain('section-canvas__item--span-12');
+    expect(query(fixture, '[data-canvas-live-region]')?.textContent?.trim()).toMatch(/set to 4 of 12 columns\.$/);
+  });
+
+  it('Undo right after a pointer resize’s release is the person’s own change: a View Transition back, not held', async () => {
+    const pending = signal<'undo' | 'redo' | null>(null);
+    TestBed.configureTestingModule({ providers: [{ provide: ProjectHistoryStore, useValue: { readState: signal('ready'), retry: vi.fn(), transitionPending: pending } }] });
+    const motion = new MotionStub();
+    const { fixture } = await render({ motion, project: project({ projectLayoutMode: 'grid' }), sections: halves() });
+    Object.assign(fixture.componentInstance, { measureCanvas: () => ({ trackWidth: 1200, columnGap: 16 }) });
+    fixture.detectChanges();
+    const handle = query(fixture, '[data-section-id="section-text"] app-section-resize-handle [data-resize-handle]')!;
+    Object.assign(handle, { setPointerCapture: vi.fn(), hasPointerCapture: vi.fn(() => false), releasePointerCapture: vi.fn() });
+    const pointer = (type: string, clientX: number) => Object.assign(new Event(type, { bubbles: true, cancelable: true }), { clientX, pointerId: 8, button: 0 });
+    handle.dispatchEvent(pointer('pointerdown', 300));
+    fixture.detectChanges();
+    handle.dispatchEvent(pointer('pointermove', 97));
+    fixture.detectChanges();
+    handle.dispatchEvent(pointer('pointerup', 97));
+    fixture.detectChanges();
+    expect(query(fixture, '[data-section-id="section-text"]')?.classList).toContain('section-canvas__item--span-4');
+    expect(motion.gestureActive()).toBe(false);
+    motion.runs.length = 0;
+    // The header's Undo, pressed from the keyboard: its step is in flight, then the store paints the old width.
+    pending.set('undo');
+    fixture.detectChanges();
+    fixture.debugElement.injector.get(ProjectPageStore).setColumnSpan('section-text' as SectionId, 6);
+    fixture.detectChanges();
+    expect(motion.kinds()).toEqual(['discrete:base']);
+    expect(query(fixture, '[data-section-id="section-text"]')?.classList).toContain('section-canvas__item--span-6');
+  });
+
+  it('each keyboard resize step goes through CanvasMotion as a discrete change on the fast token', async () => {
+    const motion = new MotionStub();
+    const { fixture } = await render({ motion, project: project({ projectLayoutMode: 'grid' }), sections: halves() });
+    motion.runs.length = 0;
+    motion.hold = true;
+    const handle = query(fixture, '[data-section-id="section-text"] app-section-resize-handle [data-resize-handle]')!;
+    handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    fixture.detectChanges();
+    expect(motion.kinds()).toEqual(['discrete:fast']);
+    expect(query(fixture, '[data-section-id="section-text"]')?.classList).toContain('section-canvas__item--span-6');
+    motion.release();
+    expect(query(fixture, '[data-section-id="section-text"]')?.classList).toContain('section-canvas__item--span-8');
+    expect(motion.gestureActive()).toBe(false);
+  });
+
+  it('the Width menu’s choice is a discrete change through the entry', async () => {
+    const motion = new MotionStub();
+    const { fixture } = await render({ motion, project: project({ projectLayoutMode: 'grid' }), sections: halves() });
+    motion.runs.length = 0;
+    const frame = fixture.debugElement.query(By.directive(ProjectSectionFrame));
+    frame.triggerEventHandler('widthChosen', 4);
+    fixture.detectChanges();
+    expect(motion.kinds()).toEqual(['discrete:base']);
+    expect(query(fixture, '[data-section-id="section-text"]')?.classList).toContain('section-canvas__item--span-4');
+  });
+
+  it('a keyboard move restores focus to the moved grip only after the transition’s update callback is done', async () => {
+    const motion = new MotionStub();
+    const { fixture } = await render({ motion });
+    motion.runs.length = 0;
+    motion.hold = true;
+    const grip = query(fixture, '[data-section-id="section-text"] [data-section-drag-handle]')!;
+    grip.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(motion.kinds()).toEqual(['discrete:base']);
+    expect(ids(fixture)).toEqual(['section-text', 'section-tasks']);
+    expect(document.activeElement).not.toBe(grip);
+
+    motion.release();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(ids(fixture)).toEqual(['section-tasks', 'section-text']);
+    expect(document.activeElement).toBe(query(fixture, '[data-section-id="section-text"] [data-section-drag-handle]'));
+  });
+
+  // Design review round 3d, must-fix 1: a width that folds or unfolds a narrow card's tools hides the control that had
+  // focus (a container query); focus goes to the card's control that shows once the change is in the DOM.
+  describe('a width change that folds or unfolds the card (design review round 3d)', () => {
+    const grid = async () => {
+      const motion = new MotionStub();
+      const rendered = await render({ motion, project: project({ projectLayoutMode: 'grid' }), sections: halves() });
+      motion.runs.length = 0;
+      motion.hold = true;
+      return { ...rendered, motion, card: query(rendered.fixture, '[data-section-id="section-text"]')! };
+    };
+    const choose = (fixture: Awaited<ReturnType<typeof render>>['fixture'], span: number) => {
+      fixture.debugElement.query(By.directive(ProjectSectionFrame)).triggerEventHandler('widthChosen', span);
+      fixture.detectChanges();
+    };
+    const settle = async (fixture: Awaited<ReturnType<typeof render>>['fixture'], motion: MotionStub) => {
+      motion.release();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      await fixture.whenStable();
+    };
+    let restore: () => void = () => undefined;
+    beforeEach(() => { restore = stubCheckVisibility(); });
+    afterEach(() => restore());
+
+    it('a narrowing from the Width tool that folds the card: its Section button takes focus', async () => {
+      const { fixture, motion, card } = await grid();
+      const tool = card.querySelector<HTMLElement>('[data-section-width]')!;
+      tool.focus();
+      choose(fixture, 4);
+      for (const hidden of card.querySelectorAll<HTMLElement>('[role="toolbar"] > .tool:not(.section-frame__handle)')) hidden.style.display = 'none';
+      await settle(fixture, motion);
+      expect(document.activeElement).toBe(card.querySelector('.section-frame__folded-tools [data-section-menu-open]'));
+    });
+
+    it('a widening from the Section menu that unfolds the card: its Width tool takes focus', async () => {
+      const { fixture, motion, card } = await grid();
+      const opener = card.querySelector<HTMLElement>('.section-frame__folded-tools [data-section-menu-open]')!;
+      opener.focus();
+      choose(fixture, 8);
+      card.querySelector<HTMLElement>('app-section-tools-menu.section-frame__folded-tools')!.style.display = 'none';
+      await settle(fixture, motion);
+      expect(document.activeElement).toBe(card.querySelector('[data-section-width]'));
+    });
+
+    it('leaves focus the person moved out of the card alone', async () => {
+      const { fixture, motion, card } = await grid();
+      const elsewhere = query(fixture, '[data-section-id="section-tasks"] [data-section-collapse]')!;
+      card.querySelector<HTMLElement>('[data-section-width]')!.focus();
+      choose(fixture, 4);
+      elsewhere.focus();
+      await settle(fixture, motion);
+      expect(document.activeElement).toBe(elsewhere);
+    });
+  });
+
+  // Design review round 3d, should-fix 2: a move from the Section menu returns focus to that card's Section button (the
+  // menu-button pattern, as on touch), so the grip of a folded card does not become a tab stop; a grip's move keeps the grip.
+  it('a Move down from the Section menu returns focus to the moved card’s Section button, not the grip', async () => {
+    const restore = stubCheckVisibility();
+    try {
+      const { fixture } = await render();
+      query(fixture, '[data-section-id="section-text"] .section-frame__folded-tools [data-section-menu-item="move-down"]')!.click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      expect(ids(fixture)).toEqual(['section-tasks', 'section-text']);
+      const card = query(fixture, '[data-section-id="section-text"]')!;
+      expect(document.activeElement).toBe(card.querySelector('.section-frame__folded-tools [data-section-menu-open]'));
+      expect(card.querySelector<HTMLElement>('[data-section-drag-handle]')!.tabIndex).toBe(-1);
+    } finally {
+      restore();
+    }
+  });
+
+  // Design review round 3 (accessibility, item 5): three ArrowDown presses while the first move is pending move the
+  // card three places; the queued presses land as one write of their net move once the first has settled.
+  it('move keys pressed while a move is pending are queued: three ArrowDowns move the card three places', async () => {
+    const motion = new MotionStub();
+    const { fixture, gateway } = await render({ motion, sections: [
+      section('section-text', 'markdown', 0),
+      section('section-tasks', 'task-list', 1),
+      section('section-notes', 'markdown', 2),
+      section('section-more', 'markdown', 3),
+    ] });
+    motion.runs.length = 0;
+    motion.hold = true;
+    const move = vi.spyOn(gateway.sections, 'move');
+    const grip = query(fixture, '[data-section-id="section-text"] [data-section-drag-handle]')!;
+    for (let press = 0; press < 3; press += 1) {
+      grip.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+      fixture.detectChanges();
+    }
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(move).toHaveBeenCalledTimes(1);
+    motion.release();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    motion.release();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(move).toHaveBeenCalledTimes(2);
+    expect(queryAll(fixture, '[data-section-canvas] > [data-section-item]').map((item) => item.dataset['sectionId']))
+      .toEqual(['section-tasks', 'section-notes', 'section-more', 'section-text']);
+    expect(query(fixture, '[data-canvas-live-region]')?.textContent?.trim()).toBe('Moved Markdown to position 4 of 4.');
+    expect(document.activeElement).toBe(query(fixture, '[data-section-id="section-text"] [data-section-drag-handle]'));
+  });
+
+  it('an add or a remove lands at once; collapse and content changes do not go through motion', async () => {
+    const motion = new MotionStub();
+    const { fixture } = await render({ motion });
+    motion.runs.length = 0;
+    const store = fixture.debugElement.injector.get(ProjectPageStore);
+    await store.setCollapsed('section-text' as SectionId, true);
+    fixture.detectChanges();
+    expect(motion.runs).toEqual([]);
+    await fixture.componentInstance.removeSectionFromCanvas('section-text' as SectionId);
+    fixture.detectChanges();
+    expect(motion.kinds()).toEqual(['instant:base']);
+    expect(ids(fixture)).toEqual(['section-tasks']);
+  });
+
+  it('derived values read the displayed copy: grid gaps follow the displayed spans', async () => {
+    const motion = new MotionStub();
+    const { fixture } = await render({ motion, project: project({ projectLayoutMode: 'grid' }), sections: [
+      section('section-text', 'markdown', 0, { columnSpan: 12 }),
+      section('section-tasks', 'task-list', 1, { columnSpan: 12 }),
+    ] });
+    motion.runs.length = 0;
+    motion.hold = true;
+    fixture.debugElement.query(By.directive(ProjectSectionFrame)).triggerEventHandler('widthChosen', 6);
+    fixture.detectChanges();
+    expect(queryAll(fixture, 'app-insertion-point[data-insertion-point="gap"]')).toHaveLength(0);
+    motion.release();
+    expect(queryAll(fixture, 'app-insertion-point[data-insertion-point="gap"]').length).toBeGreaterThan(0);
+  });
+});
+
+/**
+ * Slice 85.5 step 6a: pointer move. The preview is held inside the canvas (`cdkDragBoundary`) and, in flow, on the
+ * vertical axis; each wrapper holds one plate (the card) that the grid's sort slides; nothing moves under a drag, so a
+ * change from elsewhere is held until it ends; the drop says where the placement went.
+ */
+describe('ProjectCanvas — pointer move (Slice 85.5, step 6a)', () => {
+  const ids = (fixture: Awaited<ReturnType<typeof render>>['fixture']) =>
+    queryAll(fixture, '[data-section-canvas] > [data-section-item]').map((item) => item.dataset['sectionId']);
+  const drags = (fixture: Awaited<ReturnType<typeof render>>['fixture']) =>
+    fixture.debugElement.queryAll(By.css('[data-section-canvas] > .section-canvas__item')).map((element) => element.injector.get(CdkDrag));
+  const halves = () => [
+    section('section-text', 'markdown', 0, { columnSpan: 6 }),
+    section('section-tasks', 'task-list', 1, { columnSpan: 6 }),
+  ];
+
+  it('holds the preview inside the canvas’s width, unbounded down and up, and on the vertical axis in flow only', async () => {
+    const { fixture } = await render({ sections: halves() });
+    const canvas = query(fixture, '[data-section-canvas]')!;
+    canvas.getBoundingClientRect = () => new DOMRect(200, 300, 900, 400);
+    // CDK sorts by the clamped point, so a boundary at the canvas's bottom would keep a tall card's grip out of a
+    // short last placement: the block axis is left free (the pointer, and autoscroll, bound it).
+    for (const drag of drags(fixture)) {
+      const bounds = (drag.boundaryElement as { nativeElement: HTMLElement }).nativeElement.getBoundingClientRect();
+      expect([bounds.left, bounds.right, bounds.width]).toEqual([200, 1100, 900]);
+      expect(bounds.top).toBeLessThan(-100_000);
+      expect(bounds.bottom).toBeGreaterThan(100_000);
+    }
+    expect(drags(fixture).map((drag) => drag.lockAxis)).toEqual(['y', 'y']);
+    fixture.componentRef.setInput('projectLayoutMode', 'grid');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(drags(fixture).map((drag) => drag.lockAxis)).toEqual([null, null]);
+  });
+
+  it('gives CDK a boundary that is a node, so a scroll during a drag (autoscroll, the wheel) keeps the preview under the pointer', async () => {
+    const { fixture } = await render({ sections: halves() });
+    // CDK's `_updateOnScroll` asks `scrolled.contains(boundary)` on every scroll of a drag; a non-node threw there,
+    // before the pickup point took the scroll, so the lifted card drifted from the pointer.
+    for (const drag of drags(fixture)) {
+      const bounds = (drag.boundaryElement as { nativeElement: HTMLElement }).nativeElement;
+      expect(bounds).toBeInstanceOf(Node);
+      expect(() => document.documentElement.contains(bounds)).not.toThrow();
+      expect(document.documentElement.contains(bounds)).toBe(false);
+    }
+  });
+
+  it('gives each wrapper one plate, the card, which the grid’s sort slides', async () => {
+    const { fixture } = await render({ shortcuts: [] });
+    for (const wrapper of queryAll(fixture, '[data-section-canvas] > .section-canvas__item')) {
+      const plates = wrapper.querySelectorAll(':scope > .section-canvas__plate');
+      expect(plates).toHaveLength(1);
+      expect(plates[0]!.matches('app-project-section-frame, app-shortcut-frame, section.unknown-section')).toBe(true);
+    }
+  });
+
+  it('in grid a sort slides the plates from where they were; flow leaves its sort to CSS', async () => {
+    const motion = new MotionStub();
+    const { fixture } = await render({ motion, project: project({ projectLayoutMode: 'grid' }), sections: halves() });
+    const canvas = fixture.componentInstance;
+    canvas.dragStarted();
+    expect(motion.tracked).toHaveLength(1);
+    expect(motion.tracked[0]).toEqual(queryAll(fixture, '[data-section-canvas] > .section-canvas__item'));
+    canvas.sorted();
+    expect(motion.slides).toHaveLength(1);
+    expect(motion.slides[0]!.map(({ item, plate }) => [item.dataset['sectionId'], plate.tagName.toLowerCase()])).toEqual([
+      ['section-text', 'app-project-section-frame'],
+      ['section-tasks', 'app-project-section-frame'],
+    ]);
+    canvas.dragEnded();
+    expect(motion.sortsEnded).toBe(1);
+
+    fixture.componentRef.setInput('projectLayoutMode', 'flow');
+    fixture.detectChanges();
+    canvas.dragStarted();
+    canvas.sorted();
+    canvas.dragEnded();
+    expect(motion.tracked).toHaveLength(1);
+    expect(motion.slides).toHaveLength(1);
+  });
+
+  it('a change from elsewhere during a drag goes to CanvasMotion as one, not at once (CanvasMotion holds it)', async () => {
+    const motion = new MotionStub();
+    const { fixture } = await render({ motion, sections: halves() });
+    motion.runs.length = 0;
+    fixture.componentInstance.dragStarted();
+    fixture.componentRef.setInput('projectLayoutMode', 'grid');
+    fixture.detectChanges();
+    expect(motion.kinds()).toEqual(['elsewhere:slow']);
+    fixture.componentInstance.dragEnded();
+  });
+
+  it('with the real CanvasMotion, the change is held until the drag ends, then lands', async () => {
+    const { fixture } = await render({ sections: halves() });
+    const canvasClass = () => query(fixture, '[data-section-canvas]')!.classList;
+    fixture.componentInstance.dragStarted();
+    fixture.componentRef.setInput('projectLayoutMode', 'grid');
+    fixture.detectChanges();
+    expect(canvasClass()).toContain('section-canvas--flow');
+    fixture.componentInstance.dragEnded();
+    TestBed.inject(ApplicationRef).tick();
+    fixture.detectChanges();
+    expect(canvasClass()).toContain('section-canvas--grid');
+  });
+
+  it('a drop’s own order lands at once even with a change held, and says where the placement went', async () => {
+    const { fixture } = await render({ project: project({ projectLayoutMode: 'grid' }), sections: halves() });
+    const store = fixture.debugElement.injector.get(ProjectPageStore);
+    fixture.componentInstance.dragStarted();
+    // Elsewhere, during the drag: a width change.
+    store.setColumnSpan('section-tasks' as SectionId, 12);
+    fixture.detectChanges();
+    expect(query(fixture, '[data-section-id="section-tasks"]')?.classList).toContain('section-canvas__item--span-6');
+    fixture.componentInstance.dragEnded();
+    const dropped = fixture.componentInstance.drop({ previousIndex: 0, currentIndex: 1, item: { data: { kind: 'section', id: 'section-text' } } } as never);
+    fixture.detectChanges();
+    expect(ids(fixture)).toEqual(['section-tasks', 'section-text']);
+    expect(query(fixture, '[data-section-id="section-tasks"]')?.classList).toContain('section-canvas__item--span-12');
+    await dropped;
+    fixture.detectChanges();
+    expect(query(fixture, '[data-canvas-live-region]')?.textContent?.trim()).toMatch(/^Moved .+ to position 2 of 2\.$/);
+  });
+
+  // Step 9 review: CDK's indices count the displayed order, which a change held during the drag leaves behind the
+  // store's. The drop keeps the neighbour it showed: moved down, it lands after the card it was dropped after.
+  it('a drop under a held reorder lands next to the card it was dropped beside, in the store’s order', async () => {
+    const { fixture, gateway } = await render({ sections: [
+      section('section-text', 'markdown', 0), section('section-tasks', 'task-list', 1), section('section-notes', 'markdown', 2),
+    ] });
+    const store = fixture.debugElement.injector.get(ProjectPageStore);
+    const move = vi.spyOn(gateway.sections, 'move');
+    fixture.componentInstance.dragStarted();
+    // Elsewhere, during the drag: the third card moves to the top. The screen holds the old order.
+    void store.moveSection('section-notes' as SectionId, 0);
+    fixture.detectChanges();
+    expect(ids(fixture)).toEqual(['section-text', 'section-tasks', 'section-notes']);
+    fixture.componentInstance.dragEnded();
+    // The second card dropped last, after section-notes as the screen showed it: in the store's order, after
+    // section-notes (position 1), not at index 2, where it already was (no write at all).
+    const dropped = fixture.componentInstance.drop({ previousIndex: 1, currentIndex: 2, item: { data: { kind: 'section', id: 'section-tasks' } } } as never);
+    fixture.detectChanges();
+    expect(move.mock.calls.at(-1)).toEqual(['section-tasks', { position: 1 }]);
+    expect(ids(fixture)).toEqual(['section-notes', 'section-tasks', 'section-text']);
+    await dropped;
+    fixture.detectChanges();
+    expect(query(fixture, '[data-canvas-live-region]')?.textContent?.trim()).toMatch(/^Moved .+ to position 2 of 3\.$/);
+  });
+
+  it('the lifted preview is a picture of the card: hidden from assistive technology and inert', async () => {
+    const { fixture } = await render({ sections: halves() });
+    // CDK appends its clone, grip and all, to the document before the drag starts.
+    const preview = document.createElement('div');
+    preview.className = 'section-canvas__item cdk-drag-preview';
+    document.body.append(preview);
+    fixture.componentInstance.dragStarted();
+    expect(preview.getAttribute('aria-hidden')).toBe('true');
+    expect(preview.hasAttribute('inert')).toBe(true);
+    fixture.componentInstance.dragEnded();
+    preview.remove();
+  });
+
+  it('a drop where it started writes nothing and says nothing', async () => {
+    const { fixture, gateway } = await render({ sections: halves() });
+    const move = vi.spyOn(gateway.sections, 'move');
+    await fixture.componentInstance.drop({ previousIndex: 1, currentIndex: 1, item: { data: { kind: 'section', id: 'section-tasks' } } } as never);
+    fixture.detectChanges();
+    expect(move).not.toHaveBeenCalled();
+    expect(query(fixture, '[data-canvas-live-region]')?.textContent?.trim()).toBe('');
+  });
+
+  // CDK takes the dragged wrapper out of the list until its drop settles; a key move then would re-render the order
+  // under it. The grip's key move waits for the settle to end (a pointer gesture is one move at a time).
+  it('a key move while a drag or its settle runs writes nothing', async () => {
+    const motion = new MotionStub();
+    const { fixture, gateway } = await render({ motion, sections: halves() });
+    const move = vi.spyOn(gateway.sections, 'move');
+    fixture.componentInstance.dragStarted();
+    await fixture.componentInstance.moveWithKeyboard('section-text', 'next');
+    expect(move).not.toHaveBeenCalled();
+    fixture.componentInstance.dragEnded();
+    await fixture.componentInstance.moveWithKeyboard('section-text', 'next');
+    expect(move).toHaveBeenCalledTimes(1);
+  });
+});
+
+/**
+ * Slice 85.5 step 3: the layout picker in a canvas bar at the canvas's top right (Open questions 1, 2, 7 (a)). It
+ * shows the stored choice, hands a choice to the shell's callback, is disabled with its reason on a read-only page,
+ * is not tied to a complete order, and is absent with the flag off and below 48rem.
+ */
+describe('ProjectCanvas — the layout picker (Slice 85.5, §27, §28)', () => {
+  const picker = (fixture: Awaited<ReturnType<typeof render>>['fixture']) => query(fixture, '[data-canvas-bar] app-layout-picker');
+  const segment = (fixture: Awaited<ReturnType<typeof render>>['fixture'], mode: string) =>
+    query(fixture, `[data-canvas-bar] [data-layout-option="${mode}"]`);
+
+  it('sits in the canvas bar before the canvas, showing the stored choice, and hands a choice to the shell', async () => {
+    const { fixture } = await render({ project: project({ projectLayoutMode: 'grid' }) });
+    const chosen: string[] = [];
+    fixture.componentRef.setInput('onLayoutModeChange', (mode: string) => chosen.push(mode));
+    fixture.detectChanges();
+
+    const bar = query(fixture, '[data-canvas-bar]')!;
+    expect(bar.nextElementSibling).toBe(query(fixture, '[data-section-canvas]'));
+    expect(picker(fixture)).not.toBeNull();
+    expect(segment(fixture, 'grid')?.getAttribute('aria-pressed')).toBe('true');
+    segment(fixture, 'flow')!.click();
+    expect(chosen).toEqual(['flow']);
+  });
+
+  // Design review round 3 (accessibility, nit 10): a choice made with the pointer is said in the canvas's live region;
+  // a keyboard choice is heard as the focused segment's pressed state.
+  it('says a pointer choice in the live region, "Layout set to grid."', async () => {
+    const { fixture } = await render();
+    fixture.componentRef.setInput('onLayoutModeChange', (mode: string) => fixture.componentRef.setInput('projectLayoutMode', mode));
+    fixture.detectChanges();
+    segment(fixture, 'grid')!.click();
+    fixture.detectChanges();
+    expect(query(fixture, '[data-canvas-live-region]')?.textContent?.trim()).toBe('Layout set to grid.');
+  });
+
+  // Design review round 3 (visual item 11): the picker fades with the header tools while a resize runs.
+  it('fades the canvas bar while a resize runs', async () => {
+    const { fixture } = await render();
+    const placement = fixture.componentInstance.displayedPlacements()[0]!;
+    fixture.componentInstance.startResize(placement, 'keyboard');
+    fixture.detectChanges();
+    expect(query(fixture, '[data-canvas-bar]')?.classList).toContain('canvas-bar--resizing');
+    fixture.componentInstance.cancelResize(placement);
+    fixture.detectChanges();
+    expect(query(fixture, '[data-canvas-bar]')?.classList).not.toContain('canvas-bar--resizing');
+  });
+
+  it('follows the shell’s mode as soon as it is handed a new one', async () => {
+    const { fixture } = await render();
+    fixture.componentRef.setInput('projectLayoutMode', 'grid');
+    fixture.detectChanges();
+    expect(segment(fixture, 'grid')?.getAttribute('aria-pressed')).toBe('true');
+    expect(query(fixture, '[data-section-canvas]')?.classList).toContain('section-canvas--grid');
+  });
+
+  it('is there on an empty canvas', async () => {
+    const { fixture } = await render({ sections: [] });
+    expect(picker(fixture)).not.toBeNull();
+  });
+
+  it('stays enabled while the combined order is incomplete (a layout write names no placement)', async () => {
+    const { fixture } = await render({ shortcutsAllowed: true, failOn: {
+      'shortcuts.list': new GatewayError('unreachable', 0, 'Shortcut read failed'),
+    } });
+    expect(fixture.componentInstance.layoutEditable()).toBe(false);
+    expect(segment(fixture, 'grid')?.hasAttribute('aria-disabled')).toBe(false);
+  });
+
+  it('is present and aria-disabled with its reason on a read-only page', async () => {
+    const { fixture } = await render({ readOnly: true });
+    const chosen: string[] = [];
+    fixture.componentRef.setInput('onLayoutModeChange', (mode: string) => chosen.push(mode));
+    fixture.detectChanges();
+    expect(segment(fixture, 'grid')?.getAttribute('aria-disabled')).toBe('true');
+    segment(fixture, 'grid')!.click();
+    expect(chosen).toEqual([]);
+  });
+
+  it('is absent with the gridProjectLayout flag off', async () => {
+    const { fixture } = await render();
+    TestBed.inject(PrototypeSettings).setFlag('gridProjectLayout', false);
+    fixture.detectChanges();
+    expect(query(fixture, '[data-canvas-bar]')).toBeNull();
+    expect(query(fixture, 'app-layout-picker')).toBeNull();
+  });
+
+  it('is absent below 48rem', async () => {
+    const original = globalThis.matchMedia;
+    Object.defineProperty(globalThis, 'matchMedia', { configurable: true, writable: true, value: (query: string) => ({
+      matches: query.includes('max-width: 48rem'), media: query, addEventListener: () => {}, removeEventListener: () => {},
+    }) });
+    try {
+      const { fixture } = await render();
+      expect(query(fixture, '[data-canvas-bar]')).toBeNull();
+    } finally {
+      Object.defineProperty(globalThis, 'matchMedia', { configurable: true, writable: true, value: original });
+    }
+  });
+});
+
+/**
+ * Slice 85.5, a post-Gate-2 change (Tyler, 2026-12-15: "force flow layout only on mobile"): on a flow-only viewport (at
+ * or below 48rem, or a coarse primary pointer in portrait) the canvas shows flow whatever the project stores, with no
+ * picker and no width tools; a rotation switches it live, at once, writing nothing.
+ */
+describe('ProjectCanvas — flow only on mobile (Slice 85.5, post-Gate-2)', () => {
+  const halves = () => [
+    section('section-text', 'markdown', 0, { columnSpan: 6 }),
+    section('section-tasks', 'task-list', 1, { columnSpan: 6 }),
+  ];
+  const original = globalThis.matchMedia;
+  let flowOnlyNow = false;
+  const listeners = new Set<(event: { matches: boolean }) => void>();
+  /** Turns the device: the flow-only query's answer changes and its listeners hear it. */
+  const rotate = (flowOnly: boolean) => {
+    flowOnlyNow = flowOnly;
+    for (const listener of listeners) listener({ matches: flowOnly });
+  };
+  let restoreVisibility: () => void = () => undefined;
+  beforeEach(() => {
+    flowOnlyNow = false;
+    listeners.clear();
+    restoreVisibility = stubCheckVisibility();
+    Object.defineProperty(globalThis, 'matchMedia', { configurable: true, writable: true, value: (media: string) => ({
+      matches: media === FLOW_ONLY_QUERY ? flowOnlyNow : false,
+      media,
+      addEventListener: (_: string, listener: (event: { matches: boolean }) => void) => { if (media === FLOW_ONLY_QUERY) listeners.add(listener); },
+      removeEventListener: (_: string, listener: (event: { matches: boolean }) => void) => listeners.delete(listener),
+    }) });
+  });
+  afterEach(() => {
+    Object.defineProperty(globalThis, 'matchMedia', { configurable: true, writable: true, value: original });
+    restoreVisibility();
+  });
+  const writes = (gateway: FakeWorkManagerGateway) =>
+    gateway.calls.filter((call) => call.method === 'projects.update' || call.method === 'sections.update');
+
+  it('shows a grid project as flow, at full width, with no picker and no Width tool, and writes nothing', async () => {
+    flowOnlyNow = true;
+    const { fixture, gateway } = await render({ project: project({ projectLayoutMode: 'grid' }), sections: halves() });
+    const canvas = query(fixture, '[data-section-canvas]')!;
+    expect(canvas.classList).toContain('section-canvas--flow');
+    expect(canvas.classList).toContain('section-canvas--flow-only');
+    expect(canvas.classList).not.toContain('section-canvas--grid');
+    expect(query(fixture, '[data-canvas-bar]')).toBeNull();
+    expect(query(fixture, '[data-section-width]')).toBeNull();
+    expect(fixture.componentInstance.widthMode()).toBeNull();
+    expect(writes(gateway)).toEqual([]);
+  });
+
+  it('keeps a grid project as grid where the viewport allows it', async () => {
+    const { fixture } = await render({ project: project({ projectLayoutMode: 'grid' }), sections: halves() });
+    const canvas = query(fixture, '[data-section-canvas]')!;
+    expect(canvas.classList).toContain('section-canvas--grid');
+    expect(canvas.classList).not.toContain('section-canvas--flow-only');
+    expect(query(fixture, '[data-canvas-bar]')).not.toBeNull();
+    expect(fixture.componentInstance.widthMode()).toBe('grid');
+  });
+
+  it('switches the display live on a rotation, at once (no View Transition or FLIP), writing nothing', async () => {
+    const motion = new MotionStub();
+    const { fixture, gateway } = await render({ motion, project: project({ projectLayoutMode: 'grid' }), sections: halves() });
+    motion.runs.length = 0;
+    rotate(true);
+    fixture.detectChanges();
+    expect(query(fixture, '[data-section-canvas]')!.classList).toContain('section-canvas--flow');
+    expect(motion.runs.map((run) => run.kind)).toEqual(['instant']);
+    rotate(false);
+    fixture.detectChanges();
+    expect(query(fixture, '[data-section-canvas]')!.classList).toContain('section-canvas--grid');
+    expect(motion.runs.map((run) => run.kind)).toEqual(['instant', 'instant']);
+    expect(writes(gateway)).toEqual([]);
+  });
+
+  it('a rotation that hides the focused picker moves focus to the first card’s first tool', async () => {
+    const { fixture } = await render({ project: project({ projectLayoutMode: 'grid' }), sections: halves() });
+    query(fixture, '[data-canvas-bar] [data-layout-option="grid"]')!.focus();
+    rotate(true);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(document.activeElement).toBe(query(fixture, '[data-section-id="section-text"] [data-section-drag-handle]'));
+  });
+
+  it('a rotation that hides a focused Width tool moves focus to that card’s tool that shows', async () => {
+    const { fixture } = await render({ project: project({ projectLayoutMode: 'grid' }), sections: halves() });
+    const card = query(fixture, '[data-section-id="section-tasks"]')!;
+    card.querySelector<HTMLElement>('app-section-tools-menu.section-frame__folded-tools')!.style.display = 'none';
+    card.querySelector<HTMLElement>('[data-section-width]')!.focus();
+    rotate(true);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(document.activeElement).toBe(card.querySelector('[data-section-drag-handle]'));
+  });
+
+  it('leaves focus that still shows where it is', async () => {
+    const { fixture } = await render({ project: project({ projectLayoutMode: 'grid' }), sections: halves() });
+    const grip = query(fixture, '[data-section-id="section-tasks"] [data-section-drag-handle]')!;
+    grip.focus();
+    rotate(true);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(document.activeElement).toBe(grip);
+  });
+
+  it('moves in reading order, said as a position, while a stored grid shows as flow', async () => {
+    flowOnlyNow = true;
+    const { fixture, gateway } = await render({ project: project({ projectLayoutMode: 'grid' }), sections: halves() });
+    await fixture.componentInstance.moveWithKeyboard('section-text', 'next');
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(gateway.argumentTo('sections.move')).toEqual({ id: 'section-text', input: { position: 1 } });
+    expect(query(fixture, '[data-canvas-live-region]')?.textContent).toContain('Moved Markdown to position 2 of 2');
+    expect(gateway.calls.some((call) => call.method === 'projects.update')).toBe(false);
   });
 });
 

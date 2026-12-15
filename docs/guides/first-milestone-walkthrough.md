@@ -46,9 +46,10 @@ Seeds used below: `empty`, `personal-workspace`, `nested-projects`, `busy-week`,
    User** — no sign-in screen ever appeared. Open the development panel and switch **Persona**
    to *Alex*: the name changes while the theme keeps following this device or your saved browser
    choice. Switch back to Demo User. Settings → Appearance and the panel offer **Match device**.
-2. **Sidebar.** The left column lists Home, Projects, Calendar, Search and Settings, with the
-   workspace's live projects listed under Projects. **Projects** is a group label, not a link or a
-   toggle, because there is no `/projects` page; its **+** is New project.
+2. **Sidebar.** The left column lists Home, Projects and Settings, with the workspace's live
+   projects listed under Projects. **Projects** is a group label, not a link or a toggle, because
+   there is no `/projects` page; its **+** is New project. Calendar and Search are not built yet, so
+   they are not listed; typing `/calendar` or `/search` shows a page that says so, with Go to Home.
 3. **Dashboard.** Click **Home**. The centre column is the dashboard: today's date, then the
    persona's widgets. Its detail is section 6.
 

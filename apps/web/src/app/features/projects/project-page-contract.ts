@@ -3,7 +3,7 @@ import type { ProjectId, ProjectLayoutMode, ProjectPageId } from '@cwm/contracts
 /**
  * What every page renderer receives from `ProjectWorkspaceShell`.
  *
- * The three `on…` members are **callbacks, not outputs**, and that is forced rather than
+ * The four `on…` members are **callbacks, not outputs**, and that is forced rather than
  * preferred: the shell mounts a renderer through `NgComponentOutlet`, which has an inputs
  * record and no output API at all. `SectionContentInputs` solved the same problem the same
  * way one level down, and its rule applies here too — the callback's identity must be
@@ -34,6 +34,11 @@ export interface ProjectPageRendererInputs extends Record<string, unknown> {
   onProjectHierarchyChange: () => void;
   /** Navigate to the root Archive and land on its heading, without writing. */
   onOpenArchive: (returnTo: HTMLElement) => void;
+  /**
+   * The canvas's layout picker chose a layout (Slice 85.5): the shell writes it through
+   * `ProjectWorkspaceStore.setLayoutMode`, which paints `projectLayoutMode` at once.
+   */
+  onLayoutModeChange: (mode: ProjectLayoutMode) => void;
 }
 
 /**
@@ -52,4 +57,5 @@ export interface ProjectPageRenderer {
   readonly onProjectDataChange: unknown;
   readonly onProjectHierarchyChange: unknown;
   readonly onOpenArchive: unknown;
+  readonly onLayoutModeChange: unknown;
 }

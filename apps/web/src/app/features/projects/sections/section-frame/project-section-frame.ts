@@ -14,8 +14,9 @@ import {
   output,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
-import { nameOf, type ProjectSection, type SectionConfig, type SectionId } from '@cwm/contracts';
+import { nameOf, type ProjectLayoutMode, type ProjectSection, type SectionColumnSpan, type SectionConfig, type SectionId } from '@cwm/contracts';
 import { SECTION_FRAME_NAME } from '../section-frame-name';
 import { READ_ONLY_CONFIG, type ArrivalOutcome, type SectionContentInputs, type TaskArrival } from '../section-contract';
 import type { SectionDefinition } from '../registry';
@@ -26,7 +27,12 @@ import { PinnedFailureDirective } from '../../../../shared/feedback/pinned-failu
 import { toolbarKeydown, toolbarFocusin } from '../../canvas-chrome/toolbar-keys';
 import { moveDirectionFor } from '../../canvas-chrome/move-keys';
 import { coarsePointer } from '../../canvas-chrome/coarse-pointer';
-import { SectionToolsMenu, type SectionToolItem } from '../../canvas-chrome/section-tools-menu';
+import { FLOW_MOVE_HINT, MoveHint } from '../../canvas-chrome/move-hint';
+import { SectionToolsMenu, type SectionToolItem, type SectionWidthChoice } from '../../canvas-chrome/section-tools-menu';
+import { WidthMenu, type WidthMenuClose } from '../../canvas-chrome/width-menu';
+import { RENAME_ANCHOR, focusFirstShown } from '../../canvas-chrome/shown-focus';
+
+let nextWidthId = 0;
 
 /**
  * §31's always-available section chrome. It emits intent and never touches a gateway, so one
@@ -35,7 +41,7 @@ import { SectionToolsMenu, type SectionToolItem } from '../../canvas-chrome/sect
 @Component({
   selector: 'app-project-section-frame',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CdkDragHandle, NgComponentOutlet, Icon, FailureMessage, PinnedFailureDirective, SectionToolsMenu],
+  imports: [CdkDragHandle, NgComponentOutlet, Icon, FailureMessage, PinnedFailureDirective, SectionToolsMenu, WidthMenu, MoveHint],
   templateUrl: './project-section-frame.html',
   styleUrl: './project-section-frame.scss',
   // Content names itself from what this frame displays (slice 72, L5-004).
@@ -69,6 +75,30 @@ export class ProjectSectionFrame {
    * and collapse toggles a local view that is never saved (Open question 4 (a)).
    */
   readonly readOnly = input(false);
+
+  /**
+   * The canvas's layout where this placement's width can change here (Slice 85.5: not read-only, 48rem or wider), or
+   * `null`: a fine pointer's toolbar then has a Width tool, touch's Section menu a Width submenu (WCAG 2.5.7).
+   */
+  readonly widthMode = input<ProjectLayoutMode | null>(null);
+  /** A new width from the Width menu, which the canvas commits as a resize. */
+  readonly widthChosen = output<SectionColumnSpan>();
+  protected readonly widthChoice = computed<SectionWidthChoice | null>(() => {
+    const mode = this.widthMode();
+    return mode === null ? null : { mode, span: this.section().columnSpan };
+  });
+  protected readonly widthAnchor = `--width-${nextWidthId++}`;
+  /** The grid grip's hint (Slice 85.5 step 6a): its id, and whether Escape hid it until the grip loses focus. */
+  protected readonly moveHintId = `move-hint-${nextWidthId++}`;
+  /** Flow's grip description (a visually hidden text; grid shows `MoveHint`). */
+  protected readonly flowMoveHint = FLOW_MOVE_HINT;
+  protected readonly moveHintDismissed = signal(false);
+  /** Choosing or going back returns focus to the Width tool; a light dismiss leaves it where the pointer put it. */
+  protected widthClosed(reason: WidthMenuClose): void {
+    if (reason !== 'dismiss') this.widthTool()?.nativeElement.focus();
+  }
+  protected readonly widthMenu = viewChild(WidthMenu);
+  private readonly widthTool = viewChild<ElementRef<HTMLElement>>('widthTool');
   /** A task link's arrival, passed only to an `arrival: true` type (Slice 82.1, R2.2). */
   readonly arrival = input<TaskArrival | null>(null);
   readonly reportArrival = input<((key: string, outcome: ArrivalOutcome, fromDestroy?: true) => void) | null>(null);
@@ -271,19 +301,23 @@ export class ProjectSectionFrame {
   private finishRename(returnFocus: boolean): void {
     this.editingName.set(false);
     if (!returnFocus) return;
-    // Removing the focused input would otherwise drop focus to the document body.
-    afterNextRender(
-      () => this.host.nativeElement.querySelector<HTMLButtonElement>('[data-section-title-edit], [data-section-menu-open]')?.focus(),
-      { injector: this.injector },
-    );
+    // Removing the focused input would otherwise drop focus to the document body. A folded card's Rename tool is in the
+    // DOM but does not show, so the Section button that shows takes it (design review round 3d, must-fix 1).
+    afterNextRender(() => focusFirstShown(this.host.nativeElement, RENAME_ANCHOR), { injector: this.injector });
   }
 
   moveKeydown(event: KeyboardEvent): void {
+    // WCAG 1.4.13: Escape hides the grid hint, and focus stays on the grip.
+    if (event.key === 'Escape' && this.widthMode() === 'grid' && !this.moveHintDismissed()) {
+      this.moveHintDismissed.set(true);
+      return;
+    }
     const direction = moveDirectionFor(event.key);
     if (direction === null) return;
-    // Only move keys are swallowed while a move is unavailable; Tab must still leave the grip.
+    // Only move keys are swallowed while a move is unavailable; Tab must still leave the grip. A key pressed while a
+    // move is pending reaches the canvas, which queues it (design review round 3, accessibility item 5).
     event.preventDefault();
-    if (this.movePending() || !this.moveAllowed()) return;
+    if (!this.moveAllowed()) return;
     this.moveRequested.emit(direction);
   }
 }

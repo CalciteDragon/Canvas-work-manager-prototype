@@ -990,6 +990,15 @@ Project hierarchy should optionally expand inline.
 
 *Slice 79.* The sidebar lists live projects only. With none, it says "No projects yet" only when the workspace has no projects at all; when only archived projects exist it says "No active projects." with the link "View archives" to Settings › Archived projects ([decision](docs/decisions/2026-11-empty-workspace-offers-the-first-project.md)).
 
+*Corrected 2026-12-12, Slice 85.4 RP (§23, §37, §40, §68).* Calendar and Search are not listed until they are built
+(Slice 18 for Calendar, Slice 21 for Search with the command palette); each of those slices puts its entry back. Until
+then the top level is Home, Projects and Settings with its children, here and in the two-level tree below. Their
+routes stay: `/calendar` and `/search` show the shared unavailable page in plain words with Go to Home. The rule
+"exactly one item is current" holds on every place the tree holds; a place it does not hold (the not-found page, or
+a place not built yet) marks no item current, Home included
+([decision](docs/decisions/2026-10-one-navigation-tree.md), 2026-12-12 amendment;
+[scaffolding](docs/decisions/2026-10-prototype-scaffolding-stays-for-now.md)).
+
 ## The project navigation column
 
 *Superseded in Slice 81 (2026-11-16): there is no project navigation column; the sidebar's tree is
@@ -1348,6 +1357,11 @@ names the step ("Undo: Removed the Markdown section", "Nothing to undo", "Undo: 
 cut with an ellipsis rather than wrapped. Below 48rem the header is four rows: the path's parent step, the icon
 and name with only More beside it, a facts line (status, date and Details), then Undo and Redo; above 48rem they
 sit on the name row before More ([decision](docs/decisions/2026-09-project-header-history-controls.md)).
+
+*Corrected 2026-12-12, Slice 85.4 RU (C85-L3-001).* On the phone the label is not cut: below 48rem it wraps between
+words with no ellipsis and its button grows with it, and a step too long to sit beside Redo takes the row, Redo moving
+under it; at 48rem and up it stays one line with an ellipsis (the decision's 2026-12-12 amendments,
+[decision](docs/decisions/2026-09-project-header-history-controls.md)).
 
 *Since Slice 56,* a descendant-owned row on root Todos or Archive offers a separate
 `Open <owner> history` link to these existing header controls. The `#history-controls` route scrolls and focuses
@@ -1855,6 +1869,97 @@ section kinds with the same four shortcut placements.*
 
 *Slice 82.2 (2026-12-01).* On touch, insertion points say "Add section" and their names begin "Add section before" or "Add section after"; section tools show their words at full opacity. After a removal paints, removal controls ignore the pointer until it moves 8 px or 700 ms pass, so nothing destructive lands under it.
 
+*Amended in Slice 85.5 (2026-12-14), the controls.* Every insertion point and the canvas's end button say
+**Add section** (the empty canvas's button too); their accessible names still begin "Add section before" or "Add
+section after". On a fine pointer an insertion point between rows is a hairline with a 24 px "+" chip that appears on
+hover or keyboard focus; a grid gap shows a dashed ghost cell on hover or focus only. On touch the canvas's rows are
+44 px apart and each holds a 32 px "Add section" pill clear of the cards; grid gaps offer no control on touch (the end
+button and the pills cover them). A resize has one handle, on the placement's end edge, in both layouts and on every
+pointer: it is quiet at rest and full ink while its card is hovered or holds focus, its touch target is 44 px (at the
+canvas's end edge too, since round 3b), and while one resize runs every other handle and insertion point hides and the resized card's
+header tools fade, returning on commit or cancel. During a resize a column guide sits beneath the cards (twelve
+columns in grid, the four widths in flow) and a badge names the width: "One third", "Half", "Two thirds" or "Full
+width" in flow, "8 of 12" in grid; the same wording is the handle's value and what a polite live region announces
+("Notes set to two thirds width.", "Resize cancelled."). Every pointer can also set the width without dragging
+(WCAG 2.5.7): a **Width** tool in the section's tools on a fine pointer, and a **Width** submenu in the Section menu
+on touch, each a menu of the four widths with the current one checked, committed as a resize is
+([decision](docs/decisions/2026-09-canvas-chrome-is-revealed-not-moded.md)).
+
+*Amended in Slice 85.5 (2026-12-14), motion.* The canvas animates its layout. A layout switch (and its Undo and Redo)
+moves every card to its new place and size over 240 ms, the cards' tools fading for the switch and the canvas keeping
+its height until it ends; a move by keyboard or the Section menu, a Width choice, each keyboard resize step and Undo
+and Redo of those move the affected cards over 180 ms (a keyboard step 120 ms); focus stays on the moved card's grip or
+Section button. A change made elsewhere (another tab, an agent) slides the cards into place too, without taking the
+pointer: a press during it still lands. A drop or a pointer resize's release lands at once (the drag already showed
+it), and a change from elsewhere waits while a drag or a pointer resize runs. Under reduced motion nothing moves: every change lands in
+one frame ([decision](docs/decisions/2026-12-canvas-motion.md)).
+
+*Amended in Slice 85.5 (2026-12-14), pointer move.* Dragging a card by its grip lifts it (slightly larger, a deeper
+shadow, on the raised surface) and holds it within the canvas's width; in flow it moves only up and down. Where it
+will land shows as a dashed slot at its width, and the other cards slide aside as the slot moves (in grid they reflow
+into their new rows). Near the window's top or bottom edge the page scrolls. On release the card settles into the slot
+and the new order is saved once, and the live region says where it went ("Moved Notes to position 3 of 6."). A change
+made elsewhere while a card is held waits until it is released, then slides in. Under reduced motion the slot still
+shows but nothing slides, lifts or settles ([decision](docs/decisions/2026-12-canvas-motion.md)).
+
+*Amended in Slice 85.5 (2026-12-14), pointer resize.* Dragging a card's end-edge handle (with a mouse, a pen or a
+finger) snaps its width to the four widths as the pointer passes the halfway point between them; each snap shows the
+new width at once and moves over 120 ms: the cards it pushes to another row, or that close up behind it, slide there,
+a card that grows is revealed from its old edge, and the handle and badge follow the edge. Escape, or a cancelled
+touch, puts the width back (what moved slides back over 180 ms) and says "Resize cancelled."; the release saves once and moves nothing more.
+If the save fails the width goes back, the cards it moved slide back, and the resize's error shows. A change made elsewhere while a card is being
+resized waits until it is released, then slides in. Under reduced motion each snap lands in one frame. A Task List
+row narrower than about 32rem (a card of 4 or 6 columns) puts its meta and Remove under the title, as on a phone, so
+the title keeps the row's width ([decision](docs/decisions/2026-12-canvas-motion.md)).
+
+*Amended in Slice 85.5 (2026-12-14), design review round 3.* No card ever slides across another: in a pointer resize's
+snap or rollback a card that changes rows fades in at its new place over 120 ms (a card that stays in its row still
+slides), and a growing card's new part dissolves in through a soft edge, so no text is shown cut; a card that narrows shows its width at once, its
+handle jumping with its edge. Escape returns the handle to rest at once, and the resized card stays above the others
+until what moves has settled. In a layout switch the cards are solid until it ends, and a card moving up passes beneath
+the others. A grid card's handle is as tall as the card, never its row. Full width is "Full width" in both layouts (the
+handle's value in grid: "Full width, 12 of 12 columns"; "Notes set to full width."). A switch made with the pointer is
+said ("Layout set to grid."), and the picker fades during a resize. Move keys pressed while a move is still landing are
+kept: three presses move the card three places. Timeline rows stack their meta in a narrow card as Task List rows do; a
+narrow card's Section button on touch is its icon alone, with the same name
+([decision](docs/decisions/2026-12-canvas-motion.md)).
+
+*Amended in Slice 85.5 (2026-12-14), design review round 3b.* A switch from flow to grid ends where its last frame
+showed: the grid's rows pack at the top, so no row jumps when the switch ends. In a snap or rollback only a card that
+changes both its row and its place along the row fades in; a card that only moves up or down a row slides, beneath the
+one fading in. Every card that moves is opaque while it moves, in a snap and in every animated change (a switch, a
+key or menu move, Undo, Redo), and its glass returns over 120 ms. A card's tools stay inside it at any width: in a
+card too narrow for them they wrap onto a second line at the card's end, and the grip's hint ends at that edge
+([decision](docs/decisions/2026-12-canvas-motion.md)).
+
+*Amended in Slice 85.5 (2026-12-14), design review round 3c.* In a snap or rollback, a card that fades in at a new row
+waits until the cards sliding out of its new place have left it (at most 120 ms), so it fades into empty space and no
+card shows through it half faded. A growing card's soft edge ends at its moving edge, so no faded text shows past the
+handle. A toast stays above the cards while they animate. A card about 218 px wide or less, on any pointer, shows its
+grip and one icon-only Section button whose menu holds every tool (Collapse, Move up and down, Width, Rename,
+Settings, Remove), instead of the separate tools; no content crosses a card's edge (a reflection's date stacks under
+its title in a narrow card). Above 48rem, where the project header is too narrow for about twelve characters of Undo's
+label, Undo and Redo show their icons alone, still named in full by their accessible names and tooltips. Growth above
+the canvas (the header's history row while a write is in flight) is held like growth on it
+([decision](docs/decisions/2026-12-canvas-motion.md)).
+
+*Amended in Slice 85.5 (2026-12-14), design review round 3d.* Focus never goes to a tool a narrow card has folded
+away: after a rename, a width change (from the Width tool, the Section menu or the resize handle) or a move, it returns
+to the card's control that shows, the Rename or Width tool where the card shows its tools and its Section button where
+they are folded. A move chosen from the Section menu returns to the Section button, as on touch; a move made with the
+grip keeps the grip. With a mouse, the folded Section button is a 32 px tool like the grip beside it; on touch it stays
+44 px.
+
+*Amended in Slice 85.5 (2026-12-15), after Gate 2, at the owner's request.* On a phone, or on any touch device held
+upright or sideways, the canvas always shows flow with every section at full width. Precisely, that is a window at or
+below 48rem, a coarse primary pointer in portrait orientation, or a coarse primary pointer on a viewport at most 30rem
+(480 px) tall, which is a phone held sideways. It is a display rule: the project's stored layout and the sections'
+widths are unchanged, so the same project is still a grid on a desktop or on a tablet turned to landscape. There the
+layout picker, the Width tool and the resize handles are absent. Turning the device switches the display at once, with
+no animation and nothing saved. Focus that was on a control the switch hides moves to the nearest control that shows.
+Moves keep the reading order
+([decision](docs/decisions/2026-12-layout-picker-on-the-canvas.md), 2026-12-15 amendment).
+
 ---
 
 
@@ -1874,7 +1979,13 @@ flow
 grid
 ```
 
-Switch it from the development panel.
+Switch it from the canvas: a two-icon layout picker ("Flow layout", "Grid layout") at the top right of each project
+canvas. The development panel's `gridProjectLayout` flag still turns grid off everywhere.
+
+*Corrected in Slice 85.5 (2026-12-14):* this section said "Switch it from the development panel." The owner asked for
+the switch on the canvas, so the panel's control is deleted and the picker replaces it; it is absent below 48rem (and,
+since Gate 2, on a touch device held upright, where the canvas always shows flow; §27) and with the flag off, and disabled with its reason on a read-only project
+([decision](docs/decisions/2026-12-layout-picker-on-the-canvas.md)).
 
 The prototype should deliberately compare the two approaches.
 
@@ -2046,6 +2157,21 @@ rename keeps the entered text available to correct or retry. Unchanged saves, in
 untitled section's exact derived default, write nothing. Enter or Escape returns focus to
 Rename; blur leaves focus where it went. The tool remains present while editing
 ([why](docs/decisions/2026-09-canvas-chrome-is-revealed-not-moded.md)).
+
+*Amended in Slice 85.5 (2026-12-14).* The resize handle is on the end edge only; the start-edge handle is gone (dragging
+it moved the end edge). It is a slider ("Width of Notes", "Half" or "6 of 12 columns") described by "Arrow keys
+change the width. Enter or leaving saves, Escape cancels."; that sentence shows as a tooltip on keyboard focus, which
+stays while hovered and which Escape hides (after Escape has cancelled a pending width). The frame's tools gain
+**Width** after Move, opening the four widths as a menu; on touch the Section menu holds it as a submenu after Move
+down ([decision](docs/decisions/2026-09-canvas-chrome-is-revealed-not-moded.md)).
+In grid, the grip's keyboard focus shows "Up and Down move in reading order.", which is also its description: Up and
+Down move one place in the order, which the grid reads left to right, row by row (Slice 85.5, step 6a). The hint ends at the
+toolbar's end, inside the card, and hides while a move animates; in flow the grip is described by "Up and Down move it
+one place." with no visible hint. The keyboard resize tooltip closes on the first width step (the badge and guide show
+the draft), and the Section menu's Width item shows a chevron for its submenu (Slice 85.5, design review round 3).
+*Amended in Slice 85.5 (2026-12-15), after Gate 2.* Where the canvas always shows flow (at or below 48rem, or a touch
+device held upright; §27), the frame has no Width tool or Width item and no resize handle, and its Move up and Move down
+move one place in the reading order.
 
 **Remove preserves what the person can lose and deletes only an unreferenced disposable.**
 One remove gesture archives every live task or reflection still owned by the container with the
@@ -4213,6 +4339,12 @@ the top layer. Four Storybook lift stories exercise native opening, Escape and o
 *Slice 74* adds the real toast specimen over the busy backing in both themes. *Slice 75* adds the
 failed and Adding task-row specimens to the live task-row panel, and a `.field-status` specimen
 (saving, saved, failed) to the primitive panels. The Lab has live knobs for tints, blur and motion, and a Solid planes toggle covering both reduced transparency and the identical no-filter fallback, plus a Reduced motion toggle ([decision](docs/decisions/2026-10-frosted-glass-depth-direction.md)).
+
+*Corrected through Slice 85.4 (2026-12-12).* "Development only" still holds, but the Lab reads at phone width: below
+48rem its rail and catalogue stack, the rail first and not sticky, with a "Go to specimens" link at the rail's top that
+moves to the catalogue; every specimen fits the phone column and nothing scrolls sideways. At desk width the rail stays
+beside the specimens. The 2026-10 choice to leave the Lab's phone layout unbuilt is superseded for it by the owner's
+2026-12-12 answer ([decision](docs/decisions/2026-10-prototype-scaffolding-stays-for-now.md)).
 
 *Corrected at slice 72 (2026-10-15).* Buttons and inputs are the shared primitives, rendered as they are, and a Controls panel shows every primitive in every variant, size and state over a pane and a sheet. Its forced hover, focus and pressed specimens include the same state mixins the real states use. Cards, project cards, the primitive-panel menu examples and states remain representative markup
 labelled not yet a shared component; the plane panel uses the real lift/menu classes.

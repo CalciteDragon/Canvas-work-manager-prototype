@@ -1,0 +1,125 @@
+:host {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.move {
+  position: relative;
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border-radius: var(--radius-md);
+  background: var(--lab-ground, var(--color-background));
+}
+
+.move--grid {
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+}
+
+.move--grid > * {
+  grid-column: span var(--span);
+}
+
+.mini {
+  position: relative;
+  display: grid;
+  min-inline-size: 0;
+  align-content: start;
+  gap: var(--space-2);
+  min-block-size: calc(var(--space-6) * 2);
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-hairline) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--plane-sheet-background);
+  box-shadow: var(--shadow-sm);
+}
+
+.mini__title {
+  overflow: hidden;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mini__line {
+  display: block;
+  block-size: var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--control-secondary-fill-hover);
+}
+
+// The drop slot: the same in flow and grid.
+.slot {
+  min-block-size: calc(var(--space-6) * 2);
+  border: var(--canvas-slot-line) dashed var(--canvas-slot-edge);
+  border-radius: var(--radius-lg);
+  background: var(--canvas-slot-fill);
+}
+
+// The lifted card: held where the pointer is, at its own width (in flow on the vertical axis only).
+.mini--lifted {
+  position: absolute;
+  z-index: var(--z-canvas-resize);
+  inset-block-start: calc((var(--space-6) * 2 + var(--space-4)) * 2 + var(--space-5) * 2);
+  inset-inline-start: var(--space-5);
+  inline-size: calc((100% - var(--space-5) * 2) * var(--span) / 12);
+  border-color: var(--canvas-lift-edge);
+  background: var(--canvas-lift-fill);
+  box-shadow: var(--shadow-md);
+  cursor: grabbing;
+  scale: var(--canvas-lift-scale);
+}
+
+.move--grid .mini--lifted {
+  inset-block-start: calc(var(--space-6) * 2 + var(--space-5) * 2);
+  inset-inline-start: 45%;
+}
+
+.move__actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+// Grid: the grip's reading-order hint, shown with its focus.
+.grip-hint {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-5) var(--space-5);
+  border-radius: var(--radius-md);
+  background: var(--lab-ground, var(--color-background));
+}
+
+.mini--header {
+  display: flex;
+  align-items: center;
+  min-block-size: 0;
+}
+
+.grip-hint__grip {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--border-focus);
+}
+
+.grip-hint__tip {
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-text);
+  color: var(--color-background);
+  font-size: var(--font-size-sm);
+}
+
+@media (forced-colors: active) {
+  .slot {
+    border-color: Highlight;
+  }
+
+  .mini--lifted {
+    border: var(--border-focus) solid CanvasText;
+  }
+
+  .grip-hint__tip {
+    border: var(--border-hairline) solid CanvasText;
+  }
+}

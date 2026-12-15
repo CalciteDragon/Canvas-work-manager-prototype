@@ -92,12 +92,12 @@ const meta: Meta<ProjectCanvas> = {
 export default meta;
 type Story = StoryObj<ProjectCanvas>;
 
-/** §27's Flow layout: one vertical stack, sections at their own widths. */
+/** §27's Flow layout: one vertical stack, sections at their own widths, the layout picker at the top right (85.5). */
 export const Flow: Story = {
   decorators: canvas(FLOW),
 };
 
-/** §27's Grid layout: the same sections on a 12-column grid, by `columnSpan`. */
+/** §27's Grid layout: the same sections on a 12-column grid, by `columnSpan`, Grid pressed in the picker. */
 export const Grid: Story = {
   args: { projectLayoutMode: 'grid' },
   decorators: canvas(GRID),
@@ -128,6 +128,7 @@ export const AtRestLight: Story = {
 /**
  * Slice 79: the project or an ancestor is archived. Sections show, read-only: no insertion,
  * add, drag, resize, rename, settings or remove; task rows are static; collapse toggles locally.
+ * The layout picker stays, `aria-disabled` with its reason (Slice 85.5, Open question 7 (a)).
  */
 export const ReadOnly: Story = {
   args: { projectLayoutMode: 'grid', readOnly: true },

@@ -11,7 +11,7 @@ Put direction B "Depth" into the token layer and the plane containers, after a m
 §22 (dark and light, the device preference, the explicit choice persisting, Lab knobs for glass and
 motion), §67 (Lab plane and lift specimens over busy backing, transparency and motion toggles),
 §69 (verification), §77 (design-first use), §79 (friction notes). The umbrella
-[70](../active/70-ui-ux-overhaul.md) and the [overhaul protocol](../../guides/ui-ux-overhaul-protocol.md) §6–§7
+[70](../completed/70-ui-ux-overhaul.md) and the [overhaul protocol](../../guides/ui-ux-overhaul-protocol.md) §6–§7
 apply. Governing decisions:
 - [Depth direction](../../decisions/2026-10-frosted-glass-depth-direction.md), with its contrast amendment
 - [theme follows device](../../decisions/2026-10-theme-follows-device-and-persists.md)
@@ -326,7 +326,7 @@ Lab gains a panel.
 | `docs/architecture/web/core/overview.md`, `how.md`, `what.md`, `why.md` | modify | ThemeService's new behaviour and storage |
 | `docs/architecture/web/prototype-tooling/overview.md`, `why.md`, `how.md`, `what.md` | modify | Lab knobs and plane panel; dev-panel theme |
 | `docs/architecture/testing/how.md`, `what.md` | modify | The spike script and the sheet builder, outside the test commands |
-| `docs/roadmap/active/70-ui-ux-overhaul.md` | modify | Pointer to slice 71 under the handoff (no other edits) |
+| `docs/roadmap/completed/70-ui-ux-overhaul.md` | modify | Pointer to slice 71 under the handoff (no other edits) |
 | `.prototype/notes.json` | modify | Friction from real use only |
 
 ## Test plan — tests first
@@ -494,7 +494,7 @@ active and no findings are claimed closed yet.
 **Read first:**
 1. AGENTS.md.
 2. This plan, in full.
-3. The umbrella's "Operational traps" in [70](../active/70-ui-ux-overhaul.md).
+3. The umbrella's "Operational traps" in [70](../completed/70-ui-ux-overhaul.md).
 4. The [Depth](../../decisions/2026-10-frosted-glass-depth-direction.md) and
    [theme](../../decisions/2026-10-theme-follows-device-and-persists.md) decisions.
 5. The `how.md` of web, web/core and web/prototype-tooling.
@@ -621,4 +621,4 @@ L2-017, L2-018, L5-022, W3-002 and L1-031. **The user accepted the sheet at Gate
 - **Decisions:** the blur-budget and breakpoints entries, plus amendments to the Depth direction,
   theme, accents, Design Lab knobs and dev-panel entries.
 - **Spec, guides and plans:** spec §21 and §67, `README.md`, the first-milestone walkthrough,
-  and the umbrella [70](../active/70-ui-ux-overhaul.md) pointer.
+  and the umbrella [70](../completed/70-ui-ux-overhaul.md) pointer.

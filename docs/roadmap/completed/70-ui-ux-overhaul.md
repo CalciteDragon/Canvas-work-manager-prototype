@@ -1,4 +1,4 @@
-<!-- plan id="70" status="active" summary="User-requested frosted-glass redesign: evidence and direction through Gate 1 (done), then the redesign slices in layer order until the protocol's stop rule" -->
+<!-- completed-record id="70" closed="2026-12-15" summary="The UI/UX overhaul: Gate 0 baseline, Gate 1's Depth direction, the redesign slices with their Gate 2s, two §8 combs and a targeted close-out; closed at 0 open S2 after Slices 85.4 and 85.5" -->
 # Slice 70 — UI/UX overhaul — evidence and direction
 
 ## Goal
@@ -43,7 +43,7 @@ Change domain, contracts, host, persistence, gateway behavior or production page
 
 | File | Responsibility |
 |---|---|
-| `docs/roadmap/active/70-ui-ux-overhaul.md` | Only plan; inventory, review rounds, evidence ledger and gate state |
+| `docs/roadmap/completed/70-ui-ux-overhaul.md` | Only plan; inventory, review rounds, evidence ledger and gate state |
 | `docs/roadmap/goals.md`, `docs/roadmap/progress.md` | User-requested direction and generated board |
 | `apps/web/src/app/prototype/dev-panel/dev-panel-store.ts` | CURRENT_SLICE 70 |
 | `apps/e2e/seed.ts`, `apps/e2e/ux/isolation.ts` | Optional test host override and browser-only forwarding to isolated ports 4311/4201 |
@@ -146,7 +146,7 @@ Each HTML source has its corresponding component TypeScript file unless noted.
 | [ ] | `/settings/archived-projects` | `features/settings/archived-projects/archived-projects-page.html` | Empty/loading/populated; chosen status; restoring; refused/read retry; success followed by refresh error; ready roots/workstreams. Nested seed has archived hierarchy; root archive can be induced. |
 | [ ] | `/prototype/design` | `prototype/design-lab/design-lab-page.html`, `prototype/design-lab/panels/live-panels.html`, `prototype/design-lab/panels/primitive-panels.html`, `prototype/design-lab/design-lab-fixtures.ts` | Token controls/reset/CSS export; copied/clipboard-unavailable/partial result. Live TaskRow, section frame/states, dashboard widget, sidebar, drawer, activity. Representative buttons, inputs, cards, project cards, menus, empty/loading/error. Fixtures independent of seed content. |
 | [ ] | `/prototype/state` | `prototype/dev-panel/state-inspector-page.ts` | Shared prototype controls; layout experiment flag off; no projects/loading/error; flow/grid per-project saving states. |
-| [ ] | Global development dialog | `prototype/dev-panel/dev-panel.html`, `prototype/dev-panel/dev-panel-controls.html`, `prototype/dev-panel/project-layout-control.ts` | Ctrl/Cmd+Shift+D; open/closed/loading/import error; controls error/busy; persona/seed/date/theme/layout/AI/delay/failure/flags; note draft/saved; agent empty/populated/revoked/token copied; layout flag off/no current project/refused. |
+| [ ] | Global development dialog | `prototype/dev-panel/dev-panel.html`, `prototype/dev-panel/dev-panel-controls.html` (the layout control deleted in Slice 85.5) | Ctrl/Cmd+Shift+D; open/closed/loading/import error; controls error/busy; persona/seed/date/theme/AI/delay/failure/flags; note draft/saved; agent empty/populated/revoked/token copied. |
 | [ ] | `**` not-found | `shared/components/placeholder-page/not-found-page.ts` | Unknown route. |
 | [ ] | Toast/popover reconciliation | Feedback, More menu and page-settings sources above | No dedicated toast/popover implementation found. Inline project/history/recovery/page notices and More/page-settings surfaces are the implemented equivalents; select/date/title browser UI remain native. |
 | [ ] | Storybook | `apps/web/.storybook/main.ts`; story paths below | Nineteen files. Component fixtures cover rare pending/refused/read-only conditions; route integration requires separate capture. |
@@ -305,6 +305,28 @@ and §67:
 
 [direction.md](../70-ui-ux/direction.md) is marked approved. The Gate 1 page is unchanged and
 still records the options as they were presented.
+
+**The overhaul closes (2026-12-15).** Every redesign slice is complete with Gate 2 accepted, and the §8 stop rule
+holds at the owner's stricter bar, 0 open S2. The second comb ([Slice 85](../completed/85-overhaul-comb-2.md)) routed
+its records to [85.1](../completed/85.1-comb-fixes-2.md) and [85.2](../completed/85.2-comb-fixes-navigation-words-states.md);
+the targeted close-out ([85.3](../completed/85.3-targeted-close-out.md)) measured the stop rule at `CX` (`cb37f55`):
+no S1, 11 open S2, the core tasks at or below baseline with no dead end, 0 serious or critical axe, "mostly S3". The
+owner then asked for all 11 to be fixed: [Slice 85.4 — Close-out fixes](../completed/85.4-close-out-fixes.md) fixed
+them, and [Slice 85.5 — Container layout pass](../completed/85.5-container-layout-pass.md), which he asked for before
+85.4's real use, added the flow and grid picker, the reviewed add-section and resize controls, animated moves and
+resizes, and flow only on mobile. At 85.4's `CY` (`69ef4c5`, with 85.5 in it) the re-measure counts **0 open S2**:
+all 14 routed records `gone`, the guards holding (axe over 62 touched cells, T05, both T07 re-walks), and openS1, the
+core tasks, axe and "mostly S3" carried from `CX` ([tally](../70-ui-ux/close-out-85-4/tally.json),
+[ledger](../70-ui-ux/close-out-85-4/ledger.json)). The evidence, first to last:
+- the Gate 0 baseline: [Baseline contact sheet](https://canvas-ux-baseline-oct12.wholecup17.chatgpt.site) (owner-private);
+- the final contact sheet, the capture at `CX`: https://claude.ai/artifact/NAawNbhPSjuUAqZv3DWcvh;
+- 85.4's Gate 2 sheet, every cell that changed after `CX`: https://claude.ai/artifact/M8cu963maKcDwCzNJbFnDP;
+- 85.5's Gate 2 sheet, the container layout pass: https://claude.ai/artifact/R3z531dsyJc1ELqGwcXnCt.
+
+Left open, by decision or as S3: the TH12 S3 records that stay open by decision under the
+[scaffolding decision](../../decisions/2026-10-prototype-scaffolding-stays-for-now.md), the unrouted S3 records
+C85-L2-019, C85-L3-002, CO85-002 and CO85-004, and real use's icon-only history controls on touch screens in a narrow
+header (`note-2026-12-15-002`). The touch and real-device work is [Slice 86](../planned/86-touch-and-real-device-follow-up.md).
 
 ## Next-chat handoff — Phase 3 (slice plan)
 
@@ -479,18 +501,13 @@ Its [sheet](../70-ui-ux/close-out-85/sheet.md) and the final contact sheet are p
 answered on 2026-12-12: "just keep going until you fix all the serious issues, and go with recommended otherwise". So
 the umbrella does not close yet.
 
-**Next: [Slice 85.4 — Close-out fixes](../planned/85.4-close-out-fixes.md)** (planned). It takes all 11 open S2 records
-to be fixed, with its own Gate 2:
-- C85-L3-001, the phone Undo label;
-- CO85-001, the 320 removal toast;
-- the 7 Design Lab records at phone width;
-- the Calendar and Search placeholders, L7-011 and C82-L7-005, with the joined C85-L6-001 and C85-L7-004.
-
-The 9 are no longer open by decision
-([scaffolding decision](../../decisions/2026-10-prototype-scaffolding-stays-for-now.md), amended 2026-12-12). 85.4's
-close re-measures only open S2 and re-checks its records (85.3 Open question 1 (a)). When 85.4, and any slice it
-splits into, leaves 0 open S2, this umbrella closes with an Outcome that links the Gate 0 baseline and the final
-contact sheet. The touch and real-device work is
+**Closed 2026-12-15: [Slice 85.5 — Container layout pass](../completed/85.5-container-layout-pass.md)** (Gate 2 passed,
+with the owner's one change, flow only on mobile; real use recorded) **and [Slice 85.4 — Close-out
+fixes](../completed/85.4-close-out-fixes.md)** (Gate 2 passed; real use combined with 85.5's). 85.4's re-measure at
+`CY` = `69ef4c5` counts 0 open S2: the 14 routed records, C85-L3-001 (the phone Undo label), CO85-001 (the 320
+removal toast), the 7 Design Lab records at phone width and the Calendar and Search records (L7-011, C82-L7-005, with
+the joined C85-L6-001 and C85-L7-004, and C82-L6-016) are all `gone`, and the guards hold. **This umbrella is closed**
+(see the Outcome's last paragraph). The touch and real-device work is
 [Slice 86](../planned/86-touch-and-real-device-follow-up.md) (planned).
 
 The §8 stop rule requires fewer than 15 open S2 records, including the 9 that were open by decision, so the close-out

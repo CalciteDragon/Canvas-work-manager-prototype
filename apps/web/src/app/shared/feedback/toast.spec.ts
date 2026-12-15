@@ -248,6 +248,25 @@ describe('Toast', () => {
 
   // Slice 85.1 C4 (C85-L1-026, L3-020, L4-011): below 48rem the toast is one row: the message (with View
   // details inside it as a link-styled button), the owner's Undo, then an icon Dismiss named "Dismiss".
+  // Slice 85.4 step 6: the message scrolls inside the toast's cap (Slice 74), and a scroll area with nothing focusable
+  // is out of a keyboard's reach (axe `scrollable-region-focusable`), so the message is a tab stop only while it scrolls.
+  it('makes the message a tab stop only while it overflows, and drops it when it fits again', async () => {
+    const { fixture, popover } = setup();
+    const body = popover.querySelector<HTMLElement>('.toast__body')!;
+    expect(body.hasAttribute('tabindex')).toBe(false);
+    Object.defineProperty(body, 'clientHeight', { configurable: true, get: () => 100 });
+    Object.defineProperty(body, 'scrollHeight', { configurable: true, get: () => 240 });
+    fixture.componentRef.setInput('message', `Removed “${'A long planning detail '.repeat(20).trim()}”.`);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(body.getAttribute('tabindex')).toBe('0');
+    Object.defineProperty(body, 'scrollHeight', { configurable: true, get: () => 100 });
+    fixture.componentRef.setInput('message', 'Removed the Notes section.');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(body.hasAttribute('tabindex')).toBe(false);
+  });
+
   describe('below 48rem', () => {
     let original: typeof globalThis.matchMedia;
     beforeEach(() => {

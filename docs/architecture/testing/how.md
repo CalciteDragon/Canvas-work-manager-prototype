@@ -55,6 +55,54 @@ behind its Section button, so `toast-undo-section-removal` removes the section t
 that the tree's **Choose pages…** opens (in the drawer behind Menu at 375), whose `surfaces.json` entries carry
 `replaces: "edit-project-menu-open"`. The count stays at ten surfaces and 24 frames.
 
+Slice 85.5 (the container layout pass) uses `ux/slice85-5.config.ts`: Slice 85.4's rig on its own ports (web 4267,
+host 4371; never 4200 or 4310, never beside another rig), `.prototype/ux-slice85-5.json` (copied from
+`prototype/seeds/empty.json` before each capture) and `ux-output/slice85-5-capture-results`, one build, reading
+`UX_CHROMIUM` inline; its `testMatch` is `capture.ts` and `container-layout-verification.ts` (the design review set and
+the frame strips, added at step 1). The motion checks K1–K6 are helpers in `ux/motion.ts` that read the page and return
+plain numbers: `readBoxes` and `diffBoxes`/`unexpectedShifts` (the box diff, 0.5 px tolerance), `startMotionRecorders`
+and `readMotionRecorders` (Long Animation Frame entries where the browser has them, `requestAnimationFrame` intervals
+otherwise, and an advisory `layout-shift` sum), `animationCensus`/`movingAnimations` (every running animation with its
+properties and view-transition pseudo-element), `computedTransitions`, `boxesOnNextFrame`, `settle`,
+`inlineMotionStyles`/`leftoverStyles`, `tokenDurationMs` (a token resolved through a probe's `transition-duration`,
+since a custom property computes to its unresolved text) and `literalDurations` (the K6 grep). `ux/motion.check.ts`,
+run by `ux/motion.config.ts` with no server (`npx playwright test -c ux/motion.config.ts` from `apps/e2e`), proves each
+one on a page of its own: a deliberate shift, a long frame, a moving animation and a View Transition with and without
+reduced motion, a leftover inline transform, an interrupted transition and literal durations. Step 0's spike,
+`ux/spike/canvas-motion-spike.mjs`, ran against a throwaway build made from `ux/spike/canvas-motion-spike.patch`; its
+reading is `docs/roadmap/70-ui-ux/container-layout-85-5/motion-spike.json`. Since step 5 `readMotionRecorders` also reports
+`longestBlocking` (the longest LoAF `blockingDuration`): a View Transition's capture frame is long on the rig's
+software renderer while the main thread is free, so `container-layout.spec.ts`'s K2 gate for a switch reads it, and the
+journeys' `watchMotion` wraps `document.startViewTransition` to read each transition's pseudo-element animations when
+it is `ready`. `check-design-tokens.mjs` fails a literal duration in a `transition` or `animation` value (K6,
+`literal-duration`). Since step 6a `watchMotion` also records the grid sort's plate animations (`plate`, keyed by
+their wrapper) and a CSS transition's property, and the pointer-move journeys (J5, J6) drive `dragGrip` (press, 60
+steps, release or hold), read `dragState` mid-drag (the preview's box, the plate's scale, the slot's dashed edge and
+span, and the order as shown, since flow's sort moves the slot by transform) and compare K1's boxes at the scroll the
+drag began at (a drag near the workspace's edge autoscrolls it). Since step 6b `watchMotion` also records the resize's end-edge
+chrome (`edge`: a handle's bar or the span badge), `settleCanvas` waits for the bars' slides, the K3 census
+(`movingAnimations`) counts a `clip-path` animation as movement, and the pointer-resize journeys drive `pressResize`
+(a held press on the end handle, moved in steps by the mouse or, at 1024 touch, by CDP touch events) and read
+`snapsOf` (plate slides, reveals, edge slides, any wrapper transform, any View Transition).
+
+Slice 85.4 (the close-out fixes) uses `ux/slice85-4.config.ts`: Slice 85.3's rig on its own ports (web 4266, host
+4368; never 4200 or 4310, never beside another rig), `.prototype/ux-slice85-4.json` (copied from
+`prototype/seeds/empty.json` before each capture) and `ux-output/slice85-4-capture-results`, one build and no
+`UX_BEFORE`: its "before" is `CX`'s capture (`ux-output/cb37f55…` and `…-w320`). It reads `UX_CHROMIUM` inline;
+`UX_WIDTH=320` takes the 320 run. `comb-verification.ts` gains `task-remove-feedback` (a task removal's toast with Undo,
+Open archive and Dismiss, on `nested-projects` Kitchen, light and dark at 375 and 320, from the surface's own `panels`),
+outside `MATRIX`, so the matrix stays 194 cells and the 320 run 42; `UX_COMB=surfaces:<id>` runs one surface. Its
+before was captured on the rig at `<plan-accept>` (`ux-output/49f9f7b…/comb/`). Profile `85.4` in `build-sheet.mjs`
+gates the sheet: the project cells at 375 with a step to undo (`kitchen-remove-feedback`, `kitchen-collapsed`,
+`kitchen-grid`), the Lab at 375 and the Calendar and Search pages are Must change and must move; the phone menu and New
+project at 375 (the open drawer) and the workspace-level sidebar cells at 1440 and 1024 are May change; the rest is
+held, including project cells at 375 with nothing to undo, and a held workspace-level cell sets aside only its closed
+drawer's tree controls (reported). The whole after matrix and the 320 run are swept for in-word breaks; the Lab's 375
+cells and the whole 320 run are in the sideways-scroll census; the 320 run has no serious or critical axe node; and the
+`task-remove-feedback` pairs read the before named by `--context-before` (default the before directory). Since 85.4,
+`capture.ts` waits for the history row to settle after a state's write ("saving a change…"), because `networkidle` is
+already reached when the write begins.
+
 Slice 81 uses `ux/slice81.config.ts` on the same ports (web 4257, host 4357; never with another rig),
 `.prototype/ux-slice81.json` and the `1a0fb0d` baseline in `apps/e2e/ux-output/slice81-baseline-web/browser`,
 built in a temporary worktree. Its `testMatch` is `capture.ts` and `ux/navigation-tree-verification.ts`, which
@@ -517,7 +565,7 @@ independent walkthroughs. Run `node --test apps/e2e/ux/harness.test.mjs` and
 
 This harness is an evidence collector, not an accessibility or performance certification.
 Its selected matrix and unresolved coverage are recorded in the
-[umbrella](../../roadmap/active/70-ui-ux-overhaul.md).
+[umbrella](../../roadmap/completed/70-ui-ux-overhaul.md).
 
 ### Interactive audit rig (Slice 70 Phase 1)
 
@@ -528,7 +576,10 @@ test command:
 - `static.mjs <dist> 4201` serves a production web build.
 - `env.sh <name> <hostPort> <ctlPort> [--touch] [--theme light]` starts a host on its own port with
   its own data file, copied from the empty seed. It also starts `walkd.mjs`, a headless Chromium
-  page that forwards `localhost:4200` to 4201 and `:4310` to that host. It runs on Linux as well
+  page that forwards `localhost:4200` to 4201 (or the port `--static <port>` names, so a daemon can
+  use a rig's own static build, as Slice 85.4's re-check on 4202 and 85.5's real use on 4267 did) and
+  `:4310` to that host. Its `axe` command takes axe-core `options` in its body (the guards pass
+  `target-size`, as `capture.ts` does). It runs on Linux as well
   as Git Bash (`pwd -W` falls back to `pwd`); `env.sh --print-paths <name> …` prints the data and
   log paths, all under `apps/e2e/ux-output/walk-env/`, and exits (a `harness.test.mjs` case).
 - `walk.mjs <ctlPort> seed|goto|run|shot|aria|axe|console|quit` drives the page.
@@ -644,6 +695,20 @@ writes `ledger.json` (`comb-85/ledger.json` with only the 15 `open-routed` prior
 carriers' verdicts; a closure cites the 85.2 Outcome line that names it) and `tally.json` (the stop rule's four
 computed verdicts and "mostly S3" carried from C85). `--check` validates without writing; `--evidence` lists the
 re-check's and the `CO85` records' evidence paths that do not exist on this machine.
+
+Slice 85.4's close-out fixes add `--close-out-fixes` (with `--check`, `--evidence`, `--dir` and, for fixtures,
+`--repo`), which never writes into `comb-82/`, `comb-85/` or `close-out-85/` and refuses a `--dir` naming one. It
+validates `close-out-85-4/`: `routed.json` (exactly the 14 routed ids, each with its group A to D, its severity as
+C85, `close-out-85`'s findings, C82 or Gate 1 records it, and, for C85-L7-004 and C85-L6-001, the open-by-decision
+record it `joins`, as `comb-85` matches it); `recheck.json` (one live verdict per routed id at `CY`, with a method and
+evidence, and its `guards`: axe over the touched cells, T05 and both T07 keyboard re-walks); and `CO854` findings,
+where a failed guard must have a record whose `guard` names it. `--check` writes nothing and prints the tally over a
+dry-run ledger built in memory (step 7b). Without it, once `recheck.json` exists, it writes `ledger.json`
+(`close-out-85/ledger.json` with only the routed ledger ids re-decided: `gone` closes the entry with basis
+`fix-recheck` and the completed 85.4 Outcome line naming it as its source; any other verdict leaves it
+`open-unrouted`, never `open-by-decision`) and `tally.json` (`openS2` at `CY` against a target of 0, with
+`closesUmbrella`; openS1, coreTasks, axe and mostlyS3 carried from `close-out-85/tally.json`; the guards beside them,
+outside the stop rule). `--evidence` lists the records', guards' and `CO854` records' evidence paths that do not exist.
 
 ### Feedback toast (Slice 74)
 

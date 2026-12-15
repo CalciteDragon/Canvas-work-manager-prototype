@@ -1,5 +1,12 @@
 @use '../../../../../styles/breakpoints' as bp;
 
+// Slice 85.5 (design review round 3, item 5): the section is an inline-size container, so a narrow card (One third, a
+// 4- or 6-column grid card) stacks each row's meta under its title as a phone does, and the title keeps the row's width.
+:host {
+  display: block;
+  container-type: inline-size;
+}
+
 .timeline {
   --object-row-control-width: var(--size-target-min);
 
@@ -22,6 +29,16 @@
 .timeline__invalid { color: var(--color-warning); }
 
 @media (max-width: bp.$compact) {
+  .timeline { grid-template-columns: var(--object-row-control-width) minmax(0, 1fr); }
+  .timeline .object-row__meta {
+    display: flex;
+    grid-column: 2;
+    grid-row: 2;
+    column-gap: var(--space-2);
+  }
+}
+
+@container (max-width: #{bp.$row-stack}) {
   .timeline { grid-template-columns: var(--object-row-control-width) minmax(0, 1fr); }
   .timeline .object-row__meta {
     display: flex;

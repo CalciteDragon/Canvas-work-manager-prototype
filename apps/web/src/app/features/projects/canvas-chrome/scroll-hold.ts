@@ -1,6 +1,7 @@
 /**
  * Keeps the working placement still while placements above it change height (Slice 75, W1-030,
- * W2-010). Stage 0 measured that the browser's own scroll anchoring does not hold the canvas: a
+ * W2-010), or anything else above it in the scroller does, such as the project header (Slice 85.5,
+ * design review round 3c). Stage 0 measured that the browser's own scroll anchoring does not hold the canvas: a
  * quick-added task grew Recent Activity above its list and moved the list 48.5 px at 1440 and
  * 129 px at 375. WebKit has no scroll anchoring at all.
  *
@@ -29,14 +30,14 @@ export class ScrollHold {
    * becomes the baseline at once, so growth that follows is held from where it left the page.
    */
   noteScroll(): void {
-    if (this.scroller.scrollTop !== this.baselineScroll) this.rebase();
+    if (this.scroller.scrollTop !== this.baselineScroll && !this.clamped()) this.rebase();
   }
 
   /** Called after layout changes; scrolls by however far growth above moved the working placement. */
   check(): void {
     const working = this.working;
     if (working === null || !this.scroller.contains(working)) return;
-    if (this.scroller.scrollTop !== this.baselineScroll || this.baselineScroll === 0 || !this.baselineInView) {
+    if ((this.scroller.scrollTop !== this.baselineScroll && !this.clamped()) || this.baselineScroll === 0 || !this.baselineInView) {
       this.rebase();
       return;
     }
@@ -45,6 +46,16 @@ export class ScrollHold {
     this.scroller.scrollTop += delta;
     this.baselineScroll = this.scroller.scrollTop;
     this.baselineTop = working.getBoundingClientRect().top;
+  }
+
+  /**
+   * The browser pulled the scroll back to the scroller's new end, because content above or in the canvas shrank (the
+   * project header's history row losing its in-flight line, Slice 85.5 round 3c). That is not the person's scroll: the
+   * hold keeps its baseline and corrects what the working placement moved. A person's scroll up never ends at the end.
+   */
+  private clamped(): boolean {
+    const top = this.scroller.scrollTop;
+    return top < this.baselineScroll && top >= this.scroller.scrollHeight - this.scroller.clientHeight - 1;
   }
 
   private rebase(): void {
@@ -73,12 +84,20 @@ const scrollerOf = (element: HTMLElement): HTMLElement => {
 };
 
 /**
- * Wires a `ScrollHold` to a canvas host: placements are watched for size changes, and focus or a
- * press inside one makes it the working placement. Nothing is held while a placement is being
- * dragged. Returns the disposer. A browser without `ResizeObserver` (jsdom) gets a no-op.
+ * The disposer `attachScrollHold` returns, with the hold's `check` (Slice 85.5): a View Transition captures the new
+ * state before the `ResizeObserver` correction lands, so `CanvasMotion`'s update callback checks the hold itself, at
+ * its end, and the working placement's group stays still (step 0's spike).
  */
-export const attachScrollHold = (host: HTMLElement, placementSelector: string): (() => void) => {
-  if (typeof ResizeObserver === 'undefined' || typeof MutationObserver === 'undefined') return () => undefined;
+export type ScrollHoldHandle = (() => void) & { check: () => void };
+
+/**
+ * Wires a `ScrollHold` to a canvas host: placements, and what sits above the canvas in its scroller (the project
+ * header), are watched for size changes, and focus or a press inside one makes it the working placement. Nothing is held while a placement is being
+ * dragged. Returns the disposer, which also carries `check`. A browser without `ResizeObserver`
+ * (jsdom) gets a no-op.
+ */
+export const attachScrollHold = (host: HTMLElement, placementSelector: string): ScrollHoldHandle => {
+  if (typeof ResizeObserver === 'undefined' || typeof MutationObserver === 'undefined') return Object.assign(() => undefined, { check: () => undefined });
   const scroller = scrollerOf(host);
   const hold = new ScrollHold(scroller);
   // The document's scroller reports scroll on the window, not on itself.
@@ -87,6 +106,13 @@ export const attachScrollHold = (host: HTMLElement, placementSelector: string): 
   const dragging = () => host.querySelector('.cdk-drop-list-dragging') !== null;
   const resizes = new ResizeObserver(() => (dragging() ? hold.setWorking(null) : hold.check()));
   const observePlacements = () => host.querySelectorAll<HTMLElement>(placementSelector).forEach((element) => resizes.observe(element));
+  // What sits above the canvas in the scroller moves the working placement too: at 375 the project header's history row
+  // grows a line while a write is in flight and shrinks when it answers, in a frame where no placement resizes (Slice
+  // 85.5, design review round 3c). So the earlier siblings of the host and of each ancestor up to the scroller are
+  // watched as well; content after the canvas never moves it.
+  for (let node: Element | null = host; node !== null && node !== scroller && node !== document.body; node = node.parentElement) {
+    for (let above = node.previousElementSibling; above !== null; above = above.previousElementSibling) resizes.observe(above);
+  }
   const mutations = new MutationObserver(observePlacements);
   const work = (event: Event) => {
     const placement = (event.target as Element | null)?.closest<HTMLElement>(placementSelector) ?? null;
@@ -97,11 +123,12 @@ export const attachScrollHold = (host: HTMLElement, placementSelector: string): 
   host.addEventListener('focusin', work);
   host.addEventListener('pointerdown', work);
   scrollTarget.addEventListener('scroll', scrolled, { passive: true });
-  return () => {
+  const release = () => {
     scrollTarget.removeEventListener('scroll', scrolled);
     resizes.disconnect();
     mutations.disconnect();
     host.removeEventListener('focusin', work);
     host.removeEventListener('pointerdown', work);
   };
+  return Object.assign(release, { check: () => (dragging() ? undefined : hold.check()) });
 };

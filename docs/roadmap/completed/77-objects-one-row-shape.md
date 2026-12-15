@@ -4,7 +4,7 @@
 **State (2026-10-25):** complete. The user accepted the before/after sheet at Gate 2 on
 2026-10-25; see the Outcome.
 
-Redesign slice 6a under the [UI/UX overhaul umbrella](../active/70-ui-ux-overhaul.md). Redesign slice 6
+Redesign slice 6a under the [UI/UX overhaul umbrella](../completed/70-ui-ux-overhaul.md). Redesign slice 6
 ("Objects and states", TH09 + TH10) is **split** by the user's choice on 2026-10-21, as slice 4
 was: this slice, **6a Objects**, takes theme **TH09** "The same object takes many shapes" in
 [themes.json](../70-ui-ux/themes.json) and the row-shaped items earlier slices deferred to slice 6.
@@ -361,7 +361,7 @@ Paths are under `apps/web/src/app/` unless stated.
 | `docs/decisions/2026-08-workspace-tools-need-their-own-service.md` | amend | `workspace.read`'s aggregate content now includes each task's page and section identity; workspace tool descriptions and §53's grant wording say so |
 | `docs/decisions/README.md` | modify | Index |
 | `docs/architecture/web/tasks/how.md` (rule 8 and the trap stay true; add `task-meta` and `link`), `web/{dashboard,projects,prototype-tooling}/*`, `web/what.md`, `docs/architecture/domain/{how,what}.md`, `docs/architecture/contracts/*`, `docs/architecture/mcp-tools/what.md`, `docs/architecture/testing/{how,what}.md` | modify | What is now true |
-| `docs/roadmap/active/70-ui-ux-overhaul.md` | modify | Handoff |
+| `docs/roadmap/completed/70-ui-ux-overhaul.md` | modify | Handoff |
 
 ## Implementation sequence
 

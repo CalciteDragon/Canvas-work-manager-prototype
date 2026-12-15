@@ -12,7 +12,14 @@ export interface InsertionIntent {
   columnSpan: SectionColumnSpan;
 }
 
-/** A placement affordance: a line-and-plus overlay or a static host for a labelled end action. */
+/**
+ * A placement affordance: an add-section overlay, or a static host for the labelled end action (§27).
+ *
+ * Slice 85.5, add section A (design reviews 1 and 2): nothing at rest on a fine pointer; on hover or focus a hairline
+ * (`before` only, its ends fading) and a 24 px plus chip, the one accent, fade in with no size jump. A grid gap is a
+ * dashed ghost cell holding the chip, on hover or focus. On touch the row between sections is the canvas's 44 px gap,
+ * holding a 32 px "Add section" pill clear of both cards; grid gaps offer no pill there (round 2, item 9).
+ */
 @Component({
   selector: 'app-insertion-point',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -28,8 +35,12 @@ export interface InsertionIntent {
       [attr.aria-label]="label()"
       (click)="select()"
     >
-      <app-icon name="plus" />
-      <span class="insertion-point__word" data-insertion-word aria-hidden="true">Add section</span>
+      @if (kind() === 'before') {
+        <span class="rule" data-insertion-rule aria-hidden="true"></span>
+      }
+      <span class="chip" data-insertion-chip aria-hidden="true">
+        <app-icon name="plus" /><span class="chip__word" data-insertion-word>Add section</span>
+      </span>
     </button>
     }
   `,

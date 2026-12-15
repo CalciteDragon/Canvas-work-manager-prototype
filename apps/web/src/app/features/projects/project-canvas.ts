@@ -40,12 +40,16 @@ import { SectionCreateDialog } from './section-create-dialog';
 import { Toast } from '../../shared/feedback/toast';
 import { Icon } from '../../shared/components/icon/icon';
 import { LiftStack } from '../../shared/lifts/lift-stack';
-import { attachScrollHold } from './canvas-chrome/scroll-hold';
-import { gridInsertionGaps } from './canvas-chrome/grid-insertion-gaps';
+import { attachScrollHold, type ScrollHoldHandle } from './canvas-chrome/scroll-hold';
+import { CanvasMotion, type MotionKind, type MotionPace } from './canvas-chrome/canvas-motion';
+import { gridInsertionGaps, gridStartColumns } from './canvas-chrome/grid-insertion-gaps';
+import { ResizeGuide } from './canvas-chrome/resize-guide';
+import { spanAnnouncement, spanLabel } from './canvas-chrome/column-span';
 import { InsertionPoint, type InsertionIntent } from './canvas-chrome/insertion-point';
+import { LayoutPicker } from './canvas-chrome/layout-picker';
 import { moveDirectionFor } from './canvas-chrome/move-keys';
 import { toolbarFocusin, toolbarKeydown } from './canvas-chrome/toolbar-keys';
-import { SectionResizeHandle, type ResizeMeasurement } from './canvas-chrome/section-resize-handle';
+import { SectionResizeHandle, type ResizeMeasurement, type ResizeSource } from './canvas-chrome/section-resize-handle';
 import { ProjectSectionFrame } from './sections/section-frame/project-section-frame';
 import { SECTION_REGISTRY, definitionFor } from './sections/registry';
 import { ShortcutFrame } from './shortcuts/shortcut-frame';
@@ -55,6 +59,8 @@ import { FailureMessage } from '../../shared/feedback/failure-message';
 import type { Failure } from '../../shared/feedback/failure';
 import type { ArrivalOutcome, TaskArrival } from './sections/section-contract';
 import { coarsePointer } from './canvas-chrome/coarse-pointer';
+import { canvasDisplayMode, flowOnlyViewport } from './canvas-chrome/display-mode';
+import { MOVE_ANCHOR, WIDTH_ANCHOR, focusFirstShown, focusVisible, shows } from './canvas-chrome/shown-focus';
 
 interface GridInsertionTarget {
   index: number;
@@ -64,6 +70,35 @@ interface GridInsertionTarget {
   beforeId: string | null;
   hostSpan: SectionColumnSpan;
 }
+
+/**
+ * The canvas's layout as the template shows it (Slice 85.5): the key `CanvasMotion`'s state-keyed entry watches. The
+ * context changes on a page change or a refused move's re-mount (`canvasRevision`), which always land at once.
+ */
+interface CanvasLayout {
+  context: string;
+  mode: ProjectLayoutMode;
+  /** The viewport forced flow (post-Gate-2): a change of it is a rotation or a resize, which lands at once. */
+  flowOnly: boolean;
+  order: readonly string[];
+  spans: Readonly<Record<string, SectionColumnSpan>>;
+}
+
+const sameLayout = (a: CanvasLayout, b: CanvasLayout): boolean =>
+  a.context === b.context && a.mode === b.mode && a.flowOnly === b.flowOnly && a.order.length === b.order.length
+  && a.order.every((id, index) => id === b.order[index] && a.spans[id] === b.spans[id]);
+
+/** The same placements, in any order: a move or a resize, not an add or a remove. */
+const sameMembers = (a: CanvasLayout, b: CanvasLayout): boolean =>
+  a.order.length === b.order.length && b.order.every((id) => id in a.spans);
+
+/**
+ * How long a change the canvas announced (`expectChange`) waits for the store or the shell to paint it: they paint
+ * optimistically, at once, so this only bounds a change that never came (a drop back onto its own place).
+ */
+const EXPECTED_CHANGE_MS = 1000;
+/** After Undo or Redo answers, how long a layout change still counts as that step's (its refresh follows the reply). */
+const HISTORY_STEP_MS = 1500;
 
 /** How far the pointer travels, and how long it stays, before removal controls take it again. */
 const SETTLE_MOVE_PX = 8;
@@ -80,13 +115,15 @@ const SETTLE_MS = 700;
     CdkDropList,
     Icon,
     InsertionPoint,
+    LayoutPicker,
     ProjectSectionFrame,
+    ResizeGuide,
     SectionCreateDialog,
     Toast,
     SectionResizeHandle,
     ShortcutFrame,
   ],
-  providers: [ProjectPageStore, ShortcutStore],
+  providers: [ProjectPageStore, ShortcutStore, CanvasMotion],
   host: { '[attr.data-removal-settling]': 'removalSettling() ? "" : null' },
   templateUrl: './project-canvas.html',
   styleUrl: './project-canvas.scss',
@@ -106,6 +143,11 @@ export class ProjectCanvas {
   /** Page contract input; the canvas no longer writes the work hierarchy (Slice 66). */
   readonly onProjectHierarchyChange = input<() => void>(() => {});
   readonly onOpenArchive = input<(returnTo: HTMLElement) => void>(() => {});
+  /**
+   * The canvas picker's choice, handed to the shell, which owns the project record and writes it (Slice 85.5): the
+   * shell answers with the new `projectLayoutMode` at once (optimistic), so the canvas never paints a mode itself.
+   */
+  readonly onLayoutModeChange = input<(mode: ProjectLayoutMode) => void>(() => {});
   private readonly lifts = inject(LiftStack);
   private releaseLift: (() => void) | null = null;
 
@@ -150,7 +192,21 @@ export class ProjectCanvas {
   readonly toolbarFocusin = toolbarFocusin;
   readonly toolbarKeydown = toolbarKeydown;
   readonly resizePreview = signal<Record<string, SectionColumnSpan>>({});
+  /**
+   * The placement being resized (Slice 85.5): from a handle's press or first keyboard step until its commit or cancel.
+   * It shows the guide and the span badge, hides the other handles and the add controls, and fades its header tools.
+   */
+  readonly activeResize = signal<string | null>(null);
+  /**
+   * The placement raised above its siblings (`section-canvas__item--raised`): from a pointer resize's press until its
+   * last snap or rollback has finished animating, so no sibling passes over it (design review round 3, item 1c); a
+   * keyboard resize raises it for its draft.
+   */
+  readonly raisedResize = signal<string | null>(null);
+  protected readonly spanLabel = spanLabel;
   readonly keyboardMovePending = signal<ReadonlySet<string>>(new Set());
+  /** Each placement's move keys pressed while its move was pending: their net move, in places. */
+  private readonly queuedMoves = new Map<string, number>();
   readonly liveAnnouncement = signal('');
   private readonly changeDetector = inject(ChangeDetectorRef);
   private readonly settings = inject(PrototypeSettings);
@@ -160,7 +216,28 @@ export class ProjectCanvas {
   private returnFocusTo: HTMLElement | null = null;
   /** The placement a dialog create just made; closing the dialog reveals it instead of returning focus. */
   private createdPlacementId: string | null = null;
-  private releaseScrollHold: () => void = () => undefined;
+  private releaseScrollHold: ScrollHoldHandle = Object.assign(() => undefined, { check: () => undefined });
+  /** Slice 85.5: every canvas animation goes through it. */
+  private readonly motion = inject(CanvasMotion);
+  /**
+   * The canvas's layout as displayed (Slice 85.5). The template, `displayedSpan`, the grid gaps, `atCanvasEnd` and the
+   * guide read it; writes, `resolvePosition` and `layoutEditable` read the store. The motion entry sets it, inside a
+   * View Transition's update callback for the person's own change.
+   */
+  private readonly displayedLayout = signal<CanvasLayout | null>(null);
+  /** A layout switch is running: the cards' header tools are faded (design review round 2, item 7). */
+  readonly switching = signal(false);
+  /** The change the canvas just asked for, so the entry knows it is the person's own, or a gesture's result. */
+  private expected: { kind: 'own' | 'gesture'; pace: MotionPace; until: number; settle: () => void } | null = null;
+  private expectedTimer: ReturnType<typeof setTimeout> | null = null;
+  /** The placement a pointer resize is running on: a gesture (step 6b animates its snaps). */
+  private pointerResize: string | null = null;
+  /** The latest pointer snap, so only its end lowers the raised card. */
+  private snapSequence = 0;
+  private snapRunning = false;
+  private layoutSequence = 0;
+  /** Undo or Redo is in flight, or answered moments ago: its layout change is the person's own. */
+  private historyStepUntil = 0;
   private readonly route = inject(ActivatedRoute);
   private readonly fragment = toSignal(this.route.fragment, { initialValue: null });
   /** The task a link names beside its section fragment (Slice 82.1, R2.1). */
@@ -201,27 +278,108 @@ export class ProjectCanvas {
     const target = this.targetSectionId();
     return target === null || target === this.releasedTarget() ? null : target;
   });
-  readonly layoutMode = computed<ProjectLayoutMode>(() =>
-    this.settings.flags().gridProjectLayout ? this.projectLayoutMode() : 'flow',
-  );
+  /**
+   * The mode the canvas shows (before the motion entry carries it over): the stored one, or flow with the flag off or on
+   * a flow-only viewport (Slice 85.5, post-Gate-2: at or below 48rem, or a coarse primary pointer in portrait). A display
+   * rule: the stored mode and the spans are untouched, so the project is still grid on a desktop.
+   */
+  readonly layoutMode = computed<ProjectLayoutMode>(() => canvasDisplayMode(this.projectLayoutMode(), {
+    gridEnabled: this.settings.flags().gridProjectLayout,
+    flowOnly: this.flowOnly(),
+  }));
+  /** The layout the inputs and the store say now; the motion entry carries it to `displayedLayout`. */
+  private readonly targetLayout = computed<CanvasLayout>(() => {
+    const placements = this.store.placements();
+    return {
+      context: `${this.projectId()}:${this.pageId()}:${this.store.canvasRevision()}`,
+      mode: this.layoutMode(),
+      flowOnly: this.flowOnly(),
+      order: placements.map(placementId),
+      spans: Object.fromEntries(placements.map((placement) => [placementId(placement), placementSpan(placement)])),
+    };
+  }, { equal: sameLayout });
+  /** The mode the canvas shows: the store's once the motion entry has carried it over. */
+  readonly displayedMode = computed<ProjectLayoutMode>(() => this.displayedLayout()?.mode ?? this.layoutMode());
+  /**
+   * The store's placements (their content is always current) in the displayed order. Until the entry has carried an
+   * add or a remove over, which it does at once, the store's own order.
+   */
+  readonly displayedPlacements = computed<ProjectCanvasPlacement[]>(() => {
+    const placements = this.store.placements();
+    const shown = this.displayedLayout();
+    if (shown === null || shown.order.length !== placements.length) return placements;
+    const byId = new Map(placements.map((placement) => [placementId(placement), placement]));
+    const ordered = shown.order.flatMap((id) => byId.get(id) ?? []);
+    return ordered.length === placements.length ? ordered : placements;
+  });
   /**
    * Insertion, add, drag and resize need a complete order and a page that is not read-only
    * (Slice 79: an archived project or ancestor shows its sections, never their layout writes).
    */
   readonly layoutEditable = computed(() => this.store.orderComplete() && !this.readOnly());
+  /**
+   * Slice 85.5: the canvas bar and its layout picker, with the flag on and off a flow-only viewport (Open question 1
+   * (a), widened after Gate 2: wider than 48rem and not a coarse primary pointer in portrait, where the canvas always
+   * shows flow, so a switch would change nothing visible). Not tied to `layoutEditable()`: a layout write names no
+   * placement, so an incomplete order cannot misplace anything; a read-only page shows it disabled with its reason.
+   */
+  readonly showLayoutPicker = computed(() => this.settings.flags().gridProjectLayout && !this.flowOnly());
+  /** At or below 48rem, or a coarse primary pointer in portrait (`FLOW_ONLY_QUERY`), kept current through a rotation. */
+  readonly flowOnly = flowOnlyViewport();
   /** Slice 85.1 R8: on touch a section moves from its Section menu, so the item itself never drags. */
   protected readonly coarse = coarsePointer();
+  /**
+   * The pointer move's boundary (Slice 85.5 step 6a): the canvas's inline extent, so the lifted card never covers the
+   * sidebar, and no block bound. CDK sorts by the clamped point, so a bound at the canvas's bottom kept a tall card's
+   * grip out of a short last placement and its slot unreachable; the pointer and autoscroll bound it instead. CDK reads
+   * the rect (`getBoundingClientRect`) when the press starts, and on every scroll of a drag asks whether the scrolled
+   * element `contains` the boundary, so it is a real node: a detached one (never contained, so the scroll leaves the
+   * rect alone) whose rect is the canvas's width.
+   */
+  readonly dragBounds = new ElementRef(
+    Object.assign(document.createElement('div'), {
+      getBoundingClientRect: (): DOMRect => {
+        const canvas = this.canvasElement()?.getBoundingClientRect();
+        const left = canvas?.left ?? 0;
+        const width = canvas?.width ?? 0;
+        return new DOMRect(left, -UNBOUNDED, width, UNBOUNDED * 2);
+      },
+    }),
+  );
+  /**
+   * The Width menu's layout for every frame, or `null` where a width cannot change here: a read-only page, or a
+   * flow-only viewport, where every placement is full width (Slice 85.5).
+   */
+  readonly widthMode = computed<ProjectLayoutMode | null>(() => (this.readOnly() || this.flowOnly() ? null : this.displayedMode()));
+  /** The guide's previewed width and, in grid, the resized placement's first column. */
+  readonly resizeGuide = computed<{ span: SectionColumnSpan; start: number } | null>(() => {
+    const id = this.activeResize();
+    if (id === null) return null;
+    const placements = this.displayedPlacements();
+    const index = placements.findIndex((placement) => placementId(placement) === id);
+    if (index < 0) return null;
+    const spans = placements.map((placement) => this.displayedSpan(placement));
+    return { span: spans[index]!, start: this.displayedMode() === 'grid' ? gridStartColumns(spans)[index]! : 0 };
+  });
+  /** The placements whose end edge is the canvas's (a full row in flow, the twelfth column in grid). */
+  readonly atCanvasEnd = computed<ReadonlySet<string>>(() => {
+    const placements = this.displayedPlacements();
+    const spans = placements.map((placement) => this.displayedSpan(placement));
+    const starts = this.displayedMode() === 'grid' ? gridStartColumns(spans) : spans.map(() => 0);
+    return new Set(placements.filter((_, index) => starts[index]! + spans[index]! === 12).map((placement) => placementId(placement)));
+  });
+  /** Grid gaps are fine-pointer targets: touch adds from the rows between sections and the end (round 2, item 9). */
   readonly insertionGaps = computed<GridInsertionTarget[]>(() => {
-    if (!this.layoutEditable() || this.layoutMode() !== 'grid') return [];
-    const placements = this.store.placements();
-    return gridInsertionGaps(placements.map((placement) => placementSpan(placement))).flatMap((gap) => {
+    if (!this.layoutEditable() || this.displayedMode() !== 'grid' || this.coarse()) return [];
+    const placements = this.displayedPlacements();
+    return gridInsertionGaps(placements.map((placement) => this.layoutSpan(placement))).flatMap((gap) => {
       const hostPlacement = placements[gap.index - 1];
       if (hostPlacement === undefined) return [];
       return [{
         ...gap,
         hostId: placementId(hostPlacement),
         beforeId: placements[gap.index] === undefined ? null : placementId(placements[gap.index]!),
-        hostSpan: placementSpan(hostPlacement),
+        hostSpan: this.layoutSpan(hostPlacement),
       }];
     });
   });
@@ -274,11 +432,15 @@ export class ProjectCanvas {
     });
     inject(DestroyRef).onDestroy(() => {
       this.destroyed = true;
+      this.settleExpected();
+      this.motion.skip();
       this.releaseArrivalWatch();
       this.releaseLift?.();
       this.releaseScrollHold();
     });
     this.watchRemovalSettling();
+    this.watchLayoutChanges();
+    this.watchFlowOnly();
     // The working placement stays still while placements above it grow (Slice 75, W1-030).
     afterNextRender(() => {
       this.releaseScrollHold = attachScrollHold(this.host.nativeElement, '.section-canvas__item');
@@ -448,8 +610,161 @@ export class ProjectCanvas {
       : shortcutNameOf(placement.shortcut.source, placement.shortcut.sourceProjectName);
   }
 
+  /** The width shown: a resize's preview over the displayed layout's span. */
   displayedSpan(placement: ProjectCanvasPlacement): SectionColumnSpan {
-    return this.resizePreview()[placementId(placement)] ?? placementSpan(placement);
+    return this.resizePreview()[placementId(placement)] ?? this.layoutSpan(placement);
+  }
+
+  /** The displayed layout's span, without a preview. */
+  private layoutSpan(placement: ProjectCanvasPlacement): SectionColumnSpan {
+    return this.displayedLayout()?.spans[placementId(placement)] ?? placementSpan(placement);
+  }
+
+  /**
+   * Slice 85.5: the state-keyed motion entry. A layout, order or span change reaching the inputs or the store does not
+   * reach the template directly: this effect hands it to `CanvasMotion`, which carries it to `displayedLayout`. A first
+   * render, a page change, an add or a remove and a gesture's own result (a drop, a resize's release, which showed it
+   * already) land at once; the person's own discrete change (announced with `expectChange`, or Undo and Redo) runs in a
+   * View Transition; anything else came from elsewhere and plays by FLIP. While a gesture runs, `CanvasMotion` holds a
+   * change that would animate until the gesture ends (step 6a), and the gesture's own result supersedes it.
+   */
+  private watchLayoutChanges(): void {
+    let stepping = false;
+    effect(() => {
+      const pending = this.history?.transitionPending() ?? null;
+      if (pending !== null) this.historyStepUntil = Number.POSITIVE_INFINITY;
+      else if (stepping) this.historyStepUntil = performance.now() + HISTORY_STEP_MS;
+      stepping = pending !== null;
+    });
+    effect(() => {
+      const next = this.targetLayout();
+      untracked(() => this.present(next));
+    });
+  }
+
+  private present(next: CanvasLayout): void {
+    const shown = this.displayedLayout();
+    if (shown !== null && sameLayout(shown, next)) return;
+    const expected = this.takeExpected();
+    // A rotation or a window resize that crosses the flow-only rule lands at once: the viewport itself just jumped, and
+    // the canvas follows it in the same frame, as everything else on the page does (post-Gate-2).
+    const kind: MotionKind =
+      shown === null || shown.context !== next.context || !sameMembers(shown, next) || expected?.kind === 'gesture'
+      || shown.flowOnly !== next.flowOnly ? 'instant'
+      : expected?.kind === 'own' || performance.now() < this.historyStepUntil ? 'discrete' : 'elsewhere';
+    const switching = kind !== 'instant' && shown !== null && shown.mode !== next.mode;
+    // Round 2, item 7: the canvas holds the larger of its old and new heights until the switch ends.
+    const heldHeight = switching ? this.canvasElement()?.getBoundingClientRect().height ?? 0 : 0;
+    const sequence = ++this.layoutSequence;
+    const run = this.motion.run({
+      kind,
+      pace: shown !== null && shown.mode !== next.mode ? 'slow' : expected?.pace ?? 'base',
+      apply: () => {
+        this.displayedLayout.set(this.targetLayout());
+        this.switching.set(switching);
+      },
+      render: () => this.renderNow(),
+      rendered: () => {
+        this.releaseScrollHold.check();
+        if (heldHeight > 0) this.holdCanvasHeight(heldHeight);
+      },
+      items: () => this.placementElements(),
+    });
+    void run.updateCallbackDone.then(() => expected?.settle());
+    void run.finished.then(() => {
+      if (this.layoutSequence !== sequence) return;
+      this.switching.set(false);
+      this.holdCanvasHeight(0);
+    });
+  }
+
+  /**
+   * Post-Gate-2 (WCAG 2.4.3): a rotation or a window resize across the flow-only rule removes the picker, the Width tool
+   * and the resize handles, or brings them back (and a card's new width can fold its tools). Focus the change took goes
+   * to the nearest control that shows: in a card, its Width tool or else its first tool (grip or Section button); from
+   * the picker, the first card's first tool, which follows it in the reading order, or else the canvas. Focus the
+   * change left alone stays. The effect runs before the template takes the change, so it still sees where focus was.
+   */
+  private watchFlowOnly(): void {
+    let previous: boolean | null = null;
+    effect(() => {
+      const flowOnly = this.flowOnly();
+      const changed = previous !== null && previous !== flowOnly;
+      previous = flowOnly;
+      if (changed) untracked(() => this.keepFocusThroughViewportChange());
+    });
+  }
+
+  private keepFocusThroughViewportChange(): void {
+    const active = document.activeElement;
+    if (!(active instanceof HTMLElement) || !this.host.nativeElement.contains(active)) return;
+    const fromBar = active.closest('[data-canvas-bar]') !== null;
+    const card = active.closest<HTMLElement>('[data-section-canvas] > .section-canvas__item');
+    const id = card?.dataset['sectionId'] ?? card?.dataset['shortcutId'] ?? null;
+    if (!fromBar && id === null) return;
+    afterNextRender(() => {
+      const now = document.activeElement;
+      if (now !== null && now !== document.body && now.isConnected && shows(now)) return;
+      if (id !== null) {
+        const placement = this.placementElement(id);
+        if (placement !== null) focusFirstShown(placement, WIDTH_ANCHOR) ?? focusFirstShown(placement, MOVE_ANCHOR);
+        return;
+      }
+      const first = this.placementElements()[0];
+      if ((first === undefined ? null : focusFirstShown(first, MOVE_ANCHOR)) === null) this.canvasElement()?.focus();
+    }, { injector: this.injector });
+  }
+
+  /**
+   * Says the next layout change is the canvas's own: `own` (a discrete change, a View Transition at `pace`) or
+   * `gesture` (lands at once). Resolves once that change is in the DOM, or after `EXPECTED_CHANGE_MS` if none came.
+   */
+  private expectChange(kind: 'own' | 'gesture', pace: MotionPace = 'base'): Promise<void> {
+    this.settleExpected();
+    return new Promise<void>((resolve) => {
+      const expected = { kind, pace, until: performance.now() + EXPECTED_CHANGE_MS, settle: resolve };
+      this.expected = expected;
+      this.expectedTimer = setTimeout(() => {
+        if (this.expected === expected) this.settleExpected();
+      }, EXPECTED_CHANGE_MS);
+    });
+  }
+
+  private takeExpected(): { kind: 'own' | 'gesture'; pace: MotionPace; settle: () => void } | null {
+    const expected = this.expected;
+    if (this.expectedTimer !== null) clearTimeout(this.expectedTimer);
+    this.expectedTimer = null;
+    this.expected = null;
+    if (expected === null) return null;
+    if (performance.now() > expected.until) {
+      expected.settle();
+      return null;
+    }
+    return expected;
+  }
+
+  private settleExpected(): void {
+    this.takeExpected()?.settle();
+  }
+
+  /** Inside a View Transition's update callback: render the new state now. */
+  private renderNow(): void {
+    if (!this.destroyed) this.changeDetector.detectChanges();
+  }
+
+  private canvasElement(): HTMLElement | null {
+    return this.host.nativeElement.querySelector<HTMLElement>('[data-section-canvas]');
+  }
+
+  private placementElements(): HTMLElement[] {
+    return [...this.host.nativeElement.querySelectorAll<HTMLElement>('[data-section-canvas] > .section-canvas__item')];
+  }
+
+  /** Holds the canvas at least `height` tall during a switch, so nothing below it snaps; 0 lets it go. */
+  private holdCanvasHeight(height: number): void {
+    const canvas = this.canvasElement();
+    if (canvas === null) return;
+    canvas.style.minHeight = height > canvas.getBoundingClientRect().height ? `${height}px` : '';
   }
 
   /** Every handle measures the same track, so one stable function serves them all. */
@@ -462,8 +777,67 @@ export class ProjectCanvas {
     };
   };
 
+  /**
+   * A resize's live width. A keyboard step is a discrete change, so it runs through `CanvasMotion` on the fast token
+   * (and is dropped if the resize ended before its transition's update callback); a pointer's snap is the gesture
+   * itself, rendered at once and animated by `CanvasMotion.snap` on the fast token (step 6b).
+   */
   setResizePreview(id: string, span: SectionColumnSpan): void {
-    this.resizePreview.update((current) => ({ ...current, [id]: span }));
+    const apply = () => this.resizePreview.update((current) => ({ ...current, [id]: span }));
+    if (this.pointerResize === id) {
+      this.snapResize(id, 'fast', apply);
+      return;
+    }
+    if (this.activeResize() !== id) {
+      apply();
+      return;
+    }
+    this.runDiscrete('fast', () => {
+      if (this.activeResize() === id) apply();
+    });
+  }
+
+  /** One discrete change the canvas makes to its own displayed state (a keyboard resize step, its Escape). */
+  private runDiscrete(pace: MotionPace, apply: () => void): void {
+    this.motion.run({
+      kind: 'discrete',
+      pace,
+      apply,
+      render: () => this.renderNow(),
+      rendered: () => this.releaseScrollHold.check(),
+      items: () => this.placementElements(),
+    });
+  }
+
+  /**
+   * A pointer resize's snap or rollback (step 6b): rendered at once, then each plate slides from where it showed, the
+   * resized plate's growth is revealed, and each handle (and the resized one's badge) follows its card's end edge. Plates, not wrappers: the
+   * wrappers keep the layout boxes everything else reads.
+   */
+  private snapResize(id: string, pace: MotionPace, apply: () => void): void {
+    const finished = this.motion.snap({
+      pace,
+      apply,
+      render: () => this.renderNow(),
+      rendered: () => this.releaseScrollHold.check(),
+      placements: () => this.placementElements().flatMap((item) => {
+        const plate = plateOf(item);
+        if (plate === null) return [];
+        // Every handle's bar follows its card's end edge, so one shown again after a rollback is never ahead of its
+        // plate; the handle's target stays at its layout place, so a press there lands while the bar slides.
+        const edges = [...item.querySelectorAll<HTMLElement>(':scope > app-section-resize-handle .mark, :scope > [data-span-badge]')];
+        const resized = item.dataset['sectionId'] === id || item.dataset['shortcutId'] === id;
+        return [resized ? { item, plate, edges, resized } : { item, plate, edges }];
+      }),
+    });
+    const sequence = ++this.snapSequence;
+    this.snapRunning = true;
+    // The card stays raised until its last snap has finished, unless another resize has raised its own.
+    void finished.then(() => {
+      if (this.snapSequence !== sequence) return;
+      this.snapRunning = false;
+      if (this.raisedResize() === id && this.activeResize() !== id) this.raisedResize.set(null);
+    });
   }
 
   clearResizePreview(id: string): void {
@@ -475,16 +849,156 @@ export class ProjectCanvas {
     });
   }
 
+  /** A resize began; a pointer's is a gesture, so no View Transition runs until it ends. */
+  startResize(placement: ProjectCanvasPlacement, source: ResizeSource = 'keyboard'): void {
+    const id = placementId(placement);
+    this.activeResize.set(id);
+    this.raisedResize.set(id);
+    if (source === 'pointer' && this.pointerResize === null) {
+      this.pointerResize = id;
+      this.motion.beginGesture();
+    }
+  }
+
+  /**
+   * A pointer release, Enter or blur: one write, one history step, one announcement. The preview already showed the
+   * width, so the store's change is a gesture's result and lands at once.
+   */
   commitResize(placement: ProjectCanvasPlacement, span: SectionColumnSpan): void {
     const id = placementId(placement);
     this.clearResizePreview(id);
-    if (span === placementSpan(placement)) return;
-    if (placement.kind === 'section') void this.store.setColumnSpan(placement.section.id, span);
-    else void this.store.setColumnSpanShortcut(placement.shortcut.id, span);
+    this.endResize(id);
+    this.writeSpan(placement, span, 'gesture');
   }
 
+  /**
+   * Escape or a cancelled pointer: a keyboard draft's width goes back as a discrete change, a pointer's through the
+   * snap on the base token (the rollback, step 6b).
+   */
   cancelResize(placement: ProjectCanvasPlacement): void {
-    this.clearResizePreview(placementId(placement));
+    const id = placementId(placement);
+    if (this.pointerResize === id) {
+      // The rollback renders the resize's end with it: the guide, the badge and the hidden handles go in the same frame
+      // the width goes back (design review round 3, item 1).
+      this.snapResize(id, 'base', () => {
+        this.clearResizePreview(id);
+        this.activeResize.set(null);
+      });
+      this.endResize(id);
+      this.announce('Resize cancelled.');
+      return;
+    }
+    if (!(id in this.resizePreview())) this.clearResizePreview(id);
+    else this.runDiscrete('base', () => this.clearResizePreview(id));
+    if (this.endResize(id)) this.announce('Resize cancelled.');
+  }
+
+  /** The Width menu's choice (WCAG 2.5.7): the resize's write and history step, animated as a discrete change. */
+  chooseWidth(placement: ProjectCanvasPlacement, span: SectionColumnSpan): void {
+    this.writeSpan(placement, span, 'own');
+  }
+
+  private writeSpan(placement: ProjectCanvasPlacement, span: SectionColumnSpan, kind: 'own' | 'gesture'): void {
+    if (span === placementSpan(placement)) return;
+    const id = placementId(placement);
+    const focusInCard = this.placementElement(id)?.contains(document.activeElement) === true;
+    const shown = this.expectChange(kind);
+    this.announce(spanAnnouncement(this.placementName(placement), this.layoutMode(), span));
+    if (placement.kind === 'section') void this.store.setColumnSpan(placement.section.id, span);
+    else void this.store.setColumnSpanShortcut(placement.shortcut.id, span);
+    if (focusInCard) {
+      void shown.then(() => {
+        if (!this.destroyed) afterNextRender(() => this.keepFocusShown(id, WIDTH_ANCHOR), { injector: this.injector });
+      });
+    }
+  }
+
+  /**
+   * Design review round 3d (must-fix 1, WCAG 2.4.3): a new width can fold or unfold a narrow card's tools (a container
+   * query), hiding the control that had focus, which the browser then drops to the body. Focus lost that way goes to the
+   * card's control that shows (`anchor`); focus the person moved elsewhere is left alone.
+   */
+  private keepFocusShown(id: string, anchor: string): void {
+    const card = this.placementElement(id);
+    if (card === null) return;
+    const active = document.activeElement;
+    const lost = active === null || active === document.body || (card.contains(active) && !shows(active));
+    if (lost) focusFirstShown(card, anchor);
+  }
+
+  private placementElement(id: string): HTMLElement | null {
+    return this.placementElements().find((element) => element.dataset['sectionId'] === id || element.dataset['shortcutId'] === id) ?? null;
+  }
+
+  /** Ends the resize of `id`, if it is the one running; says whether it was. */
+  private endResize(id: string): boolean {
+    const pointer = this.pointerResize === id;
+    if (pointer) {
+      this.pointerResize = null;
+      this.motion.endGesture();
+    }
+    // A pointer's last snap lowers the card when it has finished (`snapResize`); anything else lowers it now.
+    if (!(pointer && this.snapRunning) && this.raisedResize() === id) this.raisedResize.set(null);
+    if (this.activeResize() !== id) return false;
+    this.activeResize.set(null);
+    return true;
+  }
+
+
+  /**
+   * A CDK drag is a gesture (Slice 85.5): no View Transition runs and a layout change from elsewhere is held until it
+   * ends. In grid the sort's plates start where their wrappers are.
+   */
+  dragStarted(): void {
+    this.sorting.set(true);
+    // CDK's preview is a clone of the card, grip and ids and all, left in the document until it settles: a picture of
+    // the card, so assistive technology and the pointer skip it (the card itself is in its slot).
+    for (const preview of document.querySelectorAll<HTMLElement>('.section-canvas__item.cdk-drag-preview')) {
+      preview.setAttribute('aria-hidden', 'true');
+      preview.setAttribute('inert', '');
+    }
+    this.motion.beginGesture();
+    if (this.displayedMode() === 'grid') this.motion.trackSort(this.placementElements());
+  }
+
+  /**
+   * The sort moved the placeholder (`cdkDropListSorted`). Flow's siblings slide on CDK's own transforms (a CSS
+   * transition); grid's mixed sort moves DOM nodes, so each wrapper's plate slides by FLIP while the wrapper keeps the
+   * layout box CDK's `elementFromPoint` reads (step 0: a FLIP of the wrappers sorted 18 times instead of once).
+   */
+  sorted(): void {
+    if (this.displayedMode() !== 'grid') return;
+    this.motion.slidePlates(this.placementElements().flatMap((item) => {
+      const plate = plateOf(item);
+      return plate === null ? [] : [{ item, plate }];
+    }));
+  }
+
+  dragEnded(): void {
+    this.sorting.set(false);
+    this.motion.endSort();
+    this.motion.endGesture();
+  }
+
+  /** The picker's choice: the shell paints it at once, and the switch is the person's own (a View Transition). */
+  chooseLayout(mode: ProjectLayoutMode): void {
+    void this.expectChange('own', 'slow');
+    this.onLayoutModeChange()(mode);
+    // Design review round 3 (accessibility, nit 10): a pointer's choice is said in the live region, as a resize's or a
+    // move's is; a keyboard choice is heard as the focused segment's pressed state, so it is not said twice.
+    const active = document.activeElement;
+    const keyboard = active instanceof HTMLElement && active.closest('app-layout-picker') !== null && focusVisible(active);
+    if (!keyboard) this.announce(`Layout set to ${mode}.`);
+  }
+
+  /**
+   * The live region's words, cleared first and flushed, so the same words said twice are heard twice (design review
+   * round 2, item 15).
+   */
+  private announce(text: string): void {
+    this.liveAnnouncement.set('');
+    this.changeDetector.detectChanges();
+    this.liveAnnouncement.set(text);
   }
 
   gapTargetsAfter(placement: ProjectCanvasPlacement): GridInsertionTarget[] {
@@ -509,7 +1023,7 @@ export class ProjectCanvas {
     const direction = moveDirectionFor(event.key);
     if (direction === null) return;
     event.preventDefault();
-    if (!this.store.orderComplete() || this.keyboardMovePending().has(id)) return;
+    if (!this.store.orderComplete()) return;
     void this.moveWithKeyboard(id, direction);
   }
 
@@ -538,9 +1052,19 @@ export class ProjectCanvas {
     const data = event.item.data as { kind?: string; id?: string } | string;
     const isShortcut = typeof data !== 'string' && data.kind === 'shortcut';
     const id = (typeof data === 'string' ? data : data.id) as string;
+    // Dropped where it started: nothing to write or say.
+    if (event.previousIndex === event.currentIndex) return;
+    const placements = this.store.placements();
+    const moved = placements.find((placement) => placementId(placement) === id);
+    const position = this.storePositionOfDrop(id, event.previousIndex, event.currentIndex);
+    // The drop showed where it lands: the store's new order is the gesture's result and lands at once.
+    void this.expectChange('gesture');
     const persisted = isShortcut
-      ? await this.store.moveShortcut(id as SectionShortcutId, event.currentIndex)
-      : await this.store.moveSection(id as SectionId, event.currentIndex);
+      ? await this.store.moveShortcut(id as SectionShortcutId, position)
+      : await this.store.moveSection(id as SectionId, position);
+    if (persisted && moved !== undefined) {
+      this.announce(`Moved ${this.placementName(moved)} to position ${position + 1} of ${placements.length}.`);
+    }
     if (!persisted && this.pageId() === droppedPageId) {
       this.canvasMounted.set(false);
       this.changeDetector.detectChanges();
@@ -549,32 +1073,76 @@ export class ProjectCanvas {
     }
   }
 
+  /**
+   * CDK's indices count the displayed order, which a change from elsewhere held during the drag leaves behind the
+   * store's (step 9 review). The drop keeps the neighbour it showed: moved down, the placement lands after the one now
+   * displayed before it; moved up, before the one now displayed after it. With nothing held the two orders agree and
+   * this is `currentIndex`.
+   */
+  private storePositionOfDrop(id: string, previousIndex: number, currentIndex: number): number {
+    const shown = this.displayedPlacements().map(placementId).filter((other) => other !== id);
+    const rest = this.store.placements().map(placementId).filter((other) => other !== id);
+    if (currentIndex > previousIndex) {
+      const after = shown[currentIndex - 1];
+      return after === undefined ? 0 : rest.indexOf(after) + 1;
+    }
+    const before = shown[currentIndex];
+    return before === undefined || !rest.includes(before) ? rest.length : rest.indexOf(before);
+  }
+
+  /**
+   * A grip's or the Section menu's one-place move. A move key pressed while this placement's move is pending is queued
+   * (design review round 3, accessibility item 5): the queued presses' net move runs as one more move once the pending
+   * one has landed and focus is back on the grip.
+   */
   async moveWithKeyboard(id: string, direction: 'previous' | 'next'): Promise<void> {
+    const step = direction === 'previous' ? -1 : 1;
+    if (this.keyboardMovePending().has(id)) {
+      this.queuedMoves.set(id, (this.queuedMoves.get(id) ?? 0) + step);
+      return;
+    }
+    await this.moveBy(id, step);
+  }
+
+  private async moveBy(id: string, delta: number): Promise<void> {
     if (!this.layoutEditable()) return;
+    // A drag, or its drop's settle, holds the dragged wrapper out of the list: one move at a time (step 6a).
+    if (this.sorting()) return;
     const placements = this.store.placements();
     const from = placements.findIndex((placement) => placementId(placement) === id);
     if (from < 0) return;
-    const position = from + (direction === 'previous' ? -1 : 1);
-    if (position < 0 || position >= placements.length) return;
+    const position = Math.max(0, Math.min(placements.length - 1, from + delta));
+    if (position === from) return;
     const moved = placements[from]!;
+    // Design review round 3d (should-fix 2): a move from the Section menu comes back to that card's Section button (the
+    // menu-button pattern, as on touch), so a folded card's grip does not become a tab stop; a grip's move keeps the grip.
+    const fromMenu = document.activeElement instanceof HTMLElement && document.activeElement.matches('[data-section-menu-open]')
+      && this.placementElement(id)?.contains(document.activeElement) === true;
     this.keyboardMovePending.update((current) => new Set(current).add(id));
+    // A discrete change of the person's own: a View Transition. Focus waits for its update callback, so it lands on
+    // the new DOM, not the old state's snapshot.
+    const shown = this.expectChange('own');
     const ok = moved.kind === 'section'
       ? await this.store.moveSection(moved.section.id, position)
       : await this.store.moveShortcut(moved.shortcut.id, position);
     if (ok) {
-      this.liveAnnouncement.set(`Moved ${this.placementName(moved)} to position ${position + 1} of ${placements.length}.`);
+      this.announce(`Moved ${this.placementName(moved)} to position ${position + 1} of ${placements.length}.`);
     }
+    await shown;
+    if (this.destroyed) return;
     afterNextRender(() => {
-      // On touch (Slice 85.1 R8) the moved item's Section button takes focus; there is no grip.
-      const handle = [...this.host.nativeElement.querySelectorAll<HTMLElement>('[data-section-drag-handle], [data-shortcut-drag-handle], [data-section-menu-open]')]
-        .find((element) => element.closest<HTMLElement>('[data-section-id], [data-shortcut-id]')?.dataset['sectionId'] === id
-          || element.closest<HTMLElement>('[data-section-id], [data-shortcut-id]')?.dataset['shortcutId'] === id);
-      handle?.focus();
+      // A grip's move keeps the grip; a menu's (and every move on touch, Slice 85.1 R8, where there is no grip) the
+      // moved card's Section button that shows.
+      const card = this.placementElement(id);
+      if (card !== null) focusFirstShown(card, fromMenu ? '[data-section-menu-open]' : MOVE_ANCHOR);
+      const queued = ok ? this.queuedMoves.get(id) ?? 0 : 0;
+      this.queuedMoves.delete(id);
       this.keyboardMovePending.update((current) => {
         const next = new Set(current);
         next.delete(id);
         return next;
       });
+      if (queued !== 0) void this.moveBy(id, queued);
     }, { injector: this.injector });
   }
 
@@ -746,6 +1314,12 @@ export class ProjectCanvas {
 
 /** The canvas's own create refusals: product sentences with no host reason, so no Details (Slice 78). */
 const refusal = (sentence: string): Failure => ({ sentence, reason: null });
+/** A placement wrapper's one plate, the card (step 6a). */
+const plateOf = (item: HTMLElement): HTMLElement | null => item.querySelector<HTMLElement>(':scope > .section-canvas__plate');
+
+/** The drag boundary's block extent either side of the viewport: far enough that nothing clamps. */
+const UNBOUNDED = 1_000_000;
+
 const INSERTION_POINT_GONE = 'That insertion point is no longer available. Close this dialog and choose another point.';
 
 const placementId = (placement: ProjectCanvasPlacement): string =>
@@ -763,3 +1337,4 @@ const requestedSectionId = (fragment: string | null): SectionId | null => {
   const id = fragment.slice('section-'.length);
   return id === '' ? null : (id as SectionId);
 };
+

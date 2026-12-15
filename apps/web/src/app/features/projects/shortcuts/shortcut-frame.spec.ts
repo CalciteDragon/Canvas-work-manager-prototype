@@ -423,3 +423,53 @@ describe('ShortcutFrame on touch (85.1 R8)', () => {
     expect((fixture.nativeElement as HTMLElement).querySelector(`#${id}`)).not.toBeNull();
   });
 });
+
+// Slice 85.5 step 6a (design review round 2, item 19): in grid, Up and Down still move one place in the order, which
+// is the grid's reading order; the grip says so in a hint shown with its keyboard focus and named as its description.
+describe('ShortcutFrame — the grid grip’s hint (Slice 85.5, step 6a)', () => {
+  beforeEach(() => TestBed.configureTestingModule({ providers: [provideRouter([])] }));
+
+  it('in grid the grip is described by the reading-order hint', () => {
+    const fixture = render();
+    fixture.componentRef.setInput('widthMode', 'grid');
+    fixture.detectChanges();
+    const grip = query(fixture, '[data-shortcut-drag-handle]')!;
+    const id = grip.getAttribute('aria-describedby');
+    expect(id).toBeTruthy();
+    const hint = fixture.nativeElement.querySelector(`[id="${id}"]`) as HTMLElement;
+    expect(hint.textContent?.trim()).toBe('Up and Down move in reading order.');
+    expect(hint.getAttribute('role')).toBe('tooltip');
+    // It follows the grip, so the grip's keyboard focus shows it.
+    expect(grip.nextElementSibling).toBe(hint);
+  });
+
+  // Design review round 3 (accessibility, item 6): in flow the grip says what its keys do too, with no visible hint.
+  it('in flow, and without a width mode, the grip is described by "Up and Down move it one place." with no visible hint', () => {
+    const fixture = render();
+    for (const mode of ['flow', null] as const) {
+      fixture.componentRef.setInput('widthMode', mode);
+      fixture.detectChanges();
+      const grip = query(fixture, '[data-shortcut-drag-handle]')!;
+      const id = grip.getAttribute('aria-describedby');
+      expect(id).toBeTruthy();
+      const description = fixture.nativeElement.querySelector(`[id="${id}"]`) as HTMLElement;
+      expect(description.textContent?.trim()).toBe('Up and Down move it one place.');
+      expect(description.classList).toContain('visually-hidden');
+      expect(query(fixture, 'app-move-hint')).toBeNull();
+    }
+  });
+
+  it('Escape hides it with focus kept (WCAG 1.4.13); leaving the grip resets it', () => {
+    const fixture = render();
+    fixture.componentRef.setInput('widthMode', 'grid');
+    fixture.detectChanges();
+    const grip = query(fixture, '[data-shortcut-drag-handle]')!;
+    const escape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    grip.dispatchEvent(escape);
+    fixture.detectChanges();
+    expect(query(fixture, 'app-move-hint')!.classList).toContain('move-hint--dismissed');
+    grip.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+    fixture.detectChanges();
+    expect(query(fixture, 'app-move-hint')!.classList).not.toContain('move-hint--dismissed');
+  });
+});

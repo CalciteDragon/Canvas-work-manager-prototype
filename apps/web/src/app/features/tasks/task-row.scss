@@ -1,4 +1,15 @@
-:host { display: block; }
+@use '../../../styles/breakpoints';
+
+/* Slice 85.5 step 6b: the row's own width decides its layout, so a Task List in a narrow card (4 or 6 of 12 columns,
+   or at 1024 on touch, where the control is 44 px) stacks like a phone's row instead of leaving its title a letter
+   wide beside the meta and tools. */
+:host { display: block; container-type: inline-size; }
+@container (max-width: #{breakpoints.$row-stack}) {
+  .object-row { grid-template-columns: var(--object-row-control-width) minmax(0, 1fr) auto; }
+  .object-row__title { grid-column: 2 / -1; }
+  .object-row__meta { grid-column: 2; grid-row: 2; }
+  .object-row__tools { grid-column: 3; grid-row: 2; justify-self: end; }
+}
 .task-row__body { display: contents; }
 .task-row--selected { box-shadow: var(--control-selected-ring); }
 /* Forced colours drop box-shadow, so the selection becomes a Highlight outline there (Slice 82.2 R3.2). */

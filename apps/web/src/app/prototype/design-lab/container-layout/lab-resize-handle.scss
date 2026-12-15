@@ -1,0 +1,39 @@
+// The Lab's handle is the product's (`section-resize-handle.scss`, the first style sheet); this sheet only holds a
+// state still for the review set, and keeps the tip in the DOM so a held focus state shows it.
+:host([data-lab-state]:not([data-lab-state='rest'])) {
+  opacity: 1;
+}
+
+[data-resize-handle]:is(.is-hover, .is-focus) .mark {
+  inline-size: var(--canvas-handle-bar-active);
+  block-size: min(var(--canvas-handle-bar-length-active), calc(100% - var(--space-4)));
+  background: var(--color-accent);
+}
+
+[data-resize-handle].is-focus .ring {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+}
+
+[data-resize-handle].is-pressed .mark {
+  inline-size: var(--canvas-handle-bar-active);
+  block-size: min(calc(100% - var(--space-4)), max(var(--canvas-handle-bar-length-active), calc(100% - var(--radius-lg) * 2)));
+  background: var(--color-accent);
+}
+
+.tip {
+  display: none;
+}
+
+[data-resize-handle]:is(:focus-visible, .is-focus):not(:active, .is-pressed) .tip {
+  display: block;
+}
+
+@media (forced-colors: active) {
+  [data-resize-handle]:is(.is-hover, .is-focus, .is-pressed) .mark {
+    background: Highlight;
+  }
+
+  [data-resize-handle].is-focus .ring {
+    outline-color: Highlight;
+  }
+}

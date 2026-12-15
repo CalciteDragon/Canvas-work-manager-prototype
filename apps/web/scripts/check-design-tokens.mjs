@@ -170,6 +170,10 @@ const checkCss = (css, file, options = {}) => {
     if (lengthViolation(bare, scanned)) findings.push({ file, line, column, rule: 'literal-length' });
     if (property === 'z-index' && /(^|[^\w-])-?\d/.test(scanned)) findings.push({ file, line, column, rule: 'literal-z-index' });
     if (property === 'font-weight' && /(^|[^\w-])\d/.test(scanned)) findings.push({ file, line, column, rule: 'literal-font-weight' });
+    // Slice 85.5 (K6): durations are the motion tokens, so reduced motion's cap and `--motion-scale` reach every one.
+    if (/(transition|animation)/.test(bare) && [...scanned.matchAll(/(?<![\w.-])(\d*\.?\d+)m?s\b/g)].some(([, amount]) => Number(amount) !== 0)) {
+      findings.push({ file, line, column, rule: 'literal-duration' });
+    }
     if (property === 'opacity' && [...scanned.matchAll(/(?<![\w-])-?\d*\.?\d+%?/g)].some(([literal]) => {
       const magnitude = Number(literal.replace('%', ''));
       return magnitude !== 0 && magnitude !== (literal.endsWith('%') ? 100 : 1);
@@ -319,7 +323,7 @@ const readOptional = async (path) => {
 };
 const [breakpointScss, breakpointTs] = await Promise.all([readOptional(BREAKPOINTS_FILE), readOptional(breakpointTsPath)]);
 if (breakpointScss !== null && breakpointTs !== null) {
-  for (const [constant, variable] of [['SHELL_NARROW_BREAKPOINT', 'shell-narrow'], ['WORKSPACE_NARROW_BREAKPOINT', 'workspace-narrow']]) {
+  for (const [constant, variable] of [['SHELL_NARROW_BREAKPOINT', 'shell-narrow'], ['WORKSPACE_NARROW_BREAKPOINT', 'workspace-narrow'], ['PHONE_LANDSCAPE_MAX_HEIGHT', 'phone-landscape-height']]) {
     const sassValue = new RegExp(`\\$${variable}:\\s*([^;]+);`).exec(breakpointScss)?.[1].trim();
     const tsMatch = new RegExp(`export const ${constant}\\s*=\\s*['"]([^'"]+)['"]`).exec(breakpointTs);
     if (sassValue === undefined || tsMatch?.[1] !== sassValue) findings.push({ file: 'app/core/layout/breakpoints.ts', line: tsMatch === null ? 1 : breakpointTs.slice(0, tsMatch.index).split('\n').length, column: 1, rule: 'breakpoint-mismatch' });

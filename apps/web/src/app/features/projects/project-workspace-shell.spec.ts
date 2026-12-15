@@ -635,6 +635,24 @@ describe('ProjectWorkspaceShell — §23’s workspace and §68’s routes', () 
     expect((component as ProjectWorkspaceShell).place().currentKind).toBe('home');
   });
 
+  // Slice 85.5: the canvas's layout picker reaches the store through the page outlet's callback, and the canvas
+  // repaints from the shell's optimistic record before the write answers.
+  it('writes the canvas picker’s choice through the stable layout callback, painting it at once', async () => {
+    const { harness, gateway } = await open('/projects/project-renovation');
+    const shell = harness.fixture.debugElement.query(By.directive(ProjectWorkspaceShell)).componentInstance as ProjectWorkspaceShell;
+    const callback = shell.rendererInputs()!.onLayoutModeChange;
+    expect(shell.rendererInputs()!.onLayoutModeChange).toBe(callback);
+
+    query(harness, '[data-canvas-bar] [data-layout-option="grid"]')!.click();
+    harness.fixture.detectChanges();
+    expect(query(harness, '[data-section-canvas]')?.classList).toContain('section-canvas--grid');
+    await settle(harness);
+
+    expect(gateway.calls.filter(({ method }) => method === 'projects.update').map(({ argument }) => argument))
+      .toEqual([{ id: 'project-renovation', input: { projectLayoutMode: 'grid' } }]);
+    expect(query(harness, '[data-canvas-bar] [data-layout-option="grid"]')?.getAttribute('aria-pressed')).toBe('true');
+  });
+
   it('gives a sub-project one canvas and its root’s place, with no current page kind', async () => {
     const { harness, component } = await open('/projects/project-cabinets');
 

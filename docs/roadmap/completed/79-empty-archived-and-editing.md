@@ -563,7 +563,7 @@ Next-chat handoff.
 - **Bundle:** 1,149.996 kB initial after step 7 (4 bytes left); 1,149.74 kB after step 6; 1,148.95 kB after step 5; 1,146.90 kB initial after step 4b; 1,144.74 kB after step 4a; 1,142.88 kB after step 3 (1,141.59 after step 2, 1,140.75 before; ceiling
   1,150 kB, not raised). Steps 4 and 8 put the banner and first-run block behind `@defer` (Q6 (a)).
 
-Redesign slice 6b-2 under the [UI/UX overhaul umbrella](../active/70-ui-ux-overhaul.md). It follows
+Redesign slice 6b-2 under the [UI/UX overhaul umbrella](../completed/70-ui-ux-overhaul.md). It follows
 [Slice 78](../completed/78-failures-and-loading.md) (6b-1, failures and loading). The user split 6b
 on 2026-10-29 and answered the shape questions under Build the same day. The protocol §8 comb
 runs after this slice closes; it is the umbrella's next step, not part of this slice.
@@ -638,7 +638,7 @@ At close:
   rig only with an uncommitted copy using the rig's port.
 
 Deferred:
-- To the [§8 comb](../active/70-ui-ux-overhaul.md#8-comb-list): the four real-use points (Q10), the
+- To the [§8 comb](../completed/70-ui-ux-overhaul.md#8-comb-list): the four real-use points (Q10), the
   Todos intro sentence (Q11), the refusal view's nested quotes and `[id]`s, the long toast messages
   listed under Step 13 Q9, and the dashboard rows' empty control gutter.
 - To slice 9: status casing outside the restore choice.
@@ -648,7 +648,7 @@ Deferred:
 
 Open: the user decided on 2026-11-05 that the next slice is a cascading project archive, which
 reverses this slice's "no cascade" premise. It needs its own plan and decision records; see the
-[umbrella's handoff](../active/70-ui-ux-overhaul.md#next-chat-handoff--phase-3-slice-plan). No
+[umbrella's handoff](../completed/70-ui-ux-overhaul.md#next-chat-handoff--phase-3-slice-plan). No
 screen-reader pass is recorded for the banner or the hidden-count sentences.
 
 Documentation updated:
@@ -1922,14 +1922,14 @@ written, with the answer added under it. The Defaults taken were accepted as wri
       affected cells. (b) adds nothing.
     - **Resolved (user decision, 2026-11-05): (b).** All four are left for the §8 comb, and Slice 79
       closes as built. They are on the
-      [umbrella's §8 comb list](../active/70-ui-ux-overhaul.md#8-comb-list).
+      [umbrella's §8 comb list](../completed/70-ui-ux-overhaul.md#8-comb-list).
 
 11. **The Todos intro sentence on an archived root.** (raised at Gate 2 by S79S13B; not decided at
     S79S13W or S79USE)
     - *Context.* On archived Home renovation, the page's own intro, "Open a row to work on it where
       it lives.", sits over "Restore to view N hidden todos.", where there are no rows to open.
     - **Resolved (user decision, 2026-11-05):** leave it for the §8 comb. It is on the
-      [umbrella's §8 comb list](../active/70-ui-ux-overhaul.md#8-comb-list).
+      [umbrella's §8 comb list](../completed/70-ui-ux-overhaul.md#8-comb-list).
 
 **Defaults taken** (small and non-shape-changing; say if any is wrong):
 

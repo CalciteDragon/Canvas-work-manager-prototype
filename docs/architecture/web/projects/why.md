@@ -68,13 +68,17 @@ prevents a re-render loop in a zoneless app (`project-page-contract.ts`,
 `section-contract.ts`).
 
 **Flow and grid both remain**, persisted per project; no freeform canvas
-([decision](../../../decisions/2026-08-flow-vs-grid-layout-experiment.md)). Direct canvas
+([decision](../../../decisions/2026-08-flow-vs-grid-layout-experiment.md)). They are switched from a picker at the
+canvas's top right, not the development panel, and the picker's write is last-write-wins on its own path
+([decision](../../../decisions/2026-12-layout-picker-on-the-canvas.md)). Direct canvas
 controls replace the View/Edit split: users move from a grip, resize in supported column
 steps, rename at the title, and create at a visible insertion point. Settings appear only
 for a type with an inspector; removal is one ID-only gesture whose cascade and recovery are
 decided by the domain, and its receipt Undo appears in the acting toast
 ([canvas chrome](../../../decisions/2026-09-canvas-chrome-is-revealed-not-moded.md),
-[removal and Undo](../../../decisions/2026-09-disposable-removal-and-immediate-undo.md)).
+[removal and Undo](../../../decisions/2026-09-disposable-removal-and-immediate-undo.md)). Resize has one handle, on the end edge, because a start-edge handle that moved the end edge read
+as broken; dragging is never the only way, so a Width menu offers the same four widths on every pointer (WCAG 2.5.7)
+([canvas chrome, 2026-12-14](../../../decisions/2026-09-canvas-chrome-is-revealed-not-moded.md)).
 
 **Header Undo/Redo and receipt Undo share one guard.** The header covers the displayed project's
 whole history; a toast offers the exact step just committed, including another owner's action.
@@ -213,6 +217,8 @@ undo its own receipt after checking that it remains next
 - [Contextual insertion names its position](../../../decisions/2026-09-contextual-insertion-names-its-position.md)
 - [Canvas chrome is revealed, not moded](../../../decisions/2026-09-canvas-chrome-is-revealed-not-moded.md)
 - [Flow and grid both remain prototype layout candidates](../../../decisions/2026-08-flow-vs-grid-layout-experiment.md)
+- [The layout switch is a picker on the canvas](../../../decisions/2026-12-layout-picker-on-the-canvas.md)
+- [Canvas motion: View Transitions for one's own discrete changes, FLIP for the rest](../../../decisions/2026-12-canvas-motion.md)
 - [View Mode shows work; Edit Layout Mode shows canvas chrome](../../../decisions/2026-08-view-mode-section-chrome.md) (superseded)
 - [The project header's Quick Add adds a section](../../../decisions/2026-08-project-header-quick-add.md) (amended)
 - [The smallest surface that makes §81's project verbs demonstrable](../../../decisions/2026-08-project-create-edit-archive-surface.md)

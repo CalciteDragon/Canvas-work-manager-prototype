@@ -13,7 +13,7 @@ and each form shows its commit action as the primary one.
 §21 (primitives before polished pages; no literals; new control-size tokens), §22 (both themes),
 §67 (the Lab's buttons and inputs panels show the real primitives), §69 (verification), §77
 (design-first use; tests change with intent), §79 (friction notes). The umbrella
-[70](../active/70-ui-ux-overhaul.md) and the [overhaul protocol](../../guides/ui-ux-overhaul-protocol.md) §6–§7
+[70](../completed/70-ui-ux-overhaul.md) and the [overhaul protocol](../../guides/ui-ux-overhaul-protocol.md) §6–§7
 apply. Governing decisions:
 - [Depth direction](../../decisions/2026-10-frosted-glass-depth-direction.md), with its contrast amendment
 - [accents stay split per theme](../../decisions/2026-10-accents-stay-split-per-theme.md)
@@ -426,7 +426,7 @@ The one consequence is a §77 edit to a unit test that reads `textContent`. See 
 | `docs/architecture/web/tasks/how.md`, `what.md` | modify | The task-row checkbox and delete tool; the drawer's Close |
 | `docs/architecture/web/prototype-tooling/how.md`, `what.md` | modify | The Lab Controls panel; the shared badges |
 | `docs/architecture/testing/how.md`, `what.md` | modify | The control census and sheet profiles |
-| `docs/roadmap/active/70-ui-ux-overhaul.md` | modify | A pointer to slice 72 under the handoff, and a line recording that TH06 stays with slice 3 except W1-004 and W3-007, which close here |
+| `docs/roadmap/completed/70-ui-ux-overhaul.md` | modify | A pointer to slice 72 under the handoff, and a line recording that TH06 stays with slice 3 except W1-004 and W3-007, which close here |
 | `.prototype/notes.json` | modify | Friction from real use only. Note-005's answer is recorded by the other session, not here |
 
 ## Implementation sequence (next stage: A and C)
@@ -935,4 +935,4 @@ advanced (see Findings closed). **The user accepted the sheet at Gate 2 on 2026-
   web/prototype-tooling (all four files), and testing how/what.
 - **Decisions:** the global-classes and SVG-icon entries, created at planning and amended.
 - **Spec and plans:** spec §21 and §67, the selector baseline, and the umbrella
-  [70](../active/70-ui-ux-overhaul.md) handoff.
+  [70](../completed/70-ui-ux-overhaul.md) handoff.

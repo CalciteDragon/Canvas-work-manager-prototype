@@ -44,6 +44,8 @@ const EXPECTED = [
   'depth.scss:5 literal-font-weight',
   'depth.scss:6 literal-opacity',
   'depth.scss:7 literal-opacity',
+  // Slice 85.5 (K6): a literal duration; the line after it is the control (tokens, 0s, a name with digits).
+  'depth.scss:15 literal-duration',
   // An inline `styles` block, its `template`, and a `styles` string that interpolates —
   // a single `${…}` once made the whole block invisible.
   'inline-component.ts:8 rgb-color',

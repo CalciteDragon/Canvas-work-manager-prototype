@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SectionDefinition } from '../registry';
 import { ProjectSectionFrame } from './project-section-frame';
 import { PinnedFailureDirective } from '../../../../shared/feedback/pinned-failure.directive';
+import { stubCheckVisibility } from '../../canvas-chrome/testing/check-visibility';
 
 const AT = '2026-08-27T16:00:00.000Z';
 
@@ -306,9 +307,9 @@ describe('ProjectSectionFrame (§31)', () => {
     expect(fixture.debugElement.query(By.directive(CdkDragHandle))).not.toBeNull();
   });
 
-  it('an unavailable grip swallows move keys but lets Tab leave it', () => {
+  it('an unavailable grip (the order still loading) swallows move keys but lets Tab leave it', () => {
     const fixture = render();
-    fixture.componentRef.setInput('movePending', true);
+    fixture.componentRef.setInput('moveAllowed', false);
     fixture.detectChanges();
     const grip = query(fixture, '[data-section-drag-handle]')!;
     const moves: unknown[] = [];
@@ -320,8 +321,23 @@ describe('ProjectSectionFrame (§31)', () => {
     grip.dispatchEvent(tab);
 
     expect(moves).toEqual([]);
+    expect(grip.getAttribute('aria-disabled')).toBe('true');
     expect(arrow.defaultPrevented).toBe(true);
     expect(tab.defaultPrevented).toBe(false);
+  });
+
+  // Design review round 3 (accessibility, item 5): a move key pressed while a move is pending still reaches the
+  // canvas, which queues it, and the grip is not announced as disabled mid-move.
+  it('a pending move passes further move keys on to the canvas, and the grip stays enabled', () => {
+    const fixture = render();
+    fixture.componentRef.setInput('movePending', true);
+    fixture.detectChanges();
+    const grip = query(fixture, '[data-section-drag-handle]')!;
+    const moves: unknown[] = [];
+    fixture.componentInstance.moveRequested.subscribe((direction) => moves.push(direction));
+    grip.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+    expect(moves).toEqual(['next']);
+    expect(grip.getAttribute('aria-disabled')).toBe('false');
   });
 
   it('returns focus to the title after Enter or Escape settles an inline rename', async () => {
@@ -394,6 +410,45 @@ describe('ProjectSectionFrame (§31)', () => {
     } finally {
       fixture.nativeElement.remove();
       elsewhere.remove();
+    }
+  });
+
+  // Design review round 3d, must-fix 1: on a folded card the Rename tool is in the DOM but does not show, so focus after
+  // Escape or Enter goes to the Section button that shows, not nowhere.
+  it('returns focus to the shown Section button after Escape or Enter settles a rename on a folded card', async () => {
+    const restore = stubCheckVisibility();
+    const fixture = render({ title: 'Backlog' });
+    document.body.appendChild(fixture.nativeElement);
+    const fold = () => {
+      for (const tool of fixture.nativeElement.querySelectorAll('[role="toolbar"] > .tool:not(.section-frame__handle)')) {
+        (tool as HTMLElement).style.display = 'none';
+      }
+    };
+    const opener = () => query(fixture, '.section-frame__folded-tools [data-section-menu-open]');
+    try {
+      fold();
+      fixture.componentInstance.beginRename();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      (query(fixture, '[data-section-name]') as HTMLInputElement).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fold();
+      expect(document.activeElement).toBe(opener());
+
+      fixture.componentInstance.beginRename();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      const input = query(fixture, '[data-section-name]') as HTMLInputElement;
+      input.value = 'Shipped';
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      await fixture.whenStable();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      expect(document.activeElement).toBe(opener());
+    } finally {
+      restore();
+      fixture.nativeElement.remove();
     }
   });
 
@@ -722,7 +777,9 @@ describe('the header summary (Slice 79, L4-023)', () => {
     expect([getComputedStyle(row).flexGrow, getComputedStyle(row).minWidth]).toEqual(['1', '0px']);
     expect([title.overflow, title.whiteSpace, title.minWidth]).toEqual(['hidden', 'nowrap', '0px']);
     expect([summary.flexShrink, summary.whiteSpace]).toEqual(['0', 'nowrap']);
-    expect(controls.flexShrink).toBe('0');
+    // The toolbar still wraps below as a whole first (its basis is its own width); on its own line it may shrink and
+    // wrap its tools, at the line's end, in a card too narrow for it (design review round 3b, items 4 and 5).
+    expect([controls.flexBasis, controls.flexShrink, controls.flexWrap, controls.marginInlineStart]).toEqual(['auto', '1', 'wrap', 'auto']);
   });
 });
 
@@ -870,5 +927,159 @@ describe('ProjectSectionFrame on touch (85.1 R8)', () => {
     fixture.componentRef.setInput('readOnly', true);
     fixture.detectChanges();
     expect(items(fixture).map((item) => item.querySelector('.menu__label')?.textContent?.trim())).toEqual(['Collapse']);
+  });
+});
+
+// Slice 85.5 (design review round 1, R4; WCAG 2.5.7): the width as a menu of radios on every pointer, through the
+// canvas's resize commit. A fine pointer's toolbar has a Width tool; touch's Section menu a Width submenu.
+describe('ProjectSectionFrame — Width (Slice 85.5)', () => {
+  beforeEach(() => {
+    Object.defineProperty(HTMLElement.prototype, 'showPopover', { configurable: true, writable: true, value(this: HTMLElement) { this.dispatchEvent(Object.assign(new Event('toggle'), { newState: 'open', oldState: 'closed' })); } });
+    Object.defineProperty(HTMLElement.prototype, 'hidePopover', { configurable: true, writable: true, value(this: HTMLElement) { this.dispatchEvent(Object.assign(new Event('toggle'), { newState: 'closed', oldState: 'open' })); } });
+  });
+  afterEach(() => {
+    Reflect.deleteProperty(HTMLElement.prototype, 'showPopover');
+    Reflect.deleteProperty(HTMLElement.prototype, 'hidePopover');
+  });
+
+  it('offers no Width without a width mode (read-only or below 48rem)', () => {
+    const fixture = render();
+    expect(query(fixture, '[data-section-width]')).toBeNull();
+    expect(query(fixture, '[data-width-menu]')).toBeNull();
+  });
+
+  it('a fine pointer’s Width tool opens the radios on the saved width, and a choice is handed to the canvas', () => {
+    const fixture = render({ columnSpan: 8 });
+    fixture.componentRef.setInput('widthMode', 'grid');
+    fixture.detectChanges();
+    document.body.append(fixture.nativeElement);
+    const chosen = vi.fn();
+    fixture.componentInstance.widthChosen.subscribe(chosen);
+    const tool = query(fixture, '[role="toolbar"] [data-section-width]')!;
+    expect(tool.getAttribute('aria-label')).toBe('Width of Test Content');
+    expect(tool.getAttribute('aria-haspopup')).toBe('menu');
+    expect(tool.tabIndex).toBe(-1);
+    expect(query(fixture, '[role="toolbar"] [data-width-menu]')).toBeNull();
+    tool.click();
+    fixture.detectChanges();
+    expect(tool.getAttribute('aria-expanded')).toBe('true');
+    // The toolbar's own submenu, not the folded Section menu's (round 3c).
+    const radios = [...fixture.nativeElement.querySelectorAll('header > app-width-menu [role="menuitemradio"]')] as HTMLElement[];
+    expect(document.activeElement).toBe(radios[2]);
+    radios[0]!.click();
+    fixture.detectChanges();
+    expect(chosen).toHaveBeenCalledWith(4);
+    expect(document.activeElement).toBe(tool);
+    fixture.nativeElement.remove();
+  });
+
+  it('a fine pointer also has the folded Section menu, outside the toolbar, holding every tool; a read-only one has none (round 3c)', () => {
+    // A container query shows it, and hides the separate tools but the grip, in a card about 218 px wide or less.
+    const fixture = render({ columnSpan: 4 });
+    fixture.componentRef.setInput('widthMode', 'grid');
+    fixture.detectChanges();
+    const folded = query(fixture, 'header > app-section-tools-menu.section-frame__folded-tools')!;
+    expect(folded).not.toBeNull();
+    expect(query(fixture, '[role="toolbar"] [data-section-menu-open]')).toBeNull();
+    expect(query(fixture, '[role="toolbar"]')!.classList).toContain('section-frame__controls--foldable');
+    expect(folded.querySelector('[data-section-menu-open]')!.getAttribute('aria-label')).toBe('Section tools for Test Content');
+    const keys = [...folded.querySelectorAll('[data-section-menu-item]')].map((entry) => entry.getAttribute('data-section-menu-item'));
+    expect(keys).toEqual(['collapse', 'move-up', 'move-down', 'width', 'rename', 'remove']);
+    fixture.componentRef.setInput('readOnly', true);
+    fixture.detectChanges();
+    expect(query(fixture, 'app-section-tools-menu')).toBeNull();
+    expect(query(fixture, '[role="toolbar"]')!.classList).not.toContain('section-frame__controls--foldable');
+  });
+
+  describe('on touch', () => {
+    let original: typeof globalThis.matchMedia;
+    beforeEach(() => {
+      original = globalThis.matchMedia;
+      Object.defineProperty(globalThis, 'matchMedia', { configurable: true, writable: true, value: (query: string) => ({
+        matches: query.includes('pointer: coarse'), media: query, addEventListener: () => {}, removeEventListener: () => {},
+      }) });
+    });
+    afterEach(() => {
+      Object.defineProperty(globalThis, 'matchMedia', { configurable: true, writable: true, value: original });
+    });
+
+    it('the Section menu names Width after Move down with its value, and its submenu chooses', () => {
+      const fixture = render({ columnSpan: 6 });
+      fixture.componentRef.setInput('widthMode', 'flow');
+      fixture.detectChanges();
+      document.body.append(fixture.nativeElement);
+      const chosen = vi.fn();
+      fixture.componentInstance.widthChosen.subscribe(chosen);
+      const element = fixture.nativeElement as HTMLElement;
+      const items = [...element.querySelectorAll<HTMLElement>('[data-section-menu] [role="menuitem"]')];
+      expect(items.map((item) => item.querySelector('.menu__label')?.textContent?.trim()))
+        .toEqual(['Collapse', 'Move up', 'Move down', 'Width', 'Rename', 'Remove']);
+      const width = items[3]!;
+      expect(width.getAttribute('aria-haspopup')).toBe('menu');
+      expect(width.textContent).toContain('Half');
+      // Design review round 3, item 10: a trailing chevron says it opens a submenu.
+      expect(width.lastElementChild?.matches('app-icon.menu__submenu')).toBe(true);
+      width.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+      fixture.detectChanges();
+      const radios = [...element.querySelectorAll<HTMLElement>('[data-section-menu] [data-width-menu] [role="menuitemradio"]')];
+      expect(radios.map((radio) => radio.textContent?.trim())).toEqual(['One third', 'Half', 'Two thirds', 'Full width']);
+      expect(document.activeElement).toBe(radios[1]);
+      radios[1]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+      expect(document.activeElement).toBe(width);
+      width.click();
+      radios[3]!.click();
+      fixture.detectChanges();
+      expect(chosen).toHaveBeenCalledWith(12);
+      expect(document.activeElement).toBe(element.querySelector('[data-section-menu-open]'));
+      fixture.nativeElement.remove();
+    });
+  });
+});
+
+// Slice 85.5 step 6a (design review round 2, item 19): in grid, Up and Down still move one place in the order, which
+// is the grid's reading order; the grip says so in a hint shown with its keyboard focus and named as its description.
+describe('ProjectSectionFrame — the grid grip’s hint (Slice 85.5, step 6a)', () => {
+  it('in grid the grip is described by the reading-order hint', () => {
+    const fixture = render();
+    fixture.componentRef.setInput('widthMode', 'grid');
+    fixture.detectChanges();
+    const grip = query(fixture, '[data-section-drag-handle]')!;
+    const id = grip.getAttribute('aria-describedby');
+    expect(id).toBeTruthy();
+    const hint = fixture.nativeElement.querySelector(`[id="${id}"]`) as HTMLElement;
+    expect(hint.textContent?.trim()).toBe('Up and Down move in reading order.');
+    expect(hint.getAttribute('role')).toBe('tooltip');
+    // It follows the grip, so the grip's keyboard focus shows it.
+    expect(grip.nextElementSibling).toBe(hint);
+  });
+
+  // Design review round 3 (accessibility, item 6): in flow the grip says what its keys do too, with no visible hint.
+  it('in flow, and without a width mode, the grip is described by "Up and Down move it one place." with no visible hint', () => {
+    const fixture = render();
+    for (const mode of ['flow', null] as const) {
+      fixture.componentRef.setInput('widthMode', mode);
+      fixture.detectChanges();
+      const grip = query(fixture, '[data-section-drag-handle]')!;
+      const id = grip.getAttribute('aria-describedby');
+      expect(id).toBeTruthy();
+      const description = fixture.nativeElement.querySelector(`[id="${id}"]`) as HTMLElement;
+      expect(description.textContent?.trim()).toBe('Up and Down move it one place.');
+      expect(description.classList).toContain('visually-hidden');
+      expect(query(fixture, 'app-move-hint')).toBeNull();
+    }
+  });
+
+  it('Escape hides it with focus kept (WCAG 1.4.13); leaving the grip resets it', () => {
+    const fixture = render();
+    fixture.componentRef.setInput('widthMode', 'grid');
+    fixture.detectChanges();
+    const grip = query(fixture, '[data-section-drag-handle]')!;
+    const escape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    grip.dispatchEvent(escape);
+    fixture.detectChanges();
+    expect(query(fixture, 'app-move-hint')!.classList).toContain('move-hint--dismissed');
+    grip.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+    fixture.detectChanges();
+    expect(query(fixture, 'app-move-hint')!.classList).not.toContain('move-hint--dismissed');
   });
 });

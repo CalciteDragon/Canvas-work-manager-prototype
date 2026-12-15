@@ -44,7 +44,7 @@ export async function chromeFacts(page: Page) {
           return { x, y, hit: document.elementFromPoint(x, y)?.closest('button') === button };
         }) };
       }),
-      add: [...document.querySelectorAll('button')].filter(e => e.textContent?.trim() === 'Add a section').map(e => ({ opacity: opacity(e), box: box(e) })),
+      add: [...document.querySelectorAll('button')].filter(e => /^Add (a )?section$/.test(e.textContent?.trim() ?? '')).map(e => ({ opacity: opacity(e), box: box(e) })),
     };
   });
 }

@@ -65,11 +65,14 @@ Smaller features that do not earn a folder of their own:
 - `features/settings` — `SettingsPage` is a way in; `settings/agents` is §53's
   permission grid and revoke (`AgentConnectionsPage`, `AgentConnectionsStore`). Both children open
   with the breadcrumb "Settings › …" (Slice 81, L7-010).
-- `features/calendar`, `features/search` — placeholders until Slices 18 and 21.
-- `shared/components/placeholder-page` — `PlaceholderPage`, `NotFoundPage` (which renders
-  `UnavailablePage`).
+- `features/calendar`, `features/search` — places not built yet: each renders `UnavailablePage` in
+  plain words with Go to Home, and the sidebar does not list them until Slices 18 and 21 build them
+  (Slice 85.4 RP).
+- `shared/components/placeholder-page` — now holds only `NotFoundPage` (which renders
+  `UnavailablePage`) and its spec; `PlaceholderPage` was deleted in Slice 85.4 and the folder kept
+  its name.
 - `shared/components/unavailable-page` — `UnavailablePage`, the way back from an unavailable
-  project or an unknown address: heading, one sentence, Go to Home.
+  project, an unknown address or a place not built yet: heading, one sentence, Go to Home.
 - `shared/components/markdown-renderer` — safe source presentation, lazy with the Markdown body.
 - `shared/components/breadcrumb` — `Breadcrumb` (Slice 81): the path to a place, above the project
   header's name and on Settings children, its links themed pills (44 px on touch); its `inline`

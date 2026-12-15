@@ -34,6 +34,17 @@ export const gridInsertionGaps = (spans: readonly SectionColumnSpan[]): GridInse
   return gaps;
 };
 
+/** Each placement's first column (0-based) under the same sparse 12-column auto-placement. */
+export const gridStartColumns = (spans: readonly SectionColumnSpan[]): number[] => {
+  let columnsUsed = 0;
+  return spans.map((span) => {
+    if (columnsUsed + span > GRID_COLUMNS) columnsUsed = 0;
+    const start = columnsUsed;
+    columnsUsed = (columnsUsed + span) % GRID_COLUMNS;
+    return start;
+  });
+};
+
 const addGap = (gaps: GridInsertionGap[], index: number, availableColumns: number): void => {
   const columnSpan = SUPPORTED_SPANS.find((span) => span <= availableColumns);
   if (columnSpan === undefined) return;

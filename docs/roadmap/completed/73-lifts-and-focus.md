@@ -1,7 +1,7 @@
 <!-- completed-record id="73" closed="2026-10-17" summary="Redesign slice 3 (TH06): the task drawer, More and page settings are native top-layer lifts that take focus, close on Escape and return it; lost focus lands on the page heading after navigation. Gate 2 accepted." -->
 # Slice 73 — Lifts and focus
 
-Redesign slice 3 under the [UI/UX overhaul umbrella](../active/70-ui-ux-overhaul.md). Theme **TH06**,
+Redesign slice 3 under the [UI/UX overhaul umbrella](../completed/70-ui-ux-overhaul.md). Theme **TH06**,
 "Overlays and focus do not follow the user", in [themes.json](../70-ui-ux/themes.json).
 
 ## Goal
@@ -531,7 +531,7 @@ The appearance-only parts (dialog paint and lift paint) leave their tests untouc
 | `docs/architecture/web/tasks/{how,what,why}.md` | modify | Side lift, sheet, coordinator, focus rules, quick-add |
 | `docs/architecture/web/prototype-tooling/how.md` | modify | Lab lifts |
 | `docs/architecture/testing/how.md` | modify | `lifts.spec.ts`, `--profile 73`, `UX_LIFTS`, unit and e2e split for native behaviour |
-| `docs/roadmap/active/70-ui-ux-overhaul.md` | modify | Handoff; remove quick-add from slice 4's list |
+| `docs/roadmap/completed/70-ui-ux-overhaul.md` | modify | Handoff; remove quick-add from slice 4's list |
 
 ## Implementation sequence
 

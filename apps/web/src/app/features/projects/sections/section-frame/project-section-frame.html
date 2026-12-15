@@ -50,9 +50,11 @@
 
     @if (touch()) {
       <!-- Slice 85.1 R8: on touch, one labelled Section button whose menu names each tool. -->
-      <app-section-tools-menu [name]="name()" [items]="toolItems()" (chosen)="toolChosen($event)" />
+      <app-section-tools-menu [name]="name()" [items]="toolItems()" [width]="widthChoice()" (chosen)="toolChosen($event)"
+        (widthChosen)="widthChosen.emit($event)" />
     } @else {
     <div class="section-frame__controls" role="toolbar" [attr.aria-label]="name() + ' tools'"
+      [class.section-frame__controls--foldable]="!readOnly()"
       (keydown)="toolbarKeydown($event)" (focusin)="toolbarFocusin($event)">
     <button
       data-section-collapse
@@ -79,11 +81,25 @@
       type="button"
       tabindex="-1"
       [attr.aria-label]="'Move ' + name()"
-      [attr.aria-disabled]="movePending() || !moveAllowed()"
+      [attr.aria-disabled]="!moveAllowed()"
       (keydown)="moveKeydown($event)"
+      (focusout)="moveHintDismissed.set(false)"
+      [attr.aria-describedby]="moveHintId"
     >
       <app-icon name="grip" /><span class="tool__word" aria-hidden="true">Move</span>
     </button>
+    @if (widthMode() === 'grid') {
+    <app-move-hint [id]="moveHintId" [class.move-hint--dismissed]="moveHintDismissed()" />
+    } @else {
+    <!-- Design review round 3 (accessibility, item 6): flow's grip says what its keys do, with no visible hint. -->
+    <span class="visually-hidden" [id]="moveHintId">{{ flowMoveHint }}</span>
+    }
+    @if (widthChoice(); as choice) {
+    <button #widthTool data-section-width class="tool" type="button" tabindex="-1" aria-haspopup="menu"
+      [attr.aria-expanded]="widthMenu()?.isOpen() ?? false" [attr.aria-controls]="widthMenu()?.menuId" [style.anchor-name]="widthAnchor"
+      [attr.aria-label]="'Width of ' + name()" (click)="widthMenu()?.open()"
+    ><app-icon name="resize" /><span class="tool__word" aria-hidden="true">Width</span></button>
+    }
     <button data-section-title-edit class="tool" type="button" tabindex="-1"
       [attr.aria-label]="'Rename ' + name()" (pointerdown)="editingName() && $event.preventDefault()" (click)="beginRename()">
       <app-icon name="rename" /><span class="tool__word" aria-hidden="true">Rename</span>
@@ -117,6 +133,18 @@
       </button>
     }
     </div>
+    @if (!readOnly()) {
+      <!-- Design review round 3c: in a card about 200 px wide or less the separate tools fold into this Section button
+           (its icon alone) beside the grip, on a fine pointer as on touch; a container query shows it. Outside the
+           toolbar, so its menu's items are not toolbar stops. -->
+      <app-section-tools-menu class="section-frame__folded-tools section-tools--folded" [name]="name()" [items]="toolItems()" [width]="widthChoice()"
+        (chosen)="toolChosen($event)" (widthChosen)="widthChosen.emit($event)" />
+    }
+    @if (widthChoice(); as choice) {
+      <!-- Outside the toolbar, so its radios are not toolbar stops. -->
+      <app-width-menu [mode]="choice.mode" [span]="choice.span" [anchor]="widthAnchor"
+        (chosen)="widthChosen.emit($event)" (closed)="widthClosed($event)" />
+    }
     }
   </header>
 

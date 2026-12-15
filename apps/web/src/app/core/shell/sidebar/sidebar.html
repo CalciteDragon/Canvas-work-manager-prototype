@@ -69,10 +69,10 @@
       <!-- Slice 82.2 R2.3: up a level inside a project, the way back down is the first stop. -->
       <button type="button" class="button button--ghost button--sm nav-back" data-nav-back (click)="goBack()">Back to {{ level.root.name }}</button>
     }
+    <!-- Slice 85.4 RP: Calendar and Search are listed again when Slices 18 and 21 build them; until then
+         their routes are unavailable pages that mark nothing here current. -->
     <ul class="group">
       <li><a class="tree-link" data-nav-item routerLink="/app" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{ exact: true }">Home</a></li>
-      <li><a class="tree-link" data-nav-item routerLink="/calendar" routerLinkActive="active" ariaCurrentWhenActive="page">Calendar</a></li>
-      <li><a class="tree-link" data-nav-item routerLink="/search" routerLinkActive="active" ariaCurrentWhenActive="page">Search</a></li>
     </ul>
 
     <div class="group">
