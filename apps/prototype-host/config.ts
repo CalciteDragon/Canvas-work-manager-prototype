@@ -2,11 +2,14 @@
  * How the host runs (Slice 87): **local**, the prototype as it has always been, or **hosted**,
  * one owner's workspace at a public HTTPS origin behind WorkOS AuthKit.
  *
- * Read once, in `main.ts`, and passed down; nothing else in the host reads `CWM_MODE` (§47's
- * "one central flag"). A hosted setting that is missing or malformed refuses to start, naming
+ * Read once, in `main.ts`, and passed down; nothing else in the host reads `CWM_MODE` except
+ * through {@link readHostMode} (§47's "one central flag"). A hosted setting that is missing or malformed refuses to start, naming
  * the variable: a public host that came up half-configured is the failure that matters most.
  */
 export type HostConfig = LocalHostConfig | HostedHostConfig;
+
+/** `CWM_MODE` alone, for stdio, which must refuse hosted mode without the hosted settings it never uses. */
+export const readHostMode = (env: Env = process.env): string => env['CWM_MODE']?.trim() || 'local';
 
 export interface LocalHostConfig {
   readonly mode: 'local';
@@ -69,7 +72,7 @@ const origin = (env: Env, name: string, fallback?: string): string => {
 };
 
 export const readHostConfig = (env: Env = process.env): HostConfig => {
-  const mode = env['CWM_MODE']?.trim() || 'local';
+  const mode = readHostMode(env);
   if (mode === 'local') return { mode: 'local', bindAddress: '127.0.0.1' };
   if (mode !== 'hosted') throw new HostConfigError(`CWM_MODE must be "local" or "hosted", not "${mode}"`);
 

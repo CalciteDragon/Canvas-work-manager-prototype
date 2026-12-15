@@ -51,8 +51,10 @@ seconds. Render snapshots the disk daily and keeps snapshots for 7 days.
 
 ## 4. First sign-in
 
-Open the address. You are sent to AuthKit; sign in with an owner email. The first verified owner to
-sign in is bound to the workspace (`auth.json` beside the data file), and the session lasts 30 days.
+Open the address. You are sent to AuthKit; sign in with an owner email. Each verified sign-in with an
+allowlisted email is bound to the workspace (`auth.json` beside the data file), and the session
+lasts 30 days. Taking an email off `CWM_OWNER_EMAILS` ends that person's access, browser and
+agents, once the service restarts.
 Anyone else who signs in sees "This workspace is private". The first boot starts from the personal
 workspace seed, with the owner only.
 

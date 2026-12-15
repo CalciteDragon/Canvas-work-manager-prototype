@@ -1,4 +1,5 @@
 import { createReadStream } from 'node:fs';
+import { pipeline } from 'node:stream';
 import { stat } from 'node:fs/promises';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import type { RawRouteHandler } from './router.ts';
@@ -82,6 +83,7 @@ export const createStaticHandler = (folder: string): RawRouteHandler => {
       response.end();
       return;
     }
-    createReadStream(file).pipe(response);
+    // A read that fails after `stat` (the file replaced mid-deploy) ends this response, never the process.
+    pipeline(createReadStream(file), response, () => undefined);
   };
 };

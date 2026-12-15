@@ -126,8 +126,11 @@ test('the owner signs in, connects an agent by address, and the agent signs in a
     });
 
     await test.step('the fixture tokens and the rig routes are refused', async () => {
-      for (const path of ['/prototype/state', '/prototype/seed', '/prototype/reset', '/mcp']) {
-        expect((await request.get(`${ORIGIN}${path}`)).status(), path).toBe(404);
+      expect((await request.get(`${ORIGIN}/prototype/state`)).status()).toBe(404);
+      expect((await request.get(`${ORIGIN}/mcp`)).status()).toBe(404);
+      // The rig's writes are POSTs locally; hosted they don't exist (same-origin, so the CSRF check passes).
+      for (const path of ['/prototype/seed', '/prototype/reset']) {
+        expect((await request.post(`${ORIGIN}${path}`, { headers: { origin: ORIGIN }, data: { seed: 'agent-heavy' } })).status(), path).toBe(404);
       }
       const fixture = { authorization: 'Bearer prototype-agent-readwrite' };
       // The request fixture carries no browser cookie, so only the Bearer header speaks.

@@ -334,12 +334,12 @@ complete `chrome-verification.json`. Earlier slices' runtime scripts remain froz
    `@cwm/e2e`'s `e2e:hosted`: `hosted/prepare.ts` clears `.prototype/e2e-hosted/` so every run is
    a first boot, and Playwright starts the fake AuthKit (`hosted/fake-issuer-server.ts`, wrapping
    `apps/prototype-host/test/fake-issuer.ts`, on 4601) and the host with `CWM_MODE=hosted` on
-   4311, both bound to `127.0.0.1` with a `http://localhost` origin. `hosted.spec.ts` checks that a
+   4312, both bound to `127.0.0.1` with a `http://localhost` origin. `hosted.spec.ts` checks that a
    logged-out visit goes to sign-in, that a non-owner gets the private page, and that the owner
    signs in to Home with no dev panel. It then connects an agent by address with no token shown,
    and the official SDK client completes its own OAuth flow (CIMD client id, PKCE), lists 38
    tools, and creates a task that appears live. Revoke makes the next call fail. The rig routes,
-   a `prototype-…` Bearer on `/api/me` and on `/mcp/c/<id>` are all refused, and an expired cookie
+   a `prototype-…` Bearer on `/api/me` and on `/mcp/c/<id>` are all refused, and a session that is gone (cookies cleared)
    sends the next in-app action to sign-in. `playwright.config.ts` ignores `hosted/`, so
    `pnpm e2e` never runs it.
 7. `pnpm storybook` serves the story sets with the theme toolbar; `pnpm storybook:build`
@@ -403,7 +403,7 @@ pnpm --filter web test                                # ng test --no-watch
 pnpm --filter @cwm/prototype-host acceptance          # and agent-acceptance, mcp-acceptance, live-acceptance
 pnpm exec playwright install chromium                 # once
 pnpm e2e                                              # stop dev:web and dev:host first
-pnpm acceptance:hosted                                # hosted build + host + fake AuthKit; ports 4311 and 4601
+pnpm acceptance:hosted                                # hosted build + host + fake AuthKit; ports 4312 and 4601
 pnpm storybook                                        # :6006
 ```
 

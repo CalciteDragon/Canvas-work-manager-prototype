@@ -32,7 +32,7 @@ export const createAgentTokenVerifier = (
 ): AgentTokenVerifier => async (token, expectedAudience) => {
   try {
     // `audience` accepts a string `aud` or an array that contains it; the match is exact.
-    const { payload } = await jwtVerify(token, keys, { issuer, audience: expectedAudience, algorithms: ['RS256'] });
+    const { payload } = await jwtVerify(token, keys, { issuer, audience: expectedAudience, algorithms: ['RS256'], requiredClaims: ['exp', 'sub'] });
     if (typeof payload.sub !== 'string' || payload.sub === '') throw new AgentTokenError();
     return { sub: payload.sub };
   } catch (error) {

@@ -61,7 +61,7 @@ decisions and the roadmap — as a browsable site with search and rendered Merma
 - **Package manager:** pnpm 11 workspaces. `pnpm dev:web` and `pnpm dev:host`, in two
   terminals — never together ([decision](docs/decisions/2026-08-web-and-host-start-separately.md))
 - **Verification:** vitest everywhere, Storybook on `@storybook/angular-vite`, Playwright
-  in `apps/e2e` with its own servers, four acceptance scripts, and the boundary lints —
+  in `apps/e2e` with its own servers, four acceptance scripts plus the hosted end-to-end run (`pnpm acceptance:hosted`), and the boundary lints —
   [testing](docs/architecture/testing/overview.md). `pnpm test` is offline and browser-free;
   `pnpm e2e` is not part of it.
 

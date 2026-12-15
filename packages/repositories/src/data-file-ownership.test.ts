@@ -184,9 +184,15 @@ describe('acquireDataFileOwnership', () => {
     const { dataPath, ownerPath } = await scratch();
     await writeRecord(ownerPath, { pid: 1, nonce: 'old-container', kind: 'http-host', host: 'srv-old' });
 
-    const ownership = await acquireDataFileOwnership(dataPath, options({ pid: 7, isAlive: alive(1), hostname: 'srv-new' }));
+    const ownership = await acquireDataFileOwnership(dataPath, options({ pid: 7, isAlive: alive(1), hostname: 'srv-new', reclaimForeignHosts: true }));
 
     expect(await readRecord(ownerPath)).toMatchObject({ pid: 7, nonce: ownership.record.nonce, host: 'srv-new' });
+  });
+
+  it('refuses a live owner from another host unless told to reclaim foreign hosts (local hostnames can change)', async () => {
+    const { dataPath, ownerPath } = await scratch();
+    await writeRecord(ownerPath, { pid: 1, nonce: 'renamed-laptop', kind: 'http-host', host: 'laptop.local' });
+    await expect(acquireDataFileOwnership(dataPath, options({ pid: 7, isAlive: alive(1), hostname: 'laptop-2.local' }))).rejects.toBeInstanceOf(DataFileInUseError);
   });
 
   it('still refuses a live owner on the same host', async () => {

@@ -36,7 +36,7 @@ const BEARER = /^Bearer[ ]+(\S+)$/i;
 export const createHostedAgentAuthenticator = (dependencies: HostedAgentAuthenticatorDependencies) => ({
   async authenticate(header: string | null | undefined, connectionId: string): Promise<ActorContext> {
     const matched = BEARER.exec((header ?? '').trim());
-    if (matched === null) throw new AgentAuthenticationError('a Bearer token is required');
+    if (matched === null) throw new AgentAuthenticationError();
 
     let sub: string;
     try {

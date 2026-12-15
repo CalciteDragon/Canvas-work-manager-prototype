@@ -40,8 +40,9 @@ connection on first use
 
 **The owner binding joins email to `sub`.** An agent token carries a `sub` but no email, and the
 allowlist is emails. A verified, allowlisted browser sign-in records its WorkOS id in `auth.json`,
-and an agent token is accepted only for a recorded `sub`. An unverified sign-up that uses the
-owner's address binds nothing.
+and an agent token is accepted only for a recorded `sub` whose email is still on the allowlist.
+Taking an email off `CWM_OWNER_EMAILS` and restarting ends that person's sessions and agent tokens.
+An unverified sign-up that uses the owner's address binds nothing.
 
 **The browser session is a signed, stateless cookie.** It is HMAC-signed, `HttpOnly` and
 `SameSite=Lax`, and holds `{ sub, email, expiresAt }` with a 30-day limit. `EventSource` sends

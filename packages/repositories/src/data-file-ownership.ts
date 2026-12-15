@@ -33,7 +33,8 @@ export interface DataFileOwnerRecord {
    * Slice 87: the machine that wrote the record (`os.hostname()`). A record from another host is
    * stale: on a container platform each deploy is a new machine sharing the same disk, and its pids
    * restart from 1, so a pid check alone could take a dead container's record for a live process.
-   * Absent on records written before Slice 87, which keep the pid check only.
+   * Absent on records written before Slice 87, which keep the pid check only. Only an acquirer that
+   * passes `reclaimForeignHosts` acts on it.
    */
   host?: string;
 }
@@ -66,6 +67,12 @@ export interface AcquireDataFileOwnershipOptions {
   isAlive?: (pid: number) => boolean;
   /** This machine's name; injectable for tests. Defaults to `os.hostname()`. */
   hostname?: string;
+  /**
+   * Slice 87: treat a record written by another machine as stale. The hosted host passes it (a
+   * redeploy is a new container on the same disk). Local acquirers don't: a laptop's hostname can
+   * change while a host runs, and two writers on one file is the failure this module exists for.
+   */
+  reclaimForeignHosts?: boolean;
   pid?: number;
   sleep?: (ms: number) => Promise<void>;
 }
@@ -233,7 +240,7 @@ export const acquireDataFileOwnership = async (
     }
   };
   const alive = (owner: DataFileOwnerRecord): boolean =>
-    owner.host !== undefined && owner.host !== record.host
+    options.reclaimForeignHosts === true && owner.host !== undefined && owner.host !== record.host
       ? false
       : owner.pid === record.pid
         ? heldHere.has(owner.nonce)

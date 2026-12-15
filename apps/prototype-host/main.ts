@@ -4,7 +4,7 @@ import { resolve as resolvePath } from 'node:path';
 import type { AddressInfo } from 'node:net';
 import { SimulatedClock } from '@cwm/domain';
 import { createRequestHandler, healthRoutes, type HostedRequestOptions, type RawRouteTable, type RouteTable } from './router.ts';
-import { readHostConfig } from './config.ts';
+import { readHostConfig, readHostMode } from './config.ts';
 import { buildHostedHost } from './hosted-host.ts';
 import { loadOwnerBinding, ownerBindingPath } from './auth/owner-binding.ts';
 import { aiProviderFor, createApi, toolRegistryFor } from './api/services.ts';
@@ -181,6 +181,8 @@ if (isDirectRun) {
     const handle = await acquireDataFileOwnership(dataFilePath(), {
       kind: 'http-host',
       waitMs: 5_000,
+      // Slice 87: a redeploy is a new container on the same disk; locally, hostnames can change.
+      reclaimForeignHosts: readHostMode() === 'hosted',
       onWait: (owner) => console.log(`prototype-host waiting for data file owned by ${owner.kind} pid ${owner.pid}`),
     });
     const held: HostOwnership = { handle, drained: false };
@@ -210,7 +212,7 @@ if (isDirectRun) {
         persistence,
         api,
         registry,
-        owners: await loadOwnerBinding(ownerBindingPath(persistence.path)),
+        owners: await loadOwnerBinding(ownerBindingPath(persistence.path), config.ownerEmails),
         webRoot: webRootPath(),
       });
       mcp = hosted;

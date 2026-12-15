@@ -101,7 +101,8 @@ is idempotent and leaves a valid document unchanged.
    pid with a nonce this process does not hold was left by an earlier process whose pid Windows
    reused, and counts as dead — which assumes one copy of this package per process, and no worker
    threads acquiring. A record whose `host` (`os.hostname()`, Slice 87) names another machine
-   counts as dead too: on a container platform each deploy is a new machine on the same disk, and
+   counts as dead too when the acquirer passes `reclaimForeignHosts` (the hosted host does; local
+   acquirers don't, because a laptop's hostname can change while a host runs): on a container platform each deploy is a new machine on the same disk, and
    its pids restart from 1. A record without `host` (written before Slice 87) is judged by pid
    alone. A release drops its nonce only after the unlink. A dead pid is reclaimed (liveness is checked first, whatever the
    kind). A live owner of a kind in `skipWaitForKinds` is refused at once. Otherwise `onWait` fires

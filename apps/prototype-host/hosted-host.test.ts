@@ -42,10 +42,12 @@ interface Rig {
   cookie(options?: { sub?: string; expiresAt?: number }): string;
   request(path: string, init?: RequestInit & { cookie?: string | null }): Promise<Response>;
   createConnection(permissions?: string[]): Promise<AgentConnectionSetup>;
+  /** Every `/api` route the hosted host mounts, as `METHOD /path`. */
+  apiRoutes: string[];
   tokenFor(setup: AgentConnectionSetup, sub?: string): Promise<string>;
 }
 
-const startRig = async (options: { bindOwner?: boolean } = {}): Promise<Rig> => {
+const startRig = async (options: { bindOwner?: boolean; ownerEmails?: string[] } = {}): Promise<Rig> => {
   const directory = await mkdtemp(join(tmpdir(), 'cwm-hosted-'));
   cleanups.push(() => rm(directory, { recursive: true, force: true }));
   const webRoot = join(directory, 'web');
@@ -57,7 +59,8 @@ const startRig = async (options: { bindOwner?: boolean } = {}): Promise<Rig> => 
   const dataPath = join(directory, 'data.json');
   const persistence = await loadPersistence(dataPath, { ownerOnly: true });
   const api = createApi(persistence, { localAgentTokens: false });
-  const owners = await loadOwnerBinding(ownerBindingPath(dataPath));
+  const ownerEmails = new Set(options.ownerEmails ?? [OWNER]);
+  const owners = await loadOwnerBinding(ownerBindingPath(dataPath), ownerEmails);
   if (options.bindOwner !== false) await owners.bind(issuer.userIdFor(OWNER), OWNER);
 
   const port = await freePort();
@@ -70,7 +73,7 @@ const startRig = async (options: { bindOwner?: boolean } = {}): Promise<Rig> => 
     workosClientId: 'client_test',
     workosApiKey: 'sk_test',
     cookieSecret: SECRET,
-    ownerEmails: new Set([OWNER]),
+    ownerEmails,
   };
 
   const parts = buildHostedHost({
@@ -106,6 +109,7 @@ const startRig = async (options: { bindOwner?: boolean } = {}): Promise<Rig> => 
     dataPath,
     cookie,
     request,
+    apiRoutes: Object.keys(parts.routes).filter((key) => key.split(' ')[1]!.startsWith('/api/')),
     createConnection: async (permissions = ['projects.read', 'tasks.read', 'tasks.write']) => {
       named += 1;
       const response = await request('/api/agent-connections', {
@@ -226,6 +230,16 @@ describe('hosted identity: only the session cookie (Slice 87)', () => {
     expect((await rig.request('/api/me', { cookie: rig.cookie({ sub: 'user_stranger' }) })).status).toBe(401);
   });
 
+  it('stops honouring an owner whose email leaves CWM_OWNER_EMAILS', async () => {
+    // Bound on an earlier sign-in, then the email is taken off the allowlist and the host restarts.
+    const rig = await startRig({ ownerEmails: ['someone-else@example.com'] });
+    expect((await rig.request('/api/me')).status).toBe(401);
+    // Agents ask the same binding, so their tokens stop too.
+    const binding = await loadOwnerBinding(ownerBindingPath(rig.dataPath), new Set(['someone-else@example.com']));
+    expect(binding.has(issuer.userIdFor(OWNER))).toBe(false);
+    expect((await loadOwnerBinding(ownerBindingPath(rig.dataPath), new Set([OWNER]))).has(issuer.userIdFor(OWNER))).toBe(true);
+  });
+
   it('acts as the owner even when a session request names another persona or a fixture token', async () => {
     const rig = await startRig();
     const me = await rig.request('/api/me', { headers: { 'x-prototype-user': 'user-alex', authorization: 'Bearer prototype-user-a-readwrite' } });
@@ -234,15 +248,11 @@ describe('hosted identity: only the session cookie (Slice 87)', () => {
 
   it('answers every /api route with 401 when there is no session', async () => {
     const rig = await startRig();
-    for (const [method, path] of [
-      ['GET', '/api/projects'],
-      ['GET', '/api/dashboard'],
-      ['GET', '/api/agent-connections'],
-      ['POST', '/api/projects'],
-      ['POST', '/api/tasks'],
-      ['PATCH', '/api/tasks/task-1'],
-      ['POST', '/api/agent-connections'],
-    ] as const) {
+    // The whole route table, so a route added later can't slip through.
+    expect(rig.apiRoutes.length).toBeGreaterThan(40);
+    for (const key of rig.apiRoutes) {
+      const [method, pattern] = key.split(' ') as [string, string];
+      const path = pattern.replace(/:[^/]+/g, 'x');
       const response = await rig.request(path, { method, cookie: null, headers: { 'content-type': 'application/json' }, body: method === 'GET' ? undefined : '{}' });
       expect([path, response.status]).toEqual([path, 401]);
     }
@@ -315,7 +325,7 @@ describe('static web app (Slice 87)', () => {
 
   it('never answers a reserved path with the app page', async () => {
     const rig = await startRig();
-    for (const path of ['/api/nope', '/prototype/state', '/auth/nope', '/.well-known/nope']) {
+    for (const path of ['/api/nope', '/prototype/state', '/auth/nope', '/.well-known/nope', '/prototype', '/auth', '/.well-known', '/mcp/c']) {
       const response = await rig.request(path);
       expect([path, response.status]).toEqual([path, 404]);
       expect(await response.text()).not.toContain('<app-root>');

@@ -157,7 +157,10 @@ export interface HostedRequestOptions {
 export const RESERVED_PREFIXES = ['/api/', '/api', '/prototype/', '/mcp', '/auth/', '/.well-known/'] as const;
 
 export const isReservedPath = (path: string): boolean =>
-  RESERVED_PREFIXES.some((prefix) => path === prefix || path.startsWith(prefix.endsWith('/') ? prefix : `${prefix}/`));
+  RESERVED_PREFIXES.some((prefix) => {
+    const root = prefix.endsWith('/') ? prefix.slice(0, -1) : prefix;
+    return path === root || path.startsWith(`${root}/`);
+  });
 
 const SAFE_METHODS = new Set(['GET', 'HEAD']);
 

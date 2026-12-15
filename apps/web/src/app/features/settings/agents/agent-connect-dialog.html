@@ -9,11 +9,11 @@
         <div class="agent-connect__part">
           <label class="control-label" for="agent-setup-url">Connector address</label>
           <div class="agent-connect__row">
-            <input id="agent-setup-url" class="field agent-connect__token" data-agent-setup-url type="text" readonly [value]="client.url" />
+            <input id="agent-setup-url" class="field agent-connect__token" data-agent-setup-url type="text" readonly [value]="client.url" aria-describedby="agent-setup-claude-note" />
             <button type="button" class="button" data-agent-setup-copy="url" (click)="copy('url', client.url)">Copy address</button>
             <span class="field-status" data-agent-setup-copied="url" role="status">{{ copied() === 'url' ? 'Copied' : '' }}</span>
           </div>
-          <p class="agent-connect__note" data-agent-setup-claude>In Claude, open Settings › Connectors › Add custom connector, and paste the address.</p>
+          <p class="agent-connect__note" id="agent-setup-claude-note" data-agent-setup-claude>In Claude, open Settings › Connectors › Add custom connector, and paste the address.</p>
         </div>
 
         <div class="agent-connect__part">
