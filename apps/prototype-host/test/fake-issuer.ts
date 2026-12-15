@@ -26,7 +26,6 @@ export interface FakeIssuer {
   close(): Promise<void>;
 }
 
-export const FAKE_ISSUER_COOKIE_PREFIX = 'fake_issuer_';
 /** The scopes AuthKit advertises; anything else is `invalid_scope`, like a real AS would answer. */
 const KNOWN_SCOPES = new Set(['openid', 'profile', 'email', 'offline_access']);
 

@@ -1,0 +1,164 @@
+import { expect, test, type Page } from '@playwright/test';
+import { Client } from '@modelcontextprotocol/client';
+import { StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
+import { ISSUER, ORIGIN, OWNER_EMAIL } from './ports';
+
+/**
+ * Slice 87, acceptance step 3: the hosted workspace end to end, against the fake AuthKit.
+ * The run starts from a first boot (`hosted/prepare.ts`), so the workspace is the owner-only seed.
+ */
+
+const signInForm = (page: Page) => page.getByRole('textbox', { name: 'Email' });
+
+/** Fills the fake AuthKit's form, which stands in for the real sign-in page. */
+const signIn = async (page: Page, email: string) => {
+  await expect(page).toHaveURL(new RegExp(`^${ISSUER}/user_management/authorize`));
+  await signInForm(page).fill(email);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+};
+
+/** A loopback MCP client the way Claude Code is one: CIMD for its identity, PKCE, a loopback redirect. */
+const oauthClient = () => {
+  const redirect = 'http://127.0.0.1:65535/callback';
+  let codeVerifier = '';
+  let tokens: { access_token: string; token_type: string } | undefined;
+  let authorizationUrl: URL | undefined;
+  const provider = {
+    get redirectUrl() {
+      return redirect;
+    },
+    clientMetadataUrl: 'https://client.test/oauth-client.json',
+    get clientMetadata() {
+      return { client_name: 'Hosted e2e', redirect_uris: [redirect], grant_types: ['authorization_code'], response_types: ['code'], token_endpoint_auth_method: 'none' };
+    },
+    clientInformation: () => ({ client_id: 'https://client.test/oauth-client.json' }),
+    saveClientInformation: () => undefined,
+    tokens: () => tokens,
+    saveTokens: (saved: typeof tokens) => {
+      tokens = saved;
+    },
+    redirectToAuthorization: (url: URL) => {
+      authorizationUrl = url;
+    },
+    saveCodeVerifier: (verifier: string) => {
+      codeVerifier = verifier;
+    },
+    codeVerifier: () => codeVerifier,
+  };
+  return {
+    provider,
+    authorizationUrl: () => authorizationUrl,
+    accessToken: () => tokens?.access_token,
+    transport: (url: string) => new StreamableHTTPClientTransport(new URL(url), { authProvider: provider as never }),
+  };
+};
+
+const newClient = () => new Client({ name: 'cwm-hosted-e2e', version: '0.0.0' }, { versionNegotiation: { mode: { pin: '2026-07-28' } } });
+
+test('a logged-out visit goes to sign-in, and a non-owner gets the private page', async ({ page }) => {
+  await page.goto('/');
+  await signIn(page, 'stranger@example.com');
+  await expect(page.getByRole('heading', { name: 'This workspace is private' })).toBeVisible();
+  // Nothing was bound: the next visit still goes to sign-in.
+  await page.goto('/');
+  await expect(signInForm(page)).toBeVisible();
+});
+
+test('the owner signs in, connects an agent by address, and the agent signs in and works live', async ({ page, request }) => {
+  await test.step('sign-in shows Home with no dev panel', async () => {
+    await page.goto('/');
+    await signIn(page, OWNER_EMAIL);
+    await expect(page).toHaveURL(new RegExp(`^${ORIGIN}/`));
+    await expect(page.getByRole('main')).toBeVisible();
+    await expect(page.locator('app-dev-panel')).toHaveCount(0);
+    const cookies = await page.context().cookies(ORIGIN);
+    const session = cookies.find(({ name }) => name === 'cwm_session');
+    expect(session?.httpOnly).toBe(true);
+    expect(session?.sameSite).toBe('Lax');
+  });
+
+  let mcpUrl = '';
+  await test.step('a new connection shows its own address and no token', async () => {
+    await page.goto('/settings/agents');
+    await page.getByRole('button', { name: 'Connect agent', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Connect an agent' });
+    await dialog.getByLabel('Name', { exact: true }).fill('Claude');
+    await dialog.getByRole('checkbox', { name: 'Modify tasks', exact: true }).check();
+    await dialog.getByRole('button', { name: 'Connect', exact: true }).click();
+
+    const setup = page.getByRole('dialog', { name: 'Set up Claude' });
+    await expect(setup).toBeVisible();
+    const address = setup.locator('[data-agent-setup-url]');
+    await expect(address).toBeFocused();
+    mcpUrl = await address.inputValue();
+    expect(mcpUrl).toMatch(new RegExp(`^${ORIGIN}/mcp/c/[^/]+$`));
+    await expect(setup.getByLabel('Token', { exact: true })).toHaveCount(0);
+    await expect(setup).not.toContainText('prototype-agent-');
+    await expect(setup.locator('[data-agent-setup-claude-code]')).toContainText(`claude mcp add --transport http claude ${mcpUrl}`);
+    await setup.getByRole('button', { name: 'Done', exact: true }).click();
+  });
+
+  const agent = oauthClient();
+  await test.step('the SDK client runs its own OAuth flow and lists the tools', async () => {
+    await expect(newClient().connect(agent.transport(mcpUrl))).rejects.toThrow();
+    const authorize = agent.authorizationUrl();
+    expect(authorize?.origin).toBe(ISSUER);
+    expect(authorize?.searchParams.get('resource')).toBe(mcpUrl);
+    expect(authorize?.searchParams.get('client_id')).toBe('https://client.test/oauth-client.json');
+    // The owner approves at AuthKit; the fake issuer redirects to the loopback with a code.
+    const approved = await request.get(authorize!.toString(), { maxRedirects: 0 });
+    const code = new URL(approved.headers()['location']!).searchParams.get('code')!;
+    const transport = agent.transport(mcpUrl);
+    await transport.finishAuth(code);
+  });
+
+  const client = newClient();
+  await client.connect(agent.transport(mcpUrl));
+  try {
+    await test.step('38 tools, and a task the agent creates appears live', async () => {
+      expect((await client.listTools()).tools.length).toBe(38);
+      await page.goto('/projects/project-personal');
+      await expect(page.getByText('Plan the week')).toBeVisible();
+      const created = await client.callTool({ name: 'create_task', arguments: { projectId: 'project-personal', title: 'Written by the hosted agent' } });
+      expect(created.isError).not.toBe(true);
+      // No reload: the session-scoped event stream carries it.
+      await expect(page.getByText('Written by the hosted agent')).toBeVisible();
+    });
+
+    await test.step('the fixture tokens and the rig routes are refused', async () => {
+      for (const path of ['/prototype/state', '/prototype/seed', '/prototype/reset', '/mcp']) {
+        expect((await request.get(`${ORIGIN}${path}`)).status(), path).toBe(404);
+      }
+      const fixture = { authorization: 'Bearer prototype-agent-readwrite' };
+      // The request fixture carries no browser cookie, so only the Bearer header speaks.
+      expect((await request.get(`${ORIGIN}/api/me`, { headers: fixture })).status()).toBe(401);
+      expect((await request.post(mcpUrl, { headers: { ...fixture, 'content-type': 'application/json' }, data: {} })).status()).toBe(401);
+    });
+
+    await test.step('after a revoke, the next call is 401', async () => {
+      await page.goto('/settings/agents');
+      await page.getByRole('button', { name: 'Revoke Claude', exact: true }).click();
+      await page.getByRole('dialog', { name: 'Revoke “Claude”?' }).getByRole('button', { name: 'Revoke', exact: true }).click();
+      await expect(page.locator('[data-agent-revoked]')).toHaveCount(1);
+      await expect(client.callTool({ name: 'list_projects', arguments: {} })).rejects.toThrow();
+      const direct = await fetch(mcpUrl, {
+        method: 'POST',
+        headers: { authorization: `Bearer ${agent.accessToken()}`, 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
+        body: '{}',
+      });
+      expect(direct.status).toBe(401);
+    });
+  } finally {
+    await client.close().catch(() => undefined);
+  }
+
+  await test.step('when the session is gone, the next action goes to sign-in', async () => {
+    await page.goto('/');
+    await expect(page.getByRole('main')).toBeVisible();
+    await page.context().clearCookies();
+    // An in-app navigation, so no full page load: the agents list is the call that is refused.
+    await page.getByRole('link', { name: 'Settings' }).first().click();
+    await page.getByRole('main').getByRole('link', { name: 'AI & Agents' }).click();
+    await expect(signInForm(page)).toBeVisible();
+  });
+});

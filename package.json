@@ -18,6 +18,7 @@
     "prototype:reset": "pnpm --filter @cwm/prototype-data seed personal-workspace",
     "mcp:stdio": "pnpm --silent --filter @cwm/prototype-host mcp:stdio",
     "e2e": "pnpm --filter @cwm/e2e e2e",
+    "acceptance:hosted": "pnpm --filter web exec ng build --configuration production,hosted && pnpm --filter @cwm/e2e e2e:hosted",
     "storybook": "pnpm --filter web storybook",
     "storybook:build": "pnpm --filter web storybook:build",
     "docs:api": "compodoc -p tsconfig.compodoc.json -d docs/api --silent --disableSourceCode",
