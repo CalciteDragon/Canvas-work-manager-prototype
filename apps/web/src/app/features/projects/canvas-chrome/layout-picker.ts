@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input
 import type { ProjectLayoutMode } from '@cwm/contracts';
 import { Icon, type IconName } from '../../../shared/components/icon/icon';
 import { toolbarFocusin, toolbarKeydown } from './toolbar-keys';
+import { focusVisible } from './shown-focus';
 
 /** Why a read-only canvas's picker cannot change (Slice 85.5, Open question 7 (a)). */
 export const LAYOUT_READ_ONLY_REASON = 'This project is archived, so its layout can’t change.';
@@ -116,8 +117,7 @@ export class LayoutPicker {
     const target = event.target as HTMLElement;
     const mode = target.getAttribute('data-layout-option') as ProjectLayoutMode | null;
     // A roving arrow key's focus is keyboard focus wherever `:focus-visible` is not reported for script focus.
-    let visible = this.keyed;
-    try { visible ||= target.matches(':focus-visible'); } catch { /* keep the key's answer */ }
+    const visible = this.keyed || focusVisible(target);
     this.dismissed.set(false);
     this.focused.set(visible ? mode : null);
   }

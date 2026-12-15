@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, inject, input, output, signal, viewChild } from '@angular/core';
 import type { ProjectLayoutMode, SectionColumnSpan } from '@cwm/contracts';
 import { Icon } from '../../../shared/components/icon/icon';
-import { widthOptionLabel } from './column-span';
+import { spanLabel } from './column-span';
 import { WidthMenu, type WidthMenuClose } from './width-menu';
 import { guardLightDismiss } from '../../../shared/lifts/dismiss-guard';
 import { menuKeys } from '../../../shared/lifts/menu-keys';
@@ -92,7 +92,7 @@ export class SectionToolsMenu {
   protected readonly menuId = `section-tools-${nextId++}`;
   protected readonly anchor = `--${this.menuId}`;
   protected readonly widthAnchor = `--${this.menuId}-width`;
-  protected readonly widthLabel = (choice: SectionWidthChoice) => widthOptionLabel(choice.mode, choice.span);
+  protected readonly widthLabel = (choice: SectionWidthChoice) => spanLabel(choice.mode, choice.span);
   protected readonly widthMenu = viewChild(WidthMenu);
   private readonly opener = viewChild.required<ElementRef<HTMLButtonElement>>('opener');
   private readonly menu = viewChild.required<ElementRef<HTMLElement>>('menu');

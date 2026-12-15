@@ -283,7 +283,7 @@ export class CanvasMotion {
   slidePlates(placements: SortedPlacement[]): void {
     const reduced = this.reducedMotion();
     const duration = reduced ? 0 : this.durationMs('fast');
-    const easing = reduced ? '' : getComputedStyle(document.documentElement).getPropertyValue('--ease-out').trim() || 'ease-out';
+    const easing = reduced ? '' : this.easeOut();
     for (const { item, plate } of placements) {
       const to = item.getBoundingClientRect();
       const from = this.sortBoxes.get(item);
@@ -344,7 +344,7 @@ export class CanvasMotion {
     const duration = before === null ? 0 : this.durationMs(change.pace);
     if (before === null || duration <= 0) return settled();
     const fade = this.durationMs('fast');
-    const easing = getComputedStyle(document.documentElement).getPropertyValue('--ease-out').trim() || 'ease-out';
+    const easing = this.easeOut();
     const started: Animation[] = [];
     const play = (element: HTMLElement, from: Keyframe, to: Keyframe, length = duration, delay = 0) => {
       if (typeof element.animate !== 'function' || length <= 0) return false;
@@ -445,7 +445,7 @@ export class CanvasMotion {
   }
 
   /** A plate's box as it shows: its transform is in its box already, and a running reveal's hidden part is taken off. */
-  private shownBox(plate: HTMLElement): { left: number; top: number; width: number; height: number } {
+  private shownBox(plate: HTMLElement): Rect {
     const box = plate.getBoundingClientRect();
     const sizes = this.snaps.has(plate) ? getComputedStyle(plate).maskSize.split(',') : [];
     // Each layer's size reads `calc(100% ± Npx)`: what is hidden is the outset less N.
@@ -569,8 +569,7 @@ export class CanvasMotion {
   private flip(change: MotionChange, sequence: number): MotionRun {
     const first = new Map(change.items().map((item) => [item, item.getBoundingClientRect()]));
     change.apply();
-    const done = { resolve: () => undefined as void };
-    const finished = new Promise<void>((resolve) => { done.resolve = resolve; });
+    const done = deferred();
     const rendered = new Promise<void>((resolve) => {
       afterNextRender({
         read: () => {
@@ -582,7 +581,7 @@ export class CanvasMotion {
             return;
           }
           const duration = this.durationMs(change.pace);
-          const easing = getComputedStyle(document.documentElement).getPropertyValue('--ease-out').trim() || 'ease-out';
+          const easing = this.easeOut();
           const animations: Animation[] = [];
           for (const item of change.items()) {
             const from = first.get(item);
@@ -598,7 +597,12 @@ export class CanvasMotion {
         },
       }, { injector: this.injector });
     });
-    return { technique: 'flip', updateCallbackDone: rendered, finished };
+    return { technique: 'flip', updateCallbackDone: rendered, finished: done.promise };
+  }
+
+  /** The motion tokens' easing, `--ease-out`. */
+  private easeOut(): string {
+    return getComputedStyle(document.documentElement).getPropertyValue('--ease-out').trim() || 'ease-out';
   }
 
   private reducedMotion(): boolean {

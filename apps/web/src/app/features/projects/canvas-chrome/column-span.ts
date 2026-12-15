@@ -10,13 +10,11 @@ const FLOW_SPAN_NAMES: Record<SectionColumnSpan, string> = { 4: 'One third', 6: 
 
 /**
  * A width's short name: grid "8 of 12", flow "Two thirds"; full width is "Full width" in both (design review round 3,
- * item 6). The span badge and the Width menu's options.
+ * item 6). The span badge, the Width menu's options and the Section menu's Width item.
  */
 export const spanLabel = (mode: ProjectLayoutMode, span: SectionColumnSpan): string =>
   mode === 'flow' || span === 12 ? FLOW_SPAN_NAMES[span] : `${span} of 12`;
 
-/** A Width menu option: the same words as the badge (`spanLabel`). */
-export const widthOptionLabel = (mode: ProjectLayoutMode, span: SectionColumnSpan): string => spanLabel(mode, span);
 
 /** The resize slider's `aria-valuetext`: grid "6 of 12 columns" ("Full width, 12 of 12 columns"), flow "Half". */
 export const spanValueText = (mode: ProjectLayoutMode, span: SectionColumnSpan): string =>

@@ -10,6 +10,11 @@ export function shows(element: Element): boolean {
   return typeof check === 'function' ? check.call(element) : true;
 }
 
+/** Whether an element has keyboard focus (`:focus-visible`); `false` where the browser cannot say (jsdom). */
+export function focusVisible(element: Element): boolean {
+  try { return element.matches(':focus-visible'); } catch { return false; }
+}
+
 /** Focuses the first of `selector`'s matches under `root`, in document order, that shows; returns it, or `null`. */
 export function focusFirstShown(root: ParentNode, selector: string): HTMLElement | null {
   const target = [...root.querySelectorAll<HTMLElement>(selector)].find(shows) ?? null;

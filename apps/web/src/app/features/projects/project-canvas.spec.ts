@@ -2126,6 +2126,31 @@ describe('ProjectCanvas — pointer move (Slice 85.5, step 6a)', () => {
     expect(query(fixture, '[data-canvas-live-region]')?.textContent?.trim()).toMatch(/^Moved .+ to position 2 of 2\.$/);
   });
 
+  // Step 9 review: CDK's indices count the displayed order, which a change held during the drag leaves behind the
+  // store's. The drop keeps the neighbour it showed: moved down, it lands after the card it was dropped after.
+  it('a drop under a held reorder lands next to the card it was dropped beside, in the store’s order', async () => {
+    const { fixture, gateway } = await render({ sections: [
+      section('section-text', 'markdown', 0), section('section-tasks', 'task-list', 1), section('section-notes', 'markdown', 2),
+    ] });
+    const store = fixture.debugElement.injector.get(ProjectPageStore);
+    const move = vi.spyOn(gateway.sections, 'move');
+    fixture.componentInstance.dragStarted();
+    // Elsewhere, during the drag: the third card moves to the top. The screen holds the old order.
+    void store.moveSection('section-notes' as SectionId, 0);
+    fixture.detectChanges();
+    expect(ids(fixture)).toEqual(['section-text', 'section-tasks', 'section-notes']);
+    fixture.componentInstance.dragEnded();
+    // The second card dropped last, after section-notes as the screen showed it: in the store's order, after
+    // section-notes (position 1), not at index 2, where it already was (no write at all).
+    const dropped = fixture.componentInstance.drop({ previousIndex: 1, currentIndex: 2, item: { data: { kind: 'section', id: 'section-tasks' } } } as never);
+    fixture.detectChanges();
+    expect(move.mock.calls.at(-1)).toEqual(['section-tasks', { position: 1 }]);
+    expect(ids(fixture)).toEqual(['section-notes', 'section-tasks', 'section-text']);
+    await dropped;
+    fixture.detectChanges();
+    expect(query(fixture, '[data-canvas-live-region]')?.textContent?.trim()).toMatch(/^Moved .+ to position 2 of 3\.$/);
+  });
+
   it('the lifted preview is a picture of the card: hidden from assistive technology and inert', async () => {
     const { fixture } = await render({ sections: halves() });
     // CDK appends its clone, grip and all, to the document before the drag starts.

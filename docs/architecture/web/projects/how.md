@@ -784,7 +784,11 @@ the `onLayoutModeChange` callback input, which the shell builds as a stable clas
 so `rendererInputs` hands the canvas the new mode in the same frame, and takes a sequence number. Only the latest
 choice's reply speaks on screen; any success newer than the confirmed one advances `layoutConfirmed`; the latest's
 failure restores the confirmed mode with "Couldn’t change the layout of “X”."; a stale success after the latest failed
-repaints the confirmed mode. It shares the project-write count, `whileWriting` and `reportedWrite`. **The trap:** a
+repaints the confirmed mode. The confirmed mode and the writes out belong to one load (`layoutWrites.generation`), so a
+choice still in flight on the project left behind lends nothing to the next project's rollback; and `writeProject`
+(a rename, a status) keeps the screen's `projectLayoutMode` in its reply and its rollback once a layout choice was made
+while it was out, since it sends no layout (step 9 review). It shares the project-write count, `whileWriting` and
+`reportedWrite`. **The trap:** a
 second path for the same field — the old development-panel control is deleted, and `/prototype/state`'s list is rigging
 that the store hears about only through the live frame's refresh. The picker's tip sits on its start side in the bar's
 empty band; `keydown` marks keyboard modality, because `:focus-visible` is not reported for script focus everywhere.
@@ -814,7 +818,7 @@ there), and has a `::before` bridge so it stays while hovered. On touch the host
 plus a 4 px end margin on the editable canvas and its bar keep the 44 px inside the workspace, round 3b). The frame
 in which a drag ends (release or Escape) the handle is `.is-settling`, which drops the bar's transitions so it rests at
 once.
-`WidthMenu` (`canvas-chrome/width-menu.ts`) is a `role="menu"` popover of four `menuitemradio`s (`widthOptionLabel`,
+`WidthMenu` (`canvas-chrome/width-menu.ts`) is a `role="menu"` popover of four `menuitemradio`s (`spanLabel`,
 the current one checked); `open()` focuses the checked one, `chosen` emits only a different span, `closed` says why
 (`chosen`, `back`, `tab`, `dismiss`). The frames render it behind a Width tool after Move (outside the toolbar, so its
 radios are not toolbar stops) and, on touch, `SectionToolsMenu` nests it as a submenu after Move down (Right, Enter
@@ -860,6 +864,9 @@ global (`styles/_canvas-motion.scss`, CDK's preview is a clone in the document):
 no pointer while it drags, and the preview settles under `.cdk-drag-animating`. `[cdkDragBoundary]` is `dragBounds`, an
 element-like whose rect is the canvas's inline extent and unbounded in the block axis; `[cdkDragLockAxis]` is `y` in
 flow. `drop()` writes nothing for a drop where it started, and announces "Moved X to position n of m." after a move.
+CDK's indices count the displayed order, which a change from elsewhere held during the drag leaves behind the store's,
+so `storePositionOfDrop` keeps the neighbour the drop showed (moved down, after the card now before it; moved up,
+before the card now after it); with nothing held it is `currentIndex` (step 9 review).
 `moveWithKeyboard` does nothing while `sorting()` (a drag, through its drop's settle: CDK holds the dragged wrapper out
 of the list until `dragEnded`).
 In grid each frame's grip is described by `MoveHint` (`canvas-chrome/move-hint.ts`, "Up and Down move in reading

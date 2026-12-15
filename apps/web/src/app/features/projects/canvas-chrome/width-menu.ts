@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, ElementRef, computed, input, output
 import type { ProjectLayoutMode, SectionColumnSpan } from '@cwm/contracts';
 import { Icon } from '../../../shared/components/icon/icon';
 import { menuKeys } from '../../../shared/lifts/menu-keys';
-import { COLUMN_SPANS, widthOptionLabel } from './column-span';
+import { COLUMN_SPANS, spanLabel } from './column-span';
 
 /** Why the width menu closed: a choice, Escape or Left (back to its opener), Tab, or a light dismiss. */
 export type WidthMenuClose = 'chosen' | 'back' | 'tab' | 'dismiss';
@@ -57,7 +57,7 @@ export class WidthMenu {
 
   readonly menuId = `width-menu-${nextId++}`;
   protected readonly options = computed(() =>
-    COLUMN_SPANS.map((span) => ({ span, label: widthOptionLabel(this.mode(), span) })));
+    COLUMN_SPANS.map((span) => ({ span, label: spanLabel(this.mode(), span) })));
   private readonly menu = viewChild.required<ElementRef<HTMLElement>>('menu');
   /** The reason the next close gives; a close nobody asked for is a light dismiss. */
   private closing: WidthMenuClose = 'dismiss';

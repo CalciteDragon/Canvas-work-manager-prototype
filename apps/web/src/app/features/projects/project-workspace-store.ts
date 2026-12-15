@@ -105,11 +105,14 @@ export class ProjectWorkspaceStore {
   private requestedProjectId: ProjectId | undefined;
   private loadGeneration = 0;
   private workCreateGeneration: number | null = null;
-  /** `setLayoutMode`'s last write wins: the latest choice's sequence, the last confirmed mode, and the writes out. */
+  /**
+   * `setLayoutMode`'s last write wins: the latest choice's sequence, the last confirmed mode, and the writes out for one
+   * load (`generation`), so a choice still in flight on the project left behind lends nothing to the next (step 9).
+   */
   private layoutSequence = 0;
   private layoutConfirmed: { sequence: number; mode: ProjectLayoutMode } = { sequence: 0, mode: 'flow' };
   private layoutLatestFailed = false;
-  private layoutWritesInFlight = 0;
+  private layoutWrites = { generation: -1, inFlight: 0 };
   /** Writes to the project record in flight; see `writeProject`. */
   private projectWrites = 0;
   private projectRefreshQueued = false;
@@ -723,11 +726,14 @@ export class ProjectWorkspaceStore {
     const projectId = before.id;
     const generation = this.loadGeneration;
     const current = () => generation === this.loadGeneration && this.projectState()?.id === projectId;
-    // With no layout write in flight the screen holds the confirmed mode (a write's, a load's or a refresh's).
-    if (this.layoutWritesInFlight === 0) this.layoutConfirmed = { sequence: this.layoutSequence, mode: before.projectLayoutMode };
+    // With no layout write in flight for this load the screen holds the confirmed mode (a write's, a load's or a
+    // refresh's).
+    if (this.layoutWrites.generation !== generation) this.layoutWrites = { generation, inFlight: 0 };
+    const writes = this.layoutWrites;
+    if (writes.inFlight === 0) this.layoutConfirmed = { sequence: this.layoutSequence, mode: before.projectLayoutMode };
     const sequence = ++this.layoutSequence;
     this.layoutLatestFailed = false;
-    this.layoutWritesInFlight += 1;
+    writes.inFlight += 1;
     const paintMode = (value: ProjectLayoutMode) => {
       const project = this.projectState();
       if (project !== null && project.projectLayoutMode !== value) this.projectState.set({ ...project, projectLayoutMode: value });
@@ -755,7 +761,7 @@ export class ProjectWorkspaceStore {
           }
           return false;
         } finally {
-          this.layoutWritesInFlight -= 1;
+          writes.inFlight -= 1;
           this.projectWritesState.update((count) => count - 1);
         }
       }),
@@ -797,6 +803,14 @@ export class ProjectWorkspaceStore {
     const generation = this.loadGeneration;
     const current = () =>
       generation === this.loadGeneration && this.projectState()?.id === projectId;
+    // This write sends no layout: once a layout choice is made while it is out, its reply and its rollback keep the
+    // screen's mode, which `setLayoutMode` owns (step 9 review).
+    const layoutAt = this.layoutSequence;
+    const keepLayout = (project: Project): Project => {
+      const shown = this.projectState()?.projectLayoutMode;
+      return this.layoutSequence === layoutAt || shown === undefined || shown === project.projectLayoutMode
+        ? project : { ...project, projectLayoutMode: shown };
+    };
 
     this.writeErrorState.set(null);
     // Raised **before** the paint, and lowered only once the write succeeded or rolled back: a
@@ -820,11 +834,11 @@ export class ProjectWorkspaceStore {
               return report;
             });
           // The server's record, not the paint: the host may have normalised something.
-          if (current()) this.projectState.set(updated);
+          if (current()) this.projectState.set(keepLayout(updated));
           return true;
         } catch (error) {
           if (current()) {
-            if (paint !== null) this.projectState.set(before);
+            if (paint !== null) this.projectState.set(keepLayout(before));
             const code = failureCode(error);
             const failure = writeFailure(error, projectWriteSentence(input, before.name));
             const archiveRefusal = archiveRefusalSentence(input, before.name, code, this.archivedOwner()?.name);

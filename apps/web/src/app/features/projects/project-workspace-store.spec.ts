@@ -1720,6 +1720,49 @@ describe('ProjectWorkspaceStore — setLayoutMode (Slice 85.5, §27, §28)', () 
     expect(store.project()?.projectLayoutMode).toBe('grid');
   });
 
+  // Step 9 review: the confirmed mode belongs to one load. A choice still in flight on the project left behind must not
+  // lend its confirmed mode to the next project's failed choice.
+  it('rolls a failed choice back to this project’s mode while another project’s choice is still in flight', async () => {
+    const { store, calls } = held([
+      root('project-renovation', 'Home renovation'),
+      child('project-kitchen', 'Kitchen', 'project-renovation', { projectLayoutMode: 'grid' }),
+    ]);
+    await store.load('project-renovation' as ProjectId);
+    const left = store.setLayoutMode('grid');
+
+    await store.load('project-kitchen' as ProjectId);
+    expect(store.project()?.projectLayoutMode).toBe('grid');
+    const writing = store.setLayoutMode('flow');
+    calls[1]!.fail(new GatewayError('unreachable', 0, 'host down'));
+    expect(await writing).toBe(false);
+
+    expect(store.project()?.projectLayoutMode).toBe('grid');
+    calls[0]!.reply.resolve(written('grid'));
+    await left;
+    expect(store.project()?.projectLayoutMode).toBe('grid');
+  });
+
+  // Step 9 review: a header write (a rename) sends no layout, so neither its reply nor its rollback may repaint one.
+  it('keeps a layout chosen while a rename is in flight, whether the rename lands or fails', async () => {
+    for (const outcome of ['lands', 'fails'] as const) {
+      TestBed.resetTestingModule();
+      const { store, calls } = held();
+      await store.load('project-renovation' as ProjectId);
+
+      const renaming = store.rename('Kitchen and bath');
+      const choosing = store.setLayoutMode('grid');
+      calls[1]!.reply.resolve(written('grid'));
+      await choosing;
+      // The rename's record was read before the layout write: it still says flow.
+      if (outcome === 'lands') calls[0]!.reply.resolve(written('flow', { name: 'Kitchen and bath' }));
+      else calls[0]!.fail(new GatewayError('unreachable', 0, 'host down'));
+      await renaming;
+
+      expect(store.project()?.projectLayoutMode, outcome).toBe('grid');
+      expect(store.project()?.name, outcome).toBe(outcome === 'lands' ? 'Kitchen and bath' : 'Home renovation');
+    }
+  });
+
   it('reports each landed choice to the header’s history', async () => {
     const reporter = provideRecordingReporter();
     const { store, calls } = held();

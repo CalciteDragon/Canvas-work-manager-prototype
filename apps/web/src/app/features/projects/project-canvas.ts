@@ -58,8 +58,8 @@ import { canvasRefreshFailedFeedback, sectionRemoveFailedFeedback } from './hist
 import { FailureMessage } from '../../shared/feedback/failure-message';
 import type { Failure } from '../../shared/feedback/failure';
 import type { ArrivalOutcome, TaskArrival } from './sections/section-contract';
-import { coarsePointer } from './canvas-chrome/coarse-pointer';
-import { MOVE_ANCHOR, WIDTH_ANCHOR, focusFirstShown, shows } from './canvas-chrome/shown-focus';
+import { coarsePointer, mediaMatches } from './canvas-chrome/coarse-pointer';
+import { MOVE_ANCHOR, WIDTH_ANCHOR, focusFirstShown, focusVisible, shows } from './canvas-chrome/shown-focus';
 import { SHELL_NARROW_BREAKPOINT } from '../../core/layout/breakpoints';
 
 interface GridInsertionTarget {
@@ -766,7 +766,7 @@ export class ProjectCanvas {
       render: () => this.renderNow(),
       rendered: () => this.releaseScrollHold.check(),
       placements: () => this.placementElements().flatMap((item) => {
-        const plate = item.querySelector<HTMLElement>(':scope > .section-canvas__plate');
+        const plate = plateOf(item);
         if (plate === null) return [];
         // Every handle's bar follows its card's end edge, so one shown again after a rollback is never ahead of its
         // plate; the handle's target stays at its layout place, so a press there lands while the bar slides.
@@ -914,7 +914,7 @@ export class ProjectCanvas {
   sorted(): void {
     if (this.displayedMode() !== 'grid') return;
     this.motion.slidePlates(this.placementElements().flatMap((item) => {
-      const plate = item.querySelector<HTMLElement>(':scope > .section-canvas__plate');
+      const plate = plateOf(item);
       return plate === null ? [] : [{ item, plate }];
     }));
   }
@@ -932,8 +932,7 @@ export class ProjectCanvas {
     // Design review round 3 (accessibility, nit 10): a pointer's choice is said in the live region, as a resize's or a
     // move's is; a keyboard choice is heard as the focused segment's pressed state, so it is not said twice.
     const active = document.activeElement;
-    let keyboard = false;
-    try { keyboard = active instanceof HTMLElement && active.closest('app-layout-picker') !== null && active.matches(':focus-visible'); } catch { /* no :focus-visible support */ }
+    const keyboard = active instanceof HTMLElement && active.closest('app-layout-picker') !== null && focusVisible(active);
     if (!keyboard) this.announce(`Layout set to ${mode}.`);
   }
 
@@ -1002,13 +1001,14 @@ export class ProjectCanvas {
     if (event.previousIndex === event.currentIndex) return;
     const placements = this.store.placements();
     const moved = placements.find((placement) => placementId(placement) === id);
+    const position = this.storePositionOfDrop(id, event.previousIndex, event.currentIndex);
     // The drop showed where it lands: the store's new order is the gesture's result and lands at once.
     void this.expectChange('gesture');
     const persisted = isShortcut
-      ? await this.store.moveShortcut(id as SectionShortcutId, event.currentIndex)
-      : await this.store.moveSection(id as SectionId, event.currentIndex);
+      ? await this.store.moveShortcut(id as SectionShortcutId, position)
+      : await this.store.moveSection(id as SectionId, position);
     if (persisted && moved !== undefined) {
-      this.announce(`Moved ${this.placementName(moved)} to position ${event.currentIndex + 1} of ${placements.length}.`);
+      this.announce(`Moved ${this.placementName(moved)} to position ${position + 1} of ${placements.length}.`);
     }
     if (!persisted && this.pageId() === droppedPageId) {
       this.canvasMounted.set(false);
@@ -1016,6 +1016,23 @@ export class ProjectCanvas {
       this.canvasMounted.set(true);
       this.changeDetector.detectChanges();
     }
+  }
+
+  /**
+   * CDK's indices count the displayed order, which a change from elsewhere held during the drag leaves behind the
+   * store's (step 9 review). The drop keeps the neighbour it showed: moved down, the placement lands after the one now
+   * displayed before it; moved up, before the one now displayed after it. With nothing held the two orders agree and
+   * this is `currentIndex`.
+   */
+  private storePositionOfDrop(id: string, previousIndex: number, currentIndex: number): number {
+    const shown = this.displayedPlacements().map(placementId).filter((other) => other !== id);
+    const rest = this.store.placements().map(placementId).filter((other) => other !== id);
+    if (currentIndex > previousIndex) {
+      const after = shown[currentIndex - 1];
+      return after === undefined ? 0 : rest.indexOf(after) + 1;
+    }
+    const before = shown[currentIndex];
+    return before === undefined || !rest.includes(before) ? rest.length : rest.indexOf(before);
   }
 
   /**
@@ -1242,6 +1259,9 @@ export class ProjectCanvas {
 
 /** The canvas's own create refusals: product sentences with no host reason, so no Details (Slice 78). */
 const refusal = (sentence: string): Failure => ({ sentence, reason: null });
+/** A placement wrapper's one plate, the card (step 6a). */
+const plateOf = (item: HTMLElement): HTMLElement | null => item.querySelector<HTMLElement>(':scope > .section-canvas__plate');
+
 /** The drag boundary's block extent either side of the viewport: far enough that nothing clamps. */
 const UNBOUNDED = 1_000_000;
 
@@ -1265,13 +1285,5 @@ const requestedSectionId = (fragment: string | null): SectionId | null => {
 
 /** Below 48rem (the shell's narrow breakpoint), kept current; `false` where there is no `matchMedia` (jsdom). */
 function narrowViewport(): () => boolean {
-  const narrow = signal(false);
-  const query = globalThis.matchMedia?.(`(max-width: ${SHELL_NARROW_BREAKPOINT})`);
-  if (query !== undefined) {
-    narrow.set(query.matches);
-    const change = (event: { matches: boolean }): void => narrow.set(event.matches);
-    query.addEventListener?.('change', change);
-    inject(DestroyRef).onDestroy(() => query.removeEventListener?.('change', change));
-  }
-  return narrow.asReadonly();
+  return mediaMatches(`(max-width: ${SHELL_NARROW_BREAKPOINT})`);
 }

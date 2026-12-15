@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import type { ProjectLayoutMode, SectionColumnSpan } from '@cwm/contracts';
 import { snapColumnSpan, spanValueText, stepColumnSpan } from './column-span';
+import { focusVisible } from './shown-focus';
 
 /** Canvas geometry needed to translate pointer travel into a supported column span. */
 export interface ResizeMeasurement {
@@ -212,8 +213,7 @@ export class SectionResizeHandle {
 
   /** Keyboard focus (`:focus-visible`) opens the tip; a press does not. */
   protected focusIn(event: FocusEvent): void {
-    let visible = false;
-    try { visible = (event.target as HTMLElement).matches(':focus-visible'); } catch { /* no :focus-visible support */ }
+    const visible = focusVisible(event.target as HTMLElement);
     if (visible && this.pointerDrag === null) this.tipOpen.set(true);
   }
 
