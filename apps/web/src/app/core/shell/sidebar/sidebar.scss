@@ -13,7 +13,8 @@
   padding: var(--space-4) var(--space-3);
   overflow-y: auto;
   border-inline-end: var(--border-hairline) solid var(--color-border);
-  background: var(--color-surface);
+  background: var(--plane-pane-background);
+  backdrop-filter: var(--plane-pane-filter);
 }
 
 .group {
@@ -25,33 +26,16 @@
   list-style: none;
 }
 
-[data-nav-item] {
-  display: block;
-  width: 100%;
+.group-label {
   padding: var(--space-2);
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: none;
   color: var(--color-text-muted);
-  text-align: start;
-  cursor: pointer;
-}
-
-[data-nav-item]:hover,
-[data-nav-item]:focus-visible {
-  background: var(--color-surface-raised);
-  color: var(--color-text);
-}
-
-[data-nav-item].active {
-  background: var(--color-surface-raised);
-  color: var(--color-accent);
-}
-
-.section-header {
   font-size: var(--font-size-sm);
   letter-spacing: var(--letter-spacing-wide);
   text-transform: uppercase;
+}
+
+.group-label:focus {
+  outline: none;
 }
 
 .projects {
@@ -67,71 +51,38 @@
   font-size: var(--font-size-sm);
 }
 
-[data-projects-error],
+// Inset as the notices beside it; the failure form colours its own sentence (Slice 78).
 [data-create-error] {
-  color: var(--color-danger);
+  padding: var(--space-2);
 }
 
 .group__header-row {
   display: flex;
-  align-items: center;
+  justify-content: space-between;
   gap: var(--space-1);
 }
 
 .group__new {
   flex: none;
-  padding: 0 var(--space-2);
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: none;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-md);
-  line-height: 1;
-  cursor: pointer;
 }
 
-.group__new:hover,
-.group__new:focus-visible {
-  background: var(--color-surface-raised);
-  color: var(--color-text);
-}
-
+// The label sits on its own row above the name and Create (slice 72, W1-003).
 .create-project {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--space-1);
   padding: var(--space-1) var(--space-2);
 }
 
-.create-project__label {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+.create-project > .control-label,
+.create-project__error {
+  grid-column: 1 / -1;
 }
 
-.create-project__name {
-  flex: 1 1 auto;
-  min-width: 0;
-  padding: var(--space-1) var(--space-2);
-  border: var(--border-hairline) solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface-sunken);
-  color: var(--color-text);
-  font: inherit;
+.create-project__error {
+  margin: 0;
 }
 
-.create-project__submit {
-  flex: none;
-  padding: var(--space-1) var(--space-2);
-  border: var(--border-hairline) solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface-raised);
-  color: var(--color-text);
-  font-size: var(--font-size-sm);
-  cursor: pointer;
-}
 
 hr {
   margin: 0;
@@ -139,15 +90,33 @@ hr {
   border-block-start: var(--border-hairline) solid var(--color-border);
 }
 
-// Touch-sized destinations, at every width a coarse pointer is used (Slice 58).
+// Touch-sized, at every width a coarse pointer is used (Slice 58); tree rows size themselves.
 @media (hover: none), (any-pointer: coarse) {
-  [data-nav-item],
-  .group__new,
-  .create-project__submit {
+  [data-projects-archived-link] {
     min-height: var(--size-hit-target);
   }
+}
 
-  .group__new {
-    min-width: var(--size-hit-target);
-  }
+// B's action row (decision 3): Workspace at the start, + Workstream at the end (Slice 85.2 R16), on one line.
+.tree-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+// The shared chevron points down; the way up points back. Workspace (Slice 85.2 R12) keeps the
+// chevron as its leading icon, set close to its word.
+[data-nav-up] app-icon {
+  rotate: 90deg;
+}
+
+[data-nav-add-workstream] app-icon {
+  flex: none;
+}
+
+// Slice 85.2 R16: Choose pages… is the page list's quiet last row. Muted, and its words start where
+// the pages' do (a tree row's padding, its icon column and gap).
+.tree-choose-pages {
+  padding-inline-start: calc(2 * var(--space-2) + var(--size-icon-sm));
+  color: var(--color-text-muted);
 }

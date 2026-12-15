@@ -134,4 +134,80 @@ describe('AgentConnectionService', () => {
 
     await expect(harness.agentService.touch('agent-missing' as AgentConnectionId)).resolves.toBeUndefined();
   });
+
+  describe('create (Slice 83 R1.1)', () => {
+    it('is user-actors-only: an agent actor is refused, however permissive its grant', async () => {
+      const harness = buildHarness();
+      const agent = agentActorFor(0, ['projects.read', 'projects.write', 'tasks.read', 'tasks.write', 'workspace.read']);
+
+      await expect(harness.agentService.create(agent, { name: 'Zed', permissions: [] })).rejects.toThrow(
+        PermissionDeniedError,
+      );
+      expect(await harness.agents.find('agent-1' as AgentConnectionId)).toBeNull();
+    });
+
+    it('makes a live connection for the person, with the id generator’s id, the clock’s time and no use yet', async () => {
+      const harness = buildHarness();
+
+      const created = await harness.agentService.create(harness.actor, { name: '  Zed  ', permissions: ['tasks.read'] });
+
+      expect(created).toEqual({
+        id: 'agent-1',
+        userId: harness.actor.userId,
+        name: 'Zed',
+        permissions: ['tasks.read'],
+        revoked: false,
+        createdAt: harness.clock.now().toISOString(),
+      });
+      expect(await harness.agents.find(created.id)).toEqual(created);
+      expect((await harness.agentService.list(harness.actor)).map(({ id }) => id)).toContain('agent-1');
+    });
+
+    it('records agent_connection.created, naming the connection', async () => {
+      const harness = buildHarness();
+
+      const created = await harness.agentService.create(harness.actor, { name: 'Zed', permissions: [] });
+
+      const [event] = await harness.activities.list();
+      expect(event).toMatchObject({
+        action: 'agent_connection.created',
+        entityType: 'agent_connection',
+        entityId: created.id,
+        actor: 'user',
+        summary: 'Connected "Zed"',
+        context: { targetKind: 'agent_connection', targetId: created.id, targetLabel: 'Zed' },
+      });
+    });
+
+    it('refuses a blank name and writes nothing', async () => {
+      const harness = buildHarness();
+
+      await expect(harness.agentService.create(harness.actor, { name: '   ', permissions: [] })).rejects.toThrow(
+        DomainRuleError,
+      );
+      expect(await harness.activities.list()).toEqual([]);
+    });
+
+    it('refuses a name one of the person’s live connections has, ignoring case, and says which', async () => {
+      const harness = buildHarness();
+
+      const refusal = harness.agentService.create(harness.actor, { name: ' claude ', permissions: [] });
+
+      await expect(refusal).rejects.toThrow(DomainRuleError);
+      await expect(refusal).rejects.toMatchObject({ details: { field: 'name', existingName: 'Claude' } });
+      expect(await harness.agents.find('agent-1' as AgentConnectionId)).toBeNull();
+    });
+
+    it('allows the name of a revoked connection, and of another person’s', async () => {
+      const harness = buildHarness();
+      await harness.agentService.revoke(harness.actor, CLAUDE);
+
+      await expect(harness.agentService.create(harness.actor, { name: 'Claude', permissions: [] })).resolves.toMatchObject({
+        name: 'Claude',
+      });
+      await expect(harness.agentService.create(harness.actor, { name: 'Their agent', permissions: [] })).resolves.toMatchObject({
+        name: 'Their agent',
+      });
+    });
+  });
 });

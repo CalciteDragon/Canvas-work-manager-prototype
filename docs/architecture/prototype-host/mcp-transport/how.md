@@ -49,8 +49,9 @@ or ordinary stdio environment switch. The SDK test checks the expired refusal, r
 and ActivityService reads on the same file after each child closes, then Restore and a second reopen.
 The serialized turn is released in `finally` on both success and failure.
 
-**Authentication.** `PrototypeAgentAuthenticator` maps the token through the fixture
-table to a connection id, reads the live `AgentConnection`, refuses a missing or revoked
+**Authentication.** `PrototypeAgentAuthenticator` maps the token to a connection id through
+`connectionIdFor` (§51's three fixtures, else `prototype-` followed by a connection's id, since
+Slice 83; the `tokens` option replaces only the fixtures), reads the live `AgentConnection`, refuses a missing or revoked
 one, stamps `lastUsedAt` when it has moved far enough to matter, and returns an agent
 `ActorContext` carrying the connection's current permissions.
 

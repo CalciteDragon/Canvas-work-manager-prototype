@@ -1,7 +1,10 @@
+// No padding of its own (Slice 81.1 R2.2, Open question 2 (a)): the project track's is the page's one gutter,
+// as on Todos and the canvas, so the intro and the list line up with the header card above them. Slice 85.2
+// RCL: Todos, Archive and Reflections share one column, at most the reading width.
 .archive-page {
   display: grid;
   gap: var(--space-5);
-  padding: var(--space-5);
+  max-width: var(--layout-reading-width);
 }
 
 .archive-page__intro {
@@ -18,27 +21,13 @@
   text-transform: uppercase;
 }
 
-.archive-page h2 {
-  margin: 0;
-  color: var(--color-text);
-  font-size: var(--font-size-xl);
-}
-
 .archive-page__description,
 .archive-page__empty,
-.archive-page__muted,
-.archive-page__error {
+.archive-page__muted {
   margin: var(--space-2) 0 0;
   color: var(--color-text-muted);
 }
 
-.archive-page__error {
-  color: var(--color-danger);
-}
-
-.archive-page__retry {
-  justify-self: start;
-}
 
 .archive-page__count {
   flex: 0 0 auto;

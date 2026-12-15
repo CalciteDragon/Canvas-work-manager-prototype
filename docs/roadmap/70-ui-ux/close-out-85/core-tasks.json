@@ -1,0 +1,409 @@
+{
+  "commit": "cb37f558033e4cb5c1921e097ee061eb9573b713",
+  "capturedBy": "UX_COMB=tasks UX_CHROMIUM=/opt/pw-browsers/chromium timeout -k 20 590 pnpm exec playwright test -c ux/slice85-3.config.ts comb-verification.ts (in apps/e2e; ports 4265/4365)",
+  "source": "apps/e2e/ux-output/cb37f558033e4cb5c1921e097ee061eb9573b713/tasks/tasks.json",
+  "baseline": "docs/roadmap/70-ui-ux/baseline.json (Gate 0, T01-T10; T11 and T12 have none). T10 is judged against 3 clicks and 3 characters (docs/decisions/2026-12-t10-baseline-is-the-connect-path.md); T08 is judged at its baseline of 3 (the exception in docs/decisions/2026-11-t08-baseline-exception.md lapsed at Slice 85.2).",
+  "slice811": "Slice 81.1 step 0 counts (completed/81.1-dashboard-and-archive-layouts.md line 85)",
+  "counting": "Completed pointer actions and typed characters/chords. Native selects count as one selection; native date physical keystrokes unmeasured. Setup navigation excluded.",
+  "overBaseline": [],
+  "deadEnds": [],
+  "notCompleted": [],
+  "regressionsAgainstSlice811": [],
+  "notes": {
+    "T02": "2 clicks against a baseline of 3 (C85: 3): Slice 85.2 R16 put + Workstream in the tree.",
+    "T04": "11 typed characters where C85 counted 0: Slice 85.2 R22 made the due date a typed field, so its keys are now measured (C85 set a native date input, physical keys unmeasured). Clicks are judged, at 1 against a baseline of 1.",
+    "T08": "3 clicks, at its Gate 0 baseline of 3 (C85: 4 under the exception that lapsed at Slice 85.2).",
+    "T10": "3 clicks and 3 typed characters, at its decided baseline.",
+    "T11/T12": "No Gate 0 baseline; judged on completion and dead ends. Both at Slice 81.1's 1 click.",
+    "T07 re-walks": "Both keyboard re-walks completed with no dead end: from any Preview, Shift+Tab returns to its Add (W3's C85 dead end), Tab walks every Add and Preview of the nine sources, Back and Cancel, then round to Section; Shift+Tab walks back without activating Cancel; Enter on the third source's Add places it with focus on the frame."
+  },
+  "rewalksMethod": "apps/e2e/ux/walk/repro/c853-t07-rewalk.js through c853-run.mjs on two walk daemons (static build of CX on 4201; hosts 4366 and 4367, controls 5366 and 5367): keyboard only, from Kitchen's route on nested-projects, as W3 walked T07 at C85 (comb-85/walkthroughs/w3.json). Each step's screenshot is its evidence.",
+  "rewalks": [
+    {
+      "task": "T07",
+      "inputMode": "keyboard",
+      "viewport": "1440x900",
+      "theme": "dark",
+      "deadEnds": 0,
+      "completed": true,
+      "keys": 107,
+      "clicks": 0,
+      "daemon": "c853-t07-dark (host 4366, ctl 5366, static CX on 4201)",
+      "sources": 9,
+      "placed": "Add Recent Activity, Home renovation",
+      "frameTopClearancePx": 564,
+      "steps": [
+        {
+          "expect": "Tab reaches Add a section",
+          "action": "Tab x52",
+          "observed": "focus: Add a section",
+          "mismatch": false,
+          "deadEnd": false,
+          "evidence": "apps/e2e/ux-output/walk/c853-t07-dark/c853-t07-dark-1440-01-tab-reaches-add-a-section.png"
+        },
+        {
+          "expect": "Enter opens the dialog; Tab reaches Shortcut",
+          "action": "Enter, Tab x5",
+          "observed": "focus: Shortcut",
+          "mismatch": false,
+          "deadEnd": false,
+          "evidence": "apps/e2e/ux-output/walk/c853-t07-dark/c853-t07-dark-1440-02-enter-opens-the-dialog-tab-rea.png"
+        },
+        {
+          "expect": "Enter shows the sources",
+          "action": "Enter",
+          "observed": "9 sources, 9 enabled Add; focus: Shortcut",
+          "mismatch": false,
+          "deadEnd": false,
+          "evidence": "apps/e2e/ux-output/walk/c853-t07-dark/c853-t07-dark-1440-03-enter-shows-the-sources.png"
+        },
+        {
+          "expect": "Shift+Tab from Preview returns to its Add (W3's dead end at C85)",
+          "action": "Tab, Tab, Shift+Tab",
+          "observed": "Add Markdown, Home renovation -> Preview Markdown, Home renovation -> Add Markdown, Home renovation",
+          "mismatch": false,
+          "deadEnd": false,
+          "evidence": "apps/e2e/ux-output/walk/c853-t07-dark/c853-t07-dark-1440-04-shift-tab-from-preview-returns.png"
+        },
+        {
+          "expect": "Tab walks every Add and Preview, Back, Cancel, then Section",
+          "action": "Tab x20",
+          "observed": "Add Markdown, Home renovation | Preview Markdown, Home renovation | Add Progress, Home renovation | Preview Progress, Home renovation | Add Recent Activity, Home renovation | Preview Recent Activity, Home renovation | Add Reflections, Home renovation | Preview Reflections, Home renovation | Add Task List, Home renovation | Preview Task List, Home renovation | Add Timeline, Home renovation | Preview Timeline, Home renovation | Add Reflections, Home renovation · Reflections | Preview Reflections, Home renovation · Reflections | Add Markdown, Home renovation / Garden · Work canvas | Preview Markdown, Home renovation / Garden · Work canvas | Add Task List, Home renovation / Garden · Work canvas | Preview Task List, Home renovation / Garden · Work canvas | Back | Cancel | Section",
+          "mismatch": false,
+          "deadEnd": false,
+          "evidence": "apps/e2e/ux-output/walk/c853-t07-dark/c853-t07-dark-1440-05-tab-walks-every-add-and-previe.png"
+        },
+        {
+          "expect": "Shift+Tab walks back one stop at a time, Cancel not activated",
+          "action": "Shift+Tab x20",
+          "observed": "Cancel | Back | Preview Task List, Home renovation / Garden · Work canvas | Add Task List, Home renovation / Garden · Work canvas | Preview Markdown, Home renovation / Garden · Work canvas | Add Markdown, Home renovation / Garden · Work canvas | Preview Reflections, Home renovation · Reflections | Add Reflections, Home renovation · Reflections | Preview Timeline, Home renovation | Add Timeline, Home renovation | Preview Task List, Home renovation | Add Task List, Home renovation | Preview Reflections, Home renovation | Add Reflections, Home renovation | Preview Recent Activity, Home renovation | Add Recent Activity, Home renovation | Preview Progress, Home renovation | Add Progress, Home renovation | Preview Markdown, Home renovation | Add Markdown, Home renovation",
+          "mismatch": false,
+          "deadEnd": false,
+          "evidence": "apps/e2e/ux-output/walk/c853-t07-dark/c853-t07-dark-1440-06-shift-tab-walks-back-one-stop-.png"
+        },
+        {
+          "expect": "Tab to Add Recent Activity, Home renovation, Enter places it with focus on the frame",
+          "action": "Tab x4, Enter",
+          "observed": "dialog closed: true; focused frame: 1; shortcut frames 0 -> 1; focus: Recent Activity (Home renovation); frame top 564px below the scroller top",
+          "mismatch": false,
+          "deadEnd": false,
+          "evidence": "apps/e2e/ux-output/walk/c853-t07-dark/c853-t07-dark-1440-07-tab-to-add-recent-activity-hom.png"
+        }
+      ]
+    },
+    {
+      "task": "T07",
+      "inputMode": "keyboard",
+      "viewport": "375x812",
+      "theme": "light",
+      "deadEnds": 0,
+      "completed": true,
+      "keys": 92,
+      "clicks": 0,
+      "daemon": "c853-t07-light (host 4367, ctl 5367, static CX on 4201)",
+      "sources": 9,
+      "placed": "Add Recent Activity, Home renovation",
+      "frameTopClearancePx": 436,
+      "steps": [
+        {
+          "expect": "Tab reaches Add a section",
+          "action": "Tab x37",
+          "observed": "focus: Add a section",
+          "mismatch": false,
+          "deadEnd": false,
+          "evidence": "apps/e2e/ux-output/walk/c853-t07-light/c853-t07-light-375-01-tab-reaches-add-a-section.png"
+        },
+        {
+          "expect": "Enter opens the dialog; Tab reaches Shortcut",
+          "action": "Enter, Tab x5",
+          "observed": "focus: Shortcut",
+          "mismatch": false,
+          "deadEnd": false,
+          "evidence": "apps/e2e/ux-output/walk/c853-t07-light/c853-t07-light-375-02-enter-opens-the-dialog-tab-rea.png"
+        },
+        {
+          "expect": "Enter shows the sources",
+          "action": "Enter",
+          "observed": "9 sources, 9 enabled Add; focus: Shortcut",
+          "mismatch": false,
+          "deadEnd": false,
+          "evidence": "apps/e2e/ux-output/walk/c853-t07-light/c853-t07-light-375-03-enter-shows-the-sources.png"
+        },
+        {
+          "expect": "Shift+Tab from Preview returns to its Add (W3's dead end at C85)",
+          "action": "Tab, Tab, Shift+Tab",
+          "observed": "Add Markdown, Home renovation -> Preview Markdown, Home renovation -> Add Markdown, Home renovation",
+          "mismatch": false,
+          "deadEnd": false,
+          "evidence": "apps/e2e/ux-output/walk/c853-t07-light/c853-t07-light-375-04-shift-tab-from-preview-returns.png"
+        },
+        {
+          "expect": "Tab walks every Add and Preview, Back, Cancel, then Section",
+          "action": "Tab x20",
+          "observed": "Add Markdown, Home renovation | Preview Markdown, Home renovation | Add Progress, Home renovation | Preview Progress, Home renovation | Add Recent Activity, Home renovation | Preview Recent Activity, Home renovation | Add Reflections, Home renovation | Preview Reflections, Home renovation | Add Task List, Home renovation | Preview Task List, Home renovation | Add Timeline, Home renovation | Preview Timeline, Home renovation | Add Reflections, Home renovation · Reflections | Preview Reflections, Home renovation · Reflections | Add Markdown, Home renovation / Garden · Work canvas | Preview Markdown, Home renovation / Garden · Work canvas | Add Task List, Home renovation / Garden · Work canvas | Preview Task List, Home renovation / Garden · Work canvas | Back | Cancel | Section",
+          "mismatch": false,
+          "deadEnd": false,
+          "evidence": "apps/e2e/ux-output/walk/c853-t07-light/c853-t07-light-375-05-tab-walks-every-add-and-previe.png"
+        },
+        {
+          "expect": "Shift+Tab walks back one stop at a time, Cancel not activated",
+          "action": "Shift+Tab x20",
+          "observed": "Cancel | Back | Preview Task List, Home renovation / Garden · Work canvas | Add Task List, Home renovation / Garden · Work canvas | Preview Markdown, Home renovation / Garden · Work canvas | Add Markdown, Home renovation / Garden · Work canvas | Preview Reflections, Home renovation · Reflections | Add Reflections, Home renovation · Reflections | Preview Timeline, Home renovation | Add Timeline, Home renovation | Preview Task List, Home renovation | Add Task List, Home renovation | Preview Reflections, Home renovation | Add Reflections, Home renovation | Preview Recent Activity, Home renovation | Add Recent Activity, Home renovation | Preview Progress, Home renovation | Add Progress, Home renovation | Preview Markdown, Home renovation | Add Markdown, Home renovation",
+          "mismatch": false,
+          "deadEnd": false,
+          "evidence": "apps/e2e/ux-output/walk/c853-t07-light/c853-t07-light-375-06-shift-tab-walks-back-one-stop-.png"
+        },
+        {
+          "expect": "Tab to Add Recent Activity, Home renovation, Enter places it with focus on the frame",
+          "action": "Tab x4, Enter",
+          "observed": "dialog closed: true; focused frame: 1; shortcut frames 0 -> 1; focus: Recent Activity (Home renovation); frame top 436px below the scroller top",
+          "mismatch": false,
+          "deadEnd": false,
+          "evidence": "apps/e2e/ux-output/walk/c853-t07-light/c853-t07-light-375-07-tab-to-add-recent-activity-hom.png"
+        }
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "id": "T01",
+      "title": "Create a root project",
+      "status": "completed",
+      "clicks": 2,
+      "keystrokes": 16,
+      "deadEnds": 0,
+      "surfaces": [
+        "Home",
+        "Create project"
+      ],
+      "baselineClicks": 3,
+      "baselineKeystrokes": 16,
+      "baselineDeadEnds": 0,
+      "slice811Clicks": 2,
+      "slice811Keystrokes": 16,
+      "slice811DeadEnds": 0,
+      "c85Clicks": 2,
+      "c85Keystrokes": 16
+    },
+    {
+      "id": "T02",
+      "title": "Create a workstream under Kitchen",
+      "status": "completed",
+      "clicks": 2,
+      "keystrokes": 19,
+      "deadEnds": 0,
+      "surfaces": [
+        "Navigation tree",
+        "Workstream dialog"
+      ],
+      "baselineClicks": 3,
+      "baselineKeystrokes": 19,
+      "baselineDeadEnds": 0,
+      "slice811Clicks": 3,
+      "slice811Keystrokes": 19,
+      "slice811DeadEnds": 0,
+      "c85Clicks": 3,
+      "c85Keystrokes": 19
+    },
+    {
+      "id": "T03",
+      "title": "Add a Task List and complete two tasks",
+      "status": "completed",
+      "clicks": 10,
+      "keystrokes": 38,
+      "deadEnds": 0,
+      "surfaces": [
+        "Work canvas",
+        "Section dialog",
+        "Task List"
+      ],
+      "baselineClicks": 10,
+      "baselineKeystrokes": 38,
+      "baselineDeadEnds": 0,
+      "slice811Clicks": 10,
+      "slice811Keystrokes": 38,
+      "slice811DeadEnds": 0,
+      "c85Clicks": 10,
+      "c85Keystrokes": 38
+    },
+    {
+      "id": "T04",
+      "title": "Find an overdue task and reschedule it",
+      "status": "completed",
+      "clicks": 1,
+      "keystrokes": 11,
+      "deadEnds": 0,
+      "surfaces": [
+        "Task List",
+        "Task drawer"
+      ],
+      "baselineClicks": 1,
+      "baselineKeystrokes": 0,
+      "baselineDeadEnds": 0,
+      "slice811Clicks": 1,
+      "slice811Keystrokes": 0,
+      "slice811DeadEnds": 0,
+      "c85Clicks": 1,
+      "c85Keystrokes": 0
+    },
+    {
+      "id": "T05",
+      "title": "Remove a section and undo removal",
+      "status": "completed",
+      "clicks": 2,
+      "keystrokes": 0,
+      "deadEnds": 0,
+      "surfaces": [
+        "Work canvas",
+        "Toast"
+      ],
+      "baselineClicks": 2,
+      "baselineKeystrokes": 0,
+      "baselineDeadEnds": 0,
+      "slice811Clicks": 2,
+      "slice811Keystrokes": 0,
+      "slice811DeadEnds": 0,
+      "c85Clicks": 2,
+      "c85Keystrokes": 0
+    },
+    {
+      "id": "T06",
+      "title": "Edit and save Markdown",
+      "status": "completed",
+      "clicks": 2,
+      "keystrokes": 16,
+      "deadEnds": 0,
+      "surfaces": [
+        "Markdown",
+        "Markdown editor"
+      ],
+      "baselineClicks": 2,
+      "baselineKeystrokes": 16,
+      "baselineDeadEnds": 0,
+      "slice811Clicks": 2,
+      "slice811Keystrokes": 16,
+      "slice811DeadEnds": 0,
+      "c85Clicks": 2,
+      "c85Keystrokes": 16
+    },
+    {
+      "id": "T07",
+      "title": "Place a shortcut on Work",
+      "status": "completed",
+      "clicks": 3,
+      "keystrokes": 0,
+      "deadEnds": 0,
+      "surfaces": [
+        "Work canvas",
+        "Section dialog",
+        "Shortcut picker"
+      ],
+      "baselineClicks": 3,
+      "baselineKeystrokes": 0,
+      "baselineDeadEnds": 0,
+      "slice811Clicks": 3,
+      "slice811Keystrokes": 0,
+      "slice811DeadEnds": 0,
+      "c85Clicks": 3,
+      "c85Keystrokes": 0
+    },
+    {
+      "id": "T08",
+      "title": "Hide and re-enable Reflections",
+      "status": "completed",
+      "clicks": 3,
+      "keystrokes": 0,
+      "deadEnds": 0,
+      "surfaces": [
+        "Navigation tree",
+        "Page settings"
+      ],
+      "baselineClicks": 3,
+      "baselineKeystrokes": 0,
+      "baselineDeadEnds": 0,
+      "slice811Clicks": 4,
+      "slice811Keystrokes": 0,
+      "slice811DeadEnds": 0,
+      "c85Clicks": 4,
+      "c85Keystrokes": 0
+    },
+    {
+      "id": "T09",
+      "title": "Restore an archived item",
+      "status": "completed",
+      "clicks": 1,
+      "keystrokes": 0,
+      "deadEnds": 0,
+      "surfaces": [
+        "Archive"
+      ],
+      "baselineClicks": 1,
+      "baselineKeystrokes": 0,
+      "baselineDeadEnds": 0,
+      "slice811Clicks": 1,
+      "slice811Keystrokes": 0,
+      "slice811DeadEnds": 0,
+      "c85Clicks": 1,
+      "c85Keystrokes": 0
+    },
+    {
+      "id": "T11",
+      "title": "Open an overdue task from the dashboard",
+      "status": "completed",
+      "clicks": 1,
+      "keystrokes": 0,
+      "deadEnds": 0,
+      "surfaces": [
+        "Dashboard"
+      ],
+      "baselineClicks": null,
+      "baselineKeystrokes": null,
+      "baselineDeadEnds": null,
+      "slice811Clicks": 1,
+      "slice811Keystrokes": 0,
+      "slice811DeadEnds": 0,
+      "c85Clicks": 1,
+      "c85Keystrokes": 0
+    },
+    {
+      "id": "T10",
+      "title": "Inspect permissions and connect an agent",
+      "status": "completed",
+      "clicks": 3,
+      "keystrokes": 3,
+      "deadEnds": 0,
+      "surfaces": [
+        "Agent settings",
+        "Connect dialog",
+        "Setup"
+      ],
+      "baselineClicks": 0,
+      "baselineKeystrokes": 0,
+      "baselineDeadEnds": 1,
+      "slice811Clicks": 3,
+      "slice811Keystrokes": 3,
+      "slice811DeadEnds": 0,
+      "c85Clicks": 3,
+      "c85Keystrokes": 3
+    },
+    {
+      "id": "T12",
+      "title": "Recover a section after a failed read",
+      "status": "completed",
+      "clicks": 1,
+      "keystrokes": 0,
+      "deadEnds": 0,
+      "surfaces": [
+        "Task List"
+      ],
+      "baselineClicks": null,
+      "baselineKeystrokes": null,
+      "baselineDeadEnds": null,
+      "slice811Clicks": 1,
+      "slice811Keystrokes": 0,
+      "slice811DeadEnds": 0,
+      "c85Clicks": 1,
+      "c85Keystrokes": 0
+    }
+  ]
+}

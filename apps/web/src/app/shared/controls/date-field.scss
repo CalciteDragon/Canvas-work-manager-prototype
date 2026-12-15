@@ -1,0 +1,33 @@
+// The text field and its calendar button share a row; the native input is the picker's anchor only.
+:host {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.date-field__text {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  inline-size: 100%;
+  box-sizing: border-box;
+}
+
+.date-field__calendar {
+  flex: none;
+}
+
+// Visually hidden but rendered, so `showPicker()` can open it; under the button it serves.
+.date-field__picker {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-end: 0;
+  inline-size: var(--border-hairline);
+  block-size: var(--border-hairline);
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  pointer-events: none;
+}

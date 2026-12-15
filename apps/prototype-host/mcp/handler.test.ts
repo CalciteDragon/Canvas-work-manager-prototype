@@ -379,6 +379,24 @@ describe('MCP HTTP handler (§49, §50, §60)', () => {
     }
   });
 
+  it('a text-only client’s archive refusal names each live workstream and its id, then a call naming them commits (Slice 80, R2)', async () => {
+    const { client, handler } = await build('prototype-user-a-readwrite', true);
+    try {
+      const created = await client.callTool({ name: 'create_project', arguments: { kind: 'subproject', parentProjectId: 'project-agent-ops', name: 'Named child' } });
+      const childId = (created.structuredContent as { project: { id: string } }).project.id;
+      const refused = await client.callTool({ name: 'archive_project', arguments: { projectId: 'project-agent-ops' } });
+      expect(refused.isError).toBe(true);
+      expect(JSON.stringify(refused.content)).toContain(`\\"Named child\\" [${childId}]`);
+
+      const named = await client.callTool({ name: 'archive_project', arguments: { projectId: 'project-agent-ops', archiveWorkstreamIds: [childId] } });
+      expect(named.isError).not.toBe(true);
+      expect(named.structuredContent).toMatchObject({ cascaded: [{ id: childId, status: 'archived' }] });
+    } finally {
+      await client.close();
+      await handler.close();
+    }
+  });
+
   it('lets a read-only MCP connection list archived projects but refuses Restore', async () => {
     const { client, handler } = await build('prototype-user-a-readonly');
     try {
@@ -641,6 +659,27 @@ describe('MCP HTTP handler (§49, §50, §60)', () => {
       expect(authenticate).toHaveBeenCalledTimes(3);
     } finally {
       await client.close();
+      await handler.close();
+    }
+  });
+
+  it('answers 401 on /mcp for a connection made in the product once it is revoked (Slice 83, R1.3)', async () => {
+    const { api, handler } = buildServer();
+    const owner = { actor: 'user' as const, workspaceId: 'workspace-demo' as never, userId: 'user-demo' as never };
+    const zed = await api.agents.create(owner, { name: 'Zed', permissions: ['projects.read'] });
+    const initialize = (token: string) => handler.fetch(new Request('http://test.local/mcp', {
+      method: 'POST',
+      headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2026-07-28', capabilities: {}, clientInfo: { name: 'slice-83', version: '0.0.0' } } }),
+    }));
+
+    try {
+      expect((await initialize(`prototype-${zed.id}`)).status).toBe(200);
+      await api.agents.revoke(owner, zed.id);
+      const refused = await initialize(`prototype-${zed.id}`);
+      expect(refused.status).toBe(401);
+      await expect(refused.json()).resolves.toMatchObject({ error: 'unauthorized' });
+    } finally {
       await handler.close();
     }
   });

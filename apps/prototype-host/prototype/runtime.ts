@@ -56,17 +56,11 @@ export class PrototypeRuntime {
    * this route describes the rig rather than the workspace — §51's credentials are part of
    * the rig, and §53's product-shaped UI has no business showing a secret-shaped string.
    *
-   * A connection the token table does not name is skipped rather than shown without one: a
-   * roster row whose whole purpose is a copy button is worse than no row when there is
-   * nothing to copy.
+   * Every connection is listed: since Slice 83 `tokenFor` always answers, a fixture's §51
+   * string or, for a connection made in the product, `prototype-` and its id.
    */
   private agentConnectionViews(): AgentConnectionView[] {
-    return this.persistence.store
-      .snapshot()
-      .agentConnections.flatMap((connection) => {
-        const token = tokenFor(connection.id);
-        return token === undefined ? [] : [{ ...connection, token }];
-      });
+    return this.persistence.store.snapshot().agentConnections.map((connection) => ({ ...connection, token: tokenFor(connection.id) }));
   }
 
   /**

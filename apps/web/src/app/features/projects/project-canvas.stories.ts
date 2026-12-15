@@ -92,12 +92,12 @@ const meta: Meta<ProjectCanvas> = {
 export default meta;
 type Story = StoryObj<ProjectCanvas>;
 
-/** §27's Flow layout: one vertical stack, sections at their own widths. */
+/** §27's Flow layout: one vertical stack, sections at their own widths, the layout picker at the top right (85.5). */
 export const Flow: Story = {
   decorators: canvas(FLOW),
 };
 
-/** §27's Grid layout: the same sections on a 12-column grid, by `columnSpan`. */
+/** §27's Grid layout: the same sections on a 12-column grid, by `columnSpan`, Grid pressed in the picker. */
 export const Grid: Story = {
   args: { projectLayoutMode: 'grid' },
   decorators: canvas(GRID),
@@ -110,5 +110,33 @@ export const DirectCanvasEditing: Story = {
 
 /** The state a new page starts in, and the one that has to invite rather than look broken. */
 export const Empty: Story = {
+  decorators: canvas([]),
+};
+
+/** Quiet insertion marks and the persistent add affordance, with no hovered or focused tool. */
+export const AtRestDark: Story = {
+  decorators: canvas(GRID),
+  args: { projectLayoutMode: 'grid' },
+  globals: { theme: 'dark' },
+};
+
+export const AtRestLight: Story = {
+  ...AtRestDark,
+  globals: { theme: 'light' },
+};
+
+/**
+ * Slice 79: the project or an ancestor is archived. Sections show, read-only: no insertion,
+ * add, drag, resize, rename, settings or remove; task rows are static; collapse toggles locally.
+ * The layout picker stays, `aria-disabled` with its reason (Slice 85.5, Open question 7 (a)).
+ */
+export const ReadOnly: Story = {
+  args: { projectLayoutMode: 'grid', readOnly: true },
+  decorators: canvas(GRID),
+};
+
+/** An archived page with no sections says so, and offers nothing to add. */
+export const ReadOnlyEmpty: Story = {
+  args: { readOnly: true },
   decorators: canvas([]),
 };

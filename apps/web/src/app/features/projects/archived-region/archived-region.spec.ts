@@ -86,16 +86,80 @@ describe('ArchivedRegion', () => {
     expect(fixture.nativeElement.querySelector('[data-archived-region]')).toBeNull();
   });
 
+  it('says what a workstream’s restore brings back only when it has a group (Slice 80)', async () => {
+    const plain = items.find((item) => item.kind === 'subproject')!;
+    const row = (fixture: Awaited<ReturnType<typeof render>>) =>
+      fixture.nativeElement.querySelector('[data-archived-kind="subproject"] [data-archived-cascade-count]')?.textContent?.trim();
+
+    expect(row(await render([plain]))).toBeUndefined();
+    expect(row(await render([{ ...plain, cascadeCount: 1 } as typeof plain]))).toBe('Comes back with 1 workstream');
+    expect(row(await render([{ ...plain, cascadeCount: 3 } as typeof plain]))).toBe('Comes back with 3 workstreams');
+  });
+
   it('renders only ready owner entries and the exact cascade count', async () => {
     const fixture = await render();
     expect(all(fixture, '[data-archived-item]')).toHaveLength(2);
     expect(all(fixture, '[data-archived-kind="subproject"] [data-archived-type]')[0]?.textContent?.trim()).toBe('Workstream');
     expect(all(fixture, '[data-archived-kind="section"] [data-archived-name]')[0]?.textContent).toContain('Backlog');
     expect(all(fixture, '[data-archived-origin]')[0]?.textContent).toContain('Website launch');
-    expect(all(fixture, '[data-archived-origin-link]')[0]?.textContent).toContain('Home');
+    // Q5 (d): a root's first page is named by its project, so the path ends at the project, whose
+    // link opens that page.
+    const rootOrigin = all(fixture, '[data-archived-kind="section"] [data-archived-origin]')[0]!;
+    expect(rootOrigin.textContent?.replace(/\s+/g, ' ').trim()).toBe('Origin: Website launch');
+    expect([...rootOrigin.querySelectorAll('a')].map((link) => link.getAttribute('href'))).toEqual([`/projects/${ROOT_ID}/pages/home`]);
     expect(fixture.nativeElement.querySelector('[data-archived-cascade-count]')?.textContent).toContain('1 task');
-    expect(all(fixture, '[data-archived-cause]')[1]?.textContent).toContain('directly');
+    expect(all(fixture, '[data-archived-cause]')[1]?.textContent?.trim()).toBe('Archived on its own');
     expect(all(fixture, '[data-archived-blocker]')).toHaveLength(0);
+  });
+
+  // Slice 81 (W2-030, note-2026-10-15-004, Q14 (a)): the origin reads as a path, every project on it
+  // a link, written with the breadcrumb's inline variant: content links in the sentence, no landmark.
+  it('writes the origin as a path of links, the breadcrumb’s inline variant, with no second link to the same place', async () => {
+    const fixture = await render();
+    const childOrigin = all(fixture, '[data-archived-kind="subproject"] [data-archived-origin]')[0]!;
+    expect(childOrigin.textContent?.replace(/\s+/g, ' ').trim()).toBe('Origin: Website launch › Kitchen › Work canvas');
+    expect(childOrigin.querySelector('app-breadcrumb .breadcrumb--inline')).not.toBeNull();
+    expect(childOrigin.querySelector('nav, [aria-current]')).toBeNull();
+    const links = [...childOrigin.querySelectorAll('a')];
+    expect(links.map((link) => [link.textContent?.trim(), link.getAttribute('href')])).toEqual([
+      ['Website launch', `/projects/${ROOT_ID}`],
+      ['Kitchen', '/projects/project-subproject'],
+    ]);
+    for (const link of links) expect(link.classList.contains('link--inline')).toBe(true);
+  });
+
+  it('links an archived section’s origin to its page with no fragment, since the section is not on it (R1.1)', async () => {
+    const own = ProjectArchiveItemSchema.parse({ kind: 'section', section,
+      origin: { ...origin, sectionId: section.id, sectionName: section.title }, cause: { kind: 'own' },
+      restoration: { kind: 'ready', operation: 'restore_section', permission: 'projects.write' } });
+    const fixture = await render([own]);
+    const links = [...all(fixture, '[data-archived-origin]')[0]!.querySelectorAll('a')];
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([`/projects/${ROOT_ID}/pages/home`]);
+  });
+
+  it('keeps the fragment for a task whose section is live (R1.1)', async () => {
+    const task = ProjectArchiveItemSchema.parse({ kind: 'task', task: TaskSchema.parse({ id: 'task-live', projectId: ROOT_ID,
+      sectionId: 'section-live', title: 'Archived task', status: 'todo', priority: 'medium', archivedAt: AT,
+      createdAt: AT, updatedAt: AT }), origin: { ...origin, sectionId: 'section-live', sectionName: 'Tasks' }, cause: { kind: 'own' },
+      restoration: { kind: 'ready', operation: 'restore_task', permission: 'tasks.write' } });
+    const fixture = await render([task]);
+    const links = [...all(fixture, '[data-archived-origin]')[0]!.querySelectorAll('a')];
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([`/projects/${ROOT_ID}/pages/home#section-section-live`]);
+  });
+
+  it('says "Reflections" for a Reflections origin and links its page with no fragment (R1.1)', async () => {
+    const reflection = ProjectArchiveItemSchema.parse({ kind: 'reflection', reflection: ReflectionSchema.parse({ id: 'reflection-page',
+      projectId: ROOT_ID, sectionId: 'section-reflections-page', body: 'A thought', archivedAt: AT, createdAt: AT, updatedAt: AT }),
+      origin: { ...origin, pageKind: 'reflections', pageId: 'page-reflections', sectionId: 'section-reflections-page' },
+      cause: { kind: 'own' }, restoration: { kind: 'ready', operation: 'restore_reflection', permission: 'reflections.write' } });
+    const fixture = await render([reflection]);
+    const path = all(fixture, '[data-archived-origin]')[0]!;
+    expect(path.textContent?.replace(/\s+/g, ' ').trim()).toBe('Origin: Website launch › Reflections');
+    const links = [...path.querySelectorAll('a')];
+    expect(links.map((link) => [link.textContent?.trim(), link.getAttribute('href')])).toEqual([
+      ['Website launch', `/projects/${ROOT_ID}`],
+      ['Reflections', `/projects/${ROOT_ID}/pages/reflections`],
+    ]);
   });
 
   it('links a descendant owner to its history while keeping origin and Restore separate', async () => {
@@ -106,8 +170,8 @@ describe('ArchivedRegion', () => {
     expect(child.querySelector('[data-archived-history-link]')?.textContent?.trim()).toBe('Open Kitchen history');
     expect(child.querySelector('[data-archived-history-link]')?.getAttribute('href'))
       .toBe('/projects/project-subproject#history-controls');
-    expect(child.querySelector('[data-archived-origin-link]')).not.toBeNull();
-    expect(child.querySelector('[data-archived-restore]')).not.toBeNull();
+    expect(child.querySelector('[data-archived-origin] a')).not.toBeNull();
+    expect(child.querySelector('[data-restore-action]')).not.toBeNull();
   });
 
   it('uses the same descendant owner for section, task and reflection rows', async () => {
@@ -149,7 +213,7 @@ describe('ArchivedRegion', () => {
   it('labels archived sections as saved content and leaves other restore labels intact', async () => {
     const fixture = await render();
     const sectionRestore = fixture.nativeElement.querySelector('[data-archived-kind="section"] [data-archived-restore]') as HTMLButtonElement;
-    const projectRestore = fixture.nativeElement.querySelector('[data-archived-kind="subproject"] [data-archived-restore]') as HTMLButtonElement;
+    const projectRestore = fixture.nativeElement.querySelector('[data-archived-kind="subproject"] [data-restore-action]') as HTMLButtonElement;
 
     expect(sectionRestore.textContent?.trim()).toBe('Restore saved content');
     expect(sectionRestore.getAttribute('aria-label')).toBe('Restore saved content for Backlog');
@@ -161,11 +225,11 @@ describe('ArchivedRegion', () => {
     const fixture = await render();
     const restored = vi.fn();
     fixture.componentInstance.restoreRequested.subscribe(restored);
-    const select = all(fixture, '[data-archived-project-status]')[0] as HTMLSelectElement;
+    const select = all(fixture, '[data-archived-kind="subproject"] [data-restore-status]')[0] as HTMLSelectElement;
     select.value = 'on_hold';
     select.dispatchEvent(new Event('change'));
     fixture.detectChanges();
-    (all(fixture, '[data-archived-kind="subproject"] [data-archived-restore]')[0] as HTMLButtonElement).click();
+    (all(fixture, '[data-archived-kind="subproject"] [data-restore-action]')[0] as HTMLButtonElement).click();
 
     expect(restored).toHaveBeenCalledWith({ item: items[1], status: 'on_hold' });
   });
@@ -176,8 +240,8 @@ describe('ArchivedRegion', () => {
     const restored = vi.fn();
     fixture.componentInstance.restoreRequested.subscribe(restored);
 
-    expect((all(fixture, '[data-archived-project-status]')[0] as HTMLSelectElement).value).toBe('active');
-    (all(fixture, '[data-archived-kind="subproject"] [data-archived-restore]')[0] as HTMLButtonElement).click();
+    expect((all(fixture, '[data-archived-kind="subproject"] [data-restore-status]')[0] as HTMLSelectElement).value).toBe('active');
+    (all(fixture, '[data-archived-kind="subproject"] [data-restore-action]')[0] as HTMLButtonElement).click();
     expect(restored).toHaveBeenCalledWith({ item: items[1], status: 'active' });
   });
 
@@ -186,7 +250,7 @@ describe('ArchivedRegion', () => {
     const fixture = await render();
     const restored = vi.fn();
     fixture.componentInstance.restoreRequested.subscribe(restored);
-    const select = all(fixture, '[data-archived-project-status]')[0] as HTMLSelectElement;
+    const select = all(fixture, '[data-archived-kind="subproject"] [data-restore-status]')[0] as HTMLSelectElement;
     select.value = 'completed';
     select.dispatchEvent(new Event('change'));
     fixture.detectChanges();
@@ -195,9 +259,35 @@ describe('ArchivedRegion', () => {
     fixture.componentRef.setInput('items', refreshed);
     fixture.detectChanges();
 
-    expect((all(fixture, '[data-archived-project-status]')[0] as HTMLSelectElement).value).toBe('completed');
-    (all(fixture, '[data-archived-kind="subproject"] [data-archived-restore]')[0] as HTMLButtonElement).click();
+    expect((all(fixture, '[data-archived-kind="subproject"] [data-restore-status]')[0] as HTMLSelectElement).value).toBe('completed');
+    (all(fixture, '[data-archived-kind="subproject"] [data-restore-action]')[0] as HTMLButtonElement).click();
     expect(restored).toHaveBeenCalledWith({ item: refreshed[1], status: 'completed' });
+  });
+
+  // Slice 79, L4-012: Archive, Settings and the banner restore a project through one control.
+  it('restores a workstream through the shared RestoreStatusChoice, with its options and default', async () => {
+    const fixture = await render();
+    const row = all(fixture, '[data-archived-kind="subproject"]')[0]!;
+    const choice = row.querySelector('app-restore-status-choice')!;
+    const select = choice.querySelector<HTMLSelectElement>('[data-restore-status]')!;
+
+    expect([...select.options].map((option) => option.textContent?.trim())).toEqual(['Planning', 'Active', 'On hold', 'Completed']);
+    expect(select.selectedOptions[0]?.textContent?.trim()).toBe('Active');
+    expect(choice.querySelector('label')?.textContent).toContain('Restore as');
+    expect(row.querySelector('[data-archived-project-status], [data-archived-restore]')).toBeNull();
+    expect(all(fixture, '[data-archived-kind="section"] app-restore-status-choice')).toHaveLength(0);
+  });
+
+  it('keeps the restoring workstream’s choice focusable and aria-disabled, and the other rows disabled', async () => {
+    const fixture = await render();
+    fixture.componentRef.setInput('restoring', new Set([subproject.id]));
+    fixture.detectChanges();
+
+    const action = all(fixture, '[data-archived-kind="subproject"] [data-restore-action]')[0] as HTMLButtonElement;
+    expect(action.disabled).toBe(false);
+    expect(action.getAttribute('aria-disabled')).toBe('true');
+    expect(action.textContent?.trim()).toBe('Restoring…');
+    expect((all(fixture, '[data-archived-kind="section"] [data-archived-restore]')[0] as HTMLButtonElement).disabled).toBe(true);
   });
 
   it('disables a paused list without calling it an archived project', async () => {
@@ -205,8 +295,8 @@ describe('ArchivedRegion', () => {
     fixture.componentRef.setInput('restorePaused', true);
     fixture.detectChanges();
 
-    expect((all(fixture, '[data-archived-restore]') as HTMLButtonElement[]).every(({ disabled }) => disabled)).toBe(true);
-    expect((all(fixture, '[data-archived-project-status]')[0] as HTMLSelectElement).disabled).toBe(true);
+    expect((all(fixture, '[data-archived-restore], [data-restore-action]') as HTMLButtonElement[]).every(({ disabled }) => disabled)).toBe(true);
+    expect((all(fixture, '[data-archived-kind="subproject"] [data-restore-status]')[0] as HTMLSelectElement).disabled).toBe(true);
     expect(all(fixture, '[data-archived-blocked]')).toHaveLength(0);
   });
 
@@ -308,9 +398,60 @@ describe('ArchivedRegion', () => {
     });
   });
 
+  // Slice 85.2 R10 (L1-013; L5-004, L2-026): each item reads as one unit. An `article` named by its `h2`, the
+  // name and its restore control on the item's first row (the control wraps under the name when the row is too
+  // narrow, so the name is never squeezed: 81.1's reason for one column), then the facts as two muted lines.
+  const row = (fixture: Awaited<ReturnType<typeof render>>, kind: string) =>
+    fixture.nativeElement.querySelector(`[data-archived-kind="${kind}"]`) as HTMLElement;
+  const before = (a: Element | null, b: Element | null) => Boolean(a && b && a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+  it('draws each item as an article named by its h2', async () => {
+    const fixture = await render();
+    const articles = all(fixture, '[data-archived-item]');
+
+    expect(articles.length).toBe(items.length);
+    for (const article of articles) {
+      const name = article.querySelector('[data-archived-name]')!;
+      expect(article.tagName).toBe('ARTICLE');
+      expect(name.tagName).toBe('H2');
+      expect(article.getAttribute('aria-labelledby')).toBe(name.id);
+      expect(name.id).not.toBe('');
+    }
+  });
+
+  it.each([['section', '[data-archived-restore]'], ['subproject', 'app-restore-status-choice']])('puts a %s item’s name and restore control on its first row, before the facts', async (kind, control) => {
+    const item = row(await render(), kind);
+    const head = item.querySelector('[data-archived-head]')!;
+
+    expect(head.firstElementChild).toBe(item.querySelector('[data-archived-name]'));
+    expect(head.querySelector(control)).not.toBeNull();
+    expect(before(item.querySelector(control), item.querySelector('.archived-region__identity'))).toBe(true);
+    expect(getComputedStyle(head).flexWrap).toBe('wrap');
+  });
+
+  it('gives Restore the banner’s full-size button, not a small one', async () => {
+    const restore = row(await render(), 'section').querySelector('[data-archived-restore]')!;
+
+    expect(restore.classList).toContain('button');
+    expect(restore.classList).not.toContain('button--sm');
+  });
+
+  it('says the facts as two lines: what it is and where from, then what comes back', async () => {
+    const fixture = await render();
+    const item = row(fixture, 'section');
+    const lines = [...item.querySelectorAll('.archived-region__identity > [data-archived-line]')];
+
+    expect(lines.map((line) => line.getAttribute('data-archived-line'))).toEqual(['facts', 'outcome']);
+    for (const marker of ['[data-archived-type]', '[data-archived-origin]', '[data-archived-cause]']) {
+      expect(lines[0]!.querySelector(marker), marker).not.toBeNull();
+    }
+    expect(lines[1]!.querySelector('[data-archived-cascade-count]')).not.toBeNull();
+    expect(row(fixture, 'subproject').querySelector('[data-archived-line="facts"] [data-archived-history-link]')).not.toBeNull();
+  });
+
   it('disables all restore controls when the root project is archived', async () => {
     const fixture = await render([items[0]!], true);
-    expect(all(fixture, '[data-archived-blocked]')[0]?.textContent).toContain('Reactivate');
+    expect(all(fixture, '[data-archived-blocked]')[0]?.textContent?.trim()).toBe('Restore this project to restore archived work.');
     expect((all(fixture, '[data-archived-restore]')[0] as HTMLButtonElement).disabled).toBe(true);
   });
 });

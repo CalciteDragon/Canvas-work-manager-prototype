@@ -1,0 +1,47 @@
+<dialog #dialog class="lift lift--dialog project-details" closedby="none" aria-labelledby="project-details-title"
+  data-project-details-dialog (keydown)="keydown($event)" (cancel)="$event.preventDefault()" (click)="backdrop($event)">
+  <h2 id="project-details-title">{{ isWorkUnit() ? 'Workstream details' : 'Project details' }}</h2>
+  <form (submit)="submit($event)">
+    <div class="project-details__fields">
+      <label class="control-label" for="project-rename">Name</label>
+      <input id="project-rename" class="field" data-project-rename-input autocomplete="off" [attr.aria-describedby]="failure()?.describes === 'name' ? 'project-details-error' : null" [value]="name()" [readOnly]="pending()" (input)="setField('name', $event)" />
+      <label class="control-label" for="project-description">Description</label>
+      <textarea id="project-description" class="field" data-project-description-input [value]="description()" [readOnly]="pending()" (input)="setField('description', $event)"></textarea>
+      <label class="control-label" for="project-target-date">{{ isWorkUnit() ? 'Due date' : 'Target date' }}</label>
+      <div class="project-details__date">
+        <!-- Slice 85.2 R22: the day-first field; Save reads it. -->
+        <app-date-field class="project-details__date-field" inputId="project-target-date" hook="data-project-target-date-input"
+          [pickerLabel]="isWorkUnit() ? 'Choose due date' : 'Choose target date'" [value]="targetDate()" [readOnly]="pending()"
+          [invalid]="failure()?.describes === 'date'"
+          [describedBy]="failure()?.describes === 'date' ? 'project-details-date-error' : null"
+          (committed)="setDate($event)" (typed)="clearDateRefusal()" (restored)="clearDateRefusal()" />
+        <button type="button" class="button button--ghost" data-project-target-date-clear [attr.aria-disabled]="pending()" (click)="clearDate()">Clear</button>
+      </div>
+      @if (failure(); as shown) {
+        @if (shown.describes === 'date') {
+          <app-failure-message data-project-date-error weight="inline" [failure]="shown.failure" live="alert" sentenceId="project-details-date-error" />
+        }
+      }
+    </div>
+    @if (failure(); as shown) {
+      @if (shown.describes !== 'date') {
+      <app-failure-message data-project-details-error weight="inline" [failure]="shown.failure" live="alert" sentenceId="project-details-error" />
+      }
+    }
+    @if (discarding()) {
+      <div data-project-discard-confirm>
+        <p>Discard changes?</p>
+        <div class="project-details__actions">
+          <button type="button" class="button button--danger" data-project-discard (click)="discard()">Discard</button>
+          <button type="button" class="button" data-project-keep-editing (click)="keepEditing()">Keep editing</button>
+        </div>
+      </div>
+    }
+    <!-- Cancel, then Save (Slice 82.2 R6.2). -->
+    <div class="lift__actions project-details__footer">
+      <button type="button" class="button" data-project-details-cancel [attr.aria-disabled]="pending()" (click)="requestClose()">Cancel</button>
+      <button type="submit" class="button button--primary" data-project-details-save [attr.aria-disabled]="pending()"
+        [attr.aria-describedby]="failure()?.describes === 'save' ? 'project-details-error' : null">{{ pending() ? 'Saving…' : 'Save' }}</button>
+    </div>
+  </form>
+</dialog>

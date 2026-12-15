@@ -2,6 +2,8 @@ import { Injectable, inject } from '@angular/core';
 import {
   ActivityFeedEntrySchema,
   AgentConnectionSchema,
+  AgentConnectionSetupSchema,
+  type CreateAgentConnectionInput,
   DashboardResultSchema,
   ProjectPageSchema,
   ProjectPageWriteResultSchema,
@@ -62,7 +64,7 @@ import {
   type OperationHistoryId,
   type OperationHistoryTransitionInput,
 } from '@cwm/contracts';
-import { z } from 'zod';
+import * as z from 'zod';
 import { PROTOTYPE_API_BASE_URL } from '../config/prototype-config';
 import { PrototypeSettings } from '../config/prototype-settings';
 import { IDENTITY_PROVIDER } from '../identity/identity-provider';
@@ -211,6 +213,10 @@ export class PrototypeWorkManagerGateway implements WorkManagerGateway {
 
   readonly agents: AgentGateway = {
     list: () => this.send('GET', '/api/agent-connections', AgentConnectionSchema.array()),
+    connect: (input: CreateAgentConnectionInput) =>
+      this.send('POST', '/api/agent-connections', AgentConnectionSetupSchema, input),
+    setup: (id: AgentConnectionId) =>
+      this.send('GET', `/api/agent-connections/${encodeURIComponent(id)}/setup`, AgentConnectionSetupSchema),
     setPermissions: (id: AgentConnectionId, permissions: AgentPermission[]) =>
       this.send('PATCH', `/api/agent-connections/${encodeURIComponent(id)}`, AgentConnectionSchema, { permissions }),
     revoke: (id: AgentConnectionId) =>

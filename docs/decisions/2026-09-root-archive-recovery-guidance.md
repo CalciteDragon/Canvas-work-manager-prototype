@@ -70,3 +70,16 @@ archived project are omitted until their owner returns. Archived roots and indep
 restorable subprojects are also reachable from workspace Settings, with an explicit status
 choice; the optional root Archive and its More-menu entry remain. See
 [Actionable Archive and archived-project recovery](2026-09-actionable-archive-and-archived-projects.md).
+
+**Amended, 2026-10-17 (Slice 74).** Open archive is navigation only. A root Archive renders regardless of its optional record or toggle; the toggle controls navigation visibility. Existing ready-only recovery rules remain. See [one toast with Undo](2026-10-feedback-is-one-toast-with-undo.md) and [always-visitable Archive](2026-10-archive-is-always-visitable.md).
+
+**Amended, 2026-11-04 (Slice 79).** An archived root's own pages now carry the archived banner,
+which restores the root in place through the shared restore choice (Active preselected). The root
+Archive's note, right under that banner, therefore says "Restore “X” above to bring its archived
+work back." instead of sending the person to Settings. Settings › Archived projects stays a
+recovery route; the banner is a second, in-place one. Archive's rows and their recovery rules are
+unchanged.
+
+**Amended, 2026-11-06 — Slice 80.** A workstream's row says what its restore brings back, "Comes back
+with N workstreams", and those workstreams are not listed themselves while it is archived: the same
+parent-first rule, now with the count ([decision](2026-11-cascading-project-archive.md)).

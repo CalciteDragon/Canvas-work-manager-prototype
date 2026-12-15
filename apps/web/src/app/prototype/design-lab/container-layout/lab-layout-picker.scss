@@ -1,0 +1,152 @@
+// Picker A (design review round 1): an inset track; the pressed segment sits on a raised thumb that slides.
+// No rest opacity: the unpressed ink is the picker ink (muted towards the text), at least 4.5:1 on the ground art.
+:host {
+  display: inline-flex;
+}
+
+.picker {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: var(--canvas-picker-inset);
+  border-radius: var(--canvas-picker-radius);
+  background: var(--canvas-picker-track);
+}
+
+.picker__thumb {
+  position: absolute;
+  inset-block-start: var(--canvas-picker-inset);
+  inset-inline-start: var(--canvas-picker-inset);
+  inline-size: var(--canvas-picker-segment);
+  block-size: var(--canvas-picker-segment);
+  border: var(--border-hairline) solid var(--canvas-control-edge);
+  border-radius: var(--canvas-picker-segment-radius);
+  background: var(--canvas-picker-thumb);
+  box-shadow: var(--shadow-sm);
+  pointer-events: none;
+  transition: translate var(--duration-base) var(--ease-out);
+}
+
+.picker[data-pressed='grid'] .picker__thumb {
+  translate: 100% 0;
+}
+
+.picker__segment {
+  position: relative;
+  display: inline-grid;
+  inline-size: var(--canvas-picker-segment);
+  block-size: var(--canvas-picker-segment);
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: var(--canvas-picker-segment-radius);
+  background: transparent;
+  color: var(--canvas-picker-ink);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out);
+}
+
+.picker__segment[aria-pressed='true'] {
+  color: var(--canvas-control-ink-strong);
+  cursor: default;
+}
+
+// Hover on the unpressed segment: its ink and a wash under 5%, never the thumb.
+@media (hover: hover) {
+  .picker__segment:hover:not([aria-pressed='true'], [aria-disabled='true']) {
+    background: var(--canvas-picker-hover-wash);
+    color: var(--canvas-control-ink-strong);
+  }
+
+  .picker__segment:hover .picker__tip { opacity: 1; }
+}
+
+.picker__segment.is-hover:not([aria-pressed='true'], [aria-disabled='true']) {
+  background: var(--canvas-picker-hover-wash);
+  color: var(--canvas-control-ink-strong);
+}
+
+.picker__segment:is(:active, .is-pressed):not([aria-pressed='true'], [aria-disabled='true']) {
+  background: var(--canvas-control-fill-hover);
+  color: var(--canvas-control-ink-strong);
+}
+
+.picker__segment:is(:focus-visible, .is-focus) {
+  z-index: var(--z-canvas-insertion);
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--border-focus);
+}
+
+// Read-only: still readable and focusable; the tooltip gives the reason.
+.picker__segment[aria-disabled='true'] {
+  cursor: var(--cursor-disabled);
+}
+
+:host([data-disabled]) .picker__segment:not([aria-pressed='true']) app-icon,
+:host([data-disabled]) .picker__thumb {
+  opacity: var(--opacity-disabled);
+}
+
+// A visible name on hover and focus, under the segment and aligned to the canvas's inline end.
+.picker__tip {
+  position: absolute;
+  z-index: var(--z-sticky-control);
+  inset-block-start: calc(100% + var(--space-2));
+  inset-inline-end: 0;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-text);
+  color: var(--color-background);
+  font-size: var(--font-size-sm);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--duration-fast) var(--ease-out);
+}
+
+.picker__segment:is(:focus-visible, .is-hover, .is-focus) .picker__tip {
+  opacity: 1;
+}
+
+@media (any-pointer: coarse) {
+  .picker__segment,
+  .picker__thumb {
+    inline-size: var(--size-hit-target);
+    block-size: var(--size-hit-target);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .picker__thumb { transition: none; }
+}
+
+// Forced colours: the pressed segment is a Highlight thumb with a ButtonText edge, its glyph HighlightText.
+@media (forced-colors: active) {
+  .picker {
+    border: var(--border-hairline) solid ButtonText;
+  }
+
+  .picker__thumb {
+    border-color: ButtonText;
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+
+  :host .picker__segment[aria-pressed='true'] {
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+
+  :host([data-disabled]) .picker__thumb {
+    border-color: GrayText;
+    background: GrayText;
+  }
+
+  .picker__tip {
+    border: var(--border-hairline) solid CanvasText;
+    background: Canvas;
+    color: CanvasText;
+  }
+}

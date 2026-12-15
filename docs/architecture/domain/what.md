@@ -15,7 +15,7 @@ flowchart TB
     ids["ids.ts<br/>IdGenerator, PrototypeIdGenerator"]
     errors["errors.ts<br/>DomainRuleError, EntityNotFoundError, PermissionDeniedError"]
     live["live-events.ts<br/>LivePublication, LiveEventPublisher"]
-    vis["project-visibility.ts<br/>archivedAncestry"]
+    vis["project-visibility.ts<br/>liveSubtree, assertProjectWritable"]
     inst["instants.ts / calendar.ts / task-windows.ts / page-placements.ts"]
   end
   subgraph writers["Writing services"]
@@ -71,8 +71,8 @@ modules — neither composes the other, and `OperationHistoryService` composes n
 reflection service. Derived read services
 compose no other services: each reads
 repositories directly, asserts every grant its result needs, and computes from canonical
-records. `project-visibility.ts` is pure functions shared by both groups so that every
-read agrees about what an archived ancestor hides.
+records. `project-visibility.ts` is pure functions shared by both groups: what a group
+archive names and how work comes down and back, and the write freeze on archived work.
 
 ## A write, and where the rules sit
 
@@ -107,11 +107,13 @@ sequenceDiagram
 | `IdGenerator`, `PrototypeIdGenerator` | `src/ids.ts` | Id minting, injectable for determinism |
 | `DomainRuleError`, `EntityNotFoundError`, `PermissionDeniedError` | `src/errors.ts` | The three caller-caused failures; `DomainRuleError.details` carries a typed refusal |
 | `LivePublication`, `LiveEventPublisher` | `src/live-events.ts` | A §62 frame addressed to a workspace, and the port that delivers it |
-| `archivedAncestry` | `src/project-visibility.ts` | Archiving reaches down without cascading |
+| `assertProjectWritable`, `findHighestWriteBlocker` | `src/project-visibility.ts` | The write freeze on archived work, and the highest archived project that blocks a history step |
+| `liveSubtree`, `markArchivedWith`, `reviveFromMarker`, `cascadeCountOf` | `src/project-visibility.ts` | A group archive: what it must name, how a workstream comes down and back, and how many a restore returns |
 | `Instant` | `src/instants.ts` | Lossless ordering of ISO instants as text |
 | `calendar.ts`, `task-windows.ts`, `page-placements.ts` | `src/` | UTC date arithmetic; the open/overdue/upcoming questions; the combined section+shortcut order |
-| `ProjectService` | `src/project-service.ts` | Kinds, nesting, status, archive with children-first, reactivation guard, no reparent to another root that would split a shortcut's canvas and source; `create` records `project.add` in the created project's history and, like `update`/`archive`, answers `{ project, operation }` |
-| `ProjectPageService` | `src/project-page-service.ts` | A project's pages; enable/disable a root's optional three, recording one action per changed toggle |
+| `taskOrigin` | `src/task-origin.ts` | Pure canonical owner, page, section and root-first breadcrumb resolution shared by Todos, dashboard, upcoming work and Timeline |
+| `ProjectService` | `src/project-service.ts` | Kinds, nesting, status, archive with the named live subtree marked with its owner, a restore that brings back exactly the marked, a marked project that does not leave alone, reactivation guard, no reparent to another root that would split a shortcut's canvas and source; `create` records `project.add` in the created project's history and, like `update`/`archive`, answers `{ project, operation }`, with `cascaded` when a group moved |
+| `ProjectPageService` | `src/project-page-service.ts` | A project's pages; enable/disable a root's optional three, recording one action per changed toggle, labelled by the page's name ("Enabled the Reflections page", `pageWord` in `page-history.ts`) |
 | `SectionService` | `src/section-service.ts` | Add, rename, move, resize, collapse, settle and remove by content/reference policy, Archive Restore; container resolution |
 | `OperationRecorder`, `RepositoryOperationRecorder`, `OPERATION_ACTION_LIFETIME_MS` | `src/operation-recorder.ts` | Records into the exact actor's per-project history; 24-hour lifetime; recovers an outstanding removal receipt |
 | Cursor state machine, `OPERATION_HISTORY_LIMIT` | `src/operation-history.ts` | Pure next-action selection, record, transition, retire and contiguous pruning; 50 actions per history |
@@ -124,14 +126,15 @@ sequenceDiagram
 | Task capture, revert and reapply | `src/task-history.ts` | Add/update/archive/restore footprints and preflighted row executors, including subtree and implicit-container effects |
 | Reflection capture, revert and reapply | `src/reflection-history.ts` | Add/update/archive/restore footprints and preflighted row executors, including historical subjects and implicit containers |
 | `snapshotPlacement`, `resolveRestoreIndex`, `findHighestWriteBlocker` | `src/page-placements.ts`, `src/project-visibility.ts` | Neighbour snapshot and restore index; the highest archived project blocking a write |
-| `SectionShortcutService` | `src/section-shortcut-service.ts` | Placements on a canonical page (Home or Work); identity and availability, never content; records each placement write in the destination project |
+| `SectionShortcutService` | `src/section-shortcut-service.ts` | Placements on a canonical page (Home or Work); identity, canonical section config and availability, never owned rows; records each placement write in the destination project |
 | `TaskService` | `src/task-service.ts` | Create, update, complete, archive (cascading to subtasks), restore, move within a project |
 | `ReflectionService` | `src/reflection-service.ts` | Write, edit, archive, restore; optional subject |
-| `AgentConnectionService` | `src/agent-connection-service.ts` | Permissions and revocation — user actors only; throttled `lastUsedAt` |
+| `AgentConnectionService` | `src/agent-connection-service.ts` | `create` (Slice 83: trimmed name, a blank or live-duplicate name refused with `{ field: 'name' }`, `IdGenerator`'s `agent-` id, `agent_connection.created`), permissions and revocation — user actors only; throttled `lastUsedAt` |
 | `ActivityService` | `src/activity-service.ts` | Captures durable target identity, records events and publishes one post-commit frame |
-| `DashboardService` | `src/dashboard-service.ts` | §24's one derived read, including the digest and Fun Fact |
-| `ProgressService`, `TimelineService` | `src/progress-service.ts`, `src/timeline-service.ts` | §39 formulas; §38 derived ranges |
+| `DashboardService` | `src/dashboard-service.ts` | §24's one derived read, including task origins, project ancestor paths, the digest and Fun Fact; unresolved task containers are excluded before counting, but an Active Projects percentage is the project's own `progressOf` figure over all its live tasks, with its `formula` (Slice 85.2 R14); a provider rejection gives a `null` digest; the digest's nearest deadline carries `noun` (`workstream` for a project with ancestors, Slice 84 R4.2), and the prototype provider says its date in words ("on 27 Aug 2026") by string alone, and a passed date reads "is overdue: its date was 21 Aug 2026, 3 days ago" (Slice 85.2) |
+| `progressOf` | `src/progress-formula.ts` | Pure §39 arithmetic over a project's formula and its live tasks; `ProgressService` and `DashboardService` both quote it, so a project's progress is one number (Slice 85.2 R14) |
+| `ProgressService`, `TimelineService` | `src/progress-service.ts`, `src/timeline-service.ts` | §39 formulas through `progressOf`; §38 derived ranges with canonical task-section and workstream links; the timeline's own item is `sub-project` when its project is a workstream (Slice 84 R4.1) |
 | `WorkspaceService` | `src/workspace-service.ts` | `search_workspace`, `get_upcoming_work` under `workspace.read` |
-| `ProjectTodosService`, `ProjectArchiveService`, `ProjectJournalService` | `src/project-*-service.ts` | The three root-wide projections (§34, §31, §36) |
+| `ProjectTodosService`, `ProjectArchiveService`, `ProjectJournalService` | `src/project-*-service.ts` | The three root-wide projections (§34, §31, §36); for an archived root, Todos and journal answer no rows and `hiddenItemCount`, the rows a restore would bring back (`asRestored`, Slice 79) |
 | `sectionRecoveryOf` | `src/section-recovery-policy.ts` | Package-internal pure policy: which section entries Archive lists, with recovery metadata |
 | `AIProvider`, `PrototypeAIProvider` | `src/ai-provider.ts`, `src/prototype-ai-provider.ts` | §42's interface; §43's deterministic implementation |

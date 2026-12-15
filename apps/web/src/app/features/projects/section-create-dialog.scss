@@ -4,7 +4,7 @@
 
 .section-create-backdrop {
   position: fixed;
-  z-index: 20;
+  z-index: var(--z-dialog);
   inset: 0;
   display: grid;
   overflow-y: auto;
@@ -15,10 +15,10 @@
 
 .section-create-backdrop::before {
   position: fixed;
-  z-index: -1;
+  z-index: var(--z-behind);
   inset: 0;
   background: var(--color-background);
-  opacity: 72%;
+  opacity: var(--opacity-scrim);
   pointer-events: none;
   content: '';
 }
@@ -30,16 +30,11 @@
   max-block-size: calc(100dvh - var(--space-6));
   overflow-y: auto;
   padding: var(--space-5);
-  border: var(--border-hairline) solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface-raised);
-  box-shadow: var(--shadow-md);
 }
 
-.section-create-dialog__header,
-.section-create-dialog__form footer,
-.section-create-dialog__footer {
+.section-create-dialog__header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
@@ -50,63 +45,37 @@
   font-size: var(--font-size-lg);
 }
 
+// The pair is an F2 `.choice-group` (Slice 85.2 C1); this only keeps it off the heading's line end.
+.section-create-dialog__choice {
+  flex: none;
+}
+
+.section-create-dialog__help {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
 .section-create-dialog__form {
   display: grid;
   gap: var(--space-4);
 }
 
-.section-create-dialog__form label {
-  display: grid;
-  gap: var(--space-1);
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-}
-
-.section-create-dialog__form input,
-.section-create-dialog__form select,
-.section-create-dialog button {
-  min-block-size: var(--size-hit-target);
-  padding: var(--space-2) var(--space-3);
-  border: var(--border-hairline) solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
-  color: var(--color-text);
-  font: inherit;
-}
-
-.section-create-dialog__form footer {
-  justify-content: flex-end;
-  flex-wrap: wrap;
-}
-
-.section-create-dialog__error {
-  margin: 0;
-  color: var(--color-danger);
-}
-
-.section-create-dialog button {
-  cursor: pointer;
-}
-
-.section-create-dialog button:disabled {
-  cursor: progress;
-  opacity: 0.65;
-}
-
-.section-create-dialog button:focus-visible,
-.section-create-dialog input:focus-visible,
-.section-create-dialog select:focus-visible {
-  outline: var(--border-focus) solid var(--color-accent);
-  outline-offset: var(--space-1);
-}
-
-// A long source list scrolls inside the dialog so Back and Cancel stay in view.
+// A long source list scrolls inside the dialog so Back and Cancel stay in view. The list alone
+// shrinks: the header, the help line (Slice 82.3 R6) and the footer keep their height, however many
+// rows sit above the list.
 .section-create-dialog:has(> app-shortcut-picker) {
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  display: flex;
+  flex-direction: column;
   overflow-y: hidden;
 }
 
-.section-create-dialog > app-shortcut-picker {
+.section-create-dialog:has(> app-shortcut-picker) > * {
+  flex: none;
+}
+
+.section-create-dialog:has(> app-shortcut-picker) > app-shortcut-picker {
+  flex: 0 1 auto;
   min-block-size: 0;
   overflow-y: auto;
 }

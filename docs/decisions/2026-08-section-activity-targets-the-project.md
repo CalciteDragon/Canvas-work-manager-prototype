@@ -85,3 +85,8 @@ the same answer will not always be available — a task's events legitimately na
 names the project, never the section or the history action, so creation Undo in a later stage is
 what will first test it. Deferring the "absent activity target" relaxation to that stage is recorded
 in [the Stage A deferrals](2026-09-history-stage-a-deferrals.md).
+
+**Amended, 2026-12-04 (Slice 84, R5).** The feed now names the section through the event's `summary` rather than
+quoting the project (see [the feed's amendment](2026-08-activity-feed-composes-from-parts.md)). A retained removal's
+summary says "Removed the … section", as the toast does, not "Archived the …"; the actions (`project.section_archived`,
+`project.section_removed`) still tell the two dispositions apart.

@@ -39,6 +39,7 @@ const build = () => {
       ids: new PrototypeIdGenerator(),
     }),
     clock,
+    ids: new PrototypeIdGenerator(),
     unitOfWork: unitOfWorkFor(store),
   });
 
@@ -145,5 +146,41 @@ describe('PrototypeAgentAuthenticator (§51)', () => {
     );
 
     expect((await agents.find('agent-old' as AgentConnectionId))?.lastUsedAt).toBe(before);
+  });
+
+  describe('derived tokens (Slice 83 R1.3)', () => {
+    it('authenticates a created connection by prototype- and its id, with its live permissions', async () => {
+      const { authenticator, connections, owner } = build();
+      const zed = await connections.create(owner, { name: 'Zed', permissions: ['tasks.read'] });
+
+      const actor = await authenticator.authenticate(`Bearer prototype-${zed.id}`);
+      expect(actor).toMatchObject({ actor: 'agent', agentConnectionId: zed.id, userId: 'user-demo', permissions: ['tasks.read'] });
+
+      await connections.updatePermissions(owner, zed.id, ['tasks.read', 'tasks.write']);
+      expect((await authenticator.authenticate(`Bearer prototype-${zed.id}`))?.permissions).toContain('tasks.write');
+    });
+
+    it('gives the same 401 for an unknown, a revoked, a missing and a fixture-shadowing derived token', async () => {
+      const { authenticator, connections, owner } = build();
+      const zed = await connections.create(owner, { name: 'Zed', permissions: ['tasks.read'] });
+      await connections.revoke(owner, zed.id);
+
+      for (const token of [`prototype-${zed.id}`, 'prototype-agent-missing', 'prototype-agent-claude', 'prototype-agent-old']) {
+        const refusal = authenticator.authenticate(`Bearer ${token}`);
+        await expect(refusal).rejects.toThrow(AgentAuthenticationError);
+        await expect(refusal).rejects.toThrow('the bearer token is not a usable agent connection');
+      }
+    });
+
+    it('with the tokens option, the given table replaces the fixtures and the derived rule still answers', async () => {
+      const { agents, connections, owner, store } = build();
+      const users = new JsonUserRepository(store);
+      const authenticator = new PrototypeAgentAuthenticator({ agents, users, connections, tokens: { 'test-token': CLAUDE } });
+      const zed = await connections.create(owner, { name: 'Zed', permissions: [] });
+
+      expect(await authenticator.authenticate('Bearer test-token')).toMatchObject({ agentConnectionId: CLAUDE });
+      await expect(authenticator.authenticate('Bearer prototype-user-a-readwrite')).rejects.toThrow(AgentAuthenticationError);
+      expect(await authenticator.authenticate(`Bearer prototype-${zed.id}`)).toMatchObject({ agentConnectionId: zed.id });
+    });
   });
 });

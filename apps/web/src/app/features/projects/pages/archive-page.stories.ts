@@ -136,6 +136,7 @@ const meta: Meta<ArchivePage> = {
     rootProjectId: PROJECT,
     onProjectDataChange: () => undefined,
     onProjectHierarchyChange: () => undefined,
+    onLayoutModeChange: () => undefined,
   },
 };
 

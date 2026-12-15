@@ -1,30 +1,39 @@
-<section class="archive-page" data-archive-page aria-labelledby="archive-page-title">
+<!-- Slice 81, Q6 (i), L5-015: the shell header's h1 names this page; it draws no heading of its own,
+     and the archived list is not a second region. -->
+<section class="archive-page" data-archive-page aria-label="Archive" tabindex="-1">
   <div class="archive-page__intro">
     <div>
       <p class="archive-page__eyebrow">Project recovery</p>
-      <h2 id="archive-page-title">Archive</h2>
       <p class="archive-page__description">
-        Restore a listed item to reveal any independently archived work inside it. Archived whole
-        projects can be recovered from Settings.
+        Archived work from this project. Restoring an item brings back everything archived with it;
+        anything archived on its own stays here until you restore it too. Archived whole projects, and
+        workstreams too, are also in
+        <a class="link link--inline" data-archive-settings-link routerLink="/settings/archived-projects">Settings › Archived projects</a>.
       </p>
-      @if (rootArchived()) {
-        <p data-archive-root-guidance class="archive-page__description">
-          The root is archived. Open Settings → Archived projects to choose a status and restore it.
-        </p>
+      <!-- Slice 79: the shell's archived banner, right above, restores the root in place; the note
+           follows `readOnly`, so it leaves with the banner before Archive's own re-read. -->
+      @if (store.result()?.root; as root) {
+        @if (readOnly() && root.status === 'archived') {
+          <p data-archive-root-guidance class="archive-page__description">
+            Restore “{{ root.name }}” above to bring its archived work back.
+          </p>
+        }
       }
     </div>
     @if (store.items().length > 0) {
-      <span data-archive-count class="archive-page__count">{{ store.items().length }} items</span>
+      <span data-archive-count class="archive-page__count">{{ store.items().length }} {{ store.items().length === 1 ? 'item' : 'items' }}</span>
     }
   </div>
 
-  @if (store.loading()) {
+  <!-- One message for all four states, so Try again keeps focus when a refusal turns stale; the
+     stale notice is polite, the others alerts, never nested (Slice 78). Restore stays paused under each. -->
+  @if (store.error(); as error) {
+    <app-failure-message data-archive-error [failure]="error" [live]="error.kind === 'stale' ? 'status' : 'alert'"
+      [recovery]="error.kind === 'committed-unrefreshed' ? 'retry-refresh' : 'try-again'"
+      [pending]="store.retryPending()" (retry)="store.retry()" />
+  }
+  @if (store.loading() && store.error() === null) {
     <p data-archive-loading class="archive-page__muted">Loading archive…</p>
-  } @else if (store.error(); as error) {
-    <p data-archive-error class="archive-page__error" role="alert">{{ error }}</p>
-    <button data-archive-retry type="button" class="archive-page__retry" (click)="store.retry()">
-      Retry archive read
-    </button>
   }
 
   @if (!store.loading()) {
@@ -33,7 +42,7 @@
     }
   }
 
-  @defer (when !store.loading()) {
+  @defer (when !store.loading(); prefetch on idle) {
     <app-archived-region
       [items]="store.items()"
       [rootProjectId]="projectId()"
@@ -48,3 +57,21 @@
     }
   }
 </section>
+<app-toast [open]="toast.state() !== null" [tone]="toast.state()?.tone ?? 'status'"
+  [message]="toast.state()?.message ?? ''" [reason]="toast.state()?.reason ?? null" [lines]="toast.state()?.lines ?? []"
+  [suppressed]="toast.slot.suppressed()" [pendingUndo]="toast.pendingUndo()" (dismissed)="toast.close()">
+  @if (toast.report() !== null) {
+    @if (restoredRoute(); as route) {
+      <a class="button button--primary" data-restore-go [routerLink]="route" [fragment]="restoredFragment()" [queryParams]="restoredQuery()">Go to it</a>
+    }
+  }
+  @if (toast.offer() !== 'unavailable') {
+    <button type="button" class="button" data-restore-undo
+      [attr.aria-disabled]="toast.offer() !== 'ready' || toast.pendingUndo() ? 'true' : null"
+      [attr.aria-label]="toast.offer() === 'saving' ? 'Undo (saving…)' : 'Undo'"
+      (click)="toast.undo()">Undo</button>
+  }
+  @if (toast.state()?.link; as link) {
+    <a class="button" data-toast-open [routerLink]="['/projects', link.projectId]">{{ link.label }}</a>
+  }
+</app-toast>

@@ -21,6 +21,12 @@ const setupNestedSource = async () => {
   return { harness, child, childPage, source, home };
 };
 
+it('slice 77 sources carry their canonical section including config under projects.read alone', async () => {
+  const { harness, source, home } = await setupNestedSource();
+  const sources = await harness.sectionShortcutService.listSources(agentActorFor(0, ['projects.read']), MINE, { pageId: home.id });
+  expect(sources.find(({ sourceSectionId }) => sourceSectionId === source.id)?.section).toEqual(source);
+});
+
 const homeOrder = async (harness: ReturnType<typeof buildHarness>, pageId: ProjectPageId) => {
   const sections = await harness.sections.list({ pageId });
   const shortcuts = await harness.shortcuts.list({ pageId });
@@ -265,6 +271,9 @@ describe('SectionShortcutService', () => {
     await expect(
       harness.sectionShortcutService.create(harness.actor, MINE, { pageId: home.id, sourceSectionId: source.id }),
     ).rejects.toBeInstanceOf(DomainRuleError);
+    await expect(
+      harness.sectionShortcutService.create(harness.actor, MINE, { pageId: home.id, sourceSectionId: source.id }),
+    ).rejects.toThrow('the source project is archived');
 
     await harness.projectService.update(harness.actor, child.id, { status: 'active' });
     const shortcut = await harness.sectionShortcutService.create(harness.actor, MINE, {
@@ -393,11 +402,12 @@ describe('SectionShortcutService on a workstream Work canvas (Slice 65)', () => 
     expect(await harness.sectionShortcutService.list(harness.actor, KITCHEN)).toEqual([created]);
   });
 
-  it('offers the root pages, a disabled page, siblings and descendants as sources, never its own page or hidden work', async () => {
+  it('offers the root pages, a disabled page, siblings and descendants as sources, never its own page or archived work', async () => {
     const harness = nested();
     await harness.projectPageService.setEnabled(harness.actor, RENOVATION, { kind: 'reflections', enabled: false });
     const cabinets = await harness.sectionService.add(harness.actor, CABINETS, { type: 'markdown' });
-    // Legacy is archived and owns no sections, so the hidden source is inserted the way a stored one exists.
+    // Legacy shelving is archived with its attic and owns no sections, so the archived source is inserted
+    // the way a stored one exists.
     const hidden = { ...cabinets, id: 'section-legacy-hidden' as SectionId, projectId: LEGACY_CHILD, pageId: LEGACY_CHILD_WORK };
     await harness.sections.insert(hidden);
 
@@ -443,7 +453,7 @@ describe('SectionShortcutService on a workstream Work canvas (Slice 65)', () => 
     expect(after.operationHistories).toEqual(before.operationHistories);
   });
 
-  it('freezes a placement on an archived workstream, or one under an archived ancestor, except for removal', async () => {
+  it('freezes a placement on an archived workstream, or one archived with its ancestor, except for removal', async () => {
     const harness = nested();
     const placed = await harness.sectionShortcutService.create(harness.actor, CABINETS, {
       pageId: CABINETS_WORK,
@@ -459,7 +469,7 @@ describe('SectionShortcutService on a workstream Work canvas (Slice 65)', () => 
     await expect(harness.sectionShortcutService.move(harness.actor, placed.id, 1)).rejects.toBeInstanceOf(DomainRuleError);
     await expect(harness.sectionShortcutService.remove(harness.actor, placed.id)).resolves.toBeUndefined();
 
-    // Legacy is archived and frozen, so its child's placement is inserted the way a stored one exists.
+    // Legacy shelving is archived with its attic and frozen, so its placement is inserted the way a stored one exists.
     const stored = { ...(await harness.shortcuts.list())[0]!, id: 'shortcut-legacy-child' as SectionShortcutId, pageId: LEGACY_CHILD_WORK, sourceSectionId: GARDEN_BRIEF, position: 0 };
     await harness.shortcuts.insert(stored);
     await expect(

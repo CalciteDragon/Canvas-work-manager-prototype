@@ -1,7 +1,8 @@
 <div class="section-create-backdrop" (click)="close()">
   <section
     data-section-create-dialog
-    class="section-create-dialog"
+    data-modal-lift
+    class="lift lift--dialog lift--contained section-create-dialog"
     role="dialog"
     aria-modal="true"
     aria-labelledby="section-create-title"
@@ -11,40 +12,54 @@
     (keydown)="keydown($event)"
   >
     <header class="section-create-dialog__header">
-      <h2 id="section-create-title">{{ mode() === 'section' ? 'Add a section' : 'Add a shortcut' }}</h2>
-      @if (shortcutsAllowed() && mode() === 'section') {
-        <button data-create-shortcut-mode type="button" (click)="switchToShortcut()">Add shortcut</button>
-      } @else if (mode() === 'shortcut') {
-        <button data-create-section-mode type="button" [disabled]="busy()" (click)="switchToSection()">Add a section</button>
+      <h2 id="section-create-title" tabindex="-1" data-recovery-focus>{{ mode() === 'section' ? 'Add a section' : 'Add a shortcut' }}</h2>
+      @if (shortcutsAllowed()) {
+        <!-- Slice 82.3 R6 (Gate 1 W4-016): what to add is a visible choice; busy, the pair stays focusable. -->
+        <!-- Slice 85.2 C1: one F2 choice group; the pressed segment carries the check. -->
+        <div class="section-create-dialog__choice choice-group" role="group" aria-label="What to add">
+          <button data-create-section-mode type="button" class="button button--sm" [attr.aria-pressed]="mode() === 'section'"
+            [attr.aria-disabled]="busy() ? 'true' : null" (click)="switchToSection(false)">@if (mode() === 'section') {<app-icon name="check" />}Section</button>
+          <button data-create-shortcut-mode type="button" class="button button--sm" [attr.aria-pressed]="mode() === 'shortcut'"
+            [attr.aria-disabled]="busy() ? 'true' : null" (click)="switchToShortcut()">@if (mode() === 'shortcut') {<app-icon name="check" />}Shortcut</button>
+        </div>
       }
     </header>
+    @if (shortcutsAllowed()) {
+      <!-- Slice 85.2 C1: the help line explains the choice that is made. -->
+      <p class="section-create-dialog__help" data-create-shortcut-help>
+        @if (mode() === 'section') {A section adds new content to this page.}
+        @else {A shortcut shows a section from elsewhere{{ rootName() === '' ? '' : ' in ' + rootName() }} here, without copying it.}
+      </p>
+    }
 
     @if (mode() === 'section') {
       <form class="section-create-dialog__form" (submit)="$event.preventDefault(); submit()">
-        <label>
+        <label class="control-label">
           <span>Section type</span>
-          <select data-create-section-type [value]="selectedType()" (change)="selectType($event)">
+          <select class="select" data-create-section-type [value]="selectedType()" (change)="selectType($event)">
             @for (definition of types(); track definition.type) {
               <option [value]="definition.type">{{ definition.displayName }}</option>
             }
           </select>
         </label>
-        <label>
+        <label class="control-label">
           <span>Name <small>(optional)</small></span>
           <input
+            class="field"
             data-create-section-name
             type="text"
             autocomplete="off"
             [value]="name()"
+            [attr.aria-describedby]="error() === null ? null : 'section-create-error'"
             (input)="setName($event)"
           />
         </label>
-        @if (error(); as message) {
-          <p data-create-section-error class="section-create-dialog__error" role="alert">{{ message }}</p>
+        @if (error(); as failure) {
+          <app-failure-message data-create-section-error weight="inline" [failure]="failure" live="alert" sentenceId="section-create-error" />
         }
-        <footer>
-          <button data-create-section-cancel type="button" [disabled]="busy()" (click)="close()">Cancel</button>
-          <button data-create-section-submit type="submit" [disabled]="busy() || types().length === 0">
+        <footer class="lift__actions">
+          <button data-create-section-cancel type="button" class="button" [disabled]="busy()" (click)="close()">Cancel</button>
+          <button data-create-section-submit type="submit" class="button button--primary" [disabled]="busy() || types().length === 0">
             {{ pending() ? 'Creating…' : 'Create' }}
           </button>
         </footer>
@@ -57,9 +72,9 @@
         (pendingChanged)="shortcutPendingChanged($event)"
         (added)="shortcutCreated()"
       />
-      <footer class="section-create-dialog__footer">
-        <button data-create-section-cancel type="button" [disabled]="busy()" (click)="switchToSection()">Back</button>
-        <button data-create-dialog-close type="button" [disabled]="busy()" (click)="close()">Cancel</button>
+      <footer class="section-create-dialog__footer lift__actions">
+        <button data-create-section-cancel type="button" class="button lift__actions-start" [disabled]="busy()" (click)="switchToSection(true)">Back</button>
+        <button data-create-dialog-close type="button" class="button" [disabled]="busy()" (click)="close()">Cancel</button>
       </footer>
     }
   </section>

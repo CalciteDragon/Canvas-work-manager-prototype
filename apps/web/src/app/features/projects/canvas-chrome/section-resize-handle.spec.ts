@@ -4,10 +4,9 @@ import { SectionResizeHandle, type ResizeMeasurement } from './section-resize-ha
 
 const measurement: ResizeMeasurement = { trackWidth: 1200, columnGap: 12 };
 
-const render = (edge: 'start' | 'end' = 'end') => {
+const render = (mode: 'grid' | 'flow' = 'grid') => {
   const fixture = TestBed.createComponent(SectionResizeHandle);
-  fixture.componentRef.setInput('edge', edge);
-  fixture.componentRef.setInput('mode', 'grid');
+  fixture.componentRef.setInput('mode', mode);
   fixture.componentRef.setInput('name', 'Notes');
   fixture.componentRef.setInput('columnSpan', 6);
   fixture.componentRef.setInput('measure', () => measurement);
@@ -46,7 +45,7 @@ describe('SectionResizeHandle (§27)', () => {
   });
 
   it('Escape during a pointer drag cancels and commits nothing', () => {
-    const { button, handle } = render('start');
+    const { button, handle } = render();
     const commits: number[] = [];
     const cancelled = vi.fn();
     handle.commit.subscribe((span) => commits.push(span));
@@ -58,6 +57,21 @@ describe('SectionResizeHandle (§27)', () => {
 
     expect(commits).toEqual([]);
     expect(cancelled).toHaveBeenCalledOnce();
+  });
+
+  it('the bar goes to rest at once when Escape ends a drag, as on release: no transition for that frame (review 3b, nit 6)', async () => {
+    const { fixture, button } = render();
+    button.dispatchEvent(pointer('pointerdown', 300));
+    fixture.detectChanges();
+    expect(button.classList).toContain('is-dragging');
+    button.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    fixture.detectChanges();
+    expect(button.classList).not.toContain('is-dragging');
+    expect(button.classList).toContain('is-settling');
+    // Two frames later the bar's own hover and focus transitions are back.
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    fixture.detectChanges();
+    expect(button.classList).not.toContain('is-settling');
   });
 
   it('Escape pressed elsewhere during a pointer drag cancels, since the pressed handle never takes focus', () => {
@@ -112,24 +126,129 @@ describe('SectionResizeHandle (§27)', () => {
     expect(cancelled).toHaveBeenCalledOnce();
   });
 
-  it('exposes the end edge as a labelled slider and keeps the start edge out of focus and the tree', () => {
-    const start = render('start');
-    const end = render('end');
+  // Slice 85.5, design review round 2, item 1: placements are anchored at their start, so the end edge is the one
+  // handle, and it is always the slider.
+  it('is the end edge only: a labelled, described slider', () => {
+    const { fixture, button } = render();
 
-    expect(start.button.tagName).not.toBe('BUTTON');
-    expect(start.button.hasAttribute('tabindex')).toBe(false);
-    expect(start.button.getAttribute('role')).toBeNull();
-    expect(start.button.getAttribute('aria-hidden')).toBe('true');
-    expect(start.button.hasAttribute('aria-valuenow')).toBe(false);
+    expect(fixture.nativeElement.getAttribute('data-edge')).toBe('end');
+    expect(button.getAttribute('role')).toBe('slider');
+    expect(button.tabIndex).toBe(0);
+    expect(button.getAttribute('aria-label')).toBe('Resize Notes');
+    expect(button.getAttribute('aria-orientation')).toBe('horizontal');
+    expect(button.getAttribute('aria-valuemin')).toBe('4');
+    expect(button.getAttribute('aria-valuemax')).toBe('12');
+    expect(button.getAttribute('aria-valuenow')).toBe('6');
+    expect(button.getAttribute('aria-valuetext')).toBe('6 of 12 columns');
+    const description = document.getElementById(button.getAttribute('aria-describedby') ?? '');
+    expect(description?.textContent?.trim()).toBe('Arrow keys change the width. Enter or leaving saves, Escape cancels.');
+  });
 
-    expect(end.button.getAttribute('role')).toBe('slider');
-    expect(end.button.tabIndex).toBe(0);
-    expect(end.button.getAttribute('aria-label')).toBe('Resize Notes');
-    expect(end.button.getAttribute('aria-orientation')).toBe('horizontal');
-    expect(end.button.getAttribute('aria-valuemin')).toBe('4');
-    expect(end.button.getAttribute('aria-valuemax')).toBe('12');
-    expect(end.button.getAttribute('aria-valuenow')).toBe('6');
-    expect(end.button.getAttribute('aria-valuetext')).toBe('6 of 12 columns');
+  it('names a flow width as a fraction of the canvas (round 2, item 13)', () => {
+    const { button } = render('flow');
+    expect(button.getAttribute('aria-valuetext')).toBe('Half');
+  });
+
+  it('says a resize started on a press and on the first keyboard step, once', () => {
+    const { button, handle } = render();
+    const started = vi.fn();
+    handle.started.subscribe(started);
+
+    button.dispatchEvent(pointer('pointerdown', 300));
+    expect(started).toHaveBeenCalledOnce();
+    button.dispatchEvent(pointer('pointerup', 300));
+
+    button.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+    button.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+    expect(started).toHaveBeenCalledTimes(2);
+  });
+
+  it('names how a resize started, so the canvas knows a pointer gesture from keyboard steps (Slice 85.5, step 5)', () => {
+    const { button, handle } = render();
+    const sources: string[] = [];
+    handle.started.subscribe((source) => sources.push(source));
+    button.dispatchEvent(pointer('pointerdown', 300));
+    button.dispatchEvent(pointer('pointerup', 300));
+    button.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+    expect(sources).toEqual(['pointer', 'keyboard']);
+  });
+
+  // Round 2, item 2 (WCAG 1.4.13): the tip shows with keyboard focus; Escape first cancels a pending draft, then hides
+  // the tip, and focus stays on the handle; the tip takes the pointer, so moving onto it keeps it.
+  describe('the keyboard tip', () => {
+    const focusWithKeyboard = (button: HTMLElement) => {
+      const matches = button.matches.bind(button);
+      Object.assign(button, { matches: (selector: string) => selector === ':focus-visible' || matches(selector) });
+      button.focus();
+      button.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+    };
+    const tip = (fixture: ReturnType<typeof render>['fixture']) =>
+      fixture.nativeElement.querySelector('[data-resize-tip]') as HTMLElement | null;
+
+    it('shows on keyboard focus, not on a press', () => {
+      const { fixture, button } = render();
+      button.dispatchEvent(pointer('pointerdown', 300));
+      fixture.detectChanges();
+      expect(tip(fixture)).toBeNull();
+      button.dispatchEvent(pointer('pointerup', 300));
+
+      focusWithKeyboard(button);
+      fixture.detectChanges();
+      expect(tip(fixture)?.textContent?.trim()).toBe('Arrow keys change the width. Enter or leaving saves, Escape cancels.');
+      expect(tip(fixture)?.getAttribute('aria-hidden')).toBe('true');
+    });
+
+    // Design review round 3 (visual item 7, accessibility item 3): once a draft exists the badge and the guide carry it,
+    // so the first step closes the tip and it stays closed while focus stays; Escape still cancels the draft first.
+    it.each(['ArrowRight', 'ArrowLeft', 'Home', 'End'])('the first step (%s) closes the tip; it stays closed until focus leaves', (key) => {
+      const { fixture, button, handle } = render();
+      document.body.append(fixture.nativeElement);
+      const cancelled = vi.fn();
+      handle.cancel.subscribe(cancelled);
+      focusWithKeyboard(button);
+      fixture.detectChanges();
+      expect(tip(fixture)).not.toBeNull();
+      button.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+      fixture.detectChanges();
+      expect(tip(fixture)).toBeNull();
+
+      button.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      fixture.detectChanges();
+      expect(cancelled).toHaveBeenCalledOnce();
+      expect(tip(fixture)).toBeNull();
+      button.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+      fixture.detectChanges();
+      expect(tip(fixture)).toBeNull();
+      expect(document.activeElement).toBe(button);
+      fixture.nativeElement.remove();
+    });
+
+    it('Escape with no draft hides the tip, and focus stays', () => {
+      const { fixture, button } = render();
+      document.body.append(fixture.nativeElement);
+      focusWithKeyboard(button);
+      fixture.detectChanges();
+      button.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      fixture.detectChanges();
+      expect(tip(fixture)).toBeNull();
+      expect(document.activeElement).toBe(button);
+      fixture.nativeElement.remove();
+    });
+
+    it('stays while the pointer moves onto it, and leaves with focus', () => {
+      const { fixture, button } = render();
+      focusWithKeyboard(button);
+      fixture.detectChanges();
+      tip(fixture)!.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }));
+      button.dispatchEvent(new PointerEvent('pointerleave'));
+      fixture.detectChanges();
+      expect(tip(fixture)).not.toBeNull();
+
+      button.dispatchEvent(new FocusEvent('blur'));
+      button.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+      fixture.detectChanges();
+      expect(tip(fixture)).toBeNull();
+    });
   });
 
   it('treats PageUp and PageDown as slider steps', () => {

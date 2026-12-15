@@ -7,15 +7,16 @@ import type {
   SectionAddResult,
 } from '@cwm/contracts';
 import { expect, test } from '@playwright/test';
+import { fromPencil, treePage, treePages } from './project-tree';
 import { api, connectMcp, createRoot, createSubprojects, seed, setClock } from './seed';
 
 /**
  * Slice 38 (§§26, 31, 63, 68): the optional-page toggle and its inverses in the real browser.
  *
  * The toggles are driven through the **page manager and Open archive**, the controls a person
- * actually uses, while the transitions go through the same-persona HTTP history endpoints — Undo
- * and Redo have no header controls yet, and inventing one here would test a surface the phase
- * deliberately did not build. A second tab watches the live frames, and a reload proves the state
+ * actually uses, while the transitions go through the same-persona HTTP history endpoints.
+ * This isolates page reconciliation from the header and toast controls tested elsewhere.
+ * A second tab watches the live frames, and a reload proves the state
  * came from the file rather than from a signal.
  */
 
@@ -62,20 +63,22 @@ test('a first enable is reversible in the browser, and its page returns under th
   expect((await pagesOf(root.id)).map(({ kind }) => kind)).toEqual(['home']);
 
   await page.goto(`/projects/${root.id}`);
-  await expect(page.locator('[data-project-page-tab]')).toHaveCount(1);
+  await expect(treePage(page, 'home')).toBeVisible();
+  await expect(treePages(page)).toHaveCount(0);
   const toggle = (kind: 'todos' | 'archive' | 'reflections') => page.locator(`[data-page-toggle-kind="${kind}"] input`);
-  const tab = (kind: string) => page.locator(`[data-project-page-tab][data-page-kind="${kind}"]`);
+  const tab = (kind: string) => treePage(page, kind);
 
   // A second tab, watching the same root through the live stream.
   const watcher = await context.newPage();
   await watcher.goto(`/projects/${root.id}`);
-  await expect(watcher.locator('[data-project-page-tab]')).toHaveCount(1);
+  await expect(treePage(watcher, 'home')).toBeVisible();
+  await expect(treePages(watcher)).toHaveCount(0);
 
-  await page.locator('[data-project-settings-toggle]').click();
+  await fromPencil(page, 'pages');
   await toggle('reflections').click();
   await expect(tab('reflections')).toBeVisible();
   const created = (await pageOf(root.id, 'reflections'))!;
-  await expect(watcher.locator('[data-project-page-tab][data-page-kind="reflections"]')).toBeVisible();
+  await expect(treePage(watcher, 'reflections')).toBeVisible();
   expect((await history(root.id)).undo?.operation).toBe('page.add');
 
   // Undo removes the record entirely — "off" and "never existed" are different states.
@@ -83,7 +86,7 @@ test('a first enable is reversible in the browser, and its page returns under th
   expect(undone.result).toMatchObject({ operation: 'page.add', outcome: 'removed', pageId: created.id });
   expect(await pageOf(root.id, 'reflections')).toBeUndefined();
   await expect(tab('reflections')).toHaveCount(0);
-  await expect(watcher.locator('[data-project-page-tab][data-page-kind="reflections"]')).toHaveCount(0);
+  await expect(treePage(watcher, 'reflections')).toHaveCount(0);
 
   // Redo brings back the same page id, and the tab with it.
   const redone = await step(root.id, 'redo');
@@ -95,23 +98,25 @@ test('a first enable is reversible in the browser, and its page returns under th
   await watcher.close();
 });
 
-test('Open archive records one action, and reversing it sends a viewer of that page back to Home', async ({ page, context }) => {
+test('Open archive writes nothing, and reversing its navigation setting keeps Archive visitable', async ({ page, context }) => {
   await seed('nested-projects');
   await setClock('2026-09-21T12:00:00.000Z');
   const root = await createRoot('Archive history');
   const [child] = await createSubprojects(root.id, 1);
   await page.goto(`/projects/${root.id}`);
 
-  // Open archive from More: a committed state change, hence exactly one action.
+  const beforeOpen = await history(root.id);
+  // Open archive from More is navigation, even before an Archive record exists.
   await page.locator('[data-project-more]').click();
   await page.locator('[data-project-open-archive]').click();
   await expect(page).toHaveURL(new RegExp(`/projects/${root.id}/pages/archive$`));
-  const archivePage = (await pageOf(root.id, 'archive'))!;
+  await expect(page.locator('h1[data-page-heading]')).toBeFocused();
   const afterOpen = await history(root.id);
-  expect(afterOpen.undo).toMatchObject({ operation: 'page.add' });
+  expect(afterOpen).toEqual(beforeOpen);
+  expect(await pageOf(root.id, 'archive')).toBeUndefined();
   const revisionAfterOpen = afterOpen.revision;
 
-  // Opening an already-enabled page is navigation, not a write: no second action.
+  // Repeating Open archive still sends no write.
   await page.goto(`/projects/${root.id}/pages/home`);
   await page.locator('[data-project-more]').click();
   await page.locator('[data-project-open-archive]').click();
@@ -120,7 +125,10 @@ test('Open archive records one action, and reversing it sends a viewer of that p
 
   // A toggle from a nested work route still belongs to the root's history.
   await page.goto(`/projects/${child.id}`);
-  await page.locator('[data-project-settings-toggle]').click();
+  await fromPencil(page, 'pages');
+  await page.locator('[data-page-toggle-kind="archive"] input').click();
+  await expect.poll(async () => (await pageOf(root.id, 'archive'))?.enabled).toBe(true);
+  const archivePage = (await pageOf(root.id, 'archive'))!;
   await page.locator('[data-page-toggle-kind="archive"] input').click();
   await expect.poll(async () => (await pageOf(root.id, 'archive'))?.enabled).toBe(false);
   const afterNested = await history(root.id);
@@ -129,8 +137,7 @@ test('Open archive records one action, and reversing it sends a viewer of that p
   const childHistory = await history(child.id);
   expect(childHistory).toMatchObject({ revision: 1, undo: { operation: 'project.add' }, redo: null });
 
-  // Undo the disable, then Undo the enable beneath it while a second tab is on that very page:
-  // removing the displayed page returns to Home with the existing explanation.
+  // Undo the hide, then Undo the first-enable record while another tab displays Archive.
   await step(root.id, 'undo');
   const viewer = await context.newPage();
   await viewer.goto(`/projects/${root.id}/pages/archive`);
@@ -138,15 +145,18 @@ test('Open archive records one action, and reversing it sends a viewer of that p
 
   const removed = await step(root.id, 'undo');
   expect(removed.result).toMatchObject({ operation: 'page.add', outcome: 'removed', pageId: archivePage.id });
-  await expect(viewer).toHaveURL(new RegExp(`/projects/${root.id}/pages/home$`), { timeout: 15_000 });
-  // The explanation, without the re-enable offer: there is no record left to switch back on,
-  // which is exactly what distinguishes an undone creation from a disabled page.
-  await expect(viewer.locator('[data-page-notice]')).toBeVisible();
+  await expect(viewer).toHaveURL(new RegExp(`/projects/${root.id}/pages/archive$`));
+  await expect(viewer.locator('[data-archive-page]')).toBeVisible();
+  await expect(viewer.locator('[data-page-notice]')).toHaveCount(0);
   await expect(viewer.locator('[data-page-notice-enable]')).toHaveCount(0);
+  await expect(treePage(viewer, 'archive')).toHaveAttribute('aria-current', 'page');
+  await treePage(viewer, 'home').click();
+  await expect(treePage(viewer, 'archive')).toHaveCount(0);
   // Enabling again restores the tab; it does not drag anyone to it.
   await step(root.id, 'redo');
-  await expect(viewer.locator('[data-project-page-tab][data-page-kind="archive"]')).toBeVisible();
-  await expect(viewer).toHaveURL(new RegExp(`/projects/${root.id}/pages/home$`));
+  await expect(treePage(viewer, 'archive')).toBeVisible();
+  // Slice 81: the tree's root row, which stands for Home, links to the root itself.
+  await expect(viewer).toHaveURL(new RegExp(`/projects/${root.id}$`));
   expect((await pageOf(root.id, 'archive'))?.id).toBe(archivePage.id);
   await viewer.close();
 });
@@ -156,9 +166,9 @@ test('a dependent added by another actor blocks the first-enable Undo and change
   await setClock('2026-09-21T12:00:00.000Z');
   const root = await createRoot('Blocked page Undo');
   await page.goto(`/projects/${root.id}`);
-  await page.locator('[data-project-settings-toggle]').click();
+  await fromPencil(page, 'pages');
   await page.locator('[data-page-toggle-kind="reflections"] input').click();
-  await expect(page.locator('[data-project-page-tab][data-page-kind="reflections"]')).toBeVisible();
+  await expect(treePage(page, 'reflections')).toBeVisible();
   const created = (await pageOf(root.id, 'reflections'))!;
 
   // The container and its row belong to an agent, so the person's next Undo is still the enable.
@@ -202,10 +212,10 @@ test('a dependent added by another actor blocks the first-enable Undo and change
   expect(await rootState(root.id)).toBe(before);
   expect(await pageOf(root.id, 'reflections')).toMatchObject({ id: created.id, enabled: true });
   await page.reload();
-  await expect(page.locator('[data-project-page-tab][data-page-kind="reflections"]')).toBeVisible();
+  await expect(treePage(page, 'reflections')).toBeVisible();
 
   // The ordinary disable is still available, and is what the person actually wants here.
-  await page.locator('[data-project-settings-toggle]').click();
+  await fromPencil(page, 'pages');
   await page.locator('[data-page-toggle-kind="reflections"] input').click();
   await expect.poll(async () => (await pageOf(root.id, 'reflections'))?.enabled).toBe(false);
   const disabled = await api.patch<ProjectPageWriteResult>(`/api/projects/${root.id}/pages/reflections`, { enabled: false });
@@ -214,5 +224,5 @@ test('a dependent added by another actor blocks the first-enable Undo and change
   await step(root.id, 'undo');
   await expect.poll(async () => (await pageOf(root.id, 'reflections'))?.enabled).toBe(true);
   expect(await rootState(root.id)).not.toBe(before);
-  await expect(page.locator('[data-project-page-tab][data-page-kind="reflections"]')).toBeVisible();
+  await expect(treePage(page, 'reflections')).toBeVisible();
 });

@@ -8,6 +8,7 @@ import { ActivityService } from '../src/activity-service';
 import type { LiveEventPublisher } from '../src/live-events';
 import { AgentConnectionService } from '../src/agent-connection-service';
 import { DashboardService } from '../src/dashboard-service';
+import type { AIProvider } from '../src/ai-provider';
 import { PrototypeAIProvider } from '../src/prototype-ai-provider';
 import { ProjectPageService } from '../src/project-page-service';
 import { ProjectService } from '../src/project-service';
@@ -17,6 +18,7 @@ import { ReflectionService } from '../src/reflection-service';
 import { SectionService } from '../src/section-service';
 import { SectionShortcutService } from '../src/section-shortcut-service';
 import { TaskService } from '../src/task-service';
+import { liveSubtree } from '../src/project-visibility';
 import { TimelineService } from '../src/timeline-service';
 import { RepositoryOperationRecorder, type OperationRecorder } from '../src/operation-recorder';
 import { OperationHistoryService } from '../src/operation-history-service';
@@ -169,6 +171,8 @@ export interface HarnessOptions {
    * `ProjectPageService` and since Slice 39 `ProjectService`. The recorder-failure seam.
    */
   recorder?: (real: OperationRecorder) => OperationRecorder;
+  /** The dashboard's provider, when a test wants one that fails (§44). Defaults to the prototype's. */
+  ai?: AIProvider;
   /** Replaces the counting id generator, for tests where id order must not match insertion order. */
   ids?: IdGenerator;
 }
@@ -323,16 +327,16 @@ export const buildHarness = (document: PrototypeDocument = twoPersonaDocument(),
     taskService: legacyTaskService,
     taskWriteService,
     progressService: new ProgressService({ projects, tasks }),
-    dashboardService: new DashboardService({ projects, tasks, activity, clock, ai: new PrototypeAIProvider() }),
-    agentService: new AgentConnectionService({ agents, activity, clock, unitOfWork }),
-    timelineService: new TimelineService({ projects, tasks, milestones }),
+    dashboardService: new DashboardService({ projects, tasks, sections, pages, activity, clock, ai: options.ai ?? new PrototypeAIProvider() }),
+    agentService: new AgentConnectionService({ agents, activity, clock, ids, unitOfWork }),
+    timelineService: new TimelineService({ projects, tasks, milestones, sections, pages }),
     reflectionService: legacyReflectionService,
     reflectionWriteService,
     projectJournalService: new ProjectJournalService({ projects, pages, sections, tasks, reflections }),
     sectionService: legacySectionService,
     sectionShortcutService: legacyShortcutService,
     sectionShortcutWriteService: sectionShortcutService,
-    workspaceService: new WorkspaceService({ projects, tasks, reflections, clock }),
+    workspaceService: new WorkspaceService({ projects, tasks, sections, pages, reflections, clock }),
     sectionWriteService: sectionService,
     operationHistoryService,
     /**
@@ -363,4 +367,15 @@ export const buildHarness = (document: PrototypeDocument = twoPersonaDocument(),
       return transition.result;
     },
   };
+};
+
+/**
+ * **Archive a project the one way the product does** (Slice 80): with its whole live subtree named,
+ * so the work under it comes down marked with it. A live project under an archived one is an
+ * integrity failure at commit (Slice 82.4), so a fixture that wants "an archived root with work
+ * under it" builds it here rather than writing `status: 'archived'` straight to the repository.
+ */
+export const archiveWithLiveWork = async (harness: ReturnType<typeof buildHarness>, projectId: ProjectId) => {
+  const live = liveSubtree(await harness.projects.list({}), projectId);
+  return harness.projectService.archive(harness.actor, projectId, { archiveWorkstreamIds: live.map(({ id }) => id) });
 };

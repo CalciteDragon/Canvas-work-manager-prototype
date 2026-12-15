@@ -217,7 +217,7 @@ describe('SectionService refuses a config its type does not take', () => {
     await configRefusal(harness.sectionWriteService.update(harness.actor, removed.id, bad), /archived|removed|restore/i);
 
     await harness.projectService.archive(harness.actor, MINE);
-    await configRefusal(harness.sectionWriteService.update(harness.actor, section.id, bad), /reactivate it first/);
+    await configRefusal(harness.sectionWriteService.update(harness.actor, section.id, bad), /restore it first/);
   });
 
   it('update refuses re-sending a stored nonconforming config, but leaves a write without config alone', async () => {
@@ -381,7 +381,7 @@ describe('SectionService and Home shortcut ordering (§27)', () => {
     await harness.projectService.archive(harness.actor, MINE);
 
     await expect(harness.sectionService.add(harness.actor, MINE, { type: 'task-list', position: 0 })).rejects.toThrow(
-      /archived; reactivate it first/,
+      /archived; restore it first/,
     );
 
     expect((await harness.sections.list({ pageId: first.pageId })).map(({ id, position }) => [id, position])).toEqual([
@@ -823,7 +823,7 @@ describe('section activity (§57)', () => {
 
     const summaries = harness.store.snapshot().activityEvents.map((event) => event.summary);
     expect(summaries).toContain('Added the Task List section');
-    expect(summaries).toContain('Archived the Task List section');
+    expect(summaries).toContain('Removed the Task List section');
     expect(summaries).toContain('Restored the Task List section');
   });
 
@@ -838,7 +838,7 @@ describe('section activity (§57)', () => {
     await harness.sectionService.update(harness.actor, backlog.id, { title: 'Later' });
 
     const summaries = harness.store.snapshot().activityEvents.map((event) => event.summary);
-    expect(summaries).toContain('Archived the Backlog section');
+    expect(summaries).toContain('Removed the Backlog section');
     expect(summaries).toContain('Restored the Backlog section');
   });
 
@@ -854,7 +854,7 @@ describe('section activity (§57)', () => {
     await harness.sectionService.remove(harness.actor, sectionId);
 
     expect(harness.store.snapshot().activityEvents.map((event) => event.summary)).toContain(
-      'Archived the Task List section',
+      'Removed the Task List section',
     );
   });
 
@@ -1188,7 +1188,7 @@ describe('SectionService page ownership', () => {
     await harness.projectService.archive(harness.actor, MINE);
 
     await expect(harness.sectionService.add(harness.actor, MINE, { type: 'task-list' })).rejects.toThrow(
-      /archived; reactivate it first/,
+      /archived; restore it first/,
     );
   });
 

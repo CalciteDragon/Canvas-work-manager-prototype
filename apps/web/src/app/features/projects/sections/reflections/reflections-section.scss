@@ -1,5 +1,18 @@
+@use '../../../../../styles/breakpoints' as bp;
+
+// Slice 85.5 (design review round 3c, item 3): the section is an inline-size container, so a narrow card (a 4-column card
+// at 800 px) stacks each reflection's date under its title, as the task and Timeline rows stack their meta, and no text
+// crosses the card's edge: a long unbroken word breaks rather than overflowing.
+:host { display: block; container-type: inline-size; }
 .reflections__chronology { display: grid; gap: var(--space-3); padding-left: var(--space-5); }
-.reflections__chronology article { display: grid; gap: var(--space-2); padding: var(--space-3); border-left: var(--border-focus) solid var(--color-accent); }
-.reflections__chronology header { display: flex; justify-content: space-between; gap: var(--space-3); }
+.reflections__chronology article { display: grid; gap: var(--space-2); min-width: 0; padding: var(--space-3); overflow-wrap: anywhere; }
+.reflections__chronology header { display: flex; justify-content: space-between; gap: var(--space-3); min-width: 0; }
+.reflections__chronology header > * { min-width: 0; }
 .reflections__chronology time, .reflections__chronology small { color: var(--color-text-muted); font-size: var(--font-size-sm); }
-.reflections__error { color: var(--color-danger); }
+.reflections__chronology article > .button { justify-self: start; }
+.reflections__edit { display: grid; gap: var(--space-2); }
+.reflections__edit > .button { justify-self: start; }
+
+@container (max-width: #{bp.$row-stack}) {
+  .reflections__chronology header { flex-direction: column; gap: var(--space-1); }
+}

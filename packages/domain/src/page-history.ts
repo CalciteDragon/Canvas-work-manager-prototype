@@ -22,6 +22,12 @@ import { EntityNotFoundError } from './errors';
 import { directionWord, refuseOnConflicts } from './operation-execution';
 
 /**
+ * A page named by its kind, as a person reads it: "Home", "Reflections". Wording, not a type: the
+ * page-toggle label (Slice 84 R2.4) and the history descriptions both say it this way.
+ */
+export const pageWord = (kind: ProjectPage['kind']): string => `${kind.charAt(0).toUpperCase()}${kind.slice(1)}`;
+
+/**
  * **Capture, Undo and Redo for the two optional-page toggles** (Slice 38, §§26, 31;
  * docs/decisions/2026-09-optional-page-operation-history.md).
  *

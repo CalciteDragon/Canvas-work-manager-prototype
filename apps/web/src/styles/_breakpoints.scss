@@ -1,0 +1,24 @@
+// CSS-free: components @use these exact existing thresholds without duplicating :root.
+$compact: 40rem;
+$shell-narrow: 48rem;
+$workspace-narrow: 60rem;
+$lab-column: 18rem;
+// Slice 85.1 R9: below it the top bar shows the short product name.
+$product-name-short: 22rem;
+// Slice 85.5 step 6b: an object row narrower than this (a Task List in a 4- or 6-column card) stacks its meta and
+// tools under the title, as a phone's rows do, so the title keeps the row's width.
+$row-stack: 32rem;
+// Slice 85.5 (design review round 3, item 12): a card narrower than this (a 4-column card at 1024 touch) shows its
+// Section button as its icon alone, so its header stays one line.
+$card-icon-only: 20rem;
+// Slice 85.5 (design review round 3c, item 3): a card narrower than this content width (about 218 px with its padding and
+// edge: a 4-column card on a fine pointer up to about 960 px, where its five tools took two ragged lines) folds its
+// separate header tools into the icon-only Section button beside the grip, on any pointer.
+$card-tools-menu: 11.5rem;
+// Slice 85.5 (design review round 3c, item 4): above 48rem, a project header narrower than this (the window under about
+// 880 px beside the sidebar) leaves Undo's label fewer than about 12 characters, so Undo and Redo show their icons
+// alone, named in full by their accessible name and tooltip.
+$header-history-icons: 35rem;
+// Slice 85.5 after Gate 2: a coarse pointer's viewport at most this tall is a phone held sideways (about 320 to 480 px),
+// never a tablet (744 px or more), so the canvas shows flow there (PHONE_LANDSCAPE_MAX_HEIGHT, display-mode.ts).
+$phone-landscape-height: 30rem;

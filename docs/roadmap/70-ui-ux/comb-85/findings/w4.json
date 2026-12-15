@@ -1,0 +1,320 @@
+{
+  "auditor": "w4",
+  "attestation": "I read AGENTS.md §1 for orientation only and otherwise kept to common.md § 2: I read only this folder's brief files (w4.md, common.md, inventory.md, decisions.md, t12-setup.js), the walk-rig scripts env.sh (start) and the walk.mjs command surface, the running app through the rig, and my own walk output. I did not open the captures, other auditors' files, other roadmap or docs files, decision entries, .prototype/, git history or web source. One accident: early in the run, a tool-call hook in this environment injected the full text of AGENTS.md into my context after a screenshot read; I did not use anything beyond §1 from it, and it names no earlier audits. When listing the output folders to create mine I saw the bare file names of other auditors' outputs (w1.json, w2.json, w3.json) and opened none. I called no memory tool. No memory content (snapshot, recalled note or summary of earlier work) was in my context; the only memory-related text was a tool description naming the project's memory folder, which I did not read. Two short relayed project-owner messages ('start the overhaul review sweep', 'all recommended') were present as background and had no bearing on what I filed. I saved no friction note; the development dialog was used only for its persona buttons. I stopped my daemon (c85-w4, host 4325, control 5325) with common.md § 4's stop commands and both ports were released.",
+  "findings": [
+    {
+      "id": "C85-W4-001",
+      "auditor": "w4",
+      "surface": "global shell › sidebar › PROJECTS list › row of a newly created project",
+      "inventoryRow": "Global shell, desktop sidebar, phone navigation drawer, top bar",
+      "seed": "nested-projects",
+      "theme": "light",
+      "viewport": "1440x900",
+      "state": "populated; project created by the persona through New project",
+      "persona": "user-alex",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c85-w4/007-t01-alex-created.png (project header and project navigation both show a folder emoji before 'Alex garden shed')",
+        "apps/e2e/ux-output/walk/c85-w4/024-t04-alex-dashboard.png (sidebar PROJECTS: 'Alex private plan' has its lock emoji, 'Alex garden shed' has no icon and its name starts at the icon column)",
+        "apps/e2e/ux-output/walk/c85-w4/028-alex-sidebar-icons.png",
+        "DOM of the sidebar links: the 'Alex private plan' link holds an aria-hidden emoji span before the name; the 'Alex garden shed' link holds only the name span",
+        "apps/e2e/ux-output/walk/c85-w4/069-t04-sam-dashboard.png (same for Sam: sidebar row 'Sam reading list' has no icon, while the Daily Digest row beneath the task names the same project with a folder emoji)"
+      ],
+      "repro": [
+        "1. seed nested-projects; switch persona to Alex in the development dialog",
+        "2. click '+' (New project) in the sidebar, type a name, click Create",
+        "3. note the folder emoji in the project header and in the project navigation",
+        "4. go to /app and look at the sidebar PROJECTS list"
+      ],
+      "expected": "A project shows the same icon wherever it is listed, and rows in the PROJECTS list line their names up.",
+      "actual": "The new project shows a folder emoji in its header and in the project navigation but no icon at all in the global sidebar, where its name sits further left than the neighbouring 'Alex private plan' row's name. The same happens for Sam's first project.",
+      "lens": "consistency",
+      "heuristic": "Internal consistency: project header and project navigation vs global sidebar PROJECTS list (Nielsen #4)",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-W4-002",
+      "auditor": "w4",
+      "surface": "project workspace › Work canvas › Task List › row reached from the dashboard › 'Linked' pill",
+      "inventoryRow": "Task row",
+      "seed": "nested-projects",
+      "theme": "light",
+      "viewport": "1440x900",
+      "state": "task row arrived at from the dashboard Today widget (?task=…)",
+      "persona": "user-alex",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c85-w4/025-t04-after-click.png (third row: blue 'Linked' pill between the title and 'Due 20 Aug 2026')",
+        "DOM: span.pill 'Linked' is the row title button's aria-describedby, so a screen reader hears 'Pay deposit, open details, Linked'",
+        "apps/e2e/ux-output/walk/c85-w4/027-t04-row-after.png (pill gone after opening and closing the drawer)"
+      ],
+      "repro": [
+        "1. seed nested-projects; switch to Alex; in Alex private plan add a Task List and a task with a past due date (setup)",
+        "2. go to /app",
+        "3. click the task in the Today widget's OVERDUE list",
+        "4. read the pill on the highlighted row"
+      ],
+      "expected": "The row I just arrived at is marked with words that say why it is highlighted (for example that it is the task I opened), or with no extra word.",
+      "actual": "It carries a pill reading 'Linked', a word the app uses nowhere else for this; nothing on the row is a link to anything, and the pill disappears after the drawer has been opened.",
+      "lens": "copy",
+      "heuristic": "Nielsen #2 Match between system and the real world",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-W4-003",
+      "auditor": "w4",
+      "surface": "project workspace › toast after Undo of a section removal",
+      "inventoryRow": "Section removal/recovery feedback",
+      "seed": "nested-projects",
+      "theme": "light",
+      "viewport": "1440x900",
+      "state": "section removed, then Undo pressed in the toast",
+      "persona": "user-alex",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c85-w4/031-t05-restored.png (toast text 'Undone: Removed the Task List section.')",
+        "apps/e2e/ux-output/walk/c85-w4/030-t05-removed.png (the earlier toast 'Removed the Task List section.')",
+        "apps/e2e/ux-output/walk/c85-w4/073-t05-sam-header-undo.png (same toast text when Sam undoes the removal with the header Undo button)"
+      ],
+      "repro": [
+        "1. seed nested-projects; switch to Alex; add a Task List to Alex private plan (or any section)",
+        "2. hover the section and click its remove button",
+        "3. click Undo in the toast",
+        "4. read the new toast"
+      ],
+      "expected": "After undoing, the message says what is now true in plain words, e.g. that the section is back.",
+      "actual": "The toast reads 'Undone: Removed the Task List section.', a label glued to the previous message in the past tense, so the sentence still says the section was removed while it is back on the canvas.",
+      "lens": "copy",
+      "heuristic": "Nielsen #1 Visibility of system status; Nielsen #2 Match between system and the real world",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-W4-004",
+      "auditor": "w4",
+      "surface": "project workspace › Work canvas › Markdown section with the default name › Edit button and history label",
+      "inventoryRow": "Markdown section and source editor",
+      "seed": "nested-projects",
+      "theme": "light",
+      "viewport": "1440x900",
+      "state": "new Markdown section created without a name",
+      "persona": "user-alex",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c85-w4/032-setup-t06-md-created.png (section titled 'Markdown')",
+        "accessibility tree after creation: button \"Edit Markdown for Markdown\"; toolbar \"Markdown tools\" with \"Collapse Markdown\", \"Rename Markdown\", \"Remove section Markdown\"",
+        "after saving in T06-equiv: header Undo button named \"Undo: Edited Markdown in the Markdown section\"",
+        "apps/e2e/ux-output/walk/c85-w4/036-t06-saved.png"
+      ],
+      "repro": [
+        "1. seed nested-projects; switch to Alex; open Alex private plan",
+        "2. click Add a section, leave type Markdown and Name empty, click Create",
+        "3. read the section title and the Edit button's accessible name",
+        "4. Edit, change the text, Save, and read the header Undo button's accessible name"
+      ],
+      "expected": "An unnamed notes section gets a name that reads as a place for notes, and controls announce one clear target (e.g. 'Edit notes').",
+      "actual": "The section is titled with its format word, 'Markdown', so every label doubles it: 'Edit Markdown for Markdown', 'Undo: Edited Markdown in the Markdown section'. A first-time user who does not know the word Markdown sees it as the section's title.",
+      "lens": "copy",
+      "heuristic": "Nielsen #2 Match between system and the real world",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-W4-005",
+      "auditor": "w4",
+      "surface": "workstream Work canvas › shortcut frame › title and source line",
+      "inventoryRow": "Shortcut frame",
+      "seed": "nested-projects",
+      "theme": "light",
+      "viewport": "1440x900",
+      "state": "shortcut to a root's Task List placed on its own workstream",
+      "persona": "user-alex",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c85-w4/038-t07-added.png (frame heading 'Task List (Alex private plan)' and directly beneath it a second line 'Alex private plan')",
+        "accessibility tree: heading \"Task List (Alex private plan)\" then paragraph \"Alex private plan\"; the toolbar names repeat the parenthesis: \"Remove shortcut to Task List (Alex private plan)\"",
+        "apps/e2e/ux-output/walk/c85-w4/080-t07-sam-added.png (contrast: a shortcut to a section the user named, 'Notes', has heading 'Notes' and the source line 'Sam reading list' once; the doubling happens only for sources with a default name)"
+      ],
+      "repro": [
+        "1. seed nested-projects; switch to Alex; in Alex private plan add a Task List; add workstream Budget (setup)",
+        "2. open Budget, click Add a section, choose Shortcut",
+        "3. click Add beside Task List",
+        "4. read the shortcut's header"
+      ],
+      "expected": "A shortcut says once where its source lives.",
+      "actual": "The source project's name appears twice in two lines of the same header: in parentheses in the heading and again as a plain line below it. It happens for a source with a default (type) name; a shortcut to a section the user named shows the project once.",
+      "lens": "task:T07-equiv",
+      "heuristic": "Nielsen #8 Aesthetic and minimalist design",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-W4-006",
+      "auditor": "w4",
+      "surface": "settings › AI & Agents › 'Set up <agent>' dialog › Stdio clients note",
+      "inventoryRow": "`/settings/agents`",
+      "seed": "agent-heavy",
+      "theme": "light",
+      "viewport": "1440x900",
+      "state": "agent just connected; setup dialog open",
+      "persona": "user-alex",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c85-w4/057-t10-connected.png (the 'HTTP clients' block sits above 'Stdio clients'; the note under the stdio command ends 'so use the HTTP settings beside it.')"
+      ],
+      "repro": [
+        "1. seed agent-heavy as any persona; open /settings/agents",
+        "2. click Connect agent, type a name, click Connect",
+        "3. read the paragraph under 'Stdio clients'"
+      ],
+      "expected": "Directions point where the thing actually is.",
+      "actual": "The note says to use 'the HTTP settings beside it', but at 1440 wide the HTTP settings are a full block above the stdio command, not beside it.",
+      "lens": "copy",
+      "heuristic": "Nielsen #2 Match between system and the real world",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-W4-007",
+      "auditor": "w4",
+      "surface": "dashboard › empty-workspace prompt › New project button › inline form in the sidebar",
+      "inventoryRow": "`/app` dashboard",
+      "seed": "nested-projects",
+      "theme": "light",
+      "viewport": "1440x900",
+      "state": "persona with no projects",
+      "persona": "user-sam",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c85-w4/061-sam-after-switch.png (New project button in the content area at about x 1012–1125, y 132–171)",
+        "apps/e2e/ux-output/walk/c85-w4/062-t01-sam-click-new.png (after the click: nothing changes in the content area; a 'Project name' field about 120 px wide and a Create button appear in the sidebar at x 20–219, y 250–311, with focus in the field)"
+      ],
+      "repro": [
+        "1. seed nested-projects (or empty); switch persona to Sam",
+        "2. on /app click the New project button beside 'Start with your first.'",
+        "3. look where the form appears"
+      ],
+      "expected": "The form for my first project opens where I clicked, or the screen clearly moves me to it.",
+      "actual": "The button in the main area opens a narrow inline field in the sidebar, about 1000 px to the left; the area I was looking at stays the same, and the only cue is the focus ring on a 120 px field. The field is so narrow that a longer project name scrolls inside it.",
+      "lens": "task:T01",
+      "heuristic": "Nielsen #1 Visibility of system status",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-W4-008",
+      "auditor": "w4",
+      "surface": "dashboard › Daily Digest › overdue line and its task list",
+      "inventoryRow": "Dashboard widgets",
+      "seed": "nested-projects",
+      "theme": "light",
+      "viewport": "1440x900",
+      "state": "persona with one overdue task (Sam's widget set: Daily Digest only)",
+      "persona": "user-sam",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c85-w4/069-t04-sam-dashboard.png (lines: 'Nothing is scheduled for today.', '1 task is overdue.', 'You completed 2 tasks during the last 7 days.', then the 'Return library book' card)",
+        "accessibility tree of main: paragraph '1 task is overdue.', paragraph 'You completed 2 tasks during the last 7 days.', then list 'Overdue tasks'"
+      ],
+      "repro": [
+        "1. seed nested-projects; switch persona to Sam",
+        "2. create a project, add a Task List and a task, set its due date before 24 Aug 2026",
+        "3. open /app and read the Daily Digest"
+      ],
+      "expected": "The overdue task sits with the sentence that announces it.",
+      "actual": "The overdue task card comes after the unrelated 'You completed 2 tasks…' sentence, so the line that names the overdue count and the task it refers to are split by a sentence about completed work; the '1 task is overdue.' line itself is plain text.",
+      "lens": "hierarchy",
+      "heuristic": "Gestalt proximity; Nielsen #8 Aesthetic and minimalist design",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-W4-009",
+      "auditor": "w4",
+      "surface": "project workspace › Home canvas › position while the Pages (page settings) popover is open",
+      "inventoryRow": "Navigation tree, pencil menu, page settings and breadcrumb (Slice 81)",
+      "seed": "nested-projects",
+      "theme": "light",
+      "viewport": "1440x900",
+      "state": "page settings popover open from More › Pages of … or the pencil menu",
+      "persona": "user-sam",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c85-w4/035-t06-project.png (Alex, popover closed: Task List frame top at y 248)",
+        "apps/e2e/ux-output/walk/c85-w4/040-t08-pages.png (Alex, popover open from the pencil menu: the same frame starts at y 272)",
+        "apps/e2e/ux-output/walk/c85-w4/073-t05-sam-header-undo.png and apps/e2e/ux-output/walk/c85-w4/081-t08-sam-pages.png (Sam: same 24 px drop when opened from the More menu)",
+        "measured with getBoundingClientRect: first section frame top 272 with the popover open, 248 after Escape; with it open, an empty page-settings popover host takes the place of the project header as the frame's preceding sibling"
+      ],
+      "repro": [
+        "1. seed nested-projects; switch to Sam; create a project and add any section",
+        "2. note the first section's top edge",
+        "3. open '...' › 'Pages of <project>…' and compare; press Escape and compare again"
+      ],
+      "expected": "Opening a popover leaves the page beneath it still.",
+      "actual": "The whole canvas below the header drops 24 px when the Pages popover opens and jumps back when it closes.",
+      "lens": "consistency",
+      "heuristic": "Nielsen #4 Consistency and standards (other popovers and menus, e.g. More, do not move the page)",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-W4-010",
+      "auditor": "w4",
+      "surface": "project Archive page › archived workstream row › 'Restore as' status select",
+      "inventoryRow": "`/projects/:root/pages/archive` and archived items",
+      "seed": "nested-projects",
+      "theme": "light",
+      "viewport": "1440x900",
+      "state": "workstream archived on its own while its status was Planning",
+      "persona": "user-sam",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c85-w4/065-t02-sam-created.png (Novels created with status Planning, unchanged until archived)",
+        "apps/e2e/ux-output/walk/c85-w4/087-t09-sam-archive.png (row 'Novels', 'Restore as' select preset to Active)",
+        "apps/e2e/ux-output/walk/c85-w4/088-t09-sam-restored.png (toast 'Restored Novels as Active.'); Novels' header afterwards reads STATUS Active"
+      ],
+      "repro": [
+        "1. seed nested-projects; switch to Sam; create a project and a workstream (status Planning)",
+        "2. archive the workstream from its More menu",
+        "3. open the root's More › Open archive",
+        "4. read the 'Restore as' select and click Restore without changing it"
+      ],
+      "expected": "Bringing something back returns it as it was, unless I choose otherwise.",
+      "actual": "'Restore as' is preset to Active rather than the workstream's previous status (Planning), so a plain Restore quietly changes its status; only the toast afterwards says 'as Active'.",
+      "lens": "task:T09-equiv",
+      "heuristic": "Nielsen #3 User control and freedom; Nielsen #1 Visibility of system status",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-W4-011",
+      "auditor": "w4",
+      "surface": "settings › AI & Agents › agent connection card › Tasks Read / Modify checkboxes",
+      "inventoryRow": "`/settings/agents`",
+      "seed": "agent-heavy",
+      "theme": "light",
+      "viewport": "1440x900",
+      "state": "agent connected with Modify tasks, then Read tasks unchecked",
+      "persona": "user-sam",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c85-w4/099-t10-sam-card.png (Reader: Tasks Read and Modify both checked)",
+        "apps/e2e/ux-output/walk/c85-w4/100-t10-sam-read-off.png (after unchecking Tasks › Read: Read unchecked, Modify still checked, 'Saved. Reader’s next call uses it.'; no note about what Modify without Read means)",
+        "checkbox states read from the DOM after the click: Tasks Read false, Tasks Modify true, none disabled"
+      ],
+      "repro": [
+        "1. seed agent-heavy; switch persona to Sam; open /settings/agents",
+        "2. Connect agent, name it, check Modify tasks, Connect, Done",
+        "3. on the card, uncheck Tasks › Read"
+      ],
+      "expected": "Either Modify implies Read and the pair cannot be split, or the card says what an agent that may change tasks but not read them can actually do.",
+      "actual": "The card accepts and saves 'may modify tasks, may not read tasks' without comment, a combination a user cannot reason about (can it change a task it cannot see?). Only the overview grant carries an explanation.",
+      "lens": "states",
+      "heuristic": "Nielsen #5 Error prevention; Nielsen #2 Match between system and the real world",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    }
+  ]
+}

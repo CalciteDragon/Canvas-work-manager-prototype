@@ -1,0 +1,610 @@
+{
+  "auditor": "w2",
+  "inputMode": "touch",
+  "viewport": "375x812",
+  "theme": "light",
+  "personas": [
+    "user-demo"
+  ],
+  "tasks": [
+    {
+      "task": "T01",
+      "persona": "user-demo",
+      "theme": "light",
+      "outcome": "completed",
+      "clicks": 2,
+      "keystrokes": 21,
+      "deadEnds": 0,
+      "surfaces": [
+        "Dashboard",
+        "Phone navigation drawer",
+        "Inline New project form",
+        "Project workspace"
+      ],
+      "firstCorrectActionFoundImmediately": true,
+      "discoverability": "The empty dashboard's Get started card offers a large New project button right under the heading; tapping it slid in the navigation drawer with the name field already focused. Comfortable on a phone, apart from a narrow name field.",
+      "steps": [
+        {
+          "expect": "The empty Home dashboard offers a way to create a first project.",
+          "action": "Read the first screen (seed empty, /app).",
+          "observed": "Home heading, a Get started card with a blue New project button, then empty widgets. Header: Menu, product name, Dark toggle, avatar.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w2/001-t01-start.png"
+        },
+        {
+          "expect": "A form or dialog for the new project's name appears.",
+          "action": "Tap New project.",
+          "observed": "The navigation drawer slides in from the left (240 px wide) with a Project name field, focused, and a Create button beside it. The field is 121 px wide.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w2/002-t01-form.png"
+        },
+        {
+          "expect": "The whole name I type stays readable while I check it.",
+          "action": "Type 'Wedding planning 2027' with the on-screen keyboard.",
+          "observed": "The field scrolls; only 'planning 2027' is visible, so the start of the name cannot be checked without moving the caret.",
+          "mismatch": true,
+          "evidence": "apps/e2e/ux-output/walk/c85-w2/003-t01-typed.png"
+        },
+        {
+          "expect": "The project is created and opened.",
+          "action": "Tap Create.",
+          "observed": "The drawer closes and the new project's workspace opens: header card with Undo of the creation, empty canvas with Add a section. Title 'Wedding planning 2027 · Canvas Work Manager'.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w2/004-t01-after.png"
+        }
+      ],
+      "verification": "URL changed to /projects/project-a85a8d53; h1 reads 'Wedding planning 2027'; header Undo reads 'Undo: Created \"Wedding planning 2027\"'.",
+      "findings": [
+        "C85-W2-001"
+      ]
+    },
+    {
+      "task": "T02",
+      "persona": "user-demo",
+      "theme": "light",
+      "outcome": "completed",
+      "clicks": 8,
+      "keystrokes": 8,
+      "deadEnds": 0,
+      "surfaces": [
+        "Dashboard",
+        "Phone navigation drawer",
+        "Project workspace",
+        "Navigation pencil menu",
+        "Workstream creation dialog",
+        "Toast"
+      ],
+      "firstCorrectActionFoundImmediately": true,
+      "discoverability": "Menu was the obvious first tap, but the drawer's top level lists only Home renovation with no way to open it in place, so reaching Kitchen took two trips through the drawer. Add workstream sits behind an unlabelled pencil glyph in the drawer (and, I found afterwards, also in the header's ... menu).",
+      "steps": [
+        {
+          "expect": "The menu lists projects, ideally with Kitchen reachable under Home renovation.",
+          "action": "Tap Menu.",
+          "observed": "Drawer opens: Home, Calendar, Search, PROJECTS with a + button and a single row 'Home renovation' with no disclosure arrow; Settings below.",
+          "mismatch": true,
+          "evidence": "apps/e2e/ux-output/walk/c85-w2/006-t02-drawer.png"
+        },
+        {
+          "expect": "Home renovation opens (in the drawer or the page) and shows Kitchen.",
+          "action": "Tap Home renovation in the drawer.",
+          "observed": "The drawer closes and the Home renovation canvas opens; Kitchen is not in view on the first screen.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w2/008-t02-reno.png"
+        },
+        {
+          "expect": "The drawer now shows this project's contents.",
+          "action": "Tap Menu again.",
+          "observed": "The drawer now shows a back arrow, a pencil icon, Home renovation with Todos, Archive, Reflections, Kitchen (with a chevron) and Garden (with a check mark). All targets 44 px tall.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w2/009-t02-drawer-reno.png"
+        },
+        {
+          "expect": "Kitchen opens.",
+          "action": "Tap Kitchen.",
+          "observed": "Drawer closes; Kitchen's Work canvas opens with breadcrumb Home renovation › Kitchen.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w2/010-t02-kitchen.png"
+        },
+        {
+          "expect": "Some 'add' control for a workstream; the pencil looks like 'edit' but it is the only candidate in the drawer.",
+          "action": "Tap Menu, then the pencil icon (announced 'Pages and workstreams').",
+          "observed": "A menu opens with 'Pages of Home renovation…' and 'Add workstream'.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w2/011-t02-pencil.png"
+        },
+        {
+          "expect": "A dialog asks for the name, with Kitchen as parent.",
+          "action": "Tap Add workstream.",
+          "observed": "Add workstream dialog: Name (focused), Parent select preset to Kitchen, 'Inside Kitchen', Cancel and Create.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w2/012-t02-dialog.png"
+        },
+        {
+          "expect": "The workstream is created under Kitchen.",
+          "action": "Type 'Lighting', tap Create.",
+          "observed": "Lighting opens (breadcrumb Home renovation › Kitchen › Lighting) with an empty canvas; a toast 'Created Lighting under Kitchen.' with Undo and Dismiss at the bottom.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w2/013-t02-after.png"
+        }
+      ],
+      "verification": "URL /projects/project-16ca1b27, title 'Lighting · Home renovation · Canvas Work Manager', breadcrumb lists Kitchen as parent, toast text 'Created Lighting under Kitchen.'. Afterwards the header's 'More workstream actions' menu also offers Add workstream (apps/e2e/ux-output/walk/c85-w2/014-t02-more.png).",
+      "findings": [
+        "C85-W2-002"
+      ]
+    },
+    {
+      "task": "T03",
+      "persona": "user-demo",
+      "theme": "light",
+      "outcome": "completed",
+      "clicks": 11,
+      "keystrokes": 28,
+      "deadEnds": 0,
+      "surfaces": [
+        "Dashboard",
+        "Active Projects widget",
+        "Kitchen Work canvas",
+        "Section creation dialog",
+        "Task List section",
+        "Task row"
+      ],
+      "firstCorrectActionFoundImmediately": true,
+      "discoverability": "Kitchen was reachable from the dashboard's Active Projects list after scrolling; the canvas ends in a clear Add a section button, and the new list's Add a task field and checkboxes are large enough for a thumb. The only friction was the native select for the section type and very tall task rows.",
+      "steps": [
+        {
+          "expect": "Kitchen is linked from the dashboard.",
+          "action": "Scroll the dashboard to Active Projects and tap Kitchen.",
+          "observed": "Kitchen's Work canvas opens; it already has Markdown, Task List, Progress, Reflections, Timeline and Recent Activity sections.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w2/015-t03-kitchen.png"
+        },
+        {
+          "expect": "A way to add another section at the end of the canvas.",
+          "action": "Scroll to the end and tap Add a section.",
+          "observed": "'Add a section' dialog: Section / Shortcut toggle (Section pressed), a sentence explaining shortcuts, Section type select (Markdown), Name (optional), Cancel, Create.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w2/016-t03-addsec.png"
+        },
+        {
+          "expect": "Task List can be chosen and named.",
+          "action": "Tap Section type, choose Task List in the native picker, tap Name, type 'Shopping', tap Create.",
+          "observed": "The dialog closes and a 'Shopping' Task List appears at the end of the canvas with 'No tasks yet. Add the first one above.'; focus moved to its heading.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w2/017-t03-created.png"
+        },
+        {
+          "expect": "Typing a title and tapping Add task adds a row, and the field stays ready for the next.",
+          "action": "Tap Task title, type 'Buy grout', tap Add task; type 'Buy sealant', tap Add task.",
+          "observed": "Both rows appear, count reads '2 tasks', focus returns to the field after each add. Each one-line row is about 110 px tall: the title on top, empty space, and the trash button alone on a second line.",
+          "mismatch": true,
+          "evidence": "apps/e2e/ux-output/walk/c85-w2/019-t03-task2.png"
+        },
+        {
+          "expect": "Tapping each checkbox marks the task done.",
+          "action": "Tap the checkbox of Buy grout, then of Buy sealant (each 44x44).",
+          "observed": "Both are struck through, show 'Done' and 'Completed 24 Aug 2026', and the checkboxes now read 'Reopen task …'.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w2/021-t03-done2.png"
+        }
+      ],
+      "verification": "Rows read 'Buy grout Done Completed 24 Aug 2026' and 'Buy sealant Done Completed 24 Aug 2026'; both checkboxes checked with names 'Reopen task Buy grout' / 'Reopen task Buy sealant'.",
+      "findings": [
+        "C85-W2-003"
+      ]
+    },
+    {
+      "task": "T04",
+      "persona": "user-demo",
+      "theme": "light",
+      "outcome": "completed",
+      "clicks": 5,
+      "keystrokes": 0,
+      "deadEnds": 0,
+      "surfaces": [
+        "Dashboard",
+        "Today widget",
+        "Client migration Home canvas",
+        "Task List section",
+        "Task detail drawer",
+        "Native date picker"
+      ],
+      "firstCorrectActionFoundImmediately": true,
+      "discoverability": "The Today widget opens with an Overdue list, so the task was one tap away. The link lands on the row (marked 'Linked') rather than opening its details, so one more tap on the title was needed; the drawer's Due date field is obvious. The two native-picker taps (day, Set) are counted but were emulated by filling the field.",
+      "steps": [
+        {
+          "expect": "The dashboard shows overdue tasks.",
+          "action": "Read the first screen of /app.",
+          "observed": "Today widget headed OVERDUE lists four tasks, each with a red left edge. Their meta runs together as one line of words: 'In progress High priority Due 18 Aug 2026 Overdue'.",
+          "mismatch": true,
+          "evidence": "apps/e2e/ux-output/walk/c85-w2/022-t04-start.png"
+        },
+        {
+          "expect": "The task opens, ideally with its details.",
+          "action": "Tap 'Review rejected rows'.",
+          "observed": "Client migration's canvas opens scrolled to the Task List with the row focused and tagged 'Linked'; details are not open. The sticky Add a task bar sits over the top of the list and covers the first row's checkbox and title, with that row's text showing through behind the 'Task title' label.",
+          "mismatch": true,
+          "evidence": "apps/e2e/ux-output/walk/c85-w2/024-t04-open.png"
+        },
+        {
+          "expect": "Tapping the title opens details where the due date can be changed.",
+          "action": "Tap the row title.",
+          "observed": "Task details sheet fills the screen: Title, Priority, Due date (shown as 08/20/2026), Estimate, Status 'To do · Overdue', close X (44x44).",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w2/025-t04-drawer.png"
+        },
+        {
+          "expect": "Picking a later date saves it.",
+          "action": "Tap Due date, pick 1 Sep 2026 in the native picker (emulated by filling the field).",
+          "observed": "A green 'Saved' appears above the field and fades; Status changes to 'To do' (no longer Overdue); the sheet announces 'Due date saved.'",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w2/027-t04-saved.png"
+        }
+      ],
+      "verification": "After closing the sheet (focus returned to the row title), the row reads 'Review rejected rows / Due 1 Sep 2026' with no Overdue tag (apps/e2e/ux-output/walk/c85-w2/029-t04-closed.png). axe on the open sheet: no violations (apps/e2e/ux-output/walk/c85-w2/028-t04-drawer-saved.axe.json).",
+      "findings": [
+        "C85-W2-004",
+        "C85-W2-005",
+        "C85-W2-006"
+      ]
+    },
+    {
+      "task": "T05",
+      "persona": "user-demo",
+      "theme": "light",
+      "outcome": "completed",
+      "clicks": 3,
+      "keystrokes": 0,
+      "deadEnds": 0,
+      "surfaces": [
+        "Dashboard",
+        "Kitchen Work canvas",
+        "Section chrome",
+        "Toast"
+      ],
+      "firstCorrectActionFoundImmediately": true,
+      "discoverability": "Every section on the phone shows a labelled Collapse / Move / Rename / Remove row under its title, so Remove was in plain sight; the toast that followed offered Undo at thumb height.",
+      "steps": [
+        {
+          "expect": "Kitchen is reachable from the dashboard.",
+          "action": "Scroll to Active Projects and tap Kitchen.",
+          "observed": "Kitchen's Work canvas opens.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w2/030-t05-kitchen.png"
+        },
+        {
+          "expect": "Remove takes the Timeline section away, perhaps after a confirmation.",
+          "action": "Scroll to Timeline and tap its Remove (59x44, 8 px from Rename).",
+          "observed": "Timeline disappears at once (no confirmation); Recent Activity logs 'Removed the Timeline section'; a toast at the bottom says 'Removed the Timeline section.' with Undo and Dismiss; the header Undo reads 'Undo: Removed the Timeline section'.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w2/031-t05-remove1.png"
+        },
+        {
+          "expect": "Undo brings the section back where it was.",
+          "action": "Tap Undo in the toast.",
+          "observed": "Timeline returns in its old place, between Reflections and Recent Activity, and focus moves to its heading; the toast changes to 'Undone: Removed the Timeline section.' with Dismiss only. The toast stayed on screen for at least 30 s afterwards, covering about 125 px at the bottom of the screen.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w2/032-t05-undone.png"
+        }
+      ],
+      "verification": "Section headings after Undo: Markdown, Task List, Progress, Reflections, Timeline, Recent Activity (the original order). apps/e2e/ux-output/walk/c85-w2/033-t05-bottom-toast.png shows the end of the canvas with the toast still up.",
+      "findings": []
+    },
+    {
+      "task": "T06",
+      "persona": "user-demo",
+      "theme": "light",
+      "outcome": "completed",
+      "clicks": 4,
+      "keystrokes": 23,
+      "deadEnds": 0,
+      "surfaces": [
+        "Dashboard",
+        "Kitchen Work canvas",
+        "Markdown section and source editor"
+      ],
+      "firstCorrectActionFoundImmediately": true,
+      "discoverability": "The Markdown section is the first thing on Kitchen's canvas and has a visible Edit button under its text; the editor opens in place with Preview, Save and Cancel below a ten-line text area, all reachable without scrolling.",
+      "steps": [
+        {
+          "expect": "Kitchen opens.",
+          "action": "Scroll to Active Projects on /app and tap Kitchen.",
+          "observed": "Kitchen's canvas opens with the Markdown section on top ('Appliances and finishes before cabinets are ordered.') and an Edit button.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w2/030-t05-kitchen.png"
+        },
+        {
+          "expect": "The text becomes editable.",
+          "action": "Tap Edit.",
+          "observed": "A monospace source box replaces the text, focused with the caret at the end; Preview, Save and Cancel sit under it.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w2/034-t06-edit.png"
+        },
+        {
+          "expect": "Typing adds to the end.",
+          "action": "Tap in the box below the text, type ' Order tiles next week.'.",
+          "observed": "Text appended at the end.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w2/034-t06-edit.png"
+        },
+        {
+          "expect": "Save stores it and shows the rendered text.",
+          "action": "Tap Save.",
+          "observed": "The editor closes, the section reads 'Appliances and finishes before cabinets are ordered. Order tiles next week.', focus returns to Edit and the header Undo becomes 'Undo: Edited Markdown in the Markdown section'. No other saved message.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w2/035-t06-saved.png"
+        }
+      ],
+      "verification": "Section text reads the new sentence; header Undo label 'Undo: Edited Markdown in the Markdown section'.",
+      "findings": []
+    },
+    {
+      "task": "T07",
+      "persona": "user-demo",
+      "theme": "light",
+      "outcome": "completed",
+      "clicks": 4,
+      "keystrokes": 0,
+      "deadEnds": 0,
+      "surfaces": [
+        "Dashboard",
+        "Kitchen Work canvas",
+        "Section creation dialog",
+        "Shortcut picker",
+        "Shortcut frame"
+      ],
+      "firstCorrectActionFoundImmediately": true,
+      "discoverability": "Having seen the Section / Shortcut toggle in T03's dialog, Add a section was the natural place to look; the Shortcut tab lists sources grouped by place, each with its own Add button and a Preview disclosure (all 44 px tall). The list scrolls inside the sheet, and Garden's sections are at the bottom.",
+      "steps": [
+        {
+          "expect": "Add a section offers shortcuts.",
+          "action": "Open Kitchen from the dashboard, tap Add a section at the end of the canvas.",
+          "observed": "The 'Add a section' dialog with Section / Shortcut toggle opens.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w2/016-t03-addsec.png"
+        },
+        {
+          "expect": "A list of sections from other places.",
+          "action": "Tap Shortcut.",
+          "observed": "Dialog retitles to 'Add a shortcut' and lists sources under 'Home renovation' (Markdown, Progress, Recent Activity, Reflections, Task List, Timeline), 'Home renovation · Reflections' and 'Home renovation / Garden · Work canvas', each with Add and Preview; Back and Cancel at the bottom.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w2/036-t07-shortcut.png"
+        },
+        {
+          "expect": "Adding Garden's Markdown places it on Kitchen's canvas.",
+          "action": "Scroll the list to Garden and tap Add beside Markdown.",
+          "observed": "The dialog closes; 'Markdown (Garden)' appears at the end with its path 'Home renovation / Garden · Work canvas', 'Read-only here. Open the source to change it.', its text and an Open source link; focus on its heading; Recent Activity logs 'Added a shortcut to Markdown (Garden)'.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w2/038-t07-added.png"
+        }
+      ],
+      "verification": "Kitchen's section headings now end with 'Markdown (Garden)'; Open source link (79x44) present on the shortcut.",
+      "findings": []
+    },
+    {
+      "task": "T08",
+      "persona": "user-demo",
+      "theme": "light",
+      "outcome": "completed",
+      "clicks": 7,
+      "keystrokes": 0,
+      "deadEnds": 0,
+      "surfaces": [
+        "Dashboard",
+        "Phone navigation drawer",
+        "Home renovation canvas",
+        "Project header More menu",
+        "Page settings popover"
+      ],
+      "firstCorrectActionFoundImmediately": true,
+      "discoverability": "The ... button in the project header was the obvious place to look; its 'Pages of Home renovation…' item opened a Pages popover with one checkbox per optional page. The popover has no close button, so I tapped outside it, and that tap also landed on the section toolbar underneath and opened a rename field.",
+      "steps": [
+        {
+          "expect": "Reach Home renovation.",
+          "action": "Tap Menu, tap Home renovation.",
+          "observed": "Home renovation's canvas opens.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w2/008-t02-reno.png"
+        },
+        {
+          "expect": "Project-level settings, including its pages, live behind ...",
+          "action": "Tap More project actions (...).",
+          "observed": "Menu: Edit details…, Status radios, Open archive, Pages of Home renovation…, Add workstream, Archive project….",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w2/039-t08-more.png"
+        },
+        {
+          "expect": "A list of pages with on/off controls.",
+          "action": "Tap 'Pages of Home renovation…'.",
+          "observed": "A 'Pages' popover over the header: Home renovation (Required, disabled), Todos, Archive ('Archive stays open from More › Open archive.') and Reflections, each with a 44x44 checkbox. No close or Done button.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w2/040-t08-pages.png"
+        },
+        {
+          "expect": "Unticking hides the page.",
+          "action": "Tap the Reflections checkbox ('Show Reflections page').",
+          "observed": "It unticks; a live region on the canvas announces 'The Reflections page is switched off, so its source can't be opened. Turn it on from Pages of Home renovation.' (about the Reflections shortcut on the canvas); the header Undo becomes available.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w2/041-t08-hidden.png"
+        },
+        {
+          "expect": "Ticking it again turns the page back on.",
+          "action": "Tap the Reflections checkbox again.",
+          "observed": "It is ticked again; the switched-off message clears.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w2/042-t08-shown.png"
+        },
+        {
+          "expect": "Tapping an empty-looking spot outside the popover closes it and does nothing else.",
+          "action": "Tap below the popover (190, 700).",
+          "observed": "The popover closes, but the same tap also hit the Task List's Rename tool underneath: the Task List title turned into a text field with its text selected.",
+          "mismatch": true,
+          "evidence": "apps/e2e/ux-output/walk/c85-w2/043-t08-closed.png"
+        }
+      ],
+      "verification": "'Show Reflections page' checkbox read back as unchecked after the first tap and checked after the second. Afterwards I reproduced the tap-through twice from a fresh load: tapping outside the Pages popover over an 'Add section' insertion point opened the Add a section dialog (apps/e2e/ux-output/walk/c85-w2/044-t08-repro-open.png, apps/e2e/ux-output/walk/c85-w2/045-t08-repro-after.png), and tapping outside the More menu at (100, 700) collapsed the Task List (apps/e2e/ux-output/walk/c85-w2/046-t08-more-open.png, apps/e2e/ux-output/walk/c85-w2/047-t08-more-tapout.png).",
+      "findings": [
+        "C85-W2-007",
+        "C85-W2-008"
+      ]
+    },
+    {
+      "task": "T09",
+      "persona": "user-demo",
+      "theme": "light",
+      "outcome": "completed",
+      "clicks": 5,
+      "keystrokes": 0,
+      "deadEnds": 0,
+      "surfaces": [
+        "Dashboard",
+        "Phone navigation drawer",
+        "Home renovation canvas",
+        "Archive page",
+        "Toast"
+      ],
+      "firstCorrectActionFoundImmediately": true,
+      "discoverability": "Archive is listed as a page under Home renovation in the drawer (seen in T02), so Menu › Home renovation › Menu › Archive was direct, though the drawer had to be opened twice. The archive lists each item with a Restore button; the toast offers Go to it, Undo and Dismiss.",
+      "steps": [
+        {
+          "expect": "The drawer leads to Home renovation and its Archive.",
+          "action": "Tap Menu, Home renovation, Menu, Archive.",
+          "observed": "The Archive page opens: an explanation paragraph, '3 items': Legacy attic (workstream, with Restore as select and Restore), Markdown (section, 'Restore saved content'), Old permit copy (task, Restore). Origin paths are inline text links 16 px tall.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w2/049-t09-archive-full.png"
+        },
+        {
+          "expect": "Restore brings the task back to its list.",
+          "action": "Scroll to Old permit copy and tap Restore.",
+          "observed": "The item leaves the list ('2 items'); toast 'Restored \"Old permit copy\" to Home renovation.' with Go to it, Undo, Dismiss; focus on Go to it; header Undo reads 'Undo: Restored \"Old permit copy\"'.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w2/051-t09-restored.png"
+        }
+      ],
+      "verification": "Tapping Go to it (not counted) opened Home renovation's Task List with 'Old permit copy' at the end, tagged Linked; Progress now reads '1 of 7 tasks complete' (apps/e2e/ux-output/walk/c85-w2/052-t09-goto.png).",
+      "findings": [
+        "C85-W2-009"
+      ]
+    },
+    {
+      "task": "T10",
+      "persona": "user-demo",
+      "theme": "light",
+      "outcome": "completed",
+      "clicks": 6,
+      "keystrokes": 3,
+      "deadEnds": 0,
+      "surfaces": [
+        "Dashboard",
+        "Phone navigation drawer",
+        "AI & Agents settings",
+        "Connect an agent dialog",
+        "Agent setup step"
+      ],
+      "firstCorrectActionFoundImmediately": true,
+      "discoverability": "The drawer lists 'AI & Agents' under Settings; the page shows each connected agent's permissions as labelled Read / Modify checkboxes right away, and a prominent Connect agent button sits beside the heading. The setup step's long code blocks scroll sideways inside the sheet, but each has its own Copy button.",
+      "steps": [
+        {
+          "expect": "Agent settings live under Settings in the menu.",
+          "action": "Tap Menu, then AI & Agents.",
+          "observed": "AI & Agents page: Connect agent button, and cards for Claude (Projects Read; Tasks Read+Modify; Reflections Read+Write; Workspace overview Read), Cursor and a revoked 'Retired assistant'.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w2/053-t10-agents.png"
+        },
+        {
+          "expect": "A form for a new agent's name and permissions.",
+          "action": "Tap Connect agent.",
+          "observed": "'Connect an agent' dialog: Name (focused), read permissions ticked by default, Cancel and Connect.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w2/054-t10-connect.png"
+        },
+        {
+          "expect": "Connecting gives me what to paste into the agent.",
+          "action": "Type 'Zed', tap Connect.",
+          "observed": "'Set up Zed' sheet: token field (focused), Copy token, an HTTP clients JSON block and a stdio command, each with a Copy button; the blocks are wider than the sheet (478 / 439 px in 287 px) and scroll sideways.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w2/055-t10-token.png"
+        },
+        {
+          "expect": "Copy confirms.",
+          "action": "Tap Copy token.",
+          "observed": "A status beside it reads 'Copied'.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w2/056-t10-copied.png"
+        },
+        {
+          "expect": "Done closes the setup and lists the new agent.",
+          "action": "Tap Done.",
+          "observed": "The sheet closes; Zed appears as the last card, after the revoked 'Retired assistant', with focus on its heading.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w2/057-t10-done.png"
+        }
+      ],
+      "verification": "Agent card headings after Done: Claude, Cursor, Retired assistant, Zed; focus on 'Zed'.",
+      "findings": []
+    },
+    {
+      "task": "T11",
+      "persona": "user-demo",
+      "theme": "light",
+      "outcome": "completed",
+      "clicks": 1,
+      "keystrokes": 0,
+      "deadEnds": 0,
+      "surfaces": [
+        "Dashboard",
+        "Today widget",
+        "Client migration Home canvas",
+        "Task List section",
+        "Task row"
+      ],
+      "firstCorrectActionFoundImmediately": true,
+      "discoverability": "The Today widget's Overdue list is the first card on the dashboard; each task title is a link. One tap opened the project with the list scrolled to the task, its title focused and outlined and a 'Linked' tag on it, whose meaning I had to guess.",
+      "steps": [
+        {
+          "expect": "The overdue task's title opens it in its project.",
+          "action": "Tap 'Export legacy records' in Today › Overdue.",
+          "observed": "Client migration's Home canvas opens scrolled to its Task List; the row's title is focused with a blue outline and a 'Linked' tag sits before 'In progress'. The task details are not opened.",
+          "mismatch": true,
+          "evidence": "apps/e2e/ux-output/walk/c85-w2/058-t11-open.png"
+        }
+      ],
+      "verification": "URL /projects/project-client-migration/pages/home?task=task-chaos-export#section-section-project-client-migration-tasks; focus on the button 'Export legacy records, open details' in the Task List (apps/e2e/ux-output/walk/c85-w2/059-t11-linked.png).",
+      "findings": [
+        "C85-W2-010"
+      ]
+    },
+    {
+      "task": "T12",
+      "persona": "user-demo",
+      "theme": "light",
+      "outcome": "completed",
+      "clicks": 1,
+      "keystrokes": 0,
+      "deadEnds": 0,
+      "surfaces": [
+        "Website launch Home canvas",
+        "Task List section (read failure)"
+      ],
+      "firstCorrectActionFoundImmediately": true,
+      "discoverability": "The first screen shows only the top of the Task List and a red edge at the bottom; one scroll reveals a red box 'Couldn't load this task list.' with a Try again button (76x44) and a Details disclosure. One tap recovered it.",
+      "steps": [
+        {
+          "expect": "The failed list says so, with a way to retry.",
+          "action": "Scroll down to the Task List.",
+          "observed": "Inside the Task List frame, under its Add a task field, a red box reads 'Couldn't load this task list.' with Try again and a collapsed Details. The Add a task field and button stay enabled.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w2/061-t12-failure.png"
+        },
+        {
+          "expect": "Try again reloads the tasks.",
+          "action": "Tap Try again.",
+          "observed": "The list loads: '3 tasks' (Approve homepage copy, Run launch QA, Verify analytics events); focus moves to the Task List heading.",
+          "mismatch": false,
+          "evidence": "apps/e2e/ux-output/walk/c85-w2/062-t12-recovered.png"
+        }
+      ],
+      "verification": "Three task rows in the Task List frame, count '3 tasks'. Separately (not counted), from a fresh setup, adding a task through the still-enabled field while the failure showed also succeeded and brought the list back with the new task ('4 tasks', apps/e2e/ux-output/walk/c85-w2/063-t12-probe-add.png).",
+      "findings": []
+    }
+  ]
+}

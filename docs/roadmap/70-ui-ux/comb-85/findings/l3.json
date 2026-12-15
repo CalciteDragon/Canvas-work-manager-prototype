@@ -1,0 +1,673 @@
+{
+  "auditor": "l3",
+  "attestation": "I read AGENTS.md §1 for orientation only and the four brief files in comb-85/briefs (plus t12-setup.js, which I ran as a setup tool). A tool hook printed the whole of AGENTS.md into my context twice when I opened images; I did not use anything beyond §1. I kept to common.md §2: no other roadmap, decisions, architecture, guide, source, .prototype or git reading, and within apps/e2e only the walk-rig scripts, the C85 and C85-w320 captures and my own walk folder. I met no earlier audit's id or wording. I called no memory tool, and no memory content (snapshot, recalled note or summary) was in my context at the start: none. I saved no friction note and never called the notes endpoint. I held one walk-rig browser as c85-l3 on 4326/5326 (dark, later restarted once with --touch for a phone measurement, without clearing my folder); I stopped it and both ports were confirmed released with lsof and the node probe. My run was interrupted by a usage limit once; nothing had been written before it.",
+  "findings": [
+    {
+      "id": "C85-L3-001",
+      "auditor": "l3",
+      "surface": "project workspace › project header › history controls › Undo",
+      "inventoryRow": "Project history controls and feedback",
+      "seed": "nested-projects",
+      "theme": "both",
+      "viewport": "all",
+      "state": "after a write (remove-feedback, status change, new workstream)",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-remove-feedback-light-1440.png (header, right: button reads only \"Undo\")",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-remove-feedback-light-375.png (header: Undo is an arrow icon with no text at all)",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09-w320/kitchen-remove-feedback-light-320.png (same, icon only)",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/comb/tree-at-depth-light-1440.aria.yml: button \"Undo: Created \\\"Level 5\\\"\" while the visible label is \"Undo\"",
+        "apps/e2e/ux-output/walk/c85-l3/009-009-undo-hover.png and run result: after setting Kitchen to Completed the button's only carrier of its target is title=\"Undo: Completed \\\"Kitchen\\\"\" (a hover-only native tooltip; no role=tooltip element appears on hover)"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. open /projects/project-kitchen",
+        "3. remove the Markdown section (or set status to Completed from More)",
+        "4. look at the header's Undo at 1440, then at 375"
+      ],
+      "expected": "Before pressing Undo a user can see which change it will reverse, on every device, because the header Undo reaches back through the whole project history, not just the last toast.",
+      "actual": "The visible control says only \"Undo\" (desktop) or shows a bare arrow icon (375 and 320). The action it will reverse is exposed only in the accessible name and a hover-only title, so on touch it cannot be seen at all.",
+      "lens": "affordance",
+      "heuristic": "Nielsen #1 Visibility of system status; Nielsen #6 Recognition rather than recall",
+      "severity": "S2",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L3-002",
+      "auditor": "l3",
+      "surface": "project workspace › project header › history controls (disabled)",
+      "inventoryRow": "Project history controls and feedback",
+      "seed": "all",
+      "theme": "both",
+      "viewport": "all",
+      "state": "nothing to undo / redo",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-more-light-1440.png (header right: two faint arrow icons, no text)",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-collapsed-dark-375.png (header: redo arrow greyed, no text)",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-more-light-1440.aria.yml: button \"Nothing to undo\" [disabled], button \"Nothing to redo\" [disabled] — 108 and 126 occurrences across the matrix's .aria.yml files"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. open /projects/project-kitchen without making any change",
+        "3. look at the two arrows left of the More button"
+      ],
+      "expected": "A greyed control says why it is unavailable where a sighted user can read it.",
+      "actual": "The two arrows are dimmed icons with no visible text; the reason (\"Nothing to undo\", \"Nothing to redo\") exists only as an accessible name, so sighted and touch users see two inert, unexplained icons on every project page.",
+      "lens": "affordance",
+      "heuristic": "Nielsen #1 Visibility of system status; Nielsen #10 Help and documentation",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L3-003",
+      "auditor": "l3",
+      "surface": "global shell › project navigation › pencil button",
+      "inventoryRow": "Navigation tree, pencil menu, page settings and breadcrumb (Slice 81)",
+      "seed": "nested-projects",
+      "theme": "both",
+      "viewport": "all",
+      "state": "edit-project menu open",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/comb/edit-project-menu-open-light-1440.png (sidebar top right: pencil icon opens a menu \"Pages of Home renovation…\" / \"Add workstream\")",
+        "apps/e2e/ux-output/walk/c85-l3/crop-menu.png (crop of the same: tooltip \"Pages and workstreams\" is clipped by the sidebar edge and runs under the open menu)",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/comb/edit-project-menu-open-dark-375.png (no tooltip on touch; the pencil is the only cue)",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/comb/edit-project-menu-open-light-1440.aria.yml: button \"Pages and workstreams\" [expanded] → menu with two items"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. open /projects/project-kitchen",
+        "3. look at the pencil at the top of the project navigation, then press it"
+      ],
+      "expected": "An icon tells the user what it opens: a pencil reads as \"edit or rename this\".",
+      "actual": "The pencil opens a menu for managing pages and adding a workstream; nothing renames or edits. The only words for it are a hover tooltip, which is clipped by the sidebar edge and overlaps the menu it opens, and which never appears on touch.",
+      "lens": "affordance",
+      "heuristic": "Nielsen #2 Match between system and the real world",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L3-004",
+      "auditor": "l3",
+      "surface": "global shell › project navigation › chevron-left button",
+      "inventoryRow": "Navigation tree, pencil menu, page settings and breadcrumb (Slice 81)",
+      "seed": "nested-projects",
+      "theme": "both",
+      "viewport": "all",
+      "state": "project route",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-more-light-1440.png (sidebar top left: a bare \"<\" chevron)",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/comb/tree-at-depth-dark-375.png (drawer top left, same chevron)",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-more-light-1440.aria.yml line 8: button \"All projects\""
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. open /projects/project-kitchen",
+        "3. look at the \"<\" at the top left of the navigation"
+      ],
+      "expected": "The control that returns the navigation to the list of all projects says so, or looks like a way up a level rather than browser Back or a collapse handle.",
+      "actual": "It is an unlabelled \"<\" chevron, which reads as browser Back or \"collapse the sidebar\"; its purpose (\"All projects\") is only in the accessible name.",
+      "lens": "affordance",
+      "heuristic": "Nielsen #2 Match between system and the real world",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L3-005",
+      "auditor": "l3",
+      "surface": "project workspace › Work canvas › section frame › tool row › Remove",
+      "inventoryRow": "Canvas insertion and section chrome",
+      "seed": "nested-projects",
+      "theme": "both",
+      "viewport": "1440x900",
+      "state": "populated",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c85-l3/crop-chrome.png (crop of apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/comb/edit-project-menu-open-light-1440.png at 1230,300–1440,620: the fourth tool is a square with an X)",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-collapsed-light-1440.png (every section's right-most tool)",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-collapsed-light-375.png (the same icon carries the word \"Remove\" at phone width)",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-collapsed-light-1440.aria.yml: button \"Remove section Markdown\"",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-remove-feedback-light-1440.png (one press removes the section at once and toasts \"Removed the Markdown section.\")"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. open /projects/project-kitchen at 1440",
+        "3. look at the right-most icon in a section's tool row"
+      ],
+      "expected": "The icon that removes a section (and archives its content) is recognisable as removal before it is pressed.",
+      "actual": "At 1440 and 1024 the icon is a boxed X, the common glyph for closing or dismissing a panel, with no text; at 375 the same icon is labelled \"Remove\". A user can take it for \"close this card\" and remove content with one press.",
+      "lens": "affordance",
+      "heuristic": "Nielsen #2 Match between system and the real world; Nielsen #5 Error prevention",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L3-006",
+      "auditor": "l3",
+      "surface": "global shell › top bar › avatar circle",
+      "inventoryRow": "Global shell, desktop sidebar, phone navigation drawer, top bar",
+      "seed": "all",
+      "theme": "both",
+      "viewport": "all",
+      "state": "all routes",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/busy-week-dashboard-dark-375.png (top right: a round chip with a compass glyph beside the \"Light\" button, same size and weight as a button)",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/busy-week-dashboard-light-1440.png (top right: the chip beside \"Demo User\")",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/busy-week-dashboard-light-375.aria.yml: banner holds only button \"Menu\", text, button \"Switch to the dark theme\" and text \"Demo User\"; the chip is absent",
+        "apps/e2e/ux-output/walk/c85-l3/001-001-drawer-pinned-clock.png and run result: the chip is span.avatar, aria-hidden=\"true\", cursor auto"
+      ],
+      "repro": [
+        "1. seed any seed as Demo",
+        "2. open /app at 375",
+        "3. tap the round compass chip at the top right"
+      ],
+      "expected": "A round, bordered chip next to buttons in the top bar is a control (account or persona menu) or does not look like one.",
+      "actual": "It looks like a button (filled circle, same height as the theme button, sits in the button row) but is inert decoration: nothing happens, no cursor change, hidden from assistive technology.",
+      "lens": "affordance",
+      "heuristic": "Nielsen #4 Consistency and standards (affordance: looks clickable, is not)",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L3-007",
+      "auditor": "l3",
+      "surface": "global shell › top bar › theme button",
+      "inventoryRow": "Global shell, desktop sidebar, phone navigation drawer, top bar",
+      "seed": "all",
+      "theme": "both",
+      "viewport": "all",
+      "state": "all routes",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/busy-week-dashboard-light-1440.png (light theme; the top-bar button reads \"Dark\")",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/busy-week-dashboard-dark-375.png (dark theme; it reads \"Light\")",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/busy-week-dashboard-light-1440.aria.yml: button \"Switch to the dark theme\": Dark",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/settings-light-1440.png (Settings › Appearance shows the same choice as radio buttons with \"Match device\" selected)"
+      ],
+      "repro": [
+        "1. seed any seed as Demo",
+        "2. open /app in light",
+        "3. read the button at the top right"
+      ],
+      "expected": "A one-word theme control makes clear whether the word is the current state or the action.",
+      "actual": "The button shows the name of the other theme (\"Dark\" while the page is light). Read as a status label it says the opposite of what is on screen; the verb \"Switch to\" exists only in the accessible name.",
+      "lens": "affordance",
+      "heuristic": "Nielsen #2 Match between system and the real world",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L3-008",
+      "auditor": "l3",
+      "surface": "dashboard › Recent Progress widget and /pages/todos › done and cancelled rows › title link",
+      "inventoryRow": "Dashboard widgets",
+      "seed": "busy-week",
+      "theme": "both",
+      "viewport": "all",
+      "state": "populated",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/busy-week-dashboard-light-1440.scroll-0-2.png (Recent Progress: \"Approve homepage copy\" in grey strikethrough, while every other widget title is a blue link)",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/busy-week-dashboard-dark-375.scroll-0-3.png (same in dark at 375)",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/busy-week-dashboard-light-1440.aria.yml line 134: link \"Approve homepage copy\" with /url …?task=task-launch-copy",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/todos-light-1440.png (\"Approve the lighting plan\", done, grey strikethrough beside blue links)",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/todos-light-1440.scroll-0-1.png (\"Compare a cancelled quote\" likewise)",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/todos-light-1440.aria.yml: link \"Approve the lighting plan\""
+      ],
+      "repro": [
+        "1. seed busy-week as Demo",
+        "2. open /app",
+        "3. scroll to Recent Progress and compare its row title with the Today and Upcoming titles"
+      ],
+      "expected": "Every row title that opens its task looks like the others that do.",
+      "actual": "Done and cancelled titles lose the link colour and are struck through in grey, so they read as inert history text, yet they are the same links as the blue ones. In Recent Progress every row is done, so the widget appears to have nothing to open.",
+      "lens": "affordance",
+      "heuristic": "Nielsen #4 Consistency and standards (Today/Upcoming widgets vs Recent Progress widget)",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L3-009",
+      "auditor": "l3",
+      "surface": "project workspace › Timeline section › rows",
+      "inventoryRow": "Timeline section",
+      "seed": "nested-projects",
+      "theme": "both",
+      "viewport": "all",
+      "state": "populated",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/nested-projects-project-light-1440.scroll-0-2.png (Timeline: rows such as \"Confirm renovation budget\" and \"Kitchen\" have a faint border; \"Home renovation\", \"Design locked\", \"Cabinet order placed\" have none; all titles are black body text)",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/nested-projects-project-light-1440.aria.yml lines 158–190: bordered rows are links, borderless rows are plain text",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/todos-light-1440.png (the same tasks elsewhere are blue links)"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. open /projects/project-renovation",
+        "3. scroll to Timeline and try to tell which rows open something"
+      ],
+      "expected": "Rows that navigate look like links (as they do on Todos and the dashboard), and rows that do not, do not.",
+      "actual": "Link rows and plain rows share the same black text; the only difference is a faint 1 px border around the link rows, so the timeline gives no reliable cue that tasks and workstreams can be opened from it.",
+      "lens": "affordance",
+      "heuristic": "Nielsen #4 Consistency and standards (Timeline vs Todos page)",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L3-010",
+      "auditor": "l3",
+      "surface": "project workspace › Task List section › task row › title",
+      "inventoryRow": "Task row",
+      "seed": "nested-projects",
+      "theme": "both",
+      "viewport": "all",
+      "state": "populated",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-collapsed-light-375.png (\"Choose appliance finishes\": bold black text, no link colour, chevron or underline)",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/nested-projects-project-light-1440.png (task titles bold black)",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/nested-projects-project-light-1440.aria.yml: button \"Compare a cancelled quote, open details\"",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/overdue-chaos-task-drawer-light-1440.png (the only cue appears on mouse hover: grey row and underlined title on \"Verify backup\")",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/comb/drawer-saving-light-1440.png (the drawer the title opens holds priority, due date and estimate, which no row control offers)"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. open /projects/project-kitchen at 375",
+        "3. look for a way to change a task's due date"
+      ],
+      "expected": "The way into a task's details (where its due date, priority and estimate are edited) is visible before it is used, including on touch.",
+      "actual": "The title is the only entry to the drawer and is styled as plain bold text; the underline cue exists only on mouse hover, so on a phone nothing suggests the title is tappable or that editing exists at all.",
+      "lens": "affordance",
+      "heuristic": "Nielsen #6 Recognition rather than recall",
+      "severity": "S2",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L3-011",
+      "auditor": "l3",
+      "surface": "project workspace › task detail drawer › description and status",
+      "inventoryRow": "Task detail drawer",
+      "seed": "nested-projects",
+      "theme": "both",
+      "viewport": "all",
+      "state": "task-drawer",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/comb/drawer-saving-saved-light-1440.png (\"No description yet.\" as body text; \"Status  To do\" as a fact line; no controls for either)",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/comb/drawer-saving-saved-dark-375.png (same at 375)",
+        "apps/e2e/ux-output/walk/c85-l3/001-001-drawer-pinned-clock.png and aria read in the walk: dialog holds textbox Title, combobox Priority, textbox Due date, spinbutton Estimate; Description and Status are paragraph and term/definition only",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/overdue-chaos-project-light-1440.png (tasks carry statuses \"In progress\" and \"Blocked\" that no visible control sets)"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. open /projects/project-kitchen",
+        "3. select \"Choose appliance finishes\"",
+        "4. try to add a description or mark the task In progress"
+      ],
+      "expected": "Fields shown in the details drawer are either editable or say where they are changed; \"No description yet.\" invites adding one.",
+      "actual": "\"No description yet.\" and \"Status: To do\" read like empty fields waiting for input, but neither is editable and nothing says why or where they could be changed, while the seeds show tasks In progress and Blocked.",
+      "lens": "affordance",
+      "heuristic": "Nielsen #6 Recognition rather than recall; Nielsen #10 Help and documentation",
+      "severity": "S2",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L3-012",
+      "auditor": "l3",
+      "surface": "project workspace › Task List section / Todos page › cancelled task row › checkbox",
+      "inventoryRow": "Task row",
+      "seed": "nested-projects",
+      "theme": "both",
+      "viewport": "all",
+      "state": "populated",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/nested-projects-project-light-1440.png (\"Compare a cancelled quote\": title struck through like a done task, checkbox empty)",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/todos-light-1440.scroll-0-1.png (same row on Todos)",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/todos-light-1440.aria.yml: checkbox \"Complete Compare a cancelled quote\""
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. open /projects/project-renovation",
+        "3. compare the cancelled row with the done row above it"
+      ],
+      "expected": "A finished-looking row and its checkbox agree on what pressing the checkbox will do.",
+      "actual": "Cancelled rows share the done rows' strikethrough but keep an empty checkbox named \"Complete …\": the row says it is over, the checkbox offers to complete it, and nothing says what completing a cancelled task means.",
+      "lens": "affordance",
+      "heuristic": "Nielsen #4 Consistency and standards (done row vs cancelled row)",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L3-013",
+      "auditor": "l3",
+      "surface": "project workspace › Progress section › formula controls",
+      "inventoryRow": "Progress section",
+      "seed": "nested-projects",
+      "theme": "both",
+      "viewport": "all",
+      "state": "populated",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-collapsed-light-1440.png (bottom: \"Tasks done\" with a slightly heavier border, \"Estimate points\", a \"Percentage\" field showing 0 with \"%\", and a \"Use percentage\" button, all at the same weight)",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-collapsed-light-1440.aria.yml lines 106–109: group \"Progress formula\": button \"Tasks done\" [pressed], button \"Estimate points\", text Percentage",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-archive-confirm-light-1440.scroll-0-1.png (same row behind a dialog)"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. open /projects/project-kitchen",
+        "3. look at the row under the Progress bar and say which formula is in use"
+      ],
+      "expected": "The active way of measuring progress is plainly marked, and an input that does nothing in the current mode does not look like the current value.",
+      "actual": "Three ways to measure are spread over two toggle buttons and a field-plus-button pair; the active one differs only by a slightly darker border, and the enabled \"Percentage 0 %\" field sits next to \"50%\" so the section shows two contradictory numbers.",
+      "lens": "affordance",
+      "heuristic": "Nielsen #1 Visibility of system status",
+      "severity": "S2",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L3-014",
+      "auditor": "l3",
+      "surface": "project workspace › Add a section dialog › Section / Shortcut choice",
+      "inventoryRow": "Section creation dialog",
+      "seed": "nested-projects",
+      "theme": "both",
+      "viewport": "all",
+      "state": "section-create",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-refused-light-1440.png (\"Section\" selected; differs from \"Shortcut\" only by a thin dark outline; the line below explains shortcuts)",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-section-create-light-375.png (same at 375)",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-shortcut-picker-light-1440.png (Shortcut selected: outline moves; same description)",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-refused-light-1440.aria.yml: group \"What to add\": button \"Section\" [pressed], button \"Shortcut\"; paragraph \"A shortcut shows a section from elsewhere…\""
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. open /projects/project-kitchen",
+        "3. press Add a section",
+        "4. say which of Section / Shortcut is selected"
+      ],
+      "expected": "The selected choice is unmistakable, and the help line describes the selected choice.",
+      "actual": "The two buttons have the same fill; the selected one has only a thin darker outline, and while Section is selected the help line describes shortcuts, which points the user at the other choice.",
+      "lens": "affordance",
+      "heuristic": "Nielsen #1 Visibility of system status",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L3-015",
+      "auditor": "l3",
+      "surface": "project workspace › header More menu › Status items",
+      "inventoryRow": "Project header and More menu",
+      "seed": "nested-projects",
+      "theme": "both",
+      "viewport": "all",
+      "state": "more, then a status chosen",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-more-light-1440.png (Status group: the current \"Active\" is marked only by a thin left bar)",
+        "apps/e2e/ux-output/walk/c85-l3/008-008-status-completed.png (after choosing Completed: status pill and header Undo change, no toast)",
+        "apps/e2e/ux-output/walk/c85-l3/007-007-page-settings-toggled.png (by contrast, hiding a page shows a toast \"Disabled the Todos page.\" with Undo)",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-remove-feedback-light-1440.png (removing a section shows a toast with Undo)"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. open /projects/project-kitchen",
+        "3. More › Completed",
+        "4. compare with hiding Todos from the pencil menu's Pages of Home renovation…"
+      ],
+      "expected": "Project-level changes confirm the same way: either all with a toast that offers Undo, or none.",
+      "actual": "Hiding a page and removing a section each confirm with a toast and Undo; completing (or putting on hold) the whole workstream from the same header confirms with nothing but the status pill changing.",
+      "lens": "affordance",
+      "heuristic": "Internal consistency: page-settings toggle toast vs More › Status (no toast)",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L3-016",
+      "auditor": "l3",
+      "surface": "project workspace › page settings popover",
+      "inventoryRow": "Navigation tree, pencil menu, page settings and breadcrumb (Slice 81)",
+      "seed": "nested-projects",
+      "theme": "both",
+      "viewport": "all",
+      "state": "page-settings",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-page-settings-light-1440.png (popover covers the breadcrumb and title; no Close or Done)",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-page-settings-light-375.png (full-width sheet at 375, no close control)",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-page-settings-light-1440.aria.yml lines 57–67: heading, paragraph and four checkboxes; no button in the popover",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09-w320/kitchen-page-settings-light-320.png"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. open /projects/project-kitchen at 375",
+        "3. pencil › Pages of Home renovation…",
+        "4. look for how to close the popover"
+      ],
+      "expected": "A panel that covers the page header shows how to leave it, especially on touch where there is no Escape key.",
+      "actual": "The popover has no Close, Done or X; on a phone the only way out is to guess that tapping elsewhere dismisses it, while it hides the project title.",
+      "lens": "affordance",
+      "heuristic": "Nielsen #3 User control and freedom",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L3-017",
+      "auditor": "l3",
+      "surface": "global shell › sidebar › inline New project form",
+      "inventoryRow": "Global shell, desktop sidebar, phone navigation drawer, top bar",
+      "seed": "nested-projects",
+      "theme": "light",
+      "viewport": "1440x900",
+      "state": "new-project",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c85-l3/010-010-new-project-form.png (form opened: \"Project name\" field and \"Create\"; no Cancel)",
+        "apps/e2e/ux-output/walk/c85-l3/011-011-new-project-validation.png (after an empty Create and Escape in the field: form still open, \"Enter a name.\")",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/new-project-light-1440.aria.yml lines 18–21: button \"New project\" [expanded], textbox, button \"Create\""
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. open /app",
+        "3. press the + beside PROJECTS",
+        "4. decide not to create one: press Escape in the field"
+      ],
+      "expected": "An inline creation form can be abandoned with a visible Cancel or with Escape.",
+      "actual": "There is no Cancel, and Escape in the name field leaves the form open; the only way out is pressing the small + again, which gives no sign it now closes the form.",
+      "lens": "affordance",
+      "heuristic": "Nielsen #3 User control and freedom",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L3-018",
+      "auditor": "l3",
+      "surface": "project workspace › Home canvas › shortcut frame › header",
+      "inventoryRow": "Shortcut frame",
+      "seed": "nested-projects",
+      "theme": "both",
+      "viewport": "all",
+      "state": "populated",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/nested-projects-project-light-1440.scroll-0-4.png (\"Reflections (Kitchen)\" and \"Reflections (Home renovation)\": blue open-in-new icon before each title; entries end \"About completed work · see Reflections\")",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/nested-projects-project-light-1440.scroll-0-5.png (the working link is \"Open source\" at the bottom right)",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/nested-projects-project-light-1440.aria.yml lines 268–296: no link or button for the icon or \"see Reflections\"; link \"Open source\" only"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. open /projects/project-renovation",
+        "3. scroll to the shortcut frames and press the blue icon by the title, then \"see Reflections\""
+      ],
+      "expected": "Blue \"open\" glyphs and \"see X\" phrases take the user there.",
+      "actual": "Both are inert: the link-coloured open-in-new icon is decoration and \"see Reflections\" is plain text; the actual way to the source is a small \"Open source\" link at the frame's far bottom corner.",
+      "lens": "affordance",
+      "heuristic": "Nielsen #4 Consistency and standards (looks clickable, is not)",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L3-019",
+      "auditor": "l3",
+      "surface": "settings › AI & Agents › connection card › permission checkboxes",
+      "inventoryRow": "`/settings/agents`",
+      "seed": "agent-heavy",
+      "theme": "light",
+      "viewport": "1440x900",
+      "state": "default, then Read tasks unchecked",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/settings-agents-light-1440.png (Claude: Tasks Read and Modify both checked; Cursor: Tasks Read checked)",
+        "apps/e2e/ux-output/walk/c85-l3/006-006-modify-without-read.png (Cursor after checking Modify tasks then unchecking Read tasks: Modify stays checked, Read unchecked)",
+        "apps/e2e/ux-output/walk/c85-l3/005-005-agent-permission-toggled.png (each change says only \"Saved. Cursor’s next call uses it.\")"
+      ],
+      "repro": [
+        "1. seed agent-heavy as Demo",
+        "2. open /settings/agents",
+        "3. on Cursor check Tasks › Modify",
+        "4. uncheck Tasks › Read"
+      ],
+      "expected": "When a grant combination is unusual (modify without read), the page says what the agent can actually do, or the controls show how they depend on each other.",
+      "actual": "Any combination is accepted and confirmed with the same \"Saved. Cursor’s next call uses it.\"; nothing says whether an agent that may modify but not read tasks can do anything, so the user cannot predict the effect of what they just saved.",
+      "lens": "affordance",
+      "heuristic": "Nielsen #1 Visibility of system status; Nielsen #5 Error prevention",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L3-020",
+      "auditor": "l3",
+      "surface": "project workspace › toast over the canvas",
+      "inventoryRow": "Section removal/recovery feedback",
+      "seed": "nested-projects",
+      "theme": "both",
+      "viewport": "1440x900",
+      "state": "remove-feedback",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/kitchen-remove-feedback-light-1440.png (toast covers the Progress section's \"Use percentage\" button and the right part of the Percentage field)",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/comb/toast-undo-section-removal-light-1440.png (same)",
+        "apps/e2e/ux-output/walk/c85-l3/003-003-toast-after-12s.png (dark: toast still covering them 12 s after the removal)"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. open /projects/project-kitchen at 1440",
+        "3. remove the Markdown section",
+        "4. try to use the Progress section's percentage controls"
+      ],
+      "expected": "Feedback appears where it does not hide the controls the user may reach for next, or leaves quickly.",
+      "actual": "The toast sits over the Progress section's Percentage field and \"Use percentage\" button for more than 12 seconds (it was gone by about 27 s), so those controls are covered unless the user scrolls or dismisses it.",
+      "lens": "affordance",
+      "heuristic": "Nielsen #3 User control and freedom",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L3-021",
+      "auditor": "l3",
+      "surface": "/projects/:root/pages/todos › completed workstream row",
+      "inventoryRow": "`/projects/:root/pages/todos`",
+      "seed": "nested-projects",
+      "theme": "both",
+      "viewport": "all",
+      "state": "populated",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/todos-light-1440.png (\"Kitchen\" workstream row has a \"Complete\" button)",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/todos-light-1440.scroll-0-1.png (\"Garden\", Completed: struck through, no button, while the done task \"Approve the cabinet measurements\" keeps a checked box that reopens it)",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/todos-light-1440.aria.yml: button \"Complete Kitchen\"; checkbox \"Reopen task Approve the lighting plan\" [checked]; no control on the Garden row"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. open /projects/project-renovation/pages/todos",
+        "3. compare the Kitchen, Garden and done task rows"
+      ],
+      "expected": "On one list, finished items are reopened the same way they were completed, or the row says how.",
+      "actual": "Active workstreams offer \"Complete\", done tasks offer a checkbox to reopen, but a completed workstream offers nothing and gives no reason or pointer to where it could be reopened.",
+      "lens": "affordance",
+      "heuristic": "Internal consistency: Todos task rows (reopen checkbox) vs Todos workstream rows (no reopen)",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L3-022",
+      "auditor": "l3",
+      "surface": "global shell › sidebar › Calendar and Search",
+      "inventoryRow": "`/calendar`",
+      "seed": "all",
+      "theme": "both",
+      "viewport": "all",
+      "state": "default",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/calendar-light-1440.png (\"The workspace calendar arrives in Slice 18 (§37).\")",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/search-light-1440.png",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/busy-week-dashboard-light-1440.png (Calendar and Search listed as first-class items beside Home)"
+      ],
+      "repro": [
+        "1. seed busy-week as Demo",
+        "2. press Calendar in the sidebar"
+      ],
+      "expected": "Primary navigation items lead to working pages, or are marked as not yet available before they are chosen.",
+      "actual": "Calendar and Search sit beside Home with no marking; choosing either opens a placeholder that speaks in build-plan terms (\"Slice 18 (§37)\").",
+      "lens": "affordance",
+      "heuristic": "Nielsen #2 Match between system and the real world",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-L3-023",
+      "auditor": "l3",
+      "surface": "settings › AI & Agents › Set up dialog › HTTP settings and stdio command",
+      "inventoryRow": "`/settings/agents`",
+      "seed": "agent-heavy",
+      "theme": "dark",
+      "viewport": "375x812",
+      "state": "agent connection setup step",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/comb/agent-setup-dark-375.png (the JSON is cut at \"http://127.0.0.1:4362\" and \"Bearer pr\", the command at \"prototype-agent-1cd7c\", with no scrollbar, fade or arrow)",
+        "apps/e2e/ux-output/walk/c85-l3/001-012-agent-setup-touch.png and run result (--touch daemon, 375): both PRE blocks scrollWidth 494/454 vs clientWidth 287, overflow-x auto, scrollbars overlay and invisible at rest",
+        "apps/e2e/ux-output/7488a644c91976dc9d4a0780c28496c2f14cbe09/comb/agent-setup-light-1440.png (fully visible at 1440)"
+      ],
+      "repro": [
+        "1. seed agent-heavy as Demo on a phone",
+        "2. open /settings/agents",
+        "3. press Connection setup on a card"
+      ],
+      "expected": "Configuration text that runs past the edge shows that it continues.",
+      "actual": "Both blocks are clipped mid-token at the right edge with no visible cue that they scroll sideways, so a user copying by hand or checking the URL sees an incomplete value (the Copy buttons are the only complete route).",
+      "lens": "affordance",
+      "heuristic": "Nielsen #1 Visibility of system status",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    }
+  ]
+}

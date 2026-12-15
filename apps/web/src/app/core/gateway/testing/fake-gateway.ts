@@ -2,6 +2,7 @@ import { ProjectSchema, type
   ActivityFeedEntry,
   ActivityQuery,
   AgentConnection,
+  CreateAgentConnectionInput,
   AgentConnectionId,
   AgentPermission,
   DashboardQuery,
@@ -100,6 +101,8 @@ export interface FakeGatewayOptions {
 }
 
 const COMPLETED_AT = '2026-08-27T16:00:00.000Z';
+/** The page's name as the host's page-toggle label says it (Slice 84 R2.4): "Reflections". */
+const pageWord = (kind: string): string => `${kind.charAt(0).toUpperCase()}${kind.slice(1)}`;
 
 export class FakeWorkManagerGateway implements WorkManagerGateway {
   /**
@@ -217,6 +220,29 @@ export class FakeWorkManagerGateway implements WorkManagerGateway {
 
   readonly agents: AgentGateway = {
     list: () => this.answer('agents.list', undefined, this.options.agentConnections ?? []),
+    setup: (id: AgentConnectionId) => {
+      const connection = this.find(this.options.agentConnections, id, 'agent connection');
+      return this.answer('agents.setup', id, { connection, token: `prototype-${id}`, mcpUrl: 'http://127.0.0.1:4310/mcp' });
+    },
+    // A made connection joins the fake's list, so a later `list` sees it, as the host's would.
+    connect: (input: CreateAgentConnectionInput) => {
+      const connection: AgentConnection = {
+        id: `agent-fake${(this.options.agentConnections ?? []).length + 1}` as AgentConnectionId,
+        userId: 'user-demo' as AgentConnection['userId'],
+        name: input.name.trim(),
+        permissions: input.permissions,
+        revoked: false,
+        createdAt: '2026-08-01T16:00:00.000Z',
+      };
+      return this.answer('agents.connect', input, {
+        connection,
+        token: `prototype-${connection.id}`,
+        mcpUrl: 'http://127.0.0.1:4310/mcp',
+      }).then((setup) => {
+        this.options.agentConnections = [...(this.options.agentConnections ?? []), setup.connection];
+        return setup;
+      });
+    },
     // The whole permission array is the assertion the §53 spec cares about, so it is what
     // `calls` records — and the answer echoes it, the way the host's does.
     setPermissions: (id: AgentConnectionId, permissions: AgentPermission[]) =>
@@ -407,10 +433,10 @@ export class FakeWorkManagerGateway implements WorkManagerGateway {
         enabled: input.enabled,
       };
       const operation = existing === undefined
-        ? this.receipt('page.add', `Enabled the ${input.kind} page`)
+        ? this.receipt('page.add', `Enabled the ${pageWord(input.kind)} page`)
         : existing.enabled === input.enabled
           ? null
-          : this.receipt('page.update', `${input.enabled ? 'Enabled' : 'Disabled'} the ${input.kind} page`);
+          : this.receipt('page.update', `${input.enabled ? 'Enabled' : 'Disabled'} the ${pageWord(input.kind)} page`);
       const answer = await this.answer('pages.setEnabled', { projectId, input }, { page: updated, operation });
       // Model persistence only after the gateway answers. A rejected write must not silently
       // change the next read, which is the failure boundary the non-optimistic page manager
@@ -845,7 +871,8 @@ const applyProjectUpdate = (project: Project, input: UpdateProjectInput): Projec
 
   const next = { ...project };
   for (const [key, value] of Object.entries(input)) {
-    if (value === undefined) continue;
+    // Names what comes down with the archive; it is not a field of the record.
+    if (value === undefined || key === 'archiveWorkstreamIds') continue;
     if (value === null) delete next[key as keyof Project];
     else Object.assign(next, { [key]: value });
   }
@@ -891,6 +918,9 @@ export const emptyDashboard = (): DashboardResult => ({
   funFact: 'Writing a task down makes you roughly twice as likely to finish it.',
   recentAgentActivity: [],
 });
+
+/** What the host answers when the AI provider failed: a `null` digest beside full lists (Slice 78). */
+export const dashboardWithoutDigest = (): DashboardResult => ({ ...emptyDashboard(), dailyDigest: null });
 
 /** An `IdentityProvider` that answers whatever the spec hands it. */
 export const fakeIdentityProvider = (identity: Identity | GatewayError) => ({

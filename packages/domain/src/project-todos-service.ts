@@ -1,11 +1,9 @@
 import {
   ProjectTodosResultSchema,
   isRootProject,
-  nameOf,
   type Project,
   type ProjectId,
   type ProjectPage,
-  type ProjectSection,
   type ProjectTodoItem,
   type ProjectTodosResult,
   type Subproject,
@@ -16,7 +14,8 @@ import type { ProjectPageRepository, ProjectRepository, SectionRepository, TaskR
 import { assertPermitted, type ActorContext } from './actor';
 import { DomainRuleError, EntityNotFoundError } from './errors';
 import { compareInstants, compareText, instantOf, type Instant } from './instants';
-import { archivedAncestry } from './project-visibility';
+import { asRestored } from './project-visibility';
+import { taskOrigin } from './task-origin';
 
 export interface ProjectTodosServiceDependencies {
   projects: ProjectRepository;
@@ -56,8 +55,8 @@ export class ProjectTodosService {
     assertPermitted(actor, 'projects.read');
     assertPermitted(actor, 'tasks.read');
 
-    // The **complete** workspace set, archived projects included: `archivedAncestry` is silently
-    // wrong when handed an array a status filter has already thinned (§31).
+    // The **complete** workspace set, archived projects included: an archived root's answer is
+    // derived over `asRestored`, which needs the work archived with it (§31).
     const projects = await this.dependencies.projects.list({ workspaceId: actor.workspaceId });
     const root = projects.find(({ id }) => id === projectId);
     if (root === undefined) throw new EntityNotFoundError('project', projectId);
@@ -67,14 +66,22 @@ export class ProjectTodosService {
       throw new DomainRuleError(`project "${projectId}" is a workstream; only a root project has a Todos page`);
     }
     // §31: an archived project hides its live contents from ordinary reads. Answering with its
-    // work would leak exactly what archiving put away.
-    if (root.status === 'archived') return ProjectTodosResultSchema.parse({ projectId, items: [] });
+    // work would leak exactly what archiving put away — so the answer is only how many rows a
+    // restore would bring back (Slice 79, Q7), counted by the same derivation over an in-memory
+    // view in which the root is live.
+    if (root.status === 'archived') {
+      const hidden = await this.items(root, asRestored(projects, root.id));
+      return ProjectTodosResultSchema.parse({ projectId, items: [], hiddenItemCount: hidden.length });
+    }
+    return ProjectTodosResultSchema.parse({ projectId, items: await this.items(root, projects) });
+  }
 
-    const ancestry = archivedAncestry(projects);
+  /** §34's rows for a live root, in order, over the complete workspace project set. */
+  private async items(root: Project, projects: readonly Project[]): Promise<ProjectTodoItem[]> {
     const byId = new Map<ProjectId, Project>(projects.map((project) => [project.id, project]));
-    const descendants = this.descendants(root.id, projects).filter(
-      ({ id }) => !ancestry.isArchived(id) && !ancestry.hasArchivedAncestor(id),
-    );
+    // Live workstreams only. A live one has no archived ancestor (Slice 82.4's invariant), and that
+    // holds in `asRestored`'s view too, which revives only what was marked with the root.
+    const descendants = this.descendants(root.id, projects).filter(({ status }) => status !== 'archived');
     const owners = new Set<ProjectId>([root.id, ...descendants.map(({ id }) => id)]);
 
     // Live rows only, which is what both repositories answer by default (§33's `archivedAt`).
@@ -83,8 +90,6 @@ export class ProjectTodosService {
       this.dependencies.sections.list(),
       this.dependencies.pages.list(),
     ]);
-    const sectionById = new Map<string, ProjectSection>(sections.map((section) => [section.id, section]));
-    const pageById = new Map<string, ProjectPage>(pages.map((page) => [page.id, page]));
     const canvasOf = new Map<ProjectId, ProjectPage>();
     for (const page of pages) if (page.kind === 'work' || page.kind === 'home') canvasOf.set(page.projectId, page);
 
@@ -117,22 +122,13 @@ export class ProjectTodosService {
       if (!owners.has(task.projectId)) continue;
       // A task whose container is archived came down with it (§31) and is not live work, even
       // where a hand-edited document (§14) left the row itself unmarked.
-      const section = sectionById.get(task.sectionId);
-      if (section === undefined) continue;
-      const page = pageById.get(section.pageId);
-      if (page === undefined) continue;
+      const origin = taskOrigin(task, projects, sections, pages);
+      if (origin === undefined) continue;
       sortable.push({
         item: {
           kind: 'task',
           task: task as Task,
-          origin: {
-            projectId: task.projectId,
-            pageId: page.id,
-            pageKind: page.kind,
-            breadcrumb: this.breadcrumb(root.id, task.projectId, byId),
-            sectionId: section.id,
-            sectionName: nameOf(section),
-          },
+          origin,
         },
         due: task.dueAt === undefined ? undefined : instantOf(task.dueAt),
         id: task.id,
@@ -140,14 +136,13 @@ export class ProjectTodosService {
     }
 
     sortable.sort(compareItems);
-    return ProjectTodosResultSchema.parse({ projectId, items: sortable.map(({ item }) => item) });
+    return sortable.map(({ item }) => item);
   }
 
   /**
-   * The whole tree under the root, archived branches included — the caller filters them, because
-   * `archivedAncestry` is the one place that rule is written.
+   * The whole tree under the root, archived branches included — the caller filters them.
    *
-   * The visited set is the same defence `ProjectService` and `archivedAncestry` state: a
+   * The visited set is the same defence `ProjectService` states: a
    * hand-edited `data.json` (§14) can hold a cycle, and a read must answer rather than hang.
    */
   private descendants(rootId: ProjectId, projects: readonly Project[]): Subproject[] {

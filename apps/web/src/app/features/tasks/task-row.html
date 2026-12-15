@@ -4,7 +4,10 @@
   [attr.data-task-id]="task().id"
   [class.task-row--read-only]="readOnly()"
   (click)="selectBackground($event)"
-  class="task-row"
+  class="task-row object-row"
+  [class.object-row--finished]="finished()"
+  [class.object-row--overdue]="overdue()"
+  [class.object-row--static]="readOnly() && !link()"
   [class.task-row--normal]="normal()"
   [class.task-row--overdue]="overdue()"
   [class.task-row--completed]="completed()"
@@ -12,29 +15,38 @@
   [class.task-row--selected]="selected()"
   [class.task-row--compact]="compact()"
   [class.task-row--archiving]="archiving()"
+  [attr.data-task-arrived]="arrived() ? '' : null"
+  [class.task-row--failed]="shownError() !== null"
   [attr.aria-busy]="pending() || archiving()"
+  [appPinnedFailure]="shownError()"
+  [pinnedFailureSubject]="task().title"
+  [pinnedFailureSentence]="errorId()"
 >
   @if (!readOnly()) {
     <input
       data-task-complete
-      class="task-row__checkbox"
+      class="checkbox task-row__checkbox object-row__control"
       type="checkbox"
       [checked]="completed()"
       [attr.aria-disabled]="pending()"
+      [attr.aria-describedby]="shownError() === null ? null : errorId()"
       [attr.aria-label]="(completed() ? 'Reopen task ' : 'Complete ') + task().title"
       (change)="toggleCompletion($event)"
     />
   }
 
   <div class="task-row__body">
-    @if (readOnly()) {
-      <span data-task-title class="task-row__title">{{ task().title }}</span>
+    @if (link(); as owner) {
+      <a data-task-title class="link task-row__title object-row__title" [routerLink]="owner.route" [fragment]="owner.fragment" [queryParams]="owner.queryParams">{{ task().title }}</a>
+    } @else if (readOnly()) {
+      <span data-task-title class="task-row__title object-row__title" [attr.tabindex]="arrived() ? -1 : null">@if (arrived()) {<span class="visually-hidden">Opened from link: </span>}{{ task().title }}</span>
     } @else {
       <button
         data-task-title
-        class="task-row__title"
+        class="task-row__title object-row__title"
         type="button"
         [attr.aria-label]="task().title + ', open details'"
+        [attr.aria-describedby]="arrived() ? 'task-linked-' + task().id : null"
         [attr.aria-current]="selected() ? true : null"
         (click)="selectTitle($event)"
       >
@@ -42,25 +54,29 @@
       </button>
     }
 
-    <div class="task-row__metadata">
-      <span class="task-row__priority">{{ task().priority }} priority</span>
-      @if (task().dueAt; as dueAt) {
-        <time [attr.datetime]="dueAt">Due {{ dueAt.slice(0, 10) }}</time>
+    <div class="task-row__metadata object-row__meta">
+      @if (arrived()) {
+        <span data-task-linked class="pill pill--accent" [id]="'task-linked-' + task().id">Opened from link</span>
       }
-      @if (overdue()) {
-        <span class="task-row__overdue-label">Overdue</span>
+      @for (item of meta(); track item.kind) {
+        @if (item.datetime) { <time [attr.datetime]="item.datetime">{{ item.text }}</time> }
+        @else { <span [class.object-row__overdue]="item.kind === 'overdue'">{{ item.text }}</span> }
       }
     </div>
+    @if (shownError(); as failure) {
+      <app-failure-message data-task-error class="object-row__context" weight="inline" [failure]="failure" live="alert" [sentenceId]="errorId()"
+        [recovery]="retryAvailable() ? 'try-again' : null" recoveryFocus="self" [pending]="pending() || archiving()" (retry)="retryRequested.emit(task().id)" />
+    }
   </div>
 
   @if (!readOnly()) {
     <button
       data-task-delete
-      class="task-row__delete"
+      class="tool task-row__delete object-row__tools"
       type="button"
-      [disabled]="archiving()"
-      [attr.aria-label]="'Delete task ' + task().title"
-      [attr.title]="'Delete task ' + task().title"
+      [attr.aria-disabled]="archiving() ? 'true' : null"
+      [attr.aria-label]="'Remove task ' + task().title"
+      [attr.title]="'Remove task ' + task().title"
       (click)="requestDelete()"
     >
       <app-icon name="remove" />

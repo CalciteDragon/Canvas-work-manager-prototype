@@ -1,0 +1,491 @@
+{
+  "auditor": "w1",
+  "attestation": "I read AGENTS.md section 1 for orientation only (the tool harness displayed the whole file when I opened the brief; I did not act on sections 2 onward), then only common.md, inventory.md, decisions.md, t12-setup.js and my own brief w1.md in comb-85/briefs, plus the walk-rig scripts env.sh and walk.mjs. I kept to common.md section 2: I opened no other roadmap, decision, architecture or spec file, no web-app source, no .prototype file, no git history and none of the C85 captures (walkers do not read them). Listing the comb-85 folder to find the briefs showed the names of its entries (briefs, core-tasks.json, launch.md, and later findings and walkthroughs); I did not open any of them other than writing my own two output files. I called no memory tool, and no memory content (snapshot, recalled note or summary of earlier work) was in my context when I started: none. I saved no friction note and never called the notes endpoint. I started one walk daemon (c85-w1, host 4322, control 5322, one browser), never touched 4201, 4200 or 4310, and stopped it at the end with the common.md section 4 commands; lsof reported \"ports 4322 5322 released\". Note: the four Today/Overdue strict-mode misses and one More-menu name miss during the walk were my own script errors, not product behaviour, and are not counted as clicks.",
+  "findings": [
+    {
+      "id": "C85-W1-001",
+      "auditor": "w1",
+      "surface": "dashboard › Get started › New project button › sidebar New project form",
+      "inventoryRow": "Global shell, desktop sidebar, phone navigation drawer, top bar",
+      "seed": "empty",
+      "theme": "light",
+      "viewport": "1440x900",
+      "state": "empty workspace, New project clicked",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c85-w1/001-t01-01-start.png (New project button at about x 1068, y 151 in the main column)",
+        "apps/e2e/ux-output/walk/c85-w1/002-t01-02-form.png (after the click, nothing changes beside the button; the Project name field appears in the sidebar at x 20, y 290)",
+        "T01 step 2"
+      ],
+      "repro": [
+        "1. seed empty as Demo",
+        "2. open /app at 1440x900",
+        "3. click New project in the Get started line",
+        "4. look where the pointer is"
+      ],
+      "expected": "The form for the project opens where the user clicked, or in a dialog in front of it, so the result of the click is visible.",
+      "actual": "The click opens a small inline form in the sidebar, about 850 px left of the button; the area around the button does not change, so a mouse user sees no response where they are looking.",
+      "lens": "task:T01",
+      "heuristic": "Nielsen #1 Visibility of system status",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-W1-002",
+      "auditor": "w1",
+      "surface": "global sidebar › PROJECTS › New project form › Project name field",
+      "inventoryRow": "Global shell, desktop sidebar, phone navigation drawer, top bar",
+      "seed": "empty",
+      "theme": "light",
+      "viewport": "1440x900",
+      "state": "inline New project form open, name typed",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c85-w1/007-t01-extra-typed-name2.png (field shows 'orkshop build' for 'Garage workshop build')",
+        "computed: the focused input is 121 px wide by 40 px high",
+        "T01 step 3"
+      ],
+      "repro": [
+        "1. seed empty as Demo",
+        "2. open /app",
+        "3. click New project",
+        "4. type 'Garage workshop build'"
+      ],
+      "expected": "A user can read back the project name they are typing before creating it.",
+      "actual": "The Project name field is 121 px wide beside the Create button; a three-word name scrolls out of view and only its last characters show.",
+      "lens": "task:T01",
+      "heuristic": "Nielsen #6 Recognition rather than recall",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-W1-003",
+      "auditor": "w1",
+      "surface": "project navigation tree › pencil button (Pages and workstreams) › tooltip and menu",
+      "inventoryRow": "Navigation tree, pencil menu, page settings and breadcrumb (Slice 81)",
+      "seed": "nested-projects",
+      "theme": "light",
+      "viewport": "1440x900",
+      "state": "pencil menu open with the pointer still on the button",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c85-w1/011-t02-04-hover-pencil.png (tooltip 'Pages and workstreams' below the pencil)",
+        "apps/e2e/ux-output/walk/c85-w1/012-t02-05-pencil-menu.png (menu open; the tooltip is still drawn, and the menu panel covers its right end at about x 200-225, y 105)",
+        "T02 step 4"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. open /projects/project-kitchen",
+        "3. hover the pencil icon at the top right of the project tree until its tooltip shows",
+        "4. click it"
+      ],
+      "expected": "Once the menu opens, the tooltip that described the button goes away (or at least nothing is drawn over it).",
+      "actual": "The tooltip stays visible beside the open menu and the menu panel is drawn over the end of the tooltip text, so two floating layers collide.",
+      "lens": "consistency",
+      "heuristic": "Nielsen #8 Aesthetic and minimalist design",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-W1-004",
+      "auditor": "w1",
+      "surface": "project creation feedback (sidebar New project) vs workstream creation feedback (Add workstream dialog)",
+      "inventoryRow": "Toast/popover reconciliation",
+      "seed": "empty",
+      "theme": "light",
+      "viewport": "1440x900",
+      "state": "just after a create",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c85-w1/005-t01-04-created.png (new project opened; no toast, the only sign is Undo in the header)",
+        "apps/e2e/ux-output/walk/c85-w1/014-t02-07-created.png (new workstream opened with a toast 'Created Lighting under Kitchen.' and Undo / Dismiss)",
+        "T01 step 4, T02 step 6"
+      ],
+      "repro": [
+        "1. seed empty, open /app, click New project, type a name, click Create: no toast",
+        "2. seed nested-projects, open /projects/project-kitchen, pencil › Add workstream, type a name, Create: toast with Undo"
+      ],
+      "expected": "Creating a project and creating a workstream, two versions of the same act, confirm themselves the same way.",
+      "actual": "A new workstream gets a toast that says what was created and offers Undo; a new top-level project gets none (only a header Undo button whose label is visible).",
+      "lens": "consistency",
+      "heuristic": "Internal consistency: sidebar New project vs Add workstream dialog (Nielsen #4)",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-W1-005",
+      "auditor": "w1",
+      "surface": "project workspace › project navigation tree › pencil button (Add workstream)",
+      "inventoryRow": "Navigation tree, pencil menu, page settings and breadcrumb (Slice 81)",
+      "seed": "nested-projects",
+      "theme": "light",
+      "viewport": "1440x900",
+      "state": "workstream page, nothing open",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c85-w1/010-t02-03-kitchen.png (Kitchen's page: no visible add-workstream control; the only entries are the pencil glyph at the tree's top right and the header's ... button)",
+        "apps/e2e/ux-output/walk/c85-w1/011-t02-04-hover-pencil.png (only the tooltip reveals the pencil means 'Pages and workstreams')",
+        "T02 step 3"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. open /projects/project-kitchen",
+        "3. look for a way to add a workstream under Kitchen"
+      ],
+      "expected": "Adding something new under Kitchen is offered by a visible label or an add (+) affordance, as New project is in the global sidebar.",
+      "actual": "Add workstream sits behind a pencil (edit) glyph with no label, or behind the header's ... menu; a user has to hover icons to discover it.",
+      "lens": "task:T02",
+      "heuristic": "Nielsen #6 Recognition rather than recall; internal consistency: global sidebar's + New project vs project tree's pencil",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-W1-006",
+      "auditor": "w1",
+      "surface": "project workspace › Work canvas › Add a section dialog › explanatory line",
+      "inventoryRow": "Section creation dialog",
+      "seed": "nested-projects",
+      "theme": "light",
+      "viewport": "1440x900",
+      "state": "dialog open, Section mode pressed (default)",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c85-w1/020-t03-03-add-dialog.png (Section pressed; line below reads 'A shortcut shows a section from elsewhere in Home renovation here, without copying it.')",
+        "aria: group 'What to add' › button 'Section' [pressed]; paragraph 'A shortcut shows a section from elsewhere…'",
+        "T03 step 3"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. open /projects/project-kitchen",
+        "3. hover the + between Task List and Progress and click it",
+        "4. read the line under 'Add a section'"
+      ],
+      "expected": "With Section chosen, the dialog's explanation is about adding a section (or neutral), and the shortcut explanation comes with the Shortcut choice.",
+      "actual": "The only explanation shown in Section mode describes what a shortcut is, which reads as if the user is about to add a shortcut.",
+      "lens": "copy",
+      "heuristic": "Nielsen #2 Match between system and the real world",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-W1-007",
+      "auditor": "w1",
+      "surface": "project workspace › Work canvas › section frame › resize handle",
+      "inventoryRow": "Canvas insertion and section chrome",
+      "seed": "nested-projects",
+      "theme": "light",
+      "viewport": "1440x900",
+      "state": "populated, pointer away from the canvas",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c85-w1/010-t02-03-kitchen.png (right edge of each section at x 1400-1424: a white tab with a <-> glyph sits half outside the card)",
+        "apps/e2e/ux-output/walk/c85-w1/crop-023r.png (enlarged: the handle overlaps the card's rounded border)",
+        "computed: with the pointer at (700,20), elementFromPoint(1412, y) on each section is DIV 'Resize <section>' with opacity 1"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. open /projects/project-kitchen",
+        "3. move the pointer to the top bar",
+        "4. look at the right edge of each section card"
+      ],
+      "expected": "At rest the canvas shows content; resize chrome is quiet or appears in place on hover, and stays within the card's outline.",
+      "actual": "Every section shows an opaque resize tab at rest, straddling the card's right border, so each card has a stray tab sticking out of its edge.",
+      "lens": "hierarchy",
+      "heuristic": "Nielsen #8 Aesthetic and minimalist design",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-W1-008",
+      "auditor": "w1",
+      "surface": "dashboard › Today widget › Overdue row › meta line",
+      "inventoryRow": "Dashboard widgets",
+      "seed": "overdue-chaos",
+      "theme": "light",
+      "viewport": "1440x900",
+      "state": "populated",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c85-w1/024-t04-01-dash.png (Today rows: 'In progress High priority Due 18 Aug 2026 Overdue', 'Blocked High priority Due 19 Aug 2026 Overdue')",
+        "aria: listitem › text 'In progress High priority' › time 'Due 18 Aug 2026' › text 'Overdue Client migration'",
+        "apps/e2e/ux-output/walk/c85-w1/008-t02-01-start.png (Active Projects rows separate the same kind of facts with ' · ': '50% · 1 open · in 11 days')"
+      ],
+      "repro": [
+        "1. seed overdue-chaos as Demo",
+        "2. open /app",
+        "3. read the grey line under 'Export legacy records' in Today"
+      ],
+      "expected": "Each fact on a row's meta line (status, priority, due date, overdue) reads as a separate item, as on Active Projects' rows.",
+      "actual": "Today's meta line is a run of words with only single spaces between facts, so 'In progress High priority Due 18 Aug 2026 Overdue' has to be parsed by the reader; the accessibility text reads 'Overdue Client migration' as one phrase.",
+      "lens": "copy",
+      "heuristic": "Internal consistency: Today rows vs Active Projects rows (Nielsen #4)",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-W1-009",
+      "auditor": "w1",
+      "surface": "project workspace › Task detail drawer › Due date field",
+      "inventoryRow": "Task detail drawer",
+      "seed": "overdue-chaos",
+      "theme": "light",
+      "viewport": "1440x900",
+      "state": "task-drawer",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c85-w1/027-t04-03-drawer.png (drawer Due date '08/18/2026'; the same task's row behind it reads 'Due 18 Aug 2026')",
+        "apps/e2e/ux-output/walk/c85-w1/029-t04-05-blur.png (after saving: field '09/04/2026', row 'Due 4 Sep 2026')"
+      ],
+      "repro": [
+        "1. seed overdue-chaos as Demo",
+        "2. open /app and click 'Export legacy records' in Today",
+        "3. click the task's title to open its details",
+        "4. compare the Due date field with the row"
+      ],
+      "expected": "A date reads the same way wherever it appears; the field that edits a due date shows it in the form the row shows.",
+      "actual": "The drawer's field shows a numeric month-first date (08/18/2026) beside rows that read '18 Aug 2026'; 09/04/2026 can be read as 9 April.",
+      "lens": "consistency",
+      "heuristic": "Internal consistency: task row date vs drawer date field (Nielsen #4)",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": "Dates read one way: day, short month and year"
+    },
+    {
+      "id": "C85-W1-010",
+      "auditor": "w1",
+      "surface": "project workspace › Task List section › task row › left edge",
+      "inventoryRow": "Task row",
+      "seed": "overdue-chaos",
+      "theme": "light",
+      "viewport": "1440x900",
+      "state": "populated: high-priority and overdue rows",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c85-w1/030-t04-06-closed.png (all four open rows have a dark red-brown left edge; 'Export legacy records' is no longer overdue, 'Review rejected rows' is not high priority)",
+        "computed border-left-color: high priority not overdue rgb(147, 55, 13); overdue rgb(165, 31, 21); both 2px"
+      ],
+      "repro": [
+        "1. seed overdue-chaos as Demo",
+        "2. open /projects/project-client-migration",
+        "3. compare the left edges of 'Export legacy records' after moving its due date past today, and 'Review rejected rows'"
+      ],
+      "expected": "If a row's coloured edge marks something (high priority, overdue), different meanings look different at a glance.",
+      "actual": "High priority and overdue rows get 2 px edges of nearly the same dark red (rgb 147,55,13 vs 165,31,21), so the edge cannot tell a user which of the two a row is.",
+      "lens": "hierarchy",
+      "heuristic": "Nielsen #4 Consistency and standards (one signal, two meanings)",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-W1-011",
+      "auditor": "w1",
+      "surface": "project workspace › toast after Undo of a section removal",
+      "inventoryRow": "Section removal/recovery feedback",
+      "seed": "nested-projects",
+      "theme": "light",
+      "viewport": "1440x900",
+      "state": "section removed, then Undo clicked in the toast",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c85-w1/034-t05-03-undone.png (toast text 'Undone: Removed the Progress section.')",
+        "T05 step 3"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. open /projects/project-kitchen",
+        "3. click the boxed-x (Remove section) on Progress",
+        "4. click Undo in the toast",
+        "5. read the toast"
+      ],
+      "expected": "After Undo the message says plainly what is true now (the section is back).",
+      "actual": "The toast pastes the previous message after 'Undone:', so the sentence a user reads is 'Removed the Progress section.' while the section is visibly back.",
+      "lens": "copy",
+      "heuristic": "Nielsen #2 Match between system and the real world",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-W1-012",
+      "auditor": "w1",
+      "surface": "project workspace › Markdown section › source editor › action buttons",
+      "inventoryRow": "Markdown section and source editor",
+      "seed": "nested-projects",
+      "theme": "light",
+      "viewport": "1440x900",
+      "state": "editing",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c85-w1/035-t06-01-editor.png (buttons left to right: Preview, Save, Cancel)",
+        "apps/e2e/ux-output/walk/c85-w1/013-t02-06-dialog.png (Add workstream: Cancel, Create)",
+        "apps/e2e/ux-output/walk/c85-w1/020-t03-03-add-dialog.png (Add a section: Cancel, Create)"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. open /projects/project-kitchen",
+        "3. click Edit under the Markdown text",
+        "4. read the button row; compare with Add workstream (pencil menu) and Add a section (+ between sections)"
+      ],
+      "expected": "Commit and cancel sit in the same order everywhere, so the hand goes to the same place to save.",
+      "actual": "The dialogs end with the commit (Cancel, Create); the Markdown editor puts the commit in the middle and Cancel last (Preview, Save, Cancel).",
+      "lens": "consistency",
+      "heuristic": "Internal consistency: Markdown editor vs Add workstream / Add a section dialogs (Nielsen #4)",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-W1-013",
+      "auditor": "w1",
+      "surface": "project navigation tree › page row › hover vs current state",
+      "inventoryRow": "Navigation tree, pencil menu, page settings and breadcrumb (Slice 81)",
+      "seed": "nested-projects",
+      "theme": "both",
+      "viewport": "1440x900",
+      "state": "current page Home renovation, pointer over Reflections",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c85-w1/044-t08-01-hover-reflections.png (dark: hovered Reflections and current Home renovation have the same navy fill; only a 2 px orange edge differs)",
+        "apps/e2e/ux-output/walk/c85-w1/009-t02-02-renovation.png (light: hovered Reflections is the same white pill as the current Home renovation)",
+        "computed (dark): current link background oklab(0.270 0.002 -0.040), border-left 2px; hovered link background oklab(0.270 0.002 -0.040), border-left 0px"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo",
+        "2. open /projects/project-renovation",
+        "3. rest the pointer on Reflections in the project tree",
+        "4. compare it with the current row, Home renovation"
+      ],
+      "expected": "The row for the page you are on stays distinct from a row you are only pointing at.",
+      "actual": "Hover paints a row with exactly the current-page fill, so with the pointer resting in the tree two rows look selected; the only difference is a 2 px edge.",
+      "lens": "hierarchy",
+      "heuristic": "Nielsen #1 Visibility of system status (where am I)",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-W1-014",
+      "auditor": "w1",
+      "surface": "project workspace › Page settings popover (Pages of Home renovation) › opening and closing",
+      "inventoryRow": "Navigation tree, pencil menu, page settings and breadcrumb (Slice 81)",
+      "seed": "nested-projects",
+      "theme": "dark",
+      "viewport": "1440x900",
+      "state": "page settings open, then closed by clicking outside",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c85-w1/044-t08-01-hover-reflections.png (popover closed: Markdown card top at y 249)",
+        "apps/e2e/ux-output/walk/c85-w1/045-t08-02-pages.png (popover open: Markdown card top at y 273; the workspace grew from 4062 to 4086 px)",
+        "apps/e2e/ux-output/walk/c85-w1/048-t08-05-closed.png (the outside click at 900,850 also opened 'Compare a cancelled quote' in the Task details drawer)",
+        "T08 step 5"
+      ],
+      "repro": [
+        "1. seed nested-projects as Demo, dark scheme",
+        "2. open /projects/project-renovation",
+        "3. click the pencil at the top of the tree, then 'Pages of Home renovation...'",
+        "4. note the canvas moves down",
+        "5. click on a task row's empty middle (e.g. 900, 850) to close the popover"
+      ],
+      "expected": "Opening a floating panel leaves the page where it is, and a click meant to dismiss it does not also act on what is underneath.",
+      "actual": "Opening the panel pushes the whole canvas down 24 px; clicking outside closes it, the canvas jumps back, and the same click opens whatever row is now under the pointer (here a task's details drawer).",
+      "lens": "states",
+      "heuristic": "Nielsen #3 User control and freedom; WCAG 2.2 SC 3.2.1 On Focus/3.2.2 predictable change",
+      "severity": "S2",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-W1-015",
+      "auditor": "w1",
+      "surface": "settings › AI & Agents › Set up dialog › Stdio clients note",
+      "inventoryRow": "`/settings/agents`",
+      "seed": "agent-heavy",
+      "theme": "dark",
+      "viewport": "1440x900",
+      "state": "new agent just connected, setup step open",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c85-w1/055-t10-03-connected.png (HTTP clients block at y 263-520; the note under Stdio clients at y 676 ends 'so use the HTTP settings beside it.')",
+        "aria: paragraph 'Run it from this checkout, with the host stopped: while the host runs, every stdio call is refused, so use the HTTP settings beside it.'"
+      ],
+      "repro": [
+        "1. seed agent-heavy as Demo",
+        "2. open /settings/agents",
+        "3. click Connect agent, type a name, click Connect",
+        "4. read the note under Stdio clients"
+      ],
+      "expected": "Directions in the note point to where the HTTP settings actually are.",
+      "actual": "The note says the HTTP settings are 'beside it' while they are stacked above it at 1440 px, so a reader looks sideways for something that is not there.",
+      "lens": "copy",
+      "heuristic": "Nielsen #2 Match between system and the real world",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-W1-016",
+      "auditor": "w1",
+      "surface": "project workspace › Task List section › task row › 'Linked' chip",
+      "inventoryRow": "Task row",
+      "seed": "overdue-chaos",
+      "theme": "both",
+      "viewport": "1440x900",
+      "state": "row reached from a dashboard link (?task=…)",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c85-w1/060-t11-03-opened.png (dark: 'Linked' pill after 'Review rejected rows')",
+        "apps/e2e/ux-output/walk/c85-w1/026-t04-02-task-open.png (light: 'Linked' pill after 'Export legacy records')",
+        "apps/e2e/ux-output/walk/c85-w1/052-t09-04-go-to-it.png (after the Archive toast's Go to it)",
+        "aria: article › text 'Linked'; the span has no title or description"
+      ],
+      "repro": [
+        "1. seed overdue-chaos as Demo",
+        "2. open /app",
+        "3. click 'Review rejected rows' in Today",
+        "4. read the pill beside the row's title"
+      ],
+      "expected": "A label on a task row says something about the task (its state, a relation) in words a user recognises, or is explained.",
+      "actual": "The row shows a pill reading 'Linked', which sounds like a property of the task (linked to another task or item) but only marks that the user arrived through a link; nothing explains it.",
+      "lens": "copy",
+      "heuristic": "Nielsen #2 Match between system and the real world",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    },
+    {
+      "id": "C85-W1-017",
+      "auditor": "w1",
+      "surface": "dashboard › Daily Digest › closest-deadline sentence",
+      "inventoryRow": "Dashboard widgets",
+      "seed": "overdue-chaos",
+      "theme": "dark",
+      "viewport": "1440x900",
+      "state": "populated, project target date in the past",
+      "persona": "user-demo",
+      "evidence": [
+        "apps/e2e/ux-output/walk/c85-w1/059-t11-02-dash-scrolled.png (Daily Digest: 'The Client migration project has the closest deadline — due 3 days ago, on 21 Aug 2026.')"
+      ],
+      "repro": [
+        "1. seed overdue-chaos as Demo",
+        "2. open /app",
+        "3. scroll to Daily Digest and read its second line"
+      ],
+      "expected": "A deadline that has already passed is described as missed or overdue, not as the closest one coming up.",
+      "actual": "The digest calls a target date three days in the past 'the closest deadline', mixing an upcoming-deadline phrase with a past date.",
+      "lens": "copy",
+      "heuristic": "Nielsen #2 Match between system and the real world",
+      "severity": "S3",
+      "confidence": "observed",
+      "decisionReopened": null
+    }
+  ]
+}

@@ -22,7 +22,7 @@ Read-only unless marked. Every write parses its body with the matching contract 
 |---|---|
 | Identity | `GET /api/me` |
 | Archived projects | `GET /api/archived-projects` — workspace-scoped roots and archived subprojects with live ancestors under `projects.read` |
-| Projects | `GET /api/projects`, `POST /api/projects` — answers `{ project, operation }` with `project.add`, `GET /api/projects/:id`, `PATCH /api/projects/:id` — answers `{ project, operation }`, the receipt being `project.archive`, `project.reactivate` or `project.update`, and `null` for a no-op |
+| Projects | `GET /api/projects`, `POST /api/projects` — answers `{ project, operation }` with `project.add`, `GET /api/projects/:id`, `PATCH /api/projects/:id` — takes `archiveWorkstreamIds` on an archive and answers `{ project, operation, cascaded? }`, the receipt being `project.archive`, `project.reactivate` or `project.update`, and `null` for a no-op |
 | Derived per project | `GET /api/projects/:id/progress`, `/timeline`, `/todos`, `/archive`, `/journal`, `/completed-work` |
 | Pages | `GET /api/projects/:projectId/pages`, `PATCH /api/projects/:projectId/pages/:kind` — the PATCH answers `{ page, operation }`, the receipt being `page.add` for a first enable, `page.update` for a later boolean and `null` for a no-op |
 | Sections | `GET /api/projects/:projectId/sections`, `POST /api/projects/:projectId/sections` (add receipt), `PATCH /api/sections/:id` (field-aware update result), `DELETE /api/sections/:id` (ID-only cascade/removal receipt; retired query fields are 400; exact-owner repeat can return 409 receipt details), `POST /api/sections/:id/move` (move result), `/duplicate`, `/restore` |
@@ -31,7 +31,7 @@ Read-only unless marked. Every write parses its body with the matching contract 
 | Tasks | `GET /api/tasks`, `POST /api/tasks` (`TaskAddResult`), `GET /api/tasks/:id`, `PATCH /api/tasks/:id`, `POST /api/tasks/:id/complete`, `/archive`, `/restore` (the latter four answer `TaskWriteResult`) |
 | Reflections | `GET /api/reflections`, `POST /api/reflections` (`ReflectionAddResult`), `PATCH /api/reflections/:id`, `POST /api/reflections/:id/archive`, `/restore` (the latter three answer `ReflectionWriteResult`) |
 | Dashboard and activity | `GET /api/dashboard`, `GET /api/activity` |
-| Agent connections | `GET /api/agent-connections`, `PATCH /api/agent-connections/:id`, `POST /api/agent-connections/:id/revoke` |
+| Agent connections | `GET /api/agent-connections` (bare connections, no token), `GET /api/agent-connections/:id/setup` (Slice 83: the same answer for one of the person's live connections through the domain's `get`; 404 for another person's, 409 for a revoked one, 403 for an agent bearer), `POST /api/agent-connections` (Slice 83: 201 `AgentConnectionSetup`, the token and the host's own `mcpUrl`, which `main.ts` passes with the bound port; an agent bearer gets 403), `PATCH /api/agent-connections/:id`, `POST /api/agent-connections/:id/revoke` |
 
 `routes.test.ts` is the authoritative list; this table is a reading aid.
 

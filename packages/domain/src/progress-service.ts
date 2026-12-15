@@ -2,13 +2,14 @@ import { ProgressResultSchema, type ProgressResult, type ProjectId } from '@cwm/
 import type { ProjectRepository, TaskRepository } from '@cwm/repositories';
 import { assertPermitted, type ActorContext } from './actor';
 import { EntityNotFoundError } from './errors';
+import { progressOf } from './progress-formula';
 
 export interface ProgressServiceDependencies {
   projects: ProjectRepository;
   tasks: TaskRepository;
 }
 
-/** §39's three formulas over the canonical project setting and existing tasks. */
+/** §39's three formulas over the canonical project setting and existing tasks; the arithmetic is `progressOf`. */
 export class ProgressService {
   constructor(private readonly dependencies: ProgressServiceDependencies) {}
 
@@ -19,45 +20,8 @@ export class ProgressService {
       throw new EntityNotFoundError('project', projectId);
     }
 
-    const formula = project.progressFormula;
-    if (formula === 'manual') {
-      const percentage = project.manualProgress ?? 0;
-      return ProgressResultSchema.parse({
-        projectId,
-        formula,
-        percentage,
-        completed: percentage,
-        total: 100,
-        explanation: `${percentage}% entered manually`,
-      });
-    }
-
-    const tasks = await this.dependencies.tasks.list({ projectId });
-    if (tasks.length === 0) {
-      return ProgressResultSchema.parse({
-        projectId,
-        formula,
-        percentage: null,
-        completed: 0,
-        total: 0,
-        explanation: 'No tasks to measure',
-      });
-    }
-
-    const weight = formula === 'weighted' ? (estimate: number | undefined) => estimate ?? 1 : () => 1;
-    const completed = tasks
-      .filter(({ status }) => status === 'done')
-      .reduce((sum, task) => sum + weight(task.estimate), 0);
-    const total = tasks.reduce((sum, task) => sum + weight(task.estimate), 0);
-    const percentage = Math.round((completed / total) * 100);
-    const noun = formula === 'weighted' ? 'estimate points' : 'tasks';
-    return ProgressResultSchema.parse({
-      projectId,
-      formula,
-      percentage,
-      completed,
-      total,
-      explanation: `${completed} of ${total} ${noun} complete`,
-    });
+    // A manual figure reads no tasks, so it skips the list.
+    const tasks = project.progressFormula === 'manual' ? [] : await this.dependencies.tasks.list({ projectId });
+    return ProgressResultSchema.parse({ projectId, ...progressOf(project, tasks) });
   }
 }

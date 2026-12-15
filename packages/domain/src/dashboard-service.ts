@@ -6,19 +6,23 @@ import {
   type DashboardTask,
   type Project,
   type Task,
+  type TodoTaskOrigin,
 } from '@cwm/contracts';
-import type { ProjectRepository, TaskRepository } from '@cwm/repositories';
+import type { ProjectPageRepository, ProjectRepository, SectionRepository, TaskRepository } from '@cwm/repositories';
 import type { ActivityService } from './activity-service';
 import { assertPermitted, type ActorContext } from './actor';
-import { archivedAncestry } from './project-visibility';
 import { DAY_MS, isoDayOf, isoDayOfInstant, startOfUtcDay } from './calendar';
 import type { AIProvider, DailyDigestContext } from './ai-provider';
 import type { Clock } from './clock';
+import { progressOf } from './progress-formula';
 import { byDueDate, dashboardTaskFor, isOverdue, OPEN_STATUSES } from './task-windows';
+import { taskOrigin } from './task-origin';
 
 export interface DashboardServiceDependencies {
   projects: ProjectRepository;
   tasks: TaskRepository;
+  sections: SectionRepository;
+  pages: ProjectPageRepository;
   activity: ActivityService;
   clock: Clock;
   ai: AIProvider;
@@ -74,18 +78,25 @@ export class DashboardService {
     // whoever paused the project, and "active project overview" is a narrower question
     // than "what should I do today?".
     const all = await this.dependencies.projects.list({ workspaceId: actor.workspaceId });
-    // Two rules, not one: archived owners are excluded by `status`, and the live sub-projects
-    // *underneath* an archived ancestor by `isHidden` — archiving does not cascade (§31), so
-    // one does not imply the other. The ancestry is built over `all`, before the filter, or it
-    // would be searching for ancestors it has just removed.
-    const ancestry = archivedAncestry(all);
-    const projects = all.filter(({ id, status }) => status !== 'archived' && !ancestry.isHidden(id));
+    // `status` alone: work under an archived project is archived itself (Slice 82.4's invariant).
+    const projects = all.filter(({ status }) => status !== 'archived');
     const byId = new Map(projects.map((project) => [project.id, project]));
-    const tasks = (await this.dependencies.tasks.list()).filter(
-      (task) => task.archivedAt === undefined && byId.has(task.projectId),
-    );
+    const [allTasks, sections, pages] = await Promise.all([
+      this.dependencies.tasks.list(), this.dependencies.sections.list(), this.dependencies.pages.list(),
+    ]);
+    const origins = new Map<string, TodoTaskOrigin>();
+    // Two sets (Slice 85.2 R14). `live` is every live task of a live project — the set the
+    // project's own header measures, so a percentage here is the header's. `tasks` keeps only
+    // the rows this build can route to; every list and count on the screen reads it.
+    const live = allTasks.filter((task) => task.archivedAt === undefined && byId.has(task.projectId));
+    const tasks = live.filter((task) => {
+      const origin = taskOrigin(task, projects, sections, pages);
+      if (origin === undefined) return false;
+      origins.set(task.id, origin);
+      return true;
+    });
 
-    const row = (task: Task): DashboardTask => dashboardTaskFor(task, byId.get(task.projectId), nowMs);
+    const row = (task: Task): DashboardTask => dashboardTaskFor(task, byId.get(task.projectId), nowMs, origins.get(task.id)!);
 
     const open = tasks.filter((task) => OPEN_STATUSES.has(task.status));
 
@@ -118,7 +129,7 @@ export class DashboardService {
 
     const activeProjects = projects
       .filter((project) => project.status === 'active')
-      .map((project) => this.summarize(project, tasks, todayStart))
+      .map((project) => this.summarize(project, tasks, live, todayStart, projects))
       .sort(
         (a, b) =>
           (a.targetDate ?? '9999-12-31').localeCompare(b.targetDate ?? '9999-12-31') || a.name.localeCompare(b.name),
@@ -150,6 +161,8 @@ export class DashboardService {
         : {
             nearestDeadline: {
               projectName: nearest.name,
+              // A summarised project with ancestors is a workstream (Slice 84 R4.2).
+              noun: nearest.breadcrumb.length > 0 ? 'workstream' : 'project',
               targetDate: nearest.targetDate,
               daysAway: nearest.daysToTarget,
             },
@@ -162,7 +175,11 @@ export class DashboardService {
       upcoming: { days: upcomingDays, throughDate: isoDayOf(throughMs), tasks: upcoming.map(row) },
       activeProjects,
       recentProgress: { days: recentDays, sinceDate: isoDayOf(sinceMs), tasks: recent.map(row) },
-      dailyDigest: await ai.generateDailyDigest(digestContext),
+      // The digest is the one part of this read allowed to fail alone (§24, §44): a provider
+      // rejection becomes `null` and the lists still answer. Only the provider call is caught —
+      // a repository failure above still rejects the whole read. The reason is the provider's
+      // to log; it never crosses the contract.
+      dailyDigest: await ai.generateDailyDigest(digestContext).catch(() => null),
       // The same read as everything else on this screen. `ActivityService.list` asserts
       // `workspace.read` too, which the actor has already passed above — a harmless repeat,
       // and the alternative (an unchecked internal variant) would be a hole waiting for a
@@ -179,15 +196,28 @@ export class DashboardService {
   }
 
   /**
-   * Count-based only, deliberately: §39's weighted and manual formulas are a *per project*
-   * experiment, and a dashboard that mixed three scales in one column would compare
-   * nothing. The project page remains where a formula is chosen and read.
+   * The counts read the routable `tasks`, like every other widget. The percentage is the
+   * project's own, by its own §39 formula over `live` — the set `ProgressService` reads —
+   * so Home and the project header can never disagree (Slice 85.2 R14; the formula
+   * decision's "the selected value belongs to the project").
    */
-  private summarize(project: Project, tasks: Task[], todayStart: number): DashboardProject {
+  private summarize(project: Project, tasks: Task[], live: Task[], todayStart: number, projects: Project[]): DashboardProject {
     const mine = tasks.filter((task) => task.projectId === project.id);
     const completedTasks = mine.filter(({ status }) => status === 'done').length;
     const openTasks = mine.filter(({ status }) => OPEN_STATUSES.has(status)).length;
+    const { formula, percentage } = progressOf(project, live.filter((task) => task.projectId === project.id));
+    const breadcrumb: string[] = [];
+    const seen = new Set([project.id]);
+    let parentId = project.parentProjectId;
+    while (parentId !== undefined && !seen.has(parentId)) {
+      seen.add(parentId);
+      const parent = projects.find(({ id }) => id === parentId);
+      if (parent === undefined) break;
+      breadcrumb.unshift(parent.name);
+      parentId = parent.parentProjectId;
+    }
     return {
+      breadcrumb,
       id: project.id,
       name: project.name,
       ...(project.icon === undefined ? {} : { icon: project.icon }),
@@ -195,7 +225,8 @@ export class DashboardService {
       ...(project.targetDate === undefined ? {} : { targetDate: project.targetDate }),
       openTasks,
       completedTasks,
-      percentage: mine.length === 0 ? null : Math.round((completedTasks / mine.length) * 100),
+      formula,
+      percentage,
       daysToTarget:
         project.targetDate === undefined
           ? null

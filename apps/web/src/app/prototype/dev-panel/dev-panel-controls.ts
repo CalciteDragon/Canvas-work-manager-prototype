@@ -8,7 +8,6 @@ import {
 } from '../../core/config/prototype-settings';
 import { ThemeService } from '../../core/theme/theme-service';
 import { DevPanelStore } from './dev-panel-store';
-import { ProjectLayoutControl } from './project-layout-control';
 
 /** §47's six, with the two that gate something today marked as live. */
 interface FlagRow {
@@ -39,7 +38,6 @@ const FLAG_ROWS: readonly FlagRow[] = [
 @Component({
   selector: 'app-dev-panel-controls',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ProjectLayoutControl],
   styleUrl: './dev-panel-controls.scss',
   templateUrl: './dev-panel-controls.html',
 })
@@ -49,6 +47,7 @@ export class DevPanelControls {
   private readonly themeService = inject(ThemeService);
 
   protected readonly theme = this.themeService.theme;
+  protected readonly followsDevice = this.themeService.followsDevice;
   protected readonly delays = NETWORK_DELAYS;
   protected readonly failureRates = FAILURE_RATES;
   protected readonly flagRows = FLAG_ROWS;
@@ -61,9 +60,6 @@ export class DevPanelControls {
 
   protected readonly noteDraft = signal('');
   protected readonly noteSaved = signal(false);
-
-  /** Layout Mode needs a project; off a project page there is nothing to switch. */
-  protected readonly projectId = computed(() => this.store.currentProjectId());
 
   constructor() {
     void this.store.load();
@@ -80,6 +76,10 @@ export class DevPanelControls {
 
   protected setTheme(theme: Theme): void {
     this.themeService.set(theme);
+  }
+
+  protected matchDevice(): void {
+    this.themeService.matchDevice();
   }
 
   protected setDay(event: Event): void {

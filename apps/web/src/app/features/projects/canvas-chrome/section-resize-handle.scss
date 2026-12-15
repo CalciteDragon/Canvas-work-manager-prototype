@@ -1,56 +1,164 @@
+// Slice 85.5, resize A (design reviews 1 and 2). The host is the target. Fine pointer: 24 px, half the gap outward and
+// one padding inward, so it never crosses the gap's midline to a neighbour or reaches the content box. The bar's
+// centre is one padding and a quarter-gap from the host's inner side at every size, so it never moves between them.
 :host {
+  --handle-gap: var(--space-4);
+  --handle-bar-centre: calc(var(--space-4) + var(--handle-gap) / 4);
+
   position: absolute;
-  z-index: 2;
+  z-index: var(--z-canvas-resize);
   inset-block: 0;
-  display: grid;
-  inline-size: var(--size-resize-handle);
-  place-items: center;
+  inset-inline-end: calc(var(--handle-gap) / -2);
+  inline-size: calc(var(--space-4) + var(--handle-gap) / 2);
+  min-inline-size: var(--size-target-min);
   pointer-events: var(--canvas-overlay-pointer-events, auto);
-  opacity: var(--canvas-overlay-opacity, var(--canvas-chrome-opacity, 1));
+  opacity: var(--canvas-overlay-opacity, 1);
   touch-action: none;
+  transition: opacity var(--duration-fast) var(--ease-out);
 }
 
-// Each handle straddles its own frame border: half in the canvas gap, half over the frame's
-// padding, never its content box. Neighbours in a grid row each keep a separate hit area; a
-// handle reaching across the whole gap was covered by the next item's start handle, so a
-// section's right edge resized its neighbour.
-:host([data-edge='start']) {
-  inset-inline-start: calc(var(--size-resize-handle) / -2);
-}
-
-:host([data-edge='end']) {
-  inset-inline-end: calc(var(--size-resize-handle) / -2);
-}
-
-// The host's inline size is the hit area. The grip and its icon shrink to fit it, so the
-// handle never reaches into the frame's content box or widens the scrollable workspace.
 [data-resize-handle] {
-  display: grid;
+  position: relative;
+  display: block;
   inline-size: 100%;
-  min-inline-size: 0;
-  block-size: var(--size-hit-target);
-  padding: 0;
-  place-items: center;
-  border: var(--border-hairline) solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface-raised);
-  color: var(--color-text-muted);
+  block-size: 100%;
   cursor: col-resize;
   touch-action: none;
   user-select: none;
 }
 
-app-icon {
-  inline-size: 100%;
-}
-
 [data-resize-handle]:focus-visible {
-  outline: var(--border-focus) solid var(--color-accent);
-  outline-offset: var(--space-1);
+  outline: none;
 }
 
+// Centred by auto margins in a box twice the centre's distance wide, not by a -50% translate: laid out, the bar's edges
+// are snapped to whole pixels when painted, where a translate left the 3 px bar on half pixels (design review round 3).
+.mark,
+.ring {
+  position: absolute;
+  inset-block: 0;
+  inset-inline: 0 calc(100% - var(--handle-bar-centre) * 2);
+  margin: auto;
+  // The host is the target: the ring's few pixels past it never take the pointer across the gap's midline.
+  pointer-events: none;
+}
+
+// The bar: 3 × 28 px, quiet at rest (`--canvas-handle-rest-ink`: text at 45% in dark, 60% in light, at least 3:1; design
+// review round 3); the card's hover or focus raises it to
+// the control ink (`--canvas-handle-ink`, set by the canvas) on a 120 ms colour fade.
+.mark {
+  inline-size: var(--canvas-handle-bar);
+  block-size: var(--canvas-handle-bar-length);
+  border-radius: var(--radius-pill);
+  background: var(--canvas-handle-ink, var(--canvas-handle-rest-ink));
+  transition:
+    inline-size var(--duration-fast) var(--ease-out),
+    block-size var(--duration-base) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out);
+}
+
+// Its own hover and focus: 4 × 48 px in the accent.
+[data-resize-handle]:is(:hover, :focus-visible) .mark {
+  inline-size: var(--canvas-handle-bar-active);
+  block-size: min(var(--canvas-handle-bar-length-active), calc(100% - var(--space-4)));
+  background: var(--color-accent);
+}
+
+// Keyboard focus only: the ring around a 12 × 52 px rounded rectangle on the bar.
+.ring {
+  inline-size: var(--canvas-handle-ring-width);
+  block-size: min(var(--canvas-handle-ring-length), 100%);
+  border-radius: var(--radius-sm);
+}
+
+[data-resize-handle]:focus-visible .ring {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+}
+
+// Dragging: one indicator, the 4 px accent bar along the card's straight edge; no ring.
+// `.is-dragging` alone, not `:active`: a held button after Escape is no longer a drag, and the bar returns to rest at
+// once (design review round 3, item 1a).
+[data-resize-handle].is-dragging .mark {
+  inline-size: var(--canvas-handle-bar-active);
+  block-size: min(calc(100% - var(--space-4)), max(var(--canvas-handle-bar-length-active), calc(100% - var(--radius-lg) * 2)));
+  background: var(--color-accent);
+}
+
+[data-resize-handle].is-dragging .ring {
+  outline: none;
+}
+
+// The frame a drag ends (a release, or Escape mid-drag): the bar is at rest at once, with no colour or length transition
+// left showing the drag's accent (design review round 3b, nit 6).
+[data-resize-handle].is-settling .mark {
+  transition: none;
+}
+
+// The keyboard tip, under the ring, its end edge on the ring's, so it reaches back over the card; at the canvas's end
+// its end edge is the card's, never past the canvas. It wraps rather than growing wide, and closes on the first step. It takes the pointer (WCAG 1.4.13, hoverable); its bridge spans the
+// space up to the ring.
+.tip {
+  position: absolute;
+  z-index: var(--z-sticky-control);
+  inset-block-start: calc(50% + min(var(--canvas-handle-ring-length), 100%) / 2 + var(--space-2));
+  // A handle on the canvas's end edge pulls the tip's end in to the card's (and the canvas's) edge
+  // (`--canvas-handle-tip-end`, set by the canvas; design review round 3, item 7).
+  inset-inline-end: var(--canvas-handle-tip-end, calc(100% - var(--handle-bar-centre) - var(--canvas-handle-ring-width) / 2));
+  inline-size: max-content;
+  max-inline-size: var(--canvas-handle-tip-width);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-text);
+  color: var(--color-background);
+  font-size: var(--font-size-sm);
+  cursor: default;
+  animation: resize-tip-in var(--duration-fast) var(--ease-out);
+}
+
+.tip::before {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 100%;
+  block-size: var(--space-2);
+  content: '';
+}
+
+@keyframes resize-tip-in {
+  from { opacity: 0; }
+}
+
+// Touch: a 44 px target (one padding in, the gap and 12 px of the neighbour's padding or the gutter out; the canvas
+// shortens the reach at its end edge to the gutter), the bar at full ink with no hover to raise it.
 @media (hover: none), (any-pointer: coarse) {
   :host {
-    opacity: var(--canvas-overlay-opacity, 1);
+    --canvas-handle-ink: var(--canvas-control-ink);
+
+    inset-inline-end: calc(var(--canvas-handle-touch-reach, calc(var(--size-hit-target) - var(--space-4))) * -1);
+    inline-size: calc(var(--space-4) + var(--canvas-handle-touch-reach, calc(var(--size-hit-target) - var(--space-4))));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mark { transition: background-color var(--duration-fast) var(--ease-out); }
+}
+
+@media (forced-colors: active) {
+  .mark {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
+
+  [data-resize-handle]:is(:hover, :focus-visible, .is-dragging) .mark {
+    background: Highlight;
+  }
+
+  [data-resize-handle]:focus-visible .ring {
+    outline-color: Highlight;
+  }
+
+  .tip {
+    border: var(--border-hairline) solid CanvasText;
+    background: Canvas;
+    color: CanvasText;
   }
 }

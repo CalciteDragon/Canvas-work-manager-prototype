@@ -270,7 +270,7 @@ export class ReflectionService {
     }
   }
 
-  /** See `TaskService.assertProjectActive` — the same freeze, and now the same ancestor walk. */
+  /** See `TaskService.assertProjectActive` — the same freeze. */
   private async assertProjectActive(projectId: ProjectId): Promise<void> {
     await assertProjectWritable(this.dependencies.projects, projectId);
   }
@@ -336,14 +336,8 @@ export class ReflectionService {
       if (!canReadSubject) inaccessible();
       throw new DomainRuleError(`subject "${subject.id}" must be in the same root project`);
     }
-
-    const archivedAncestor = await this.archivedAncestor(subjectProjectId);
-    if (archivedAncestor !== undefined) {
-      if (!canReadSubject) inaccessible();
-      throw new DomainRuleError(
-        `subject "${subject.id}" is inside archived project "${archivedAncestor.id}" and cannot be reflected on`,
-      );
-    }
+    // No ancestor walk: a task's project was checked above, a workstream must be completed, and
+    // work under an archived project is archived itself (Slice 82.4's invariant).
   }
 
   private async rootProjectId(projectId: ProjectId): Promise<ProjectId | null> {
@@ -355,18 +349,6 @@ export class ReflectionService {
       current = await this.dependencies.projects.find(current.parentProjectId);
     }
     return null;
-  }
-
-  private async archivedAncestor(projectId: ProjectId): Promise<Project | undefined> {
-    const seen = new Set<ProjectId>();
-    let current = await this.dependencies.projects.find(projectId);
-    while (current !== null && !seen.has(current.id)) {
-      seen.add(current.id);
-      if (current.status === 'archived') return current;
-      if (current.kind === 'root') return undefined;
-      current = await this.dependencies.projects.find(current.parentProjectId);
-    }
-    return undefined;
   }
 
   private async get(actor: ActorContext, id: ReflectionId): Promise<Reflection> {

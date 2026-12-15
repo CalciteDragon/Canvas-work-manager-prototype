@@ -51,6 +51,8 @@ const project = (
     projectLayoutMode?: 'flow' | 'grid';
     progressFormula?: 'count' | 'weighted' | 'manual';
     manualProgress?: number;
+    /** Archived with its owner by a group archive (Slice 80), recording what it was. */
+    archivedWithProject?: { projectId: string; status: 'planning' | 'active' | 'on_hold' | 'completed'; completedAt?: string };
   } = {},
 ): Project =>
   ProjectSchema.parse({
@@ -68,6 +70,7 @@ const project = (
     projectLayoutMode: options.projectLayoutMode ?? 'flow',
     progressFormula: options.progressFormula ?? 'count',
     manualProgress: options.manualProgress,
+    archivedWithProject: options.archivedWithProject,
     createdAt: CREATED_AT,
     updatedAt: UPDATED_AT,
   });
@@ -456,10 +459,15 @@ const nestedProjects = (): PrototypeDocument => {
       icon: '🏚️',
       status: 'archived',
     }),
+    // Archived with the attic, as Slice 80's group archive leaves a workstream: restoring the
+    // attic brings it back Active. Until Slice 82.3 it was live under the archived attic, a state
+    // no write can produce and the load repair now archives (2026-12-invalid-states-are-repaired-on-load).
     project('project-legacy-child', 'Legacy shelving', {
       parentProjectId: 'project-legacy',
       icon: '🪵',
       targetDate: '2026-10-01',
+      status: 'archived',
+      archivedWithProject: { projectId: 'project-legacy', status: 'active' },
     }),
     project('project-alex-private', 'Alex private plan', {
       workspaceId: 'workspace-alex',

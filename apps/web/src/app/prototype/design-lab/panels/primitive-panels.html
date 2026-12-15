@@ -1,32 +1,84 @@
-<section class="panel" data-panel="buttons" data-panel-kind="primitive">
-  <h3 class="panel__title">Buttons <span class="panel__badge">not yet a shared component</span></h3>
+<section class="panel" data-panel="buttons" data-panel-kind="shared">
+  <h3 class="panel__title">Buttons <span class="panel__badge">shared</span></h3>
   <div class="panel__body panel__body--row">
-    <button type="button" class="lab-button lab-button--primary">Primary</button>
-    <button type="button" class="lab-button">Secondary</button>
-    <button type="button" class="lab-button lab-button--danger">Danger</button>
-    <button type="button" class="lab-button" disabled>Disabled</button>
+    <button type="button" class="button button--primary">Primary</button>
+    <button type="button" class="button">Secondary</button>
+    <button type="button" class="button button--ghost">Ghost</button>
+    <button type="button" class="button button--danger">Danger</button>
+    <button type="button" class="button" disabled>Disabled</button>
   </div>
 </section>
 
-<section class="panel" data-panel="inputs" data-panel-kind="primitive">
-  <h3 class="panel__title">Inputs <span class="panel__badge">not yet a shared component</span></h3>
+<section class="panel" data-panel="inputs" data-panel-kind="shared">
+  <h3 class="panel__title">Inputs <span class="panel__badge">shared</span></h3>
   <div class="panel__body panel__body--row">
-    <label class="lab-field">
-      <span>Text</span>
-      <input class="lab-input" type="text" value="Website launch" />
+    <label class="control-label">
+      Text
+      <input class="field" type="text" value="Website launch" />
     </label>
-    <label class="lab-field">
-      <span>Date</span>
-      <input class="lab-input" type="date" value="2026-09-30" />
+    <label class="control-label">
+      Date
+      <input class="field" type="date" value="2026-09-30" />
     </label>
-    <label class="lab-field">
-      <span>Select</span>
-      <select class="lab-input">
-        <option>Count</option>
-        <option>Weighted</option>
-        <option>Manual</option>
+    <label class="control-label">
+      Select
+      <select class="select">
+        <option>Tasks done</option>
+        <option>Estimate points</option>
+        <option>Percentage</option>
       </select>
     </label>
+  </div>
+</section>
+
+<section class="panel" data-panel="field-status" data-panel-kind="shared">
+  <h3 class="panel__title">Field status <span class="panel__badge">shared</span></h3>
+  <div class="panel__body panel__body--row">
+    <label class="control-label">
+      <span class="control-label__row"><span>Priority</span><span class="field-status">Saving…</span></span>
+      <select class="select"><option>High</option></select>
+    </label>
+    <label class="control-label">
+      <span class="control-label__row"><span>Due date</span><span class="field-status field-status--saved">Saved</span></span>
+      <input class="field" type="date" value="2026-09-30" />
+    </label>
+    <label class="control-label">
+      <span class="control-label__row"><span>Estimate</span><span class="field-status field-status--failed">Not saved. Try again.</span></span>
+      <input class="field" type="number" value="3" aria-invalid="true" />
+    </label>
+    <label class="control-label">
+      <span class="control-label__row"><span>Project name</span><span class="field-status field-status--failed">Enter a name.</span></span>
+      <input class="field" type="text" aria-invalid="true" />
+    </label>
+  </div>
+</section>
+
+<section class="panel" data-panel="object-rows" data-panel-kind="shared" id="object-row-specimens">
+  <h3 class="panel__title">Object rows <span class="panel__badge">shared</span></h3>
+  <p class="panel__note">A title opens its owner. A static row keeps the same title column without an open action.</p>
+  <div class="panel__body panel__body--stack">
+    @for (row of rows; track row.title) {
+      <article class="object-row"
+        [class.object-row--static]="row.variant === 'static' || row.variant === 'read-only'"
+        [class.object-row--overdue]="row.variant === 'overdue'"
+        [class.object-row--finished]="row.variant === 'finished'">
+        <span class="object-row__control">
+          @if (row.variant !== 'static' && row.variant !== 'read-only') {
+            <input class="checkbox" type="checkbox" [checked]="row.variant === 'finished'" [attr.aria-label]="'Complete ' + row.title" />
+          }
+        </span>
+        @if (row.variant === 'static' || row.variant === 'read-only') {
+          <span class="object-row__title">{{ row.title }}</span>
+        } @else {
+          <a class="object-row__title" href="#object-row-specimens">{{ row.title }}</a>
+        }
+        <span class="object-row__meta">{{ row.meta }}</span>
+        @if (row.variant !== 'static' && row.variant !== 'read-only') {
+          <span class="object-row__tools"><button class="button button--ghost button--sm" type="button">Delete</button></span>
+        }
+        <span class="object-row__context">Website launch / Work / Tasks</span>
+      </article>
+    }
   </div>
 </section>
 
@@ -76,11 +128,22 @@
   </div>
 </section>
 
-<section class="panel" data-panel="states" data-panel-kind="primitive">
-  <h3 class="panel__title">Empty, loading and error <span class="panel__badge">not yet a shared component</span></h3>
-  <div class="panel__body panel__body--row">
-    <p class="lab-state">No projects yet</p>
-    <p class="lab-state">Loading project…</p>
-    <p class="lab-state lab-state--error" role="alert">The prototype host is not running.</p>
+<section class="panel" data-panel="state-messages" data-panel-kind="primitive">
+  <h3 class="panel__title">Empty, loading and failed <span class="panel__badge">shared</span></h3>
+  <div class="panel__body panel__body--stack">
+    <div class="state-message state-message--empty"><p class="state-message__sentence">No projects yet.</p></div>
+    <div class="state-message state-message--empty">
+      <p class="state-message__sentence">No projects yet.</p>
+      <button type="button" class="button button--sm button--primary">New project</button>
+    </div>
+    <div class="state-message state-message--archived" data-lab-archived-banner>
+      <p class="state-message__sentence">“Legacy attic” is archived.</p>
+      <app-restore-status-choice subjectLabel="Legacy attic" />
+    </div>
+    <p class="state-message state-message--loading" aria-busy="true">Loading projects…</p>
+    <app-failure-message [failure]="readFailure" live="alert" recovery="try-again" />
+    <app-failure-message [failure]="staleFailure" live="status" recovery="try-again" />
+    <app-failure-message [failure]="writeFailure" weight="inline" />
+    <app-failure-message data-lab-digest-failure [failure]="digestFailure" recovery="try-again" />
   </div>
 </section>

@@ -1,0 +1,825 @@
+{
+ "commit": "69ef4c56e51d9cdf2ac81d442644cdeeca555a7e",
+ "note": "Slice 85.4 step 7b, the live re-check of the 14 routed ids at CY 69ef4c5 (2026-12-15), which includes Slice 85.5 and its post-Gate-2 change (flow only on mobile). Each verdict compares the CY reading with the record's repro. guards holds step 7a's readings.",
+ "records": {
+  "C85-L3-001": {
+   "verdict": "gone",
+   "method": "c854-recheck-touch.js key A-<width>-<theme> (walk daemons on the static build of CY 69ef4c5 (static.mjs apps/web/dist/web/browser 4202; walkd.mjs --static 4202): c854-desk (host 4369, ctl 5369, 1440x900 mouse; theme switched in the batch) and c854-touch (host 4370, ctl 5370, 375x812 touch; 320x640 and dark where read), batches run through c853-run.mjs): nested-projects Kitchen, the first section removed from its Section menu; at 375 and 320, light and dark, the history row's Undo shows its whole step, \"Undo: Removed the Markdown section\" (visible text equals the name, text-overflow clip, not clipped, no word broken; Undo 276 px at 375, 238 px at 320), Redo \"Nothing to redo\" whole; no sideways scroll. C85: the header button read \"Undo\" with the step only in its name.",
+   "evidence": [
+    "apps/e2e/ux-output/walk/c854-touch/c854-recheck-touch.json",
+    "apps/e2e/ux-output/walk/c854-touch/c854-A-history-light-375.png",
+    "apps/e2e/ux-output/walk/c854-touch/c854-A-history-dark-375.png",
+    "apps/e2e/ux-output/walk/c854-touch/c854-A-history-light-320.png",
+    "apps/e2e/ux-output/walk/c854-touch/c854-A-history-dark-320.png",
+    "apps/e2e/ux/walk/repro/c854-recheck-touch.js"
+   ]
+  },
+  "CO85-001": {
+   "verdict": "gone",
+   "method": "c854-recheck-touch.js key B-320-<theme> (walk daemons on the static build of CY 69ef4c5 (static.mjs apps/web/dist/web/browser 4202; walkd.mjs --static 4202): c854-desk (host 4369, ctl 5369, 1440x900 mouse; theme switched in the batch) and c854-touch (host 4370, ctl 5370, 375x812 touch; 320x640 and dark where read), batches run through c853-run.mjs): Kitchen at 320, light and dark: a section removed (\"Removed the Markdown section.\") and a task removed (\"Removed “Choose appliance finishes”.\", with Open archive): the toast is 288x98, its message a 262 px line above Undo, Open archive and Dismiss; 0 words broken in either toast and theme; no sideways scroll. At CX the message was a 26 px column breaking every word.",
+   "evidence": [
+    "apps/e2e/ux-output/walk/c854-touch/c854-recheck-touch.json",
+    "apps/e2e/ux-output/walk/c854-touch/c854-B-section-light-320.png",
+    "apps/e2e/ux-output/walk/c854-touch/c854-B-task-light-320.png",
+    "apps/e2e/ux-output/walk/c854-touch/c854-B-section-dark-320.png",
+    "apps/e2e/ux-output/walk/c854-touch/c854-B-task-dark-320.png"
+   ]
+  },
+  "L1-024": {
+   "verdict": "gone",
+   "method": "c854-recheck-touch.js key C-<width> (walk daemons on the static build of CY 69ef4c5 (static.mjs apps/web/dist/web/browser 4202; walkd.mjs --static 4202): c854-desk (host 4369, ctl 5369, 1440x900 mouse; theme switched in the batch) and c854-touch (host 4370, ctl 5370, 375x812 touch; 320x640 and dark where read), batches run through c853-run.mjs): agent-heavy /prototype/design at 375 and 320 touch: main's scroll width 375 in 375 and 320 in 320 (no sideways scroll); 47 specimen headings start between x 41 and 116 (inside the column); 0 panels past the viewport; Go to specimens in the first screen leads to /prototype/design#design-lab-specimens with focus on the catalogue; the Radius knob moves the first panel's radius 16px -> 32px. Guards: axe at 375 (both themes) and 320 (light), 0 serious or critical. Gate 1 L1-024 (capture prototype-design-*: the Lab unreadable at 375) does not reproduce.",
+   "evidence": [
+    "apps/e2e/ux-output/walk/c854-touch/c854-recheck-touch.json",
+    "apps/e2e/ux-output/walk/c854-touch/c854-C-lab-375.png",
+    "apps/e2e/ux-output/walk/c854-touch/c854-C-lab-320.png",
+    "apps/e2e/ux-output/walk/c854-guards/axe-prototype-design-light-375.json"
+   ]
+  },
+  "C82-L1-003": {
+   "verdict": "gone",
+   "method": "c854-recheck-touch.js key C-<width> (walk daemons on the static build of CY 69ef4c5 (static.mjs apps/web/dist/web/browser 4202; walkd.mjs --static 4202): c854-desk (host 4369, ctl 5369, 1440x900 mouse; theme switched in the batch) and c854-touch (host 4370, ctl 5370, 375x812 touch; 320x640 and dark where read), batches run through c853-run.mjs): agent-heavy /prototype/design at 375 and 320 touch: main's scroll width 375 in 375 and 320 in 320 (no sideways scroll); 47 specimen headings start between x 41 and 116 (inside the column); 0 panels past the viewport; Go to specimens in the first screen leads to /prototype/design#design-lab-specimens with focus on the catalogue; the Radius knob moves the first panel's radius 16px -> 32px. Guards: axe at 375 (both themes) and 320 (light), 0 serious or critical. C82-L1-003's repro (C82: main scrollWidth 626 in a 375 viewport; specimen headings start at x 344) does not reproduce.",
+   "evidence": [
+    "apps/e2e/ux-output/walk/c854-touch/c854-recheck-touch.json",
+    "apps/e2e/ux-output/walk/c854-touch/c854-C-lab-375.png",
+    "apps/e2e/ux-output/walk/c854-touch/c854-C-lab-320.png",
+    "apps/e2e/ux-output/walk/c854-guards/axe-prototype-design-light-375.json"
+   ]
+  },
+  "C82-L2-010": {
+   "verdict": "gone",
+   "method": "c854-recheck-touch.js key C-<width> (walk daemons on the static build of CY 69ef4c5 (static.mjs apps/web/dist/web/browser 4202; walkd.mjs --static 4202): c854-desk (host 4369, ctl 5369, 1440x900 mouse; theme switched in the batch) and c854-touch (host 4370, ctl 5370, 375x812 touch; 320x640 and dark where read), batches run through c853-run.mjs): agent-heavy /prototype/design at 375 and 320 touch: main's scroll width 375 in 375 and 320 in 320 (no sideways scroll); 47 specimen headings start between x 41 and 116 (inside the column); 0 panels past the viewport; Go to specimens in the first screen leads to /prototype/design#design-lab-specimens with focus on the catalogue; the Radius knob moves the first panel's radius 16px -> 32px. Guards: axe at 375 (both themes) and 320 (light), 0 serious or critical. C82-L2-010's repro (C82: main scrollWidth 626 in a 375 viewport; specimen headings start at x 344) does not reproduce.",
+   "evidence": [
+    "apps/e2e/ux-output/walk/c854-touch/c854-recheck-touch.json",
+    "apps/e2e/ux-output/walk/c854-touch/c854-C-lab-375.png",
+    "apps/e2e/ux-output/walk/c854-touch/c854-C-lab-320.png",
+    "apps/e2e/ux-output/walk/c854-guards/axe-prototype-design-light-375.json"
+   ]
+  },
+  "C82-L3-006": {
+   "verdict": "gone",
+   "method": "c854-recheck-touch.js key C-<width> (walk daemons on the static build of CY 69ef4c5 (static.mjs apps/web/dist/web/browser 4202; walkd.mjs --static 4202): c854-desk (host 4369, ctl 5369, 1440x900 mouse; theme switched in the batch) and c854-touch (host 4370, ctl 5370, 375x812 touch; 320x640 and dark where read), batches run through c853-run.mjs): agent-heavy /prototype/design at 375 and 320 touch: main's scroll width 375 in 375 and 320 in 320 (no sideways scroll); 47 specimen headings start between x 41 and 116 (inside the column); 0 panels past the viewport; Go to specimens in the first screen leads to /prototype/design#design-lab-specimens with focus on the catalogue; the Radius knob moves the first panel's radius 16px -> 32px. Guards: axe at 375 (both themes) and 320 (light), 0 serious or critical. C82-L3-006's repro (C82: main scrollWidth 626 in a 375 viewport; specimen headings start at x 344) does not reproduce.",
+   "evidence": [
+    "apps/e2e/ux-output/walk/c854-touch/c854-recheck-touch.json",
+    "apps/e2e/ux-output/walk/c854-touch/c854-C-lab-375.png",
+    "apps/e2e/ux-output/walk/c854-touch/c854-C-lab-320.png",
+    "apps/e2e/ux-output/walk/c854-guards/axe-prototype-design-light-375.json"
+   ]
+  },
+  "C82-L4-007": {
+   "verdict": "gone",
+   "method": "c854-recheck-touch.js key C-<width> (walk daemons on the static build of CY 69ef4c5 (static.mjs apps/web/dist/web/browser 4202; walkd.mjs --static 4202): c854-desk (host 4369, ctl 5369, 1440x900 mouse; theme switched in the batch) and c854-touch (host 4370, ctl 5370, 375x812 touch; 320x640 and dark where read), batches run through c853-run.mjs): agent-heavy /prototype/design at 375 and 320 touch: main's scroll width 375 in 375 and 320 in 320 (no sideways scroll); 47 specimen headings start between x 41 and 116 (inside the column); 0 panels past the viewport; Go to specimens in the first screen leads to /prototype/design#design-lab-specimens with focus on the catalogue; the Radius knob moves the first panel's radius 16px -> 32px. Guards: axe at 375 (both themes) and 320 (light), 0 serious or critical. C82-L4-007's repro (C82: main scrollWidth 626 in a 375 viewport; specimen headings start at x 344) does not reproduce.",
+   "evidence": [
+    "apps/e2e/ux-output/walk/c854-touch/c854-recheck-touch.json",
+    "apps/e2e/ux-output/walk/c854-touch/c854-C-lab-375.png",
+    "apps/e2e/ux-output/walk/c854-touch/c854-C-lab-320.png",
+    "apps/e2e/ux-output/walk/c854-guards/axe-prototype-design-light-375.json"
+   ]
+  },
+  "C82-L5-011": {
+   "verdict": "gone",
+   "method": "c854-recheck-touch.js key C-<width> (walk daemons on the static build of CY 69ef4c5 (static.mjs apps/web/dist/web/browser 4202; walkd.mjs --static 4202): c854-desk (host 4369, ctl 5369, 1440x900 mouse; theme switched in the batch) and c854-touch (host 4370, ctl 5370, 375x812 touch; 320x640 and dark where read), batches run through c853-run.mjs): agent-heavy /prototype/design at 375 and 320 touch: main's scroll width 375 in 375 and 320 in 320 (no sideways scroll); 47 specimen headings start between x 41 and 116 (inside the column); 0 panels past the viewport; Go to specimens in the first screen leads to /prototype/design#design-lab-specimens with focus on the catalogue; the Radius knob moves the first panel's radius 16px -> 32px. Guards: axe at 375 (both themes) and 320 (light), 0 serious or critical. C82-L5-011's repro (C82: main scrollWidth 626 in a 375 viewport; specimen headings start at x 344) does not reproduce.",
+   "evidence": [
+    "apps/e2e/ux-output/walk/c854-touch/c854-recheck-touch.json",
+    "apps/e2e/ux-output/walk/c854-touch/c854-C-lab-375.png",
+    "apps/e2e/ux-output/walk/c854-touch/c854-C-lab-320.png",
+    "apps/e2e/ux-output/walk/c854-guards/axe-prototype-design-light-375.json"
+   ]
+  },
+  "C82-L7-008": {
+   "verdict": "gone",
+   "method": "c854-recheck-touch.js key C-<width> (walk daemons on the static build of CY 69ef4c5 (static.mjs apps/web/dist/web/browser 4202; walkd.mjs --static 4202): c854-desk (host 4369, ctl 5369, 1440x900 mouse; theme switched in the batch) and c854-touch (host 4370, ctl 5370, 375x812 touch; 320x640 and dark where read), batches run through c853-run.mjs): agent-heavy /prototype/design at 375 and 320 touch: main's scroll width 375 in 375 and 320 in 320 (no sideways scroll); 47 specimen headings start between x 41 and 116 (inside the column); 0 panels past the viewport; Go to specimens in the first screen leads to /prototype/design#design-lab-specimens with focus on the catalogue; the Radius knob moves the first panel's radius 16px -> 32px. Guards: axe at 375 (both themes) and 320 (light), 0 serious or critical. C82-L7-008's repro (C82: main scrollWidth 626 in a 375 viewport; specimen headings start at x 344) does not reproduce.",
+   "evidence": [
+    "apps/e2e/ux-output/walk/c854-touch/c854-recheck-touch.json",
+    "apps/e2e/ux-output/walk/c854-touch/c854-C-lab-375.png",
+    "apps/e2e/ux-output/walk/c854-touch/c854-C-lab-320.png",
+    "apps/e2e/ux-output/walk/c854-guards/axe-prototype-design-light-375.json"
+   ]
+  },
+  "L7-011": {
+   "verdict": "gone",
+   "method": "c854-recheck-desk.js key D-1440-<theme> and c854-recheck-touch.js key D-375 (walk daemons on the static build of CY 69ef4c5 (static.mjs apps/web/dist/web/browser 4202; walkd.mjs --static 4202): c854-desk (host 4369, ctl 5369, 1440x900 mouse; theme switched in the batch) and c854-touch (host 4370, ctl 5370, 375x812 touch; 320x640 and dark where read), batches run through c853-run.mjs): agent-heavy; the sidebar at 1440 (light and dark) lists Home, 🤖 Work Manager, 🔌 Agent operations, Settings, AI & Agents, Archived projects, and the 375 drawer Home PROJECTS 🤖 Work Manager 🔌 Agent operations Settings AI & Agents Archived projects Close navigation: neither Calendar nor Search. Typed, /calendar reads \"Calendar There is no workspace calendar yet. Each task shows its due date on its project’s page. Go to Home\" and /search \"Search There is no workspace search yet. Your projects are listed in the sidebar. Go to Home\" (h1 Calendar and Search, titles kept), with no slice or § citation; the navigation marks nothing current on either (aria-current 0, .active 0 at 1440 and in the 375 drawer); Go to Home leads to /app. L7-011 (Calendar and Search presented as working places in the navigation) does not reproduce.",
+   "evidence": [
+    "apps/e2e/ux-output/walk/c854-desk/c854-recheck-desk.json",
+    "apps/e2e/ux-output/walk/c854-touch/c854-recheck-touch.json",
+    "apps/e2e/ux-output/walk/c854-desk/c854-D-sidebar-1440-light.png",
+    "apps/e2e/ux-output/walk/c854-desk/c854-D-calendar-1440-light.png",
+    "apps/e2e/ux-output/walk/c854-desk/c854-D-search-1440-dark.png",
+    "apps/e2e/ux-output/walk/c854-touch/c854-D-drawer-375.png",
+    "apps/e2e/ux-output/walk/c854-touch/c854-D-calendar-375-drawer.png"
+   ]
+  },
+  "C82-L7-005": {
+   "verdict": "gone",
+   "method": "c854-recheck-desk.js key D-1440-<theme> and c854-recheck-touch.js key D-375 (walk daemons on the static build of CY 69ef4c5 (static.mjs apps/web/dist/web/browser 4202; walkd.mjs --static 4202): c854-desk (host 4369, ctl 5369, 1440x900 mouse; theme switched in the batch) and c854-touch (host 4370, ctl 5370, 375x812 touch; 320x640 and dark where read), batches run through c853-run.mjs): agent-heavy; the sidebar at 1440 (light and dark) lists Home, 🤖 Work Manager, 🔌 Agent operations, Settings, AI & Agents, Archived projects, and the 375 drawer Home PROJECTS 🤖 Work Manager 🔌 Agent operations Settings AI & Agents Archived projects Close navigation: neither Calendar nor Search. Typed, /calendar reads \"Calendar There is no workspace calendar yet. Each task shows its due date on its project’s page. Go to Home\" and /search \"Search There is no workspace search yet. Your projects are listed in the sidebar. Go to Home\" (h1 Calendar and Search, titles kept), with no slice or § citation; the navigation marks nothing current on either (aria-current 0, .active 0 at 1440 and in the 375 drawer); Go to Home leads to /app. C82-L7-005 (ordinary Workspace links next to Home whose pages hold only the slice/spec sentence) does not reproduce.",
+   "evidence": [
+    "apps/e2e/ux-output/walk/c854-desk/c854-recheck-desk.json",
+    "apps/e2e/ux-output/walk/c854-touch/c854-recheck-touch.json",
+    "apps/e2e/ux-output/walk/c854-desk/c854-D-sidebar-1440-light.png",
+    "apps/e2e/ux-output/walk/c854-desk/c854-D-calendar-1440-light.png",
+    "apps/e2e/ux-output/walk/c854-desk/c854-D-search-1440-dark.png",
+    "apps/e2e/ux-output/walk/c854-touch/c854-D-drawer-375.png",
+    "apps/e2e/ux-output/walk/c854-touch/c854-D-calendar-375-drawer.png"
+   ]
+  },
+  "C85-L7-004": {
+   "verdict": "gone",
+   "method": "c854-recheck-desk.js key D-1440-<theme> and c854-recheck-touch.js key D-375 (walk daemons on the static build of CY 69ef4c5 (static.mjs apps/web/dist/web/browser 4202; walkd.mjs --static 4202): c854-desk (host 4369, ctl 5369, 1440x900 mouse; theme switched in the batch) and c854-touch (host 4370, ctl 5370, 375x812 touch; 320x640 and dark where read), batches run through c853-run.mjs): agent-heavy; the sidebar at 1440 (light and dark) lists Home, 🤖 Work Manager, 🔌 Agent operations, Settings, AI & Agents, Archived projects, and the 375 drawer Home PROJECTS 🤖 Work Manager 🔌 Agent operations Settings AI & Agents Archived projects Close navigation: neither Calendar nor Search. Typed, /calendar reads \"Calendar There is no workspace calendar yet. Each task shows its due date on its project’s page. Go to Home\" and /search \"Search There is no workspace search yet. Your projects are listed in the sidebar. Go to Home\" (h1 Calendar and Search, titles kept), with no slice or § citation; the navigation marks nothing current on either (aria-current 0, .active 0 at 1440 and in the 375 drawer); Go to Home leads to /app. C85-L7-004 (the sidebar marks neither on its own page, beside the slice sentence) does not reproduce: neither is listed, and nothing is marked current by design.",
+   "evidence": [
+    "apps/e2e/ux-output/walk/c854-desk/c854-recheck-desk.json",
+    "apps/e2e/ux-output/walk/c854-touch/c854-recheck-touch.json",
+    "apps/e2e/ux-output/walk/c854-desk/c854-D-sidebar-1440-light.png",
+    "apps/e2e/ux-output/walk/c854-desk/c854-D-calendar-1440-light.png",
+    "apps/e2e/ux-output/walk/c854-desk/c854-D-search-1440-dark.png",
+    "apps/e2e/ux-output/walk/c854-touch/c854-D-drawer-375.png",
+    "apps/e2e/ux-output/walk/c854-touch/c854-D-calendar-375-drawer.png"
+   ]
+  },
+  "C85-L6-001": {
+   "verdict": "gone",
+   "method": "c854-recheck-desk.js key D-1440-<theme> and c854-recheck-touch.js key D-375 (walk daemons on the static build of CY 69ef4c5 (static.mjs apps/web/dist/web/browser 4202; walkd.mjs --static 4202): c854-desk (host 4369, ctl 5369, 1440x900 mouse; theme switched in the batch) and c854-touch (host 4370, ctl 5370, 375x812 touch; 320x640 and dark where read), batches run through c853-run.mjs): agent-heavy; the sidebar at 1440 (light and dark) lists Home, 🤖 Work Manager, 🔌 Agent operations, Settings, AI & Agents, Archived projects, and the 375 drawer Home PROJECTS 🤖 Work Manager 🔌 Agent operations Settings AI & Agents Archived projects Close navigation: neither Calendar nor Search. Typed, /calendar reads \"Calendar There is no workspace calendar yet. Each task shows its due date on its project’s page. Go to Home\" and /search \"Search There is no workspace search yet. Your projects are listed in the sidebar. Go to Home\" (h1 Calendar and Search, titles kept), with no slice or § citation; the navigation marks nothing current on either (aria-current 0, .active 0 at 1440 and in the 375 drawer); Go to Home leads to /app. C85-L6-001 (\"arrives in Slice 18 (§37)\" / \"… in Slice 21 (§40, §41)\") does not reproduce: the words are plain.",
+   "evidence": [
+    "apps/e2e/ux-output/walk/c854-desk/c854-recheck-desk.json",
+    "apps/e2e/ux-output/walk/c854-touch/c854-recheck-touch.json",
+    "apps/e2e/ux-output/walk/c854-desk/c854-D-sidebar-1440-light.png",
+    "apps/e2e/ux-output/walk/c854-desk/c854-D-calendar-1440-light.png",
+    "apps/e2e/ux-output/walk/c854-desk/c854-D-search-1440-dark.png",
+    "apps/e2e/ux-output/walk/c854-touch/c854-D-drawer-375.png",
+    "apps/e2e/ux-output/walk/c854-touch/c854-D-calendar-375-drawer.png"
+   ]
+  },
+  "C82-L6-016": {
+   "verdict": "gone",
+   "method": "c854-recheck-desk.js key D-1440-<theme> and c854-recheck-touch.js key D-375 (walk daemons on the static build of CY 69ef4c5 (static.mjs apps/web/dist/web/browser 4202; walkd.mjs --static 4202): c854-desk (host 4369, ctl 5369, 1440x900 mouse; theme switched in the batch) and c854-touch (host 4370, ctl 5370, 375x812 touch; 320x640 and dark where read), batches run through c853-run.mjs): agent-heavy; the sidebar at 1440 (light and dark) lists Home, 🤖 Work Manager, 🔌 Agent operations, Settings, AI & Agents, Archived projects, and the 375 drawer Home PROJECTS 🤖 Work Manager 🔌 Agent operations Settings AI & Agents Archived projects Close navigation: neither Calendar nor Search. Typed, /calendar reads \"Calendar There is no workspace calendar yet. Each task shows its due date on its project’s page. Go to Home\" and /search \"Search There is no workspace search yet. Your projects are listed in the sidebar. Go to Home\" (h1 Calendar and Search, titles kept), with no slice or § citation; the navigation marks nothing current on either (aria-current 0, .active 0 at 1440 and in the 375 drawer); Go to Home leads to /app. C82-L6-016 (S3; the pages' slice and § words) does not reproduce, with C85-L6-001 (Open question 5 (a)).",
+   "evidence": [
+    "apps/e2e/ux-output/walk/c854-desk/c854-recheck-desk.json",
+    "apps/e2e/ux-output/walk/c854-touch/c854-recheck-touch.json",
+    "apps/e2e/ux-output/walk/c854-desk/c854-D-sidebar-1440-light.png",
+    "apps/e2e/ux-output/walk/c854-desk/c854-D-calendar-1440-light.png",
+    "apps/e2e/ux-output/walk/c854-desk/c854-D-search-1440-dark.png",
+    "apps/e2e/ux-output/walk/c854-touch/c854-D-drawer-375.png",
+    "apps/e2e/ux-output/walk/c854-touch/c854-D-calendar-375-drawer.png"
+   ]
+  }
+ },
+ "guards": {
+  "method": "Step 7a at CY 69ef4c5, after the combined real use of Slices 85.4 and 85.5 (note-2026-12-15-001 to -003), on the same walk daemons on the static build of CY 69ef4c5 (static.mjs apps/web/dist/web/browser 4202; walkd.mjs --static 4202). axe: c854-guards.mjs (AxeBuilder with target-size, reduced motion, as capture.ts runs it) over the cells RU, RT, RL and RP change, both themes at 1440, 1024 and 375 and the 320 run's light cells (task-remove-feedback in all four of its panels): 62 cells, 0 serious, 0 critical (moderate: the Lab's heading-order 1 and landmark-unique 3, as before). T05 (c854-t05.js, 1440 mouse): completed in 2 clicks (baseline 2). T07 (c854-t07-rewalk.js, keyboard only, dark 1440x900 and light 375x812 without touch): completed, 0 dead ends both. The 85.3 script c853-t07-rewalk.js, run unchanged at CY dark 1440, Tabbed 150 times for \"Add a section\" and stopped: Slice 85.5 renamed the end insertion point \"Add section\" (the 53rd stop), so c854-t07-rewalk.js accepts either name; no product change.",
+  "axe": [
+   {
+    "cell": "kitchen-remove-feedback",
+    "theme": "light",
+    "width": 1440,
+    "serious": 0,
+    "critical": 0,
+    "evidence": [
+     "apps/e2e/ux-output/walk/c854-guards/axe-kitchen-remove-feedback-light-1440.json"
+    ]
+   },
+   {
+    "cell": "kitchen-remove-feedback",
+    "theme": "dark",
+    "width": 1440,
+    "serious": 0,
+    "critical": 0,
+    "evidence": [
+     "apps/e2e/ux-output/walk/c854-guards/axe-kitchen-remove-feedback-dark-1440.json"
+    ]
+   },
+   {
+    "cell": "prototype-design",
+    "theme": "light",
+    "width": 1440,
+    "serious": 0,
+    "critical": 0,
+    "evidence": [
+     "apps/e2e/ux-output/walk/c854-guards/axe-prototype-design-light-1440.json"
+    ]
+   },
+   {
+    "cell": "prototype-design",
+    "theme": "dark",
+    "width": 1440,
+    "serious": 0,
+    "critical": 0,
+    "evidence": [
+     "apps/e2e/ux-output/walk/c854-guards/axe-prototype-design-dark-1440.json"
+    ]
+   },
+   {
+    "cell": "calendar",
+    "theme": "light",
+    "width": 1440,
+    "serious": 0,
+    "critical": 0,
+    "evidence": [
+     "apps/e2e/ux-output/walk/c854-guards/axe-calendar-light-1440.json"
+    ]
+   },
+   {
+    "cell": "calendar",
+    "theme": "dark",
+    "width": 1440,
+    "serious": 0,
+    "critical": 0,
+    "evidence": [
+     "apps/e2e/ux-output/walk/c854-guards/axe-calendar-dark-1440.json"
+    ]
+   },
+   {
+    "cell": "search",
+    "theme": "light",
+    "width": 1440,
+    "serious": 0,
+    "critical": 0,
+    "evidence": [
+     "apps/e2e/ux-output/walk/c854-guards/axe-search-light-1440.json"
+    ]
+   },
+   {
+    "cell": "search",
+    "theme": "dark",
+    "width": 1440,
+    "serious": 0,
+    "critical": 0,
+    "evidence": [
+     "apps/e2e/ux-output/walk/c854-guards/axe-search-dark-1440.json"
+    ]
+   },
+   {
+    "cell": "empty-dashboard",
+    "theme": "light",
+    "width": 1440,
+    "serious": 0,
+    "critical": 0,
+    "evidence": [
+     "apps/e2e/ux-output/walk/c854-guards/axe-empty-dashboard-light-1440.json"
+    ]
+   },
+   {
+    "cell": "empty-dashboard",
+    "theme": "dark",
+    "width": 1440,
+    "serious": 0,
+    "critical": 0,
+    "evidence": [
+     "apps/e2e/ux-output/walk/c854-guards/axe-empty-dashboard-dark-1440.json"
+    ]
+   },
+   {
+    "cell": "empty-dashboard",
+    "theme": "light",
+    "width": 1024,
+    "serious": 0,
+    "critical": 0,
+    "evidence": [
+     "apps/e2e/ux-output/walk/c854-guards/axe-empty-dashboard-light-1024.json"
+    ]
+   },
+   {
+    "cell": "empty-dashboard",
+    "theme": "dark",
+    "width": 1024,
+    "serious": 0,
+    "critical": 0,
+    "evidence": [
+     "apps/e2e/ux-output/walk/c854-guards/axe-empty-dashboard-dark-1024.json"
+    ]
+   },
+   {
+    "cell": "personal-workspace-dashboard",
+    "theme": "light",
+    "width": 1440,
+    "serious": 0,
+    "critical": 0,
+    "evidence": [
+     "apps/e2e/ux-output/walk/c854-guards/axe-personal-workspace-dashboard-light-1440.json"
+    ]
+   },
+   {
+    "cell": "personal-workspace-dashboard",
+    "theme": "dark",
+    "width": 1440,
+    "serious": 0,
+    "critical": 0,
+    "evidence": [
+     "apps/e2e/ux-output/walk/c854-guards/axe-personal-workspace-dashboard-dark-1440.json"
+    ]
+   },
+   {
+    "cell": "personal-workspace-dashboard",
+    "theme": "light",
+    "width": 1024,
+    "serious": 0,
+    "critical": 0,
+    "evidence": [
+     "apps/e2e/ux-output/walk/c854-guards/axe-personal-workspace-dashboard-light-1024.json"
+    ]
+   },
+   {
+    "cell": "personal-workspace-dashboard",
+    "theme": "dark",
+    "width": 1024,
+    "serious": 0,
+    "critical": 0,
+    "evidence": [
+     "apps/e2e/ux-output/walk/c854-guards/axe-personal-workspace-dashboard-dark-1024.json"
+    ]
+   },
+   {
+    "cell": "busy-week-dashboard",
+    "theme": "light",
+    "width": 1440,
+    "serious": 0,
+    "critical": 0,
+    "evidence": [
+     "apps/e2e/ux-output/walk/c854-guards/axe-busy-week-dashboard-light-1440.json"
+    ]
+   },
+   {
+    "cell": "busy-week-dashboard",
+    "theme": "dark",
+    "width": 1440,
+    "serious": 0,
+    "critical": 0,
+    "evidence": [
+     "apps/e2e/ux-output/walk/c854-guards/axe-busy-week-dashboard-dark-1440.json"
+    ]
+   },
+   {
+    "cell": "busy-week-dashboard",
+    "theme": "light",
+    "width": 1024,
+    "serious": 0,
+    "critical": 0,
+    "evidence": [
+     "apps/e2e/ux-output/walk/c854-guards/axe-busy-week-dashboard-light-1024.json"
+    ]
+   },
+   {
+    "cell": "busy-week-dashboard",
+    "theme": "dark",
+    "width": 1024,
+    "serious": 0,
+    "critical": 0,
+    "evidence": [
+     "apps/e2e/ux-output/walk/c854-guards/axe-busy-week-dashboard-dark-1024.json"
+    ]
+   },
+   {
+    "cell": "nested-projects-dashboard",
+    "theme": "light",
+    "width": 1440,
+    "serious": 0,
+    "critical": 0,
+    "evidence": [
+     "apps/e2e/ux-output/walk/c854-guards/axe-nested-projects-dashboard-light-1440.json"
+    ]
+   },
+   {
+    "cell": "nested-projects-dashboard",
+    "theme": "dark",
+    "width": 1440,
+    "serious": 0,
+    "critical": 0,
+    "evidence": [
+     "apps/e2e/ux-output/walk/c854-guards/axe-nested-projects-dashboard-dark-1440.json"
+    ]
+   },
+   {
+    "cell": "nested-projects-dashboard",
+    "theme": "light",
+    "width": 1024,
+    "serious": 0,
+    "critical": 0,
+    "evidence": [
+     "apps/e2e/ux-output/walk/c854-guards/axe-nested-projects-dashboard-light-1024.json"
+    ]
+   },
+   {
+    "cell": "nested-projects-dashboard",
+    "theme": "dark",
+    "width": 1024,
+    "serious": 0,
+    "critical": 0,
+    "evidence": [
+     "apps/e2e/ux-output/walk/c854-guards/axe-nested-projects-dashboard-dark-1024.json"
+    ]
+   },
+   {
+    "cell": "overdue-chaos-dashboard",
+    "theme": "light",
+    "width": 1440,
+    "serious": 0,
+    "critical": 0,
+    "evidence": [
+     "apps/e2e/ux-output/walk/c854-guards/axe-overdue-chaos-dashboard-light-1440.json"
+    ]
+   },
+   {
+    "cell": "overdue-chaos-dashboard",
+    "theme": "dark",
+    "width": 1440,
+    "serious": 0,
+    "critical": 0,
+    "evidence": [
+     "apps/e2e/ux-output/walk/c854-guards/axe-overdue-chaos-dashboard-dark-1440.json"
+    ]
+   },
+   {
+    "cell": "overdue-chaos-dashboard",
+    "theme": "light",
+    "width": 1024,
+    "serious": 0,
+    "critical": 0,
+    "evidence": [
+     "apps/e2e/ux-output/walk/c854-guards/axe-overdue-chaos-dashboard-light-1024.json"
+    ]
+   },
+   {
+    "cell": "overdue-chaos-dashboard",
+    "theme": "dark",
+    "width": 1024,
+    "serious": 0,
+    "critical": 0,
+    "evidence": [
+     "apps/e2e/ux-output/walk/c854-guards/axe-overdue-chaos-dashboard-dark-1024.json"
+    ]
+   },
+   {
+    "cell": "agent-heavy-dashboard",
+    "theme": "light",
+    "width": 1440,
+    "serious": 0,
+    "critical": 0,
+    "evidence": [
+     "apps/e2e/ux-output/walk/c854-guards/axe-agent-heavy-dashboard-light-1440.json"
+    ]
+   },
+   {
+    "cell": "agent-heavy-dashboard",
+    "theme": "dark",
+    "width": 1440,
+    "serious": 0,
+    "critical": 0,
+    "evidence": [
+     "apps/e2e/ux-output/walk/c854-guards/axe-agent-heavy-dashboard-dark-1440.json"
+    ]
+   },
+   {
+    "cell": "agent-heavy-dashboard",
+    "theme": "light",
+    "width": 1024,
+    "serious": 0,
+    "critical": 0,
+    "evidence": [
+     "apps/e2e/ux-output/walk/c854-guards/axe-agent-heavy-dashboard-light-1024.json"
+    ]
+   },
+   {
+    "cell": "agent-heavy-dashboard",
+    "theme": "dark",
+    "width": 1024,
+    "serious": 0,
+    "critical": 0,
+    "evidence": [
+     "apps/e2e/ux-output/walk/c854-guards/axe-agent-heavy-dashboard-dark-1024.json"
+    ]
+   },
+   {
+    "cell": "kitchen-remove-feedback",
+    "theme": "light",
+    "width": 375,
+    "serious": 0,
+    "critical": 0,
+    "evidence": [
+     "apps/e2e/ux-output/walk/c854-guards/axe-kitchen-remove-feedback-light-375.json"
+    ]
+   },
+   {
+    "cell": "kitchen-remove-feedback",
+    "theme": "dark",
+    "width": 375,
+    "serious": 0,
+    "critical": 0,
+    "evidence": [
+     "apps/e2e/ux-output/walk/c854-guards/axe-kitchen-remove-feedback-dark-375.json"
+    ]
+   },
+   {
+    "cell": "kitchen-remove-feedback",
+    "theme": "light",
+    "width": 320,
+    "serious": 0,
+    "critical": 0,
+    "evidence": [
+     "apps/e2e/ux-output/walk/c854-guards/axe-kitchen-remove-feedback-light-320.json"
+    ]
+   },
+   {
+    "cell": "task-remove-feedback",
+    "theme": "light",
+    "width": 375,
+    "serious": 0,
+    "critical": 0,
+    "evidence": [
+     "apps/e2e/ux-output/walk/c854-guards/axe-task-remove-feedback-light-375.json"
+    ]
+   },
+   {
+    "cell": "task-remove-feedback",
+    "theme": "dark",
+    "width": 375,
+    "serious": 0,
+    "critical": 0,
+    "evidence": [
+     "apps/e2e/ux-output/walk/c854-guards/axe-task-remove-feedback-dark-375.json"
+    ]
+   },
+   {
+    "cell": "task-remove-feedback",
+    "theme": "light",
+    "width": 320,
+    "serious": 0,
+    "critical": 0,
+    "evidence": [
+     "apps/e2e/ux-output/walk/c854-guards/axe-task-remove-feedback-light-320.json"
+    ]
+   },
+   {
+    "cell": "task-remove-feedback",
+    "theme": "dark",
+    "width": 320,
+    "serious": 0,
+    "critical": 0,
+    "evidence": [
+     "apps/e2e/ux-output/walk/c854-guards/axe-task-remove-feedback-dark-320.json"
+    ]
+   },
+   {
+    "cell": "prototype-design",
+    "theme": "light",
+    "width": 375,
+    "serious": 0,
+    "critical": 0,
+    "evidence": [
+     "apps/e2e/ux-output/walk/c854-guards/axe-prototype-design-light-375.json"
+    ]
+   },
+   {
+    "cell": "prototype-design",
+    "theme": "dark",
+    "width": 375,
+    "serious": 0,
+    "critical": 0,
+    "evidence": [
+     "apps/e2e/ux-output/walk/c854-guards/axe-prototype-design-dark-375.json"
+    ]
+   },
+   {
+    "cell": "prototype-design",
+    "theme": "light",
+    "width": 320,
+    "serious": 0,
+    "critical": 0,
+    "evidence": [
+     "apps/e2e/ux-output/walk/c854-guards/axe-prototype-design-light-320.json"
+    ]
+   },
+   {
+    "cell": "calendar",
+    "theme": "light",
+    "width": 375,
+    "serious": 0,
+    "critical": 0,
+    "evidence": [
+     "apps/e2e/ux-output/walk/c854-guards/axe-calendar-light-375.json"
+    ]
+   },
+   {
+    "cell": "calendar",
+    "theme": "dark",
+    "width": 375,
+    "serious": 0,
+    "critical": 0,
+    "evidence": [
+     "apps/e2e/ux-output/walk/c854-guards/axe-calendar-dark-375.json"
+    ]
+   },
+   {
+    "cell": "calendar",
+    "theme": "light",
+    "width": 320,
+    "serious": 0,
+    "critical": 0,
+    "evidence": [
+     "apps/e2e/ux-output/walk/c854-guards/axe-calendar-light-320.json"
+    ]
+   },
+   {
+    "cell": "search",
+    "theme": "light",
+    "width": 375,
+    "serious": 0,
+    "critical": 0,
+    "evidence": [
+     "apps/e2e/ux-output/walk/c854-guards/axe-search-light-375.json"
+    ]
+   },
+   {
+    "cell": "search",
+    "theme": "dark",
+    "width": 375,
+    "serious": 0,
+    "critical": 0,
+    "evidence": [
+     "apps/e2e/ux-output/walk/c854-guards/axe-search-dark-375.json"
+    ]
+   },
+   {
+    "cell": "search",
+    "theme": "light",
+    "width": 320,
+    "serious": 0,
+    "critical": 0,
+    "evidence": [
+     "apps/e2e/ux-output/walk/c854-guards/axe-search-light-320.json"
+    ]
+   },
+   {
+    "cell": "empty-dashboard",
+    "theme": "light",
+    "width": 375,
+    "serious": 0,
+    "critical": 0,
+    "evidence": [
+     "apps/e2e/ux-output/walk/c854-guards/axe-empty-dashboard-light-375.json"
+    ]
+   },
+   {
+    "cell": "empty-dashboard",
+    "theme": "dark",
+    "width": 375,
+    "serious": 0,
+    "critical": 0,
+    "evidence": [
+     "apps/e2e/ux-output/walk/c854-guards/axe-empty-dashboard-dark-375.json"
+    ]
+   },
+   {
+    "cell": "personal-workspace-dashboard",
+    "theme": "light",
+    "width": 375,
+    "serious": 0,
+    "critical": 0,
+    "evidence": [
+     "apps/e2e/ux-output/walk/c854-guards/axe-personal-workspace-dashboard-light-375.json"
+    ]
+   },
+   {
+    "cell": "personal-workspace-dashboard",
+    "theme": "dark",
+    "width": 375,
+    "serious": 0,
+    "critical": 0,
+    "evidence": [
+     "apps/e2e/ux-output/walk/c854-guards/axe-personal-workspace-dashboard-dark-375.json"
+    ]
+   },
+   {
+    "cell": "busy-week-dashboard",
+    "theme": "light",
+    "width": 375,
+    "serious": 0,
+    "critical": 0,
+    "evidence": [
+     "apps/e2e/ux-output/walk/c854-guards/axe-busy-week-dashboard-light-375.json"
+    ]
+   },
+   {
+    "cell": "busy-week-dashboard",
+    "theme": "dark",
+    "width": 375,
+    "serious": 0,
+    "critical": 0,
+    "evidence": [
+     "apps/e2e/ux-output/walk/c854-guards/axe-busy-week-dashboard-dark-375.json"
+    ]
+   },
+   {
+    "cell": "nested-projects-dashboard",
+    "theme": "light",
+    "width": 375,
+    "serious": 0,
+    "critical": 0,
+    "evidence": [
+     "apps/e2e/ux-output/walk/c854-guards/axe-nested-projects-dashboard-light-375.json"
+    ]
+   },
+   {
+    "cell": "nested-projects-dashboard",
+    "theme": "dark",
+    "width": 375,
+    "serious": 0,
+    "critical": 0,
+    "evidence": [
+     "apps/e2e/ux-output/walk/c854-guards/axe-nested-projects-dashboard-dark-375.json"
+    ]
+   },
+   {
+    "cell": "overdue-chaos-dashboard",
+    "theme": "light",
+    "width": 375,
+    "serious": 0,
+    "critical": 0,
+    "evidence": [
+     "apps/e2e/ux-output/walk/c854-guards/axe-overdue-chaos-dashboard-light-375.json"
+    ]
+   },
+   {
+    "cell": "overdue-chaos-dashboard",
+    "theme": "dark",
+    "width": 375,
+    "serious": 0,
+    "critical": 0,
+    "evidence": [
+     "apps/e2e/ux-output/walk/c854-guards/axe-overdue-chaos-dashboard-dark-375.json"
+    ]
+   },
+   {
+    "cell": "agent-heavy-dashboard",
+    "theme": "light",
+    "width": 375,
+    "serious": 0,
+    "critical": 0,
+    "evidence": [
+     "apps/e2e/ux-output/walk/c854-guards/axe-agent-heavy-dashboard-light-375.json"
+    ]
+   },
+   {
+    "cell": "agent-heavy-dashboard",
+    "theme": "dark",
+    "width": 375,
+    "serious": 0,
+    "critical": 0,
+    "evidence": [
+     "apps/e2e/ux-output/walk/c854-guards/axe-agent-heavy-dashboard-dark-375.json"
+    ]
+   },
+   {
+    "cell": "phone-menu",
+    "theme": "light",
+    "width": 375,
+    "serious": 0,
+    "critical": 0,
+    "evidence": [
+     "apps/e2e/ux-output/walk/c854-guards/axe-phone-menu-light-375.json"
+    ]
+   },
+   {
+    "cell": "phone-menu",
+    "theme": "dark",
+    "width": 375,
+    "serious": 0,
+    "critical": 0,
+    "evidence": [
+     "apps/e2e/ux-output/walk/c854-guards/axe-phone-menu-dark-375.json"
+    ]
+   }
+  ],
+  "t05": {
+   "status": "completed",
+   "clicks": 2,
+   "baselineClicks": 2,
+   "keystrokes": 0,
+   "deadEnds": 0,
+   "evidence": [
+    "apps/e2e/ux-output/walk/c854-guards/t05.json",
+    "apps/e2e/ux-output/walk/c854-desk/c854-t05-1-removed.png",
+    "apps/e2e/ux-output/walk/c854-desk/c854-t05-2-undone.png"
+   ]
+  },
+  "t07": [
+   {
+    "theme": "dark",
+    "viewport": "1440x900",
+    "deadEnds": 0,
+    "completed": true,
+    "keys": 108,
+    "evidence": [
+     "apps/e2e/ux-output/walk/c854-guards/t07-dark-1440.json",
+     "apps/e2e/ux-output/walk/c854-desk/c854-t07-dark-1440-01-tab-reaches-the-end-add-sectio.png"
+    ]
+   },
+   {
+    "theme": "light",
+    "viewport": "375x812",
+    "deadEnds": 0,
+    "completed": true,
+    "keys": 92,
+    "evidence": [
+     "apps/e2e/ux-output/walk/c854-guards/t07-light-375.json",
+     "apps/e2e/ux-output/walk/c854-t07-light/c854-t07-light-375-01-tab-reaches-the-end-add-sectio.png"
+    ]
+   }
+  ]
+ }
+}

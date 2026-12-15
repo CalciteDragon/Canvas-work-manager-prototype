@@ -1,6 +1,9 @@
+import { reflectComponentType } from '@angular/core';
 import { SECTION_CAPABILITIES, displayNameOf, sectionCapabilityOf, sectionConfigRefusal, sectionKindOf, type SectionConfig } from '@cwm/contracts';
 import { describe, expect, it } from 'vitest';
 import { SECTION_REGISTRY, definitionFor } from './registry';
+import { ICON_NAMES } from '../../../shared/components/icon/icon';
+import { PROJECT_PAGE_REGISTRY } from '../project-page-registry';
 
 /**
  * Deliberately generic. Asserting each definition's default config against its own
@@ -9,6 +12,17 @@ import { SECTION_REGISTRY, definitionFor } from './registry';
  * prove. That round trip belongs to the owning section's spec.
  */
 describe('SECTION_REGISTRY (§29)', () => {
+  // Slice 72 (L2-013, W1-012, W4-009): one SVG set; a page and a section type never share a mark,
+  // and the Task List mark is a list, not a ticked box.
+  it('names a mark from the shared icon set for every type, distinct from every page kind', () => {
+    for (const { type, icon } of SECTION_REGISTRY) expect(ICON_NAMES as readonly string[], type).toContain(icon);
+    const pageMarks = new Set<string>(PROJECT_PAGE_REGISTRY.map(({ icon }) => icon));
+    for (const { type, icon } of SECTION_REGISTRY) {
+      if (type !== 'reflections') expect(pageMarks.has(icon), type).toBe(false);
+    }
+    expect(definitionFor('task-list')?.icon).toBe('task-list');
+  });
+
   it('ships the §30 section types that exist', () => {
     expect(SECTION_REGISTRY.map((definition) => definition.type)).toEqual(['markdown', 'task-list', 'progress', 'reflections', 'timeline', 'recent-activity']);
   });
@@ -62,6 +76,23 @@ describe('SECTION_REGISTRY (§29)', () => {
     // Retired at schema version 6 (Slice 63): no stored document holds one, and none can be created.
     expect(definitionFor('rich-text')).toBeUndefined();
     expect(definitionFor('sub-projects')).toBeUndefined();
+  });
+
+  it('marks only Task List as reporting a header summary, and every marked type declares the input (Slice 79, L4-023)', () => {
+    // A frame sets `reportSummary` only on a marked type; an undeclared input would be NG0303.
+    expect(SECTION_REGISTRY.filter((definition) => definition.summary).map(({ type }) => type)).toEqual(['task-list']);
+    for (const definition of SECTION_REGISTRY) {
+      const inputs = reflectComponentType(definition.component)!.inputs.map(({ propName }) => propName);
+      expect(inputs.includes('reportSummary'), definition.type).toBe(definition.summary === true);
+    }
+  });
+
+  it('marks only Task List as taking an arrival, and every marked type declares its three inputs (Slice 82.1, R2.2)', () => {
+    expect(SECTION_REGISTRY.filter((definition) => definition.arrival).map(({ type }) => type)).toEqual(['task-list']);
+    for (const definition of SECTION_REGISTRY) {
+      const inputs = reflectComponentType(definition.component)!.inputs.map(({ propName }) => propName);
+      for (const name of ['arrival', 'reportArrival', 'arrivalMayMove']) expect(inputs.includes(name), `${definition.type} ${name}`).toBe(definition.arrival === true);
+    }
   });
 });
 

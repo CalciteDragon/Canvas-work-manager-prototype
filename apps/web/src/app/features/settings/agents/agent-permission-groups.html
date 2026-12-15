@@ -1,0 +1,32 @@
+<fieldset class="permission-groups">
+  <legend class="control-label">{{ legend() }}</legend>
+  <div class="permission-groups__grid">
+    @for (group of groups; track group.name; let index = $index) {
+      <div class="permission-groups__group" role="group" [attr.aria-labelledby]="idPrefix() + '-group-' + index" data-agent-permission-group>
+        <span class="permission-groups__name" [id]="idPrefix() + '-group-' + index">{{ group.name }}</span>
+        <div class="permission-groups__options">
+          @for (option of group.options; track option.key) {
+            <label class="permission-groups__option">
+              <input
+                class="checkbox"
+                data-agent-permission
+                type="checkbox"
+                [attr.data-permission]="option.key"
+                [attr.aria-label]="option.label"
+                [checked]="holds(option.key)"
+                [attr.aria-disabled]="busy() ? 'true' : null"
+                [attr.aria-describedby]="describedBy()?.permission === option.key ? describedBy()!.id : null"
+                (click)="guard($event)"
+                (change)="changed(option.key, $event)"
+              />
+              <span aria-hidden="true">{{ option.short }}</span>
+            </label>
+          }
+        </div>
+        @if (group.note; as note) {
+          <span class="permission-groups__note">{{ note }}</span>
+        }
+      </div>
+    }
+  </div>
+</fieldset>

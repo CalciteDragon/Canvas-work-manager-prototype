@@ -17,8 +17,8 @@ the adapters on the prototype's side, and the shell that every route shares.
   arrive before your response does, because the host flushes at commit.
 - **The panel must keep working at 100 % injected failure**, or it cannot turn the
   failures back off.
-- **Theme and persona interact.** Switching persona must repaint from the persona's own
-  preference, so the theme override must not persist.
+- **Appearance follows the device until explicitly chosen.** Persona switching preserves the
+  browser choice; Settings and the dev panel offer Match device.
 
 ## The shape, and the alternatives rejected
 
@@ -50,14 +50,28 @@ not started for three seconds — came from here
 ([decision](../../../decisions/2026-08-latency-and-failure-live-in-the-client.md)).
 `PROTOTYPE_CONTROL` is a separate port so the panel survives the failure rate it sets.
 
-**Theme is session-only.** `ThemeService` owns `data-theme` and nothing persists it, so
-switching persona repaints from `preferences.theme`; the panel deliberately keeps the
-theme out of the `sessionStorage` it uses for its other settings
-([decision](../../../decisions/2026-08-theme-selection-is-session-only.md)).
+**Theme follows the device and explicit choices persist.** `ThemeService` owns `data-theme`
+and guarded browser storage. The initializer applies it even outside the shell; persona
+preferences remain in contracts for fixtures but never seed appearance. Match device clears
+the override ([decision](../../../decisions/2026-10-theme-follows-device-and-persists.md)).
 
 **The project tree in `ShellStore` is derived view state, not an entity.** §23's
 "expand inline" is a rendering concern; it has no counterpart in contracts and must not
 get one.
+
+**The tree reads project place from a context, not from `ShellStore`** (Slice 81). A root's pages
+and the path to the current workstream are the project route's state (§20). The route publishes
+plain view data to the root-provided `NavigationContext`, keyed rather than cleared because the two
+project route configs re-create the publishing shell, and registers handlers rather than signals so
+nothing replays ([decision](../../../decisions/2026-11-navigation-reads-project-place-from-a-context.md)).
+
+**Pages ask the shell through a token, never its store.** Home's first run needs one shell fact,
+whether the workspace is empty, and one command, open the creation form. `SHELL_COMMANDS`, which
+`AppShell` provides as itself, gives exactly those, so `ShellStore` stays the shell's own (§20) and
+the drawer and form stay `AppShell`'s UI state. Emptiness is said only by a read that answered:
+an archived-only workspace is not empty, and the sidebar says "No active projects." rather than
+the false "No projects yet"
+([decision](../../../decisions/2026-11-empty-workspace-offers-the-first-project.md)).
 
 ## Consequences
 
@@ -72,6 +86,8 @@ get one.
 
 ## Decisions that shape this system
 
+- [Feedback is one toast with Undo](../../../decisions/2026-10-feedback-is-one-toast-with-undo.md) — the receipt port has an inert root default; the component controller composes it with shared feedback without importing a feature store.
+
 - [Actionable Archive and archived-project recovery](../../../decisions/2026-09-actionable-archive-and-archived-projects.md) — the shared gateway keeps workspace Settings off HTTP details.
 
 - [The gateway interface grows with its implementations](../../../decisions/2026-08-gateway-surface-grows-with-implementations.md)
@@ -79,7 +95,8 @@ get one.
 - [Latency and failure injection live in the client, not the host](../../../decisions/2026-08-latency-and-failure-live-in-the-client.md)
 - [How live reconnects recover derived project views](../../../decisions/2026-08-live-recovery-invalidates-derived-views.md)
 - [A theme change lasts the session, not the persona](../../../decisions/2026-08-theme-selection-is-session-only.md)
-- [Where the project navigation column lives](../../../decisions/2026-09-where-the-project-navigation-column-lives.md) — why it is *not* here
+- [The theme follows the device and explicit choices persist](../../../decisions/2026-10-theme-follows-device-and-persists.md)
+- [Where the project navigation column lives](../../../decisions/2026-09-where-the-project-navigation-column-lives.md) — why it was *not* here; amended: the column is deleted and the tree is the navigation (Slice 81)
 - [CORS on the host, not a dev-server proxy](../../../decisions/2026-08-host-cors-over-dev-proxy.md) — why the adapter talks to `:4310` directly
 - [Disposable removal and immediate canvas Undo](../../../decisions/2026-09-disposable-removal-and-immediate-undo.md) — the receipt-driven Undo seam beside section removal
 - [Section removal is one cascade gesture, and task Delete is reversible](../../../decisions/2026-09-one-step-section-removal-and-task-delete.md) — the gateway sends the section id alone
@@ -88,8 +105,19 @@ get one.
 - [The project header offers Undo and Redo of the displayed project's history](../../../decisions/2026-09-project-header-history-controls.md) — why the reporter port is core's and its default is inert
 - [Project creation belongs to the created project's history and can be recovered at its URL](../../../decisions/2026-09-project-creation-history.md) — the gateway validates the create receipt before the shell navigates
 - [Below 48rem the global sidebar is a modal drawer](../../../decisions/2026-09-phone-navigation-drawer.md) — the phone drawer, its focus rules and why its state is `AppShell`'s, not `ShellStore`'s
+- [Pending, saved and failed feedback stays on the object](../../../decisions/2026-10-feedback-stays-on-the-object.md) — the sidebar's New project refuses a blank name beside its field
+- [A failure speaks product words](../../../decisions/2026-10-failures-speak-product-words.md) — the sidebar's loading line, and its polite failure with Try again
+- [The navigation tree reads project place from a context](../../../decisions/2026-11-navigation-reads-project-place-from-a-context.md) — `NavigationContext`, the tree's two levels and the `nestedProjects` change
+- [Titles name the place most specific first, the h1 names the current page, and a skip link leads into main](../../../decisions/2026-11-document-titles-and-skip-link.md) — `DocumentTitle`, the skip link
+- [An empty workspace offers the first project](../../../decisions/2026-11-empty-workspace-offers-the-first-project.md) — `workspaceEmpty`, `SHELL_COMMANDS`, and the sidebar's archived-only wording
 
 ## Spec sections
 
 §8 core boundary · §9 gateway · §10 adapter · §18 identity · §19–§20 stores · §21–§23
 tokens, themes, shell · §47 flags · §62–§63 live updates and optimistic UI.
+
+The root [route-focus rule](../../../decisions/2026-10-route-focus-lands-lost-focus.md)
+recovers focus only when navigation lost it. Always moving to a heading would race history
+fragments and the phone drawer's existing main hand-off. Waiting for a rendered heading handles
+asynchronous project reads, and a bounded main fallback avoids waiting indefinitely. The rule
+knows no feature, which preserves core's boundary.

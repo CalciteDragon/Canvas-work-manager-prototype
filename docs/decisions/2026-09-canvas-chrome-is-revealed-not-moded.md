@@ -108,3 +108,38 @@ the arrows. The start edge is a pointer-only grip outside the tab order and the 
 tree. Rich Text fits its height to its content in script — on typing, on a saved-text change and
 on a width change — instead of CSS `field-sizing: content`, so Flow resizing reflows in every
 browser, not only Chromium.
+
+**Amended, 2026-10-14 (Slice 70 Gate 1).** Only the at-rest emphasis is reopened. Under principle 5 of the [Depth direction](2026-10-frosted-glass-depth-direction.md), section tools and insertion stay visible at low emphasis at rest on pointer devices and rise on hover or focus, and adding a section is a persistent affordance. The evidence: insertion appears only inside a 16 px gap, and only the top strip of its plus is clickable (W1-017, W1-018, L3-001). The reserved space, the no-mode rule and touch behaviour stand.
+
+**Amended, 2026-10-20 (Slice 76, accepted recommendations).**
+[Quiet section chrome](2026-10-section-chrome-is-quiet-at-rest.md) applies the same low rest
+emphasis to touch, superseding the touch exception above. The reserved slot and no-mode rule
+stand. A plain heading names the section; Rename is a separate tool, with a mouse-or-pen
+primary title click as an additional path. Enter or Escape returns focus to Rename, superseding
+the 2026-09-13 title-focus sentence. A toolbar has one Tab stop and Left/Right/Home/End roving;
+the Move grip now uses Up/Down only. Rename keeps its result callback; collapse adds per-frame
+pending and error inputs and becomes optimistic with an owed read for uncertain failures.
+
+The persistent Add a section is outside the drop list. Every painted insertion mark is inside
+its button's hit area. End resize reaches half the gap outward and one padding inward, while
+start retains its original width and straddle, visible only on item hover or focus. This also
+removes start's full rest visibility on coarse-pointer tablets; end keeps the keyboard path.
+The old end-overlay padding is removed. All insertion controls are inert while sorting.
+
+**Amended, 2026-12-02 (Slice 82.3, R6).** Add a section's "Add shortcut" corner button is replaced by a visible
+"What to add" choice ([decision](2026-12-add-a-section-offers-a-shortcut-choice.md)).
+
+**Amended, 2026-12-14 (Slice 85.5, step 4, design review rounds 1 and 2).** The start-edge resize grip is removed in
+both layouts on every pointer: dragging it moved the end edge, which read as broken. One handle remains, on the end
+edge, quiet at rest (about 3.5:1) and full ink while its card is hovered or holds focus; its touch target is 44 px
+(40 px at the canvas's end edge, where the gutter is narrower). While a resize runs every other handle and insertion
+point hides, and the resized card's header tools fade, returning on commit or cancel; a column guide beneath the
+cards and a span badge name the width in the layout's words (flow fractions, grid "*n* of 12"), and the polite live
+region clears before each announcement so a repeated sentence is read again. The handle's keyboard description shows
+as a tooltip on keyboard focus only; it is hoverable and Escape hides it, after first cancelling a pending width
+(WCAG 1.4.13). Dragging is not the only way to set a width (WCAG 2.5.7): a **Width** tool after Move opens the four
+widths as a menu of radio items on a fine pointer, and on touch the Section menu holds the same choice as a submenu;
+a choice commits through the resize's own path, so it is one undoable resize. Insertion is design A: a hairline with
+a 24 px chip between rows, a dashed ghost cell in a grid gap (hover or focus only on a fine pointer), and on touch a
+44 px row with a 32 px pill clear of the cards and no grid-gap controls. The no-mode rule, the reserved slot and the
+inert-while-sorting rule stand.

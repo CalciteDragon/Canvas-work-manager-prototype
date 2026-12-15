@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { RestoreStatusChoice } from '../../../shared/projects/restore-status-choice';
+import { Breadcrumb, type BreadcrumbItem } from '../../../shared/components/breadcrumb/breadcrumb';
 import { nameOf, ownedKindOf, type ProjectArchiveItem, type ProjectId, type ProjectRestoreStatus } from '@cwm/contracts';
 
 export interface ArchiveRestoreRequest {
@@ -16,7 +18,7 @@ export interface ArchiveRestoreRequest {
 @Component({
   selector: 'app-archived-region',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink],
+  imports: [Breadcrumb, RouterLink, RestoreStatusChoice],
   templateUrl: './archived-region.html',
   styleUrl: './archived-region.scss',
 })
@@ -34,8 +36,6 @@ export class ArchivedRegion {
 
   readonly restoreRequested = output<ArchiveRestoreRequest>();
   private readonly selectedProjectStatuses = signal<Record<string, ProjectRestoreStatus>>({});
-
-  protected readonly projectStatuses: ProjectRestoreStatus[] = ['planning', 'active', 'on_hold', 'completed'];
 
   readonly hidden = computed(() => this.items().length === 0);
 
@@ -73,10 +73,38 @@ export class ArchivedRegion {
     }
   }
 
+  /**
+   * Each row's origin as a path (Slice 81, W2-030): every project on it a link, then the page
+   * (a link where it can open), then the section. Memoised per item, so the inline breadcrumb's
+   * input keeps its identity between change-detection passes.
+   */
+  readonly originPaths = computed(() => new Map(this.items().map((item) => [item, this.originPath(item)])));
+
+  private originPath(item: ProjectArchiveItem): readonly BreadcrumbItem[] {
+    const sectionName = item.origin.sectionName;
+    const route = this.originRoute(item);
+    const fragment = this.originFragment(item);
+    // A workstream's Work canvas with no section to scroll to opens exactly what its project link
+    // opens; one tab stop per place, so the page is then text.
+    const repeatsProject = route !== null && route.length === 2 && fragment === undefined;
+    const projects = item.origin.breadcrumb.map(({ projectId, name }): BreadcrumbItem => ({ label: name, link: ['/projects', projectId] }));
+    const last = projects.at(-1);
+    // Q5 (d): a root's first page is named by its project, so the path ends there and the project's
+    // link opens the page (and its section) itself.
+    if (item.origin.pageKind === 'home' && route !== null && last !== undefined) {
+      return [...projects.slice(0, -1), { ...last, link: route, fragment },
+        ...(sectionName === undefined ? [] : [{ label: sectionName, link: null }])];
+    }
+    return [
+      ...projects,
+      { label: this.originPageLabel(item), link: repeatsProject ? null : route, fragment },
+      ...(sectionName === undefined ? [] : [{ label: sectionName, link: null }]),
+    ];
+  }
+
   originPageLabel(item: ProjectArchiveItem): string {
     const label = this.pageLabels[item.origin.pageKind] ?? item.origin.pageKind;
-    if (!item.origin.pageEnabled) return `${label} (disabled)`;
-    return item.origin.pageKind === 'reflections' ? `${label} (not rendered yet)` : label;
+    return item.origin.pageEnabled ? label : `${label} (disabled)`;
   }
 
   originRoute(item: ProjectArchiveItem): readonly unknown[] | null {
@@ -85,11 +113,18 @@ export class ArchivedRegion {
       return ['/projects', item.origin.projectId, 'pages', 'home'];
     }
     if (item.origin.pageKind === 'work') return ['/projects', item.origin.projectId];
+    if (item.origin.pageKind === 'reflections') return ['/projects', item.origin.projectId, 'pages', 'reflections'];
     return null;
   }
 
+  /**
+   * The origin section's fragment, only where it can match (82.3 R1.1): an archived section is the
+   * item itself and is not on the canvas, and the Reflections page is not a canvas. Every other listed
+   * item's section is live, since §31 suppresses the rows of an archived section.
+   */
   originFragment(item: ProjectArchiveItem): string | undefined {
-    return item.origin.sectionId === undefined ? undefined : `section-${item.origin.sectionId}`;
+    if (item.origin.sectionId === undefined || item.kind === 'section' || item.origin.pageKind === 'reflections') return undefined;
+    return `section-${item.origin.sectionId}`;
   }
 
   /** The breadcrumb carries the owner name even when that project is archived. */
@@ -109,7 +144,7 @@ export class ArchivedRegion {
   causeLabel(item: ProjectArchiveItem): string {
     switch (item.cause.kind) {
       case 'own':
-        return 'Archived directly';
+        return 'Archived on its own';
       case 'section-cascade':
         return 'Archived with its section';
       case 'task-cascade':
@@ -135,8 +170,11 @@ export class ArchivedRegion {
     }
   }
 
-  /** The exact `archivedWithSectionId` count for an archived container. */
+  /** The exact `archivedWithSectionId` count for an archived container; what a workstream brings back. */
   cascadeLabel(item: ProjectArchiveItem): string | null {
+    if (item.kind === 'subproject') {
+      return item.cascadeCount === undefined ? null : `Comes back with ${item.cascadeCount} workstream${item.cascadeCount === 1 ? '' : 's'}`;
+    }
     if (item.kind !== 'section' || item.cascadeCount === undefined) return null;
     const ownedData = item.recovery?.kind === 'owned-content' ? item.recovery.ownedData : ownedKindOf(item.section.type);
     if (ownedData === undefined) return null;
@@ -203,16 +241,15 @@ export class ArchivedRegion {
     return this.selectedProjectStatuses()[this.idOf(item)] ?? 'active';
   }
 
-  selectProjectStatus(item: ProjectArchiveItem, event: Event): void {
+  /** A workstream row's `RestoreStatusChoice` reports its status here, so a re-read keeps it. */
+  selectProjectStatus(item: ProjectArchiveItem, status: ProjectRestoreStatus): void {
     if (item.kind !== 'subproject') return;
-    const status = (event.target as HTMLSelectElement).value as ProjectRestoreStatus;
-    if (!this.projectStatuses.includes(status)) return;
     this.selectedProjectStatuses.update((statuses) => ({ ...statuses, [item.project.id]: status }));
   }
 
-  restore(item: ProjectArchiveItem): void {
+  restore(item: ProjectArchiveItem, status = this.projectStatus(item)): void {
     if (!this.canRestore(item)) return;
-    this.restoreRequested.emit({ item, status: this.projectStatus(item) });
+    this.restoreRequested.emit({ item, status });
   }
 
   private rows(ownedData: 'tasks' | 'reflections', count: number): string {
@@ -222,6 +259,11 @@ export class ArchivedRegion {
   private noun(ownedData: 'tasks' | 'reflections', count: number): string {
     const singular = ownedData === 'tasks' ? 'task' : 'reflection';
     return count === 1 ? singular : `${singular}s`;
+  }
+
+  /** The item's `h2` id, which names its `article` (Slice 85.2 R10). */
+  nameId(item: ProjectArchiveItem): string {
+    return `archived-name-${this.idOf(item)}`;
   }
 
   idOf(item: ProjectArchiveItem): string {

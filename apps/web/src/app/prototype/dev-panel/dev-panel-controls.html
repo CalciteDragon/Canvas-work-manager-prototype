@@ -65,19 +65,15 @@
         data-panel-theme
         type="button"
         [attr.data-theme-option]="option"
-        [attr.aria-pressed]="theme() === option"
+        [attr.aria-pressed]="!followsDevice() && theme() === option"
         (click)="setTheme(option)"
       >
         {{ option }}
       </button>
     }
+    <button data-panel-match-device type="button" [attr.aria-pressed]="followsDevice()" (click)="matchDevice()">Match device</button>
   </div>
-  <p class="dev-panel__hint">Session only — the persona's own preference wins on reload (§22).</p>
-</section>
-
-<section class="dev-panel__group" aria-labelledby="dev-panel-layout">
-  <h3 id="dev-panel-layout">Layout mode</h3>
-  <app-project-layout-control [projectId]="projectId()" />
+  <p class="dev-panel__hint">An explicit choice persists in this browser. Match device follows device changes live (§22).</p>
 </section>
 
 <section class="dev-panel__group" aria-labelledby="dev-panel-ai">
@@ -97,8 +93,8 @@
     }
   </div>
   <p class="dev-panel__hint">
-    <code>real</code> is a stub that fails loudly (§44) — the dashboard errors as a whole,
-    because the digest is part of that one read.
+    <code>real</code> is a stub that fails loudly (§44) — only the Daily Digest fails; every
+    other widget still loads, and the reason is printed on the host’s console.
   </p>
 </section>
 
@@ -135,8 +131,7 @@
     }
   </div>
   <p class="dev-panel__hint">
-    Applied in the gateway, so §63's optimistic writes revert. This panel is not affected —
-    except Layout Mode above.
+    Applied in the gateway, so §63's optimistic writes revert. This panel is not affected.
   </p>
 </section>
 

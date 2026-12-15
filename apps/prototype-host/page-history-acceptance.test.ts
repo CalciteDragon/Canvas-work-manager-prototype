@@ -146,8 +146,8 @@ describe('optional-page history over a persisted file (Slice 38)', () => {
     const created = await host.api.pages.setEnabled(DEMO, root, { kind: 'reflections', enabled: true });
     const disabled = await host.api.pages.setEnabled(DEMO, root, { kind: 'reflections', enabled: false });
 
-    expect(created.operation).toMatchObject({ operation: 'page.add', label: 'Enabled the reflections page' });
-    expect(disabled.operation).toMatchObject({ operation: 'page.update', label: 'Disabled the reflections page' });
+    expect(created.operation).toMatchObject({ operation: 'page.add', label: 'Enabled the Reflections page' });
+    expect(disabled.operation).toMatchObject({ operation: 'page.update', label: 'Disabled the Reflections page' });
 
     // Undo the toggle, leaving one applied action and one undone one — the mixed state §31's
     // cursor produces, and the state a reopen has to read back unchanged.

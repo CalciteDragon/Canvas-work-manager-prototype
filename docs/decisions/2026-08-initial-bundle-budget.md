@@ -132,3 +132,55 @@ Final Slice 60 verification includes a reserved Loading slot and a visible Error
 keeps unique initial files at 1,032,388 bytes. Parser, renderer, body and editor are solely
 in a 125.81 kB lazy output; panel controls/store/layout remain in a 20.90 kB lazy output.
 The hard ceiling is unchanged at 1,050,000 bytes; the 850,000-byte warning still applies.
+
+**Amended, 2026-10-17 — after Slice 73, the user raised the hard ceiling.** Slice 73 closed at
+**1,049,943 bytes** initial, 57 bytes under 1,050,000. That headroom came from deferring the new
+project details and archive-confirm dialogs, and from shortening the More anchor CSS by hand.
+Every further eager change would have needed another such deferral, and redesign slice 4 adds
+feedback UI (a toast, inline Undo and a pending indicator) that is on screen at once.
+
+The user decided to raise the number rather than start structural work first. `maximumError`
+moves from **1050 kB to 1100 kB**, about 50 kB of headroom, the same size of step as Slice 36.
+`maximumWarning` stays at **850 kB** and keeps reporting, so the growth stays visible. The earlier
+levers remain open: more `@defer` boundaries for UI that is not initially visible, and the
+eager modal shell of the development panel. This amendment records a choice, not a measurement
+that the bundle is fine.
+
+
+**Amended, 2026-10-21 — Slice 77, user-approved ceiling.** The user raised the initial
+maximumError from 1100 kB to **1150 kB** for the object-row slice. The 850 kB warning stays.
+This records the accepted ceiling; the final production build supplies its measurement.
+
+**Amended, 2026-11-04 — Slice 79, two feature routes go lazy (user decision).** Slice 79's empty
+workspace measured **1,151.23 kB** initial, 1.23 kB over the 1,150 kB ceiling, with its first-run
+block already behind `@defer`; what stayed initial was shell state and the trigger. The user chose
+to keep the ceiling and lazy-load two rarely opened feature routes, `/calendar` and
+`/settings/agents`, with `loadComponent`, as the two `prototype/*` routes already are. Every other
+feature route stays eager. The build then measured **1,141.97 kB** initial, with Calendar and
+Agents in lazy chunks (0.43 kB and 9.35 kB). Calendar alone freed only 0.27 kB, because the shared
+chunks re-split. The ceiling stays at 1150 kB and the 850 kB warning keeps reporting.
+
+**Amended, 2026-11-06 — Slice 80, a third feature route goes lazy (user decision).** Slice 79 closed
+at **1,149.69 kB**, 0.31 kB under the ceiling, and the cascading project archive needs an estimated
+1–2 kB of initial code. The user chose to keep the ceiling and lazy-load
+`/settings/archived-projects`, a recovery route opened rarely, which overturns the wording "every
+other feature route stays eager" above for that one route. The build then measured **1,138.63 kB**
+initial, with the page in an 11.96 kB lazy chunk. Search, Settings and the project and dashboard
+routes stay eager. The ceiling stays at 1150 kB and the 850 kB warning keeps reporting.
+
+**Amended, 2026-11-12 — Slice 81, Settings and Search go lazy (user decision, Q12 (a), pre-approved
+2026-11-09).** The one navigation tree's interaction (step 5: the back-chevron, the pencil and its
+menu, workstream disclosures, tooltips) measured **1,155.08 kB** initial against step 4's 1,145.76 kB.
+As Q12 (a) pre-approved, `/settings` and then `/search` became `loadComponent` routes; with the step's
+own code trimmed the build measured **1,150.00 kB** after the step's review fixes (within the
+budget, with no room left). Dashboard and the two project routes stay eager. The ceiling stays at
+1150 kB; step 6's deferred page-settings host and step 8's removal of the project column are where
+the slice gets room back.
+
+**Amended, 2026-11-13 — Slice 81's bundle audit (user decision on Open question 19).** Step 7
+measured 1,151.16 kB. The user kept the ceiling and asked for an audit with on-demand loading.
+The audit found every Zod locale in the initial bundle through `import { z } from 'zod'`. With the
+namespace import, the build measures **917.04 kB** from 1,149.73 kB, with no route or component
+moved ([on-demand loading](2026-11-on-demand-loading-and-prefetch.md),
+[audit](../roadmap/70-ui-ux/bundle-audit-2026-11.md)). The ceiling stays at 1150 kB and the 850 kB
+warning keeps reporting.

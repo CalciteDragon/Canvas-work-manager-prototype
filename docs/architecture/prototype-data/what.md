@@ -41,7 +41,7 @@ flowchart TB
 | Part | Path | Role |
 |---|---|---|
 | `PERSONAS` | `src/personas.ts` | Three frozen `{ user, workspace }` pairs with stable ids and preferences |
-| Agent tokens | `src/agent-tokens.ts` | `prototype-user-a-readwrite`, `-readonly`, `-revoked`; the host resolves them |
+| Agent tokens | `src/agent-tokens.ts` | `prototype-user-a-readwrite`, `-readonly`, `-revoked`; every other connection's token is `prototype-` and its id (Slice 83); `tokenFor` and `connectionIdFor`, which the host resolves through |
 | `captureActivityIdentities` | `src/activity-identity.ts` | Capture and validate seed Activity target/project/root identity |
 | Seed builders | `src/seeds.ts` | One function per seed over a fixed Monday-morning reference instant |
 | `writeSeedFile` | `src/seed-cli.ts` | Atomic write of a seed over the repo-anchored data file; injectable path for tests |

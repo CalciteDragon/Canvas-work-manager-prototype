@@ -1,36 +1,33 @@
-// Revealed by hovering or focusing the insertion target itself, not the whole section: a
-// line and plus over every hovered section would read as clutter and cover its top edge.
-// `--canvas-insertion-opacity` is set to 0 only by the canvas while CDK sorts.
+// Slice 85.5, add section A (design reviews 1 and 2). A sort hides every mark through `--canvas-insertion-opacity`,
+// which no item sets.
 :host {
   position: absolute;
-  z-index: 1;
+  z-index: var(--z-canvas-insertion);
   display: block;
   pointer-events: var(--canvas-overlay-pointer-events, auto);
-  opacity: 0;
-}
-
-:host(:hover),
-:host(:focus-within) {
   opacity: var(--canvas-insertion-opacity, 1);
 }
 
+// Between: a 24 px target centred in the gap above the placement (the canvas's row gap).
 :host([data-insertion-point='before']) {
-  inset-block-start: calc(var(--space-4) * -1);
+  inset-block-start: calc((var(--canvas-row-gap, var(--space-4)) + var(--size-target-min)) / -2);
   inset-inline: 0;
-  block-size: var(--space-4);
+  block-size: var(--size-target-min);
 }
 
-:host([data-insertion-point='end']) {
-  inset-block-end: calc(var(--space-4) * -1);
-  inset-inline: 0;
-  block-size: var(--space-4);
-}
-
+// A grid row's free columns, beside the row's last placement.
 :host([data-insertion-point='gap']) {
   inset-block-start: 0;
   inset-inline-start: calc(100% + var(--gap-columns, 0px));
   inline-size: var(--gap-width, var(--size-hit-target));
   block-size: 100%;
+}
+
+:host([data-persistent-insertion]) {
+  position: static;
+  inset: auto;
+  block-size: auto;
+  justify-self: start;
 }
 
 button {
@@ -41,6 +38,7 @@ button {
   padding: 0;
   place-items: center;
   border: 0;
+  border-radius: var(--radius-lg);
   background: transparent;
   color: var(--color-accent);
   font: inherit;
@@ -48,32 +46,143 @@ button {
   touch-action: manipulation;
 }
 
-button::before {
-  position: absolute;
-  inset-inline: 0;
-  inset-block-start: 50%;
-  border-block-start: var(--border-focus) solid var(--color-accent);
-  content: '';
-}
-
 button:focus-visible {
-  outline: var(--border-focus) solid var(--color-accent);
-  outline-offset: var(--space-1);
+  outline: none;
 }
 
-app-icon {
-  z-index: 1;
-  inline-size: var(--size-hit-target);
-  block-size: var(--size-hit-target);
-  padding: var(--space-2);
-  border: var(--border-hairline) solid var(--color-accent);
-  border-radius: 50%;
+// The hairline: text 20%, its ends fading over 16 px.
+.rule {
+  position: absolute;
+  inset-inline: var(--space-2);
+  inset-block-start: 50%;
+  block-size: var(--canvas-insertion-line);
+  background: linear-gradient(to right, transparent, var(--canvas-insertion-rule) var(--canvas-insertion-fade),
+    var(--canvas-insertion-rule) calc(100% - var(--canvas-insertion-fade)), transparent);
+  opacity: 0;
+  transition: opacity var(--duration-fast) var(--ease-out);
+}
+
+// The chip: the one accent, floating on the small shadow (round 2, item 10).
+.chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-inline-size: var(--canvas-insertion-chip);
+  block-size: var(--canvas-insertion-chip);
+  border: var(--border-hairline) solid var(--control-secondary-edge-hover);
+  border-radius: var(--radius-pill);
   background: var(--color-surface-raised);
-  pointer-events: none;
+  box-shadow: var(--shadow-sm);
+  color: var(--color-accent);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+  opacity: 0;
+  transform: scale(0.85);
+  transition:
+    opacity var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out);
 }
 
+.chip app-icon {
+  inline-size: var(--canvas-insertion-chip-icon);
+  block-size: var(--canvas-insertion-chip-icon);
+}
+
+.chip__word {
+  display: none;
+}
+
+button:is(:hover, :focus-visible) :is(.rule, .chip) {
+  opacity: 1;
+  transform: none;
+}
+
+button:focus-visible .chip {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--border-focus);
+}
+
+button:active .chip {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+}
+
+// A grid gap: a neutral dashed ghost cell over the free columns, on hover or focus; no tint.
+:host([data-insertion-point='gap']) button {
+  border: var(--border-hairline) dashed transparent;
+  transition: border-color var(--duration-fast) var(--ease-out);
+}
+
+:host([data-insertion-point='gap']) button:is(:hover, :focus-visible) {
+  border-color: var(--canvas-ghost-edge);
+}
+
+:host([data-insertion-point='gap']) button:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--border-focus);
+}
+
+:host([data-insertion-point='gap']) button:focus-visible .chip {
+  outline: none;
+}
+
+// Touch: the row between sections is the canvas's 44 px gap; a 32 px pill with the word sits centred in it, clear of
+// both cards, with the hairline either side. The first row is the canvas's top padding.
 @media (hover: none), (any-pointer: coarse) {
-  :host {
-    opacity: var(--canvas-insertion-opacity, 1);
+  :host([data-insertion-point='before']) {
+    inset-block-start: calc(var(--canvas-row-gap, var(--size-hit-target)) * -1);
+    block-size: var(--size-hit-target);
+  }
+
+  :host([data-insertion-point='before']) .rule {
+    opacity: 1;
+  }
+
+  .chip {
+    block-size: var(--canvas-insertion-pill);
+    padding-inline: var(--space-2) var(--space-3);
+    border-color: var(--canvas-control-edge);
+    box-shadow: none;
+    color: var(--canvas-control-ink);
+    opacity: 1;
+    transform: none;
+  }
+
+  .chip__word {
+    display: inline;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chip { transform: none; }
+}
+
+// Forced colours: nothing at rest; on hover or focus the hairline and the ghost cell's dash in ButtonText.
+@media (forced-colors: active) {
+  .rule {
+    background: ButtonText;
+    forced-color-adjust: none;
+  }
+
+  .chip {
+    border-color: ButtonText;
+  }
+
+  :host([data-insertion-point='gap']) button {
+    border-style: none;
+  }
+
+  :host([data-insertion-point='gap']) button:is(:hover, :focus-visible) {
+    border-style: dashed;
+    border-color: ButtonText;
+  }
+
+  button:active .chip {
+    border-width: var(--border-focus);
   }
 }

@@ -1,3 +1,5 @@
+@use '../../../styles/breakpoints';
+
 // §23's grid. Desktop-first; below 48rem the sidebar leaves the grid and becomes a drawer.
 .shell {
   display: grid;
@@ -13,12 +15,41 @@
   grid-area: top;
 }
 
+// Out of the grid: hidden as `.visually-hidden` until it has focus, then over the top bar's corner.
+.skip-link {
+  position: fixed;
+  inset-block-start: var(--space-2);
+  inset-inline-start: var(--space-2);
+  z-index: var(--z-navigation);
+}
+
+.skip-link:focus {
+  // Solid, so nothing behind it shows through (Slice 82.2 R2.1); the focus ring is unchanged.
+  --control-fill: var(--plane-lift-solid);
+  --control-fill-hover: var(--plane-lift-solid);
+  --control-fill-pressed: var(--plane-lift-solid);
+  background-color: var(--plane-lift-solid);
+  color: var(--color-text);
+  box-shadow: var(--lift-shadow);
+}
+
+.skip-link:not(:focus) {
+  inline-size: var(--border-hairline);
+  block-size: var(--border-hairline);
+  min-block-size: 0;
+  border: 0;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .side {
   grid-area: side;
   min-height: 0;
 }
 
-// The sidebar fills the drawer below its Close row; at desktop width it is the only child.
+// The sidebar fills the drawer above its hidden dismiss; at desktop width it is the only child.
 .drawer {
   display: flex;
   flex-direction: column;
@@ -31,21 +62,25 @@
 }
 
 .workspace {
+  anchor-name: --toast-track;
   grid-area: workspace;
   padding: var(--space-5);
   overflow: auto;
 }
 
-// Focused only by a drawer that closed behind a chosen link. Inset, because the region scrolls
-// and would clip an outline drawn outside it.
-.workspace:focus-visible {
-  outline: var(--border-focus) solid var(--color-accent);
-  outline-offset: calc(-1 * var(--border-focus));
+:host:has(.lift--toast:popover-open) .workspace {
+  padding-block-end: calc(var(--toast-max-block-size) + var(--space-4));
+  scroll-padding-block-end: calc(var(--toast-max-block-size) + var(--space-4));
 }
 
-// §23 puts the project navigation column *between* the sidebar and the main workspace, which
-// means it cannot sit inside this region's gutter. A routed component declares it owns the
-// full bleed and pads its own tracks; the shell keeps its state out of `ShellStore` (§20) and
+// Focused only by a drawer that closed behind a chosen link; uses the shared focus ring.
+.workspace:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+// A routed component may declare it owns the region's full bleed and pads its own tracks (the
+// project workspace does, and reserves the task drawer's width itself); the shell keeps its state out of `ShellStore` (§20) and
 // contributes only this rule. Keyed on the declared attribute rather than on a component
 // selector, so a rename cannot silently stop matching.
 .workspace:has(> [data-flush-workspace]) {
@@ -56,48 +91,47 @@
 .backdrop {
   position: fixed;
   inset: 0;
-  z-index: 30;
+  z-index: var(--z-navigation-scrim);
   border: 0;
   padding: 0;
   background: var(--color-background);
-  opacity: 60%;
+  opacity: var(--opacity-scrim);
   cursor: pointer;
 }
 
-.drawer__header {
-  display: flex;
-  justify-content: flex-end;
-  padding: var(--space-2) var(--space-3);
-  border-inline-end: var(--border-hairline) solid var(--color-border);
-  background: var(--color-surface);
-}
-
-.drawer__close {
-  padding: var(--space-1) var(--space-3);
-  border: var(--border-hairline) solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface-raised);
-  color: var(--color-text);
-  font: inherit;
-  font-size: var(--font-size-sm);
-  cursor: pointer;
-}
-
-.drawer__close:hover,
-.drawer__close:focus-visible {
-  border-color: var(--color-accent);
+// The drawer's last Tab stop (Slice 81, decision 4), a row of its own under the tree. On touch
+// there is no keyboard to reveal it, so it is always shown, full width (Slice 82.2 R2.2). At a fine
+// pointer it stays out of sight until it has focus; absolute inside the fixed drawer, so hidden it
+// takes no space.
+.drawer__dismiss {
+  flex: none;
+  margin: var(--space-2) var(--space-3);
 }
 
 @media (hover: none), (any-pointer: coarse) {
-  .drawer__close {
-    min-width: var(--size-hit-target);
-    min-height: var(--size-hit-target);
+  .drawer__dismiss {
+    inline-size: calc(100% - 2 * var(--space-3));
+  }
+}
+
+@media (hover: hover) and (not (any-pointer: coarse)) {
+  .drawer__dismiss:not(:focus) {
+    position: absolute;
+    inline-size: var(--border-hairline);
+    block-size: var(--border-hairline);
+    min-block-size: 0;
+    margin: 0;
+    border: 0;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 
 // Slice 58's phone breakpoint. Mirrors `SHELL_NARROW_QUERY` in `app-shell.ts` and the query in
 // `top-bar.scss`; a custom property cannot appear in a query condition.
-@media (max-width: 48rem) {
+@media (max-width: breakpoints.$shell-narrow) {
   .shell {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
@@ -110,13 +144,40 @@
     position: fixed;
     inset-block: 0;
     inset-inline-start: 0;
-    z-index: 31;
+    z-index: var(--z-navigation);
     // A strip of backdrop always stays visible to tap.
     width: min(var(--layout-sidebar-width), calc(100vw - var(--size-hit-target)));
   }
 
+  // Slice 73's deferral, answered in Slice 81: the open drawer is a lift in look and motion —
+  // its plane, blur, shadow and entrance — and keeps its own focus rules and layer. The sidebar
+  // paints the plane, so the drawer hands it the lift's through the plane properties.
+  // `--z-navigation` stays above `--z-lift`: a tooltip or notice in the workspace behind must
+  // not draw over a modal drawer and its scrim.
   .side--open {
-    box-shadow: var(--shadow-md);
+    --plane-pane-background: var(--plane-lift-background);
+    --plane-pane-filter: var(--plane-lift-filter);
+    box-shadow: var(--lift-shadow);
+    // A keyframe, not `@starting-style`: the drawer is never `display: none`, so a class change
+    // has no starting style to transition from.
+    animation: drawer-enter var(--duration-base) var(--ease-out);
+  }
+
+  // The drawer, not the sidebar inside it, paints the open plane, so the touch Close at its foot
+  // sits on the plane rather than over the page (Slice 82.2 real use, note-2026-12-02-001).
+  .side--open .drawer {
+    background: var(--plane-lift-background);
+    backdrop-filter: var(--plane-lift-filter);
+  }
+
+  .side--open .drawer__nav {
+    --plane-pane-background: transparent;
+    --plane-pane-filter: none;
+  }
+
+  // The focused dismiss is the drawer's, so 44 px with any pointer, as the action row is.
+  .drawer__dismiss:focus {
+    min-block-size: var(--size-hit-target);
   }
 
   // Closed, it is hidden as well as `inert`, taking its links out of sight and the tab order.
@@ -125,5 +186,23 @@
   // link then would drop focus to the document before the shell could see where it was.
   .side--closed {
     visibility: hidden;
+  }
+}
+
+// The lift's entrance, sideways. As the lifts: no movement under reduced motion, only the fade.
+.side {
+  --drawer-enter-offset: calc(-1 * var(--lift-enter-offset));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .side {
+    --drawer-enter-offset: calc(0 * var(--lift-enter-offset));
+  }
+}
+
+@keyframes drawer-enter {
+  from {
+    opacity: 0;
+    transform: translateX(var(--drawer-enter-offset));
   }
 }

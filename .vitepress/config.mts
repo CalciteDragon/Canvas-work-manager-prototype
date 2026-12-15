@@ -55,6 +55,8 @@ export default withMermaid(
       // Links into the source tree, and the local servers the guides tell you to start.
       /(^|\/)(apps|packages)\//,
       /^https?:\/\/localhost/,
+      // The Gate 1 alternatives sheet is a standalone HTML file in the repository, not a page.
+      /(^|\/)alternatives\/gate1$/,
     ],
     markdown: {
       lineNumbers: false,

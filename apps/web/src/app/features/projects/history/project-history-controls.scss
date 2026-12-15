@@ -1,43 +1,142 @@
+@use '../../../../styles/breakpoints';
+
 :host {
   display: block;
 }
 
 .history-controls {
   display: flex;
-  // Slice 45: at 375 px the header's actions cell is narrower than the pair, so it wraps rather
-  // than overflowing beneath the global sidebar.
-  flex-wrap: wrap;
+  // Slice 85.1 R17: one row; a label shrinks to its ellipsis rather than wrapping the pair (at 48rem and
+  // up; below it, Slice 85.4 RU wraps, at the end of this file).
+  min-inline-size: 0;
   gap: var(--space-1);
   align-items: center;
 }
 
+// Undo and Redo keep the comfortable target they have had at every width since slice 45, not
+// only on touch, so the shared icon button grows here.
+.history-controls .icon-button {
+  inline-size: var(--size-hit-target);
+  block-size: var(--size-hit-target);
+}
+
 .history-controls:focus {
-  outline: var(--border-focus) solid var(--color-accent);
-  outline-offset: var(--border-focus);
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
 }
 
-.history-controls__button,
-.history-controls__retry {
-  display: inline-grid;
-  place-items: center;
+
+// Slice 82.2 R2.4 (Gate 1 L3-004). Available reads as a button: an edge the borderless icon
+// button lacks. Unavailable keeps the shared aria-disabled dimming with no edge.
+.history-control--available {
+  --control-edge: var(--control-secondary-edge);
+}
+
+// In flight: aria-busy, and a slow opacity pulse from the disabled opacity. Reduced motion holds
+// at the disabled opacity, still busy.
+.history-control[aria-busy='true'] {
+  animation: history-pending calc(var(--duration-slow) * 3) var(--ease-out) infinite alternate;
+}
+
+@keyframes history-pending {
+  from { opacity: var(--opacity-disabled); }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .history-control[aria-busy='true'] {
+    animation: none;
+  }
+}
+
+// Slice 85.1 R17 (C85-L3-001): on every device each control shows its name beside the icon. At 48rem
+// and up it is one line, truncated with an ellipsis at `--layout-history-label`; below it, see the
+// media query at the end. Unavailable, the reason is muted.
+.history-controls .history-control {
+  flex: 0 1 auto;
+  inline-size: auto;
   min-inline-size: var(--size-hit-target);
-  min-block-size: var(--size-hit-target);
-  padding: var(--space-2);
-  border: var(--border-hairline) solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface-raised);
-  color: var(--color-text);
-  font: inherit;
-  cursor: pointer;
+  max-inline-size: 100%;
+  padding-inline: var(--space-2);
+  gap: var(--space-1);
 }
 
-.history-controls__button[aria-disabled='true'] {
+// Slice 85.5 (design review round 3, item 13): Undo's step shrinks first. A disabled Redo ("Nothing to redo") keeps its
+// whole reason, which is short; an available Redo shrinks after Undo (a quarter of Undo's rate per pixel).
+.history-controls .history-control[data-history-undo] {
+  flex-shrink: 4;
+}
+
+.history-controls .history-control[data-history-redo][aria-disabled='true'] {
+  flex-shrink: 0;
+}
+
+// Slice 85.5 (design review round 3c, item 4): above 48rem, in a project header too narrow for about 12 characters of
+// Undo's label (800 px showed "U…"), Undo and Redo are their 44 px icons alone. Each is still named in full: its
+// accessible name and its tooltip are the step or the reason, as before.
+@media (width > breakpoints.$shell-narrow) {
+  @container project-header (max-width: #{breakpoints.$header-history-icons}) {
+    .history-controls .history-control {
+      flex: none;
+      inline-size: var(--size-hit-target);
+      padding-inline: 0;
+      justify-content: center;
+    }
+
+    .history-controls .history-control__label {
+      display: none;
+    }
+  }
+}
+
+.history-control__label {
+  min-inline-size: 0;
+  font-size: var(--font-size-sm);
+  max-inline-size: var(--layout-history-label);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.history-control[aria-disabled='true'] .history-control__label {
   color: var(--color-text-muted);
-  cursor: default;
 }
 
-.history-controls__button:focus-visible,
-.history-controls__retry:focus-visible {
-  outline: var(--border-focus) solid var(--color-accent);
-  outline-offset: var(--border-focus);
+// Slice 85.4 RU (C85-L3-001): below 48rem the history row is the header's own row, and the step is
+// never cut. The label wraps between words, with no line limit, and the control grows with it from the
+// hit target. The row wraps, decided by Undo's whole name beside Redo's narrowest (its min-content):
+// with nothing to undo it stays one 44 px row as before (at 320 Redo's reason wraps inside its button);
+// a step too long for that takes the row, and Redo moves under it, at its own width (the plan's stacked
+// fallback, only where needed: beside Redo a long task title's step took four lines at 320 and 375).
+@media (max-width: breakpoints.$shell-narrow) {
+  .history-controls {
+    flex-wrap: wrap;
+  }
+
+  .history-controls .history-control[data-history-redo] {
+    flex: 1 1 0;
+    // Capped at the row (Slice 85.4 step 6): a long unbroken word (a URL title) is Redo's min-content and must not
+    // push it past the row, so the label breaks inside that word (`overflow-wrap: break-word`). `min()` takes no
+    // intrinsic keyword, hence `calc-size()`; a browser without it keeps the uncapped line before.
+    min-inline-size: min-content;
+    min-inline-size: calc-size(min-content, min(size, 100%));
+    max-inline-size: max-content;
+    max-inline-size: calc-size(max-content, min(size, 100%));
+  }
+
+  .history-controls .history-control {
+    justify-content: flex-start;
+    block-size: auto;
+    min-block-size: var(--size-hit-target);
+    padding-block: var(--space-1);
+  }
+
+  .history-control__label {
+    max-inline-size: none;
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+    overflow-wrap: break-word;
+    text-align: start;
+  }
 }

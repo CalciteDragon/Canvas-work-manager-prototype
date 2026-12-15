@@ -1,7 +1,7 @@
 import type { AgentPermission, ProjectArchiveItem } from '@cwm/contracts';
 import { buildSeed } from '@cwm/prototype-data';
 import { describe, expect, it } from 'vitest';
-import { buildHarness } from '../test/test-support';
+import { archiveWithLiveWork, buildHarness } from '../test/test-support';
 import { ProjectArchiveService } from './project-archive-service';
 
 const ROOT = 'project-renovation' as never;
@@ -67,13 +67,8 @@ describe('ProjectArchiveService (§31)', () => {
     await harness.taskService.archive(harness.actor, independent.id);
     await harness.sectionService.remove(harness.actor, ROOT_TASKS);
 
-    // This is a valid hand-edited state explicitly called out by the plan: the canonical
-    // project writer refuses it, but Archive must still make the live descendants findable.
-    await harness.store.runUnitOfWork(async () => {
-      const project = await harness.projects.find(KITCHEN);
-      if (project === null || project.kind !== 'subproject') throw new Error('fixture project missing');
-      await harness.projects.update({ ...project, status: 'archived' });
-    });
+    // A group archive: Cabinets comes down with Kitchen, so only Kitchen is a restorable owner.
+    await harness.projectService.archive(harness.actor, KITCHEN, { archiveWorkstreamIds: ['project-cabinets' as never] });
 
     const result = await archive.derive(harness.actor, ROOT);
     const keys = result.items.map((item) => `${item.kind}:${item.kind === 'subproject' ? item.project.id : item.kind === 'section' ? item.section.id : item.kind === 'task' ? item.task.id : item.reflection.id}`);
@@ -121,11 +116,7 @@ describe('ProjectArchiveService (§31)', () => {
 
   it('can query an archived root and refuses a subproject as a root', async () => {
     const { harness, archive } = buildArchive();
-    await harness.store.runUnitOfWork(async () => {
-      const project = await harness.projects.find(ROOT);
-      if (project === null) throw new Error('fixture root missing');
-      await harness.projects.update({ ...project, status: 'archived' });
-    });
+    await archiveWithLiveWork(harness, ROOT);
 
     await expect(archive.derive(harness.actor, ROOT)).resolves.toMatchObject({ root: { status: 'archived' } });
     await expect(archive.derive(harness.actor, KITCHEN)).rejects.toThrow(`project "${KITCHEN}" is a workstream; only a root project has an Archive page`);
@@ -367,11 +358,7 @@ describe('ProjectArchiveService content projection (Refactor §14 Archive column
     await harness.sectionService.remove(harness.actor, list.id);
     await harness.projectService.archive(harness.actor, 'project-cabinets' as never);
     await harness.projectService.archive(harness.actor, KITCHEN);
-    await harness.store.runUnitOfWork(async () => {
-      const root = await harness.projects.find(ROOT);
-      if (root === null) throw new Error('fixture root missing');
-      await harness.projects.update({ ...root, status: 'archived' });
-    });
+    await archiveWithLiveWork(harness, ROOT);
 
     const { items } = await archive.derive(harness.actor, ROOT);
     expect(items).toEqual([]);

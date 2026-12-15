@@ -1,6 +1,6 @@
 import type { AgentConnectionId, UserId, WorkspaceId } from '@cwm/contracts';
 import type { ActorContext, AgentConnectionService } from '@cwm/domain';
-import { PROTOTYPE_AGENT_TOKENS } from '@cwm/prototype-data';
+import { PROTOTYPE_AGENT_TOKENS, connectionIdFor } from '@cwm/prototype-data';
 import type { AgentConnectionRepository, UserRepository } from '@cwm/repositories';
 
 /**
@@ -22,7 +22,10 @@ export interface AgentAuthenticatorDependencies {
   agents: AgentConnectionRepository;
   users: UserRepository;
   connections: AgentConnectionService;
-  /** Overridable so a test can name its own tokens; defaults to §51's fixtures. */
+  /**
+   * Overridable so a test can name its own tokens; defaults to §51's fixtures. It replaces
+   * the fixtures only: a connection without one still answers its derived token (Slice 83).
+   */
   tokens?: Readonly<Record<string, AgentConnectionId>>;
 }
 
@@ -60,7 +63,8 @@ export class PrototypeAgentAuthenticator {
     const matched = BEARER.exec(raw.trim());
     if (matched === null) throw new AgentAuthenticationError('only Bearer authorization is supported');
 
-    const connectionId = this.tokens[matched[1]!.trim()];
+    // §51's fixtures, else the token derived from a connection's id (Slice 83, R1.3).
+    const connectionId = connectionIdFor(matched[1]!.trim(), this.tokens);
     if (connectionId === undefined) throw new AgentAuthenticationError();
 
     // The repository, not `AgentConnectionService.get` — that method is user-actors-only,

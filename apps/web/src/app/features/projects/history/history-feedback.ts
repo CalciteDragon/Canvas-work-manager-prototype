@@ -3,11 +3,16 @@ import type {
   OperationHistoryEntry,
   OperationHistoryRefusalDetails,
   ProjectId,
+  ProjectStatus,
   RedoResult,
   UndoConflict,
   UndoConflictNextStep,
   UndoResult,
 } from '@cwm/contracts';
+import type { ReceiptUndoResult } from '../../../core/history/receipt-undo';
+import type { OperationWriteReport } from '../../../core/history/operation-history-reporter';
+import type { Failure } from '../../../shared/feedback/failure';
+import { PROJECT_STATUS_LABELS } from '../../../shared/projects/project-status-label';
 
 /**
  * **Every sentence the header's Undo/Redo controls say** (Slice 41, §31), as pure functions over
@@ -15,14 +20,56 @@ import type {
  * Moved here from the canvas store and the retired notice, and rewritten for both directions.
  */
 
+/** An operation type, as a history entry and a receipt name it. */
+type HistoryOperation = OperationHistoryEntry['operation'];
+
 /** One line of header feedback. `link` is the cross-owner "Open Kitchen" route. */
-export interface HistoryFeedback {
-  tone: 'status' | 'alert';
-  message: string;
-  /** One line per conflicting subject and its repair, for a `history_conflict`. */
-  lines?: readonly string[];
-  link?: { projectId: ProjectId; label: string };
+export interface HistoryFeedback extends ReceiptUndoResult {
+  /** Cross-owner writes retain the receipt for the shell's acting toast. */
+  report?: OperationWriteReport;
 }
+
+/** Normalize captured labels to the same curly quotes as newly worded toast copy. */
+const curly = (text: string): string => text.replace(/"([^"]*)"/g, '“$1”');
+
+/**
+ * A history label as the controls and toasts say it. A task's removal says Removed, as its row action
+ * and its toast do (Slice 84 R6.1, Open question 2 (b)); the domain's label stays `Archived "X"`, which
+ * an agent reads, and every other label is said as stored.
+ */
+export const spokenLabel = (operation: HistoryOperation | undefined, label: string): string =>
+  operation === 'task.archive' && label.startsWith('Archived ') ? `Removed ${label.slice('Archived '.length)}` : label;
+
+/** Section removal, including a recovered receipt from an explicit retry. */
+export const sectionRemovedFeedback = (name: string, already = false): HistoryFeedback => ({
+  tone: 'status', message: already ? `The ${name} section was already removed.` : `Removed the ${name} section.`,
+});
+/** A failed removal keeps its explicit retry in the acting toast; its reason opens from the toast's View details (Slices 78, 79). */
+export const sectionRemoveFailedFeedback = (failure: Failure): HistoryFeedback => ({
+  tone: 'alert', message: failure.sentence, ...(failure.reason === null ? {} : { detail: failure.reason }),
+});
+/** A saved write is acknowledged independently from its failed follow-up read. */
+export const canvasRefreshFailedFeedback = (): HistoryFeedback => ({ tone: 'status', message: 'The change was saved, but this canvas could not be refreshed.' });
+/** A removed task remains recoverable in Archive; it says Removed, as its row action does (Slice 84 R6.1). */
+export const taskRemovedFeedback = (title: string): HistoryFeedback => ({ tone: 'status', message: `Removed “${title}”.` });
+/** The workstream completion acknowledgement. */
+export const workstreamCompletedFeedback = (name: string): HistoryFeedback => ({ tone: 'status', message: `Completed ${name}.` });
+/**
+ * Restore names the actual destination, including a switched-off page. `page` is `null` for a
+ * root's first page, which its project's name already names (Slice 81, Q5 (d)).
+ */
+export const restoredItemFeedback = (title: string, breadcrumb: string, page: string | null, pageEnabled = true): HistoryFeedback => ({
+  tone: 'status', message: `Restored “${title}” to ${breadcrumb}${page === null ? '' : ` › ${page}`}${pageEnabled ? '.' : ', which is switched off.'}`,
+});
+/**
+ * Project restore names the selected resulting status. Slice 82.3 R3.4 (C82-CL-08): the headline is
+ * the message; what came back with it is the reason, behind View details.
+ */
+export const restoredProjectFeedback = (name: string, status: string, workstreams = 0): HistoryFeedback => ({
+  tone: 'status',
+  message: `Restored ${name} as ${PROJECT_STATUS_LABELS[status as ProjectStatus] ?? status}.`,
+  ...(workstreams === 0 ? {} : { reason: `${workstreams} workstream${workstreams === 1 ? ' came back as it was' : 's came back as they were'}.` }),
+});
 
 const VERB: Record<OperationHistoryDirection, string> = { undo: 'Undo', redo: 'Redo' };
 const PAST: Record<OperationHistoryDirection, string> = { undo: 'undone', redo: 'redone' };
@@ -54,26 +101,61 @@ export const nextStepCopy = (step: UndoConflictNextStep, direction: OperationHis
   }
 };
 
-/** A conflict's subject as a person reads it: its current name and id. */
-export const conflictSubject = (conflict: Pick<UndoConflict, 'entityType' | 'id' | 'title'>): string => {
-  const name = conflict.title ?? (conflict.entityType === 'reflection' ? 'Untitled reflection' : conflict.entityType);
-  return `${name} [${conflict.id}]`;
+/**
+ * A conflict's subject as a person reads it: its current name, never a record id (Slice 82.3
+ * R3.1). An untitled entity is named by its kind ("Untitled section"); a missing one, which the
+ * contract leaves without a title, is "A section that no longer exists".
+ */
+export const conflictSubject = (conflict: Pick<UndoConflict, 'entityType' | 'title' | 'problem'>): string => {
+  if (conflict.title !== undefined) return conflict.title;
+  if (conflict.problem === 'missing') return `A ${conflict.entityType} that no longer exists`;
+  return `Untitled ${conflict.entityType}`;
 };
 
-/** One line per entity and repair: the same section can conflict twice on one repair. */
-export const conflictLines = (conflicts: readonly UndoConflict[], direction: OperationHistoryDirection): string[] => {
+/**
+ * A take-down transition puts a project back to archived: an Undo of a reactivation or a Redo of
+ * an archive. Both refuse a live workstream added since with the same `new-dependent` conflict.
+ */
+const isTakeDown = (direction: OperationHistoryDirection, operation: HistoryOperation | undefined): boolean =>
+  (direction === 'undo' && operation === 'project.reactivate') || (direction === 'redo' && operation === 'project.archive');
+
+/**
+ * One line per entity and repair: the same section can conflict twice on one repair. A take-down's
+ * new live workstream says the repair that works (Slice 82.3 R3.1): archive or move it.
+ */
+export const conflictLines = (
+  conflicts: readonly UndoConflict[],
+  direction: OperationHistoryDirection,
+  operation?: HistoryOperation,
+): string[] => {
   const seen = new Set<string>();
   return conflicts.flatMap((conflict) => {
     const key = `${conflict.entityType}:${conflict.id}:${conflict.nextStep}`;
     if (seen.has(key)) return [];
     seen.add(key);
-    return [`${conflictSubject(conflict)}: ${nextStepCopy(conflict.nextStep, direction)}`];
+    const subject = conflictSubject(conflict);
+    if (isTakeDown(direction, operation) && conflict.entityType === 'project' && conflict.problem === 'new-dependent') {
+      return [`${subject} is live inside it, so it can’t go back to archived. Archive or move ${subject}, then try ${VERB[direction]} again.`];
+    }
+    return [`${subject}: ${nextStepCopy(conflict.nextStep, direction)}`];
   });
 };
 
 /** The quoted subject of a `project.add` label (`Created "X"` → `"X"`), or the label itself. */
 export const createdSubjectOf = (label: string): string =>
   label.startsWith('Created ') ? label.slice('Created '.length) : label;
+
+/**
+ * Undo says what is true now (Slice 85.2 C5): a removal's Undo says the thing is back ("The Notes
+ * section is back.", "“Tile” is back."); any other Undo says "Undid:" and the label; Redo "Redone:".
+ */
+const transitionDone = (direction: OperationHistoryDirection, spoken: string): string => {
+  if (direction === 'redo') return `Redone: ${spoken}.`;
+  if (!spoken.startsWith('Removed ')) return `Undid: ${spoken}.`;
+  const subject = spoken.slice('Removed '.length);
+  // The sentence starts with a capital whatever the noun: "The Notes section", "A shortcut", "“Tile”".
+  return `${subject.charAt(0).toUpperCase()}${subject.slice(1)} is back.`;
+};
 
 /**
  * What a successful transition says. The label is the held entry's, so the sentence names the
@@ -85,20 +167,14 @@ export const transitionResultFeedback = (
   label: string,
   result: UndoResult | RedoResult,
 ): HistoryFeedback => {
-  const done = `${direction === 'undo' ? 'Undid' : 'Redid'}: ${label}.`;
-  if (result.operation === 'project.add') {
-    return {
-      tone: 'status',
-      message: `${direction === 'undo' ? 'Undid' : 'Redid'} creation of ${createdSubjectOf(label)}.`,
-    };
-  }
+  const done = transitionDone(direction, curly(spokenLabel(result.operation, label)));
   if (direction === 'undo' && result.operation === 'section.remove' && 'placement' in result) {
     const { placement } = result;
     if (!placement.pageEnabled) {
-      return { tone: 'status', message: `${done} It is on a disabled page (${placement.pageId}); enable that page to see it.` };
+      return { tone: 'status', message: `${done} It is on a page that is switched off. Turn that page on to see it.` };
     }
     if (result.outcome === 'partial' || placement.strategy === 'fallback-page') {
-      return { tone: 'status', message: `${done} It landed on another available page (${placement.pageId}).` };
+      return { tone: 'status', message: `${done} It landed on another page.` };
     }
   }
   return { tone: 'status', message: done };
@@ -112,34 +188,36 @@ export const transitionRefusalFeedback = (
   direction: OperationHistoryDirection,
   label: string,
   refusal: OperationHistoryRefusalDetails,
+  /** The attempted entry's operation, which decides a take-down's repair (Slice 82.3 R3.1). */
+  operation?: HistoryOperation,
 ): HistoryFeedback => {
   const verb = VERB[direction];
+  // The label first, as a sentence of its own: some labels are quoted, some not ("Added the Notes
+  // section"), so wrapping them in quotes again nested them (Slice 82.3 R3.1).
+  const labelled = `${curly(spokenLabel(operation, label))}.`;
   switch (refusal.reason) {
     case 'history_revision_stale':
     case 'history_not_next':
-      return { tone: 'status', message: 'This project’s history changed elsewhere. The controls now show the current step.' };
+      return { tone: 'status', message: `Someone changed this project since. Try ${verb} again.` };
+    // A toast says it short (Slice 79 Q9, Slice 82.3 CL-08); the labelled sentence opens from View details.
     case 'history_retired':
-      return {
-        tone: 'alert',
-        message: `“${label}” can no longer be ${PAST[direction]} and was skipped. The controls now show the next step.`,
-      };
+      return { tone: 'alert', message: `Couldn’t ${direction}.`, reason: `${labelled} It can no longer be ${PAST[direction]}, so it was skipped.` };
     case 'history_expired':
-      return { tone: 'status', message: `“${label}” expired at ${refusal.expiresAt}. The controls now show the current history.` };
+      return { tone: 'status', message: `Couldn’t ${direction}.`, reason: `${labelled} It is too old to ${direction}.` };
     case 'history_blocked':
-      return { tone: 'alert', message: `${verb} is blocked while ${refusal.blockingProjectTitle} is archived. Reactivate it, then try again.` };
+      return { tone: 'alert', message: `${verb} is blocked while ${refusal.blockingProjectTitle} is archived. Restore it, then try again.` };
     case 'history_conflict':
       return {
         tone: 'alert',
-        message: `Could not ${direction} “${label}”: something it changed has changed since.`,
-        lines: conflictLines(refusal.conflicts, direction),
+        message: `Couldn’t ${direction}.`,
+        reason: `${labelled} It can’t be ${PAST[direction]}: something it changed has changed since.`,
+        lines: conflictLines(refusal.conflicts, direction, operation),
       };
     case 'history_unavailable':
-      return {
-        tone: 'alert',
-        message: refusal.problem === 'no-compatible-page'
-          ? `No page can currently receive this section. Make a compatible page available and try ${verb} again; check Archive for retained content.`
-          : `A shortcut on the fallback page prevents restoration there. Remove the shortcut and try ${verb} again; check Archive for retained content.`,
-      };
+      // Slice 82.3 R3.4 (C82-CL-08): the first sentence is the toast; the repair opens from View details.
+      return refusal.problem === 'no-compatible-page'
+        ? { tone: 'alert', message: 'No page can currently receive this section.', reason: `Make a compatible page available, then try ${verb} again. Check Archive for retained content.` }
+        : { tone: 'alert', message: 'A shortcut on the fallback page prevents restoration there.', reason: `Remove the shortcut, then try ${verb} again. Check Archive for retained content.` };
     default: {
       const unknown: never = refusal;
       return { tone: 'alert', message: String(unknown) };
@@ -150,26 +228,30 @@ export const transitionRefusalFeedback = (
 /** A 404: the history the controls cited is gone (a reset, a pruned history). */
 export const historyGoneFeedback = (): HistoryFeedback => ({
   tone: 'status',
-  message: 'That history is no longer available. The controls now show the current history.',
+  message: 'That change can no longer be undone or redone.',
 });
 
 /** A transport failure or 5xx: the transition may have landed, so the store re-reads rather than guessing. */
 export const transitionUncertainFeedback = (direction: OperationHistoryDirection): HistoryFeedback => ({
   tone: 'alert',
-  message: `${VERB[direction]} may not have completed. The controls now show the current history; check the page before trying again.`,
+  message: `${VERB[direction]} may not have completed. Check the page before trying again.`,
 });
 
 /** A write that recorded into another project's history: the header here will not show it. */
 export const crossOwnerFeedback = (label: string, projectId: ProjectId, projectName: string): HistoryFeedback => ({
   tone: 'status',
-  message: `${label} was recorded in ${projectName}’s history.`,
+  message: `${curly(label)}.`,
   link: { projectId, label: `Open ${projectName}` },
 });
 
+/** A new workstream's create, said once it is open (Slice 81, Q13 (b)): no link, it is the page. */
+export const createdUnderFeedback = (name: string, parentName: string): HistoryFeedback =>
+  ({ tone: 'status', message: parentName === '' ? `Created ${name}.` : `Created ${name} under ${parentName}.` });
+
 /** The sentence a header archive leaves, on the page that stays (Slice 41). */
-export const archivedHereFeedback = (projectName: string): HistoryFeedback => ({
+export const archivedHereFeedback = (projectName: string, workstreams = 0): HistoryFeedback => ({
   tone: 'status',
-  message: `${projectName} is archived. Undo is available here.`,
+  message: `Archived ${projectName}${workstreams === 0 ? '' : ` and ${workstreams} workstream${workstreams === 1 ? '' : 's'}`}.`,
 });
 
 /** Where the controls' read of the history stands. */
@@ -190,6 +272,8 @@ export interface HistoryControlInput {
 export interface HistoryControlView {
   name: string;
   enabled: boolean;
+  /** True only while this control's own transition is in flight ("Undoing…", "Redoing…"; Slice 82.2). */
+  pending?: boolean;
 }
 
 /**
@@ -203,9 +287,10 @@ export const historyControl = (input: HistoryControlInput): HistoryControlView =
   const disabled = (name: string): HistoryControlView => ({ name, enabled: false });
   if (input.readState === 'loading') return disabled('Loading history…');
   if (input.readState === 'unavailable') return disabled('History unavailable');
-  if (input.transitionPending === direction) return disabled(direction === 'undo' ? 'Undoing…' : 'Redoing…');
-  if (input.transitionPending !== null || input.writePending) return disabled('Saving a change…');
+  if (input.transitionPending === direction) return { ...disabled(direction === 'undo' ? 'Undoing…' : 'Redoing…'), pending: true };
+  // Slice 85.1 R17: each pending name begins with its verb, so the two controls never share a name.
+  if (input.transitionPending !== null || input.writePending) return disabled(`${verb}: saving a change…`);
   if (entry === null) return disabled(`Nothing to ${direction}`);
   if (entry.blockedBy !== null) return disabled(`${verb} unavailable while ${entry.blockedBy.title} is archived`);
-  return { name: `${verb}: ${entry.label}`, enabled: true };
+  return { name: `${verb}: ${spokenLabel(entry.operation, entry.label)}`, enabled: true };
 };

@@ -20,7 +20,7 @@ flowchart TB
 | Route | Body | Effect |
 |---|---|---|
 | `GET /prototype/health` | — | `{"ok":true}` (in `router.ts`, the one route a bare host has) |
-| `GET /prototype/state` | — | Seed, simulated clock, AI provider, personas, seed names, agent roster with tokens |
+| `GET /prototype/state` | — | Seed, simulated clock, AI provider, personas, seed names, agent roster with tokens (every connection, Slice 83) |
 | `POST /prototype/seed` | `{"seed":"busy-week"}` | Swap the document; no restart; `prototype.reloaded` |
 | `POST /prototype/reset` | — | Default seed **and** real time (§76) |
 | `POST /prototype/clock` | `{"now":"2026-08-18T09:00:00.000Z"}` or `{"now":null}` | Simulated moment that keeps running; `null` returns to real time |

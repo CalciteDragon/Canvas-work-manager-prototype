@@ -105,7 +105,7 @@ describe('ProjectJournalService (§36)', () => {
     expect(result.candidates.map(({ id }) => id)).not.toContain(archivedTask.id);
   });
 
-  it('excludes completed work hidden beneath an archived ancestor while retaining its journal state', async () => {
+  it('excludes completed work archived with its ancestor while keeping its journal entry', async () => {
     const harness = buildHarness();
     const middle = await harness.projectService.create(harness.actor, {
       kind: 'subproject',
@@ -126,30 +126,75 @@ describe('ProjectJournalService (§36)', () => {
       subject: { kind: 'subproject', id: leaf.id },
     });
 
-    // Canonical archive writes refuse live children. This hand-built document state is the
-    // explicit fixture for §31's non-cascading archive rule and the read model's hidden branch.
-    await harness.store.runUnitOfWork(async () => {
-      const current = await harness.projects.find(middle.id);
-      if (current === null) throw new Error('fixture phase disappeared');
-      await harness.projects.update({ ...current, status: 'archived', updatedAt: harness.clock.now().toISOString() });
-    });
+    // A group archive (Slice 80): the completed work comes down with its phase, marked to return
+    // as completed when the phase is restored.
+    await harness.projectService.archive(harness.actor, middle.id, { archiveWorkstreamIds: [leaf.id] });
 
     const journal = await harness.projectJournalService.journal(harness.actor, MINE);
     const entry = journal.items.find(({ reflection }) => reflection.subject?.kind === 'subproject');
-    expect(entry?.subject).toMatchObject({ kind: 'subproject', id: leaf.id, status: 'completed', hiddenByArchivedAncestor: true });
+    expect(entry?.subject).toMatchObject({ kind: 'subproject', id: leaf.id, archived: true, hiddenByArchivedAncestor: true });
     expect((await harness.projectJournalService.completedWork(harness.actor, MINE)).candidates).toEqual([]);
+
+    // Restoring the phase brings the work back completed, under a live parent: nothing hides it.
+    await harness.projectService.update(harness.actor, middle.id, { status: 'active' });
+    const restored = (await harness.projectJournalService.journal(harness.actor, MINE)).items.find(({ reflection }) => reflection.subject?.kind === 'subproject');
+    expect(restored?.subject).toMatchObject({ id: leaf.id, status: 'completed', archived: false, hiddenByArchivedAncestor: false });
   });
 
   it('returns an empty projection for an archived root and refuses non-root or foreign roots', async () => {
     const { harness, child, grandchild } = await populated();
     await harness.projectService.archive(harness.actor, grandchild.id);
     await harness.projectService.archive(harness.actor, child.id);
+    const live = await harness.projectJournalService.journal(harness.actor, MINE);
+    expect(live).not.toHaveProperty('hiddenItemCount');
     await harness.projectService.archive(harness.actor, MINE);
-    expect((await harness.projectJournalService.journal(harness.actor, MINE)).items).toEqual([]);
+    // Slice 79, Q7: no entries (§31), only how many a restore would show. The grandchild's
+    // entry sits under workstreams archived in their own right, so a restore leaves it hidden.
+    expect(live.items).toHaveLength(3);
+    expect(await harness.projectJournalService.journal(harness.actor, MINE)).toEqual({ projectId: MINE, items: [], hiddenItemCount: 3 });
     expect((await harness.projectJournalService.completedWork(harness.actor, MINE)).candidates).toEqual([]);
     await expect(harness.projectJournalService.journal(harness.actor, 'project-missing' as never)).rejects.toBeInstanceOf(EntityNotFoundError);
     await expect(harness.projectJournalService.completedWork(harness.actor, child.id)).rejects.toThrow(`project "${child.id}" is a workstream; only a root project has a Reflections page`);
     await expect(harness.projectJournalService.completedWork(harness.actor, 'project-theirs' as never)).rejects.toBeInstanceOf(EntityNotFoundError);
+  });
+
+  it('counts entries under a group archived with the root, equal to what a restore shows (Slice 80, R8)', async () => {
+    const { harness, child, grandchild } = await populated();
+    const live = await harness.projectJournalService.journal(harness.actor, MINE);
+    expect(live.items.length).toBeGreaterThan(0);
+
+    await harness.projectWriteService.archive(harness.actor, MINE, { archiveWorkstreamIds: [child.id, grandchild.id] });
+
+    expect(await harness.projectJournalService.journal(harness.actor, MINE)).toEqual({ projectId: MINE, items: [], hiddenItemCount: live.items.length });
+    await harness.projectService.update(harness.actor, MINE, { status: 'active' });
+    expect((await harness.projectJournalService.journal(harness.actor, MINE)).items).toHaveLength(live.items.length);
+  });
+
+  it('answers a zero count for an archived root with no reflections', async () => {
+    const harness = buildHarness();
+    const empty = await harness.projectService.create(harness.actor, {
+      kind: 'root',
+      workspaceId: harness.actor.workspaceId,
+      name: 'Nothing here',
+    });
+    await harness.projectService.archive(harness.actor, empty.id);
+
+    expect(await harness.projectJournalService.journal(harness.actor, empty.id)).toEqual({
+      projectId: empty.id,
+      items: [],
+      hiddenItemCount: 0,
+    });
+  });
+
+  it('refuses an archived root before any read when a grant is missing', async () => {
+    const { harness, child, grandchild } = await populated();
+    await harness.projectService.archive(harness.actor, grandchild.id);
+    await harness.projectService.archive(harness.actor, child.id);
+    await harness.projectService.archive(harness.actor, MINE);
+    for (const missing of ['projects.read', 'tasks.read', 'reflections.read'] as const) {
+      const grants = (['projects.read', 'tasks.read', 'reflections.read'] as const).filter((grant) => grant !== missing);
+      await expect(harness.projectJournalService.journal(agentActorFor(0, [...grants]), MINE)).rejects.toBeInstanceOf(PermissionDeniedError);
+    }
   });
 
   it('asserts all combined-read grants before reading and keeps the refusal atomic', async () => {

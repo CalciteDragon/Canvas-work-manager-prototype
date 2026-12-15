@@ -14,7 +14,7 @@ const messageOf = (error: unknown): string => (error instanceof Error ? error.me
  * `addNote` precisely because a forgotten literal would silently file Slice 13's notes
  * under Slice 12 — corrupting the one field the contract goes out of its way to preserve.
  */
-export const CURRENT_SLICE = 69;
+export const CURRENT_SLICE = 85.5;
 
 /** The route shape §68 defines for a project page, and the only one carrying a project. */
 const PROJECT_ROUTE = /^\/projects\/([^/?#]+)/;
@@ -112,11 +112,6 @@ export class DevPanelStore {
     );
   }
 
-  /** The project the panel's Layout Mode control acts on, when the route names one. */
-  currentProjectId(): ProjectId | null {
-    return projectIdFrom(this.router.url);
-  }
-
   private async run(operation: () => Promise<PrototypeState | unknown>, reloadAfter: boolean): Promise<boolean> {
     if (this.busyState()) return false;
     this.busyState.set(true);
@@ -155,3 +150,4 @@ const readPersona = (): string | null => {
     return null;
   }
 };
+

@@ -1,0 +1,54 @@
+@use '../../../../styles/breakpoints';
+
+// A fieldset for its legend (Slice 72, W3-017), not for a browser box.
+.permission-groups {
+  display: grid;
+  gap: var(--space-2);
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  // The browser's legend padding would set "What X may do" 2 px in from the groups under it.
+  > legend {
+    padding: 0;
+  }
+}
+
+// Four labelled rows; two columns from the shell's 48rem, one below (Slice 83 R6.1).
+.permission-groups__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3) var(--space-5);
+
+  @media (min-width: breakpoints.$shell-narrow) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.permission-groups__group {
+  display: grid;
+  gap: var(--space-1);
+  align-content: start;
+}
+
+.permission-groups__name {
+  font-weight: var(--font-weight-medium);
+}
+
+.permission-groups__options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+}
+
+.permission-groups__option {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.permission-groups__note {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}

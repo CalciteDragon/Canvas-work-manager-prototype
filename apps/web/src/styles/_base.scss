@@ -1,6 +1,8 @@
 // Element defaults. Every value here comes from a token — this file holds no literals of
 // its own, so a theme change reaches the page without touching it.
 
+@use './control-states' as states;
+
 * {
   box-sizing: border-box;
 }
@@ -12,7 +14,8 @@ body {
 
 body {
   margin: 0;
-  background: var(--color-background);
+  background: var(--plane-ground-background);
+  background-attachment: fixed;
   color: var(--color-text);
   font-family: var(--font-body);
   font-size: var(--font-size-md);
@@ -27,4 +30,23 @@ button {
 a {
   color: inherit;
   text-decoration: none;
+}
+
+:focus-visible {
+  @include states.focus-ring;
+}
+
+// Read by assistive technology, never painted: live regions whose words the screen already shows.
+.visually-hidden {
+  // Fixed to the viewport corner, never absolute: an absolute region with no positioned ancestor
+  // keeps its static position deep in the scrolled track and stretches the document (Slice 75,
+  // as the toast's regions taught in Slice 74).
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  inline-size: var(--border-hairline);
+  block-size: var(--border-hairline);
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

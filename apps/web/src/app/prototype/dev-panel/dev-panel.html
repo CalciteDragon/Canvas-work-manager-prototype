@@ -1,11 +1,12 @@
 @if (open()) {
   <!-- A backdrop button rather than a click handler on a div: dismissing the panel is a
        real action and needs to be reachable without a pointer. -->
-  <button data-dev-panel-backdrop type="button" class="dev-panel__backdrop" aria-label="Close the development panel" (click)="close()"></button>
+  <button data-dev-panel-backdrop data-light-dismiss-passes type="button" class="dev-panel__backdrop" aria-label="Close the development panel" (click)="close()"></button>
 
   <aside
     #dialog
     data-dev-panel
+    data-light-dismiss-passes
     tabindex="-1"
     class="dev-panel"
     role="dialog"

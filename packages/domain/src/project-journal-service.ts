@@ -23,7 +23,7 @@ import type {
 import { assertPermitted, type ActorContext } from './actor';
 import { compareInstants, compareText, instantOf, type Instant } from './instants';
 import { DomainRuleError, EntityNotFoundError } from './errors';
-import { archivedAncestry, type ArchivedAncestry } from './project-visibility';
+import { asRestored } from './project-visibility';
 
 export interface ProjectJournalServiceDependencies {
   projects: ProjectRepository;
@@ -35,10 +35,11 @@ export interface ProjectJournalServiceDependencies {
 
 interface TreeContext {
   root: Project;
+  /** The complete workspace set the context was built from, archived projects included. */
+  allProjects: Project[];
   projects: Project[];
   projectById: Map<ProjectId, Project>;
   treeIds: Set<ProjectId>;
-  ancestry: ArchivedAncestry;
 }
 
 interface JournalSortable {
@@ -61,8 +62,17 @@ export class ProjectJournalService {
   async journal(actor: ActorContext, projectId: ProjectId) {
     this.assertJournalPermissions(actor);
     const context = await this.context(actor, projectId);
-    if (context.root.status === 'archived') return ProjectJournalResultSchema.parse({ projectId, items: [] });
+    if (context.root.status === 'archived') {
+      // §31 hides the entries; Slice 79 (Q7) says how many a restore would bring back, counted by
+      // the same derivation over an in-memory view in which the root is live.
+      const hidden = await this.entries(this.treeContext(asRestored(context.allProjects, projectId), projectId));
+      return ProjectJournalResultSchema.parse({ projectId, items: [], hiddenItemCount: hidden.length });
+    }
+    return ProjectJournalResultSchema.parse({ projectId, items: await this.entries(context) });
+  }
 
+  /** §36's entries for a live root, newest first. */
+  private async entries(context: TreeContext): Promise<ProjectJournalEntry[]> {
     const [pages, sections, reflections, tasks] = await Promise.all([
       this.dependencies.pages.list(),
       this.dependencies.sections.list(),
@@ -102,7 +112,7 @@ export class ProjectJournalService {
       const byCreated = compareInstants(b.createdAt, a.createdAt);
       return byCreated !== 0 ? byCreated : compareText(b.id, a.id);
     });
-    return ProjectJournalResultSchema.parse({ projectId, items: sortable.map(({ entry }) => entry) });
+    return sortable.map(({ entry }) => entry);
   }
 
   async completedWork(actor: ActorContext, projectId: ProjectId) {
@@ -121,8 +131,8 @@ export class ProjectJournalService {
     const candidates: CandidateSortable[] = [];
 
     for (const project of context.projects) {
+      // Completed means live, and live work has no archived ancestor (Slice 82.4's invariant).
       if (project.kind !== 'subproject' || project.status !== 'completed') continue;
-      if (context.ancestry.hasArchivedAncestor(project.id)) continue;
       candidates.push({
         candidate: this.subjectViewForProject(project, context),
         completedAt: project.completedAt === undefined ? undefined : instantOf(project.completedAt),
@@ -169,6 +179,10 @@ export class ProjectJournalService {
 
   private async context(actor: ActorContext, projectId: ProjectId): Promise<TreeContext> {
     const projects = await this.dependencies.projects.list({ workspaceId: actor.workspaceId });
+    return this.treeContext(projects, projectId);
+  }
+
+  private treeContext(projects: Project[], projectId: ProjectId): TreeContext {
     const root = projects.find(({ id }) => id === projectId);
     if (root === undefined) throw new EntityNotFoundError('project', projectId);
     if (!isRootProject(root)) {
@@ -177,10 +191,10 @@ export class ProjectJournalService {
     const descendants = this.descendants(root.id, projects);
     return {
       root,
+      allProjects: projects,
       projects: [root, ...descendants],
       projectById: new Map(projects.map((project) => [project.id, project])),
       treeIds: new Set([root.id, ...descendants.map(({ id }) => id)]),
-      ancestry: archivedAncestry(projects),
     };
   }
 
@@ -202,9 +216,7 @@ export class ProjectJournalService {
   }
 
   private isLiveOwner(projectId: ProjectId, context: TreeContext): boolean {
-    return context.treeIds.has(projectId) &&
-      context.projectById.get(projectId)?.status !== 'archived' &&
-      !context.ancestry.hasArchivedAncestor(projectId);
+    return context.treeIds.has(projectId) && context.projectById.get(projectId)?.status !== 'archived';
   }
 
   private subjectView(subject: ReflectionSubject, context: TreeContext, taskById: ReadonlyMap<string, Task>): ReflectionSubjectView | undefined {
@@ -226,8 +238,8 @@ export class ProjectJournalService {
       status: task.status,
       ...(task.completedAt === undefined ? {} : { completedAt: task.completedAt }),
       archived: task.archivedAt !== undefined,
-      hiddenByArchivedAncestor:
-        context.projectById.get(task.projectId)?.status === 'archived' || context.ancestry.hasArchivedAncestor(task.projectId),
+      // Its project archived, alone or with an ancestor: work under an archived project is archived itself.
+      hiddenByArchivedAncestor: context.projectById.get(task.projectId)?.status === 'archived',
       breadcrumb: this.breadcrumb(context.root.id, task.projectId, context.projectById),
     };
   }
@@ -240,7 +252,8 @@ export class ProjectJournalService {
       status: project.status,
       ...(project.completedAt === undefined ? {} : { completedAt: project.completedAt }),
       archived: project.status === 'archived',
-      hiddenByArchivedAncestor: context.ancestry.hasArchivedAncestor(project.id),
+      // Its parent's status is enough: a live parent's ancestors are live (Slice 82.4's invariant).
+      hiddenByArchivedAncestor: context.projectById.get(project.parentProjectId)?.status === 'archived',
       breadcrumb: this.breadcrumb(context.root.id, project.id, context.projectById),
     };
   }

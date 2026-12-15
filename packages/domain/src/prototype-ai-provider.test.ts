@@ -15,7 +15,7 @@ const digestContext = (overrides: Partial<DailyDigestContext> = {}): DailyDigest
   completedRecentlyCount: 6,
   recentDays: 7,
   activeProjectCount: 3,
-  nearestDeadline: { projectName: 'Portfolio', targetDate: '2026-08-28', daysAway: 4 },
+  nearestDeadline: { projectName: 'Portfolio', noun: 'project', targetDate: '2026-08-28', daysAway: 4 },
   ...overrides,
 });
 
@@ -81,16 +81,34 @@ describe('PrototypeAIProvider.generateDailyDigest', () => {
     expect(text).toContain('completed 1 task');
   });
 
+  it('names the nearest deadline by its noun, and counts workstreams in the no-target line (Slice 84 R4.2)', async () => {
+    const workstream = await provider.generateDailyDigest(
+      digestContext({ nearestDeadline: { projectName: 'Launch communications', noun: 'workstream', targetDate: '2026-08-27', daysAway: 3 } }),
+    );
+    expect(workstream.lines.join('\n')).toContain('The Launch communications workstream has the closest deadline — due in 3 days');
+    // Slice 84 R3.2: the date in words, as every surface says it.
+    expect(workstream.lines.join('\n')).toContain('due in 3 days, on 27 Aug 2026.');
+    const project = await provider.generateDailyDigest(digestContext());
+    expect(project.lines.join('\n')).toContain('The Portfolio project has the closest deadline');
+    const none = await provider.generateDailyDigest(digestContext({ nearestDeadline: undefined }));
+    expect(none.lines.join('\n')).toContain('None of your active projects or workstreams has a target date.');
+  });
+
   it('distinguishes a deadline today, ahead, and already passed', async () => {
     const today = await provider.generateDailyDigest(
-      digestContext({ nearestDeadline: { projectName: 'Portfolio', targetDate: '2026-08-24', daysAway: 0 } }),
+      digestContext({ nearestDeadline: { projectName: 'Portfolio', noun: 'project', targetDate: '2026-08-24', daysAway: 0 } }),
     );
     const passed = await provider.generateDailyDigest(
-      digestContext({ nearestDeadline: { projectName: 'Portfolio', targetDate: '2026-08-21', daysAway: -3 } }),
+      digestContext({ nearestDeadline: { projectName: 'Portfolio', noun: 'project', targetDate: '2026-08-21', daysAway: -3 } }),
     );
 
     expect(today.lines.join('\n')).toContain('due today');
-    expect(passed.lines.join('\n')).toContain('3 days ago');
+    // Slice 85.2, Open question 2 (a) (note-2026-12-09-003): a passed date is not "the closest deadline".
+    // The deadline is the nearest one, not the most overdue, so the sentence claims no superlative.
+    expect(passed.lines).toContain('The Portfolio project is overdue: its date was 21 Aug 2026, 3 days ago.');
+    expect(passed.lines.join('\n')).not.toContain('most overdue');
+    expect(passed.lines.join('\n')).not.toContain('closest deadline');
+    expect([today, passed].map((digest) => digest.lines.join('\n'))).not.toContainEqual(expect.stringMatching(/\d{4}-\d{2}-\d{2}/));
   });
 });
 

@@ -1,3 +1,5 @@
+import { applicationConfig } from '@storybook/angular-vite';
+import { provideRouter } from '@angular/router';
 import { TaskSchema, type Task } from '@cwm/contracts';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from '@storybook/angular-vite';
@@ -32,6 +34,7 @@ const task = (overrides: Record<string, unknown> = {}): Task =>
 const meta: Meta<TaskRow> = {
   title: 'Tasks/TaskRow',
   component: TaskRow,
+  decorators: [applicationConfig({ providers: [provideRouter([])] })],
   args: {
     task: task(),
     selected: false,
@@ -98,4 +101,18 @@ export const Reopening: Story = {
     await expect(args.reopenRequested).toHaveBeenCalledWith('task-story');
     await expect(checkbox).toBeChecked();
   },
+};
+
+/** Slice 75: a failed write names its row, beside the control it reverted. */
+export const Failed: Story = {
+  args: {
+    task: task({ title: 'Verify analytics events' }),
+    error: { sentence: 'Couldn’t complete “Verify analytics events”.', reason: 'The server did not answer.' },
+  },
+};
+
+
+/** A read-only shortcut projection opens the owning section. */
+export const SourceLink: Story = {
+ args: { readOnly: true, link: { route: ['/projects', 'project-story'], fragment: 'section-section-story-tasks' } },
 };

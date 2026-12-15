@@ -13,6 +13,7 @@ import {
   type OwnedDataKind,
   type PrototypeDocument,
 } from '@cwm/contracts';
+import { repairDocument } from './document-repair';
 import { DocumentIntegrityError, UnitOfWorkInProgressError } from './errors';
 import type { UnitOfWork } from './interfaces';
 
@@ -123,13 +124,27 @@ const describeVersion = (input: unknown): string | undefined => {
   );
 };
 
-export const validateDocumentIntegrity = (input: unknown): PrototypeDocument => {
-  let document: PrototypeDocument;
+const parseDocument = (input: unknown): PrototypeDocument => {
   try {
-    document = PrototypeDocumentSchema.parse(input);
+    return PrototypeDocumentSchema.parse(input);
   } catch (cause) {
     throw new DocumentIntegrityError(describeVersion(input) ?? 'document does not match PrototypeDocumentSchema', cause);
   }
+};
+
+/**
+ * **A document arriving from outside the domain**: a data file, a test fixture or a seed swap.
+ * It is parsed, repaired by `repairDocument`'s rules, then checked whole. Only load paths repair:
+ * a commit is checked as written. A unit of work that produces an invalid state is a domain bug,
+ * for this integrity check to refuse, and a repair there would hide it and change work no caller
+ * named, with no history or Activity to say so. A state a rule repairs is therefore one the check
+ * also refuses (Slice 82.4), which is what lets the domain stop handling it ([decision](../../../docs/decisions/2026-12-invalid-states-are-repaired-on-load.md)).
+ */
+const loadDocument = (input: unknown): PrototypeDocument =>
+  validateDocumentIntegrity(repairDocument(parseDocument(input)).document);
+
+export const validateDocumentIntegrity = (input: unknown): PrototypeDocument => {
+  const document = parseDocument(input);
   const users = uniqueMap('users', document.users);
   const workspaces = uniqueMap('workspaces', document.workspaces);
   const projects = uniqueMap('projects', document.projects);
@@ -202,6 +217,30 @@ export const validateDocumentIntegrity = (input: unknown): PrototypeDocument => 
       const parent = projects.get(project.parentProjectId) ??
         fail(`project "${project.id}" has missing parent "${project.parentProjectId}"`);
       if (parent.workspaceId !== project.workspaceId) fail(`project "${project.id}" has a parent from another workspace`);
+      // **A live project's ancestors are live**, as a live task's are below. A group archive takes the
+      // whole live subtree, and a move, create or reactivation under anything archived is refused, so
+      // no write produces it; a document that arrives holding it is repaired on load
+      // (`live-workstream-under-archived-ancestor`) before this check sees it. One hop is enough: a
+      // live parent is itself checked against its own.
+      if (project.status !== 'archived' && parent.status === 'archived') {
+        fail(`project "${project.id}" is live under archived project "${parent.id}"`);
+      }
+    }
+  }
+
+  // A group archive's marker (Slice 80, §31), as the task rules below treat `archivedWithTaskId`: a
+  // marked project is archived, its parent is the owner or carries the same owner, and the owner is
+  // archived and unmarked. Otherwise a restore could leave one behind or bring back a stranger.
+  for (const project of document.projects) {
+    const marker = project.archivedWithProject;
+    if (marker === undefined) continue;
+    if (project.status !== 'archived') fail(`project "${project.id}" has an archived-with marker but is not archived`);
+    const owner = projects.get(marker.projectId) ?? fail(`project "${project.id}" was archived with missing project "${marker.projectId}"`);
+    if (owner.status !== 'archived') fail(`project "${project.id}" was archived with live project "${owner.id}"`);
+    if (owner.archivedWithProject !== undefined) fail(`project "${project.id}" was archived with "${owner.id}", which is itself marked`);
+    const parent = project.parentProjectId === undefined ? undefined : projects.get(project.parentProjectId);
+    if (parent?.id !== owner.id && parent?.archivedWithProject?.projectId !== owner.id) {
+      fail(`project "${project.id}" was archived with "${owner.id}", but its parent is neither that project nor marked with it`);
     }
   }
 
@@ -709,8 +748,13 @@ export const validateDocumentIntegrity = (input: unknown): PrototypeDocument => 
 };
 
 abstract class BaseDataStore implements DataStore {
+  /**
+   * Loads through `loadDocument`, so a repaired document is held in memory only. It is not
+   * written back here: loading stays read-only, and the next commit writes the whole document,
+   * repairs included. Until then each load repairs it again, which is idempotent.
+   */
   protected constructor(document: unknown) {
-    documents.set(this, structuredClone(validateDocumentIntegrity(document)));
+    documents.set(this, structuredClone(loadDocument(document)));
   }
 
   snapshot(): PrototypeDocument {
@@ -731,13 +775,13 @@ abstract class BaseDataStore implements DataStore {
     if (context === undefined || context.token !== activeOperationTokens.get(this) || context.role !== 'callback') {
       throw new DocumentIntegrityError('replaceActiveDocument must be called inside runUnitOfWork');
     }
-    // Validated here rather than only at commit, so a bad replacement names itself at the
+    // Repaired and validated here rather than only at commit, so a bad replacement names itself at the
     // call site instead of surfacing as a mystery rollback.
     //
     // This rebinds the unit's document. A repository that had captured a reference from an
     // earlier `getActiveDocument` *in the same unit* would keep writing into the discarded
     // one — so a unit should either replace the document or do repository work, not both.
-    context.document = validateDocumentIntegrity(document);
+    context.document = loadDocument(document);
   }
 
   async persist(): Promise<void> {
@@ -858,6 +902,26 @@ export class JsonDataStore extends BaseDataStore {
     const document = validateDocumentIntegrity(getActiveDocument(this));
     const temporaryPath = `${this.path}.tmp`;
     await this.fileOperations.writeFile(temporaryPath, `${JSON.stringify(document, null, 2)}\n`, 'utf8');
-    await this.fileOperations.rename(temporaryPath, this.path);
+    await renameWithRetry(this.fileOperations, temporaryPath, this.path);
   }
 }
+
+// Windows briefly locks a file another process (indexer, antivirus, editor) has open, and
+// refuses the atomic rename with one of these codes. A short bounded retry rides it out;
+// any other failure, or a lock that outlasts the budget, still surfaces.
+const TRANSIENT_RENAME_CODES = new Set(['EPERM', 'EBUSY', 'EACCES']);
+const RENAME_RETRY_DELAYS_MS = [10, 25, 50, 100, 200];
+
+const renameWithRetry = async (fileOperations: FileOperations, from: string, to: string): Promise<void> => {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      await fileOperations.rename(from, to);
+      return;
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code;
+      const delay = RENAME_RETRY_DELAYS_MS[attempt];
+      if (code === undefined || !TRANSIENT_RENAME_CODES.has(code) || delay === undefined) throw error;
+      await new Promise((resolveDelay) => setTimeout(resolveDelay, delay));
+    }
+  }
+};

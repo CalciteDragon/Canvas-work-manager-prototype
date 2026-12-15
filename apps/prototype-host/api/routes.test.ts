@@ -1,4 +1,4 @@
-import { ArchivedProjectsResultSchema, DashboardResultSchema, IdentitySchema, ProgressResultSchema, ProjectArchiveResultSchema, ProjectCompletedWorkResultSchema, ProjectJournalResultSchema, ProjectPageWriteResultSchema, ProjectWriteResultSchema, ProjectTodosResultSchema, ProjectSectionSchema, PrototypeDocumentSchema, ReflectionSchema, ReflectionWriteResultSchema, ResolvedSectionShortcutSchema, SCHEMA_VERSION, ProjectSchema, SectionAddResultSchema, SectionAlreadyRemovedDetailsSchema, SectionRemovalResultSchema, SectionShortcutAddResultSchema, SectionShortcutRemovalResultSchema, SectionShortcutWriteResultSchema, SectionWriteResultSchema, ShortcutSourceSchema, TaskSchema, TaskWriteResultSchema, TimelineResultSchema, OperationHistoryRefusalDetailsSchema, OperationHistorySummarySchema, OperationHistoryTransitionResultSchema } from '@cwm/contracts';
+import { AgentConnectionSetupSchema, ArchivedProjectsResultSchema, DashboardResultSchema, IdentitySchema, ProgressResultSchema, ProjectArchiveResultSchema, ProjectCompletedWorkResultSchema, ProjectJournalResultSchema, ProjectPageWriteResultSchema, ProjectWriteResultSchema, ProjectTodosResultSchema, ProjectSectionSchema, PrototypeDocumentSchema, ReflectionSchema, ReflectionWriteResultSchema, ResolvedSectionShortcutSchema, SCHEMA_VERSION, ProjectSchema, SectionAddResultSchema, SectionAlreadyRemovedDetailsSchema, SectionRemovalResultSchema, SectionShortcutAddResultSchema, SectionShortcutRemovalResultSchema, SectionShortcutWriteResultSchema, SectionWriteResultSchema, ShortcutSourceSchema, TaskSchema, TaskWriteResultSchema, TimelineResultSchema, OperationHistoryRefusalDetailsSchema, OperationHistorySummarySchema, OperationHistoryTransitionResultSchema } from '@cwm/contracts';
 import { ActivityService, AgentConnectionService, ArchivedProjectsService, DashboardService, OperationHistoryService, ProgressService, ProjectArchiveService, ProjectJournalService, ProjectTodosService, PrototypeAIProvider, PrototypeClock, PrototypeIdGenerator, ProjectPageService, ProjectService, ReflectionService, RepositoryOperationRecorder, SectionService, SectionShortcutService, TaskService, TimelineService } from '@cwm/domain';
 import {
   InMemoryDataStore,
@@ -94,9 +94,14 @@ const document = (withProjects = true) => {
   });
 };
 
+/**
+ * Completed work under an archived ancestor. A load repairs that state away (Slice 82.3), so the
+ * document arrives with the middle live and `storeWithCompletedWorkUnderArchivedAncestor` archives
+ * it alone through the repository, as an older document would hold it.
+ */
 const completedWorkUnderArchivedAncestor = () => {
   const base = document();
-  const middle = subproject('project-archived-middle', 'project-mine', 'archived');
+  const middle = subproject('project-archived-middle', 'project-mine', 'active');
   const leaf = subproject('project-completed-leaf', middle.id, 'completed');
   const section = ProjectSectionSchema.parse({
     id: 'section-journal-archived-tree',
@@ -128,6 +133,18 @@ const completedWorkUnderArchivedAncestor = () => {
   });
 };
 
+/**
+ * The phase archived over its live, completed work, as an older document holds it: the store's load
+ * repairs it (Slice 82.3), archiving the work with the phase, marked to come back completed.
+ */
+const storeWithCompletedWorkUnderArchivedAncestor = async (): Promise<InMemoryDataStore> => {
+  const document = completedWorkUnderArchivedAncestor();
+  return new InMemoryDataStore({
+    ...document,
+    projects: document.projects.map((project) => (project.id === 'project-archived-middle' ? { ...project, status: 'archived' as const } : project)),
+  });
+};
+
 const buildRoutes = (withProjects = true, seeded?: ReturnType<typeof document>): RouteTable =>
   routesFor(new InMemoryDataStore(seeded ?? document(withProjects)));
 
@@ -152,7 +169,7 @@ const routesFor = (store: DataStore, clock = new PrototypeClock(new Date('2026-0
   const operationActions = new JsonOperationActionRepository(store);
   const activity = new ActivityService({ activities, projects, agents, users, tasks, milestones, reflections, clock, ids });
   const unitOfWork = unitOfWorkFor(store);
-  const connections = new AgentConnectionService({ agents, activity, clock, unitOfWork });
+  const connections = new AgentConnectionService({ agents, activity, clock, ids, unitOfWork });
   const history = new RepositoryOperationRecorder({ histories: operationHistories, actions: operationActions, clock, ids });
   const sectionService = new SectionService({ sections, shortcuts, pages, projects, tasks, reflections, activity, history, clock, ids, unitOfWork });
   const sectionShortcutService = new SectionShortcutService({ shortcuts, sections, pages, projects, activity, history, clock, ids, unitOfWork });
@@ -166,18 +183,22 @@ const routesFor = (store: DataStore, clock = new PrototypeClock(new Date('2026-0
     sections: sectionService,
     shortcuts: sectionShortcutService,
     progress: new ProgressService({ projects, tasks }),
-    timeline: new TimelineService({ projects, tasks, milestones }),
+    timeline: new TimelineService({ projects, tasks, sections, pages, milestones }),
     todos: new ProjectTodosService({ projects, tasks, sections, pages }),
     archive: new ProjectArchiveService({ projects, pages, sections, tasks, reflections }),
     archivedProjects: new ArchivedProjectsService({ projects }),
     journal: new ProjectJournalService({ projects, pages, sections, tasks, reflections }),
     reflections: new ReflectionService({ reflections, projects, tasks, sections: sectionService, activity, history, clock, ids, unitOfWork }),
-    dashboard: new DashboardService({ projects, tasks, activity, clock, ai: new PrototypeAIProvider() }),
+    dashboard: new DashboardService({ projects, tasks, sections, pages, activity, clock, ai: new PrototypeAIProvider() }),
     agents: connections,
     history: new OperationHistoryService({ histories: operationHistories, actions: operationActions, sections, shortcuts, pages, projects, tasks, milestones, reflections, activity, clock, unitOfWork }),
     authenticator: new PrototypeAgentAuthenticator({ agents, users, connections }),
+    mcpUrl: () => TEST_MCP_URL,
   });
 };
+
+/** What the host's `main.ts` passes as its own `/mcp`; here a fixed stand-in for the bound port. */
+const TEST_MCP_URL = 'http://127.0.0.1:4999/mcp';
 
 const call = (
   routes: RouteTable,
@@ -326,6 +347,8 @@ describe('Slice 10 derived and reflection routes', () => {
 
     expect(ProgressResultSchema.parse((await call(routes, 'GET', `/api/projects/${MINE}/progress`)).body)).toMatchObject({ formula: 'weighted', percentage: 100 });
     expect(TimelineResultSchema.parse((await call(routes, 'GET', `/api/projects/${MINE}/timeline`)).body).items.map(({ kind }) => kind)).toEqual(expect.arrayContaining(['project', 'task']));
+    const timeline = TimelineResultSchema.parse((await call(routes, 'GET', `/api/projects/${MINE}/timeline`)).body);
+    expect(timeline.items.find(({ kind }) => kind === 'task')?.link).toMatchObject({ projectId: MINE, pageKind: 'home' });
     expect((await call(routes, 'GET', `/api/projects/${THEIRS}/progress`)).status).toBe(404);
   });
 
@@ -977,7 +1000,7 @@ describe('dashboard route', () => {
 
     expect(result.status).toBe(200);
     expect(dashboard.today.overdue.map(({ title }) => title)).toEqual(['Late']);
-    expect(dashboard.dailyDigest.source).toBe('prototype');
+    expect(dashboard.dailyDigest?.source).toBe('prototype');
     expect(DashboardResultSchema.parse((await call(routes, 'GET', '/api/dashboard', { user: ALEX })).body).today.overdue).toEqual([]);
   });
 
@@ -1145,6 +1168,116 @@ describe('agent connections, permissions and activity (§§51, 52, 53, 57)', () 
   });
 });
 
+describe('connecting an agent (Slice 83 R1.3, R1.4; §51, §53, §61)', () => {
+  const READWRITE = 'prototype-user-a-readwrite';
+
+  it('answers 201 with the setup, and the connection is listed without a token', async () => {
+    const routes = buildAgentRoutes();
+
+    const response = await call(routes, 'POST', '/api/agent-connections', {
+      user: 'user-demo',
+      body: { name: ' Zed ', permissions: ['projects.read', 'tasks.read'] },
+    });
+
+    expect(response.status).toBe(201);
+    const setup = AgentConnectionSetupSchema.parse(response.body);
+    expect(setup.connection).toMatchObject({ name: 'Zed', userId: 'user-demo', permissions: ['projects.read', 'tasks.read'], revoked: false });
+    expect(setup.connection.lastUsedAt).toBeUndefined();
+    expect(setup.token).toBe(`prototype-${setup.connection.id}`);
+    expect(setup.token).toMatch(/^prototype-agent-[0-9a-f]{8}$/);
+    // The host's own endpoint, passed in from `main.ts` with the port it bound.
+    expect(setup.mcpUrl).toBe(TEST_MCP_URL);
+
+    const listed = (await call(routes, 'GET', '/api/agent-connections', { user: 'user-demo' })).body as Array<Record<string, unknown>>;
+    expect(listed.map(({ id }) => id)).toContain(setup.connection.id);
+    expect(listed.every((connection) => !('token' in connection))).toBe(true);
+  });
+
+  it('refuses a blank name with 400 and a live duplicate with 409, naming the field', async () => {
+    const routes = buildAgentRoutes();
+
+    const blank = await call(routes, 'POST', '/api/agent-connections', { user: 'user-demo', body: { name: '   ', permissions: [] } });
+    const duplicate = await call(routes, 'POST', '/api/agent-connections', { user: 'user-demo', body: { name: 'claude', permissions: [] } });
+
+    expect(blank.status).toBe(400);
+    expect(blank.body).toMatchObject({ error: 'invalid_request' });
+    expect(duplicate.status).toBe(409);
+    expect(duplicate.body).toMatchObject({ error: 'rule_violation', details: { field: 'name', existingName: 'Claude' } });
+  });
+
+  it('refuses an agent bearer, fixture or derived, with 403', async () => {
+    const routes = buildAgentRoutes();
+    const zed = AgentConnectionSetupSchema.parse(
+      (await call(routes, 'POST', '/api/agent-connections', { user: 'user-demo', body: { name: 'Zed', permissions: ['projects.read'] } })).body,
+    );
+
+    for (const token of [READWRITE, zed.token]) {
+      const refused = await call(routes, 'POST', '/api/agent-connections', { token, body: { name: 'Sneaky', permissions: [] } });
+      expect(refused.status).toBe(403);
+      // Refused as an agent before the body is read: a malformed body learns nothing more than a valid one.
+      for (const body of [{ name: '', permissions: [] }, { name: 'Sneaky', permissions: ['agents.write'] }, undefined]) {
+        expect((await call(routes, 'POST', '/api/agent-connections', { token, body })).status).toBe(403);
+      }
+      // The persona header does not downgrade an agent bearer into a person.
+      expect((await call(routes, 'POST', '/api/agent-connections', { token, user: 'user-demo', body: { name: 'Sneaky', permissions: [] } })).status).toBe(403);
+    }
+    expect((await call(routes, 'GET', '/api/agent-connections', { user: 'user-demo' })).body).not.toContainEqual(expect.objectContaining({ name: 'Sneaky' }));
+  });
+
+  it('answers 401 to a revoked bearer on both new routes, and to an unknown one', async () => {
+    const routes = buildAgentRoutes();
+    const zed = AgentConnectionSetupSchema.parse(
+      (await call(routes, 'POST', '/api/agent-connections', { user: 'user-demo', body: { name: 'Zed', permissions: ['projects.read'] } })).body,
+    );
+    await call(routes, 'POST', `/api/agent-connections/${zed.connection.id}/revoke`, { user: 'user-demo' });
+
+    for (const token of ['prototype-user-a-revoked', zed.token, 'prototype-agent-missing']) {
+      expect((await call(routes, 'POST', '/api/agent-connections', { token, user: 'user-demo', body: { name: 'Sneaky', permissions: [] } })).status).toBe(401);
+      expect((await call(routes, 'GET', '/api/agent-connections/agent-claude/setup', { token, user: 'user-demo' })).status).toBe(401);
+    }
+  });
+
+  it('answers the setup for a live connection of the person’s own, 404 for another person’s and 409 for a revoked one (R2.2)', async () => {
+    const routes = buildAgentRoutes();
+
+    const claude = await call(routes, 'GET', '/api/agent-connections/agent-claude/setup', { user: 'user-demo' });
+    expect(claude.status).toBe(200);
+    expect(AgentConnectionSetupSchema.parse(claude.body)).toMatchObject({ connection: { id: 'agent-claude' }, token: READWRITE, mcpUrl: TEST_MCP_URL });
+
+    expect((await call(routes, 'GET', '/api/agent-connections/agent-claude/setup', { user: ALEX })).status).toBe(404);
+    const revoked = await call(routes, 'GET', '/api/agent-connections/agent-old/setup', { user: 'user-demo' });
+    expect(revoked.status).toBe(409);
+    expect(revoked.body).toMatchObject({ error: 'rule_violation' });
+  });
+
+  it('refuses an agent bearer, fixture or derived, on the setup route with 403', async () => {
+    const routes = buildAgentRoutes();
+    const zed = AgentConnectionSetupSchema.parse(
+      (await call(routes, 'POST', '/api/agent-connections', { user: 'user-demo', body: { name: 'Zed', permissions: ['projects.read'] } })).body,
+    );
+
+    for (const token of [READWRITE, zed.token]) {
+      expect((await call(routes, 'GET', `/api/agent-connections/${zed.connection.id}/setup`, { token })).status).toBe(403);
+    }
+  });
+
+  it('lets a created connection’s derived token act as that agent, and answers 401 after it is revoked', async () => {
+    const routes = buildAgentRoutes();
+    const zed = AgentConnectionSetupSchema.parse(
+      (await call(routes, 'POST', '/api/agent-connections', { user: 'user-demo', body: { name: 'Zed', permissions: ['projects.read'] } })).body,
+    );
+
+    const read = await call(routes, 'GET', '/api/projects', { token: zed.token });
+    expect(read.status).toBe(200);
+    const denied = await call(routes, 'POST', '/api/tasks', { token: zed.token, body: { projectId: 'project-work-manager', title: 'Not granted' } });
+    expect(denied.status).toBe(403);
+
+    await call(routes, 'POST', `/api/agent-connections/${zed.connection.id}/revoke`, { user: 'user-demo' });
+
+    expect((await call(routes, 'GET', '/api/projects', { token: zed.token })).status).toBe(401);
+  });
+});
+
 /**
  * §26-27, end to end over HTTP: a root, a nested unit of work, an optional page turned on, and
  * a task and a reflection that each land on the page they were meant to.
@@ -1226,7 +1359,7 @@ describe('page-aware ownership over HTTP (26, 27, 30)', () => {
     expect((pagesBefore.body as Array<{ kind: string }>).map(({ kind }) => kind)).toEqual(['home']);
     expect(reflectionsPage).toMatchObject({ kind: 'reflections', enabled: true });
     // The first enable is the write that created the record, so it carries a `page.add` receipt.
-    expect(enabledResult.operation).toMatchObject({ operation: 'page.add', label: 'Enabled the reflections page' });
+    expect(enabledResult.operation).toMatchObject({ operation: 'page.add', label: 'Enabled the Reflections page' });
 
     const homeId = (await pagesOf(routes, root.id)).find(({ kind }) => kind === 'home')!.id;
     expect(await pageOfSection(routes, root.id, task.sectionId)).toBe(homeId);
@@ -1534,15 +1667,16 @@ describe('Journal projection routes (§36, §54)', () => {
     expect((await call(routes, 'GET', '/api/projects/project-nowhere/completed-work')).status).toBe(404);
   });
 
-  it('keeps a retained journal subject visible while excluding it from the picker under an archived ancestor', async () => {
-    const routes = routesFor(new InMemoryDataStore(completedWorkUnderArchivedAncestor()));
+  it('keeps a retained journal subject visible while excluding it from the picker once archived with its ancestor', async () => {
+    const routes = routesFor(await storeWithCompletedWorkUnderArchivedAncestor());
 
     const journal = await call(routes, 'GET', '/api/projects/project-mine/journal');
     expect(journal.status).toBe(200);
     expect(ProjectJournalResultSchema.parse(journal.body).items[0]?.subject).toMatchObject({
       kind: 'subproject',
       id: 'project-completed-leaf',
-      status: 'completed',
+      status: 'archived',
+      archived: true,
       hiddenByArchivedAncestor: true,
     });
 

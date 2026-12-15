@@ -1,2 +1,33 @@
-@if (store.error(); as error) { <p data-timeline-error class="timeline__error" role="alert">{{ error }}</p> } @if (store.loading()) { <p data-timeline-loading>Building timeline…</p> } @else if (store.items().length === 0) { <p data-timeline-empty>No dated work yet.</p> }
-<ol class="timeline">@for (item of store.items(); track item.kind + ':' + item.id) { <li data-timeline-row [attr.data-timeline-id]="item.id" [attr.aria-expanded]="store.selectedId() === item.id" [class.timeline__item--invalid]="item.invalidRange" (click)="store.select(item.id)"><button type="button"><span class="timeline__kind">{{ label(item.kind) }}</span><strong>{{ item.title }}</strong><span>{{ item.status ?? '' }}</span><time [attr.data-timeline-marker]="item.startDate === item.endDate ? '' : null" [attr.data-timeline-range]="item.startDate !== item.endDate ? '' : null">{{ item.startDate === item.endDate ? item.startDate : item.startDate + ' → ' + item.endDate }}</time></button>@if (store.selectedId() === item.id) { <div class="timeline__details" [attr.data-timeline-details]="item.id"><span>Status: {{ item.status ?? 'not set' }}</span>@if (item.invalidRange) { <strong data-timeline-invalid-range>Source dates were reversed; displayed chronologically.</strong> }</div> }</li> }</ol>
+<!-- The failure in place of the empty sentence; Try again keeps it on screen, busy, until the read answers (Slice 78). -->
+@if (store.error(); as failure) {
+  <app-failure-message data-timeline-error [failure]="failure" live="alert" recovery="try-again" [pending]="store.loading()" (retry)="store.retry()" />
+} @else if (store.loading()) { <p data-timeline-loading>Building timeline…</p> }
+@else if (store.items().length === 0) { <p data-timeline-empty>No dated work yet.</p> }
+<ol class="timeline">
+  @for (item of store.items(); track item.kind + ':' + item.id) {
+    <li data-timeline-row class="object-row" [class.object-row--static]="!linkOf(item)"
+      [class.object-row--finished]="item.kind === 'task' && (item.status === 'done' || item.status === 'cancelled')"
+      [attr.data-timeline-id]="item.id" [class.timeline__item--invalid]="item.invalidRange">
+      <span class="object-row__control" aria-hidden="true"></span>
+      @if (linkOf(item); as link) {
+        <a class="object-row__title" [routerLink]="link.route" [fragment]="link.fragment" [queryParams]="link.queryParams">{{ item.title }}</a>
+      } @else {
+        <span class="object-row__title">{{ item.title }}</span>
+      }
+      <span class="object-row__meta">
+        <span class="timeline__kind">{{ label(item.kind) }}</span>
+        <span class="timeline__status">{{ statusLabel(item) }}</span>
+        <!-- Slice 84 R3.2: dates in words; each end is its own <time> carrying its ISO date. -->
+        @if (item.startDate === item.endDate) {
+          <span class="timeline__date" data-timeline-marker><time [attr.datetime]="item.startDate">{{ item.startDate | calendarDate }}</time></span>
+        } @else {
+          @let range = item.startDate | dateRange: item.endDate;
+          <span class="timeline__date" data-timeline-range><time [attr.datetime]="item.startDate">{{ range[0] }}</time> → <time [attr.datetime]="item.endDate">{{ range[1] }}</time></span>
+        }
+      </span>
+      @if (item.invalidRange) {
+        <span class="object-row__context timeline__invalid" data-timeline-invalid-range>Source dates were reversed; displayed chronologically.</span>
+      }
+    </li>
+  }
+</ol>

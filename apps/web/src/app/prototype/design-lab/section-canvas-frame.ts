@@ -16,44 +16,7 @@ import type { SectionColumnSpan } from '@cwm/contracts';
 @Component({
   selector: 'app-section-canvas-frame',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styles: `
-    .canvas {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      gap: var(--space-4);
-      width: 100%;
-    }
-    .canvas--grid {
-      display: grid;
-      grid-template-columns: repeat(12, minmax(0, 1fr));
-    }
-    .canvas__item {
-      position: relative;
-      min-width: 0;
-      --canvas-chrome-opacity: 0;
-      --canvas-overlay-opacity: 0;
-    }
-    .canvas__item:hover,
-    .canvas__item:focus-within {
-      --canvas-chrome-opacity: 1;
-      --canvas-overlay-opacity: 1;
-    }
-    .canvas--flow .canvas__item--span-12 { width: 100%; }
-    .canvas--flow .canvas__item--span-8 { width: 66.666%; }
-    .canvas--flow .canvas__item--span-6 { width: 50%; }
-    .canvas--flow .canvas__item--span-4 { width: 33.333%; }
-    .canvas--grid .canvas__item--span-12 { grid-column: span 12; }
-    .canvas--grid .canvas__item--span-8 { grid-column: span 8; }
-    .canvas--grid .canvas__item--span-6 { grid-column: span 6; }
-    .canvas--grid .canvas__item--span-4 { grid-column: span 4; }
-    @media (hover: none), (any-pointer: coarse) {
-      .canvas__item {
-        --canvas-chrome-opacity: 1;
-        --canvas-overlay-opacity: 1;
-      }
-    }
-  `,
+  styleUrl: './section-canvas-frame.scss',
   template: `
     <div
       data-section-canvas-frame
@@ -63,6 +26,7 @@ import type { SectionColumnSpan } from '@cwm/contracts';
     >
       <div
         class="canvas__item"
+        [class.canvas__item--focus]="focused()"
         [attr.data-column-span]="columnSpan()"
         [class.canvas__item--span-12]="columnSpan() === 12"
         [class.canvas__item--span-8]="columnSpan() === 8"
@@ -76,5 +40,6 @@ import type { SectionColumnSpan } from '@cwm/contracts';
 })
 export class SectionCanvasFrame {
   readonly columnSpan = input.required<SectionColumnSpan>();
+  readonly focused = input(false);
   readonly mode = input<'flow' | 'grid'>('flow');
 }

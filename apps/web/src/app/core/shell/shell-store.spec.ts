@@ -1,6 +1,6 @@
 import { effect } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { ProjectStatusSchema, type Identity, type Project, type ProjectQuery } from '@cwm/contracts';
+import { type Identity, type Project, type ProjectQuery } from '@cwm/contracts';
 import { describe, expect, it, vi } from 'vitest';
 import { PrototypeSettings } from '../config/prototype-settings';
 import { GatewayError } from '../gateway/gateway-error';
@@ -8,6 +8,7 @@ import { FakeWorkManagerGateway } from '../gateway/testing/fake-gateway';
 import { shellTestProviders, testIdentity } from '../gateway/testing/shell-test-providers';
 import { WORK_MANAGER_GATEWAY, type WorkManagerGateway } from '../gateway/work-manager-gateway';
 import { OPERATION_HISTORY_REPORTER } from '../history/operation-history-reporter';
+import type { Failure } from '../../shared/feedback/failure';
 import { RecordingReporter } from '../history/testing/recording-reporter';
 import { IDENTITY_PROVIDER, type IdentityProvider } from '../identity/identity-provider';
 import { LIVE_UPDATES } from '../live/live-updates';
@@ -95,16 +96,80 @@ describe('ShellStore', () => {
     expect(store.projectTree().map((node) => node.project.name).sort()).toEqual(['A', 'B']);
   });
 
-  // The expected list is written out rather than recomputed from ProjectStatusSchema:
-  // restating the expression under test would pass however that expression drifts.
-  it('asks for every project status except archived', async () => {
-    const { store, gateway } = storeWith();
+  // Slice 79 (W4-034): one unfiltered read, split here. The domain already hides live work under
+  // an archived ancestor, so what comes back archived is archived itself, alone or with its owner.
+  it('reads every project in one unfiltered call, and keeps archived ones out of the tree', async () => {
+    const { store, gateway } = storeWith({
+      projects: [project('project-1', 'Live'), { ...project('project-2', 'Shelved'), status: 'archived' }],
+    });
 
     await store.load();
 
-    const query = gateway.argumentTo('projects.list') as ProjectQuery;
-    expect(query.status).toEqual(['planning', 'active', 'on_hold', 'completed']);
-    expect(query.status).toHaveLength(ProjectStatusSchema.options.length - 1);
+    expect(gateway.calls.filter((call) => call.method === 'projects.list')).toHaveLength(1);
+    expect((gateway.argumentTo('projects.list') as ProjectQuery).status).toBeUndefined();
+    expect(store.projectTree().map((node) => node.project.name)).toEqual(['Live']);
+    expect(store.hasArchived()).toBe(true);
+    expect(store.workspaceEmpty()).toBe(false);
+  });
+
+  it('keeps archived projects out of the flat tree too', async () => {
+    const { store } = storeWith({ projects: [{ ...project('project-2', 'Shelved'), status: 'archived' }] });
+    TestBed.inject(PrototypeSettings).setFlag('nestedProjects', false);
+
+    await store.load();
+
+    expect(store.projectTree()).toEqual([]);
+    expect(store.hasArchived()).toBe(true);
+    // Something exists, so this is not a first run.
+    expect(store.workspaceEmpty()).toBe(false);
+  });
+
+  // W1-001: `projects` starts as `[]`, so emptiness alone proves nothing.
+  it('is an empty workspace only after a read answers with nothing in it', async () => {
+    const held = deferred<Project[]>();
+    const { store, gateway } = storeWith();
+    vi.spyOn(gateway.projects, 'list').mockReturnValueOnce(held.promise);
+
+    const loading = store.load();
+    expect(store.answered()).toBe(false);
+    expect(store.workspaceEmpty()).toBe(false);
+    held.resolve([]);
+    await loading;
+
+    expect(store.answered()).toBe(true);
+    expect(store.hasArchived()).toBe(false);
+    expect(store.workspaceEmpty()).toBe(true);
+  });
+
+  it('is never an empty workspace after a failed read', async () => {
+    const { store } = storeWith({ failOn: { 'projects.list': new GatewayError('internal_error', 500, 'boom') } });
+
+    await store.load();
+
+    expect(store.projects()).toEqual([]);
+    expect(store.workspaceEmpty()).toBe(false);
+  });
+
+  it('is never an empty workspace when only the identity read fails', async () => {
+    const { store } = storeWith({ identity: new GatewayError('unreachable', 0, 'host is down') });
+
+    await store.load();
+
+    expect(store.answered()).toBe(false);
+    expect(store.workspaceEmpty()).toBe(false);
+  });
+
+  it('is not an empty workspace while Try again re-reads, nor after it fails again', async () => {
+    const { store, gateway } = storeWith();
+    await store.load();
+    expect(store.workspaceEmpty()).toBe(true);
+
+    gateway.options.failOn = { 'projects.list': new GatewayError('internal_error', 500, 'boom') };
+    const retried = store.load();
+    expect(store.workspaceEmpty()).toBe(false);
+    await retried;
+
+    expect(store.workspaceEmpty()).toBe(false);
   });
 
   it('settles into an error state when the projects call fails', async () => {
@@ -112,8 +177,47 @@ describe('ShellStore', () => {
 
     await store.load();
 
-    expect(store.error()).toContain('host is down');
+    // Slice 78: the product's sentence, the host's reason kept apart for Details.
+    expect(store.error()).toEqual({ sentence: 'Couldn’t reach your workspace, so your projects didn’t load.', reason: 'host is down' });
     expect(store.projects()).toEqual([]);
+    expect(store.loading()).toBe(false);
+  });
+
+  // Slice 78 (L4-002): Try again re-reads. The failure stays on screen while it runs, so the
+  // control the person pressed is still there, and a read that answers clears it.
+  it('keeps the failure while Try again re-reads, and clears it when the read answers', async () => {
+    const { store, gateway } = storeWith({
+      projects: [project('project-1', 'Personal workspace')],
+      failOn: { 'projects.list': new GatewayError('internal_error', 500, 'boom') },
+    });
+    await store.load();
+    expect(store.error()?.sentence).toBe('Couldn’t load your projects.');
+
+    gateway.options.failOn = undefined;
+    const retried = store.load();
+    expect(store.loading()).toBe(true);
+    expect(store.error()?.sentence).toBe('Couldn’t load your projects.');
+    await retried;
+
+    expect(store.error()).toBeNull();
+    expect(store.projects()).toHaveLength(1);
+  });
+
+  // Found in review: Try again pressed while a quiet re-read runs is queued behind it, and
+  // must say it is busy at once rather than look like it did nothing.
+  it('is loading as soon as Try again queues behind a quiet re-read', async () => {
+    const { store, gateway, live } = storeWith({ failOn: { 'projects.list': new GatewayError('internal_error', 500, 'boom') } });
+    await store.load();
+    gateway.options.failOn = undefined;
+    const held = deferred<Project[]>();
+    vi.spyOn(gateway.projects, 'list').mockReturnValueOnce(held.promise);
+    live.emit({ type: 'project.created', entityType: 'project', entityId: 'project-2' });
+
+    const retried = store.load();
+    expect(store.loading()).toBe(true);
+    held.resolve([]);
+    await retried;
+
     expect(store.loading()).toBe(false);
   });
 
@@ -181,14 +285,16 @@ describe('ShellStore — the nestedProjects flag (§47)', () => {
     expect(store.projectTree()[0]?.children[0]?.children[0]?.project.name).toBe('Sink');
   });
 
-  it('flattens every level when the flag is off, with no reload', async () => {
+  // Slice 81 (§77, a behaviour change): with one tree, workstreams appear only under their root,
+  // flag or not. Off, the flag hides the work hierarchy; it no longer lifts it to the top level.
+  it('lists only the roots, with no work under them, when the flag is off, with no reload', async () => {
     const { store } = storeWith({ projects: threeDeep });
     await store.load();
 
     TestBed.inject(PrototypeSettings).setFlag('nestedProjects', false);
 
     // A computed over a signal: the tree re-derives without the store re-fetching.
-    expect(store.projectTree().map((node) => node.project.name)).toEqual(['Home', 'Kitchen', 'Sink']);
+    expect(store.projectTree().map((node) => node.project.name)).toEqual(['Home']);
     expect(store.projectTree().every((node) => node.children.length === 0)).toBe(true);
   });
 });
@@ -211,6 +317,21 @@ describe('ShellStore and live updates (§62)', () => {
 
     expect(projectReads(gateway)).toBe(before + 1);
     // Navigation flickering because an agent renamed something is worse than a stale label.
+    expect(store.loading()).toBe(false);
+  });
+
+  // Slice 81 (W2-007): a new workstream's row must exist before focus lands on it, so the shell can
+  // ask for the quiet re-read directly rather than wait for the live frame.
+  it('re-reads the tree once, quietly, when asked, and resolves after the read', async () => {
+    const { store, gateway } = storeWith({ projects: [project('project-1', 'Personal workspace')] });
+    await store.load();
+    const before = projectReads(gateway);
+    gateway.options.projects = [project('project-1', 'Personal workspace'), project('project-2', 'Pantry', 'project-1')];
+
+    await store.refresh();
+
+    expect(projectReads(gateway)).toBe(before + 1);
+    expect(store.projects().map(({ name }) => name)).toEqual(['Personal workspace', 'Pantry']);
     expect(store.loading()).toBe(false);
   });
 
@@ -338,7 +459,8 @@ describe('ShellStore — recovering from a failed first load (§62)', () => {
     const created = await store.createProject('Prototype review');
 
     expect(created).toBeNull();
-    expect(store.createError()).toContain('not running');
+    // Slice 78: the product sentence, the host's reason kept for Details.
+    expect(store.createError()).toEqual({ sentence: 'Couldn’t create “Prototype review”. Try again.', reason: 'the prototype host is not running' });
     // The regression this signal exists for: the tree must survive a failed write.
     expect(store.projects()).toHaveLength(1);
     expect(store.error()).toBeNull();
@@ -354,7 +476,8 @@ describe('ShellStore — recovering from a failed first load (§62)', () => {
     const created = await store.createProject('Prototype review');
 
     expect(created).toBeNull();
-    expect(store.createError()).toContain('nowhere to put');
+    expect(store.createError()?.sentence).toContain('nowhere to put');
+    expect(store.createError()?.reason).toBeNull();
     expect(gateway.calls.some(({ method }) => method === 'projects.create')).toBe(false);
   });
 
@@ -363,7 +486,7 @@ describe('ShellStore — recovering from a failed first load (§62)', () => {
   it('reports a repeated refusal as a new failure', async () => {
     const { store } = storeWith({ identity: new GatewayError('unauthorized', 401, 'no persona') });
     await store.load();
-    const seen: Array<string | null> = [];
+    const seen: Array<Failure | null> = [];
     TestBed.runInInjectionContext(() => effect(() => void seen.push(store.createError())));
 
     await store.createProject('Prototype review');
@@ -371,6 +494,6 @@ describe('ShellStore — recovering from a failed first load (§62)', () => {
     await store.createProject('Prototype review');
     TestBed.tick();
 
-    expect(seen.filter((message) => message?.includes('nowhere to put'))).toHaveLength(2);
+    expect(seen.filter((failure) => failure?.sentence.includes('nowhere to put'))).toHaveLength(2);
   });
 });

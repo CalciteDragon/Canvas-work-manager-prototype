@@ -1,96 +1,159 @@
-<header class="project-header">
+<header class="project-header" [class.project-header--has-path]="breadcrumb().length > 0">
+  @if (breadcrumb().length > 0) {
+    <!-- Slice 85.1 R9 (C85-L1-007): below 48rem the path is one line, the parent step only; the full
+         trail is the sidebar's. Details moved to the facts line. -->
+    <div class="project-header__path-row">
+      <app-breadcrumb class="project-header__path" [items]="breadcrumb()" [parentOnlyNarrow]="true" />
+    </div>
+  }
+
   <span data-project-icon class="project-header__icon" aria-hidden="true">{{
     project().icon ?? (isWorkUnit() ? '🧩' : '📁')
   }}</span>
 
-  <div class="project-header__identity">
-    <h1 data-project-name class="project-header__name">{{ project().name }}</h1>
-    @if (project().description; as description) {
-      <p data-project-description class="project-header__description">{{ description }}</p>
-    }
-  </div>
-
-  <dl class="project-header__facts">
-    <div>
-      <dt>Status</dt>
-      <dd data-project-status class="project-header__status">
-        {{ project().status.replace('_', ' ') }}
-      </dd>
-    </div>
-    <div>
-      <dt>Progress</dt>
-      <dd data-project-progress>
-        <!-- `@if (progress(); as value)` would be wrong: a project with nothing done yet has
-             progress `0`, which is falsy, and would read as "Not available" — the one number
-             this control most needs to say. -->
-        @if (progress() !== null) {
-          {{ progress() }}% complete
-        } @else {
-          <span data-project-progress-unavailable>Not available</span>
-        }
-      </dd>
-    </div>
-    <div>
-      <!-- §26 labels the same date **Due date** on a unit of work. One stored field, one
-           relabelling: a deadline does not become a second column because the thing holding
-           it is smaller. -->
-      <dt data-project-date-label>{{ isWorkUnit() ? 'Due date' : 'Target date' }}</dt>
-      <dd data-project-target-date>
-        @if (project().targetDate; as targetDate) {
-          <time [attr.datetime]="targetDate">{{ targetDate }}</time>
-        } @else {
-          {{ isWorkUnit() ? 'No due date' : 'No target date' }}
-        }
-      </dd>
-    </div>
-    @if (project().completedAt; as completedAt) {
-      <div>
-        <dt>Completed</dt>
-        <dd data-project-completed-at>
-          <time [attr.datetime]="completedAt">{{ completedAt }}</time>
-        </dd>
-      </div>
-    }
-  </dl>
+  <!-- Slice 81, Q6 (i): the h1 names the current page, the route's landing. On a root's other pages
+       that is the page ("Todos"), and the project's name is the path's first step above it. -->
+  <h1 data-page-heading [attr.data-project-name]="heading() === null ? '' : null" data-route-focus data-route-page-focus data-recovery-focus tabindex="-1" class="project-header__name">{{ heading() ?? project().name }}</h1>
 
   <div class="project-header__actions">
-    <!-- §26's Undo and Redo (Slice 41), projected by the shell, which owns the history store. -->
-    <ng-content select="[projectHistoryControls]" />
     <!-- §26's "More": rename, description, status, date and archive (§81). -->
     <button
       data-project-more
+      #moreButton
       type="button"
-      class="project-header__more"
-      aria-label="More project actions"
+      class="icon-button"
+      [attr.aria-label]="isWorkUnit() ? 'More workstream actions' : 'More project actions'"
+      aria-haspopup="menu"
+      popovertarget="project-more-menu"
       [attr.aria-expanded]="moreOpen()"
-      (click)="toggleMore()"
     >
-      ⋯
+      <app-icon name="more" />
     </button>
   </div>
 
-  @if (moreOpen()) {
-    <app-project-more-menu
-      class="project-header__more-menu"
-      [project]="project()"
-      (renameRequested)="emit(renameRequested, $event)"
-      (descriptionRequested)="emit(descriptionRequested, $event)"
-      (statusRequested)="emit(statusRequested, $event)"
-      (targetDateRequested)="emit(targetDateRequested, $event)"
-      (archiveRequested)="archive()"
-      (openArchiveRequested)="openArchive()"
-      (dismissed)="closeMore()"
-    />
-  }
+  <!-- Slice 85.1 R9 (Open question 7 (a)): below 48rem the facts line, the status pill, then the
+       date, then Details, which still opens the description and progress. Above 48rem it is not drawn
+       and the details always show. -->
+  <p class="project-header__summary" data-project-summary>
+    <span class="pill project-header__status" data-project-summary-status>{{ statusLabel(project().status) }}</span>
+    @if (project().targetDate; as targetDate) {
+      <span class="project-header__summary-date" data-project-summary-date>
+        {{ isWorkUnit() ? 'Due' : 'Target' }} <time [attr.datetime]="targetDate">{{ targetDate | calendarDate }}</time>
+      </span>
+    }
+    <ng-container [ngTemplateOutlet]="detailsToggle" />
+  </p>
 
-  <!-- The history controls' one feedback line, full width under the facts. -->
-  <div class="project-header__history-feedback">
-    <ng-content select="[projectHistoryFeedback]" />
+  <div id="project-header-details" data-project-details class="project-header__details" [attr.data-open]="factsShown() ? '' : null">
+    @if (project().description; as description) {
+      <p data-project-description class="project-header__description">{{ description }}</p>
+    }
+
+    <dl class="project-header__facts">
+      <div class="project-header__fact--summarised">
+        <dt>Status</dt>
+        <dd data-project-status class="pill project-header__status">
+          {{ statusLabel(project().status) }}
+        </dd>
+      </div>
+      <div>
+        <dt>Progress</dt>
+        <dd data-project-progress>
+          <!-- `pending` is a muted line in the fact's own text style, not a loading row: the header
+               keeps its 1 px rule, and the fact is never "No tasks to measure" or "Couldn't load"
+               before the first read answers. `0` is a percentage, not a missing one. -->
+          @switch (progress()) {
+            @case ('pending') {
+              <span data-project-progress-pending class="project-header__progress-pending">Measuring…</span>
+            }
+            @case ('empty') {
+              <span data-project-progress-empty>No tasks to measure</span>
+            }
+            @case ('failed') {
+              <span data-project-progress-failed>Couldn’t load</span>
+            }
+            @default {
+              {{ progress() }}% complete
+            }
+          }
+        </dd>
+      </div>
+      <div class="project-header__fact--summarised">
+        <!-- §26 labels the same date **Due date** on a unit of work. One stored field, one
+             relabelling: a deadline does not become a second column because the thing holding
+             it is smaller. -->
+        <dt data-project-date-label>{{ isWorkUnit() ? 'Due date' : 'Target date' }}</dt>
+        <dd data-project-target-date>
+          @if (project().targetDate; as targetDate) {
+            <time [attr.datetime]="targetDate">{{ targetDate | calendarDate }}</time>
+          } @else {
+            {{ isWorkUnit() ? 'No due date' : 'No target date' }}
+          }
+        </dd>
+      </div>
+      @if (project().completedAt; as completedAt) {
+        <div>
+          <dt>Completed</dt>
+          <dd data-project-completed-at>
+            <time [attr.datetime]="completedAt">{{ completedAt | calendarDate }}</time>
+          </dd>
+        </div>
+      }
+    </dl>
   </div>
 
-  <!-- A failed project write, in the header — never the full-page "Project unavailable"
-       state, which would blank the page the user is standing on. -->
-  @if (writeError(); as writeError) {
-    <p data-project-write-error class="project-header__error" role="alert">{{ writeError }}</p>
+  <!-- §26's Undo and Redo (Slice 41), projected by the shell, which owns the history store. Slice 85.1
+       R17: below 48rem they are the header's last row, where their labels have the width; above it they
+       sit on the name row before More (the grid's reading-flow keeps Tab in that order). -->
+  <div class="project-header__history">
+    <ng-content select="[projectHistoryControls]" />
+  </div>
+
+    <app-project-more-menu
+      #menuHost
+      id="project-more-menu"
+      data-project-more-menu
+      popover="auto"
+      role="menu"
+      [attr.aria-label]="isWorkUnit() ? 'Workstream actions' : 'Project actions'"
+      class="lift lift--popover lift--gutter-narrow menu"
+      [project]="project()"
+      (toggle)="moreToggled($event)"
+      (editDetailsRequested)="editDetails()"
+      (statusRequested)="setStatus($event)"
+      (archiveRequested)="requestArchive()"
+      (openArchiveRequested)="openArchive()"
+      (treeActionRequested)="requestTreeAction($event)"
+      (dismissed)="closeMore()"
+    />
+  @defer (when detailsOpen(); prefetch on idle) {
+    @if (detailsOpen()) {
+      <app-project-details-dialog [project]="project()" [opener]="moreButton" [save]="saveDetails()" [writeError]="writeError()" (closed)="closeDetails()" />
+    }
   }
+  @defer (when archiveOpen(); prefetch on idle) {
+    @if (archiveOpen()) {
+      <app-project-archive-confirm [project]="project()" [opener]="moreButton" [archive]="confirmArchive()" (closed)="archiveOpen.set(false)" />
+    }
+  }
+
+  <!-- A failed project write, in the header — never the full-page unavailable or failed
+       project state, which would blank the page the user is standing on. -->
+  @if (!detailsOpen() && writeError(); as writeError) {
+    <app-failure-message data-project-write-error class="project-header__error" weight="inline" [failure]="writeError" live="alert" />
+  }
+
+  <ng-template #detailsToggle>
+    <button
+      data-project-details-toggle
+      type="button"
+      class="button button--ghost button--sm project-header__details-toggle"
+      aria-controls="project-header-details"
+      [attr.aria-expanded]="factsShown()"
+      (click)="factsShown.set(!factsShown())"
+    >
+      <app-icon name="chevron" class="project-header__details-mark" />
+      Details
+    </button>
+  </ng-template>
 </header>

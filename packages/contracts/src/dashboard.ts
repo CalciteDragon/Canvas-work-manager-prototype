@@ -1,9 +1,10 @@
-import { z } from 'zod';
+import * as z from 'zod';
 import { ActivityFeedEntrySchema } from './activity';
 import { IsoDateSchema, IsoDateTimeSchema, PositionSchema } from './common';
 import { ProjectIdSchema, TaskIdSchema } from './ids';
-import { ProjectStatusSchema } from './project';
+import { ProgressFormulaSchema, ProjectStatusSchema } from './project';
 import { TaskPrioritySchema, TaskStatusSchema } from './task';
+import { TodoTaskOriginSchema } from './project-todos';
 
 /** §25's preset sizes. No pixel resizing until the prototype shows resizing is useful. */
 export const WidgetSizeSchema = z.enum(['small', 'medium', 'wide', 'full']);
@@ -51,6 +52,7 @@ export type DashboardQuery = z.infer<typeof DashboardQuerySchema>;
  * not an answer to "what should I do today?".
  */
 export const DashboardTaskSchema = z.object({
+  origin: TodoTaskOriginSchema,
   id: TaskIdSchema,
   projectId: ProjectIdSchema,
   projectName: z.string().min(1),
@@ -66,6 +68,8 @@ export const DashboardTaskSchema = z.object({
 export type DashboardTask = z.infer<typeof DashboardTaskSchema>;
 
 export const DashboardProjectSchema = z.object({
+  /** Ancestors only, root first; empty for a root project (§24). */
+  breadcrumb: z.array(z.string().min(1)),
   id: ProjectIdSchema,
   name: z.string().min(1),
   icon: z.string().optional(),
@@ -73,7 +77,12 @@ export const DashboardProjectSchema = z.object({
   targetDate: IsoDateSchema.optional(),
   openTasks: z.number().int().nonnegative(),
   completedTasks: z.number().int().nonnegative(),
-  /** Count-based, like the project header. `null` when there is nothing to measure. */
+  /** The project's own §39 formula, so a reader can say what `percentage` measures. */
+  formula: ProgressFormulaSchema,
+  /**
+   * The project's own figure by its own formula — the same number its header shows
+   * (Slice 85.2 R14). `null` when there is nothing to measure.
+   */
   percentage: z.number().min(0).max(100).nullable(),
   /** Whole days from today to the target date; negative when the date has passed. */
   daysToTarget: z.number().int().nullable(),
@@ -124,7 +133,12 @@ export const DashboardResultSchema = z.object({
     sinceDate: IsoDateSchema,
     tasks: z.array(DashboardTaskSchema),
   }),
-  dailyDigest: GeneratedContentSchema,
+  /**
+   * §24's digest, or `null` when the AI provider failed (§44): only the digest's widget says
+   * so, and the rest of the dashboard still answers. No reason travels with it — a real
+   * provider's error could carry endpoint or key details, so it stays on the host's console.
+   */
+  dailyDigest: GeneratedContentSchema.nullable(),
   /** §24's "low-priority optional daily content" — a fixture, not AI (see the decision log). */
   funFact: z.string().min(1),
   /**

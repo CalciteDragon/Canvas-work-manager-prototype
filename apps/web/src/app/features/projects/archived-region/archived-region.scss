@@ -8,90 +8,64 @@
   background: var(--color-surface);
 }
 
-.archived-region__title {
+.archived-region__note {
   margin: 0;
   color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-  text-transform: uppercase;
-}
-
-.archived-region__note,
-.archived-region__meta {
-  margin: 0;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-}
-
-.archived-region__meta {
-  overflow-wrap: anywhere;
-}
-
-[data-archived-history-link] {
-  font-size: var(--font-size-sm);
-}
-
-.archived-region__error {
-  margin: 0;
-  color: var(--color-danger);
   font-size: var(--font-size-sm);
 }
 
 .archived-region__list {
   display: grid;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
+// Slice 85.2 R10 (L1-013, L5-004): one unit per item, a hairline between items.
 .archived-region__entry {
+  display: grid;
+  gap: var(--space-2);
+  padding-block: var(--space-3);
+
+  & + & {
+    border-block-start: var(--border-hairline) solid var(--color-border);
+  }
+
+  &:first-child { padding-block-start: 0; }
+  &:last-child { padding-block-end: 0; }
+}
+
+// The name and its restore control share the first row. The name keeps its own width and the control sits at
+// the row's end; with no room for both the control wraps under the name, so the name is never squeezed (Slice
+// 81.1 R1's reason for one column). The screen order is the DOM's, and so the Tab order.
+.archived-region__head {
   display: flex;
-  align-items: baseline;
-  gap: var(--space-3);
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+}
+
+// A word longer than the row breaks inside the row (`anywhere` lets the flex item shrink below that word);
+// an ordinary name keeps its own width and the control wraps under it instead.
+.archived-region__name {
+  margin: 0;
+  font-size: var(--font-size-md);
+  overflow-wrap: anywhere;
 }
 
 .archived-region__identity {
   display: grid;
-  flex: 1;
-  min-width: 0;
   gap: var(--space-1);
 }
 
-.archived-region__name {
-  min-width: 0;
-  overflow: hidden;
-  color: var(--color-text);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.archived-region__status {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
+// Each line's parts wrap, a middle dot between them.
+.archived-region__line {
+  margin: 0;
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
-}
+  overflow-wrap: anywhere;
 
-.archived-region__status select {
-  border: var(--border-hairline) solid var(--color-border);
-  border-radius: var(--radius-sm);
-  padding: var(--space-1) var(--space-2);
-  background: var(--color-surface);
-  color: var(--color-text);
-  font: inherit;
-}
-
-.archived-region__entry button {
-  border: 0;
-  padding: 0;
-  background: transparent;
-  color: var(--color-accent);
-  font-size: var(--font-size-sm);
-  cursor: pointer;
-}
-
-.archived-region__entry button:disabled {
-  color: var(--color-text-muted);
-  cursor: not-allowed;
+  // Decorative: the dot is not part of any part's name.
+  > * + *::before {
+    content: '·' / '';
+    margin-inline: var(--space-1);
+  }
 }

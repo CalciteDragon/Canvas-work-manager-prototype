@@ -5,6 +5,7 @@ import {
   navigablePages,
   resolveProjectPage,
 } from './project-page-registry';
+import { ICON_NAMES } from '../../shared/components/icon/icon';
 
 const AT = '2026-08-27T16:00:00.000Z';
 
@@ -27,6 +28,39 @@ const ROOT = project('project-root', 'Root');
 const CHILD = project('project-child', 'Child', ROOT.id);
 
 describe('project page registry (§26, §68)', () => {
+  it.each(['missing', 'disabled', 'enabled'])('renders a root Archive with a %s record', (state) => {
+    const archive = page('page-archive', ROOT.id, 'archive', state === 'enabled');
+    expect(resolveProjectPage({ project: ROOT,
+      ownPages: state === 'missing' ? [] : [archive], requestedKind: 'archive' }))
+      .toMatchObject({ outcome: 'render', kind: 'archive', pageId: state === 'missing' ? null : archive.id });
+  });
+
+  it('still redirects a workstream Archive URL to its canvas', () => {
+    expect(resolveProjectPage({ project: CHILD, ownPages: [], requestedKind: 'archive' }))
+      .toMatchObject({ outcome: 'redirect', to: ['/projects', CHILD.id] });
+  });
+
+  // 82.3 R1.4 (note-2026-11-26-001): the notice says where Archive is.
+  it('says a workstream’s Archive is its root’s, by the root’s name', () => {
+    expect(resolveProjectPage({ project: CHILD, ownPages: [], requestedKind: 'archive', rootName: 'Root' })).toMatchObject({
+      outcome: 'redirect', to: ['/projects', CHILD.id],
+      reason: '“Child” is a workstream with a single canvas, so it has no pages. Archive is Root’s: choose Open archive under More.',
+    });
+  });
+
+  it('keeps a workstream’s todos reason unchanged with the root’s name', () => {
+    expect(resolveProjectPage({ project: CHILD, ownPages: [], requestedKind: 'todos', rootName: 'Root' })).toMatchObject({
+      reason: '“Child” is a workstream with a single canvas, so it has no pages.',
+    });
+  });
+  // Slice 72 (L2-013, W1-012): page kinds take marks from the shared SVG set.
+  it('gives each page kind its own mark from the shared icon set', () => {
+    expect(PROJECT_PAGE_REGISTRY.map(({ kind, icon }) => [kind, icon])).toEqual([
+      ['home', 'home'], ['todos', 'todos'], ['archive', 'archive'], ['reflections', 'reflections'],
+    ]);
+    for (const { icon } of PROJECT_PAGE_REGISTRY) expect(ICON_NAMES as readonly string[]).toContain(icon);
+  });
+
   it('advertises only enabled, renderable root pages in navigation order', () => {
     const pages = [
       page('page-reflections', ROOT.id, 'reflections'),
@@ -52,6 +86,20 @@ describe('project page registry (§26, §68)', () => {
     });
   });
 
+  // Q5 (d): the fallback names the root's first page by its project, never "Home".
+  it.each([
+    ['todos', 'The Todos page is switched off for this project. Showing Root instead.'],
+    ['nonsense', 'There is no “nonsense” page. Showing Root instead.'],
+  ])('words the %s fallback with the project’s name', (requestedKind, reason) => {
+    const resolution = resolveProjectPage({
+      project: ROOT,
+      ownPages: [page('page-home', ROOT.id, 'home'), page('page-todos', ROOT.id, 'todos', false)],
+      requestedKind,
+    });
+
+    expect(resolution).toMatchObject({ outcome: 'redirect', reason });
+  });
+
   it.each([
     ['unknown', 'nonsense'],
     ['work', 'work'],
@@ -73,6 +121,7 @@ describe('project page registry (§26, §68)', () => {
       requestedKind: 'home',
     });
 
+    expect(resolution).toMatchObject({ outcome: 'unavailable', reason: 'This project has no first page to show.' });
     expect(resolution.outcome).toBe('unavailable');
     expect('enableKind' in resolution).toBe(false);
   });
