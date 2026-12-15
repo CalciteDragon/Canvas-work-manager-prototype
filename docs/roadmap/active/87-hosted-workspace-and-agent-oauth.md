@@ -65,15 +65,15 @@ an MCP URL and signing in, with no process on anyone's machine.
 - **The data-file lock on a container.** `DataFileOwnerRecord` gains `host`
   (`os.hostname()`), and a record written by another host is stale and reclaimed. On
   Render each deploy is a new container whose pids restart from 1, so a pid check alone
-  can match an unrelated live process and crash-loop. The Dockerfile runs
-  `node --import tsx main.ts` as PID 1 with `tini`, so SIGTERM reaches the host's clean
-  shutdown.
+  can match an unrelated live process and crash-loop. `tini` as PID 1 forwards SIGTERM
+  to the host, so its clean shutdown runs.
 
 **B. Owner sign-in (browser)**
 - `GET /auth/login` redirects to AuthKit with PKCE and a state cookie. `GET /auth/callback`
   checks the state, exchanges the code server-side (WorkOS user-management API), and
   checks the user's email against `CWM_OWNER_EMAILS`.
-  - On a match, it records the user's WorkOS id in the **owner binding**
+  - On a match, it records the user's WorkOS id (only when WorkOS reports `email_verified: true`, so an
+    unverified sign-up with the owner's address binds nothing) in the **owner binding**
     (`<data dir>/auth.json`, owned by the host's auth module, outside schema-v6 data). It
     sets an `HttpOnly`, `Secure`, `SameSite=Lax` sealed cookie
     `{ sub, email, expiresAt }` with a 7-day max-age, and redirects to `/`.
@@ -82,7 +82,13 @@ an MCP URL and signing in, with no process on anyone's machine.
   cookie stays valid until it expires. The 7-day limit bounds that, and the decision entry
   records the trade-off.
 - Every hosted actor is the document's **owner user** (the first user), so the domain sees
-  exactly today's `ActorContext`.
+  exactly today's `ActorContext`. Both `resolveActor` and `resolveIdentityUser` (`/api/me`)
+  go through the identity strategy, so `x-prototype-user` is never read when hosted, with
+  or without a session.
+- **An expired session in an open tab.** `app.config.hosted.ts` wraps the gateway in a
+  small decorator. On the existing `unauthorized` wire code it sends the browser to
+  `/auth/login`. The hosted live-updates provider stops retrying once the stream answers
+  401 and sends the browser to sign-in too. Neither is a branch in `core/`.
 
 **C. Live updates**
 - Hosted: `/prototype/events` answers **401 before `writeHead(200)`** when there is no
@@ -102,7 +108,8 @@ an MCP URL and signing in, with no process on anyone's machine.
   `WWW-Authenticate: Bearer resource_metadata="<origin>/.well-known/oauth-protected-resource/mcp/c/<id>"`.
   The metadata answers the same shape for every id, known or not (no oracle):
   `resource` is that exact URL, `authorization_servers` is `[CWM_AUTHKIT_DOMAIN]`,
-  `bearer_methods_supported` is `['header']`, and `scopes_supported` is listed.
+  and `bearer_methods_supported` is `['header']`. `scopes_supported` is **omitted**, so
+  clients request no invented scopes. The fake issuer rejects any scope it doesn't know.
 - A token is accepted only when all of these hold:
   - the signature is valid against the issuer's JWKS (cached, refetched once on an
     unknown `kid`);
@@ -120,9 +127,10 @@ an MCP URL and signing in, with no process on anyone's machine.
 
 **E. Deployment (Render)**
 - A `Dockerfile` with a multi-stage build:
-  - stage one runs `pnpm install --frozen-lockfile` and `pnpm --filter web build`;
-  - the runtime stage holds the workspace, `tini`, and `node --import tsx` on
-    `apps/prototype-host/main.ts`.
+  - stage one runs `pnpm install --frozen-lockfile` (dev dependencies included, since
+    `tsx` is one) and `pnpm --filter web exec ng build --configuration production,hosted`;
+  - the runtime stage holds the workspace and runs `tini` as PID 1, with
+    `node --import tsx apps/prototype-host/main.ts` as its child.
   A `.dockerignore` keeps `.prototype/`, `node_modules` and `dist` out.
 - `render.yaml` blueprint: one Docker web service on the $7-a-month instance (512 MB).
   The free tier has no disk and sleeps, which would drop SSE and lose the file.
@@ -134,8 +142,10 @@ an MCP URL and signing in, with no process on anyone's machine.
   A disk turns off zero-downtime deploys, so each deploy is a few seconds of downtime.
   Render takes daily disk snapshots, kept 7 days, and auto-deploys `main`.
 - **First boot.** `loadPersistence` already seeds `personal-workspace` when no file
-  exists (`store.ts`). When hosted, the first boot writes that seed **minus its fixture
-  agent connections and every persona but the owner**. An existing file is never reseeded.
+  exists (`store.ts`). When hosted, the first boot writes that seed **with only the owner
+  user and the owner's workspace**: the other personas go together with their workspaces
+  and rows, so the store validates. The seed already has no agent connections. An existing
+  file is never reseeded.
 
 ## Done when
 
@@ -161,18 +171,23 @@ unchanged.
    - `/authorize` and `/token` endpoints;
    - the user-management code exchange the browser flow calls.
 3. **Hosted end to end, locally.** `pnpm acceptance:hosted` (root script) builds `web` with
-   the `hosted` configuration and starts the host with `CWM_MODE=hosted` on `127.0.0.1`
+   `--configuration production,hosted` and starts the host with `CWM_MODE=hosted` on `127.0.0.1`
    against the fake issuer. It then runs `apps/e2e/playwright.hosted.config.ts`:
    - A logged-out `/` goes to sign-in. Sign-in as the owner shows Home with no dev panel.
      A non-owner email gets the private page.
    - The test creates a connection in Settings. The copy shows `…/mcp/c/<id>` and no
      token.
-   - The official MCP SDK client **runs its own OAuth flow** against the 401: it follows
-     the metadata link to `authorization_servers[0]`, then does PKCE at the fake issuer.
-     It lists 38 tools, and `create_task` appears on Home over SSE.
+   - The official MCP SDK client (`@modelcontextprotocol/client`, `OAuthClientProvider`)
+     **runs its own OAuth flow** against the 401. It follows the metadata link to
+     `authorization_servers[0]` and identifies itself by CIMD with
+     `clientMetadataUrl: https://client.test/oauth-client.json`, which the fake issuer
+     accepts without fetching. A loopback `redirectUrl` is used. The test GETs
+     `/authorize` as the signed-in owner and calls `transport.finishAuth(code)`. It then
+     lists 38 tools, and `create_task` appears on Home over SSE.
    - After a revoke, the next call returns 401.
    - `/prototype/state`, `/prototype/seed` and a `prototype-…` Bearer token on `/api/me`
      and on `/mcp/c/<id>` are all refused.
+   - When the cookie is expired, the next action goes to sign-in.
 4. **Real deployment (Tyler, at Gate 2).** Render at `https://<service>.onrender.com`, in
    order:
    - A logged-out visit redirects to AuthKit.
@@ -212,7 +227,9 @@ unchanged.
 | `apps/web/src/app/app.config.hosted.ts`, `app.hosted.ts`, `app.routes.hosted.ts` | create | Hosted composition roots: hosted identity provider, `PROTOTYPE_API_BASE_URL = ''`, no dev panel, no `/prototype/*` routes |
 | `apps/web/angular.json` | modify | A `hosted` build configuration whose `fileReplacements` swap the three roots |
 | `apps/web/src/app/core/identity/hosted-identity-provider.ts` (+ spec) | create | `/api/me`; a 401 sends the browser to `/auth/login` |
-| `apps/web/src/app/core/gateway/prototype-work-manager-gateway.ts` | modify | A 401 becomes an `unauthenticated` gateway error (mode-independent) |
+| `apps/web/src/app/hosted/unauthorized-redirect-gateway.ts`, `hosted-live-updates.ts` (+ specs) | create | Hosted-only wrappers: `unauthorized` or a 401 stream → `/auth/login`; provided only by `app.config.hosted.ts` |
+| `apps/web/src/app/app.hosted.spec.ts` | create | Hosted identity wired, no `PROTOTYPE_CONTROL`, no `DevPanel` |
+| `apps/prototype-host/scripts/agent-acceptance.mjs`, `api/routes.test.ts`, `agent-connect-dialog.stories.ts`, `agent-connect-dialog.spec.ts`, `agent-connections-store.spec.ts`, `prototype-work-manager-gateway.spec.ts` | modify | Read the new setup shape (`auth.token`) |
 | `apps/web/src/app/features/settings/agents/agent-client-settings.ts`, `agent-connect-dialog.*` | modify | Render from `auth.kind`: bearer snippets, or the connector URL and `claude mcp add` line |
 | `apps/web/src/app/core/gateway/testing/fake-gateway.ts` | modify | The new setup shape |
 | `apps/e2e/hosted/*.spec.ts`, `apps/e2e/playwright.hosted.config.ts`, `apps/e2e/playwright.config.ts` | create / modify | Acceptance step 3; main config ignores `hosted/` |
@@ -228,7 +245,7 @@ unchanged.
 | `docs/architecture/web/**` (app composition, `core/identity`, gateway, settings) | modify | Hosted build and identity |
 | `docs/architecture/contracts/*`, `repositories/*`, `testing/*` | modify | Setup union, owner `host`, hosted suites and config |
 | `docs/guides/hosting.md` | create | AuthKit dashboard (CIMD on, resource indicator `https://<origin>/mcp/c/*`, redirect URIs), Render blueprint, secrets, first sign-in |
-| `docs/guides/mcp-setup.md`, `README.md`, `AGENTS.md` | modify | Hosted path; AGENTS.md §80 line amended |
+| `docs/guides/mcp-setup.md`, `README.md`, `AGENTS.md` | modify | Hosted path. In AGENTS.md, the §80 line is amended, and the boundary "`app.config.ts` is the only file that names a concrete adapter" now names both composition roots (also `docs/architecture/web/why.md`, `how.md`) |
 
 ## Test plan — tests first
 
@@ -247,12 +264,15 @@ unchanged.
 | `handler.test.ts (hosted): fixture and derived tokens → 401; /mcp is 404; wrong Host → refused` | Local credentials dead |
 | `routes.test.ts (hosted): every /api route without a session → 401` (table-driven over the route table) | Nothing slips through |
 | `routes.test.ts (hosted): Bearer prototype-… and x-prototype-user on /api/me → 401` | No impersonation |
+| `routes.test.ts (hosted): valid session + x-prototype-user: <other persona> → /api/me and writes answer as the owner` | No impersonation with a session |
 | `routes.test.ts (hosted): non-GET with foreign or missing Origin → 403; logout too` | CSRF |
 | `routes.test.ts (hosted): /prototype/state, /seed, /reset, /clock → 404` | No oracle or wipe |
 | `routes.test.ts (hosted): setup answers auth oauth and the /mcp/c URL` | The dialog's input |
 | `sse.test.ts (hosted): no cookie → 401; non-GET → 405; ?user= ignored; closes at expiry` | Private stream |
 | `session.test.ts: tampered, expired or missing → none` | Integrity |
-| `auth/routes.test.ts: bad state refused; non-owner sets no cookie; owner binds sub` | Private sign-in |
+| `auth/routes.test.ts: bad state refused; non-owner sets no cookie; unverified owner email sets no cookie or binding; owner binds sub` | Private sign-in |
+| `unauthorized-redirect-gateway.spec.ts`, `hosted-live-updates.spec.ts: unauthorized → /auth/login; stream 401 stops retrying` | Expired session in an open tab |
+| `fake-issuer: unknown scope → invalid_scope` | No invented scopes reach AuthKit |
 | `static.test.ts: deep link → index.html (no-cache); hashed → immutable; traversal and %2e%2e refused; /api/x and /prototype/state not the app page` | Safe static serving |
 | `stdio.test.ts: refuses when hosted` | No headerless door |
 | `data-file-ownership.test.ts: another host's record is reclaimed` | Restart on Render |
@@ -275,8 +295,11 @@ unchanged.
   authenticator.
 - **Contracts defined once.** The setup union lives in `packages/contracts`.
 - **One central flag (§47).** The host reads `HostConfig` once. The web build swaps its
-  composition roots, and no `core/` file reads a mode. The gateway's 401 mapping is
-  mode-independent.
+  composition roots, and no `core/` file reads a mode. The hosted-only gateway and live
+  wrappers sit in `apps/web/src/app/hosted/` and are provided only by the hosted root.
+- **"`app.config.ts` is the only file that names a concrete adapter."** This rule becomes
+  "the composition roots", `app.config.ts` and `app.config.hosted.ts`, amended in
+  AGENTS.md and the web docs in the same change.
 - **`core/` never depends on `prototype/`.** The hosted `app.hosted.ts` does not import
   the dev panel, and `core/` is untouched by it.
 
@@ -312,7 +335,10 @@ answers.
 4. **First data.** (a) Personal-workspace content, owner only, no demo connections.
    (b) Empty. Recommended: (a).
 5. **Development panel when hosted.** (a) Off. (b) Owner-only. Recommended: (a).
-6. **Split.** (a) One slice. (b) Sign-in first, agents second. Recommended: (a).
+6. **Split.** (a) One slice. (b) Sign-in first, agents second. Recommended: (a). Round 2
+   suggested 87a (hosted, sign-in, deploy) and 87b (agent OAuth). Pending Tyler's answer,
+   the build runs in that order inside one slice. Part A's commits land first and are
+   green on their own, so a split stays cheap.
 7. **Sign-in length.** 7 days. Recommended.
 8. **AI digest when hosted.** Mock until `ANTHROPIC_API_KEY` is set in Render.
    Recommended.
@@ -341,6 +367,23 @@ answers.
     discovery chain is automated; more failure tests; the cookie trade-off is recorded;
     the forgotten decision amendments and docs are listed; the §80 quote is corrected;
     Render's `PORT` is handled.
+- **Round 2 (2026-12-15):** the review confirmed the round 1 fixes and found 7 more
+  problems. All are fixed:
+  - The Dockerfile would have built the local configuration. It now builds
+    `production,hosted`.
+  - `/api/me` read `x-prototype-user` through `resolveIdentityUser`. It now uses the
+    strategy, with a test that includes a session.
+  - The owner binding trusted an unverified email. It now requires `email_verified`.
+  - The setup-shape change broke six files the list left out. They are now listed.
+  - The SDK OAuth flow needed CIMD via an HTTPS `clientMetadataUrl` and named scopes.
+    `scopes_supported` is now omitted.
+  - An expired session in an open tab was unhandled. Hosted-only wrappers now redirect,
+    and the redundant gateway edit is dropped.
+  - AGENTS.md's "only `app.config.ts`" boundary text is now amended, and
+    `app.hosted.spec.ts` is added.
+  - Minor fixes: the seed has no connections, and the other personas must go with their
+    workspaces; tini is PID 1; dev dependencies are needed at runtime.
+  - The suggested split is recorded under Open question 6.
 
 <!-- ───────────── Written before roadmap.mjs complete ───────────── -->
 
