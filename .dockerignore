@@ -1,0 +1,11 @@
+**/node_modules
+.git
+.prototype
+.angular
+**/dist
+**/.angular
+apps/e2e/test-results
+apps/e2e/playwright-report
+apps/web/storybook-static
+docs/api
+.claude

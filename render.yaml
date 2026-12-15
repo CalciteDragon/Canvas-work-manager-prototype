@@ -1,0 +1,37 @@
+# Slice 87: the hosted workspace on Render. See docs/guides/hosting.md.
+# One Docker web service on the smallest paid instance with a 1 GB disk: the free tier has no
+# disk and sleeps. A disk allows one instance and turns off zero-downtime deploys (a few
+# seconds of downtime per deploy). Render snapshots the disk daily and keeps 7 days.
+services:
+  - type: web
+    name: canvas-work-manager
+    runtime: docker
+    plan: starter
+    autoDeploy: true
+    branch: main
+    healthCheckPath: /prototype/health
+    numInstances: 1
+    disk:
+      name: workspace-data
+      mountPath: /app/data
+      sizeGB: 1
+    envVars:
+      - key: CWM_MODE
+        value: hosted
+      - key: CWM_HOST_PORT
+        value: "10000"
+      - key: CWM_DATA_FILE
+        value: /app/data/data.json
+      # Set these in Render's dashboard when the blueprint asks (sync: false keeps them out of git).
+      - key: CWM_PUBLIC_ORIGIN
+        sync: false
+      - key: CWM_AUTHKIT_DOMAIN
+        sync: false
+      - key: CWM_WORKOS_CLIENT_ID
+        sync: false
+      - key: WORKOS_API_KEY
+        sync: false
+      - key: CWM_OWNER_EMAILS
+        sync: false
+      - key: CWM_COOKIE_SECRET
+        generateValue: true
