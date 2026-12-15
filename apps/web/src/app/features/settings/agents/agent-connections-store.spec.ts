@@ -62,7 +62,7 @@ describe('AgentConnectionsStore (§53, Slice 78)', () => {
     const made = await store.connect({ name: 'Zed', permissions: ['tasks.read'] });
 
     expect(gateway.calls.find((call) => call.method === 'agents.connect')?.argument).toEqual({ name: 'Zed', permissions: ['tasks.read'] });
-    expect(made.token).toBe(`prototype-${made.connection.id}`);
+    expect(made.auth).toEqual({ kind: 'bearer', token: `prototype-${made.connection.id}` });
     expect(store.connections().map(({ name }) => name)).toEqual(['Claude', 'Zed']);
   });
 

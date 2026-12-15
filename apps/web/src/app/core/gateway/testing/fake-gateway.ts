@@ -222,7 +222,7 @@ export class FakeWorkManagerGateway implements WorkManagerGateway {
     list: () => this.answer('agents.list', undefined, this.options.agentConnections ?? []),
     setup: (id: AgentConnectionId) => {
       const connection = this.find(this.options.agentConnections, id, 'agent connection');
-      return this.answer('agents.setup', id, { connection, token: `prototype-${id}`, mcpUrl: 'http://127.0.0.1:4310/mcp' });
+      return this.answer('agents.setup', id, { connection, mcpUrl: 'http://127.0.0.1:4310/mcp', auth: { kind: 'bearer' as const, token: `prototype-${id}` } });
     },
     // A made connection joins the fake's list, so a later `list` sees it, as the host's would.
     connect: (input: CreateAgentConnectionInput) => {
@@ -236,7 +236,7 @@ export class FakeWorkManagerGateway implements WorkManagerGateway {
       };
       return this.answer('agents.connect', input, {
         connection,
-        token: `prototype-${connection.id}`,
+        auth: { kind: 'bearer' as const, token: `prototype-${connection.id}` },
         mcpUrl: 'http://127.0.0.1:4310/mcp',
       }).then((setup) => {
         this.options.agentConnections = [...(this.options.agentConnections ?? []), setup.connection];

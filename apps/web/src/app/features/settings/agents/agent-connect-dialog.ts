@@ -13,7 +13,10 @@ const PRESET: readonly AgentPermission[] = ['projects.read', 'tasks.read', 'refl
 /** The grants in the groups' order, so what is sent reads the way it is drawn. */
 const ORDER: readonly AgentPermission[] = ['projects.read', 'projects.write', 'tasks.read', 'tasks.write', 'reflections.read', 'reflections.write', 'workspace.read'];
 
-type Copied = 'token' | 'http' | 'stdio';
+type Copied = 'token' | 'http' | 'stdio' | 'url' | 'claude-code';
+
+/** The first thing the setup step offers, whichever kind it is: the token, or the connection's address. */
+const SETUP_FIRST = '[data-agent-setup-token], [data-agent-setup-url]';
 
 /** A host refusal said beside the Name field; `null` when the failure is not about the name. */
 const nameRefusal = (error: unknown): string | null => {
@@ -115,8 +118,8 @@ export class AgentConnectDialog {
       const setup = await this.connect()({ name, permissions: [...this.permissions()] });
       if (this.destroyed) return;
       this.setup.set(setup);
-      // The form's controls are gone; focus moves to the token, the first thing the step offers.
-      afterNextRender(() => this.field('[data-agent-setup-token]')?.focus(), { injector: this.injector });
+      // The form's controls are gone; focus moves to the first thing the step offers.
+      afterNextRender(() => this.field(SETUP_FIRST)?.focus(), { injector: this.injector });
     } catch (error) {
       if (this.destroyed) return;
       const refusal = nameRefusal(error);
@@ -139,7 +142,7 @@ export class AgentConnectDialog {
       if (this.destroyed) return;
       this.loadError.set(null);
       this.setup.set(setup);
-      afterNextRender(() => this.field('[data-agent-setup-token]')?.focus(), { injector: this.injector });
+      afterNextRender(() => this.field(SETUP_FIRST)?.focus(), { injector: this.injector });
     } catch (error) {
       if (this.destroyed) return;
       this.loadError.set(readFailure(error, `${reopen.name}’s setup`));

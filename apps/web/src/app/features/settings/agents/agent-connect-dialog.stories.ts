@@ -6,8 +6,8 @@ import { AgentConnectDialog } from './agent-connect-dialog';
 
 const setupFor = ({ name, permissions }: CreateAgentConnectionInput): AgentConnectionSetup => ({
   connection: { id: 'agent-1a2b3c4d', userId: 'user-demo', name, permissions, revoked: false, createdAt: '2026-08-27T16:00:00.000Z' } as AgentConnectionSetup['connection'],
-  token: 'prototype-agent-1a2b3c4d',
   mcpUrl: 'http://127.0.0.1:4310/mcp',
+  auth: { kind: 'bearer', token: 'prototype-agent-1a2b3c4d' },
 });
 
 /** Slice 83's Connect dialog (R1.5) and its setup step (R2.1). */

@@ -28,7 +28,7 @@ const TYPES: Readonly<Record<string, string>> = {
   '.txt': 'text/plain; charset=utf-8',
 };
 
-const HASHED = /-[A-Z0-9]{8,}\.(js|mjs|css)$/;
+const HASHED = /-[A-Za-z0-9_-]{8,}\.(js|mjs|css)$/;
 
 export const createStaticHandler = (folder: string): RawRouteHandler => {
   const root = resolve(folder);

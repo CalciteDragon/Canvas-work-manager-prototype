@@ -23,8 +23,8 @@ beforeEach(() => {
 
 const setupFor = (input: CreateAgentConnectionInput): AgentConnectionSetup => ({
   connection: { id: 'agent-1a2b3c4d', userId: 'user-demo', name: input.name, permissions: input.permissions, revoked: false, createdAt: '2026-08-01T16:00:00.000Z' } as AgentConnectionSetup['connection'],
-  token: 'prototype-agent-1a2b3c4d',
   mcpUrl: 'http://127.0.0.1:4359/mcp',
+  auth: { kind: 'bearer', token: 'prototype-agent-1a2b3c4d' },
 });
 
 const render = async (connect = vi.fn(async (input: CreateAgentConnectionInput) => setupFor(input)), reopen: { name: string; load: () => Promise<AgentConnectionSetup> } | null = null) => {
@@ -167,6 +167,27 @@ describe('AgentConnectDialog (Slice 83 R1.5, R2.1)', () => {
     expect([...element.querySelectorAll('.lift__actions button')].map((button) => button.textContent?.trim())).toEqual(['Done']);
   });
 
+  it('shows a hosted connection’s address and the Claude Code line, with no token anywhere (Slice 87)', async () => {
+    const hosted = (input: CreateAgentConnectionInput): AgentConnectionSetup => ({
+      ...setupFor(input),
+      mcpUrl: 'https://calva.example.com/mcp/c/agent-1a2b3c4d',
+      auth: { kind: 'oauth' },
+    });
+    const { element, type, submit } = await render(vi.fn(async (input: CreateAgentConnectionInput) => hosted(input)));
+    await type('Zed');
+
+    await submit();
+
+    expect(element.querySelector<HTMLInputElement>('[data-agent-setup-url]')?.value).toBe('https://calva.example.com/mcp/c/agent-1a2b3c4d');
+    expect(document.activeElement).toBe(element.querySelector('[data-agent-setup-url]'));
+    expect(element.querySelector('[data-agent-setup-claude]')?.textContent).toContain('Settings › Connectors › Add custom connector');
+    expect(element.querySelector('[data-agent-setup-claude-code]')?.textContent).toBe(
+      'claude mcp add --transport http zed https://calva.example.com/mcp/c/agent-1a2b3c4d',
+    );
+    expect(element.querySelector('[data-agent-setup-token], [data-agent-setup-http], [data-agent-setup-stdio]')).toBeNull();
+    expect(element.textContent).not.toMatch(/token/i);
+  });
+
   it('says Copied beside a copy, and says nothing when the clipboard refuses', async () => {
     const writeText = vi.fn(async () => undefined);
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
@@ -248,7 +269,7 @@ describe('AgentConnectDialog (Slice 83 R1.5, R2.1)', () => {
   });
 
   describe('reopened from a card (R2.2)', () => {
-    const claude = () => ({ ...setupFor({ name: 'Claude', permissions: ['tasks.read'] }), token: 'prototype-user-a-readwrite' });
+    const claude = (): AgentConnectionSetup => ({ ...setupFor({ name: 'Claude', permissions: ['tasks.read'] }), auth: { kind: 'bearer', token: 'prototype-user-a-readwrite' } });
 
     it('reads the setup and shows the same step, with nothing to connect', async () => {
       const load = vi.fn(async () => claude());
