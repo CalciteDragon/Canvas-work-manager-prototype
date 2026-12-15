@@ -314,3 +314,60 @@ on a fine pointer at about 2:1, hover only; the between hairline as decorative; 
 the resize tooltip overlapping the card, once item 2 lands; colour and opacity fades of 80 ms under reduced motion,
 with nothing moving; `GrayText` showing green in emulation. The canvas-height snap must not appear in the product
 (item 7).
+
+## Round 3 (step 7, 2026-12-14): the built product, to sign-off
+
+Round 3 ran on the built product, not the Lab: the product stills (`container-layout-verification.ts`, `CL_PART=product`)
+at 1440, 1024 mouse, 1024 touch, 800 mouse (from 3b), 768 and 375 touch in both themes, and the slowed frame strips
+(`CL_PART=strips`, playback 0.05×) of the switch, a keyboard move, the Undo of a switch, a drag move, the resize snap
+(1440 and 1024 touch), the Escape rollback and a change from elsewhere. Each pass had fresh reviewers who had not seen
+the earlier rounds' answers; the a11y reviewers also probed the build on the 85.5 rig with Playwright and axe-core. The
+plan's State header records every fix in detail (tests first, the journeys in `container-layout.spec.ts`'s "Design
+review round 3…" blocks) and each capture folder under `apps/e2e/ux-output/` (git-ignored).
+
+| Pass | Head and captures | Reviewers | Found | Answered in |
+|---|---|---|---|---|
+| 3 | `c8bca6b`, `62ba1a9-review3` | visual and motion; a11y and interaction | 6 must-fix, 16 should-fix (3 raised by both), 10 nits | `ab14c09`, `aa8e729` |
+| 3b | `14542ef`, `aa8e729-review3b` | visual and motion; a11y (confirming) | 3 must-fix, 1 should-fix, 5 nits; a11y: no must-fix, one partial (769–950 px) | `af5171f`, `ab7de3d` |
+| 3c | `c7799fb`, `ab7de3d-review3c` | visual and motion (confirming) | 0 must-fix, 4 should-fix, 1 nit | `304d7d1` |
+| 3d | `f5d9bb1`, `304d7d1-review3d` | sign-off: visual, motion and a11y | 1 must-fix, 1 should-fix, 1 nit (all keyboard focus or look on the folded narrow card) | `8dceaff` |
+
+**Round 3 (6 must-fix).** The Escape rollback crossed itself (the accent bar slid over a sibling); the resize snap
+showed a sibling through the glass and cut a row's meta at a hard square edge; grid handles floated away from short or
+collapsed cards; the grid grip hint ran past the canvas; Timeline at one third stacked titles a letter per line; the
+light quiet resize bar was below 3:1 (a11y). Fixed by: the drag look keyed on `.is-dragging` and the rollback ending the
+resize in its own frame; a card that changes rows fades in at its place while the rest slide, with a soft-edged mask
+reveal; `align-self: start` so a handle is its card's height; the hint anchored to the card's end edge; Timeline
+stacking at `$row-stack`; a 60 % light rest strength (4.49:1). Should-fixes done: "Full width" in grid, the keyboard tip
+closing on the first step, solid cards with a rising card beneath during a switch, the Width item's chevron, the picker
+fading during a resize, an icon-only Section button on 4-column touch cards, Undo's label shrinking first at 1024 touch,
+queued move keys, the flow grip's description and the pointer switch's announcement.
+
+**Round 3b (3 must-fix).** The switch ended with a jump (the height hold stretched grid rows); a row-changing snap blinked
+the canvas below; a keyboard move still crossed glass. Fixed by `align-content: start`, fading only a card whose row
+and inline place both change (others slide, every moving card solid), and the solid fill keyed on every canvas View
+Transition. Toolbars wrap inside their card at 769–1024 px. Nits done: the bar rests at once on Escape, the feather ends
+at the bar, the glass cross-fades back, 2 px clear between the picker's ring and thumb, 44 px end handles on touch.
+
+**Round 3c (0 must-fix).** For two or three frames a sliding card's header read through a card fading in; the toast sat
+beneath the cards during the Undo of a switch; 4-column cards at 800 px were too narrow for their tools; Undo read "U…"
+at 800. Fixed: a fading card waits until the sliding boxes have left its place; the toast rides above a canvas
+transition; narrow cards fold their tools into the Section button (grip plus "···"); Undo and Redo become 44 px icons
+under 880 px; the feather ends at the moving edge. Also found and fixed in passing: the phone scroll hold mis-corrected
+when the header's history row shrank (placement.spec.ts:240 at 375 touch).
+
+**Round 3d, the sign-off (1 must-fix).** Motion and visuals were signed off without reservation ("Seamless: yes"; "Clean
+and professional: yes, visually, at every width"; axe 0 violations in 16 runs). One must-fix: on a folded card with a
+fine pointer, focus dropped to the body after Rename or a width change that folded or unfolded the card (WCAG 2.4.3);
+one should-fix: a menu Move on a folded card left focus on the grip, making it a tab stop; one nit: the folded "···" was
+a bordered 44 px box on a mouse. The reviewer's sign-off was conditional on the first two with their journeys and needed
+no re-capture. `8dceaff` did all three (`focusFirstShown` and its anchors; a menu Move returns to the Section button, a
+grip move keeps the grip; a 32 px ghost tool on a fine pointer), each journey seen failing first, with stills in
+`8dceaff-review3e`. That closed round 3: no blocking finding is open.
+
+**Skipped, with the reason (recorded in the plan):** the slot peeking about 10 px at lift (CDK's drag-threshold offset);
+the grid gap revealed under the pointer right after a drop (inherent to ordered spans); a reveal for a change from
+elsewhere (optional, the FLIP reads well); a dwell tip on pointer hover (the Width tool covers it); 6-column header tools
+wrapping at 1024 mouse (keeping the count beside the name would need the name to outrank the toolbar, which truncates
+long names); a queued key burst as one Undo step (each landed move is its own history entry); the optional display
+floor for 4-column cards under about 200 px. The fold threshold is about 218 px of card rather than 200.

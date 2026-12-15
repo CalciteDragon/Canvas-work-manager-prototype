@@ -861,8 +861,9 @@ from where they showed, and `dragEnded()` calls `endSort` (the plates are home b
 global (`styles/_canvas-motion.scss`, CDK's preview is a clone in the document): the preview's plate lifts
 (`--canvas-lift-*`, scale on the plate), the placeholder's content is hidden and its plate's `::after` draws the slot
 (`--canvas-slot-*`), flow's wrappers slide on their CDK transforms while the list drags, grid's wrappers' children take
-no pointer while it drags, and the preview settles under `.cdk-drag-animating`. `[cdkDragBoundary]` is `dragBounds`, an
-element-like whose rect is the canvas's inline extent and unbounded in the block axis; `[cdkDragLockAxis]` is `y` in
+no pointer while it drags, and the preview settles under `.cdk-drag-animating`. `[cdkDragBoundary]` is `dragBounds`, a
+detached `div` whose rect is the canvas's inline extent and unbounded in the block axis (a real node, because CDK asks
+the scrolled element whether it `contains` the boundary on every scroll of a drag; step 9 review); `[cdkDragLockAxis]` is `y` in
 flow. `drop()` writes nothing for a drop where it started, and announces "Moved X to position n of m." after a move.
 CDK's indices count the displayed order, which a change from elsewhere held during the drag leaves behind the store's,
 so `storePositionOfDrop` keeps the neighbour the drop showed (moved down, after the card now before it; moved up,

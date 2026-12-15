@@ -321,17 +321,21 @@ export class ProjectCanvas {
   /**
    * The pointer move's boundary (Slice 85.5 step 6a): the canvas's inline extent, so the lifted card never covers the
    * sidebar, and no block bound. CDK sorts by the clamped point, so a bound at the canvas's bottom kept a tall card's
-   * grip out of a short last placement and its slot unreachable; the pointer and autoscroll bound it instead. CDK takes
-   * any element-like with a rect (`getBoundingClientRect`), read when the press starts.
+   * grip out of a short last placement and its slot unreachable; the pointer and autoscroll bound it instead. CDK reads
+   * the rect (`getBoundingClientRect`) when the press starts, and on every scroll of a drag asks whether the scrolled
+   * element `contains` the boundary, so it is a real node: a detached one (never contained, so the scroll leaves the
+   * rect alone) whose rect is the canvas's width.
    */
-  readonly dragBounds = new ElementRef({
-    getBoundingClientRect: (): DOMRect => {
-      const canvas = this.canvasElement()?.getBoundingClientRect();
-      const left = canvas?.left ?? 0;
-      const width = canvas?.width ?? 0;
-      return new DOMRect(left, -UNBOUNDED, width, UNBOUNDED * 2);
-    },
-  } as unknown as HTMLElement);
+  readonly dragBounds = new ElementRef(
+    Object.assign(document.createElement('div'), {
+      getBoundingClientRect: (): DOMRect => {
+        const canvas = this.canvasElement()?.getBoundingClientRect();
+        const left = canvas?.left ?? 0;
+        const width = canvas?.width ?? 0;
+        return new DOMRect(left, -UNBOUNDED, width, UNBOUNDED * 2);
+      },
+    }),
+  );
   /**
    * The Width menu's layout for every frame, or `null` where a width cannot change here: a read-only page, or below
    * 48rem, where every placement is full width (Slice 85.5).

@@ -1145,6 +1145,11 @@ test.describe('J5 — pointer move in flow (step 6a)', () => {
     await page.setViewportSize({ width: 1440, height: 640 });
     const sections = await kitchenSections();
     await quietActivity();
+    // CDK asks the scrolled element whether it contains the drag's boundary on every scroll of a drag: a boundary that
+    // was not a node threw there each frame, and the lifted card drifted from the pointer.
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
     await opened(page);
     const workspace = page.locator('main.workspace');
     expect(await workspace.evaluate((element) => element.scrollHeight - element.clientHeight)).toBeGreaterThan(200);
@@ -1159,6 +1164,7 @@ test.describe('J5 — pointer move in flow (step 6a)', () => {
     await expect(placements(page).last()).toHaveAttribute('data-section-id', sections[0]!.id);
     await expect(placements(page).nth(-2)).toHaveAttribute('data-section-id', last.id);
     await expect.poll(async () => (await kitchenSections()).at(-1)!.id).toBe(sections[0]!.id);
+    expect(errors).toEqual([]);
   });
 
   test('Open question 6: a change from elsewhere during a drag is held until the drop, then slides in by FLIP', async ({ page }) => {

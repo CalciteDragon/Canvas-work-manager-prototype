@@ -217,9 +217,14 @@ describe('attachScrollHold (Slice 75 review)', () => {
   });
 
   it('observes the placements, follows focus into one, and lets go on dispose', () => {
+    // A scroller of its own: in the document's scroller, whatever another spec left in the body before the host is
+    // "above the canvas" too (round 3c), and the exact list below would depend on the order the specs ran in.
+    const scroller = document.createElement('main');
+    scroller.style.overflowY = 'auto';
     const host = document.createElement('div');
     host.innerHTML = '<div class="item"><button>A</button></div><div class="item"><button>B</button></div>';
-    document.body.append(host);
+    scroller.append(host);
+    document.body.append(scroller);
     const listen = vi.spyOn(host, 'removeEventListener');
 
     const release = attachScrollHold(host, '.item');
@@ -229,7 +234,7 @@ describe('attachScrollHold (Slice 75 review)', () => {
     release();
     expect(disconnected).toBe(1);
     expect(listen.mock.calls.map(([type]) => type)).toEqual(expect.arrayContaining(['focusin', 'pointerdown']));
-    host.remove();
+    scroller.remove();
   });
 
   it('also observes what sits above the canvas in its scroller, so growth there is held too (Slice 85.5, round 3c)', () => {

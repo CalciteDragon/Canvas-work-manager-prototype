@@ -356,7 +356,9 @@ test.describe('editing', () => {
     const still = rows.filter({ hasNot: page.getByRole('checkbox', { checked: false }) }).first();
     const tops = () => rows.evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect().top));
     // Slice 81: the header's breadcrumb row can push the row below a 720 px viewport; the mouse needs it on screen.
-    await open.scrollIntoViewIfNeeded();
+    // Slice 85.5: centred, since a press within CDK's autoscroll band at the workspace's edge scrolls it as the drag
+    // starts (the canvas's add points between sections left the row there), which moves every row but shifts none.
+    await open.evaluate((element) => element.scrollIntoView({ block: 'center' }));
     const before = await still.evaluate((element) => element.getBoundingClientRect().top);
     const firstBefore = (await tops())[0]!;
     const box = (await open.locator('[data-task-title]').boundingBox())!;

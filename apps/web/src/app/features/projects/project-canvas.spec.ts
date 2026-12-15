@@ -2050,6 +2050,18 @@ describe('ProjectCanvas — pointer move (Slice 85.5, step 6a)', () => {
     expect(drags(fixture).map((drag) => drag.lockAxis)).toEqual([null, null]);
   });
 
+  it('gives CDK a boundary that is a node, so a scroll during a drag (autoscroll, the wheel) keeps the preview under the pointer', async () => {
+    const { fixture } = await render({ sections: halves() });
+    // CDK's `_updateOnScroll` asks `scrolled.contains(boundary)` on every scroll of a drag; a non-node threw there,
+    // before the pickup point took the scroll, so the lifted card drifted from the pointer.
+    for (const drag of drags(fixture)) {
+      const bounds = (drag.boundaryElement as { nativeElement: HTMLElement }).nativeElement;
+      expect(bounds).toBeInstanceOf(Node);
+      expect(() => document.documentElement.contains(bounds)).not.toThrow();
+      expect(document.documentElement.contains(bounds)).toBe(false);
+    }
+  });
+
   it('gives each wrapper one plate, the card, which the grid’s sort slides', async () => {
     const { fixture } = await render({ shortcuts: [] });
     for (const wrapper of queryAll(fixture, '[data-section-canvas] > .section-canvas__item')) {
