@@ -117,6 +117,26 @@ sequenceDiagram
   W-->>PW: the task appears with no reload, the feed names the agent
 ```
 
+## The hosted e2e run
+
+```mermaid
+sequenceDiagram
+  participant R as pnpm acceptance:hosted
+  participant PW as Playwright (playwright.hosted.config.ts)
+  participant I as fake AuthKit (localhost:4601)
+  participant H as host, CWM_MODE=hosted (localhost:4311)
+  R->>R: ng build --configuration production,hosted
+  R->>R: hosted/prepare.ts deletes .prototype/e2e-hosted/
+  PW->>I: webServer[0]: hosted/fake-issuer-server.ts
+  PW->>H: webServer[1]: prototype-host start, issuer and WorkOS base URL pointed at I
+  PW->>H: browser sign-in through I, owner and non-owner
+  PW->>H: create a connection, copy /mcp/c/id, SDK client runs OAuth (CIMD, PKCE) through I
+  H-->>PW: 38 tools, create_task appears live, revoke gives 401, expired cookie goes to sign-in
+```
+
+There is no `ng serve`: the hosted host serves the built app, as in production. The origin is
+`http://localhost`, which Chromium treats as secure.
+
 ## Inventory
 
 | Part | Path | Role |
@@ -146,6 +166,8 @@ sequenceDiagram
 | Row history chains | `packages/domain/src/row-history.test.ts`, `packages/prototype-data/src/activity-identity.test.ts` | Task and reflection Undo/Redo chains, grants, compound containers and later-dependent refusals — since Slice 45 also task Delete over live and independently archived descendants, Undo of a task Restore, Undo Add absent from Archive, the task no-op and the reflection transition grant; since Slice 48 task edit, completion, reopen, move and reparent refusals under an archived current or target section, each with its exact conflict list and its recovery after a Restore; Slice 49 adds archived completion and reopen history, section/parent cascade deduplication, combined repair and field-order evidence; seed Activity identity capture |
 | Slice 49 repair checks | `packages/domain/src/task-service.test.ts`, `operation-execution.test.ts`, `operation-history-service.test.ts`, `packages/mcp-tools/src/contract.test.ts` | Archived destination reparent refusal and `tasks.write` preservation; all eight conflict `nextStep` wordings, retirement and five-item cap; `history_conflict:` versus `history_retired:` guidance; MCP registry archived section/task refusal and recovery |
 | E2E | `apps/e2e/playwright.config.ts`, `prepare-data.ts`, `seed.ts`, `web.spec.ts`, `task-interaction.spec.ts`, `canvas-editing.spec.ts`, `section-edit-undo.spec.ts`, `removal-undo.spec.ts`, `row-history.spec.ts`, `canvas-history.spec.ts`, `page-history.spec.ts`, `project-history.spec.ts`, `project-creation-history.spec.ts`, `history-controls.ts`, `mcp.spec.ts`, `todos.spec.ts`, `archive.spec.ts`, `archived-projects.spec.ts`, `reflections.spec.ts`, `phone-layout.spec.ts`, `primitives.spec.ts`, `lifts.spec.ts`, `task-lifts.spec.ts`, `navigation-tree.spec.ts` | §69's journeys; `pree2e` refreshes the scratch document; Slice 36 adds browser commit boundaries, shared row history, live projections and compound implicit-container Undo/Redo, Slice 37 adds placement, Restore and duplication history with two-tab reconciliation, Slice 38 adds the optional-page toggle, its Open archive boundary, route fallback and blocked creation inverse, Slice 39 adds header project history and cross-root reparent refresh on Todos and Archive, Slice 41 adds header Undo/Redo, Slice 42 adds creation Undo, same-id Redo, same-URL recovery and cross-owner not-found, Slice 43 adds one-step removal and task Delete on both task surfaces, Slice 44 adds workspace Settings recovery, parent-first Archive and narrow touch checks, and Slice 45's `project-history.spec.ts` closure journeys add header controls with Archive disabled, populated off Home, contained and tapped at 375 px in both themes beside another persona, the exact-field task chain on a moving Clock, and layout, progress and shortcut-move history with Archive recovery after expiry, and Slice 47 adds the stale root-Archive pause through a held quiet frame and keyboard Retry, and Settings recovery focus (remaining row, revealed child, Retry, moved focus) by keyboard and tap in both themes; Slice 57 adds committed Task List and Todos Delete recovery cues and owner/Archive routes; Slice 58 adds the phone navigation drawer, column re-collapse, stacked details drawer, overflow and resize evidence; Slice 65 adds a shortcut on Kitchen's Work canvas in `canvas-editing.spec.ts` — insertion, keyboard resize and reorder, collapse, header Undo/Redo in Kitchen's history, Open source and removal; Slice 67 adds the literal six-type picker and both-theme Markdown touch editing at 375 px plus span-4 Grid code scrolling and containment; Slice 81's `navigation-tree.spec.ts` holds the one tree's current marker and interaction styles, then journeys J1–J12 (one current item named by the `h1` and the title, one tree with no project column, Skip to content, the breadcrumb, Add workstream opening the new workstream with Undo to its parent, page settings from the pencil and More, the phone drawer's dismissals, archived places, keyboard order, depth, width at 1024 and document titles); Slice 58's column re-collapse checks went with the column |
+| Hosted suites | `apps/prototype-host/hosted-host.test.ts`, `config.test.ts`, `auth/authkit.test.ts`, `mcp/stdio.test.ts` (hosted refusal), `test/fake-issuer.ts`; `apps/web/src/app/app.hosted.spec.ts`, `hosted/*.spec.ts`, `features/settings/agents/agent-client-settings.spec.ts` | Slice 87: hosted config, sign-in, session-only identity, CSRF, static serving, per-connection OAuth and discovery, the private stream, the hosted web adapters and the `oauth` dialog; offline, inside `pnpm test` |
+| Hosted e2e | `apps/e2e/playwright.hosted.config.ts`, `apps/e2e/hosted/{hosted.spec,fake-issuer-server,ports,prepare}.ts` | `pnpm acceptance:hosted`; ignored by `playwright.config.ts` |
 | Milestone walkthrough | `docs/guides/first-milestone-walkthrough.md` | The manual click-path for every §81 bullet |
 
 ## Visual audit evidence

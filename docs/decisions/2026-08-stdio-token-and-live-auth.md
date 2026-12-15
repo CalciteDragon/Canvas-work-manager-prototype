@@ -57,3 +57,7 @@ before its reload until after its call, and is refused with `data_file_in_use:` 
 owns it — reads included, because authentication may write `lastUsedAt`. The per-call reload
 this entry chose is what makes per-call ownership sufficient: every turn reloads under
 ownership, so it sees every earlier write. The lost update is now a refusal.
+
+**Amended, 2026-12-15 (Slice 87).** Local only. `mcp:stdio` exits with a message when
+`CWM_MODE=hosted`: stdio has no headers to sign in with, and the hosted data file belongs to the
+running host ([decision](2026-12-hosted-mode-lifts-production-oauth.md)).

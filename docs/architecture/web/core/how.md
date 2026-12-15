@@ -19,6 +19,18 @@ returning it. `projects.update(id, { status })` is the existing Restore write us
 3. `PrototypeLiveUpdates` opens `EventSource(/prototype/events?user=…)`, parses each
    frame with `LiveEventSchema`, and fans it out to subscribed listeners; on error it
    reconnects with exponential backoff and tells listeners to recover.
+
+   **Hosted build (Slice 87).** `hostedAppConfig` provides `HostedIdentityProvider`,
+   `withSignInOnUnauthorized(PrototypeWorkManagerGateway, SIGN_IN)` and `HostedLiveUpdates`,
+   with `PROTOTYPE_API_BASE_URL = ''`. `HostedIdentityProvider` fetches `/api/me` on the same
+   origin with no persona header, and a 401 calls `SIGN_IN`, which assigns `/auth/login`. The
+   gateway proxy wraps every method of the gateway tree; an `unauthorized` `GatewayError` calls
+   `SIGN_IN` and still rejects to the caller. `HostedLiveUpdates` opens
+   `EventSource('/prototype/events', { withCredentials: true })`. When the source goes `CLOSED`,
+   it fetches `/api/me`: a 401 signs in and stops reconnecting. Anything else, a network error
+   included, reconnects on `PrototypeLiveUpdates`' capped backoff (`RECONNECT_BASE_MS`,
+   `RECONNECT_CEILING_MS`). The host ends the stream when the session expires
+   ([prototype-host / live-updates](../../prototype-host/live-updates/how.md)).
 4. A gateway call builds the URL from `PROTOTYPE_API_BASE_URL`, adds the persona header,
    waits the configured delay, fails with the configured probability, then `fetch`es;
    a non-2xx envelope becomes a `GatewayError` with the host's code, message and details.
@@ -132,6 +144,10 @@ caller can move elsewhere on a commit.
 | `RECEIPT_UNDO` | token | Inert by default; bound by the workspace | [API](../../../api/miscellaneous/variables.html#RECEIPT_UNDO) |
 | `ReceiptToast` | class | Component-owned toast state, staleness and focus | [API](../../../api/classes/ReceiptToast.html) |
 | `PrototypeLiveUpdates` | injectable | `EventSource` client with reconnect | [API](../../../api/injectables/PrototypeLiveUpdates.html) |
+| `HostedIdentityProvider` | injectable | Hosted `/api/me`; 401 → sign-in | [API](../../../api/injectables/HostedIdentityProvider.html) |
+| `HostedLiveUpdates` | injectable | Hosted same-origin stream; on `CLOSED`, `/api/me` decides sign-in or reconnect | [API](../../../api/injectables/HostedLiveUpdates.html) |
+| `withSignInOnUnauthorized` | function | Hosted gateway proxy | [API](../../../api/miscellaneous/variables.html#withSignInOnUnauthorized) |
+| `SIGN_IN` | const | Where a browser with no session goes | [API](../../../api/miscellaneous/variables.html#SIGN_IN) |
 | `PrototypeSettings`, `PrototypeFlags` | injectable / interface | §47 flags, delay, failure | [API](../../../api/injectables/PrototypeSettings.html) |
 | `ThemeService` | injectable | `data-theme` | [API](../../../api/injectables/ThemeService.html) |
 | `AppShell`, `Sidebar`, `ProjectTreeItem`, `TopBar` | components | §23, and the phone drawer; `ProjectTreeItem`'s host is its `li` (`li[app-project-tree-item]`), so each list holds list items directly | [API](../../../api/components/AppShell.html) |
@@ -163,9 +179,13 @@ caller can move elsewhere on a commit.
 
 ## Invariants and lints
 
-- **Only the adapters name a transport.** Reviewed, not linted; the four files are
+- **Only the adapters name a transport.** Reviewed, not linted; the files are
   listed in the parent's [how](../how.md).
 - **`core/` never imports `prototype/`** — the dev panel attaches at `App`.
+- **`core/` never imports `hosted/`**, and reads no mode. The hosted files import core's ports
+  and `RECONNECT_*` constants, never the reverse. `hosted-identity-provider.spec.ts`,
+  `hosted-live-updates.spec.ts` and `unauthorized-redirect-gateway.spec.ts` pin the sign-in and
+  reconnect cases.
 - **The gateway has no stub members** — every member has an adapter method, a fake, and
   a caller.
 - **`GatewayError` is the only thrown type past the adapter** —

@@ -115,6 +115,8 @@ domain, tool and host test runs on.
   `data_file_in_use:` while another process owns it, so a stdio call is refused while the host
   runs ([guide](../../guides/mcp-setup.md#important-file-store-limitation)). A hard-killed owner
   leaves a record that the next acquirer reclaims; a reused pid needs the named file deleted by hand.
+  A record from another host is reclaimed at once, so a redeployed container sharing the disk
+  starts (Slice 87).
 
 ## Decisions that shape this system
 

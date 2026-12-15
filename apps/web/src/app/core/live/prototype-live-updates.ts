@@ -25,9 +25,11 @@ const parseFrame = (data: string): ReturnType<typeof LiveEventSchema.safeParse> 
 /**
  * The §10 adapter for §62: `EventSource` against the prototype host's `/prototype/events`.
  *
- * **The only file in `apps/web` that names `EventSource`.** Everything above it sees the
+ * **One of the two files in `apps/web` that name `EventSource`**; the other is the hosted
+ * build's `HostedLiveUpdates` (`apps/web/src/app/hosted/`), which opens the same-origin stream
+ * with the session cookie and no `?user=` (Slice 87). Everything above both sees the
  * `LiveUpdates` interface, so replacing this with a WebSocket — or with nothing — changes
- * this file and `app.config.ts`, and no store.
+ * the adapters and their composition roots, and no store.
  *
  * *Lazy on purpose.* The stream opens on the first subscriber and closes after the last one
  * leaves, which is what lets `app.spec.ts` assert that `appConfig` provides this adapter

@@ -88,6 +88,7 @@ returns: `/todos`, `/archive`, `/journal`, `/completed-work` under a project, an
 - [Actionable Archive and archived-project recovery](../../../decisions/2026-09-actionable-archive-and-archived-projects.md) — thin routes expose the two domain reads and leave Restore validation in the canonical write.
 
 - [What an `Identity` is, and where it comes from](../../../decisions/2026-08-identity-contract-and-me-route.md)
+- [The browser session is a signed cookie](../../../decisions/2026-12-browser-session-is-a-signed-cookie.md) — hosted mode's identity strategy replaces the persona header
 - [CORS on the host, not a dev-server proxy](../../../decisions/2026-08-host-cors-over-dev-proxy.md)
 - [The gateway interface grows with its implementations](../../../decisions/2026-08-gateway-surface-grows-with-implementations.md)
 - [Workspace scoping, and why a foreign id is 404 rather than 409](../../../decisions/2026-08-workspace-scoping-and-not-found.md)

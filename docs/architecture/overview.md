@@ -45,7 +45,8 @@ system. Dependencies flow downward on this list; the [what](what.md) page draws 
   agent tokens and the seed/reset CLI.
 - [prototype-host](prototype-host/overview.md) — `apps/prototype-host`: the Node process
   on `:4310` that serves the fake API, the MCP endpoint, the event stream and the rig
-  controls over one data file.
+  controls over one data file; with `CWM_MODE=hosted`, one owner's workspace at a public origin
+  behind WorkOS AuthKit ([auth](prototype-host/auth/overview.md)).
 - [web](web/overview.md) — `apps/web`: the Angular 22 application on `:4200`.
 - [testing](testing/overview.md) — how every layer is verified: unit, component,
   contract, acceptance scripts, Storybook and Playwright, plus the lints that hold the

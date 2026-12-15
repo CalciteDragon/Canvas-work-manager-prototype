@@ -24,7 +24,8 @@
 | `writeSeedFile` | function | Write a named seed atomically | [API](../../api/miscellaneous/variables.html#writeSeedFile) |
 | `captureActivityIdentities` | function | Capture and validate Activity context for seed events | [API](../../api/miscellaneous/variables.html#captureActivityIdentities) |
 | `seedDataFileOwned` | functions | The seed/reset CLI entry under the file's owner record. `writeSeedFile` stays ownership-free, because `loadPersistence` seeds inside its caller's ownership | [API](../../api/miscellaneous/variables.html#seedDataFileOwned) |
-| `WriteSeedOptions` | interfaces | Injectable target path and file operations for seed-writer tests | [API](../../api/interfaces/WriteSeedOptions.html) |
+| `ownerOnlyDocument` | function | Slice 87: a seed cut to its first persona and that persona's workspace, for the hosted first boot; throws if any row still names a removed persona | [API](../../api/miscellaneous/variables.html#ownerOnlyDocument) |
+| `WriteSeedOptions` | interfaces | Injectable target path and file operations for seed-writer tests; `ownerOnly` writes the owner-only form | [API](../../api/interfaces/WriteSeedOptions.html) |
 
 ## Dependencies
 

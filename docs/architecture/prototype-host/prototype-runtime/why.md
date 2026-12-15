@@ -65,7 +65,8 @@ break "no control exists twice"; the roster shows tokens to copy and points at S
 - Reseeding a running host is safe with respect to queued writes, and unsafe only in the
   documented window.
 - The routes have no auth. That is correct for a localhost rig and wrong for anything
-  else; nothing here should ever be reachable off-machine.
+  else; nothing here is reachable off-machine. The hosted host does not mount them at all
+  ([decision](../../../decisions/2026-12-hosted-mode-lifts-production-oauth.md)).
 
 ## Decisions that shape this system
 

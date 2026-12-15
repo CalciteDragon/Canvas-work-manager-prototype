@@ -71,8 +71,9 @@ These are the entire point of the architecture (§8, §12, §70). A change that 
 of them is wrong even if it works.
 
 - Angular components depend on **gateway interfaces**, never on a concrete gateway,
-  never on HTTP, never on Supabase-shaped anything. `app.config.ts` is the only file that
-  names a concrete adapter.
+  never on HTTP, never on Supabase-shaped anything. The two composition roots,
+  `app.config.ts` (local) and `app.config.hosted.ts` (hosted, Slice 87), are the only files
+  that name a concrete adapter.
 - Domain services depend on **domain and repository abstractions only** — repository
   interfaces, `Clock`, and where an invariant needs it, another domain service through an
   **acyclic** edge (`TaskService` and `ReflectionService` compose `SectionService` to
@@ -111,6 +112,11 @@ reseed. What must keep working is a few seeds the user can load and play with
 Postgres, Supabase, RLS, production OAuth, cloud uploads, email, invitations, billing,
 Redis, queues, production logging or analytics. If one seems necessary, that is a
 finding to record in `docs/decisions/` and raise — not a task to start.
+
+*Production OAuth* is lifted for one thing only: the hosted workspace (`CWM_MODE=hosted`), where
+WorkOS AuthKit is the authorization server and the host only verifies its tokens
+([decision](docs/decisions/2026-12-hosted-mode-lifts-production-oauth.md), Tyler, 2026-12-15).
+Do not build an authorization server of our own.
 
 ---
 

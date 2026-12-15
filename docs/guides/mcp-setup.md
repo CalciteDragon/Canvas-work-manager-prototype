@@ -7,6 +7,9 @@ Slices 35–36's history tools `get_operation_history`, `undo_operation` and `re
 Both use the fake local credentials from the `agent-heavy` seed; they have no security value
 and the HTTP host binds only to `127.0.0.1`.
 
+This guide is the **local** setup. On the hosted workspace an agent connects to its connection's
+own address and signs in through AuthKit, with no token: see [Hosting on Render](hosting.md#5-connect-an-agent).
+
 ## Prepare the workspace
 
 From the repository root:

@@ -484,9 +484,10 @@ describe('the hosted event stream (Slice 87)', () => {
   it('streams for a session and ends when the session does', async () => {
     const rig = await startRig();
     const controller = new AbortController();
-    const response = await rig.request('/prototype/events', { cookie: rig.cookie({ expiresAt: Date.now() + 300 }), signal: controller.signal });
+    const response = await rig.request('/prototype/events', { cookie: rig.cookie({ expiresAt: Date.now() + 300 }), signal: controller.signal, headers: { origin: 'http://localhost:4200' } });
     expect(response.status).toBe(200);
     expect(response.headers.get('content-type')).toBe('text/event-stream');
+    expect(response.headers.get('access-control-allow-origin')).toBeNull();
     const reader = response.body!.getReader();
     const started = Date.now();
     for (;;) {

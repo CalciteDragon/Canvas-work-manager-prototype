@@ -25,14 +25,19 @@ failed read keeps the committed-unrefreshed state so the committed write stays a
 
 1. `pnpm dev:web` runs `ng serve` (`@angular/build:dev-server`) on `:4200`.
    `main.ts` bootstraps `App` with `appConfig`, which provides the router with
-   component-input binding and the four adapters behind their tokens.
+   component-input binding and the four adapters behind their tokens. The hosted build
+   (`ng build --configuration production,hosted`) bootstraps `HostedApp` with
+   `hostedAppConfig` from `main.hosted.ts` instead. It provides three adapters (no
+   `PROTOTYPE_CONTROL`), `PROTOTYPE_API_BASE_URL = ''`, and `hostedRoutes`.
 2. `App` renders `AppShell` and mounts `DevPanel` once, so Ctrl/Cmd+Shift+D works on
    every route; its controls are deferred until the modal opens. `AppShell` owns `ShellStore`, which loads the project tree through the
    gateway and renders `Sidebar` and `TopBar` as presentational children.
 3. `PrototypeIdentityProvider` reads `GET /api/me`; an app initializer constructs
    `ThemeService`, which applies the device or saved browser theme as `data-theme` on `<html>`;
    `PrototypeLiveUpdates` opens the `EventSource`
-   scoped to the persona.
+   scoped to the persona. Hosted, `HostedIdentityProvider` and `HostedLiveUpdates` do the same
+   on the same origin with the session cookie, and send the browser to `/auth/login` on a 401
+   ([core / how](core/how.md)).
 4. A route activates a page component, which provides its store; the store reads through
    `WORK_MANAGER_GATEWAY` and subscribes to `LIVE_UPDATES`. Writes paint optimistically
    where §63 asks, guarded by an in-flight counter so a live frame cannot overwrite them. Task
@@ -126,7 +131,10 @@ restore rows do not. The Task List's sticky quick-add carries `data-pin-clearanc
 | Symbol | Kind | Role | Reference |
 |---|---|---|---|
 | `App` | component | Composition root of the view | [API](../../api/components/App.html) |
-| `appConfig` | const | The only file naming concrete adapters | [API](../../api/miscellaneous/variables.html#appConfig) |
+| `appConfig` | const | The local composition root, one of the two files naming concrete adapters | [API](../../api/miscellaneous/variables.html#appConfig) |
+| `hostedAppConfig` | const | The hosted composition root (Slice 87) | [API](../../api/miscellaneous/variables.html#hostedAppConfig) |
+| `HostedApp` | component | The hosted bootstrap: `AppShell` without the dev panel | [API](../../api/components/HostedApp.html) |
+| `hostedRoutes` | const | `routes` without `prototype/*` | [API](../../api/miscellaneous/variables.html#hostedRoutes) |
 | `routes` | const | §68's map | [API](../../api/miscellaneous/variables.html#routes) |
 | `AppShell` | component | §23's layout; owns `ShellStore` | [API](../../api/components/AppShell.html) |
 | `WorkManagerGateway` | interface | The one dependency every store has | [API](../../api/interfaces/WorkManagerGateway.html) |
@@ -174,8 +182,13 @@ Each subsystem's `how.md` lists its own.
 
 - **No component names a transport.** `fetch`, URLs and status codes exist in
   `core/gateway/prototype-work-manager-gateway.ts`, `core/identity/prototype-identity-provider.ts`,
-  `core/live/prototype-live-updates.ts` and `prototype/control/prototype-http-control.ts`
-  only. A reviewer's boundary pass checks this.
+  `core/live/prototype-live-updates.ts` and `prototype/control/prototype-http-control.ts`,
+  and in the hosted build `hosted/hosted-identity-provider.ts`, `hosted/hosted-live-updates.ts`
+  and `hosted/sign-in.ts`, only. A reviewer's boundary pass checks this.
+- **Two composition roots, no mode branch.** `app.config.ts` and `app.config.hosted.ts` are the
+  only files that name concrete adapters. `core/` reads no mode. `app.hosted.spec.ts` asserts the
+  hosted root provides the hosted identity and live updates, no `PROTOTYPE_CONTROL`, and no
+  `DevPanel`.
 - **`core/` does not import `prototype/`.** The dev panel attaches at `App`.
 - **No literal colours, spacing or radii in component styles** (§21) —
   `scripts/check-design-tokens.mjs` in `pnpm --filter web lint`, with
@@ -198,6 +211,7 @@ pnpm dev:web                      # ng serve on :4200
 pnpm --filter web test            # ng test --no-watch (vitest under @angular/build)
 pnpm --filter web lint            # tsc on app, spec and storybook configs; the token lint and its self-test
 pnpm build                        # ng build with the 850 kB warning / 1100 kB error budgets
+pnpm --filter web exec ng build --configuration production,hosted   # the hosted build, served by the hosted host
 pnpm storybook                    # :6006
 pnpm storybook:build              # apps/web/storybook-static (git-ignored)
 ```

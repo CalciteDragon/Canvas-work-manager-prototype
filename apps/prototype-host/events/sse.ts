@@ -64,7 +64,8 @@ export const createEventStreamHandler = (
   const heartbeatMs = options.heartbeatMs ?? HEARTBEAT_INTERVAL_MS;
 
   return (request, response) => {
-    const cors = corsHeaders(request.headers.origin);
+    // Hosted: one origin, so no CORS headers at all, as on every other hosted route.
+    const cors = options.hosted === undefined ? corsHeaders(request.headers.origin) : {};
 
     if ((request.method ?? 'GET') !== 'GET') {
       const { status, headers, body } = json(405, { ...cors, allow: 'GET' }, { error: 'method_not_allowed' });

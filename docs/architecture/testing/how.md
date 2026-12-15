@@ -330,9 +330,21 @@ complete `chrome-verification.json`. Earlier slices' runtime scripts remain froz
    Slice 81's `navigation-tree.spec.ts` drives the one tree: journeys J1–J12 at 1440 by mouse,
    J1 and J4–J8 at 375 by touch, and J3, J5, J6 and J9 by keyboard. It asserts no "Show project
    navigation" control exists.
-6. `pnpm storybook` serves the story sets with the theme toolbar; `pnpm storybook:build`
+6. `pnpm acceptance:hosted` (Slice 87) runs `ng build --configuration production,hosted`, then
+   `@cwm/e2e`'s `e2e:hosted`: `hosted/prepare.ts` clears `.prototype/e2e-hosted/` so every run is
+   a first boot, and Playwright starts the fake AuthKit (`hosted/fake-issuer-server.ts`, wrapping
+   `apps/prototype-host/test/fake-issuer.ts`, on 4601) and the host with `CWM_MODE=hosted` on
+   4311, both bound to `127.0.0.1` with a `http://localhost` origin. `hosted.spec.ts` checks that a
+   logged-out visit goes to sign-in, that a non-owner gets the private page, and that the owner
+   signs in to Home with no dev panel. It then connects an agent by address with no token shown,
+   and the official SDK client completes its own OAuth flow (CIMD client id, PKCE), lists 38
+   tools, and creates a task that appears live. Revoke makes the next call fail. The rig routes,
+   a `prototype-…` Bearer on `/api/me` and on `/mcp/c/<id>` are all refused, and an expired cookie
+   sends the next in-app action to sign-in. `playwright.config.ts` ignores `hosted/`, so
+   `pnpm e2e` never runs it.
+7. `pnpm storybook` serves the story sets with the theme toolbar; `pnpm storybook:build`
    produces a static build the 25.x closeouts used as a check.
-7. After every slice, §77: seed, use, try it through MCP, write the friction down.
+8. After every slice, §77: seed, use, try it through MCP, write the friction down.
 
 ## Key symbols
 
@@ -374,7 +386,9 @@ paths are in [what](what.md).
 | Every tool has a contract case, tested under minimal grants | `contract.test.ts` |
 | Every registry list is pinned | `registry.spec.ts` ×3 (sections, widgets, pages) |
 | Every seed parses and matches its snapshot | `seeds.test.ts` |
-| `LIVE_UPDATES` is provided | `app.spec.ts` |
+| `LIVE_UPDATES` is provided | `app.spec.ts`; `app.hosted.spec.ts` for the hosted root |
+| Hosted mode builds no local credential, and every `/api` route needs a session | `hosted-host.test.ts` |
+| `pnpm e2e` collects no hosted spec | `testIgnore` in `apps/e2e/playwright.config.ts` |
 | Documentation structure and links | `check-docs.mjs` |
 | `pnpm test` needs no browser or external network | Host transport tests use ephemeral localhost ports; e2e and acceptance commands are separate |
 
@@ -389,6 +403,7 @@ pnpm --filter web test                                # ng test --no-watch
 pnpm --filter @cwm/prototype-host acceptance          # and agent-acceptance, mcp-acceptance, live-acceptance
 pnpm exec playwright install chromium                 # once
 pnpm e2e                                              # stop dev:web and dev:host first
+pnpm acceptance:hosted                                # hosted build + host + fake AuthKit; ports 4311 and 4601
 pnpm storybook                                        # :6006
 ```
 

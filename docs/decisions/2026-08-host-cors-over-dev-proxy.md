@@ -50,3 +50,7 @@ success and an error response, against a real server.
 
 Slice 15 adds the MCP HTTP endpoint — a real MCP client is not a browser and needs none of
 this, but it will add methods and headers, and the allowlist is where that shows up.
+
+**Amended, 2026-12-15 (Slice 87).** Local only. The hosted host serves the web build from its own
+origin, so it sends no CORS headers at all, the event stream included, and refuses a write whose
+`Origin` is not that origin ([decision](2026-12-browser-session-is-a-signed-cookie.md)).

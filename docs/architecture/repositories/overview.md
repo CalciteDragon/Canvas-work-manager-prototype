@@ -37,7 +37,8 @@ canonical-page removal is available only to that preflighted domain inverse.
 - Persist with temp-file-and-rename so a crash cannot leave a truncated file.
 - Guard each canonical file with one advisory owner record, `<data file>.owner`
   (`acquireDataFileOwnership`, Slice 54), so separate processes take turns writing it rather
-  than overwriting each other. A dead owner's record is reclaimed only under a nonce check.
+  than overwriting each other. A dead owner's record, or one written by another host (Slice 87), is
+  reclaimed only under a nonce check.
 - Swap the whole document from inside a unit of work, which is how the development
   panel loads a seed without a restart.
 

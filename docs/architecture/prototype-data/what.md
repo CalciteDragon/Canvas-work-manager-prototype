@@ -45,5 +45,6 @@ flowchart TB
 | `captureActivityIdentities` | `src/activity-identity.ts` | Capture and validate seed Activity target/project/root identity |
 | Seed builders | `src/seeds.ts` | One function per seed over a fixed Monday-morning reference instant |
 | `writeSeedFile` | `src/seed-cli.ts` | Atomic write of a seed over the repo-anchored data file; injectable path for tests |
+| `ownerOnlyDocument` | `src/seed-cli.ts` | Slice 87: the owner-only cut of a seed that the hosted host writes on its first boot (`writeSeedFile(…, { ownerOnly: true })`) |
 | `seedDataFileOwned` | `src/seed-cli.ts` | The seed and reset CLIs' entry: `writeSeedFile` under the data file's owner record, refused while a host owns it |
 | Snapshots | `prototype/seeds/*.json` | The builders' output, committed for plain-Node scripts and byte comparison |

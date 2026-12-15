@@ -11,7 +11,10 @@ Restore path and checks the current ancestry and `projects.write` during its wri
    built; path parameters (`:id`, `:projectId`, `:kind`) are extracted by the router.
 2. The handler reads `x-prototype-user`; `resolveActor` looks the user up in the loaded
    document (or takes the first user) and builds `{ workspaceId, userId }` from the
-   record — never from the request.
+   record — never from the request. When `createApiRoutes` was given `hosted` (Slice 87),
+   `hosted.identity.actor` and `.user` replace `resolveActor` and `resolveIdentityUser` for every
+   route, `/api/me` included: the session cookie is the only input, and every session acts as
+   the owner user ([auth](../auth/how.md)).
 3. The body, if any, is parsed with the contract's input schema; a Zod failure is a 400.
 4. The handler calls one service method and returns its result as JSON with the status
    the route declares (200, or 201 for creates). Section create answers `SectionAddResult`;
@@ -40,7 +43,7 @@ Restore path and checks the current ancestry and `projects.write` during its wri
    `OperationHistoryTransitionResult`.
 5. A thrown error goes through `api/errors.ts`: the domain's three errors map to 404,
    409 and 403; a `DomainRuleError` with `details` forwards them; `AgentAuthenticationError`
-   is 401; anything else is 500 `{"error":"internal_error"}` with the stack on the
+   and the hosted `SessionRequiredError` are 401 `unauthorized`; anything else is 500 `{"error":"internal_error"}` with the stack on the
    console.
 
 ## Key symbols
@@ -49,10 +52,11 @@ Restore path and checks the current ancestry and `projects.write` during its wri
 |---|---|---|---|
 | `createApi` | function | Wire the services, including the `RepositoryOperationRecorder` that section, shortcut, page, project, task and reflection writes record through, and `OperationHistoryService`; returns `HostServices` | [API](../../../api/miscellaneous/variables.html#createApi) |
 | `HostServices` | interface | Every service plus `authenticator`; what routes and the registry receive | [API](../../../api/interfaces/HostServices.html) |
-| `CreateApiOptions` | interface | `clock` and `ai` overrides — the runtime's instances | [API](../../../api/interfaces/CreateApiOptions.html) |
+| `CreateApiOptions` | interface | `clock` and `ai` overrides — the runtime's instances; `localAgentTokens: false` builds no authenticator | [API](../../../api/interfaces/CreateApiOptions.html) |
+| `toolRegistryFor` | function | The thirty-eight-tool registry over `HostServices`, the same in both modes | [API](../../../api/miscellaneous/variables.html#toolRegistryFor) |
 | `aiProviderFor` | function | `real` → `RealAIProvider`, anything else → `PrototypeAIProvider` | [API](../../../api/miscellaneous/variables.html#aiProviderFor) |
 | `createApiRoutes` | function | The `/api/*` `RouteTable` | [API](../../../api/miscellaneous/variables.html#createApiRoutes) |
-| `ApiDependencies` | interface | What the routes need: services and persistence | [API](../../../api/interfaces/ApiDependencies.html) |
+| `ApiDependencies` | interface | What the routes need: services and persistence; `hosted` (identity strategy and setup answer) in hosted mode | [API](../../../api/interfaces/ApiDependencies.html) |
 | `resolveActor` | function | Header → user `ActorContext` | [API](../../../api/miscellaneous/variables.html#resolveActor) |
 | `RealAIProvider` | class | The failing stub; writes the digest rejection to `console.error` | [API](../../../api/classes/RealAIProvider.html) |
 
@@ -69,7 +73,9 @@ Restore path and checks the current ancestry and `projects.write` during its wri
 **Depended on by**
 
 - The browser's `PrototypeWorkManagerGateway` and `PrototypeIdentityProvider`
-  ([web / core](../../web/core/overview.md)) — the only consumers.
+  ([web / core](../../web/core/overview.md)), and in the hosted build `HostedIdentityProvider` —
+  the only consumers.
+- [auth](../auth/overview.md) passes `hosted` and builds the routes for hosted mode.
 - [mcp-transport](../mcp-transport/overview.md) shares `HostServices` and the
   authenticator from `createApi`.
 
@@ -82,6 +88,9 @@ Restore path and checks the current ancestry and `projects.write` during its wri
 - **Every route has a case in `routes.test.ts`**, run in-process against an
   `InMemoryDataStore` — no port.
 - **The workspace is never read from the request.**
+- **Hosted, nothing in the request picks the persona.** `hosted-host.test.ts` walks the route
+  table without a session (every route 401) and with a session plus `x-prototype-user` or a
+  fixture token (still the owner).
 - **History refusals are ordinary 409s.** `history_not_next`, `history_revision_stale`,
   `history_expired`, `history_blocked`, `history_conflict`, `history_unavailable` and
   `history_retired` each carry `details` that parse as `OperationHistoryRefusalDetails`, current

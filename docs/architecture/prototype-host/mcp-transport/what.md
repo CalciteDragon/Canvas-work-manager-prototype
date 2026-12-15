@@ -65,4 +65,5 @@ sequenceDiagram
 | Stdio clock child | `mcp/test/clock-stdio.ts` | SDK fixture sharing one simulated clock across reloads, advanced from a receipt sidecar for expiry and restart |
 | `PrototypeAgentAuthenticator`, `AgentAuthenticationError`, `AgentAuthenticatorDependencies` | `auth/prototype-agent-authenticator.ts` | Token → live connection → actor; one 401 |
 | Agent tokens | `packages/prototype-data/src/agent-tokens.ts` | `connectionIdFor`, which the authenticator reads: §51's fixture table, else `prototype-` and a connection's id for one made in the product (Slice 83) |
+| Hosted endpoint | `mcp/hosted.ts` | `/mcp/c/<id>` and its OAuth metadata, over the same server factory — [auth](../auth/overview.md) |
 | Acceptance | `scripts/mcp-acceptance.mjs` | Real client over both transports; `scripts/live-acceptance.mjs` for the HTTP + SSE path |

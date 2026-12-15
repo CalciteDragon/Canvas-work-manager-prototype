@@ -16,17 +16,21 @@ contract inputs and answer contract shapes; they hold no rules.
 
 ## Responsibilities
 
-- `createApi(persistence, { clock, ai })` → `HostServices`: every domain service, the
-  authenticator, and the AI provider selection.
+- `createApi(persistence, { clock, ai, localAgentTokens })` → `HostServices`: every domain
+  service, the authenticator (not built when `localAgentTokens` is `false`, in hosted mode), and
+  the AI provider selection; `toolRegistryFor` builds the MCP registry over them.
 - Resolve the acting persona from `x-prototype-user` (default: the document's first
   user) into a user `ActorContext` whose workspace is derived from the resolved user, so
-  an HTTP caller cannot forge the pair.
+  an HTTP caller cannot forge the pair. In hosted mode (Slice 87), `createApiRoutes` takes a
+  `hosted.identity` instead and reads only the session cookie
+  ([auth](../auth/overview.md)).
 - Serve the route table — projects, pages, sections, shortcuts, tasks, reflections,
   progress, timeline, todos, archive, journal, completed work, dashboard, activity, agent
   connections, `me`.
 - Map errors: validation → 400, `EntityNotFoundError` → 404, `DomainRuleError` → 409
   (with its typed `details` forwarded), `PermissionDeniedError` → 403, anything else →
-  500 `internal_error` with the explanation on the console.
+  500 `internal_error` with the explanation on the console. A refused token and a hosted request
+  without a session share one 401 `unauthorized`.
 - Forward write results without reshaping them. Section writes carry `{ section, operation }`;
   task writes carry `{ task, operation }`; reflection writes carry
   `{ reflection, operation }`; the page toggle carries `{ page, operation }`; and project create

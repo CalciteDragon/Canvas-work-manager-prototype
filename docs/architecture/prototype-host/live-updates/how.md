@@ -15,7 +15,12 @@
    unscoped subscription). A discarded unit releases nothing.
 5. `/prototype/seed`, `/prototype/reset`, `/prototype/clock` and `/prototype/ai-provider`
    publish `prototype.reloaded` after they apply, so tabs other than the one that pressed
-   the button reload themselves.
+   the button reload themselves. Hosted mode mounts none of them.
+6. Hosted (Slice 87): `buildHostedHost` passes `EventStreamOptions.hosted.session`, which
+   reads the session cookie. No live session gets 401 `unauthorized` before `writeHead(200)`.
+   `?user=` is never read, the workspace is the owner's, and a timer ends the response at the
+   session's `expiresAt`. The browser's `HostedLiveUpdates` then checks `/api/me` and goes to
+   sign-in on a 401 ([web / core](../../web/core/how.md)).
 
 ## Key symbols
 
@@ -23,7 +28,7 @@
 |---|---|---|---|
 | `LiveEventHub` | class | Subscriptions, holding, release, scoping | [API](../../../api/classes/LiveEventHub.html) |
 | `createEventStreamHandler` | function | The SSE raw route | [API](../../../api/miscellaneous/variables.html#createEventStreamHandler) |
-| `EventStreamOptions` | interface | Hub and the persona resolution the handler uses | [API](../../../api/interfaces/EventStreamOptions.html) |
+| `EventStreamOptions` | interface | Heartbeat; `hosted.session`, the hosted mode's access control | [API](../../../api/interfaces/EventStreamOptions.html) |
 | `LiveEventPublisher` | interface (domain) | The port the hub implements | [API](../../../api/interfaces/LiveEventPublisher.html) |
 | `LivePublication` | interface (domain) | Workspace + frame | [API](../../../api/interfaces/LivePublication.html) |
 
@@ -39,7 +44,9 @@
 **Depended on by**
 
 - [web / core](../../web/core/overview.md) — `PrototypeLiveUpdates` is the
-  `EventSource` client; feature stores subscribe through the `LIVE_UPDATES` token.
+  `EventSource` client, and `HostedLiveUpdates` in the hosted build; feature stores subscribe
+  through the `LIVE_UPDATES` token.
+- [auth](../auth/overview.md) — supplies the hosted session check.
 - [prototype-runtime](../prototype-runtime/overview.md) — publishes `prototype.reloaded`.
 
 ## Invariants and lints
@@ -70,6 +77,8 @@
   after the file contains the change, and losing the response after a committed Undo delivers no
   second frame on a same-revision retry;
   `section-service.test.ts` pins the retained-removal action at the domain.
+- **Hosted, the stream is private.** `hosted-host.test.ts` pins the 401 without a session,
+  that `?user=` is ignored, and that the stream ends when the session does.
 - **Frames carry ids, never entities.** The browser re-reads through the gateway; a
   frame is "go and look", not a state delta (§62).
 

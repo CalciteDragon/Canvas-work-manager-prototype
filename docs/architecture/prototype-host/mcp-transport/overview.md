@@ -5,7 +5,10 @@ SDK v2 targeting protocol `2026-07-28`, mounted at `http://127.0.0.1:4310/mcp` o
 Streamable HTTP and served identically over stdio by `pnpm mcp:stdio`; and the
 bearer-token authenticator that turns `Authorization: Bearer prototype-user-a-readwrite`
 into an agent `ActorContext` whose permissions are re-read from the live connection on
-every call. The protocol is never hand-implemented (§50).
+every call. The protocol is never hand-implemented (§50). That is local mode. In hosted mode
+(Slice 87) there is no `/mcp`, no stdio and no fixture token: each connection has its own
+`/mcp/c/<id>` over the same SDK server and registry, authenticated with OAuth
+([auth](../auth/overview.md)).
 
 **Code:** `apps/prototype-host/mcp` (`handler.ts`, `server.ts`, `stdio.ts`) and
 `apps/prototype-host/auth/prototype-agent-authenticator.ts` · **Tests:** `mcp/handler.test.ts`,
@@ -21,6 +24,7 @@ every call. The protocol is never hand-implemented (§50).
 - Authenticate every HTTP request and every stdio call: unknown, deleted and revoked
   tokens all fail with the same 401, deliberately without saying which.
 - Refuse non-localhost `Host` and `Origin` headers with 403 before protocol negotiation.
+- Stdio: refuse to start when `CWM_MODE=hosted`.
 - Stdio: read `CWM_MCP_TOKEN`, reload the data file and re-authenticate before each call,
   run one call at a time within the process, keep protocol data on stdout and diagnostics on
   stderr.

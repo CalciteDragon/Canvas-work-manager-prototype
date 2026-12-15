@@ -147,6 +147,11 @@ The host endpoints behind it, should you want them from `curl`:
 | `PROTOTYPE_AI_PROVIDER` | `mock` | `mock` composes the dashboard's AI text locally, with no API key and no network (§43). `real` selects the developer-only adapter, which is a stub: the host starts and every other route works, and `GET /api/dashboard` answers 200 with `dailyDigest: null` beside every other widget's content — only the digest fails. The explanation is printed on the host's console (`console.error`, under HTTP and stdio alike), not in the response. Real AI is never required (§44). |
 | `CWM_MCP_TOKEN` | — | Stdio only: the fixture bearer token the `pnpm mcp:stdio` process acts as. |
 
+`CWM_MODE=hosted` switches the host to the hosted workspace, with its own variables
+(`CWM_PUBLIC_ORIGIN`, `CWM_AUTHKIT_DOMAIN`, `CWM_WORKOS_CLIENT_ID`, `WORKOS_API_KEY`,
+`CWM_COOKIE_SECRET`, `CWM_OWNER_EMAILS`, and optionally `CWM_BIND_ADDRESS`,
+`CWM_WORKOS_API_BASE_URL`, `CWM_WEB_ROOT`). See [Hosting on Render](docs/guides/hosting.md).
+
 One Ctrl+C per terminal. Health check: `curl localhost:4310/prototype/health`.
 
 Requires Node `^22.22.3 || ^24.15.0 || >=26` (Angular 22's floor) and pnpm 11.
@@ -190,6 +195,12 @@ Then, from the repository root:
 ```bash
 pnpm e2e
 ```
+
+### Hosted end-to-end run
+
+`pnpm acceptance:hosted` builds the web app's hosted build and runs `apps/e2e/hosted` against the
+host in hosted mode (port 4312) and a fake AuthKit (port 4601): sign-in, a connection's address,
+an agent's own OAuth flow, a live update and revoke. `pnpm e2e` never collects it.
 
 ## Documentation
 

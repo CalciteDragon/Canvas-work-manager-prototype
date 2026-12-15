@@ -12,9 +12,16 @@
    `prototype-host waiting for data file owned by <kind> pid <pid>` to stdout, then fails the start
    with `data_file_in_use:` ([decision](../../decisions/2026-09-one-writer-per-data-file.md)). A start that fails after
    acquiring, such as on `EADDRINUSE`, releases before exiting 1.
+   Before loading, `readHostConfig` reads `CWM_MODE`. Hosted mode (Slice 87) seeds a missing
+   file owner-only, builds no §51 authenticator, and starts with `buildHostedHost`'s parts on
+   `CWM_BIND_ADDRESS`. Steps 3, 4 and 6 below are local mode; [auth](auth/how.md) describes the
+   hosted equivalents.
 2. `createRequestHandler` dispatches each request: raw routes first (`/mcp`, the event
    stream), then the table keyed `'METHOD /path/:param'`, then 404 as
-   `{"error":"not_found"}`. CORS headers and the preflight are answered here.
+   `{"error":"not_found"}`. CORS headers and the preflight are answered here. Given
+   `HostedRequestOptions`, it also tries the prefix mounts after the raw routes, sends any path
+   outside `RESERVED_PREFIXES` to the static fallback, refuses a non-GET/HEAD request whose
+   `Origin` isn't the public origin (403), and sends no CORS headers.
 3. `/api/*` handlers resolve the persona from `x-prototype-user` (or the document's first
    user), parse the body with the contract input, call the service, and answer the
    contract shape; `api/errors.ts` turns a thrown domain error into a status.
@@ -43,6 +50,8 @@
 | `shutdownHost`, `releaseOnExit`, `HostOwnership` | functions / interface | Drain-before-release shutdown and the exit-time release that waits for it | [API](../../api/miscellaneous/functions.html#shutdownHost) |
 | `configuredPort`, `PORT_VARIABLE`, `HOST` | function / consts | `CWM_HOST_PORT`; `127.0.0.1` | [API](../../api/miscellaneous/variables.html#configuredPort) |
 | `createRequestHandler`, `healthRoutes` | function / const | The router | [API](../../api/miscellaneous/functions.html#createRequestHandler) |
+| `HostedRequestOptions`, `isReservedPath` | interface / function | Hosted prefix mounts, static fallback, same-origin writes | [API](../../api/interfaces/HostedRequestOptions.html) |
+| `readHostConfig`, `buildHostedHost` | functions | The mode, and the hosted composition | [auth](auth/how.md) |
 | `RouteTable`, `RawRouteTable`, `RouteRequest`, `RouteResult` | types / interfaces | What a route receives and returns | [API](../../api/interfaces/RouteRequest.html) |
 | `loadPersistence`, `Persistence` | function / interface | The store over the chosen file | [API](../../api/miscellaneous/variables.html#loadPersistence) |
 | `createApi`, `HostServices` | function / interface | Domain services and the authenticator, wired | [API](../../api/miscellaneous/variables.html#createApi) |
@@ -54,6 +63,7 @@
 
 **Depends on**
 
+- [auth](auth/overview.md) — hosted mode only.
 - [domain](../domain/overview.md) — services, `SimulatedClock`, `ActorContext`, errors,
   `LiveEventPublisher`.
 - [mcp-tools](../mcp-tools/overview.md) — `createToolRegistry`.
@@ -71,12 +81,16 @@
 
 ## Invariants and lints
 
-- **Localhost only**, always — `HOST` is a constant, and the MCP handler additionally
-  refuses non-localhost `Host`/`Origin` headers with 403 before negotiation.
+- **Localhost only in local mode** — `HOST` is a constant, and the MCP handler additionally
+  refuses non-localhost `Host`/`Origin` headers with 403 before negotiation. Hosted mode binds
+  `CWM_BIND_ADDRESS` and checks `Host` against the public origin instead.
+- **Local mode is unchanged by hosted mode.** Every hosted path is behind `readHostConfig`'s
+  answer in `main.ts` or an optional `hosted` argument; the existing suites run without it.
 - **A caller mistake is never a 500**: `api/errors.ts` is the one mapping — validation
   400, not found 404, rule 409, permission 403, unknown token 401.
-- **The persona header is not auth** and the token is not a secret; nothing here should
-  grow toward either (§7, §80).
+- **The persona header is not auth** and the local token is not a secret; neither grows toward
+  auth (§7). Real auth exists only in hosted mode, in [auth](auth/overview.md), and §80 is lifted
+  for that one origin only.
 - **One writer per data file.** The direct-run host owns its file from before the load until
   after a drained shutdown; `start()` and every in-process test do not acquire.
   `data-file-ownership.test.ts` proves the refusals and hand-overs across real processes.
@@ -94,10 +108,13 @@ pnpm --filter @cwm/prototype-host agent-acceptance     # Slice 13: revoke a gran
 pnpm --filter @cwm/prototype-host mcp-acceptance       # Slice 15: real client over HTTP and stdio
 pnpm --filter @cwm/prototype-host live-acceptance      # Slice 16: frame within a second, write already readable
 curl localhost:4310/prototype/health                   # {"ok":true}
+pnpm acceptance:hosted                                 # hosted web build + host in hosted mode + fake AuthKit, Playwright
 ```
 
 Environment: `CWM_HOST_PORT`, `CWM_DATA_FILE`, `PROTOTYPE_AI_PROVIDER` — see the README's
-table for each.
+table for each. Hosted mode adds `CWM_MODE=hosted` and the settings listed in
+[auth / how](auth/how.md), plus `CWM_WEB_ROOT`. `Dockerfile` (with `tini` as PID 1) and
+`render.yaml` deploy it.
 
 ## Changing it
 

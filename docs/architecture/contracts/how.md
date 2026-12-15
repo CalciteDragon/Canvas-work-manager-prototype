@@ -136,6 +136,7 @@ a type with no schema, registered or not, is never checked
 | `SectionWriteResultSchema` | const | Update and move: the section and a receipt, or `operation: null` for a true no-op | [API](../../api/miscellaneous/variables.html#SectionWriteResultSchema) |
 | `SectionFieldChangeSchema` | const | One recorded settings field (`title`, `config`, `collapsed`, `columnSpan`) with before and after values | [API](../../api/miscellaneous/variables.html#SectionFieldChangeSchema) |
 | `UndoConflictSchema` | const | One entity a transition would overwrite, with its typed next step | [API](../../api/miscellaneous/variables.html#UndoConflictSchema) |
+| `AgentConnectionSetupSchema` | const | Slice 83's setup answer; `auth` is `bearer` with a token or `oauth` (Slice 87) | [API](../../api/miscellaneous/variables.html#AgentConnectionSetupSchema) |
 | `assertActorIsAttributable` | function | The user/agent/system attribution rule, shared by events and operation histories | [API](../../api/miscellaneous/variables.html#assertActorIsAttributable) |
 | `ActivityHistoricalContextSchema` | const | Validated target label and owning project/root captured for durable audit | [API](../../api/miscellaneous/variables.html#ActivityHistoricalContextSchema) |
 | `ToolPermissionSchema` | const | Static grant or stored-operation-family discovery declaration | [API](../../api/miscellaneous/variables.html#ToolPermissionSchema) |

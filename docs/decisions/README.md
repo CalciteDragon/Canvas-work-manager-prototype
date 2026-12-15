@@ -152,7 +152,7 @@ Archive-label revision; both entries record acceptance.
 |---|---|---|
 | [The Sub-Projects section is retired; Work is the hierarchy surface](2026-10-retiring-the-sub-projects-section.md) | Six types; Work navigation/creation; unreadable local files reset or reseed | current; Slice 66 |
 | [Persona workspace topology in seeds](2026-08-persona-workspace-topology.md) | Three personas with separately owned workspaces in every seed | current |
-| [Where §51's bearer tokens live](2026-08-agent-tokens-are-fixtures-not-records.md) | Tokens are fixtures beside the seeds, not a contract field | amended; Slice 83 derives a token for a product-made connection |
+| [Where §51's bearer tokens live](2026-08-agent-tokens-are-fixtures-not-records.md) | Tokens are fixtures beside the seeds, not a contract field | amended; Slice 83 derives a token; Slice 87 makes them local only |
 | [Schema version 4 converts explicitly, retires version-3 receipts, and chains two named steps](2026-09-schema-version-4-conversion.md) | Frozen v2 → v3 and v3 → v4 steps; only v3 receipts retire | amended; Slice 66 |
 | [Schema version 5 backfills durable Activity identity without changing history](2026-09-schema-version-5-conversion.md) | Validated v4 → v5 Activity-context backfill preserves operation history | amended; Slice 66 |
 | [Schema version 6 converts Rich Text to Markdown and retires it](2026-10-schema-version-6-markdown-conversion.md) | Historical escape-everything v5 → v6 cutover; converter removed in Slice 66, Rich Text still refused on create and load | historical / amended; Slice 66 |
@@ -161,10 +161,13 @@ Archive-label revision; both entries record acceptance.
 
 | Entry | Settled | Status |
 |---|---|---|
-| [CORS on the host, not a dev-server proxy](2026-08-host-cors-over-dev-proxy.md) | The preflight is load-bearing; the host answers it | current |
-| [Stdio uses an environment token and reloads identity per call](2026-08-stdio-token-and-live-auth.md) | `CWM_MCP_TOKEN`; stdio re-reads the file every call | amended; Slice 54 enforces the concurrency rule |
+| [CORS on the host, not a dev-server proxy](2026-08-host-cors-over-dev-proxy.md) | The preflight is load-bearing; the host answers it | amended; local only (Slice 87) |
+| [Stdio uses an environment token and reloads identity per call](2026-08-stdio-token-and-live-auth.md) | `CWM_MCP_TOKEN`; stdio re-reads the file every call | amended; Slice 54 enforces the concurrency rule; local only (Slice 87) |
 | [Live updates reach the browser over HTTP, and not over stdio](2026-08-live-updates-are-http-only.md) | A stdio process owns a separate store | amended; Slice 54 refuses stdio while the host owns the file |
 | [Latency and failure injection live in the client, not the host](2026-08-latency-and-failure-live-in-the-client.md) | The gateway injects; the host has no delay endpoint | current |
+| [Hosted mode lifts §80's "production OAuth" for one origin](2026-12-hosted-mode-lifts-production-oauth.md) | `CWM_MODE=hosted`; WorkOS AuthKit as the authorization server; one owner; Render | current (Slice 87) |
+| [Hosted agents connect to a per-connection address](2026-12-agents-connect-to-a-per-connection-url.md) | `/mcp/c/<id>`, the token's `aud` binds the connection; plain `/mcp` is local only | current (Slice 87) |
+| [The hosted browser session is a signed cookie](2026-12-browser-session-is-a-signed-cookie.md) | HMAC-signed `cwm_session`, 30 days, same-origin writes | current (Slice 87) |
 
 ## Web app
 
