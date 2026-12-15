@@ -15,6 +15,16 @@ const tasksSlider = (element: HTMLElement) =>
   canvasOf(element).querySelector<HTMLElement>('[data-key="lab-tasks"] app-lab-resize-handle[data-edge="end"] [role="slider"]')!;
 
 describe('ContainerLayoutLab (Slice 85.5 step 2)', () => {
+  // Step 9 (the Gate 2 sheet's axe gate): the live frames' titles are h2, so a board's title after them is an h3, never
+  // an h4 that skips a level (axe heading-order).
+  it('titles every board one level under the frames’ headings, skipping none', async () => {
+    const { element } = await render();
+    const levels = [...element.querySelectorAll('h1, h2, h3, h4, h5, h6')].map((heading) => Number(heading.tagName[1]));
+    const skips = levels.filter((level, index) => index > 0 && level > levels[index - 1]! + 1);
+    expect(skips).toEqual([]);
+    expect([...element.querySelectorAll('.board__title')].every((title) => title.tagName === 'H3')).toBe(true);
+  });
+
   it('draws the picker as a "Layout" group of two aria-pressed buttons, one pressed, one Tab stop', async () => {
     const { element } = await render();
     const group = element.querySelector('[data-lab-canvas-bar] [role="group"]')!;

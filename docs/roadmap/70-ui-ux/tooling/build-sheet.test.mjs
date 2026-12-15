@@ -983,6 +983,109 @@ test('profile 85.4 fails a moved held cell, an unmoved moving cell, a missing or
   assert.match(labSideways.report, /prototype-design-dark-375[\s\S]*scroll region scrolls sideways/);
 });
 
+// Profile 85.5 (Slice 85.5's container layout pass): the before is `e56c93a`'s matrix and its container layout set; the
+// after adds the canvas bar to every canvas, so a canvas cell at 1440 and 1024 must move; the 320 run is swept; the
+// container layout capture (`container-layout/container-layout.json`, `container-layout/frames/strips.json`) must be
+// complete and error-free; and a dialog, drawer, toast or form region never moves, even in a moving cell.
+async function sheet855(t, { cellId = 'busy-week-project-dark-1440', width = 1440, route = '/projects/project-launch', moved = false, immutable = [[], []],
+  product = { complete: true, entries: [{ file: 'product-launch-grid-current-rest-1440-dark.png', row: 'launch-grid', state: 'rest', device: '1440', theme: 'dark' }] },
+  strips = { strips: [{ name: 'switch-flow-to-grid', device: { id: '1440' }, theme: 'dark', note: 'n', frames: [{ file: 'frames/a.png', label: 'before' }, { file: 'frames/b.png', label: 'after' }] }] },
+  narrowLayout = {}, narrowHits = [[], []], extraControls = [[], []] } = {}) {
+  const f = await fixture(t);
+  f.cell.id = cellId; f.cell.route = route; f.cell.viewport = { width, height: 900 };
+  for (const phase of [0, 1]) await f.json(phase, 'index.json', { commit: phase ? 'after' : 'before', cells: [f.cell] });
+  for (const phase of [0, 1]) await f.json(phase, 'layout.json', { ...f.layout, viewport: width, document: width, wordBreaks: [], immutable: immutable[phase],
+    planes: [{ ...f.layout.planes[0], width, y: 0 }],
+    controls: [{ text: 'Cancel', scope: 'product', x: 0, y: phase && moved ? 52 : 0, width: 80, height: 44 },
+      ...(route === '/prototype/design' ? [{ text: 'Primary · Rest', scope: 'product', x: 0, y: 60, width: 120, height: 44 }] : []), ...extraControls[phase]] });
+  for (const phase of [0, 1]) await f.json(phase, 'axe.json', { violations: [], incomplete: [] });
+  for (const phase of [0, 1]) {
+    const dir = f.dirs[phase] + '-w320';
+    await mkdir(dir, { recursive: true });
+    t.after(() => rm(dir, { recursive: true, force: true }));
+    await writeFile(join(dir, 'index.json'), JSON.stringify({ commit: phase ? 'after' : 'before', cells: [{ id: 'kitchen-grid-light-320', status: 'captured', artifacts: { axe: 'axe.json', layout: 'layout.json', screenshot: 'shot.png' } }] }));
+    await writeFile(join(dir, 'axe.json'), JSON.stringify({ violations: [], incomplete: [] }));
+    await writeFile(join(dir, 'layout.json'), JSON.stringify({ viewport: 320, document: 320, scrollRegions: [], wordBreaks: narrowHits[phase], ...(phase ? narrowLayout : {}) }));
+    await writeFile(join(dir, 'shot.png'), 'narrow image');
+  }
+  await mkdir(join(f.dirs[1], 'container-layout', 'frames'), { recursive: true });
+  if (product) await writeFile(join(f.dirs[1], 'container-layout', 'container-layout.json'), JSON.stringify({ commit: 'after', part: 'product', ...product }));
+  if (strips) await writeFile(join(f.dirs[1], 'container-layout', 'frames', 'strips.json'), JSON.stringify({ commit: 'after', rate: 0.05, ...strips }));
+  const result = spawnSync(process.execPath, [builder, ...f.dirs, '--profile', '85.5'], { encoding: 'utf8' });
+  return { result, dirs: f.dirs, report: await readFile(join(f.dirs[2], 'report.json'), 'utf8').catch(() => result.stderr) };
+}
+
+test('profile 85.5 accepts moved canvas cells, held cells, the Lab and the panel, and a complete container layout capture', async t => {
+  for (const [cellId, width, route] of [['busy-week-project-dark-1440', 1440, '/projects/project-launch'], ['kitchen-grid-light-1024', 1024, '/projects/project-kitchen'],
+    ['kitchen-archived-dark-1440', 1440, '/projects/project-legacy'], ['kitchen-section-create-light-1024', 1024, '/projects/project-kitchen'],
+    ['nested-projects-project-dark-375', 375, '/projects/project-renovation'], ['prototype-design-light-1440', 1440, '/prototype/design'], ['dev-panel-dark-1024', 1024, '/app']]) {
+    const run = await sheet855(t, { moved: true, cellId, width, route });
+    assert.equal(run.result.status, 0, `${cellId}: ${run.report}`);
+    assert.match(await readFile(join(run.dirs[2], 'index.html'), 'utf8'), new RegExp(`Must change and May change matrix cells[\\s\\S]*${cellId}`));
+  }
+  // A canvas cell at 375 may hold still (the picker is hidden below 48rem); a held cell that holds still passes.
+  for (const [cellId, width, route] of [['kitchen-more-light-375', 375, '/projects/project-kitchen'], ['todos-dark-1440', 1440, '/projects/project-renovation/pages/todos'], ['nested-projects-dashboard-light-1024', 1024, '/app']]) {
+    const still = await sheet855(t, { cellId, width, route });
+    assert.equal(still.result.status, 0, `${cellId}: ${still.report}`);
+  }
+  // The development panel (and the state page, which shows its controls) loses its layout switch: the panel's own
+  // regions move up, reported, not failed.
+  const panelBox = { id: 'dialog:0:control:16', x: 25, y: 902, width: 60, height: 38 };
+  for (const [cellId, route] of [['dev-panel-dark-1440', '/app'], ['prototype-state-light-1440', '/prototype/state']]) {
+    const panel = await sheet855(t, { moved: true, cellId, route, immutable: [[panelBox], [{ ...panelBox, y: 811 }]] });
+    assert.equal(panel.result.status, 0, `${cellId}: ${panel.report}`);
+  }
+  // The end "Add section" is as tall as the picker's 36 px track: a reported census exception beside 32 and 40 px buttons.
+  const button = (text, height, y) => ({ text, class: 'button button--ghost', tag: 'button', scope: 'product', x: 0, y, width: 120, height });
+  const heights = [[button('Edit', 32, 100), button('Add task', 40, 200), button('Add a section', 40, 300)], [button('Edit', 32, 152), button('Add task', 40, 252), button('Add section', 36, 352)]];
+  const endAdd = await sheet855(t, { moved: true, extraControls: heights });
+  assert.equal(endAdd.result.status, 0, endAdd.report);
+  assert.match(endAdd.report, /the end Add section matches the picker/);
+  const ok = await sheet855(t, { moved: true });
+  const html = await readFile(join(ok.dirs[2], 'index.html'), 'utf8');
+  assert.match(html, /<title>Slice 85\.5 · Container layout pass · Gate 2<\/title>/);
+  assert.match(html, /Container layout capture[\s\S]*1 stills · 1 strips/);
+});
+
+test('profile 85.5 fails a moved held cell, an unmoved canvas cell, a moved dialog, a broken capture and a bad 320 run', async t => {
+  for (const [cellId, width, route] of [['todos-dark-1440', 1440, '/projects/project-renovation/pages/todos'], ['archive-light-375', 375, '/projects/project-renovation/pages/archive'],
+    ['nested-projects-dashboard-light-1024', 1024, '/app'], ['settings-dark-1440', 1440, '/settings'], ['phone-menu-light-375', 375, '/app']]) {
+    const held = await sheet855(t, { moved: true, cellId, width, route });
+    assert.equal(held.result.status, 1, cellId);
+  }
+  for (const [cellId, width, route] of [['busy-week-project-dark-1440', 1440, '/projects/project-launch'], ['kitchen-collapsed-light-1024', 1024, '/projects/project-kitchen']]) {
+    const still = await sheet855(t, { cellId, width, route });
+    assert.equal(still.result.status, 1, cellId);
+    assert.match(still.report, /Must change cell did not move/);
+  }
+  // The dialog over a moving canvas holds still.
+  const box = { id: 'dialog:0:control:1', x: 400, y: 200, width: 120, height: 44 };
+  const dialog = await sheet855(t, { moved: true, cellId: 'kitchen-section-create-dark-1440', route: '/projects/project-kitchen', immutable: [[box], [{ ...box, y: 252 }]] });
+  assert.equal(dialog.result.status, 1);
+  assert.match(dialog.report, /dialog, drawer, toast or form region moved/);
+  const button = (text, height, y) => ({ text, class: 'button button--ghost', tag: 'button', scope: 'product', x: 0, y, width: 120, height });
+  const third = await sheet855(t, { moved: true, extraControls: [[], [button('Edit', 32, 100), button('Add task', 40, 200), button('Open', 36, 300)]] });
+  assert.equal(third.result.status, 1);
+  assert.match(third.report, /more than two button heights/);
+  const missing = await sheet855(t, { moved: true, product: null });
+  assert.match(missing.report, /container-layout\.json missing/);
+  const incomplete = await sheet855(t, { moved: true, product: { complete: false, entries: [] } });
+  assert.match(incomplete.report, /container layout capture incomplete/);
+  const errored = await sheet855(t, { moved: true, product: { complete: true, entries: [{ file: 'x.png', row: 'r', state: 's', device: '1440', theme: 'dark', error: 'Timeout' }] } });
+  assert.match(errored.report, /container layout still errored/);
+  const noStrips = await sheet855(t, { moved: true, strips: null });
+  assert.match(noStrips.report, /strips\.json missing/);
+  const badStrip = await sheet855(t, { moved: true, strips: { strips: [{ name: 'switch-flow-to-grid', device: { id: '1440' }, theme: 'dark', note: '', frames: [], error: 'Timeout' }] } });
+  assert.match(badStrip.report, /strip errored or empty/);
+  for (const r of [missing, incomplete, errored, noStrips, badStrip]) assert.equal(r.result.status, 1);
+  const broken = await sheet855(t, { moved: true, narrowHits: [[], [{ element: 'h2', text: 'Reflections', breaks: 'Re|flections' }]] });
+  assert.equal(broken.result.status, 1);
+  assert.match(broken.report, /in-word break/);
+  const wide = await sheet855(t, { moved: true, narrowLayout: { document: 360 } });
+  assert.equal(wide.result.status, 1);
+  assert.match(wide.report, /320 run: scrolls sideways/);
+});
+
 test('profile 74 renders all twenty findings, copies feedback images and reports unpaired visual evidence', async t => {
   const f = await feedbackSheet(t);
   const verification = JSON.parse(await readFile(join(f.dirs[1], 'feedback-verification.json'), 'utf8'));

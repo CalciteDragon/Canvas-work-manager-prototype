@@ -51,7 +51,7 @@
     <p class="visually-hidden" aria-live="polite" data-lab-announcer>{{ announcement() }}</p>
   </div>
 
-  <h4 class="board__title">Layout picker: every state</h4>
+  <h3 class="board__title">Layout picker: every state</h3>
   <div class="board board--picker" data-lab-board="picker">
     @for (state of pickerStates; track state.label; let column = $index) {
       <span class="board__cell board__cell--picker">
@@ -62,7 +62,7 @@
     }
   </div>
 
-  <h4 class="board__title">Add section: every state (between, grid gap, end)</h4>
+  <h3 class="board__title">Add section: every state (between, grid gap, end)</h3>
   <div class="board board--add" data-lab-board="add">
     <span></span>
     @for (state of addStates; track state.label) { <span class="board__head">{{ state.label }}</span> }
@@ -92,7 +92,7 @@
     }
   </div>
 
-  <h4 class="board__title board__title--resize">Resize handle: every state (the end edge; there is no start-edge handle)</h4>
+  <h3 class="board__title board__title--resize">Resize handle: every state (the end edge; there is no start-edge handle)</h3>
   <div class="board board--resize" data-lab-board="resize">
     <span></span>
     @for (row of ['Open', 'Collapsed']; track row) { <span class="board__head">{{ row }}</span> }
@@ -112,7 +112,7 @@
     }
   </div>
 
-  <h4 class="board__title">Section menu: Move and the Width submenu (every pointer)</h4>
+  <h3 class="board__title">Section menu: Move and the Width submenu (every pointer)</h3>
   <div class="board board--menu" data-lab-board="menu">
     @for (menuMode of ['grid', 'flow']; track menuMode) {
       <span class="board__cell">
@@ -123,7 +123,7 @@
     }
   </div>
 
-  <h4 class="board__title">Move: the lifted card and its drop slot</h4>
+  <h3 class="board__title">Move: the lifted card and its drop slot</h3>
   <div class="board board--move" data-lab-board="move">
     <app-lab-move-board mode="flow" />
     <app-lab-move-board mode="grid" />
