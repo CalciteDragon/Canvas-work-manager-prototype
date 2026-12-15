@@ -13,7 +13,9 @@ verification follow-ups rather than feature slices.
 <!-- roadmap:begin -->
 ### Active
 
-_Nothing is active. Start one with `node scripts/roadmap.mjs start docs/roadmap/planned/<file>`._
+| Slice | Title | Summary | Plan |
+|---|---|---|---|
+| 87 | Slice 87 — Hosted workspace with agent OAuth | Run the host and web app at one public HTTPS origin, signed in through WorkOS AuthKit, with agents connecting over OAuth to per-connection MCP URLs | [87-hosted-workspace-and-agent-oauth.md](active/87-hosted-workspace-and-agent-oauth.md) |
 
 ### Planned
 
