@@ -32,8 +32,8 @@ an MCP URL and signing in, with no process on anyone's machine.
 **A. Hosted mode in the host**
 - One setting, `CWM_MODE=hosted`, read once into a `HostConfig`. Every value is listed
   here, and a missing or malformed one refuses to start, saying which:
-  - `CWM_PUBLIC_ORIGIN` (must be `https://`, except a `localhost` origin for the local
-    hosted run);
+  - `CWM_PUBLIC_ORIGIN`, `CWM_AUTHKIT_DOMAIN` and `CWM_WORKOS_API_BASE_URL` must all be
+    `https://`, except an `http://localhost` value for the local hosted run;
   - `CWM_AUTHKIT_DOMAIN` (the issuer; the local hosted run points it at the fake issuer);
   - `CWM_WORKOS_CLIENT_ID` and `WORKOS_API_KEY` (secret), for the browser code exchange;
   - `CWM_WORKOS_API_BASE_URL` (default `https://api.workos.com`; the local hosted run
@@ -188,7 +188,9 @@ unchanged.
    `CWM_PUBLIC_ORIGIN=http://localhost:<port>`, with both `CWM_AUTHKIT_DOMAIN` and
    `CWM_WORKOS_API_BASE_URL` pointed at the issuer. The origin is `localhost`, not
    `127.0.0.1`, because Chromium treats `localhost` as a secure origin, which the `Secure`
-   cookie and the exact `Host` check rely on. It then runs `apps/e2e/playwright.hosted.config.ts`:
+   cookie and the exact `Host` check rely on. Cookies on `localhost` are shared across
+   ports, so the fake issuer's cookie names are prefixed `fake_issuer_` and never collide
+   with the host's. It then runs `apps/e2e/playwright.hosted.config.ts`:
    - A logged-out `/` goes to sign-in. Sign-in as the owner shows Home with no dev panel.
      A non-owner email gets the private page.
    - The test creates a connection in Settings. The copy shows `…/mcp/c/<id>` and no
@@ -243,7 +245,10 @@ unchanged.
 | `apps/web/src/app/app.config.hosted.ts`, `app.hosted.ts`, `app.routes.hosted.ts` | create | Hosted composition roots: hosted identity provider, `PROTOTYPE_API_BASE_URL = ''`, no dev panel, no `/prototype/*` routes |
 | `apps/web/angular.json` | modify | A `hosted` build configuration whose `fileReplacements` swap the three roots |
 | `apps/web/src/app/core/identity/hosted-identity-provider.ts` (+ spec) | create | `/api/me`; a 401 sends the browser to `/auth/login` |
-| `apps/web/src/app/hosted/unauthorized-redirect-gateway.ts`, `hosted-live-updates.ts` (+ specs) | create | Hosted-only wrappers: `unauthorized` or a 401 stream → `/auth/login`; provided only by `app.config.hosted.ts` |
+| `apps/web/src/app/hosted/unauthorized-redirect-gateway.ts` (+ spec) | create | Hosted-only gateway decorator: `unauthorized` → `/auth/login` |
+| `apps/web/src/app/hosted/hosted-live-updates.ts` (+ spec) | create | Hosted `LIVE_UPDATES` adapter: same-origin stream; on `CLOSED`, check `/api/me` |
+| `apps/web/src/app/core/live/prototype-live-updates.ts`, `core/live/live-updates.ts` | modify | Doc comments only: two adapters name `EventSource`; two composition roots |
+| `docs/architecture/web/core/**` (live updates) | modify | The hosted adapter |
 | `apps/web/src/app/app.hosted.spec.ts` | create | Hosted identity wired, no `PROTOTYPE_CONTROL`, no `DevPanel` |
 | `apps/prototype-host/scripts/agent-acceptance.mjs`, `api/routes.test.ts`, `agent-connect-dialog.stories.ts`, `agent-connect-dialog.spec.ts`, `agent-connections-store.spec.ts`, `prototype-work-manager-gateway.spec.ts` | modify | Read the new setup shape (`auth.token`) |
 | `apps/web/src/app/features/settings/agents/agent-client-settings.ts`, `agent-connect-dialog.*` | modify | Render from `auth.kind`: bearer snippets, or the connector URL and `claude mcp add` line |
@@ -268,7 +273,7 @@ unchanged.
 | Test | Proves |
 |---|---|
 | `config.test.ts: local is the default and changes nothing` | No env gives `127.0.0.1` and local auth |
-| `config.test.ts: hosted refuses each missing value, and a non-https origin` | Fails loudly |
+| `config.test.ts: hosted refuses each missing value; refuses a non-https CWM_PUBLIC_ORIGIN, CWM_AUTHKIT_DOMAIN or CWM_WORKOS_API_BASE_URL unless it is http://localhost` | Fails loudly; secrets and keys never travel in cleartext |
 | `authkit.test.ts: wrong iss, wrong or partial aud, expired, bad signature → refused; aud array accepted` | Token verification |
 | `authkit.test.ts: unknown kid refetches JWKS once` | Key rotation |
 | `hosted-agent-authenticator.test.ts: live connection → its permissions` | Same `ActorContext` as §51 |
@@ -287,7 +292,8 @@ unchanged.
 | `sse.test.ts (hosted): no cookie → 401; non-GET → 405; ?user= ignored; closes at expiry` | Private stream |
 | `session.test.ts: tampered, expired or missing → none` | Integrity |
 | `auth/routes.test.ts: bad state refused; non-owner sets no cookie; unverified owner email sets no cookie or binding; owner binds sub` | Private sign-in |
-| `unauthorized-redirect-gateway.spec.ts`, `hosted-live-updates.spec.ts: unauthorized → /auth/login; stream 401 stops retrying` | Expired session in an open tab |
+| `unauthorized-redirect-gateway.spec.ts: unauthorized → /auth/login` | Expired session in an open tab |
+| `hosted-live-updates.spec.ts: CLOSED + /api/me 401 → /auth/login; CLOSED + /api/me 200 or network error → capped backoff, no redirect` | The stream recovers or signs in |
 | `fake-issuer: unknown scope → invalid_scope` | No invented scopes reach AuthKit |
 | `static.test.ts: deep link → index.html (no-cache); hashed → immutable; traversal and %2e%2e refused; /api/x and /prototype/state not the app page` | Safe static serving |
 | `stdio.test.ts: refuses when hosted` | No headerless door |
@@ -412,6 +418,14 @@ answers.
   - Minor fixes: the AI switch is `PROTOTYPE_AI_PROVIDER`; step 2 spans packages; the
     lock's `host` field is kept as cheap insurance, even though the own-pid reclaim covers
     the usual case.
+
+- **Round 4 (2026-12-15):** one coherence fix and one hardening fix:
+  - The file and test tables still described the old live-updates wrapper. They now list
+    the adapter's two cases and the doc-comment and docs edits.
+  - `CWM_AUTHKIT_DOMAIN` and `CWM_WORKOS_API_BASE_URL` now get the same "https, or
+    http://localhost" rule as the origin.
+  - Minor: the fake issuer's cookie names are prefixed.
+  - These are table and config edits with no new design. Review is closed.
 
 <!-- ───────────── Written before roadmap.mjs complete ───────────── -->
 
