@@ -509,4 +509,13 @@ describe('DashboardService: an agent-written digest (Slice 88)', () => {
 
     expect((await harness.dashboardService.load(harness.actor, {})).dailyDigest?.source).toBe('prototype');
   });
+
+  // Slice 88 review: the simulated clock can move back, past a digest written "later".
+  it('ignores a digest written after the clock’s now, as when the clock was moved back', async () => {
+    const harness = buildHarness();
+    const written = await harness.dailyDigestService.write(agentActorFor(0, ['digest.write']), { lines: ['From the future.'] });
+    harness.clock.setNow(new Date(Date.parse(written.writtenAt) - HOUR));
+
+    expect((await harness.dashboardService.load(harness.actor, {})).dailyDigest?.source).toBe('prototype');
+  });
 });

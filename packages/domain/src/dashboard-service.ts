@@ -251,7 +251,10 @@ export class DashboardService {
   /** The workspace's agent-written digest while it is fresh, as `GeneratedContent`; else `null`. */
   private async agentDigest(actor: ActorContext, nowMs: number): Promise<DashboardResult['dailyDigest']> {
     const digest = await this.dependencies.digests.findForWorkspace(actor.workspaceId);
-    if (digest === null || nowMs - Date.parse(digest.writtenAt) >= AGENT_DIGEST_TTL_MS) return null;
+    if (digest === null) return null;
+    // Fresh means written in the last 24 hours, and not after now: the prototype's clock can move back.
+    const age = nowMs - Date.parse(digest.writtenAt);
+    if (age < 0 || age >= AGENT_DIGEST_TTL_MS) return null;
     const writer = await this.dependencies.agents.find(digest.agentConnectionId);
     return {
       lines: digest.lines,

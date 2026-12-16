@@ -1,6 +1,6 @@
 # MCP tools
 
-The 38-tool registry includes `list_archived_projects`, a workspace-scoped `projects.read` query.
+The 39-tool registry includes `list_archived_projects`, a workspace-scoped `projects.read` query.
 `get_project_archive` returns only currently restorable archived items; `restore_project` keeps
 the explicit status and `projects.write` requirement.
 

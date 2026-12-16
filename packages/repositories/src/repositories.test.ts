@@ -764,6 +764,10 @@ describe('JsonDailyDigestRepository (Slice 88)', () => {
     await unitOfWorkFor(store).run(() => digests.save(later));
     expect(await digests.findForWorkspace('workspace-1' as WorkspaceId)).toEqual(later);
     expect(store.snapshot().dailyDigests).toHaveLength(1);
+
+    // Written twice, the document still passes the load-time integrity check.
+    const reloaded = new JsonDailyDigestRepository(new InMemoryDataStore(store.snapshot()));
+    expect(await reloaded.findForWorkspace('workspace-1' as WorkspaceId)).toEqual(later);
   });
 });
 
