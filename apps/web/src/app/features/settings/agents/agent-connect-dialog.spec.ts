@@ -23,8 +23,8 @@ beforeEach(() => {
 
 const setupFor = (input: CreateAgentConnectionInput): AgentConnectionSetup => ({
   connection: { id: 'agent-1a2b3c4d', userId: 'user-demo', name: input.name, permissions: input.permissions, revoked: false, createdAt: '2026-08-01T16:00:00.000Z' } as AgentConnectionSetup['connection'],
-  token: 'prototype-agent-1a2b3c4d',
   mcpUrl: 'http://127.0.0.1:4359/mcp',
+  auth: { kind: 'bearer', token: 'prototype-agent-1a2b3c4d' },
 });
 
 const render = async (connect = vi.fn(async (input: CreateAgentConnectionInput) => setupFor(input)), reopen: { name: string; load: () => Promise<AgentConnectionSetup> } | null = null) => {
@@ -59,7 +59,7 @@ describe('AgentConnectDialog (Slice 83 R1.5, R2.1)', () => {
     expect(document.activeElement).toBe(name());
     const checked = [...element.querySelectorAll<HTMLInputElement>('[data-agent-permission]')].filter((box) => box.checked).map((box) => box.dataset['permission']);
     expect(checked).toEqual(['projects.read', 'tasks.read', 'reflections.read', 'workspace.read']);
-    expect(element.querySelectorAll('[data-agent-permission]')).toHaveLength(7);
+    expect(element.querySelectorAll('[data-agent-permission]')).toHaveLength(8);
     // Cancel, then the commit last (dialog actions end with the commit).
     expect([...element.querySelectorAll('.lift__actions button')].map((button) => button.textContent?.trim())).toEqual(['Cancel', 'Connect']);
   });
@@ -88,6 +88,19 @@ describe('AgentConnectDialog (Slice 83 R1.5, R2.1)', () => {
     await submit();
 
     expect(connect).toHaveBeenCalledWith({ name: 'Zed', permissions: ['projects.read', 'tasks.read', 'tasks.write', 'reflections.read', 'workspace.read'] });
+  });
+
+  // Slice 88: the digest grant is off by default and sent last, in the groups' order.
+  it('sends Write daily digest when it is ticked', async () => {
+    const { element, connect, type, submit } = await render();
+    await type('Claude');
+    const digest = element.querySelector<HTMLInputElement>('[data-permission="digest.write"]')!;
+    expect(digest.checked).toBe(false);
+    digest.click();
+
+    await submit();
+
+    expect(connect).toHaveBeenCalledWith({ name: 'Claude', permissions: ['projects.read', 'tasks.read', 'reflections.read', 'workspace.read', 'digest.write'] });
   });
 
   it('says a duplicate name beside the field and keeps the typed name', async () => {
@@ -165,6 +178,27 @@ describe('AgentConnectDialog (Slice 83 R1.5, R2.1)', () => {
     );
     expect(element.textContent).toContain('This token only works on this computer, while the prototype runs.');
     expect([...element.querySelectorAll('.lift__actions button')].map((button) => button.textContent?.trim())).toEqual(['Done']);
+  });
+
+  it('shows a hosted connection’s address and the Claude Code line, with no token anywhere (Slice 87)', async () => {
+    const hosted = (input: CreateAgentConnectionInput): AgentConnectionSetup => ({
+      ...setupFor(input),
+      mcpUrl: 'https://calva.example.com/mcp/c/agent-1a2b3c4d',
+      auth: { kind: 'oauth' },
+    });
+    const { element, type, submit } = await render(vi.fn(async (input: CreateAgentConnectionInput) => hosted(input)));
+    await type('Zed');
+
+    await submit();
+
+    expect(element.querySelector<HTMLInputElement>('[data-agent-setup-url]')?.value).toBe('https://calva.example.com/mcp/c/agent-1a2b3c4d');
+    expect(document.activeElement).toBe(element.querySelector('[data-agent-setup-url]'));
+    expect(element.querySelector('[data-agent-setup-claude]')?.textContent).toContain('Settings › Connectors › Add custom connector');
+    expect(element.querySelector('[data-agent-setup-claude-code]')?.textContent).toBe(
+      'claude mcp add --transport http zed https://calva.example.com/mcp/c/agent-1a2b3c4d',
+    );
+    expect(element.querySelector('[data-agent-setup-token], [data-agent-setup-http], [data-agent-setup-stdio]')).toBeNull();
+    expect(element.textContent).not.toMatch(/token/i);
   });
 
   it('says Copied beside a copy, and says nothing when the clipboard refuses', async () => {
@@ -248,7 +282,7 @@ describe('AgentConnectDialog (Slice 83 R1.5, R2.1)', () => {
   });
 
   describe('reopened from a card (R2.2)', () => {
-    const claude = () => ({ ...setupFor({ name: 'Claude', permissions: ['tasks.read'] }), token: 'prototype-user-a-readwrite' });
+    const claude = (): AgentConnectionSetup => ({ ...setupFor({ name: 'Claude', permissions: ['tasks.read'] }), auth: { kind: 'bearer', token: 'prototype-user-a-readwrite' } });
 
     it('reads the setup and shows the same step, with nothing to connect', async () => {
       const load = vi.fn(async () => claude());

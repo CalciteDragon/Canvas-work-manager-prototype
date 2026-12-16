@@ -488,6 +488,18 @@ export const validateDocumentIntegrity = (input: unknown): PrototypeDocument => 
     if (!users.has(agent.userId)) fail(`agent connection "${agent.id}" has missing user "${agent.userId}"`);
   }
 
+  // Slice 88: one digest per workspace, written by one of that workspace's own connections.
+  const digestWorkspaces = new Set<string>();
+  for (const digest of document.dailyDigests) {
+    if (digestWorkspaces.has(digest.workspaceId)) fail(`workspace "${digest.workspaceId}" has more than one daily digest`);
+    digestWorkspaces.add(digest.workspaceId);
+    const writer = agents.get(digest.agentConnectionId);
+    if (writer === undefined) fail(`daily digest of "${digest.workspaceId}" has missing agent connection "${digest.agentConnectionId}"`);
+    else if (users.get(writer.userId)?.workspaceId !== digest.workspaceId) {
+      fail(`daily digest of "${digest.workspaceId}" was written by agent connection "${digest.agentConnectionId}" of another workspace`);
+    }
+  }
+
   /**
    * **Activity identity, canonical or captured** (§57; Slice 36;
    * docs/decisions/2026-09-historical-activity-identity.md).

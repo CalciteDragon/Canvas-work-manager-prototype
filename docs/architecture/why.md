@@ -96,6 +96,14 @@ Connecting an agent becomes a product surface. It is a cross-system slice within
 scaffolding stays visible during the redesign
 ([decision](../decisions/2026-10-prototype-scaffolding-stays-for-now.md)).
 
+## Hosted mode, Slice 87 (2026-12-15)
+
+The host can run at one public origin for its owner, with browser sign-in and agent OAuth
+through WorkOS AuthKit. §80's production OAuth is lifted for that one origin only. Local mode
+is unchanged
+([decision](../decisions/2026-12-hosted-mode-lifts-production-oauth.md),
+[auth](prototype-host/auth/why.md)).
+
 ## Spec sections
 
 §1–§3 purpose and philosophy · §5–§8 runtime architecture and the core boundary ·

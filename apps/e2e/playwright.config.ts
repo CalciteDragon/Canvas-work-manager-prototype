@@ -30,7 +30,8 @@ const dataFile = fileURLToPath(new URL('../../.prototype/e2e-data.json', import.
 export default defineConfig({
   testDir: '.',
   // ux-output may hold an archived baseline checkout whose own tests must never be collected.
-  testIgnore: ['**/ux/**', '**/ux-output/**'],
+  // hosted/ is Slice 87's run against the hosted host (playwright.hosted.config.ts), never this one.
+  testIgnore: ['**/ux/**', '**/ux-output/**', '**/hosted/**'],
   fullyParallel: false,
   // The two specs seed the same host, so they must not race each other.
   workers: 1,

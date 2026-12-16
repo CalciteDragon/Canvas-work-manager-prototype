@@ -438,7 +438,8 @@ test('JC3: agent setup speaks to the person; a revoked card says Revoked once; M
   await expect(cursor.locator('[data-agent-tasks-without-read]'))
     .toHaveText('Without Read tasks it can add tasks and change one whose id it has, but it can’t list or look up tasks.');
   await expect(cursor.getByRole('checkbox', { name: 'Modify reflections', exact: true })).toHaveCount(1);
-  await expect(cursor.locator('.permission-groups__note')).toHaveText('Lets the agent read summaries of every project and task, not just counts.');
+  // Slice 88: the Daily digest group has a note of its own, after the overview's.
+  await expect(cursor.locator('.permission-groups__note')).toHaveText(['Lets the agent read summaries of every project and task, not just counts.', 'Lets the agent replace the digest on Home.']);
 
   await cursor.locator('[data-agent-setup-open]').click();
   const dialog = page.getByRole('dialog');

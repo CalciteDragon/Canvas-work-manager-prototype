@@ -115,6 +115,8 @@ domain, tool and host test runs on.
   `data_file_in_use:` while another process owns it, so a stdio call is refused while the host
   runs ([guide](../../guides/mcp-setup.md#important-file-store-limitation)). A hard-killed owner
   leaves a record that the next acquirer reclaims; a reused pid needs the named file deleted by hand.
+  A record from another host is reclaimed at once when the hosted host acquires, so a redeployed
+  container sharing the disk starts (Slice 87). Local acquirers keep the pid check only.
 
 ## Decisions that shape this system
 
@@ -140,6 +142,7 @@ domain, tool and host test runs on.
 - [Undoing a first enable deletes the page it created; undoing a toggle moves one boolean](../../decisions/2026-09-optional-page-operation-history.md) — `ProjectPageRepository.remove`, used only after first-enable Undo's preflight
 - [Project creation belongs to the created project's history and can be recovered at its URL](../../decisions/2026-09-project-creation-history.md) — `ProjectRepository.remove`, independent anchors bound to the exact creator identity
 - [A document is repaired on load where an invalid state has one right valid form](../../decisions/2026-12-invalid-states-are-repaired-on-load.md) — `repairDocument`'s rules run before the integrity check on load paths, never at commit
+- [Agents write the daily digest](../../decisions/2026-12-agents-write-the-daily-digest.md) — `DailyDigestRepository`, one per workspace, and its integrity rule
 
 ## Spec sections
 

@@ -41,6 +41,7 @@ import type { ActivityService, AgentConnectionService, ArchivedProjectsService, 
 import type { DataStore } from '@cwm/repositories';
 import { resolveActor, resolveIdentityUser } from './context.ts';
 import type { PrototypeAgentAuthenticator } from '../auth/prototype-agent-authenticator.ts';
+import type { RequestIdentity } from '../auth/hosted-identity.ts';
 import type { RouteRequest, RouteResult, RouteTable } from '../router.ts';
 
 export interface ApiDependencies {
@@ -77,6 +78,16 @@ export interface ApiDependencies {
    * it with the port the host bound; without it, the default port's address.
    */
   mcpUrl?: () => string;
+  /**
+   * Slice 87, hosted mode only: who a request acts for (the session cookie), replacing the
+   * persona header and the fixture tokens entirely, and what a connection's setup answers
+   * (its own `/mcp/c/<id>` address and `auth: oauth`). Absent locally, where both keep their
+   * Slice 83 behaviour.
+   */
+  hosted?: {
+    identity: RequestIdentity;
+    setup: (connection: AgentConnection) => Pick<AgentConnectionSetup, 'mcpUrl' | 'auth'>;
+  };
 }
 
 /** The default port's endpoint, for callers that build the routes without a listening host. */
@@ -131,11 +142,19 @@ export const createApiRoutes = (dependencies: ApiDependencies): RouteTable => {
     dependencies;
   const mcpUrl = dependencies.mcpUrl ?? (() => DEFAULT_MCP_URL);
   // Slice 83: what a client needs to reach one connection; the token is §51's pointer (R1.3).
+  // Slice 87: hosted, the setup is the connection's own address and `auth: oauth`.
+  const hosted = dependencies.hosted;
   const setupOf = (connection: AgentConnection): AgentConnectionSetup =>
-    AgentConnectionSetupSchema.parse({ connection, token: tokenFor(connection.id), mcpUrl: mcpUrl() });
+    AgentConnectionSetupSchema.parse(
+      hosted === undefined
+        ? { connection, mcpUrl: mcpUrl(), auth: { kind: 'bearer', token: tokenFor(connection.id) } }
+        : { connection, ...hosted.setup(connection) },
+    );
   // Async now: an agent request has to resolve its token against the live connection
   // before the handler runs, because that read is what carries the permission set (§51).
-  const actorFor = (request: RouteRequest) => resolveActor(store.snapshot(), request, authenticator);
+  // Hosted, only the session cookie is read (Slice 87).
+  const actorFor = (request: RouteRequest) =>
+    hosted === undefined ? resolveActor(store.snapshot(), request, authenticator) : hosted.identity.actor(store.snapshot(), request);
   const projectId = (request: RouteRequest) => ProjectIdSchema.parse(request.params['id']);
   const taskId = (request: RouteRequest) => TaskIdSchema.parse(request.params['id']);
   const sectionId = (request: RouteRequest) => SectionIdSchema.parse(request.params['id']);
@@ -152,7 +171,8 @@ export const createApiRoutes = (dependencies: ApiDependencies): RouteTable => {
       const document = store.snapshot();
       // Through the authenticator too: a token-only request must answer as the connection's
       // owner, not as `document.users[0]`.
-      const user = await resolveIdentityUser(document, request, authenticator);
+      const user =
+        hosted === undefined ? await resolveIdentityUser(document, request, authenticator) : await hosted.identity.user(document, request);
       const workspace = document.workspaces.find(({ id }) => id === user.workspaceId);
       // The store validates referential integrity at load, so a missing workspace here is
       // the host being broken rather than a caller mistake.

@@ -80,11 +80,12 @@ export class ActivityFeed {
 const whenOf = instant;
 
 /**
- * The actions that record against their project but are about one part of it: a section, a page
- * toggle or a shortcut. Their line is the event's summary ("Added the Lighting jobs section",
- * "Enabled the Reflections page"), never the project's name in quotes.
+ * The actions whose target does not name what they were about, so their line is the event's
+ * summary: a section, a page toggle or a shortcut, which record against their project ("Added the
+ * Lighting jobs section", "Enabled the Reflections page"), and the daily digest, which records
+ * against the agent's connection ("Wrote the daily digest", Slice 88).
  */
-const ABOUT_A_PART = /^project\.(section|page|shortcut)_/;
+const ABOUT_A_PART = /^(project\.(section|page|shortcut)_|digest\.)/;
 
 /**
  * `task.completed` reads as `Completed`. The verbs are not enumerated anywhere — §57 names

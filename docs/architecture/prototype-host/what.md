@@ -53,6 +53,28 @@ C4Component
   UpdateRelStyle(web, proto, $offsetX="0", $offsetY="45")
 ```
 
+## Hosted mode
+
+With `CWM_MODE=hosted` the router gets a different table and three more ways to match: prefix
+mounts, a static fallback, and a same-origin check on writes. The rig is not mounted.
+
+```mermaid
+flowchart LR
+  req["request"] --> raw{"raw route?"}
+  raw -- "/prototype/events" --> sse["events/ (session-scoped)"]
+  raw -- no --> prefix{"prefix mount?"}
+  prefix -- "/auth/" --> auth["auth/routes.ts"]
+  prefix -- "/mcp/c/" --> mcp["mcp/hosted.ts"]
+  prefix -- "/.well-known/oauth-protected-resource/" --> meta["resource metadata"]
+  prefix -- no --> reserved{"reserved path?"}
+  reserved -- no --> static["static.ts (web build)"]
+  reserved -- yes --> origin{"write with a foreign or missing Origin?"}
+  origin -- yes --> forbidden["403"]
+  origin -- no --> table["/api/* and /prototype/health (session cookie)"]
+```
+
+[auth](auth/overview.md) owns the hosted parts.
+
 ## Startup
 
 ```mermaid
@@ -68,11 +90,13 @@ sequenceDiagram
   P-->>M: Persistence (JsonDataStore)
   M->>M: new SimulatedClock, new SwitchableAIProvider(aiProviderFor(env))
   M->>M: new PrototypeRuntime({ persistence, clock, ai })
-  M->>A: createApi(persistence, { clock, ai })
+  M->>A: createApi(persistence, { clock, ai, localAgentTokens })
   A-->>M: HostServices (services + authenticator)
   M->>R: createToolRegistry(services)
-  M->>S: start(port, { health, api, prototype routes }, { /mcp, /prototype/events })
-  S-->>M: listening on 127.0.0.1
+  M->>M: readHostConfig() — CWM_MODE
+  M->>S: local: start(port, { health, api, prototype routes }, { /mcp, /prototype/events })
+  M->>S: hosted: start(port, buildHostedHost(…) parts, { bindAddress, options })
+  S-->>M: listening on 127.0.0.1, or CWM_BIND_ADDRESS when hosted
 ```
 
 ## Inventory
@@ -80,12 +104,15 @@ sequenceDiagram
 | Part | Path | Role |
 |---|---|---|
 | Entry | `main.ts` | `configuredPort`, `start`, `stop`, `shutdownHost`, `releaseOnExit`, and the wiring above; runs only when invoked directly |
-| Route table | `router.ts` | `RouteTable`, `RawRouteTable`, `createRequestHandler`, `healthRoutes`; CORS |
+| Route table | `router.ts` | `RouteTable`, `RawRouteTable`, `createRequestHandler`, `healthRoutes`; CORS locally; `HostedRequestOptions`, `RESERVED_PREFIXES` and the same-origin check when hosted |
+| Mode | `config.ts`, `hosted-host.ts` | `readHostConfig`; `buildHostedHost`, the hosted composition — [auth](auth/overview.md) |
+| Hosted auth | `auth/` (except `prototype-agent-authenticator.ts`), `mcp/hosted.ts`, `static.ts` | [auth](auth/overview.md) |
 | REST | `api/` | [api](api/overview.md) |
 | MCP | `mcp/`, `auth/` | [mcp-transport](mcp-transport/overview.md) |
 | Events | `events/` | [live-updates](live-updates/overview.md) |
 | Rig | `prototype/` | [prototype-runtime](prototype-runtime/overview.md) |
-| Persistence | `persistence/store.ts` | `loadPersistence`, the repo-anchored default path, `CWM_DATA_FILE` |
+| Persistence | `persistence/store.ts` | `loadPersistence`, the repo-anchored default path, `CWM_DATA_FILE`; one repository per collection, `digests` (`JsonDailyDigestRepository`, Slice 88) included; `HOSTED_FIRST_BOOT` (`ownerOnly` and the `empty` seed) starts a hosted workspace empty, with the owner persona only |
 | Acceptance scripts | `scripts/acceptance.mjs`, `agent-acceptance.mjs`, `mcp-acceptance.mjs`, `live-acceptance.mjs` | Slices 5, 13, 15 and 16's *done when*, run against a second host on a temp file |
 | Cross-cutting tests | `main.test.ts`, `router.test.ts`, `concurrency.test.ts`, `live-updates.test.ts` | Start/stop and drain-before-release shutdown, routing, concurrent units of work, end-to-end frame delivery in-process |
+| Hosted suites | `hosted-host.test.ts`, `config.test.ts`, `auth/authkit.test.ts`, `test/fake-issuer.ts` | Slice 87's hosted surface through the real router against a fake AuthKit |
 | Ownership suite | `data-file-ownership.test.ts`, `test/owner-child.ts` | Slice 54 across real processes: host, stdio, a second host, the seed/reset writer, hard-kill reclaim and the stdio seeding race |

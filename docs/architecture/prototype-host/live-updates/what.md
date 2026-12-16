@@ -13,6 +13,7 @@ flowchart LR
   hub --> sub2["subscriber user=alex"]
   hub --> sub3["subscriber (all)"]
   sse["createEventStreamHandler<br/>GET /prototype/events?user="] --> hub
+  hostedsse["hosted: session cookie → owner workspace<br/>401 without, ends at expiresAt"] --> sse
   sub1 --> es["EventSource in the browser"]
 ```
 

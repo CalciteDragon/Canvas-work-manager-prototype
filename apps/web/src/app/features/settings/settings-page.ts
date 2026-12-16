@@ -1,9 +1,11 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { SIGN_OUT } from '../../core/identity/sign-out';
 import { ThemeService } from '../../core/theme/theme-service';
 
 /**
- * §68's `/settings`: entry to agent permissions and workspace-wide archived projects.
+ * §68's `/settings`: entry to agent permissions and workspace-wide archived projects. Where the
+ * build has sign-in (Slice 87's hosted build), an Account group offers Sign out.
  */
 @Component({
   selector: 'app-settings-page',
@@ -27,6 +29,16 @@ import { ThemeService } from '../../core/theme/theme-service';
       <label class="settings__choice"><input class="radio" type="radio" name="appearance" data-settings-theme="dark" [checked]="!theme.followsDevice() && theme.theme() === 'dark'" (change)="theme.set('dark')" /> Dark</label>
       <label class="settings__choice"><input class="radio" type="radio" name="appearance" data-settings-theme="light" [checked]="!theme.followsDevice() && theme.theme() === 'light'" (change)="theme.set('light')" /> Light</label>
     </fieldset>
+    @if (signOut) {
+      <fieldset class="settings__account" data-settings-account>
+        <legend class="control-label">Account</legend>
+        <p>Sign out of this workspace in this browser. Your connected agents keep working.</p>
+        <button type="button" class="button" data-settings-sign-out [disabled]="signingOut()" (click)="leave()">
+          {{ signingOut() ? 'Signing out…' : 'Sign out' }}
+        </button>
+        <p class="field-status" role="status" data-settings-sign-out-error>{{ signOutFailed() ? 'Couldn’t sign out. Try again.' : '' }}</p>
+      </fieldset>
+    }
   `,
   styles: `
     .settings__sections {
@@ -53,6 +65,22 @@ import { ThemeService } from '../../core/theme/theme-service';
       border: 0;
     }
 
+    .settings__account {
+      display: grid;
+      justify-items: start;
+      gap: var(--space-2);
+      margin: var(--space-5) 0 0;
+      padding: 0;
+      border: 0;
+      max-width: var(--layout-reading-width);
+    }
+
+    .settings__account p {
+      margin: 0;
+      color: var(--color-text-muted);
+      font-size: var(--font-size-sm);
+    }
+
     .settings__choice {
       display: inline-flex;
       align-items: center;
@@ -62,4 +90,19 @@ import { ThemeService } from '../../core/theme/theme-service';
 })
 export class SettingsPage {
   protected readonly theme = inject(ThemeService);
+  protected readonly signOut = inject(SIGN_OUT);
+  protected readonly signingOut = signal(false);
+  protected readonly signOutFailed = signal(false);
+
+  protected async leave(): Promise<void> {
+    if (this.signOut === null || this.signingOut()) return;
+    this.signingOut.set(true);
+    this.signOutFailed.set(false);
+    try {
+      await this.signOut();
+    } catch {
+      this.signingOut.set(false);
+      this.signOutFailed.set(true);
+    }
+  }
 }

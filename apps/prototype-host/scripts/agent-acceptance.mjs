@@ -149,11 +149,11 @@ try {
     body: { name: 'Zed', permissions: ['projects.read', 'tasks.read'] },
   });
   check(connected.status === 201, 'POST /api/agent-connections answers 201');
-  check(/^prototype-agent-/.test(connected.body.token), 'the setup carries the connection’s derived token');
+  check(/^prototype-agent-/.test(connected.body.auth.token), 'the setup carries the connection’s derived token');
   check(connected.body.mcpUrl === `${BASE}/mcp`, 'the setup names this host’s own /mcp');
   const mcp = new Client({ name: 'agent-acceptance', version: '0.0.0' }, { versionNegotiation: { mode: { pin: '2026-07-28' } } });
   await mcp.connect(
-    new StreamableHTTPClientTransport(new URL(connected.body.mcpUrl), { authProvider: { token: async () => connected.body.token } }),
+    new StreamableHTTPClientTransport(new URL(connected.body.mcpUrl), { authProvider: { token: async () => connected.body.auth.token } }),
   );
   try {
     const projects = await mcp.callTool({ name: 'list_projects', arguments: {} });
@@ -163,7 +163,7 @@ try {
     const refused = await fetch(connected.body.mcpUrl, {
       method: 'POST',
       headers: {
-        authorization: `Bearer ${connected.body.token}`,
+        authorization: `Bearer ${connected.body.auth.token}`,
         'content-type': 'application/json',
         accept: 'application/json, text/event-stream',
       },

@@ -1,5 +1,6 @@
 import { DomainRuleError, EntityNotFoundError, PermissionDeniedError } from '@cwm/domain';
 import { AgentAuthenticationError } from '../auth/prototype-agent-authenticator.ts';
+import { SessionRequiredError } from '../auth/hosted-identity.ts';
 import {
   DocumentIntegrityError,
   RepositoryConflictError,
@@ -33,7 +34,9 @@ export const toErrorResult = (error: unknown): RouteResult => {
   }
   // A token that names no usable connection (§51). One shape for every cause — an
   // unknown token, a deleted connection, a revoked one — so a 401 is never an oracle.
-  if (error instanceof AgentAuthenticationError) {
+  // Slice 87: a hosted request with no usable session gets the same envelope, which the web
+  // app's hosted gateway turns into a trip to sign-in.
+  if (error instanceof AgentAuthenticationError || error instanceof SessionRequiredError) {
     return json(401, { error: 'unauthorized', message: error.message });
   }
   // The connection is real but its grant does not cover this (§53). Unlike a 404, the

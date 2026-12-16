@@ -33,6 +33,14 @@ flowchart LR
     sb["Sidebar → ProjectTreeItem<br/>B's top or root level; inline, or the drawer below 48rem"]
     tb["TopBar<br/>Menu below 48rem"]
   end
+  subgraph hosted["Hosted adapters (src/app/hosted, hosted build only)"]
+    hid["HostedIdentityProvider<br/>GET /api/me, 401 → SIGN_IN"]
+    hgw["withSignInOnUnauthorized<br/>proxy, unauthorized → SIGN_IN"]
+    hlu["HostedLiveUpdates<br/>same-origin EventSource, CLOSED → /api/me"]
+  end
+  hid -. implements .-> id
+  hgw -. wraps .-> pgw
+  hlu -. implements .-> lu
   pgw -. implements .-> gw
   pid -. implements .-> id
   plu -. implements .-> lu
@@ -97,6 +105,7 @@ sequenceDiagram
 | Fakes | `core/gateway/testing/`, `core/live/testing/` | What every component and store spec injects |
 | `IdentityProvider`, `IDENTITY_PROVIDER`, `PrototypeIdentityProvider` | `core/identity/` | §18 |
 | `LiveUpdates`, `LIVE_UPDATES`, `PrototypeLiveUpdates` | `core/live/` | §62 client side |
+| `HostedIdentityProvider`, `HostedLiveUpdates`, `withSignInOnUnauthorized`, `SIGN_IN` | `src/app/hosted/` (outside core) | Slice 87's hosted implementations of these ports, provided by `app.config.hosted.ts` only |
 | `OperationHistoryReporter`, `OperationWriteHandle`, `OperationWriteReport`, `OPERATION_HISTORY_REPORTER`, `reportedWrite` | `core/history/operation-history-reporter.ts` | The write-reporting port; `RecordingReporter` in `core/history/testing/` for writer specs |
 | `ReceiptUndo`, `ReceiptUndoResult`, `RECEIPT_UNDO` | `core/history/receipt-undo.ts` | Receipt-specific Undo port with an inert default; public write and generation signals |
 | `ReceiptToast` | `core/history/receipt-toast.ts` | Component-owned feedback controller over the receipt port and shared toast slot |

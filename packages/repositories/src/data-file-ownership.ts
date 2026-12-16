@@ -1,3 +1,4 @@
+import { hostname } from 'node:os';
 import { randomUUID } from 'node:crypto';
 import { readFileSync, unlinkSync } from 'node:fs';
 import { link, mkdir, readFile, realpath, unlink, writeFile } from 'node:fs/promises';
@@ -28,6 +29,14 @@ export interface DataFileOwnerRecord {
   /** Operator metadata for the refusal message, not a domain timestamp. */
   acquiredAt: string;
   dataPath: string;
+  /**
+   * Slice 87: the machine that wrote the record (`os.hostname()`). A record from another host is
+   * stale: on a container platform each deploy is a new machine sharing the same disk, and its pids
+   * restart from 1, so a pid check alone could take a dead container's record for a live process.
+   * Absent on records written before Slice 87, which keep the pid check only. Only an acquirer that
+   * passes `reclaimForeignHosts` acts on it.
+   */
+  host?: string;
 }
 
 /** Injected so tests can produce Windows error codes and gate the reclaim interleaving. */
@@ -56,6 +65,14 @@ export interface AcquireDataFileOwnershipOptions {
   skipWaitForKinds?: readonly DataFileOwnerKind[];
   fs?: OwnershipFileOperations;
   isAlive?: (pid: number) => boolean;
+  /** This machine's name; injectable for tests. Defaults to `os.hostname()`. */
+  hostname?: string;
+  /**
+   * Slice 87: treat a record written by another machine as stale. The hosted host passes it (a
+   * redeploy is a new container on the same disk). Local acquirers don't: a laptop's hostname can
+   * change while a host runs, and two writers on one file is the failure this module exists for.
+   */
+  reclaimForeignHosts?: boolean;
   pid?: number;
   sleep?: (ms: number) => Promise<void>;
 }
@@ -184,6 +201,7 @@ export const acquireDataFileOwnership = async (
     kind: options.kind,
     acquiredAt: new Date().toISOString(),
     dataPath: canonical,
+    host: options.hostname ?? hostname(),
   };
   const serialized = JSON.stringify(record);
 
@@ -222,7 +240,11 @@ export const acquireDataFileOwnership = async (
     }
   };
   const alive = (owner: DataFileOwnerRecord): boolean =>
-    owner.pid === record.pid ? heldHere.has(owner.nonce) : isAlive(owner.pid);
+    options.reclaimForeignHosts === true && owner.host !== undefined && owner.host !== record.host
+      ? false
+      : owner.pid === record.pid
+        ? heldHere.has(owner.nonce)
+        : isAlive(owner.pid);
 
   // The nonce stays in `heldHere` until the unlink has finished: dropped earlier, another acquirer
   // in this process would take the still-present record for a reused pid's and reclaim it, and

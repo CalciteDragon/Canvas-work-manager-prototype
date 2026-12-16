@@ -125,6 +125,39 @@ test('an agent’s task appears in the open page without a reload, attributed to
   await expect(entry.locator('[data-activity-actor]')).toContainText('Claude');
 });
 
+// Slice 88: the agent writes the digest through the tool, and Home swaps the built-in summary
+// for it without a reload, saying who wrote it.
+test('an agent writes the daily digest and Home shows it live, with who wrote it', async ({ page }) => {
+  await seed('agent-heavy');
+  await setClock(PINNED_NOW);
+  const connections = await requestApi.get<Array<{ id: string; permissions: string[] }>>('/api/agent-connections');
+  const original = connections.find((connection) => connection.id === 'agent-claude')!.permissions;
+
+  const streamOpen = page.waitForResponse((response) => response.url().includes('/prototype/events') && response.status() === 200);
+  await page.goto('/app');
+  const digest = page.locator('[data-dashboard-tile][data-widget-type="daily_digest"]');
+  await expect(digest.locator('[data-widget-digest-hint]')).toHaveText('Ask your agent to write today’s digest.');
+  await streamOpen;
+
+  const client = await connectMcp(TOKEN);
+  try {
+    const refused = await client.callTool({ name: 'write_daily_digest', arguments: { lines: ['Not yet.'] } });
+    expect(refused.isError).toBe(true);
+    expect(contentText(refused)).toContain('digest.write');
+
+    await requestApi.patch('/api/agent-connections/agent-claude', { permissions: [...original, 'digest.write'] });
+    const written = await client.callTool({ name: 'write_daily_digest', arguments: { lines: ['Ship the launch post first.', 'Two reviews are waiting on you.'] } });
+    expect(written.isError).not.toBe(true);
+  } finally {
+    await client.close();
+    await requestApi.patch('/api/agent-connections/agent-claude', { permissions: original });
+  }
+
+  await expect(digest.locator('[data-widget-digest-line]')).toHaveText(['Ship the launch post first.', 'Two reviews are waiting on you.'], { timeout: 15_000 });
+  await expect(digest.locator('[data-widget-digest-source]')).toHaveText('Written by Claude, 15 Sep 2026, 12:00');
+  await expect(digest.locator('[data-widget-digest-hint]')).toHaveCount(0);
+});
+
 const SHOWCASE_ROOT = 'project-renovation';
 const SHOWCASE_HOME = 'page-project-renovation';
 const SHOWCASE_REFLECTIONS = 'page-project-renovation-reflections';

@@ -53,6 +53,11 @@ unit-test builder, `@playwright/test`, `@modelcontextprotocol/client`, `storyboo
   current-version (6) scratch document. Slice 43 covers one-gesture cascade removal, old-input rejection,
   independent task moves, and task Delete on Task List and Todos. Slice 57 checks the committed
   recovery cue, owner route and root Archive path after those Deletes.
+- **Hosted mode** (Slice 87): `hosted-host.test.ts`, `config.test.ts` and `auth/authkit.test.ts`
+  run the hosted host in-process against a fake AuthKit (`apps/prototype-host/test/fake-issuer.ts`),
+  inside `pnpm test` and offline. `pnpm acceptance:hosted` builds the hosted web app and runs
+  `apps/e2e/playwright.hosted.config.ts` against the hosted host and that fake issuer. `pnpm e2e`
+  collects no hosted spec.
 - **Root tooling tests**: roadmap Outcome and built Compodoc anchor guards, using Node's built-in test runner.
 - **Lints**: package imports, no direct `Date`, design tokens, and the documentation
   structure.

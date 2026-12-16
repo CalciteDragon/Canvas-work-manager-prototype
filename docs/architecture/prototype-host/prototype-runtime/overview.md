@@ -6,7 +6,9 @@ without restarting anything, plus §79's friction notes. `PrototypeRuntime` hold
 same clock and provider instances the domain services were wired with, which is what
 makes a change take effect immediately while the services never learn that any of this
 exists. Deliberately disposable (§71): no auth, no layering; every mutating route answers
-with the new state.
+with the new state. Local mode only: in hosted mode (Slice 87) none of these routes is mounted,
+and only `/prototype/health` and the event stream survive under `/prototype/`
+([auth](../auth/overview.md)).
 
 **Code:** `apps/prototype-host/prototype` (`runtime.ts`, `routes.ts`, `notes.ts`,
 `switchable-ai-provider.ts`) · **Tests:** `prototype/routes.test.ts` · **Parent:**

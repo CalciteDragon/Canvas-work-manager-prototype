@@ -1,4 +1,4 @@
-import { createToolRegistry, type ToolRegistry } from '@cwm/mcp-tools';
+import type { ToolRegistry } from '@cwm/mcp-tools';
 import type { SimulatedClock } from '@cwm/domain';
 import { acquireDataFileOwnership, DataFileInUseError, type DataFileOwnership, type DataFileOwnerRecord } from '@cwm/repositories';
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
@@ -6,26 +6,13 @@ import { access } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { AgentAuthenticationError } from '../auth/prototype-agent-authenticator.ts';
-import { createApi } from '../api/services.ts';
+import { createApi, toolRegistryFor } from '../api/services.ts';
 import { dataFilePath, loadPersistence, type Persistence } from '../persistence/store.ts';
 import { createWorkManagerMcpServer } from './server.ts';
+import { readHostMode } from '../config.ts';
 
 const registryFor = (api: ReturnType<typeof createApi>): ToolRegistry =>
-  createToolRegistry({
-    projects: api.projects,
-    pages: api.pages,
-    todos: api.todos,
-    archive: api.archive,
-    archivedProjects: api.archivedProjects,
-    journal: api.journal,
-    tasks: api.tasks,
-    reflections: api.reflections,
-    sections: api.sections,
-    shortcuts: api.shortcuts,
-    dashboard: api.dashboard,
-    workspace: api.workspace,
-    history: api.history,
-  });
+  toolRegistryFor(api);
 
 /** Host-local composition seams for SDK transport tests; direct execution supplies none. */
 export interface StdioStartupHooks {
@@ -90,6 +77,12 @@ const loadDefinitions = async (path: string, load: () => Promise<Persistence>): 
 
 /** Start the ordinary stdio server, optionally composing a test child's clock, persistence and reply gate. */
 export const startStdio = async (hooks: StdioStartupHooks = {}): Promise<void> => {
+  // Slice 87: stdio has no headers and authenticates with §51's fixture tokens, which are dead
+  // in hosted mode. A hosted machine has no stdio door at all.
+  if (readHostMode() === 'hosted') {
+    console.error('the stdio MCP server is local-only; a hosted workspace connects agents at /mcp/c/<connection>');
+    process.exit(1);
+  }
   const token = process.env['CWM_MCP_TOKEN'];
   if (token === undefined || token.trim() === '') {
     console.error('CWM_MCP_TOKEN is required for the prototype stdio server');

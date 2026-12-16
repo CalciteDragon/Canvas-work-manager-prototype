@@ -76,8 +76,8 @@ unknown-tool response.
 
 - Adding a tool is one file in `src/tools/`, one registry line, and one contract case —
   and the suite fails until the case exists.
-- The tool count grew from §54's fourteen to thirty-eight as the section, page,
-  shortcut, archive, journal and history tools arrived; each arrived with its slice, and the list
+- The tool count grew from §54's fourteen to thirty-nine as the section, page,
+  shortcut, archive, journal, history and daily digest tools arrived; each arrived with its slice, and the list
   in `SPEC_TOOL_NAMES` is what the host's `tools/list` test asserts against.
 - Tool experiments (§56 — `complete_task` versus `update_task(status)`, combined versus
   separate search) can be run by adding a variant here and comparing real clients, without
@@ -118,6 +118,7 @@ unknown-tool response.
 - [Disposable removal and immediate canvas Undo](../../decisions/2026-09-disposable-removal-and-immediate-undo.md) — safe deletion and exact-actor recovery after a lost response
 - [The project header offers Undo and Redo of the displayed project's history](../../decisions/2026-09-project-header-history-controls.md) — each summary entry carries its own `blockedBy`
 - [A Markdown section's config is validated on every write](../../decisions/2026-10-section-config-validated-on-write.md) — `create_section`/`update_section` relay the domain's refusal of a malformed Markdown config.
+- [Agents write the daily digest](../../decisions/2026-12-agents-write-the-daily-digest.md) — `write_daily_digest` under its own `digest.write`; `get_dashboard_context` says when its digest is the agent's own
 
 ## Spec sections
 

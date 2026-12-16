@@ -4,10 +4,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ProjectWriteResultSchema, TaskWriteResultSchema, type LiveEvent, type TaskId } from '@cwm/contracts';
 import type { ActorContext } from '@cwm/domain';
-import { createToolRegistry } from '@cwm/mcp-tools';
 import { buildSeed } from '@cwm/prototype-data';
 import { afterEach, describe, expect, it } from 'vitest';
-import { createApi } from './api/services.ts';
+import { createApi, toolRegistryFor } from './api/services.ts';
 import { createApiRoutes } from './api/routes.ts';
 import { LiveEventHub } from './events/hub.ts';
 import { loadPersistence } from './persistence/store.ts';
@@ -141,21 +140,7 @@ describe('live updates through the host (§62)', () => {
 
   it('broadcasts the same frame when an agent completes the task through the MCP registry', async () => {
     const { api, frames } = await harness();
-    const registry = createToolRegistry({
-      projects: api.projects,
-      pages: api.pages,
-      todos: api.todos,
-      archive: api.archive,
-      archivedProjects: api.archivedProjects,
-      journal: api.journal,
-      tasks: api.tasks,
-      reflections: api.reflections,
-      sections: api.sections,
-      shortcuts: api.shortcuts,
-      dashboard: api.dashboard,
-      workspace: api.workspace,
-      history: api.history,
-    });
+    const registry = toolRegistryFor(api);
 
     await registry.call('complete_task', { taskId: OPEN_TASK }, AGENT);
 
@@ -200,21 +185,7 @@ describe('live updates through the host (§62)', () => {
       });
       expect(http.status).toBe(400);
 
-      const registry = createToolRegistry({
-        projects: api.projects,
-        pages: api.pages,
-        todos: api.todos,
-        archive: api.archive,
-        archivedProjects: api.archivedProjects,
-        journal: api.journal,
-        tasks: api.tasks,
-        reflections: api.reflections,
-        sections: api.sections,
-        shortcuts: api.shortcuts,
-        dashboard: api.dashboard,
-        workspace: api.workspace,
-        history: api.history,
-      });
+      const registry = toolRegistryFor(api);
       await expect(registry.call('remove_section', {
         sectionId: SECTION,
         policy: 'reassign',
@@ -625,11 +596,7 @@ describe('live updates through the host (§62)', () => {
       operationHistories: document.operationHistories,
       operationActions: document.operationActions,
     });
-    const registryOf = (api: Harness['api']) => createToolRegistry({
-      projects: api.projects, pages: api.pages, todos: api.todos, archive: api.archive, archivedProjects: api.archivedProjects,
-      journal: api.journal, tasks: api.tasks, reflections: api.reflections, sections: api.sections, shortcuts: api.shortcuts,
-      dashboard: api.dashboard, workspace: api.workspace, history: api.history,
-    });
+    const registryOf = (api: Harness['api']) => toolRegistryFor(api);
     const created = async (routes: RouteTable, path: string, body: unknown) => {
       const result = await persona(routes, 'POST', path, body);
       expect(result.status).toBe(201);

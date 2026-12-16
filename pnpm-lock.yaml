@@ -74,6 +74,9 @@ importers:
       '@modelcontextprotocol/server':
         specifier: ^2.0.0
         version: 2.0.0
+      jose:
+        specifier: ^6.3.1
+        version: 6.3.1
       zod:
         specifier: ^4.4.3
         version: 4.4.3
@@ -3892,6 +3895,9 @@ packages:
   jose@6.2.10:
     resolution: {integrity: sha512-iiW7J9qRFlGxvCOIBDBDxFePQSn7ZMAnrYGhrrOo6siO/MIqwfyilLR27pkfDgUk+raLuzADS8A3S/KLBisc0g==}
 
+  jose@6.3.1:
+    resolution: {integrity: sha512-mk93iX+xGxYGLrE4ClUZQ7ejfBIr6BO8ZZJ0/sFHlMAA1lJJRkVTN1eOOf+OWHvX6d0yEAixxyPOE7P6oZhOEg==}
+
   js-tokens@10.0.0:
     resolution: {integrity: sha512-lM/UBzQmfJRo9ABXbPWemivdCW8V2G8FHaHdypQaIy523snUjog0W71ayWXTjiR+ixeMyVHN2XcpnTd/liPg/Q==}
 
@@ -6222,7 +6228,7 @@ snapshots:
       cross-spawn: 7.0.6
       eventsource: 3.0.7
       eventsource-parser: 3.1.1
-      jose: 6.2.10
+      jose: 6.3.1
       pkce-challenge: 5.0.1
       zod: 4.4.3
 
@@ -8420,6 +8426,8 @@ snapshots:
   isexe@2.0.0: {}
 
   jose@6.2.10: {}
+
+  jose@6.3.1: {}
 
   js-tokens@10.0.0: {}
 

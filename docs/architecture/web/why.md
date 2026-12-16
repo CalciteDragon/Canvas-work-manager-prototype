@@ -30,8 +30,11 @@ framework rather than the stable webpack one, which needs `zone.js` and
 `@angular-devkit/build-angular` ([decision](../../decisions/2026-08-storybook-runs-on-the-vite-framework.md)).
 
 **Interfaces behind injection tokens for everything that crosses to the host.**
-`WORK_MANAGER_GATEWAY`, `IDENTITY_PROVIDER`, `LIVE_UPDATES` and `PROTOTYPE_CONTROL`;
-`app.config.ts` is the only file naming a concrete adapter. The gateway interface grows
+`WORK_MANAGER_GATEWAY`, `IDENTITY_PROVIDER`, `LIVE_UPDATES` and `PROTOTYPE_CONTROL`. The
+composition roots, `app.config.ts` and (Slice 87) `app.config.hosted.ts`, are the only files
+that name a concrete adapter. The hosted build swaps its root through `angular.json` rather than
+branching at runtime: no `core/` file reads a mode, and the hosted-only adapters live in
+`src/app/hosted/` ([decision](../../decisions/2026-12-hosted-mode-lifts-production-oauth.md)). The gateway interface grows
 only with implementations — no stubbed members
 ([decision](../../decisions/2026-08-gateway-surface-grows-with-implementations.md)).
 
@@ -91,6 +94,8 @@ themes; the token lint permits literals in exactly one file
 - [Actionable Archive and archived-project recovery](../../decisions/2026-09-actionable-archive-and-archived-projects.md) — workspace Settings provides root recovery independently of any project page.
 
 - [The gateway interface grows with its implementations](../../decisions/2026-08-gateway-surface-grows-with-implementations.md)
+- [Hosted mode lifts §80's production OAuth for one origin](../../decisions/2026-12-hosted-mode-lifts-production-oauth.md) — the second composition root
+- [Agents connect to a per-connection URL](../../decisions/2026-12-agents-connect-to-a-per-connection-url.md) — the connect dialog's `oauth` step
 - [A theme change lasts the session, not the persona](../../decisions/2026-08-theme-selection-is-session-only.md)
 - [Latency and failure injection live in the client, not the host](../../decisions/2026-08-latency-and-failure-live-in-the-client.md)
 - [How live reconnects recover derived project views](../../decisions/2026-08-live-recovery-invalidates-derived-views.md)

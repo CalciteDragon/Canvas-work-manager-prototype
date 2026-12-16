@@ -72,8 +72,10 @@ the fix would be the sync infrastructure §62 forbids
   restoring its implicit container needs no page reload.
 - Reads triggered by frames must be *quiet* on the browser side (no skeletons, no error
   flash), which shaped the [web / core](../../web/core/why.md) design.
-- The stream is only as scoped as the persona query; a `curl` without `?user=` sees
-  everything, on purpose, for debugging.
+- Locally, the stream is only as scoped as the persona query; a `curl` without `?user=` sees
+  everything, on purpose, for debugging. Hosted, the session cookie is the access control and
+  the scope is the owner's workspace
+  ([decision](../../../decisions/2026-12-browser-session-is-a-signed-cookie.md)).
 
 ## Decisions that shape this system
 

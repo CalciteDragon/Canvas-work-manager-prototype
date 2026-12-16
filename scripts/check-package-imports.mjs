@@ -38,6 +38,7 @@ const ALLOWED_REPOSITORY_BINDINGS = new Set([
   'UnitOfWork',
   'ActivityRepository',
   'AgentConnectionRepository',
+  'DailyDigestRepository',
   'MilestoneRepository',
   'ProjectPageRepository',
   'ProjectRepository',

@@ -7,6 +7,7 @@ import {
 import type {
   ActorContext,
   DashboardService,
+  DailyDigestService,
   ProjectPageService,
   ProjectArchiveService,
   ArchivedProjectsService,
@@ -48,6 +49,8 @@ export interface WorkManagerServices {
   /** §27's layout-only references; tools never reach a repository or source rows. */
   shortcuts: SectionShortcutService;
   dashboard: DashboardService;
+  /** Slice 88: the agent-written daily digest. */
+  digest: DailyDigestService;
   workspace: WorkspaceService;
   /** Per-actor, per-project Undo and Redo over the section, shortcut, optional-page, existing-project, task and reflection operations that record history. */
   history: OperationHistoryService;

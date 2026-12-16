@@ -248,6 +248,12 @@ The developer should never have to manually launch a database or external backen
 
 The root development command starts both processes.
 
+**Amended, 2026-12-15 (Slice 87).** A second mode, `CWM_MODE=hosted`, runs the same host at one public HTTPS origin for one
+owner. There it also serves the hosted web build (`ng build --configuration production,hosted`), so
+browser, API, event stream and MCP share one origin over one JSON file on a disk. Local mode, and
+the two-process local start, are unchanged ([decision](docs/decisions/2026-12-hosted-mode-lifts-production-oauth.md),
+[architecture](docs/architecture/prototype-host/auth/overview.md)).
+
 ---
 
 # 6. Why a Prototype Host Exists
@@ -289,6 +295,9 @@ Same local data
 
 This guarantees that an agent modifying a task through MCP immediately affects the same workspace being displayed in the browser.
 
+**Amended, 2026-12-15 (Slice 87).** The guarantee holds when hosted: an agent calls its connection's `/mcp/c/<id>` on the same
+process the owner's browser is watching, and the write reaches the open tab over the same stream.
+
 ---
 
 # 7. Prototype Host Is Not the Production Backend
@@ -316,6 +325,11 @@ real behavior
 +
 fake infrastructure
 ```
+
+**Amended, 2026-12-15 (Slice 87).** Hosted mode is still this host, not a production backend. For its one origin it adds real
+sign-in and agent OAuth through a hosted provider (WorkOS AuthKit). It drops the insecure local
+parts (persona switching, fixture tokens, development endpoints) instead of securing them
+([decision](docs/decisions/2026-12-hosted-mode-lifts-production-oauth.md)).
 
 ---
 
@@ -783,6 +797,12 @@ SupabaseIdentityProvider
 
 Components should never directly depend on Supabase APIs.
 
+**Amended, 2026-12-15 (Slice 87).** The hosted build's second composition root, `app.config.hosted.ts`, provides a
+`HostedIdentityProvider` behind `IDENTITY_PROVIDER`. Identity comes from a signed, `HttpOnly`
+session cookie set after AuthKit sign-in, for 30 days. Every verified, allowlisted sign-in is the
+workspace's owner user, and there is no persona switching. A 401 sends the browser to sign-in
+([decision](docs/decisions/2026-12-browser-session-is-a-signed-cookie.md)).
+
 ---
 
 # 19. UI Architecture
@@ -1201,6 +1221,8 @@ Recently completed work.
 ### Daily Digest
 
 Mock AI-generated overview.
+
+*Amended 2026-12-16, Slice 88 (§24).* A digest a connected agent wrote with `write_daily_digest` in the last 24 hours replaces the overview, and says "Written by &lt;connection's name&gt;, &lt;time&gt;". Otherwise the overview shows as before, with "Ask your agent to write today’s digest." under it ([decision](docs/decisions/2026-12-agents-write-the-daily-digest.md)).
 
 ### Work Summary
 
@@ -3059,6 +3081,8 @@ This allows UI testing without:
 - prompt engineering
 - network dependency
 
+*Amended 2026-12-16, Slice 88.* Still true with no agent connected. A real model's digest comes from the person's own agent through `write_daily_digest`, not from a key the host holds ([decision](docs/decisions/2026-12-agents-write-the-daily-digest.md)).
+
 ---
 
 # 44. Optional Real AI Mode
@@ -3086,6 +3110,8 @@ PROTOTYPE_AI_PROVIDER=real
 Real AI must never be required to run the prototype.
 
 *Slice 78.* When the real provider fails, only the digest is lost: the dashboard answers with `dailyDigest: null` and logs the provider's reason on the host's console, never in an API or MCP response (§24; [decision](docs/decisions/2026-10-failures-speak-product-words.md)).
+
+*Amended 2026-12-16, Slice 88.* The hosted workspace sets no key: an agent's written digest stands in for the real provider ([decision](docs/decisions/2026-12-agents-write-the-daily-digest.md)).
 
 ---
 
@@ -3183,6 +3209,9 @@ Latency
 ```
 
 This allows loading states to actually be evaluated.
+
+**Amended, 2026-12-15 (Slice 87).** The hosted build has no development panel, and the hosted host mounts no `/prototype/*`
+route except `/prototype/health` and `/prototype/events`. The panel stays a local-mode tool.
 
 ---
 
@@ -3286,6 +3315,11 @@ Use the SDK's modern HTTP serving mechanism rather than inventing an MCP protoco
 
 The SDK's `createMcpHandler()` supports the current per-request HTTP model and can also support stateless legacy clients where desired.
 
+**Amended, 2026-12-15 (Slice 87).** When hosted, each agent connection has its own Streamable HTTP endpoint at
+`/mcp/c/<connectionId>`, using the same SDK and the same thirty-nine tools. An unauthenticated
+call answers 401 with a `resource_metadata` link to RFC 9728 protected-resource metadata, which
+names AuthKit as the authorization server. stdio is local-only ([decision](docs/decisions/2026-12-agents-connect-to-a-per-connection-url.md)).
+
 ---
 
 # 51. Prototype MCP Authentication
@@ -3321,6 +3355,13 @@ These tokens have no production security value.
 They must only function on localhost.
 
 *Amended in Slice 83 (2026-12-03).* The three tokens above stay as written. A connection made in Settings › AI & Agents has the token `prototype-` followed by its id (`prototype-agent-1a2b3c4d`): still a pointer to the live record, readable by its owner on the product API's setup answer and on `/prototype/state` ([decision](docs/decisions/2026-08-agent-tokens-are-fixtures-not-records.md)).
+
+**Amended, 2026-12-15 (Slice 87).** The fixture tokens above are local-only, and the hosted host never builds their
+authenticator. When hosted, an agent presents an AuthKit OAuth access token. It must verify against
+AuthKit's keys, `iss` and `exp`, with `aud` equal to the connection's URL. Its `sub` must be the
+signed-in owner, and the connection must be live and the owner's. The token then resolves to that
+`AgentConnection`, whose permissions decide each call. Every failure is the same 401
+([decision](docs/decisions/2026-12-agents-connect-to-a-per-connection-url.md)).
 
 ---
 
@@ -3396,6 +3437,8 @@ than clip; a revoked card says "It can’t make calls, and none of its permissio
 "Modify reflections"; and with Modify tasks but not Read tasks the card says "Without Read tasks it can add tasks
 and change one whose id it has, but it can’t list or look up tasks."
 ([decision](docs/decisions/2026-10-agent-connections-are-a-product-surface.md)).
+
+*Amended 2026-12-16, Slice 88 (§53).* An eighth grant, **Write daily digest** (`digest.write`), in its own fifth group, unticked by default ([decision](docs/decisions/2026-12-agents-write-the-daily-digest.md)).
 
 # 54. Initial MCP Tools
 
@@ -3616,6 +3659,8 @@ Settings path was also used to remove `tasks.read` from Claude; the denied call 
 missing grant (`connection "agent-claude" is missing permission "tasks.read"`) before the grant
 was restored. Successful writes were visible in the connection/project activity with Claude
 attribution.*
+
+*Amended 2026-12-16, Slice 88 (§54).* `write_daily_digest` takes one to six lines and replaces the workspace's digest; it needs `digest.write`. The registry holds thirty-nine tools ([decision](docs/decisions/2026-12-agents-write-the-daily-digest.md)).
 
 ---
 
@@ -3959,6 +4004,12 @@ without a partial write.
 refused with 403. `GET /api/agent-connections/:id/setup` answers the same for one of the person's
 live connections, and 409 for a revoked one.
 
+**Amended, 2026-12-15 (Slice 87).** The setup answer is `{ connection, mcpUrl, auth }`. `auth` is `{ kind: 'bearer', token }`
+locally, or `{ kind: 'oauth' }` when hosted, where `mcpUrl` is `<origin>/mcp/c/<id>` and no token
+exists. When hosted, `/api/*` reads only the session cookie (401 without it) and ignores
+`x-prototype-user` and `Authorization`. A write must carry the host's own `Origin`, and no CORS
+headers are sent.
+
 ---
 
 # 62. Live Updates
@@ -4049,6 +4100,11 @@ project-context reload ([decision](docs/decisions/2026-09-project-creation-histo
 throughout the workspace, as do open root projections and the shell tree. It reads the current
 projection again after a Restore or refusal, so a moved or newly blocked subproject is shown
 according to its current ancestry.
+
+**Amended, 2026-12-15 (Slice 87).** When hosted, `/prototype/events` answers 401 without a session, before any stream byte.
+It ignores `?user=`, scopes to the owner's workspace, and ends when the session expires. The hosted
+web adapter then checks `/api/me` and goes to sign-in on a 401
+([decision](docs/decisions/2026-12-browser-session-is-a-signed-cookie.md)).
 
 ---
 
@@ -5004,6 +5060,11 @@ production secret management
 ```
 
 unless one becomes necessary to answer a product-design question.
+
+**Amended, 2026-12-15 (Slice 87).** Production OAuth is lifted **for the one hosted origin**. The owner signs in and agents
+connect through a hosted provider, WorkOS AuthKit, not an OAuth server of our own, and its secrets
+live in the hosting platform's settings. Everything else here stays out, including multiple
+accounts, invitations, Postgres and scaling ([decision](docs/decisions/2026-12-hosted-mode-lifts-production-oauth.md)).
 
 ---
 

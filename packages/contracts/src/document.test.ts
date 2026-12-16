@@ -23,7 +23,11 @@ describe('PrototypeDocumentSchema', () => {
   });
 
   it('accepts the §14 document, with empty history collections when a hand-written file omits them', () => {
-    expect(PrototypeDocumentSchema.parse(document)).toEqual({ ...document, operationHistories: [], operationActions: [] });
+    expect(PrototypeDocumentSchema.parse(document)).toEqual({ ...document, operationHistories: [], operationActions: [], dailyDigests: [] });
+  });
+
+  it('loads a file from before Slice 88, which has no dailyDigests, with none', () => {
+    expect(PrototypeDocumentSchema.parse(document).dailyDigests).toEqual([]);
   });
 
   it('rejects a version-3 file, which needs `pnpm prototype:reset`', () => {

@@ -17,8 +17,9 @@ MVP, so every hour spent making it robust is wasted.
 - **Fake auth, real permissions.** A header names a persona; a fixture token names an
   agent connection; but the connection's *permissions* are real and change on the next
   call (§18, §51, §53).
-- **Localhost only.** The tokens have no security value, so nothing here may be
-  reachable off-machine.
+- **Localhost only, unless hosted.** The local tokens have no security value, so nothing local
+  may be reachable off-machine. The hosted mode (Slice 87) is reachable, so it builds none of
+  the local credentials and authenticates through a hosted provider instead.
 - **Disposable** (§71): the fewer abstractions the host has, the cheaper it is to change
   a route when a data shape changes.
 
@@ -52,7 +53,18 @@ never learn that any of it exists.
 that rejects; the dashboard read answers with a `null` digest and the rest of Home, and the
 explanation goes to the host's console through `console.error`, never stdout, which stdio
 owns. Quietly falling back to the mock would make an experiment about real AI
-unfalsifiable (§44; [decision](../../decisions/2026-10-failures-speak-product-words.md)).
+unfalsifiable (§44; [decision](../../decisions/2026-10-failures-speak-product-words.md)). No
+provider key is needed for a real digest: the person's connected agent writes it with
+`write_daily_digest`, and Home prefers it for 24 hours
+([decision](../../decisions/2026-12-agents-write-the-daily-digest.md)).
+
+**Two modes, one process, chosen once.** `readHostConfig` reads `CWM_MODE` in `main.ts`, and
+`buildHostedHost` composes everything hosted in one place. Local wiring is untouched. Hosted
+wiring leaves out the rig routes, the plain `/mcp` and §51's authenticator, so they can't be
+reached rather than merely guarded. The hosted host also serves the web build, so browser, API,
+stream and MCP share one origin and the session cookie needs no CORS. Rejected: a second hosted
+server, or per-route mode checks
+([decision](../../decisions/2026-12-hosted-mode-lifts-production-oauth.md); [auth](auth/why.md)).
 
 **Started separately from the web app.** `concurrently` handed `tsx watch` a piped stdin
 and the host hung silently; `pnpm dev` now prints the two commands and exits
@@ -78,6 +90,8 @@ and the host hung silently; `pnpm dev` now prints the two commands and exits
 - [CORS on the host, not a dev-server proxy](../../decisions/2026-08-host-cors-over-dev-proxy.md)
 - [Latency and failure injection live in the client, not the host](../../decisions/2026-08-latency-and-failure-live-in-the-client.md)
 - [What an `Identity` is, and where it comes from](../../decisions/2026-08-identity-contract-and-me-route.md)
+- [Hosted mode lifts §80's production OAuth for one origin](../../decisions/2026-12-hosted-mode-lifts-production-oauth.md)
+- [Agents write the daily digest](../../decisions/2026-12-agents-write-the-daily-digest.md)
 
 Each subsystem's `why.md` carries its own.
 
@@ -86,4 +100,4 @@ Each subsystem's `why.md` carries its own.
 §5 runtime architecture · §6 why a host exists · §7 not the production backend · §18
 authentication contract · §44 optional real AI · §46 development panel · §50–§51 MCP
 protocol and auth · §59 HTTP and stdio · §61 prototype API · §62 live updates · §71
-expected to be replaced.
+expected to be replaced · §80 non-goals (production OAuth lifted for the hosted origin).

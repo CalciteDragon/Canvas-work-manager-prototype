@@ -14,10 +14,10 @@ import { PrototypeHttpControl } from './prototype/control/prototype-http-control
 import { routes } from './app.routes';
 
 /**
- * **The only file in the application that names a concrete adapter.** §8's boundary is
- * exactly this: every component injects `WORK_MANAGER_GATEWAY` and `IDENTITY_PROVIDER`,
- * and swapping the prototype implementations for production ones is a change here and
- * nowhere else (§10, §18).
+ * **The local composition root**: with `app.config.hosted.ts` (Slice 87), one of the only two
+ * files in the application that name a concrete adapter. §8's boundary is exactly this: every
+ * component injects `WORK_MANAGER_GATEWAY` and `IDENTITY_PROVIDER`, and swapping the
+ * implementations is a change in a composition root and nowhere else (§10, §18).
  *
  * There is no `if (prototypeMode)` anywhere — the choice is made once, at bootstrap.
  */

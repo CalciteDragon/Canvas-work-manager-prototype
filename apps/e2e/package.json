@@ -6,6 +6,7 @@
   "scripts": {
     "pree2e": "node --import tsx prepare-data.ts",
     "e2e": "playwright test",
+    "e2e:hosted": "node --import tsx hosted/prepare.ts && playwright test --config playwright.hosted.config.ts",
     "lint": "tsc --noEmit",
     "preux:capture": "node --import tsx prepare-data.ts --capture",
     "ux:capture": "playwright test --config ux-capture.config.ts"

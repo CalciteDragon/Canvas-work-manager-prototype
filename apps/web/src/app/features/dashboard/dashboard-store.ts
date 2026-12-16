@@ -84,7 +84,7 @@ export class DashboardStore {
 
   /**
    * §62's routing. The widgets render tasks, projects and reflections, so a change to any of
-   * them is news; an `agent_connection` event is not — nothing on this page shows a
+   * them is news, and so is `digest.written` (Slice 88); an `agent_connection.*` event is not — nothing on this page shows a
    * connection, and §53's page owns those anyway.
    */
   private onLiveEvent(event: LiveEvent): void {

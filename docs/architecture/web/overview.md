@@ -18,6 +18,18 @@ properties, and it depends on the host **only** through gateway interfaces and o
 `@angular/build:unit-test`); `*.stories.ts` for Storybook · **Package:** `web` ·
 **Depends on:** `@angular/*`, `@angular/cdk`, `@cwm/contracts`, `zod`, lazy `markdown-it`. Within the app, `core` imports only `shared/components/icon` and `shared/feedback` from outside itself (the tree's pencil menu, which used `shared/lifts`, went in Slice 85.2).
 
+## Two builds
+
+- **Local** (`ng serve`, `ng build`): `main.ts` bootstraps `App` with `appConfig`. These are the
+  prototype adapters, the development panel, and the `/prototype/*` routes.
+- **Hosted** (`ng build --configuration production,hosted`, Slice 87): `angular.json`'s `hosted`
+  configuration points `browser` at `main.hosted.ts`, which bootstraps `HostedApp` with
+  `hostedAppConfig` and `hostedRoutes`. That gives the same shell and features, a relative API
+  base, `HostedIdentityProvider`, the gateway wrapped by `withSignInOnUnauthorized`, and
+  `HostedLiveUpdates` (all in `src/app/hosted/`). It has no development panel, no
+  `PROTOTYPE_CONTROL` and no `/prototype/*` routes. The host serves it at its public origin
+  ([prototype-host / auth](../prototype-host/auth/overview.md)).
+
 ## Responsibilities
 
 - Render §23's shell and §68's routes: `/app`, `/projects/:projectId`,
@@ -63,7 +75,9 @@ Smaller features that do not earn a folder of their own:
   structured parts, including the host's captured label when a task or reflection has since been
   removed ([decision](../../decisions/2026-08-activity-feed-composes-from-parts.md)).
 - `features/settings` — `SettingsPage` is a way in; `settings/agents` is §53's
-  permission grid and revoke (`AgentConnectionsPage`, `AgentConnectionsStore`). Both children open
+  permission grid and revoke (`AgentConnectionsPage`, `AgentConnectionsStore`). Its connect dialog
+  renders what the setup's `auth` says: for `bearer`, the token and HTTP and stdio snippets; for
+  `oauth` (hosted), the connection's address and a `claude mcp add --transport http` command. Both children open
   with the breadcrumb "Settings › …" (Slice 81, L7-010).
 - `features/calendar`, `features/search` — places not built yet: each renders `UnavailablePage` in
   plain words with Go to Home, and the sidebar does not list them until Slices 18 and 21 build them

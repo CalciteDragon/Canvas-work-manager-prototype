@@ -142,6 +142,11 @@ types nothing may create or store any more, so the domain and the store refuse i
 list while `type` stays open for new types
 ([decision](../../decisions/2026-10-schema-version-6-markdown-conversion.md)).
 
+**A setup says how to authenticate; the client never infers a mode.** `AgentConnectionSetup.auth`
+is `bearer` (with the token) or `oauth` (no token to show), so the connect dialog renders what it
+is given and no client reads a host mode (Slice 87,
+[decision](../../decisions/2026-12-agents-connect-to-a-per-connection-url.md)).
+
 ## Consequences
 
 - A shape change is one edit plus the type errors it produces; nothing can be forgotten
@@ -168,6 +173,7 @@ list while `type` stays open for new types
 - [A date-only task due date is stored at UTC end-of-day](../../decisions/2026-08-task-date-only-due-time.md)
 - [A section config is an object at rest, replaced whole on write](../../decisions/2026-08-section-config-ownership.md)
 - [What an `Identity` is, and where it comes from](../../decisions/2026-08-identity-contract-and-me-route.md)
+- [Agents connect to a per-connection URL](../../decisions/2026-12-agents-connect-to-a-per-connection-url.md) — `AgentConnectionSetup.auth`
 - [What `ActivityEvent.summary` is for, and what it is not](../../decisions/2026-08-activity-summary-ownership.md)
 - [Container sections own their rows; view sections own nothing](../../decisions/2026-09-sections-own-their-data.md) — `sectionId`, `SECTION_OWNERSHIP`
 - [A section has a name, and the default is derived rather than stored](../../decisions/2026-09-a-section-has-a-name.md) — `nameOf`, `title`
@@ -216,3 +222,5 @@ on every section entry. Stored sections and `SCHEMA_VERSION` are untouched
 Slice 77 keeps navigation identity in contracts and routes in the web, following [rows open their canonical owner](../../decisions/2026-10-rows-open-their-canonical-owner.md).
 
 Slice 78 makes the dashboard context's `dailyDigest` nullable, so a failed provider loses only the digest and carries no reason over the wire, following [a failure speaks product words](../../decisions/2026-10-failures-speak-product-words.md).
+
+Slice 88 adds the agent-written digest as data, not as a provider: `DailyDigestSchema`, a `digest.write` grant and a `dailyDigests` collection that defaults to empty, so no `SCHEMA_VERSION` bump, following [agents write the daily digest](../../decisions/2026-12-agents-write-the-daily-digest.md).

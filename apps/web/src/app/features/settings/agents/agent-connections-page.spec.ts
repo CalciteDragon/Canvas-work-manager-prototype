@@ -79,9 +79,9 @@ describe('AgentConnectionsPage (§53)', () => {
     const { fixture } = await render();
 
     expect(fixture.nativeElement.querySelectorAll('[data-agent-connection]')).toHaveLength(1);
-    // All seven of `AgentPermissionSchema`, not §53's five: a grid that hid two grants the
+    // All eight of `AgentPermissionSchema`, not §53's five: a grid that hid three grants the
     // connection actually holds would be a permission UI that lies.
-    expect(boxes(fixture)).toHaveLength(7);
+    expect(boxes(fixture)).toHaveLength(8);
     expect(box(fixture, 'tasks.write').checked).toBe(true);
     expect(box(fixture, 'projects.write').checked).toBe(false);
   });
@@ -233,15 +233,15 @@ describe('AgentConnectionsPage (§53)', () => {
     expect(cursorBox.hasAttribute('aria-describedby')).toBe(false);
   });
 
-  // Slice 83 R6.1, R6.2: four labelled groups with the old checkbox names, and the new intro.
-  it('draws the grant as four groups with the existing checkbox names, and the intro says what the page is for', async () => {
+  // Slice 83 R6.1, R6.2 (Slice 88 adds the fifth): five labelled groups with the old checkbox names, and the new intro.
+  it('draws the grant as five groups with the existing checkbox names, and the intro says what the page is for', async () => {
     const { fixture } = await render();
     const card = (fixture.nativeElement as HTMLElement).querySelector('[data-agent-connection]')!;
 
     expect([...card.querySelectorAll('[data-agent-permission-group] .permission-groups__name')].map((name) => name.textContent?.trim()))
-      .toEqual(['Projects', 'Tasks', 'Reflections', 'Workspace overview']);
+      .toEqual(['Projects', 'Tasks', 'Reflections', 'Workspace overview', 'Daily digest']);
     expect([...card.querySelectorAll('[data-agent-permission]')].map((input) => input.getAttribute('aria-label')))
-      .toEqual(['Read projects', 'Modify projects', 'Read tasks', 'Modify tasks', 'Read reflections', 'Modify reflections', 'Read workspace overview']);
+      .toEqual(['Read projects', 'Modify projects', 'Read tasks', 'Modify tasks', 'Read reflections', 'Modify reflections', 'Read workspace overview', 'Write daily digest']);
     expect(card.querySelector('fieldset legend')?.textContent).toContain('Claude');
     expect(text(fixture, '.agents__intro')).toBe('Connect an agent and choose what it may do. Changes take effect on its next call, with nothing to restart.');
   });

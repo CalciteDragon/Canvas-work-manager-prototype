@@ -1,3 +1,4 @@
+import type { AgentConnectionSetup } from '@cwm/contracts';
 import { AgentConnectionSetupSchema, ArchivedProjectsResultSchema, DashboardResultSchema, IdentitySchema, ProgressResultSchema, ProjectArchiveResultSchema, ProjectCompletedWorkResultSchema, ProjectJournalResultSchema, ProjectPageWriteResultSchema, ProjectWriteResultSchema, ProjectTodosResultSchema, ProjectSectionSchema, PrototypeDocumentSchema, ReflectionSchema, ReflectionWriteResultSchema, ResolvedSectionShortcutSchema, SCHEMA_VERSION, ProjectSchema, SectionAddResultSchema, SectionAlreadyRemovedDetailsSchema, SectionRemovalResultSchema, SectionShortcutAddResultSchema, SectionShortcutRemovalResultSchema, SectionShortcutWriteResultSchema, SectionWriteResultSchema, ShortcutSourceSchema, TaskSchema, TaskWriteResultSchema, TimelineResultSchema, OperationHistoryRefusalDetailsSchema, OperationHistorySummarySchema, OperationHistoryTransitionResultSchema } from '@cwm/contracts';
 import { ActivityService, AgentConnectionService, ArchivedProjectsService, DashboardService, OperationHistoryService, ProgressService, ProjectArchiveService, ProjectJournalService, ProjectTodosService, PrototypeAIProvider, PrototypeClock, PrototypeIdGenerator, ProjectPageService, ProjectService, ReflectionService, RepositoryOperationRecorder, SectionService, SectionShortcutService, TaskService, TimelineService } from '@cwm/domain';
 import {
@@ -5,6 +6,7 @@ import {
   JsonActivityRepository,
   JsonAgentConnectionRepository,
   JsonMilestoneRepository,
+  JsonDailyDigestRepository,
   JsonOperationActionRepository,
   JsonOperationHistoryRepository,
   JsonProjectPageRepository,
@@ -189,7 +191,7 @@ const routesFor = (store: DataStore, clock = new PrototypeClock(new Date('2026-0
     archivedProjects: new ArchivedProjectsService({ projects }),
     journal: new ProjectJournalService({ projects, pages, sections, tasks, reflections }),
     reflections: new ReflectionService({ reflections, projects, tasks, sections: sectionService, activity, history, clock, ids, unitOfWork }),
-    dashboard: new DashboardService({ projects, tasks, sections, pages, activity, clock, ai: new PrototypeAIProvider() }),
+    dashboard: new DashboardService({ projects, tasks, sections, pages, activity, clock, ai: new PrototypeAIProvider(), digests: new JsonDailyDigestRepository(store), agents }),
     agents: connections,
     history: new OperationHistoryService({ histories: operationHistories, actions: operationActions, sections, shortcuts, pages, projects, tasks, milestones, reflections, activity, clock, unitOfWork }),
     authenticator: new PrototypeAgentAuthenticator({ agents, users, connections }),
@@ -230,6 +232,10 @@ const newTask = async (routes: RouteTable, overrides = {}) => {
   });
   return taskFrom(result.body);
 };
+
+
+/** Slice 87: a local setup's bearer token (`auth.kind === 'bearer'`). */
+const tokenOf = (setup: AgentConnectionSetup): string => (setup.auth.kind === 'bearer' ? setup.auth.token : '');
 
 describe('project routes', () => {
   it('creates a project with 201 and a contract-valid body', async () => {
@@ -1183,8 +1189,8 @@ describe('connecting an agent (Slice 83 R1.3, R1.4; §51, §53, §61)', () => {
     const setup = AgentConnectionSetupSchema.parse(response.body);
     expect(setup.connection).toMatchObject({ name: 'Zed', userId: 'user-demo', permissions: ['projects.read', 'tasks.read'], revoked: false });
     expect(setup.connection.lastUsedAt).toBeUndefined();
-    expect(setup.token).toBe(`prototype-${setup.connection.id}`);
-    expect(setup.token).toMatch(/^prototype-agent-[0-9a-f]{8}$/);
+    expect(tokenOf(setup)).toBe(`prototype-${setup.connection.id}`);
+    expect(tokenOf(setup)).toMatch(/^prototype-agent-[0-9a-f]{8}$/);
     // The host's own endpoint, passed in from `main.ts` with the port it bound.
     expect(setup.mcpUrl).toBe(TEST_MCP_URL);
 
@@ -1211,7 +1217,7 @@ describe('connecting an agent (Slice 83 R1.3, R1.4; §51, §53, §61)', () => {
       (await call(routes, 'POST', '/api/agent-connections', { user: 'user-demo', body: { name: 'Zed', permissions: ['projects.read'] } })).body,
     );
 
-    for (const token of [READWRITE, zed.token]) {
+    for (const token of [READWRITE, tokenOf(zed)]) {
       const refused = await call(routes, 'POST', '/api/agent-connections', { token, body: { name: 'Sneaky', permissions: [] } });
       expect(refused.status).toBe(403);
       // Refused as an agent before the body is read: a malformed body learns nothing more than a valid one.
@@ -1231,7 +1237,7 @@ describe('connecting an agent (Slice 83 R1.3, R1.4; §51, §53, §61)', () => {
     );
     await call(routes, 'POST', `/api/agent-connections/${zed.connection.id}/revoke`, { user: 'user-demo' });
 
-    for (const token of ['prototype-user-a-revoked', zed.token, 'prototype-agent-missing']) {
+    for (const token of ['prototype-user-a-revoked', tokenOf(zed), 'prototype-agent-missing']) {
       expect((await call(routes, 'POST', '/api/agent-connections', { token, user: 'user-demo', body: { name: 'Sneaky', permissions: [] } })).status).toBe(401);
       expect((await call(routes, 'GET', '/api/agent-connections/agent-claude/setup', { token, user: 'user-demo' })).status).toBe(401);
     }
@@ -1242,7 +1248,7 @@ describe('connecting an agent (Slice 83 R1.3, R1.4; §51, §53, §61)', () => {
 
     const claude = await call(routes, 'GET', '/api/agent-connections/agent-claude/setup', { user: 'user-demo' });
     expect(claude.status).toBe(200);
-    expect(AgentConnectionSetupSchema.parse(claude.body)).toMatchObject({ connection: { id: 'agent-claude' }, token: READWRITE, mcpUrl: TEST_MCP_URL });
+    expect(AgentConnectionSetupSchema.parse(claude.body)).toMatchObject({ connection: { id: 'agent-claude' }, auth: { kind: 'bearer', token: READWRITE }, mcpUrl: TEST_MCP_URL });
 
     expect((await call(routes, 'GET', '/api/agent-connections/agent-claude/setup', { user: ALEX })).status).toBe(404);
     const revoked = await call(routes, 'GET', '/api/agent-connections/agent-old/setup', { user: 'user-demo' });
@@ -1256,7 +1262,7 @@ describe('connecting an agent (Slice 83 R1.3, R1.4; §51, §53, §61)', () => {
       (await call(routes, 'POST', '/api/agent-connections', { user: 'user-demo', body: { name: 'Zed', permissions: ['projects.read'] } })).body,
     );
 
-    for (const token of [READWRITE, zed.token]) {
+    for (const token of [READWRITE, tokenOf(zed)]) {
       expect((await call(routes, 'GET', `/api/agent-connections/${zed.connection.id}/setup`, { token })).status).toBe(403);
     }
   });
@@ -1267,14 +1273,14 @@ describe('connecting an agent (Slice 83 R1.3, R1.4; §51, §53, §61)', () => {
       (await call(routes, 'POST', '/api/agent-connections', { user: 'user-demo', body: { name: 'Zed', permissions: ['projects.read'] } })).body,
     );
 
-    const read = await call(routes, 'GET', '/api/projects', { token: zed.token });
+    const read = await call(routes, 'GET', '/api/projects', { token: tokenOf(zed) });
     expect(read.status).toBe(200);
-    const denied = await call(routes, 'POST', '/api/tasks', { token: zed.token, body: { projectId: 'project-work-manager', title: 'Not granted' } });
+    const denied = await call(routes, 'POST', '/api/tasks', { token: tokenOf(zed), body: { projectId: 'project-work-manager', title: 'Not granted' } });
     expect(denied.status).toBe(403);
 
     await call(routes, 'POST', `/api/agent-connections/${zed.connection.id}/revoke`, { user: 'user-demo' });
 
-    expect((await call(routes, 'GET', '/api/projects', { token: zed.token })).status).toBe(401);
+    expect((await call(routes, 'GET', '/api/projects', { token: tokenOf(zed) })).status).toBe(401);
   });
 });
 

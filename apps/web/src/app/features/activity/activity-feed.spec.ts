@@ -137,6 +137,23 @@ describe('ActivityFeed (§57)', () => {
     expect(texts(fixture, '[data-activity-line]')).toEqual(['Revoked “Retired assistant”']);
   });
 
+  it('says a digest write by its summary, not the connection’s name in quotes (Slice 88)', async () => {
+    const fixture = await render([
+      entry({
+        action: 'digest.written',
+        summary: 'Wrote the daily digest',
+        entityType: 'agent_connection',
+        entityId: 'agent-claude',
+        projectId: undefined,
+        context: { targetKind: 'agent_connection', targetId: 'agent-claude', targetLabel: 'Claude' },
+        projectName: undefined,
+        entityTitle: 'Claude',
+      }),
+    ]);
+
+    expect(texts(fixture, '[data-activity-line]')).toEqual(['Wrote the daily digest']);
+  });
+
   it('falls back to the entity kind when there is no title, rather than rendering a gap', async () => {
     const fixture = await render([
       entry({

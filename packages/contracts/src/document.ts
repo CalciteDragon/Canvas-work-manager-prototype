@@ -1,6 +1,7 @@
 import * as z from 'zod';
 import { ActivityEventSchema } from './activity';
 import { AgentConnectionSchema } from './agent';
+import { DailyDigestSchema } from './digest';
 import { MilestoneSchema } from './milestone';
 import { ProjectSchema } from './project';
 import { ProjectPageSchema } from './project-page';
@@ -57,5 +58,7 @@ export const PrototypeDocumentSchema = z.object({
    */
   operationHistories: z.array(OperationHistorySchema).default(() => []),
   operationActions: z.array(OperationActionSchema).default(() => []),
+  /** Slice 88: at most one agent-written digest per workspace. Defaulted, so older files load. */
+  dailyDigests: z.array(DailyDigestSchema).default(() => []),
 });
 export type PrototypeDocument = z.infer<typeof PrototypeDocumentSchema>;

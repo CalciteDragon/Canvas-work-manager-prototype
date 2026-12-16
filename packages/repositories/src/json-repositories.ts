@@ -4,17 +4,17 @@ import type {
   PrototypeDocument, Reflection,
   ReflectionId, ReflectionQuery, SectionId, SectionQuery, SectionShortcut, SectionShortcutId,
   OperationAction, OperationActionId, OperationActionQuery, OperationHistory, OperationHistoryId, OperationHistoryQuery,
-  SectionShortcutQuery, Task, TaskId, TaskQuery, User, UserId,
+  SectionShortcutQuery, Task, TaskId, TaskQuery, User, UserId, DailyDigest, WorkspaceId,
 } from '@cwm/contracts';
 import { assertCanMutateDataStore, type DataStore, getActiveDocument } from './data-store';
 import { RepositoryConflictError, RepositoryNotFoundError } from './errors';
 import type {
   ActivityRepository, AgentConnectionRepository, MilestoneRepository, ProjectPageRepository, ProjectRepository,
   OperationActionRepository, OperationHistoryRepository, ReflectionRepository, SectionRepository, SectionShortcutRepository,
-  TaskRepository, UserRepository,
+  TaskRepository, UserRepository, DailyDigestRepository,
 } from './interfaces';
 
-type StoredCollection = Exclude<keyof PrototypeDocument, 'schemaVersion' | 'workspaces'>;
+type StoredCollection = Exclude<keyof PrototypeDocument, 'schemaVersion' | 'workspaces' | 'dailyDigests'>;
 type StoredEntity = { id: string };
 
 abstract class JsonCollectionRepository<T extends StoredEntity> {
@@ -234,6 +234,27 @@ export class JsonAgentConnectionRepository
 {
   constructor(store: DataStore) { super(store, 'agentConnections'); }
   override find(id: AgentConnectionId): Promise<AgentConnection | null> { return super.find(id); }
+}
+
+/**
+ * Slice 88's digests: keyed by workspace, not by id, because a workspace has at most one and
+ * writing again replaces it.
+ */
+export class JsonDailyDigestRepository implements DailyDigestRepository {
+  constructor(private readonly store: DataStore) {}
+
+  async findForWorkspace(workspaceId: WorkspaceId): Promise<DailyDigest | null> {
+    const found = getActiveDocument(this.store).dailyDigests.find((digest) => digest.workspaceId === workspaceId);
+    return found === undefined ? null : structuredClone(found);
+  }
+
+  async save(digest: DailyDigest): Promise<void> {
+    assertCanMutateDataStore(this.store);
+    const digests = getActiveDocument(this.store).dailyDigests;
+    const index = digests.findIndex(({ workspaceId }) => workspaceId === digest.workspaceId);
+    if (index === -1) digests.push(structuredClone(digest));
+    else digests[index] = structuredClone(digest);
+  }
 }
 
 export class JsonUserRepository extends JsonCollectionRepository<User> implements UserRepository {

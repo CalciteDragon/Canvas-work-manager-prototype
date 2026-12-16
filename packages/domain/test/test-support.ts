@@ -1,6 +1,7 @@
 import { PrototypeDocumentSchema, SCHEMA_VERSION, type AgentConnection, type AgentConnectionId, type AgentPermission, type Project, type ProjectId, type ProjectSection, type Reflection, type Task, type PrototypeDocument, type OperationReceipt, type RedoResult, type ResolvedSectionShortcut, type SectionId, type UndoResult, type UserId, type WorkspaceId } from '@cwm/contracts';
 import { PERSONAS, SEED_NOW } from '@cwm/prototype-data';
-import { InMemoryDataStore, JsonActivityRepository, JsonAgentConnectionRepository, JsonMilestoneRepository, JsonOperationActionRepository, JsonOperationHistoryRepository, JsonProjectPageRepository, JsonProjectRepository, JsonReflectionRepository, JsonSectionRepository, JsonSectionShortcutRepository, JsonTaskRepository, JsonUserRepository, unitOfWorkFor } from '@cwm/repositories';
+import { InMemoryDataStore, JsonActivityRepository, JsonAgentConnectionRepository,
+  JsonDailyDigestRepository, JsonMilestoneRepository, JsonOperationActionRepository, JsonOperationHistoryRepository, JsonProjectPageRepository, JsonProjectRepository, JsonReflectionRepository, JsonSectionRepository, JsonSectionShortcutRepository, JsonTaskRepository, JsonUserRepository, unitOfWorkFor } from '@cwm/repositories';
 import type { ActorContext } from '../src/actor';
 import { PrototypeClock } from '../src/clock';
 import type { IdGenerator } from '../src/ids';
@@ -8,6 +9,7 @@ import { ActivityService } from '../src/activity-service';
 import type { LiveEventPublisher } from '../src/live-events';
 import { AgentConnectionService } from '../src/agent-connection-service';
 import { DashboardService } from '../src/dashboard-service';
+import { DailyDigestService } from '../src/daily-digest-service';
 import type { AIProvider } from '../src/ai-provider';
 import { PrototypeAIProvider } from '../src/prototype-ai-provider';
 import { ProjectPageService } from '../src/project-page-service';
@@ -191,6 +193,7 @@ export const buildHarness = (document: PrototypeDocument = twoPersonaDocument(),
   const reflections = new JsonReflectionRepository(store);
   const activities = new JsonActivityRepository(store);
   const agents = new JsonAgentConnectionRepository(store);
+  const digests = new JsonDailyDigestRepository(store);
   const users = new JsonUserRepository(store);
   const operationHistories = new JsonOperationHistoryRepository(store);
   const operationActions = new JsonOperationActionRepository(store);
@@ -327,7 +330,8 @@ export const buildHarness = (document: PrototypeDocument = twoPersonaDocument(),
     taskService: legacyTaskService,
     taskWriteService,
     progressService: new ProgressService({ projects, tasks }),
-    dashboardService: new DashboardService({ projects, tasks, sections, pages, activity, clock, ai: options.ai ?? new PrototypeAIProvider() }),
+    dashboardService: new DashboardService({ projects, tasks, sections, pages, activity, clock, ai: options.ai ?? new PrototypeAIProvider(), digests, agents }),
+    dailyDigestService: new DailyDigestService({ digests, activity, clock, unitOfWork }),
     agentService: new AgentConnectionService({ agents, activity, clock, ids, unitOfWork }),
     timelineService: new TimelineService({ projects, tasks, milestones, sections, pages }),
     reflectionService: legacyReflectionService,

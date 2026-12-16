@@ -5,7 +5,8 @@
 1. `main.ts` constructs `new SimulatedClock()` and
    `new SwitchableAIProvider(aiProviderFor(process.env.PROTOTYPE_AI_PROVIDER))`, passes
    both to `createApi` and to `new PrototypeRuntime({ persistence, clock, ai, aiProvider })`,
-   and mounts `createPrototypeRoutes(runtime, …)` beside the API routes.
+   and, in local mode only, mounts `createPrototypeRoutes(runtime, …)` beside the API routes.
+   Hosted mode (`CWM_MODE=hosted`) still builds the runtime but mounts no route of it.
 2. `GET /prototype/state` reads the runtime and the document: current seed name, the
    clock's simulated `now` (or `null`), the provider mode, the personas, the valid seed
    names, and every agent connection with its token (a fixture's, or since Slice 83 `prototype-` and the id of one made in the product).
@@ -59,7 +60,8 @@
 - **Notes carry real time and the current slice** — `CURRENT_SLICE` in
   `dev-panel-store.ts` is bumped when a slice starts; a forgotten bump files notes under
   the wrong slice.
-- **No auth, localhost only.**
+- **No auth, localhost only.** Hosted mode never mounts these routes; `hosted-host.test.ts`
+  asserts `/prototype/state`, `/seed`, `/reset` and `/clock` answer 404 there.
 
 ## Commands
 

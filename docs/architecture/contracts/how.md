@@ -118,6 +118,8 @@ a type with no schema, registered or not, is never checked
 | `ProjectArchiveSectionRecoverySchema` | const | Archive section entry's recovery metadata union | [API](../../api/miscellaneous/variables.html#ProjectArchiveSectionRecoverySchema) |
 | `ProjectArchiveResultSchema` | const | Ready-only root Archive result | [API](../../api/miscellaneous/variables.html#ProjectArchiveResultSchema) |
 | `ArchivedProjectsResultSchema` | const | Workspace archived-project recovery result | [API](../../api/miscellaneous/variables.html#ArchivedProjectsResultSchema) |
+| `WriteDailyDigestInputSchema` | const | `write_daily_digest`'s input: one to six trimmed lines of 1–300 characters (Slice 88) | [API](../../api/miscellaneous/variables.html#WriteDailyDigestInputSchema) |
+| `DailyDigestSchema` | const | A workspace's one stored, agent-written digest (Slice 88) | [API](../../api/miscellaneous/variables.html#DailyDigestSchema) |
 | `UndoOperationSchema` | const | Typed, versioned union of section operations and task/reflection add, update, archive and restore | [API](../../api/miscellaneous/variables.html#UndoOperationSchema) |
 | `SectionRemovalDispositionSchema` | const | `retained` or `deleted`, required on every removal payload | [API](../../api/miscellaneous/variables.html#SectionRemovalDispositionSchema) |
 | `OperationHistorySchema` | const | One actor's cursor, order high-water mark and revision in one project | [API](../../api/miscellaneous/variables.html#OperationHistorySchema) |
@@ -136,6 +138,7 @@ a type with no schema, registered or not, is never checked
 | `SectionWriteResultSchema` | const | Update and move: the section and a receipt, or `operation: null` for a true no-op | [API](../../api/miscellaneous/variables.html#SectionWriteResultSchema) |
 | `SectionFieldChangeSchema` | const | One recorded settings field (`title`, `config`, `collapsed`, `columnSpan`) with before and after values | [API](../../api/miscellaneous/variables.html#SectionFieldChangeSchema) |
 | `UndoConflictSchema` | const | One entity a transition would overwrite, with its typed next step | [API](../../api/miscellaneous/variables.html#UndoConflictSchema) |
+| `AgentConnectionSetupSchema` | const | Slice 83's setup answer; `auth` is `bearer` with a token or `oauth` (Slice 87) | [API](../../api/miscellaneous/variables.html#AgentConnectionSetupSchema) |
 | `assertActorIsAttributable` | function | The user/agent/system attribution rule, shared by events and operation histories | [API](../../api/miscellaneous/variables.html#assertActorIsAttributable) |
 | `ActivityHistoricalContextSchema` | const | Validated target label and owning project/root captured for durable audit | [API](../../api/miscellaneous/variables.html#ActivityHistoricalContextSchema) |
 | `ToolPermissionSchema` | const | Static grant or stored-operation-family discovery declaration | [API](../../api/miscellaneous/variables.html#ToolPermissionSchema) |

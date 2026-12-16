@@ -1,3 +1,4 @@
+import type { IncomingMessage } from 'node:http';
 import type { WorkspaceId } from '@cwm/contracts';
 import type { DataStore } from '@cwm/repositories';
 import { corsHeaders, type RawRouteHandler } from '../router.ts';
@@ -19,6 +20,15 @@ export const HEARTBEAT_INTERVAL_MS = 15_000;
 
 export interface EventStreamOptions {
   heartbeatMs?: number;
+  /**
+   * Slice 87, hosted mode: the stream's only access control. No live session is a 401 before
+   * any stream byte; a session scopes the stream to the owner's workspace and ends it when the
+   * session does. `?user=` is ignored. Absent locally, where the stream stays open (§51).
+   */
+  hosted?: {
+    session: (request: IncomingMessage) => { workspaceId: WorkspaceId; expiresAt: number } | null;
+    now?: () => number;
+  };
 }
 
 const json = (status: number, cors: Record<string, string>, body: unknown) => ({
@@ -54,7 +64,8 @@ export const createEventStreamHandler = (
   const heartbeatMs = options.heartbeatMs ?? HEARTBEAT_INTERVAL_MS;
 
   return (request, response) => {
-    const cors = corsHeaders(request.headers.origin);
+    // Hosted: one origin, so no CORS headers at all, as on every other hosted route.
+    const cors = options.hosted === undefined ? corsHeaders(request.headers.origin) : {};
 
     if ((request.method ?? 'GET') !== 'GET') {
       const { status, headers, body } = json(405, { ...cors, allow: 'GET' }, { error: 'method_not_allowed' });
@@ -63,8 +74,21 @@ export const createEventStreamHandler = (
       return;
     }
 
-    const requested = new URL(request.url ?? '/', 'http://127.0.0.1').searchParams.get('user');
     let workspaceId: WorkspaceId | undefined;
+    let endsAt: number | undefined;
+    if (options.hosted !== undefined) {
+      const session = options.hosted.session(request);
+      if (session === null) {
+        const { status, headers, body } = json(401, cors, { error: 'unauthorized', message: 'sign in to use this workspace' });
+        response.writeHead(status, headers);
+        response.end(body);
+        return;
+      }
+      workspaceId = session.workspaceId;
+      endsAt = session.expiresAt;
+    }
+
+    const requested = options.hosted === undefined ? new URL(request.url ?? '/', 'http://127.0.0.1').searchParams.get('user') : null;
     if (requested !== null) {
       const user = store.snapshot().users.find(({ id }) => id === requested);
       if (user === undefined) {
@@ -91,8 +115,16 @@ export const createEventStreamHandler = (
     // `stop()` already tears the socket down with `closeAllConnections()`; this is what
     // stops the timer and the subscription from outliving it. Without it every reload of a
     // browser tab leaks one of each for the life of the host.
+    // Hosted: the stream may not outlive the session it was opened with. The client sees the
+    // stream close, checks `/api/me`, and goes to sign-in.
+    const now = options.hosted?.now ?? Date.now;
+    const expiry =
+      endsAt === undefined ? undefined : setTimeout(() => response.end(), Math.max(0, Math.min(endsAt - now(), 2_147_000_000)));
+    expiry?.unref();
+
     response.on('close', () => {
       clearInterval(heartbeat);
+      if (expiry !== undefined) clearTimeout(expiry);
       unsubscribe();
     });
   };

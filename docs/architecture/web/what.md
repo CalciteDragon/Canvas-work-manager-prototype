@@ -28,6 +28,22 @@ C4Component
 composition root, which is the one place a development surface may attach to a
 production-shaped shell.
 
+The hosted build (Slice 87) replaces the top of that picture and leaves the rest alone:
+
+```mermaid
+flowchart LR
+  main["main.hosted.ts"] --> happ["HostedApp<br/>AppShell, no dev panel"]
+  main --> hcfg["hostedAppConfig"]
+  hcfg --> hid["HostedIdentityProvider<br/>/api/me, 401 → SIGN_IN"]
+  hcfg --> hgw["withSignInOnUnauthorized<br/>(PrototypeWorkManagerGateway)"]
+  hcfg --> hlive["HostedLiveUpdates<br/>same-origin EventSource"]
+  hcfg --> hroutes["hostedRoutes<br/>routes without prototype/*"]
+  hid --> signin["/auth/login"]
+  hgw --> signin
+  hlive --> signin
+```
+
+
 Then the features. None of them reaches the host directly — every one goes through the
 adapters `core/` provides:
 
@@ -64,7 +80,7 @@ C4Component
 | `/projects/:projectId` | `ProjectWorkspaceShell` | A root opens on Home; a subproject on its work canvas |
 | `/calendar` | `CalendarPage` (lazy) | Not built yet (Slice 18): `UnavailablePage` with Go to Home, not in the sidebar, marks nothing current (Slice 85.4 RP); lazy since Slice 79 (Q8 (a)) |
 | `/search` | `SearchPage` (lazy) | Not built yet (Slice 21): as `/calendar` (Slice 85.4 RP); lazy since Slice 81 (Q12 (a)) |
-| `/settings` | `SettingsPage` (lazy) | Lazy since Slice 81 (Q12 (a)) |
+| `/settings` | `SettingsPage` (lazy) | Lazy since Slice 81 (Q12 (a)); an Account group with Sign out where `SIGN_OUT` is provided (hosted, Slice 87) |
 | `/settings/agents` | `AgentConnectionsPage` (lazy) | §53; lazy since Slice 79 (Q8 (a)) |
 | `/settings/archived-projects` | `ArchivedProjectsPage` (lazy) | Workspace recovery, independent of optional Archive pages; lazy since Slice 80 (Q1 (a)); its intro says sections and tasks are only in a project’s Archive (Slice 82.3 R4.3) |
 | `/prototype/design` | `DesignLabPage` (lazy) | §67 |
@@ -93,13 +109,15 @@ header's history (Slice 41).
 | Part | Path | Role |
 |---|---|---|
 | `App`, `appConfig`, `routes` | `src/app/app.ts`, `app.config.ts`, `app.routes.ts` | Bootstrap, adapters, route map |
+| `HostedApp`, `hostedAppConfig`, `hostedRoutes` | `src/main.hosted.ts`, `src/app/app.hosted.ts`, `app.config.hosted.ts`, `app.routes.hosted.ts` | The hosted build's bootstrap, adapters and routes (Slice 87) |
+| Hosted adapters | `src/app/hosted/` | `HostedIdentityProvider`, `HostedLiveUpdates`, `withSignInOnUnauthorized`, `SIGN_IN` — [core](core/overview.md) describes how they fit the ports |
 | Core | `src/app/core/` | [core](core/overview.md) |
 | Projects | `src/app/features/projects/` | [projects](projects/overview.md) |
 | Dashboard | `src/app/features/dashboard/` | [dashboard](dashboard/overview.md) |
 | Tasks | `src/app/features/tasks/` | [tasks](tasks/overview.md) |
 | Prototype tooling | `src/app/prototype/` | [prototype-tooling](prototype-tooling/overview.md) |
-| Activity | `src/app/features/activity/` | `ActivityFeed`, `ActivityStore`; current-name display with captured-label fallback supplied by the host; a `project.section_*`, `project.page_*` or `project.shortcut_*` event's line is its write-time `summary` ("Added the Lighting jobs section", "Enabled the Reflections page"), since it records against its project (Slice 84 R5.1); each actor is a `.pill` with an `IconName` mark and a word; rows that arrive after the feed's first render fade in with opacity only (`activity__row--arriving`), and both hosts mount it only after their read lands; a row puts the event's words on their own line above the badge and the time, at every width ([decision](../../decisions/2026-12-widget-rows-put-the-title-above-the-meta.md)) |
-| Settings | `src/app/features/settings/` | `SettingsPage`; `agents/AgentConnectionsPage` (Connect agent in the header opens `AgentConnectDialog`, a name and `AgentPermissionGroups` with the four reads preset, then a setup step built by `agentClientSettings`; Done focuses the new card's heading; each live card's Connection setup (named "Connection setup for X", as Revoke is named by its agent) reopens the same step from `agents.setup`, with Try again on a failed read, and closing it focuses that button; each agent's permissions a fieldset under its name; a failed change said in that card as "Couldn’t change &lt;permission&gt; for &lt;agent&gt;." and `writeFailure`'s ending (Try again, or why a refusal was refused), linked from the box, the reason under Details; Revoke named by its agent; a failed list read is a `FailureMessage` with Try again; Revoke opens `AgentRevokeConfirm`, which keeps a failure in itself (after a refusal Cancel alone stays), and a revoked card draws one sentence after its Revoked pill ("It can’t make calls, and none of its permissions apply.", Slice 85.2 C3) and no grant, Revoke or Connection setup; with Modify tasks and not Read tasks a live card says what that allows (`data-agent-tasks-without-read`, C3); each card has a `role="status"` line: "Saving…", then "Saved. X’s next call uses it." for `TOAST_DISMISS_MS`, or, after Revoke, the revoked card's one sentence (`REVOKED_SENTENCE`), drawn statically instead only while that line is empty (Slice 84 R8); the grant is `AgentPermissionGroups`' four groups, two columns from 48rem, in a card capped at `--layout-reading-width`; busy is per card, `aria-disabled` with the saving card's clicks prevented, so other cards stay operable), `AgentConnectionsStore`; `archived-projects/ArchivedProjectsPage`, `ArchivedProjectsStore`; Appearance is a group of shared `.radio`s |
+| Activity | `src/app/features/activity/` | `ActivityFeed`, `ActivityStore`; current-name display with captured-label fallback supplied by the host; a `project.section_*`, `project.page_*` or `project.shortcut_*` event's line is its write-time `summary` ("Added the Lighting jobs section", "Enabled the Reflections page"), since it records against its project (Slice 84 R5.1), and so is a `digest.*` event's ("Wrote the daily digest"), which records against the agent's connection (Slice 88); each actor is a `.pill` with an `IconName` mark and a word; rows that arrive after the feed's first render fade in with opacity only (`activity__row--arriving`), and both hosts mount it only after their read lands; a row puts the event's words on their own line above the badge and the time, at every width ([decision](../../decisions/2026-12-widget-rows-put-the-title-above-the-meta.md)) |
+| Settings | `src/app/features/settings/` | `SettingsPage`; `agents/AgentConnectionsPage` (Connect agent in the header opens `AgentConnectDialog`, a name and `AgentPermissionGroups` with the four reads preset and the grants sent in the groups' order, then a setup step built by `agentClientSettings` from the setup's `auth` — a token with HTTP and stdio snippets for `bearer`, a connector address and a `claude mcp add --transport http` command for `oauth` — with focus on the token or the address; Done focuses the new card's heading; each live card's Connection setup (named "Connection setup for X", as Revoke is named by its agent) reopens the same step from `agents.setup`, with Try again on a failed read, and closing it focuses that button; each agent's permissions a fieldset under its name; a failed change said in that card as "Couldn’t change &lt;permission&gt; for &lt;agent&gt;." and `writeFailure`'s ending (Try again, or why a refusal was refused), linked from the box, the reason under Details; Revoke named by its agent; a failed list read is a `FailureMessage` with Try again; Revoke opens `AgentRevokeConfirm`, which keeps a failure in itself (after a refusal Cancel alone stays), and a revoked card draws one sentence after its Revoked pill ("It can’t make calls, and none of its permissions apply.", Slice 85.2 C3) and no grant, Revoke or Connection setup; with Modify tasks and not Read tasks a live card says what that allows (`data-agent-tasks-without-read`, C3); each card has a `role="status"` line: "Saving…", then "Saved. X’s next call uses it." for `TOAST_DISMISS_MS`, or, after Revoke, the revoked card's one sentence (`REVOKED_SENTENCE`), drawn statically instead only while that line is empty (Slice 84 R8); the grant is `AgentPermissionGroups`' five groups (eight grants; the fifth, Daily digest, is Write daily digest, Slice 88), two columns from 48rem, in a card capped at `--layout-reading-width`; busy is per card, `aria-disabled` with the saving card's clicks prevented, so other cards stay operable), `AgentConnectionsStore`; `archived-projects/ArchivedProjectsPage`, `ArchivedProjectsStore`; Appearance is a group of shared `.radio`s |
 | Places not built yet, not found | `src/app/features/calendar/`, `features/search/`, `shared/components/placeholder-page/` | `CalendarPage`, `SearchPage` (Slice 85.4 RP: plain words over `UnavailablePage`, no slice or §), `NotFoundPage`; the `placeholder-page/` folder holds only `NotFoundPage` since `PlaceholderPage` was deleted (85.4) |
 | Unavailable page | `src/app/shared/components/unavailable-page/` | `UnavailablePage` — the shared layout of an unavailable project, the `**` page and the two places not built yet (`/calendar`, `/search`): route-focus heading, one sentence, Go to Home, no Try again or Details; a caller may project one more control |
 | Markdown renderer | `src/app/shared/components/markdown-renderer/` | `renderMarkdown` and `MarkdownRenderer`, loaded with the section body |

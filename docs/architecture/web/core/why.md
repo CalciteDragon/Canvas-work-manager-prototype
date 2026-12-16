@@ -22,7 +22,9 @@ the adapters on the prototype's side, and the shell that every route shares.
 
 ## The shape, and the alternatives rejected
 
-**Interfaces behind tokens; `app.config.ts` names the implementations.** Rejected:
+**Interfaces behind tokens; the composition roots name the implementations.** That means
+`app.config.ts`, and since Slice 87 `app.config.hosted.ts`, whose hosted adapters live outside
+`core/` in `src/app/hosted/`. Rejected:
 Angular's `providedIn: 'root'` on the concrete classes — it would let a component inject
 `PrototypeWorkManagerGateway` directly and nothing would stop it.
 
@@ -75,7 +77,9 @@ the false "No projects yet"
 
 ## Consequences
 
-- Swapping in a real API is one adapter file per port and one edit in `app.config.ts`.
+- Swapping in a real API is one adapter file per port and one edit in a composition root. The
+  hosted build is the worked example: three hosted adapters and `app.config.hosted.ts`, with no
+  change to any store.
 - Every component test uses `core/gateway/testing`'s fake and `core/live/testing`'s
   fake; none needs the host.
 - A store author has three rules to remember: read through the interface, guard
@@ -91,6 +95,7 @@ the false "No projects yet"
 - [Actionable Archive and archived-project recovery](../../../decisions/2026-09-actionable-archive-and-archived-projects.md) — the shared gateway keeps workspace Settings off HTTP details.
 
 - [The gateway interface grows with its implementations](../../../decisions/2026-08-gateway-surface-grows-with-implementations.md)
+- [The browser session is a signed cookie](../../../decisions/2026-12-browser-session-is-a-signed-cookie.md) — why the hosted adapters send no header and the stream needs no `?user=`
 - [What an `Identity` is, and where it comes from](../../../decisions/2026-08-identity-contract-and-me-route.md)
 - [Latency and failure injection live in the client, not the host](../../../decisions/2026-08-latency-and-failure-live-in-the-client.md)
 - [How live reconnects recover derived project views](../../../decisions/2026-08-live-recovery-invalidates-derived-views.md)

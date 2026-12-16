@@ -4,7 +4,7 @@ import { readFile, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ArchivedProjectsResultSchema, ProjectArchiveResultSchema, ProjectJournalResultSchema, ProjectTodosResultSchema, PrototypeDocumentSchema, TaskWriteResultSchema } from '@cwm/contracts';
-import { createToolRegistry, toolPermission, SPEC_TOOL_NAMES } from '@cwm/mcp-tools';
+import { toolPermission, SPEC_TOOL_NAMES } from '@cwm/mcp-tools';
 import { buildSeed, writeSeedFile } from '@cwm/prototype-data';
 import { SimulatedClock } from '@cwm/domain';
 import {
@@ -21,10 +21,11 @@ import {
   JsonSectionShortcutRepository,
   JsonTaskRepository,
   JsonUserRepository,
+  JsonDailyDigestRepository,
   unitOfWorkFor,
 } from '@cwm/repositories';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createApi } from '../api/services.ts';
+import { createApi, toolRegistryFor } from '../api/services.ts';
 import { LiveEventHub } from '../events/hub.ts';
 import { loadPersistence } from '../persistence/store.ts';
 import {
@@ -57,6 +58,7 @@ const inMemoryPersistence = (projectWrite = false) => {
     activities: new JsonActivityRepository(store),
     agents: new JsonAgentConnectionRepository(store),
     users: new JsonUserRepository(store),
+    digests: new JsonDailyDigestRepository(store),
     operationHistories: new JsonOperationHistoryRepository(store),
     operationActions: new JsonOperationActionRepository(store),
     unitOfWork: unitOfWorkFor(store),
@@ -66,21 +68,7 @@ const inMemoryPersistence = (projectWrite = false) => {
 const buildServer = (projectWrite = false) => {
   const persistence = inMemoryPersistence(projectWrite);
   const api = createApi(persistence);
-  const registry = createToolRegistry({
-    projects: api.projects,
-    pages: api.pages,
-    todos: api.todos,
-    archive: api.archive,
-    archivedProjects: api.archivedProjects,
-    journal: api.journal,
-    tasks: api.tasks,
-    reflections: api.reflections,
-    sections: api.sections,
-    shortcuts: api.shortcuts,
-    dashboard: api.dashboard,
-    workspace: api.workspace,
-    history: api.history,
-  });
+  const registry = toolRegistryFor(api);
   const authenticate = vi.spyOn(api.authenticator!, 'authenticate');
   const handler = createAuthenticatedMcpHandler({ registry, authenticator: api.authenticator! });
   return { api, authenticate, handler, persistence, registry };
@@ -234,12 +222,7 @@ const diskHarness = async () => {
   const events = new LiveEventHub();
   const clock = new SimulatedClock();
   const api = createApi(persistence, { events, clock });
-  const registry = createToolRegistry({
-    projects: api.projects, pages: api.pages, todos: api.todos, archive: api.archive,
-    archivedProjects: api.archivedProjects, journal: api.journal, tasks: api.tasks,
-    reflections: api.reflections, sections: api.sections, shortcuts: api.shortcuts,
-    dashboard: api.dashboard, workspace: api.workspace, history: api.history,
-  });
+  const registry = toolRegistryFor(api);
   const handler = createAuthenticatedMcpHandler({ registry, authenticator: api.authenticator! });
   const bytes = () => readFile(path, 'utf8');
   const document = async () => PrototypeDocumentSchema.parse(JSON.parse(await bytes()));

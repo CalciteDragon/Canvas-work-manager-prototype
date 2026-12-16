@@ -54,6 +54,9 @@
               "optimization": false,
               "extractLicenses": false,
               "sourceMap": true
+            },
+            "hosted": {
+              "browser": "src/main.hosted.ts"
             }
           },
           "defaultConfiguration": "production"

@@ -13,7 +13,8 @@
    `failureOf(dashboard)` lets the frame render a widget's own failure in its place without
    mounting the widget; only the digest has one. Its Try again emits `retry`, and the page calls
    `retryDigest()`, a quiet re-read with `digestPending` for the frame's `pending`.
-5. On a live frame the store re-reads quietly; on `prototype.reloaded` the tab reloads. The Recent
+5. On a live frame the store re-reads quietly (every type but `agent_connection.*`, so
+   `digest.written` refreshes the digest, Slice 88); on `prototype.reloaded` the tab reloads. The Recent
    Agent Activity widget reuses `ActivityFeed`, so a removed row displays its captured historical
    label supplied by the host rather than disappearing.
 6. In an empty workspace (Slice 79) the page's optional `SHELL_COMMANDS` says
@@ -33,6 +34,10 @@
 7. The digest renders its prose, then up to five of `today.overdue` as `data-digest-overdue`
    rows linking through `taskOwnerLink` (`shared/projects/task-link.ts`), then "and N more overdue" when there are more
    (Slice 79). Like every widget row, it stacks its title, meta and project on their own lines. A `null` digest never mounts the widget, so the failure shows alone.
+   Its source line is `authorLine` for `source: 'agent'` — "Written by &lt;author&gt;, &lt;instant&gt;", the
+   shared `instant` format in UTC — and otherwise the provider line, plus
+   `data-widget-digest-hint` "Ask your agent to write today’s digest." under the built-in one
+   (Slice 88). The overdue rows stay beneath either.
 8. Switching persona reloads the page; the new persona's list and query produce a
    different dashboard with nothing in this feature knowing why.
 

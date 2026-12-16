@@ -51,3 +51,8 @@ experiments, or per-section AI summaries) may argue for a more general
 Slice 24 builds AI project summaries and any second AI-shaped surface appears. If a third
 method is needed, that is the moment to ask whether §42's shape is still the right one and
 to correct the spec rather than quietly widen the interface.
+
+*Amended 2026-12-16 (Slice 88):* Daily Digest still goes through `AIProvider` when no agent has
+written one in the last 24 hours. A connected agent's digest, written with `write_daily_digest`,
+wins over it; no key is needed anywhere
+([decision](2026-12-agents-write-the-daily-digest.md)).

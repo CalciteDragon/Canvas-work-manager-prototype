@@ -58,6 +58,13 @@ can confirm a write and undo it without importing another feature's store.
   creation form without injecting `ShellStore` (Slice 79,
   [decision](../../../decisions/2026-11-empty-workspace-offers-the-first-project.md)).
 
+The hosted build (Slice 87) implements the same ports from outside `core/`, in
+`apps/web/src/app/hosted/`: `HostedIdentityProvider` (`/api/me` with the session cookie),
+`HostedLiveUpdates` (the same-origin stream, no `?user=`), and `withSignInOnUnauthorized`, a
+proxy around `PrototypeWorkManagerGateway` that sends the browser to sign-in on an
+`unauthorized` refusal. All three use the `SIGN_IN` token (`/auth/login`). Only
+`app.config.hosted.ts` provides them, so nothing in `core/` knows a hosted mode exists.
+
 ## Not responsible for
 
 - Feature state: pages provide their own stores ([projects](../projects/overview.md),

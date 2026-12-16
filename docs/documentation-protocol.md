@@ -19,7 +19,7 @@ docs/
 ├── architecture/                  the system tree — one folder per system, four files per folder
 │   ├── overview.md  why.md  what.md  how.md        level 0: the whole prototype
 │   ├── contracts/ domain/ repositories/ mcp-tools/ prototype-data/
-│   ├── prototype-host/  ├── api/ mcp-transport/ live-updates/ prototype-runtime/
+│   ├── prototype-host/  ├── api/ auth/ mcp-transport/ live-updates/ prototype-runtime/
 │   ├── web/             ├── core/ projects/ dashboard/ tasks/ prototype-tooling/
 │   └── testing/
 ├── decisions/                     the §78 decision log, one small entry per answered question
@@ -84,7 +84,7 @@ an app, or a coherent subsystem inside one. The tree today:
 - level 0 — the whole prototype (`docs/architecture/`)
 - level 1 — the five workspace packages and two runtime apps, plus `testing/` for the cross-cutting
   verification system
-- level 2 — subsystems of the host (`api`, `mcp-transport`, `live-updates`,
+- level 2 — subsystems of the host (`api`, `auth`, `mcp-transport`, `live-updates`,
   `prototype-runtime`) and of the web app (`core`, `projects`, `dashboard`, `tasks`,
   `prototype-tooling`)
 

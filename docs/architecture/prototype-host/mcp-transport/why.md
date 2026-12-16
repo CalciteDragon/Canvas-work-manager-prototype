@@ -75,8 +75,10 @@ instead. The domain, not this transport, enforces the selected grant
 - A stdio agent's write does not appear in the browser; the guide says so and says why.
 - The tool list is public and unfiltered by grant; the metadata tells a client what each
   tool needs before it calls.
-- Nothing here should grow toward OAuth (§80). Slice 22's confirmations, if built, use
-  the protocol's own input-required pattern, not a new auth layer.
+- Nothing in the local transport grows toward OAuth. Hosted mode's OAuth is a separate
+  endpoint, `mcp/hosted.ts`, over the same `createWorkManagerMcpServer`; local tokens never
+  reach it ([auth](../auth/why.md)). Slice 22's confirmations, if built, use the protocol's own
+  input-required pattern, not a new auth layer.
 
 ## Decisions that shape this system
 
@@ -88,6 +90,7 @@ instead. The domain, not this transport, enforces the selected grant
 - [MCP tools advertise their required permission in namespaced metadata](../../../decisions/2026-08-mcp-tool-permission-metadata.md)
 - [Undo and Redo advertise and enforce one grant per stored operation family](../../../decisions/2026-09-operation-family-permissions.md)
 - [What the tool registry knows about MCP](../../../decisions/2026-08-tool-registry-is-transport-free.md) — the three obligations this transport inherited
+- [Agents connect to a per-connection URL](../../../decisions/2026-12-agents-connect-to-a-per-connection-url.md) — the hosted endpoint beside this one
 
 ## Spec sections
 

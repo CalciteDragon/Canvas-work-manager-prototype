@@ -15,6 +15,7 @@ import {
   JsonSectionShortcutRepository,
   JsonTaskRepository,
   JsonUserRepository,
+  JsonDailyDigestRepository,
   unitOfWorkFor,
   type DataStore,
 } from '@cwm/repositories';
@@ -57,6 +58,8 @@ export interface Persistence {
   /** §52's connections and the users that own them, for §51's authenticator and §53's UI. */
   agents: JsonAgentConnectionRepository;
   users: JsonUserRepository;
+  /** Slice 88: one agent-written digest per workspace. */
+  digests: JsonDailyDigestRepository;
   /** Per-actor, per-project Undo/Redo histories and their actions, beside the collections they change. */
   operationHistories: JsonOperationHistoryRepository;
   operationActions: JsonOperationActionRepository;
@@ -64,8 +67,10 @@ export interface Persistence {
 }
 
 /** Seeds on first run so a fresh clone can `curl` without a setup step (§76). */
-export const loadPersistence = async (path = dataFilePath()): Promise<Persistence> => {
-  if (!(await exists(path))) await writeSeedFile(undefined, { targetPath: path });
+export const loadPersistence = async (path = dataFilePath(), options: { ownerOnly?: boolean; seed?: string } = {}): Promise<Persistence> => {
+  // Slice 87: the hosted first boot keeps only the owner persona and workspace. An existing file
+  // is never reseeded, hosted or not.
+  if (!(await exists(path))) await writeSeedFile(options.seed, { targetPath: path, ownerOnly: options.ownerOnly === true });
 
   const store = await JsonDataStore.load(path);
   return {
@@ -81,6 +86,7 @@ export const loadPersistence = async (path = dataFilePath()): Promise<Persistenc
     activities: new JsonActivityRepository(store),
     agents: new JsonAgentConnectionRepository(store),
     users: new JsonUserRepository(store),
+    digests: new JsonDailyDigestRepository(store),
     operationHistories: new JsonOperationHistoryRepository(store),
     operationActions: new JsonOperationActionRepository(store),
     unitOfWork: unitOfWorkFor(store),

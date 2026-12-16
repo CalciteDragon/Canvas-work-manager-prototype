@@ -25,6 +25,9 @@ resolution (§62).
 - Filter by persona: `?user=<personaId>` scopes a subscription to one workspace; without
   it (`curl` debugging) the stream carries everything. The workspace id itself never
   travels to the browser.
+- Hosted mode (Slice 87): the session cookie is the stream's access control. No live session
+  gets 401 before any stream byte, `?user=` is ignored, the subscription is scoped to the owner's
+  workspace, and the stream ends when the session expires ([auth](../auth/overview.md)).
 - Send the SDK-independent SSE framing, including a `retry` hint so the reconnect cadence
   is the host's decision.
 - Announce `prototype.reloaded` when the document, clock or provider is replaced, so

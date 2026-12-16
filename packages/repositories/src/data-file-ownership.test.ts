@@ -69,6 +69,7 @@ describe('acquireDataFileOwnership', () => {
       kind: 'http-host',
       acquiredAt: expect.any(String),
       dataPath,
+      host: expect.any(String),
     });
     expect(record.nonce).toMatch(/^[0-9a-f-]{36}$/);
     expect(ownership.ownerPath).toBe(join(directory, 'new', 'data.json.owner'));
@@ -177,6 +178,29 @@ describe('acquireDataFileOwnership', () => {
     await expect(acquireDataFileOwnership(dataPath, options({ pid: 602, isAlive: alive(601) })))
       .rejects.toThrow(`if pid 601 is not a Canvas Work Manager process, delete this file: ${ownerPath}`);
     expect(await readFile(ownerPath, 'utf8')).toBe(before);
+  });
+
+  it('reclaims a record written by another host even when its pid is alive here (Slice 87, container redeploys)', async () => {
+    const { dataPath, ownerPath } = await scratch();
+    await writeRecord(ownerPath, { pid: 1, nonce: 'old-container', kind: 'http-host', host: 'srv-old' });
+
+    const ownership = await acquireDataFileOwnership(dataPath, options({ pid: 7, isAlive: alive(1), hostname: 'srv-new', reclaimForeignHosts: true }));
+
+    expect(await readRecord(ownerPath)).toMatchObject({ pid: 7, nonce: ownership.record.nonce, host: 'srv-new' });
+  });
+
+  it('refuses a live owner from another host unless told to reclaim foreign hosts (local hostnames can change)', async () => {
+    const { dataPath, ownerPath } = await scratch();
+    await writeRecord(ownerPath, { pid: 1, nonce: 'renamed-laptop', kind: 'http-host', host: 'laptop.local' });
+    await expect(acquireDataFileOwnership(dataPath, options({ pid: 7, isAlive: alive(1), hostname: 'laptop-2.local' }))).rejects.toBeInstanceOf(DataFileInUseError);
+  });
+
+  it('still refuses a live owner on the same host', async () => {
+    const { dataPath } = await scratch();
+    const ownerPath = `${dataPath}.owner`;
+    await writeRecord(ownerPath, { pid: 1, nonce: 'live', kind: 'http-host', host: 'srv-a' });
+
+    await expect(acquireDataFileOwnership(dataPath, options({ pid: 7, isAlive: alive(1), hostname: 'srv-a' }))).rejects.toBeInstanceOf(DataFileInUseError);
   });
 
   it('reclaims a dead owner with a new nonce and leaves no reclaim file behind', async () => {

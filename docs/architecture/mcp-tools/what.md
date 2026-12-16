@@ -30,7 +30,7 @@ flowchart LR
 Each file in `src/tools/` exports the definitions for one entity group; the registry
 concatenates them in `SPEC_TOOL_NAMES` order and exposes `list`, `get` and `call`.
 
-## The thirty-eight tools
+## The thirty-nine tools
 
 | Group | Tools | Grant(s) |
 |---|---|---|
@@ -42,6 +42,7 @@ concatenates them in `SPEC_TOOL_NAMES` order and exposes `list`, `get` and `call
 | | `undo_operation`, `redo_operation` — run the next action of the connection's history in that direction | stored family: `projects.write`, `tasks.write` or `reflections.write` |
 | Shortcuts | `list_section_shortcuts`, `add_section_shortcut`, `remove_section_shortcut` | `projects.read` / `projects.write` |
 | Workspace | `search_workspace`, `get_upcoming_work`, `get_dashboard_context` | `workspace.read` |
+| Daily digest | `write_daily_digest` — one to six lines that replace the workspace's digest on Home (Slice 88) | `digest.write` |
 | Pages | `list_project_pages`, `set_project_page_enabled`, `get_project_todos`, `get_project_archive`, `get_project_journal` | `projects.*`; the toggle answers `{ page, operation }` with a `null` receipt for a no-op; the three derived pages add `tasks.read` and, for Archive and journal, `reflections.read`; for an archived root, Todos and journal answer no rows and `hiddenItemCount` (Slice 79) |
 
 The registry's order is the order `tools/list` returns; §54 names the shortcut tools
@@ -49,7 +50,7 @@ without ordering them, so their position is the slice's choice.
 
 `create_project` records `project.add` in the created project's history. Its Undo removes only an
 unchanged project and canonical page with no dependents; its Redo recreates both with the same ids.
-The tool count is thirty-eight. `list_archived_projects` returns the current workspace's
+The tool count is thirty-nine. `list_archived_projects` returns the current workspace's
 archived roots and subprojects with live ancestors; restoring one still calls the existing
 `restore_project` tool with an explicit non-archived status.
 
@@ -88,3 +89,5 @@ Slice 77: get_dashboard_context and get_upcoming_work return each task’s canon
 Slice 85.2 R14: each `activeProjects` row of get_dashboard_context carries the project's `formula`, and its `percentage` is the project's own figure by that formula, the same as the header; it arrives through the shared `DashboardProjectSchema`, so no handler changed. `contract.test.ts` and `stdio.test.ts` parse the result through `DashboardResultSchema`, and no acceptance script reads the tool.
 
 Slice 78: get_dashboard_context's description says `dailyDigest` is null when the AI provider failed; `contract.test.ts` asserts the null digest and that no provider text reaches the result, and the harness takes an `ai` provider for it.
+
+Slice 88: `write_daily_digest` lives in `tools/workspace.ts` and calls `WorkManagerServices.digest` (`DailyDigestService`). `get_dashboard_context`'s description says a digest with `source: "agent"` was written by a connected agent in the last 24 hours, possibly the caller.

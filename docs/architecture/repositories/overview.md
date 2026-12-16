@@ -19,7 +19,8 @@ canonical-page removal is available only to that preflighted domain inverse.
 - Define `ProjectRepository`, `ProjectPageRepository`, `TaskRepository`,
   `SectionRepository`, `SectionShortcutRepository`, `MilestoneRepository`,
   `ReflectionRepository`, `ActivityRepository`, `AgentConnectionRepository`,
-  `UserRepository`, `OperationHistoryRepository` and `OperationActionRepository`, plus the query
+  `UserRepository`, `DailyDigestRepository` (Slice 88: one per workspace, `save` replaces it),
+  `OperationHistoryRepository` and `OperationActionRepository`, plus the query
   semantics they share.
 - Provide the unit of work: provisional state that is isolated until commit, rejected
   when stale or written from outside, and persisted once per operation.
@@ -28,7 +29,8 @@ canonical-page removal is available only to that preflighted domain inverse.
 - Validate the document as a whole on load and on every commit
   (`validateDocumentIntegrity`): schema, duplicate ids, dangling references, workspace
   scope, the ownership invariants the archive phase added, retired section types in sections and
-  in recreating history snapshots, and operation histories' scope and ordering (never their
+  in recreating history snapshots, at most one daily digest per workspace written by one of that
+  workspace's own connections (Slice 88), and operation histories' scope and ordering (never their
   payloads' references). Activity identity is also checked: a removed
   task/reflection target is valid only with complete matching captured context and canonical
   owning project/root records.
@@ -37,7 +39,8 @@ canonical-page removal is available only to that preflighted domain inverse.
 - Persist with temp-file-and-rename so a crash cannot leave a truncated file.
 - Guard each canonical file with one advisory owner record, `<data file>.owner`
   (`acquireDataFileOwnership`, Slice 54), so separate processes take turns writing it rather
-  than overwriting each other. A dead owner's record is reclaimed only under a nonce check.
+  than overwriting each other. A dead owner's record, or one written by another host when the acquirer asks for that (the hosted host, Slice 87), is
+  reclaimed only under a nonce check.
 - Swap the whole document from inside a unit of work, which is how the development
   panel loads a seed without a restart.
 

@@ -249,5 +249,6 @@
   "activityEvents": [],
   "agentConnections": [],
   "operationHistories": [],
-  "operationActions": []
+  "operationActions": [],
+  "dailyDigests": []
 }

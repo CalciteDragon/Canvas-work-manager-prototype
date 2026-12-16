@@ -88,3 +88,9 @@ stores only a hash, which §80 keeps out of the prototype.
 connection's owner: `POST /api/agent-connections` and `GET /api/agent-connections/:id/setup` answer
 `AgentConnectionSetup` (the connection, its token and the host's own `mcpUrl`). Both refuse an agent
 bearer with 403. `GET /api/agent-connections` still answers bare connections.
+
+**Amended, 2026-12-15 (Slice 87).** Local only. In hosted mode (`CWM_MODE=hosted`) no fixture or
+derived token authenticates anywhere: agents sign in through AuthKit at their connection's own address
+`/mcp/c/<id>`, and the setup answers `auth: { kind: 'oauth' }` with no token
+([decision](2026-12-agents-connect-to-a-per-connection-url.md)). Locally the setup's token moved
+into `auth: { kind: 'bearer', token }`.

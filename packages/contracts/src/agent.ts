@@ -15,6 +15,8 @@ export const AgentPermissionSchema = z.enum([
   'reflections.read',
   'reflections.write',
   'workspace.read',
+  /** Slice 88: `write_daily_digest`. */
+  'digest.write',
 ]);
 export type AgentPermission = z.infer<typeof AgentPermissionSchema>;
 
@@ -66,8 +68,8 @@ export const CreateAgentConnectionInputSchema = z.object({
 export type CreateAgentConnectionInput = z.infer<typeof CreateAgentConnectionInputSchema>;
 
 /**
- * Slice 83: what a client needs to reach one connection — the connection, the bearer token
- * that points at it, and the host's own MCP endpoint. Answered by
+ * Slice 83: what a client needs to reach one connection — the connection, how to
+ * authenticate (Slice 87: a bearer token locally, OAuth when hosted), and its MCP endpoint. Answered by
  * `POST /api/agent-connections` and `GET /api/agent-connections/:id/setup`, to the person
  * who owns the connection only.
  *
@@ -77,8 +79,17 @@ export type CreateAgentConnectionInput = z.infer<typeof CreateAgentConnectionInp
  */
 export const AgentConnectionSetupSchema = z.object({
   connection: AgentConnectionSchema,
-  token: z.string().min(1),
   mcpUrl: z.url(),
+  /**
+   * How a client authenticates at `mcpUrl` (Slice 87). `bearer`: the local prototype's
+   * pointer token, sent as `Authorization: Bearer`. `oauth`: the hosted mode, where the client
+   * signs in through the auth provider and there is no token to show. The dialog renders what
+   * this says; it never infers a mode.
+   */
+  auth: z.discriminatedUnion('kind', [
+    z.object({ kind: z.literal('bearer'), token: z.string().min(1) }),
+    z.object({ kind: z.literal('oauth') }),
+  ]),
 });
 export type AgentConnectionSetup = z.infer<typeof AgentConnectionSetupSchema>;
 

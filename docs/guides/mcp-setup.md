@@ -1,11 +1,14 @@
 # MCP setup
 
-Canvas Work Manager serves the same thirty-eight tools over Streamable HTTP and stdio (§59) —
+Canvas Work Manager serves the same thirty-nine tools over Streamable HTTP and stdio (§59) —
 §54's fourteen, the five section-edit/removal tools the canvas needs, §54's three page tools, Slice 25.4's
 three shortcut tools, Slice 25.6's eight archive/recovery tools, Slice 25.7's journal tool, and
 Slices 35–36's history tools `get_operation_history`, `undo_operation` and `redo_operation`.
 Both use the fake local credentials from the `agent-heavy` seed; they have no security value
 and the HTTP host binds only to `127.0.0.1`.
+
+This guide is the **local** setup. On the hosted workspace an agent connects to its connection's
+own address and signs in through AuthKit, with no token: see [Hosting on Render](hosting.md#5-connect-an-agent).
 
 ## Prepare the workspace
 
@@ -509,6 +512,14 @@ response is an MCP tool error with the exact missing-grant message
 `connection "agent-claude" is missing permission "tasks.read"` and no partial structured content.
 Restore the grant before continuing. A read-only Cursor token can query its permitted project/task
 data but cannot perform writes; the revoked fixture token is refused at authentication.
+
+### Write the daily digest
+
+`write_daily_digest` replaces Home's daily digest with one to six lines (each 1–300 characters) and
+needs the **Write daily digest** grant (`digest.write`), which no connection holds by default.
+Read `get_dashboard_context` first, then write. Home shows the agent's lines with "Written by
+&lt;connection&gt;, &lt;time&gt;" for 24 hours; after that, or with none, the built-in summary returns
+([decision](../decisions/2026-12-agents-write-the-daily-digest.md)).
 
 ### Important file-store limitation
 

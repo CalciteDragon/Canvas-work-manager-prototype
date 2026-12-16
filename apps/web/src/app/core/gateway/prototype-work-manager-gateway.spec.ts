@@ -1006,7 +1006,7 @@ describe('PrototypeWorkManagerGateway — Reflections journal (§36)', () => {
 
 describe('PrototypeWorkManagerGateway — agent connections (Slice 83)', () => {
   const connection = { id: 'agent-1a2b3c4d', userId: 'user-demo', name: 'Zed', permissions: ['tasks.read'], revoked: false, createdAt: at };
-  const setup = { connection, token: 'prototype-agent-1a2b3c4d', mcpUrl: 'http://127.0.0.1:4310/mcp' };
+  const setup = { connection, mcpUrl: 'http://127.0.0.1:4310/mcp', auth: { kind: 'bearer', token: 'prototype-agent-1a2b3c4d' } };
 
   it('connect posts the input and validates the setup answer', async () => {
     fetchMock.mockImplementation(jsonResponse(setup, 201));

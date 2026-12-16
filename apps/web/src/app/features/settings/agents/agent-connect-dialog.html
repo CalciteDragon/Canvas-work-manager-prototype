@@ -2,36 +2,59 @@
   (keydown)="keydown($event)" (cancel)="$event.preventDefault()">
   @if (setup(); as made) {
     <h2 id="agent-connect-title">Set up {{ made.connection.name }}</h2>
-    <p class="agent-connect__lede">This token only works on this computer, while the prototype runs.</p>
+    @if (settings(); as client) {
+      @if (client.kind === 'oauth') {
+        <p class="agent-connect__lede">Paste this address into your agent. It will ask you to sign in, then it can do what you allowed.</p>
 
-    <div class="agent-connect__part">
-      <label class="control-label" for="agent-setup-token">Token</label>
-      <div class="agent-connect__row">
-        <input id="agent-setup-token" class="field agent-connect__token" data-agent-setup-token type="text" readonly [value]="made.token" />
-        <button type="button" class="button" data-agent-setup-copy="token" (click)="copy('token', made.token)">Copy token</button>
-        <span class="field-status" data-agent-setup-copied="token" role="status">{{ copied() === 'token' ? 'Copied' : '' }}</span>
-      </div>
-    </div>
-
-    @if (settings(); as snippets) {
-      <div class="agent-connect__part">
-        <h3 class="control-label" id="agent-setup-http-title">HTTP clients</h3>
-        <pre class="agent-connect__code" data-agent-setup-http tabindex="0" aria-labelledby="agent-setup-http-title">{{ snippets.http }}</pre>
-        <div class="agent-connect__row">
-          <button type="button" class="button" data-agent-setup-copy="http" (click)="copy('http', snippets.http)">Copy settings</button>
-          <span class="field-status" data-agent-setup-copied="http" role="status">{{ copied() === 'http' ? 'Copied' : '' }}</span>
+        <div class="agent-connect__part">
+          <label class="control-label" for="agent-setup-url">Connector address</label>
+          <div class="agent-connect__row">
+            <input id="agent-setup-url" class="field agent-connect__token" data-agent-setup-url type="text" readonly [value]="client.url" aria-describedby="agent-setup-claude-note" />
+            <button type="button" class="button" data-agent-setup-copy="url" (click)="copy('url', client.url)">Copy address</button>
+            <span class="field-status" data-agent-setup-copied="url" role="status">{{ copied() === 'url' ? 'Copied' : '' }}</span>
+          </div>
+          <p class="agent-connect__note" id="agent-setup-claude-note" data-agent-setup-claude>In Claude, open Settings › Connectors › Add custom connector, and paste the address.</p>
         </div>
-      </div>
 
-      <div class="agent-connect__part">
-        <h3 class="control-label" id="agent-setup-stdio-title">Stdio clients</h3>
-        <pre class="agent-connect__code" data-agent-setup-stdio tabindex="0" aria-labelledby="agent-setup-stdio-title">{{ snippets.stdio }}</pre>
-        <p class="agent-connect__note">Stdio clients start the app themselves. Stop the running app first, or use the HTTP settings above.</p>
-        <div class="agent-connect__row">
-          <button type="button" class="button" data-agent-setup-copy="stdio" (click)="copy('stdio', snippets.stdio)">Copy command</button>
-          <span class="field-status" data-agent-setup-copied="stdio" role="status">{{ copied() === 'stdio' ? 'Copied' : '' }}</span>
+        <div class="agent-connect__part">
+          <h3 class="control-label" id="agent-setup-claude-code-title">Claude Code</h3>
+          <pre class="agent-connect__code" data-agent-setup-claude-code tabindex="0" aria-labelledby="agent-setup-claude-code-title">{{ client.claudeCode }}</pre>
+          <div class="agent-connect__row">
+            <button type="button" class="button" data-agent-setup-copy="claude-code" (click)="copy('claude-code', client.claudeCode)">Copy command</button>
+            <span class="field-status" data-agent-setup-copied="claude-code" role="status">{{ copied() === 'claude-code' ? 'Copied' : '' }}</span>
+          </div>
         </div>
-      </div>
+      } @else {
+        <p class="agent-connect__lede">This token only works on this computer, while the prototype runs.</p>
+
+        <div class="agent-connect__part">
+          <label class="control-label" for="agent-setup-token">Token</label>
+          <div class="agent-connect__row">
+            <input id="agent-setup-token" class="field agent-connect__token" data-agent-setup-token type="text" readonly [value]="client.token" />
+            <button type="button" class="button" data-agent-setup-copy="token" (click)="copy('token', client.token)">Copy token</button>
+            <span class="field-status" data-agent-setup-copied="token" role="status">{{ copied() === 'token' ? 'Copied' : '' }}</span>
+          </div>
+        </div>
+
+        <div class="agent-connect__part">
+          <h3 class="control-label" id="agent-setup-http-title">HTTP clients</h3>
+          <pre class="agent-connect__code" data-agent-setup-http tabindex="0" aria-labelledby="agent-setup-http-title">{{ client.http }}</pre>
+          <div class="agent-connect__row">
+            <button type="button" class="button" data-agent-setup-copy="http" (click)="copy('http', client.http)">Copy settings</button>
+            <span class="field-status" data-agent-setup-copied="http" role="status">{{ copied() === 'http' ? 'Copied' : '' }}</span>
+          </div>
+        </div>
+
+        <div class="agent-connect__part">
+          <h3 class="control-label" id="agent-setup-stdio-title">Stdio clients</h3>
+          <pre class="agent-connect__code" data-agent-setup-stdio tabindex="0" aria-labelledby="agent-setup-stdio-title">{{ client.stdio }}</pre>
+          <p class="agent-connect__note">Stdio clients start the app themselves. Stop the running app first, or use the HTTP settings above.</p>
+          <div class="agent-connect__row">
+            <button type="button" class="button" data-agent-setup-copy="stdio" (click)="copy('stdio', client.stdio)">Copy command</button>
+            <span class="field-status" data-agent-setup-copied="stdio" role="status">{{ copied() === 'stdio' ? 'Copied' : '' }}</span>
+          </div>
+        </div>
+      }
     }
 
     <div class="lift__actions">

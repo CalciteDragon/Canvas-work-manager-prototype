@@ -480,6 +480,15 @@ const CASES: Record<string, ToolCase> = {
       expect(result.dailyDigest?.lines.length).toBeGreaterThan(0);
     },
   },
+  write_daily_digest: {
+    input: { lines: ['Two tasks are overdue; start with the release notes.'] },
+    mutates: true,
+    verify: async (result, harness) => {
+      expect(result).toMatchObject({ lines: ['Two tasks are overdue; start with the release notes.'], writtenAt: harness.clock.now().toISOString() });
+      const dashboard = DashboardResultSchema.parse(await harness.registry.call('get_dashboard_context', {}, agent(['workspace.read'])));
+      expect(dashboard.dailyDigest).toMatchObject({ source: 'agent', lines: ['Two tasks are overdue; start with the release notes.'] });
+    },
+  },
 };
 
 describe('get_dashboard_context under a failing AI provider (§24, §44)', () => {
@@ -500,9 +509,11 @@ describe('get_dashboard_context under a failing AI provider (§24, §44)', () =>
     expect(JSON.stringify(result)).not.toMatch(/sk-secret|ai\.example|provider endpoint/);
   });
 
-  it('tells the agent the digest is null when the provider failed', () => {
+  it('tells the agent when the digest is null, and that an agent-written one may be its own (Slice 88)', () => {
     const { registry } = buildHarness();
-    expect(registry.list().find(({ name }) => name === 'get_dashboard_context')?.description).toContain('dailyDigest is null when the AI provider failed');
+    const description = registry.list().find(({ name }) => name === 'get_dashboard_context')?.description;
+    expect(description).toContain('null only when the built-in summary failed');
+    expect(description).toContain('possibly you, with write_daily_digest');
   });
 });
 

@@ -9,10 +9,14 @@ otherwise, before any protocol negotiation); the bearer token is authenticated (
 any failure); the SDK handler runs with the resulting actor; a `tools/call` reaches
 `registry.call`, whose result or tool error is returned as JSON-RPC.
 
-**Stdio.** `pnpm mcp:stdio` runs `mcp/stdio.ts` with `tsx`: it reads `CWM_MCP_TOKEN`
-(exits immediately if absent), then for every call reloads the data file at
+**Hosted.** `main.ts` mounts none of this when `CWM_MODE=hosted`. `mcp/hosted.ts` serves
+`/mcp/c/<id>` with `createWorkManagerMcpServer` over the same registry (`toolRegistryFor`) and a
+hosted authenticator ([auth / how](../auth/how.md)).
+
+**Stdio.** `pnpm mcp:stdio` runs `mcp/stdio.ts` with `tsx`: it exits with an error when
+`CWM_MODE=hosted`, then reads `CWM_MCP_TOKEN` (exits immediately if absent), then for every call reloads the data file at
 `CWM_DATA_FILE`, authenticates the token against the freshly loaded connections, and
-serves the same registry through the SDK's stdio transport. Calls take turns: the next call
+serves the same registry (`toolRegistryFor`) through the SDK's stdio transport. Calls take turns: the next call
 loads only after the previous one's `registry.call` has finished and persisted, because each
 reload is its own store with its own write lock, and two overlapping calls at one history
 revision would otherwise both commit (Slice 45's `stdio.test.ts` race case). Protocol bytes go to stdout
@@ -118,7 +122,8 @@ family read from the stored action only when the call runs. The published map is
   new action and Activity event, and a final reopen still reads them. Authentication is
   settled before the refusal's byte comparison.
 - **Localhost only, both ways**: the listener binds `127.0.0.1` and the handler refuses
-  foreign `Host`/`Origin`.
+  foreign `Host`/`Origin`. Hosted mode never mounts this handler, and `stdio.test.ts` asserts
+  stdio refuses to start there.
 - **One 401**; never a message that distinguishes causes.
 
 ## Commands

@@ -55,6 +55,7 @@ describe('AgentPermissionSchema', () => {
       'reflections.read',
       'reflections.write',
       'workspace.read',
+      'digest.write',
     ]);
   });
 });
@@ -120,17 +121,25 @@ describe('CreateAgentConnectionInputSchema (Slice 83 R1.2)', () => {
   });
 });
 
-describe('AgentConnectionSetupSchema (Slice 83 R1.2)', () => {
-  const setup = { connection, token: 'prototype-agent-1', mcpUrl: 'http://127.0.0.1:4310/mcp' };
+describe('AgentConnectionSetupSchema (Slice 83 R1.2, Slice 87)', () => {
+  const setup = { connection, mcpUrl: 'http://127.0.0.1:4310/mcp', auth: { kind: 'bearer', token: 'prototype-agent-1' } };
+  const hosted = { connection, mcpUrl: 'https://calva.example.com/mcp/c/agent-1', auth: { kind: 'oauth' } };
 
-  it('accepts a connection, its token and the MCP URL', () => {
+  it('accepts a connection, its bearer token and the MCP URL', () => {
     expect(AgentConnectionSetupSchema.parse(setup)).toEqual(setup);
   });
 
+  it('accepts a hosted setup that carries no token at all', () => {
+    expect(AgentConnectionSetupSchema.parse(hosted)).toEqual(hosted);
+    expect('token' in AgentConnectionSetupSchema.parse({ ...hosted, auth: { kind: 'oauth', token: 'x' } }).auth).toBe(false);
+  });
+
   it('needs every part', () => {
-    expect(AgentConnectionSetupSchema.safeParse({ ...setup, token: '' }).success).toBe(false);
-    expect(AgentConnectionSetupSchema.safeParse({ connection, token: 'x' }).success).toBe(false);
-    expect(AgentConnectionSetupSchema.safeParse({ token: 'x', mcpUrl: setup.mcpUrl }).success).toBe(false);
+    expect(AgentConnectionSetupSchema.safeParse({ ...setup, auth: { kind: 'bearer', token: '' } }).success).toBe(false);
+    expect(AgentConnectionSetupSchema.safeParse({ ...setup, auth: { kind: 'bearer' } }).success).toBe(false);
+    expect(AgentConnectionSetupSchema.safeParse({ ...setup, auth: { kind: 'api-key' } }).success).toBe(false);
+    expect(AgentConnectionSetupSchema.safeParse({ connection, auth: setup.auth }).success).toBe(false);
+    expect(AgentConnectionSetupSchema.safeParse({ mcpUrl: setup.mcpUrl, auth: setup.auth }).success).toBe(false);
     expect(AgentConnectionSetupSchema.safeParse({ ...setup, mcpUrl: 'not a url' }).success).toBe(false);
   });
 });

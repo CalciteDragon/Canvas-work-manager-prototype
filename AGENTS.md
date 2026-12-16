@@ -53,7 +53,7 @@ decisions and the roadmap — as a browsable site with search and rendered Merma
 - **Domain:** `packages/domain`, every rule, over repository interfaces and a `Clock` —
   [domain](docs/architecture/domain/overview.md)
 - **MCP:** official TypeScript SDK v2, protocol `2026-07-28`, Streamable HTTP at `/mcp`
-  and stdio, serving the thirty-eight tools of the transport-free registry (§50, §54, §59)
+  and stdio, serving the thirty-nine tools of the transport-free registry (§50, §54, §59)
   — [mcp-tools](docs/architecture/mcp-tools/overview.md),
   [mcp-transport](docs/architecture/prototype-host/mcp-transport/overview.md)
 - **Seeds and personas:** `packages/prototype-data`, six seeds, three personas, fixture
@@ -61,7 +61,7 @@ decisions and the roadmap — as a browsable site with search and rendered Merma
 - **Package manager:** pnpm 11 workspaces. `pnpm dev:web` and `pnpm dev:host`, in two
   terminals — never together ([decision](docs/decisions/2026-08-web-and-host-start-separately.md))
 - **Verification:** vitest everywhere, Storybook on `@storybook/angular-vite`, Playwright
-  in `apps/e2e` with its own servers, four acceptance scripts, and the boundary lints —
+  in `apps/e2e` with its own servers, four acceptance scripts plus the hosted end-to-end run (`pnpm acceptance:hosted`), and the boundary lints —
   [testing](docs/architecture/testing/overview.md). `pnpm test` is offline and browser-free;
   `pnpm e2e` is not part of it.
 
@@ -71,8 +71,9 @@ These are the entire point of the architecture (§8, §12, §70). A change that 
 of them is wrong even if it works.
 
 - Angular components depend on **gateway interfaces**, never on a concrete gateway,
-  never on HTTP, never on Supabase-shaped anything. `app.config.ts` is the only file that
-  names a concrete adapter.
+  never on HTTP, never on Supabase-shaped anything. The two composition roots,
+  `app.config.ts` (local) and `app.config.hosted.ts` (hosted, Slice 87), are the only files
+  that name a concrete adapter.
 - Domain services depend on **domain and repository abstractions only** — repository
   interfaces, `Clock`, and where an invariant needs it, another domain service through an
   **acyclic** edge (`TaskService` and `ReflectionService` compose `SectionService` to
@@ -111,6 +112,11 @@ reseed. What must keep working is a few seeds the user can load and play with
 Postgres, Supabase, RLS, production OAuth, cloud uploads, email, invitations, billing,
 Redis, queues, production logging or analytics. If one seems necessary, that is a
 finding to record in `docs/decisions/` and raise — not a task to start.
+
+*Production OAuth* is lifted for one thing only: the hosted workspace (`CWM_MODE=hosted`), where
+WorkOS AuthKit is the authorization server and the host only verifies its tokens
+([decision](docs/decisions/2026-12-hosted-mode-lifts-production-oauth.md), Tyler, 2026-12-15).
+Do not build an authorization server of our own.
 
 ---
 

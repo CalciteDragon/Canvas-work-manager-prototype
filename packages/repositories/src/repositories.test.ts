@@ -11,7 +11,7 @@ import {
   type Reflection,
   type SectionShortcut,
   type Task,
-  type User, SCHEMA_VERSION, } from '@cwm/contracts';
+  type User, SCHEMA_VERSION, type DailyDigest, type WorkspaceId, } from '@cwm/contracts';
 import { describe, expect, it } from 'vitest';
 import { InMemoryDataStore, unitOfWorkFor } from './data-store';
 import { RepositoryConflictError, RepositoryNotFoundError, UnitOfWorkInProgressError } from './errors';
@@ -28,6 +28,7 @@ import {
   JsonSectionShortcutRepository,
   JsonTaskRepository,
   JsonUserRepository,
+  JsonDailyDigestRepository,
 } from './json-repositories';
 
 const at = '2026-08-26T10:00:00.000Z';
@@ -738,3 +739,35 @@ describe('operation history JSON repositories', () => {
     await unit;
   });
 });
+
+describe('JsonDailyDigestRepository (Slice 88)', () => {
+  const digest = { workspaceId: 'workspace-1', lines: ['Two tasks are due.'], writtenAt: at, agentConnectionId: 'agent-1' } as DailyDigest;
+  const storeWithAgent = () => {
+    const document = baseDocument();
+    document.agentConnections.push(agent);
+    return new InMemoryDataStore(document);
+  };
+
+  it('finds nothing at first, then the digest saved for the workspace', async () => {
+    const store = storeWithAgent();
+    const digests = new JsonDailyDigestRepository(store);
+    expect(await digests.findForWorkspace('workspace-1' as WorkspaceId)).toBeNull();
+    await unitOfWorkFor(store).run(() => digests.save(digest));
+    expect(await digests.findForWorkspace('workspace-1' as WorkspaceId)).toEqual(digest);
+  });
+
+  it('replaces the workspace’s digest on a second save, keeping one', async () => {
+    const store = storeWithAgent();
+    const digests = new JsonDailyDigestRepository(store);
+    await unitOfWorkFor(store).run(() => digests.save(digest));
+    const later = { ...digest, lines: ['Now one task is due.'], writtenAt: '2026-08-27T10:00:00.000Z' } as DailyDigest;
+    await unitOfWorkFor(store).run(() => digests.save(later));
+    expect(await digests.findForWorkspace('workspace-1' as WorkspaceId)).toEqual(later);
+    expect(store.snapshot().dailyDigests).toHaveLength(1);
+
+    // Written twice, the document still passes the load-time integrity check.
+    const reloaded = new JsonDailyDigestRepository(new InMemoryDataStore(store.snapshot()));
+    expect(await reloaded.findForWorkspace('workspace-1' as WorkspaceId)).toEqual(later);
+  });
+});
+

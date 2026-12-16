@@ -222,6 +222,30 @@ describe('document validation', () => {
     expect(() => new InMemoryDataStore(document)).toThrow(DocumentIntegrityError);
   });
 
+  describe('daily digests (Slice 88)', () => {
+    const digest = { workspaceId: 'workspace-1', lines: ['Two tasks are due.'], writtenAt: at, agentConnectionId: 'agent-1' };
+
+    it('accepts a digest written by a connection of its own workspace', () => {
+      const document = validDocument();
+      document.dailyDigests.push(digest as never);
+      expect(() => new InMemoryDataStore(document)).not.toThrow();
+    });
+
+    it('rejects a digest whose connection is missing, belongs to another workspace, or a second one for a workspace', () => {
+      const missing = validDocument();
+      missing.dailyDigests.push({ ...digest, agentConnectionId: 'agent-gone' } as never);
+      expect(() => new InMemoryDataStore(missing)).toThrow(DocumentIntegrityError);
+
+      const elsewhere = validDocument();
+      elsewhere.dailyDigests.push({ ...digest, workspaceId: 'workspace-missing' } as never);
+      expect(() => new InMemoryDataStore(elsewhere)).toThrow(DocumentIntegrityError);
+
+      const twice = validDocument();
+      twice.dailyDigests.push(digest as never, { ...digest, lines: ['Again.'] } as never);
+      expect(() => new InMemoryDataStore(twice)).toThrow(DocumentIntegrityError);
+    });
+  });
+
   it('rejects duplicate shortcut ids', () => {
     const document = validDocument();
     document.projectPages.push(

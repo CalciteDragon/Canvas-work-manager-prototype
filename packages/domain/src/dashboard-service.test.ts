@@ -453,3 +453,69 @@ describe('DashboardService: §24’s Recent Agent Activity', () => {
     );
   });
 });
+
+describe('DashboardService: an agent-written digest (Slice 88)', () => {
+  const HOUR = 3_600_000;
+  const counting = () => {
+    let calls = 0;
+    const ai: AIProvider = {
+      generateDailyDigest: async (context) => {
+        calls += 1;
+        return { lines: ['Built-in summary.'], source: 'prototype', generatedAt: context.generatedAt };
+      },
+      generateProjectSummary: async () => {
+        throw new Error('unused');
+      },
+    };
+    return { ai, calls: () => calls };
+  };
+
+  it('shows a digest written in the last 24 hours, named by its connection, and does not call the provider', async () => {
+    const provider = counting();
+    const harness = buildHarness(undefined, { ai: provider.ai });
+    const written = await harness.dailyDigestService.write(agentActorFor(0, ['digest.write']), { lines: ['Ship the release notes first.'] });
+    harness.clock.setNow(new Date(Date.parse(written.writtenAt) + 24 * HOUR - 60_000));
+
+    const result = await harness.dashboardService.load(harness.actor, {});
+
+    expect(result.dailyDigest).toEqual({ lines: ['Ship the release notes first.'], source: 'agent', author: 'Claude', generatedAt: written.writtenAt });
+    expect(provider.calls()).toBe(0);
+    expect(DashboardResultSchema.safeParse(result).success).toBe(true);
+  });
+
+  it('falls back to the built-in summary once the digest is over 24 hours old', async () => {
+    const provider = counting();
+    const harness = buildHarness(undefined, { ai: provider.ai });
+    const written = await harness.dailyDigestService.write(agentActorFor(0, ['digest.write']), { lines: ['Old news.'] });
+    harness.clock.setNow(new Date(Date.parse(written.writtenAt) + 24 * HOUR + 60_000));
+
+    const result = await harness.dashboardService.load(harness.actor, {});
+
+    expect(result.dailyDigest).toMatchObject({ source: 'prototype', lines: ['Built-in summary.'] });
+    expect(provider.calls()).toBe(1);
+  });
+
+  it('names the connection by its current name, also after it is revoked', async () => {
+    const harness = buildHarness();
+    await harness.dailyDigestService.write(agentActorFor(0, ['digest.write']), { lines: ['Hello.'] });
+    await harness.agentService.revoke(harness.actor, 'agent-claude' as never);
+
+    expect((await harness.dashboardService.load(harness.actor, {})).dailyDigest).toMatchObject({ source: 'agent', author: 'Claude' });
+  });
+
+  it('never shows another workspace’s digest', async () => {
+    const harness = buildHarness();
+    await harness.dailyDigestService.write(agentActorFor(1, ['digest.write']), { lines: ['Theirs.'] });
+
+    expect((await harness.dashboardService.load(harness.actor, {})).dailyDigest?.source).toBe('prototype');
+  });
+
+  // Slice 88 review: the simulated clock can move back, past a digest written "later".
+  it('ignores a digest written after the clock’s now, as when the clock was moved back', async () => {
+    const harness = buildHarness();
+    const written = await harness.dailyDigestService.write(agentActorFor(0, ['digest.write']), { lines: ['From the future.'] });
+    harness.clock.setNow(new Date(Date.parse(written.writtenAt) - HOUR));
+
+    expect((await harness.dashboardService.load(harness.actor, {})).dailyDigest?.source).toBe('prototype');
+  });
+});
