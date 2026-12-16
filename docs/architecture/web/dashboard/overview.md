@@ -18,8 +18,8 @@ one line in `DASHBOARD_WIDGET_REGISTRY`, rendered in preset sizes inside a commo
   (one gateway call whose query is merged from each visible widget's `queryFrom`).
 - `DashboardPage`: render the registry's component for each visible widget in its
   `small | medium | wide | full` size; an unregistered type renders an honest note.
-- Every widget has a real empty state; the digest says who wrote it: "Written by <connection's
-  name>, <instant>" for one an agent wrote in the last 24 hours (Slice 88), otherwise that it is
+- Every widget has a real empty state; the digest says who wrote it: "Written by &lt;connection's
+  name&gt;, &lt;instant&gt;" for one an agent wrote in the last 24 hours (Slice 88), otherwise that it is
   prototype-composed, with the hint "Ask your agent to write today’s digest." A failed
   dashboard read is one alert with Try again; a `null` digest fails only the digest's place,
   "Couldn’t write today’s digest." with Try again, and the other widgets stay (Slice 78).

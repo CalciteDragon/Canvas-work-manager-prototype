@@ -1222,7 +1222,7 @@ Recently completed work.
 
 Mock AI-generated overview.
 
-*Amended 2026-12-16, Slice 88 (§24).* A digest a connected agent wrote with `write_daily_digest` in the last 24 hours replaces the overview, and says "Written by <connection's name>, <time>". Otherwise the overview shows as before, with "Ask your agent to write today’s digest." under it ([decision](docs/decisions/2026-12-agents-write-the-daily-digest.md)).
+*Amended 2026-12-16, Slice 88 (§24).* A digest a connected agent wrote with `write_daily_digest` in the last 24 hours replaces the overview, and says "Written by &lt;connection's name&gt;, &lt;time&gt;". Otherwise the overview shows as before, with "Ask your agent to write today’s digest." under it ([decision](docs/decisions/2026-12-agents-write-the-daily-digest.md)).
 
 ### Work Summary
 

@@ -52,7 +52,7 @@ Home shows the built-in summary and a hint. No API key is configured anywhere.
    no `dailyDigests`, still loads (the collection defaults to empty). A digest naming a missing
    connection or another workspace's connection fails the load-time integrity check.
 4. **Home.** A digest written in the last 24 hours wins: the Daily Digest widget shows its
-   lines and "Written by <connection's current name>, <time>" (the shared `instant` format, UTC
+   lines and "Written by &lt;connection's current name&gt;, &lt;time&gt;" (the shared `instant` format, UTC
    like every other time in the prototype), and keeps the rows it draws from data (the overdue
    tasks) beneath. The provider is not called then. Older, or none: §43's built-in summary as
    now, plus one hint line, "Ask your agent to write today's digest." A rolling 24 hours, not a
@@ -167,7 +167,7 @@ that don't change the shape of the work; both are taken as (a) and listed on the
 behind a new grant, **Write daily digest** (`digest.write`, off by default), calls
 [`DailyDigestService`](../../../packages/domain/src/daily-digest-service.ts), which keeps one digest per workspace in
 `dailyDigests` and records `digest.written` on the connection. `DashboardService` prefers a digest written in the last 24
-hours and then does not call the provider. Home says "Written by <name>, <time>", or shows the built-in summary with
+hours and then does not call the provider. Home says "Written by &lt;name&gt;, &lt;time&gt;", or shows the built-in summary with
 "Ask your agent to write today’s digest."; the activity feed says "Wrote the daily digest", and Home follows live. The
 registry holds 39 tools. Journeys: [`mcp.spec.ts`](../../../apps/e2e/mcp.spec.ts) and the hosted spec.
 

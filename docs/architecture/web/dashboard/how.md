@@ -34,7 +34,7 @@
 7. The digest renders its prose, then up to five of `today.overdue` as `data-digest-overdue`
    rows linking through `taskOwnerLink` (`shared/projects/task-link.ts`), then "and N more overdue" when there are more
    (Slice 79). Like every widget row, it stacks its title, meta and project on their own lines. A `null` digest never mounts the widget, so the failure shows alone.
-   Its source line is `authorLine` for `source: 'agent'` — "Written by <author>, <instant>", the
+   Its source line is `authorLine` for `source: 'agent'` — "Written by &lt;author&gt;, &lt;instant&gt;", the
    shared `instant` format in UTC — and otherwise the provider line, plus
    `data-widget-digest-hint` "Ask your agent to write today’s digest." under the built-in one
    (Slice 88). The overdue rows stay beneath either.

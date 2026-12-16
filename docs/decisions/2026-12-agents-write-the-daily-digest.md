@@ -25,7 +25,7 @@ drop a US morning digest in the afternoon, so freshness is a rolling 24 hours fr
 - One digest per workspace; a write replaces it. It records `digest.written` on the connection
   ("Wrote the daily digest"), and Home follows live.
 - A digest written in the last 24 hours wins, and the provider is not called. Home says
-  "Written by <connection's current name>, <time>", also after a revoke.
+  "Written by &lt;connection's current name&gt;, &lt;time&gt;", also after a revoke.
 - Older or none: §43's built-in summary as before, plus "Ask your agent to write today’s digest."
   (Open question 1 (a)).
 

@@ -440,7 +440,7 @@ holds only while the email stays in `CWM_OWNER_EMAILS`, same-origin writes, and 
 agent connection has its own address, `/mcp/c/<id>`, whose AuthKit token must name it in `aud`
 ([`mcp/hosted.ts`](../../../apps/prototype-host/mcp/hosted.ts)). The fixture tokens, plain `/mcp`, stdio, the rig routes
 and the dev panel are off when hosted. A first start is empty, with the owner named from AuthKit, and Settings ›
-Account has Sign out. Render runs it from [`render.yaml`](../../../render.yaml) and the [`Dockerfile`](../../../Dockerfile)
+Account has Sign out. Render runs it from [`render.yaml`](../../../render.yaml) and the `Dockerfile`
 on a persistent disk. [`hosted.spec.ts`](../../../apps/e2e/hosted/hosted.spec.ts) runs the whole path against a fake
 issuer (`pnpm acceptance:hosted`).
 

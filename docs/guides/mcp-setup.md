@@ -518,7 +518,7 @@ data but cannot perform writes; the revoked fixture token is refused at authenti
 `write_daily_digest` replaces Home's daily digest with one to six lines (each 1–300 characters) and
 needs the **Write daily digest** grant (`digest.write`), which no connection holds by default.
 Read `get_dashboard_context` first, then write. Home shows the agent's lines with "Written by
-<connection>, <time>" for 24 hours; after that, or with none, the built-in summary returns
+&lt;connection&gt;, &lt;time&gt;" for 24 hours; after that, or with none, the built-in summary returns
 ([decision](../decisions/2026-12-agents-write-the-daily-digest.md)).
 
 ### Important file-store limitation
