@@ -66,7 +66,8 @@ test('Undo and Redo retain the named page ID and canonical canvas across tabs', 
   await expect(treePage(watcher, id)).toBeVisible();
   await page.reload();
   await expect(treePage(page, id)).toHaveAttribute('aria-current', 'page');
-  expect(await pagesOf(id)).toEqual(canvas);
+  // Redo stamps the write time again, keeping the original canvas identity and creation time.
+  expect(await pagesOf(id)).toEqual([{ ...canvas[0], updatedAt: expect.any(String) }]);
   await watcher.close();
 });
 
