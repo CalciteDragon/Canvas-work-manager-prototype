@@ -25,6 +25,7 @@ describe('hostedAppConfig (Slice 87)', () => {
     const paths = TestBed.inject(Router).config.map(({ path }) => path);
     expect(paths.some((path) => path?.startsWith('prototype/'))).toBe(false);
     expect(paths).toContain('settings/agents');
+    expect(paths).toContain('settings/account');
   });
 
   it('mounts the shell and no development panel', async () => {

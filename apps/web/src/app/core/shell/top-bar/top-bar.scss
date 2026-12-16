@@ -55,14 +55,10 @@
   flex: none;
 }
 
-.avatar {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--space-6);
-  height: var(--space-6);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface-raised);
+.name {
+  max-inline-size: 25vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 // Slice 58's phone breakpoint. Mirrors `SHELL_NARROW_QUERY` in `app-shell.ts` and the query in

@@ -1,11 +1,12 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import type { Identity } from '@cwm/contracts';
 import { afterEach, describe, expect, it } from 'vitest';
 import { testIdentity } from '../../gateway/testing/shell-test-providers';
 import { TopBar } from './top-bar';
 
 const render = async (identity: Identity | null) => {
-  TestBed.configureTestingModule({ imports: [TopBar] });
+  TestBed.configureTestingModule({ imports: [TopBar], providers: [provideRouter([])] });
   const fixture: ComponentFixture<TopBar> = TestBed.createComponent(TopBar);
   fixture.componentRef.setInput('identity', identity);
   await fixture.whenStable();
@@ -18,28 +19,20 @@ afterEach(() => {
 });
 
 describe('TopBar', () => {
-  it('names the persona and shows their emoji avatar', async () => {
+  it('links to Account and Settings without an emoji or theme switch', async () => {
     const element = await render(testIdentity());
-
     expect(element.querySelector('[data-identity-name]')?.textContent).toContain('Demo User');
-    expect(element.querySelector('[data-identity-avatar]')?.textContent?.trim()).toBe('🧭');
+    expect(element.textContent).not.toContain('🧭');
+    expect(element.querySelector('[data-theme-toggle]')).toBeNull();
+    expect(element.querySelector('[data-account-link]')?.getAttribute('href')).toBe('/settings/account');
+    expect(element.querySelector('[data-top-settings]')?.getAttribute('href')).toBe('/settings');
+    expect(element.querySelector('[data-top-settings] svg')).toBeTruthy();
   });
 
-  // `avatar` is optional on `User`, and it is a glyph rather than an image URL.
-  it('falls back to an initial when the persona has no avatar', async () => {
-    const identity = testIdentity();
-    const element = await render({ ...identity, user: { ...identity.user, avatar: undefined } });
-
-    expect(element.querySelector('[data-identity-avatar]')?.textContent?.trim()).toBe('D');
-  });
-
-  it('switches the theme through the token attribute alone (§22)', async () => {
-    const element = await render(testIdentity());
-
-    element.querySelector<HTMLButtonElement>('[data-theme-toggle]')?.click();
-
-    expect(document.documentElement.getAttribute('data-theme')).toBe('light');
-    expect(localStorage.getItem('cwm.theme')).toBe('light');
+  it('keeps Settings available while identity loads', async () => {
+    const element = await render(null);
+    expect(element.querySelector('[data-account-link]')).toBeNull();
+    expect(element.querySelector('[data-top-settings]')?.getAttribute('aria-label')).toBe('Settings');
   });
 });
 
@@ -47,7 +40,7 @@ describe('TopBar', () => {
 // it lives here. The top bar only renders it and reports activation; `AppShell` owns the state.
 describe('TopBar — the phone Menu (Slice 58)', () => {
   const renderMenu = async (inputs: { menuAvailable?: boolean; menuOpen?: boolean } = {}) => {
-    TestBed.configureTestingModule({ imports: [TopBar] });
+    TestBed.configureTestingModule({ imports: [TopBar], providers: [provideRouter([])] });
     const fixture: ComponentFixture<TopBar> = TestBed.createComponent(TopBar);
     fixture.componentRef.setInput('identity', testIdentity());
     if (inputs.menuAvailable !== undefined) fixture.componentRef.setInput('menuAvailable', inputs.menuAvailable);

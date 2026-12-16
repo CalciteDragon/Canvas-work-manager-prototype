@@ -365,52 +365,48 @@ test('J4 at 375 fine pointer: Close navigation is hidden until focused', async (
   expect(await close.evaluate((element) => getComputedStyle(element).clipPath)).toBe('none');
 });
 
-test('J5 (1440 keyboard): focus follows the tree into a root, and Back to the root returns without navigating', async ({ page }) => {
+test('J5 (1440 keyboard): the root stays focused and its disclosure works without navigating', async ({ page }) => {
   await seed('nested-projects');
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/app');
-  const root = page.locator('[data-project-id="project-renovation"] a');
+  const root = page.locator('[data-project-id="project-renovation"] > .tree-row > a');
   await root.focus();
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/projects\/project-renovation$/);
   const current = page.locator('[data-nav-root]');
   await expect(current).toBeFocused();
   await expect(current).toHaveAttribute('aria-current', 'page');
-  // After the page has changed: its heading and the root's pages are drawn.
   await expect(page.locator('h1[data-page-heading]')).toHaveText('Home renovation');
-  await expect(page.locator('[data-nav-page="todos"]')).toBeVisible();
   await expect(current).toBeFocused();
   await page.keyboard.press('Tab');
-  await expect(page.locator('[data-nav-page="todos"]')).toBeFocused();
-
-  await page.goto(KITCHEN);
-  await page.locator('[data-nav-up]').focus();
+  await expect(page.locator('[data-nav-add-page]')).toBeFocused();
+  await page.keyboard.press('Tab');
+  const disclosure = page.locator('[data-project-id="project-renovation"] [data-project-disclosure]');
+  const kitchen = page.locator('app-sidebar [data-nav-work-id="project-kitchen"]');
+  await expect(disclosure).toBeFocused();
+  await expect(kitchen).toBeVisible();
   await page.keyboard.press('Enter');
-  const back = page.locator('[data-nav-back]');
-  await expect(back).toHaveText('Back to Home renovation');
-  const first = await page.locator('nav[aria-label="Workspace"]').evaluate((nav) => nav.querySelector('a[href], button')?.hasAttribute('data-nav-back'));
-  expect(first).toBe(true);
-  await back.focus();
+  await expect(kitchen).toHaveCount(0);
+  await expect(disclosure).toBeFocused();
   await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(/\/projects\/project-kitchen$/);
-  const kitchen = page.locator('[data-nav-root-level] a[aria-current="page"]');
-  await expect(kitchen).toBeFocused();
-  await expect(kitchen).toContainText('Kitchen');
+  await expect(kitchen).toBeVisible();
+  await expect(page).toHaveURL(/\/projects\/project-renovation$/);
 });
 
-test('J5 read-only (1440 keyboard): an archived workstream’s tree offers Back to the root too', async ({ page }) => {
+test('J5 read-only (1440 keyboard): an archived workstream stays under its project', async ({ page }) => {
   await seed('nested-projects');
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/projects/project-legacy');
   await expect(page.locator('h1[data-page-heading]')).toBeVisible();
-  await page.locator('[data-nav-up]').focus();
+  const root = page.locator('[data-project-id="project-renovation"]');
+  const archived = root.locator('[data-nav-work-id="project-legacy"] > .tree-row > a');
+  await expect(archived).toHaveAttribute('aria-current', 'page');
+  await root.locator('[data-project-disclosure]').focus();
   await page.keyboard.press('Enter');
-  const back = page.locator('[data-nav-back]');
-  await expect(back).toHaveText('Back to Home renovation');
-  await back.focus();
+  await expect(archived).toHaveCount(0);
   await page.keyboard.press('Enter');
+  await expect(archived).toBeVisible();
   await expect(page).toHaveURL(/\/projects\/project-legacy$/);
-  await expect(page.locator('[data-nav-root-level] a[aria-current="page"]')).toBeFocused();
 });
 
 const historyButton = (page: Page, direction: 'undo' | 'redo') => page.locator(`header [data-history-${direction}]`).first();
@@ -737,7 +733,7 @@ for (const [label, options] of [['1440', { viewport: { width: 1440, height: 900 
   test.describe(`J15 (dialog footers, ${label})`, () => {
     test.use(options);
 
-    test('Project details, Add workstream, Add a section and the archive confirmation: Cancel, then the commit', async ({ page }) => {
+    test('Project details, Add page, Add a section and the archive confirmation: Cancel, then the commit', async ({ page }) => {
       await seed('nested-projects');
       await page.goto(KITCHEN);
       await expect(page.locator('[data-section-canvas]')).toBeVisible();
@@ -750,9 +746,9 @@ for (const [label, options] of [['1440', { viewport: { width: 1440, height: 900 
       await details.locator('[data-project-details-cancel]').click();
       await expect(details).toBeHidden();
 
-      await page.locator('[data-project-more]').click();
-      await page.locator('[data-project-add-workstream]').click();
-      const work = page.getByRole('dialog');
+      if (label === '375 touch') await page.locator('[data-shell-menu]').click();
+      await page.locator('[data-nav-add-page]').click();
+      const work = page.getByRole('dialog', { name: 'Add page' });
       await expect(work).toBeVisible();
       await expectFooter(work, work.locator('[data-create-work-cancel]'), work.locator('[data-create-work-submit]'));
       await work.locator('[data-create-work-cancel]').click();
@@ -801,16 +797,15 @@ test('J17 (confirmation under a live frame): a changed list says so, and Archive
   await expect.poll(async () => (await api.get<{ status: string }>(`/api/projects/${added.id}`)).status).toBe('archived');
 });
 
-// Slice 85.2 R16: the pencil and its menu are gone; + Workstream says what it adds, and where.
-test('J18 (the tree’s add): "+ Workstream", named Add workstream and described by its root', async ({ page }) => {
+test('J18 (the tree’s add): plus named Add page and described by its root', async ({ page }) => {
   await seed('nested-projects');
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(RENOVATION);
-  const add = page.locator('app-sidebar [data-nav-add-workstream]');
-  await expect(add).toHaveText('Workstream');
-  await expect(add).toHaveAccessibleName('Add workstream');
+  const add = page.locator('app-sidebar [data-nav-add-page]');
+  await expect(add).toHaveText('');
+  await expect(add).toHaveAccessibleName('Add page');
   await expect(add).toHaveAccessibleDescription('in Home renovation');
   await expect(page.locator('app-sidebar [data-edit-project]')).toHaveCount(0);
   await add.click();
-  await expect(page.getByRole('dialog', { name: 'Add workstream' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Add page' })).toBeVisible();
 });

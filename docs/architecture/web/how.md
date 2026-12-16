@@ -1,5 +1,9 @@
 # How the web app works
 
+The top-right gear opens `/settings`, where Appearance offers Dark, Light and Match device.
+Both Settings and the top-bar profile link open `/settings/account`. That read-only route
+uses the same identity provider as the shell, including in the hosted build.
+
 Settings routes `/settings/archived-projects` to `ArchivedProjectsPage` outside project
 navigation. Its store reads `projects.archived()` via the gateway, keeps each row's status
 (`statusFor`, Active until chosen otherwise, Slice 79; each row renders `RestoreStatusChoice`), reports the existing project write to history and refreshes after success or refusal. Its

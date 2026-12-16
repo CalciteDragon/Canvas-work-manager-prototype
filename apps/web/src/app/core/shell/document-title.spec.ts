@@ -136,6 +136,7 @@ describe('the route map’s titles', () => {
       calendar: 'Calendar',
       search: 'Search',
       settings: 'Settings',
+      'settings/account': 'Account · Settings',
       'settings/agents': 'AI & Agents · Settings',
       'settings/archived-projects': 'Archived projects · Settings',
       'prototype/design': 'Design Lab',

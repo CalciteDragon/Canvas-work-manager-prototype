@@ -44,6 +44,11 @@ export const routes: Routes = [
   { path: 'search', title: 'Search', loadComponent: () => import('./features/search/search-page').then((m) => m.SearchPage) },
   { path: 'settings', title: 'Settings', loadComponent: () => import('./features/settings/settings-page').then((m) => m.SettingsPage) },
   {
+    path: 'settings/account',
+    title: 'Account · Settings',
+    loadComponent: () => import('./features/settings/account-page').then((m) => m.AccountPage),
+  },
+  {
     path: 'settings/agents',
     title: 'AI & Agents · Settings',
     loadComponent: () => import('./features/settings/agents/agent-connections-page').then((m) => m.AgentConnectionsPage),

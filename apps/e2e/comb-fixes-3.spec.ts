@@ -98,20 +98,12 @@ test('J2: a switched-off source says so, and every fallback notices', async ({ p
   await expect(notice(page)).toContainText('Archive is Home renovation’s');
 });
 
-test('J3: the root’s first page has one name in page settings and shortcut sources', async ({ page }) => {
+test('J3: the root’s first page has one name in the tree and shortcut sources', async ({ page }) => {
   await seed('nested-projects');
   await page.goto(KITCHEN);
-  await page.locator('app-sidebar').getByRole('button', { name: 'Choose pages…', exact: true }).click();
-  const settings = page.locator('[data-project-page-manager]');
-  const required = settings.locator('[data-page-toggle-kind="home"]');
-  await expect(required.locator('span')).toHaveText('Home renovation');
-  await expect(required).toContainText('Required');
-  await expect(settings.getByRole('checkbox', { name: 'Home renovation is required', exact: true })).toBeVisible();
-  for (const text of await settings.locator('[data-page-toggle-kind] > span').allTextContents()) expect(text.trim()).not.toBe('Home');
-  await expect(settings.getByRole('checkbox', { name: 'Show Archive in navigation', exact: true })).toBeVisible();
-  await expect(settings.getByText('Archive stays open from More › Open archive.')).toBeVisible();
-  await expect(settings.getByRole('checkbox', { name: 'Show Reflections page', exact: true })).toBeVisible();
-  await page.keyboard.press('Escape');
+  await expect(page.locator('app-sidebar [data-nav-root]')).toHaveAccessibleName('Home renovation');
+  await expect(page.locator('app-sidebar [data-nav-add-page]')).toBeVisible();
+  await expect(page.locator('[data-project-page-manager]')).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Add section', exact: true }).first().click();
   await page.getByRole('button', { name: /^(Add shortcut|Shortcut)$/ }).click();
@@ -230,20 +222,20 @@ test('J10: the current item shows its own workstreams, and Legacy shelving comes
   const tree = page.locator('app-sidebar');
   await page.goto(KITCHEN);
   await expect(heading(page)).toHaveText('Kitchen');
-  await expect(tree.getByRole('button', { name: 'Hide Kitchen’s workstreams', exact: true })).toHaveAttribute('aria-expanded', 'true');
+  await expect(tree.getByRole('button', { name: 'Hide Kitchen’s pages', exact: true })).toHaveAttribute('aria-expanded', 'true');
   await expect(tree.getByRole('link', { name: 'Cabinets', exact: true })).toBeVisible();
 
   await api.post('/api/projects', { workspaceId: 'workspace-demo', kind: 'subproject', parentProjectId: 'project-kitchen', name: 'Pantry shelves' });
   await expect(tree.getByRole('link', { name: 'Pantry shelves', exact: true })).toBeVisible();
 
-  await tree.getByRole('button', { name: 'Hide Kitchen’s workstreams', exact: true }).click();
-  await expect(tree.getByRole('button', { name: 'Show Kitchen’s workstreams', exact: true })).toHaveAttribute('aria-expanded', 'false');
+  await tree.getByRole('button', { name: 'Hide Kitchen’s pages', exact: true }).click();
+  await expect(tree.getByRole('button', { name: 'Show Kitchen’s pages', exact: true })).toHaveAttribute('aria-expanded', 'false');
   await api.post('/api/projects', { workspaceId: 'workspace-demo', kind: 'subproject', parentProjectId: 'project-kitchen', name: 'Spice rack' });
   // The live frame has no visible mark while Kitchen is closed: give it the time Pantry shelves took.
   await page.waitForTimeout(1_500);
-  await expect(tree.getByRole('button', { name: 'Show Kitchen’s workstreams', exact: true })).toHaveAttribute('aria-expanded', 'false');
+  await expect(tree.getByRole('button', { name: 'Show Kitchen’s pages', exact: true })).toHaveAttribute('aria-expanded', 'false');
   await expect(tree.getByRole('link', { name: 'Spice rack', exact: true })).toHaveCount(0);
-  await tree.getByRole('button', { name: 'Show Kitchen’s workstreams', exact: true }).click();
+  await tree.getByRole('button', { name: 'Show Kitchen’s pages', exact: true }).click();
   await expect(tree.getByRole('link', { name: 'Spice rack', exact: true })).toBeVisible();
 
   // Open question 1's answer: Legacy shelving is archived with Legacy attic, so Archive lists the
