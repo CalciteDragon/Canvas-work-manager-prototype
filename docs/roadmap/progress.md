@@ -13,7 +13,9 @@ verification follow-ups rather than feature slices.
 <!-- roadmap:begin -->
 ### Active
 
-_Nothing is active. Start one with `node scripts/roadmap.mjs start docs/roadmap/planned/<file>`._
+| Slice | Title | Summary | Plan |
+|---|---|---|---|
+| 89 | Slice 89 — One sidebar and flexible project pages | Named canvases, workstream conversion, reusable sections, account and sign-out | [89-flexible-pages.md](active/89-flexible-pages.md) |
 
 ### Planned
 
