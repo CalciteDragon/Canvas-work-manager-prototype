@@ -236,62 +236,49 @@ for (const theme of THEMES) {
 for (const theme of THEMES) test.describe(`at phone width, ${theme}`, () => {
   test.use({ ...PHONE, colorScheme: theme });
 
-  // Slice 81: the drawer's tree replaces the column's gear and plus; Slice 85.2 R16: as Choose
-  // pages… and + Workstream. A chosen one closes the drawer, opens its lift as a sheet, and returns
-  // focus to Menu.
-  test('the drawer’s Choose pages… and + Workstream open page settings and Add workstream, tappable and inside the viewport', async ({ page }) => {
+  test('the drawer opens a single Add page dialog and returns focus on cancel', async ({ page }) => {
     await page.goto('/projects/project-renovation');
     await useTheme(page, theme);
     await openByTap(page);
-    const add = drawer(page).locator('[data-nav-add-workstream]');
-    const choose = drawer(page).locator('[data-nav-choose-pages]');
-    for (const control of [drawer(page).locator('[data-nav-up]'), add, choose]) {
+    const add = drawer(page).locator('[data-nav-add-page]');
+    await expect(add).toBeVisible();
+    for (const control of [drawer(page).locator('[data-project-id="project-renovation"] [data-project-disclosure]'), add]) {
       const box = (await control.boundingBox())!;
       expect(box.height, 'coarse-pointer target height').toBeGreaterThanOrEqual(44);
       expect(box.width, 'coarse-pointer target width').toBeGreaterThanOrEqual(44);
       expect(box.x).toBeGreaterThanOrEqual(0);
       expect(box.x + box.width).toBeLessThanOrEqual(375);
     }
-    await choose.tap();
+    await add.tap();
     await expectDrawerClosed(page);
-    const manager = page.locator('[data-project-page-manager]');
-    await expect(manager).toBeVisible();
-    const sheet = (await manager.boundingBox())!;
-    expect(sheet.x).toBeGreaterThanOrEqual(0);
-    expect(sheet.x + sheet.width).toBeLessThanOrEqual(375);
-    const toggle = page.locator('[data-page-toggle-kind="reflections"] input');
-    await toggle.tap();
-    await expect(toggle).not.toBeChecked();
-    await expect(page.locator('app-sidebar [data-nav-page="reflections"]')).toHaveCount(0);
-    await toggle.press('Escape');
-    await expect(manager).toBeHidden();
+    await page.locator('[data-create-work-cancel]').tap();
     await expectFocus(page, '[data-shell-menu]');
 
     await openByTap(page);
     await add.tap();
     await expectDrawerClosed(page);
-    const dialog = page.getByRole('dialog', { name: 'Add workstream' });
+    const dialog = page.getByRole('dialog', { name: 'Add page' });
     await expect(dialog).toBeVisible();
     const box = (await dialog.boundingBox())!;
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width).toBeLessThanOrEqual(375);
     expect(box.y).toBeGreaterThanOrEqual(0);
     expect(box.y + box.height).toBeLessThanOrEqual(812);
-    await expectNoHorizontalOverflow(page, 'Work creation dialog');
-    const name = `Phone workstream ${theme}`;
+    await expectNoHorizontalOverflow(page, 'Page creation dialog');
+    const name = `Phone page ${theme}`;
     await dialog.getByRole('textbox', { name: 'Name', exact: true }).fill(name);
-    await expect(dialog.getByRole('combobox', { name: 'Parent', exact: true })).toHaveValue('project-renovation');
+    await expect(dialog.getByRole('combobox')).toHaveCount(0);
     await expect(dialog).toContainText('Inside Home renovation');
     await dialog.getByRole('button', { name: 'Create', exact: true }).tap();
     await expect(dialog).toHaveCount(0);
     const child = (await api.get<Array<{ id: string; name: string; parentProjectId?: string }>>('/api/projects')).find((project) => project.name === name)!;
     expect(child.parentProjectId).toBe('project-renovation');
-    // Slice 81 (Q13 (b)): the create opens the new workstream and focuses its heading.
+    // Slice 81 (Q13 (b)): the create opens the new page and focuses its heading.
     await expect(page).toHaveURL(new RegExp(`/projects/${child.id}$`));
     await expectFocus(page, 'h1[data-project-name]');
     await openByTap(page);
-    await expect(drawer(page).locator(`li[data-nav-work-id="${child.id}"]`)).toBeVisible();
-    await expectNoHorizontalOverflow(page, 'Created workstream');
+    await expect(drawer(page).locator(`[data-nav-page="${child.id}"]`)).toBeVisible();
+    await expectNoHorizontalOverflow(page, 'Created page');
   });
 
   test('choosing a destination closes the drawer, navigates and focuses the workspace', async ({ page }) => {
@@ -357,8 +344,6 @@ for (const theme of THEMES) test.describe(`at phone width, ${theme}`, () => {
 
     await page.goto('/projects/project-renovation/pages/home');
     await useTheme(page, theme);
-    // Todos on the same root: no project reload.
-    await choose('[data-nav-page="todos"]', /\/pages\/todos$/, 'Todos');
     // A workstream: the project reloads.
     await choose('li[data-nav-work-id="project-kitchen"] > .tree-row > a', /\/projects\/project-kitchen$/, 'Kitchen');
     // The root's row from that workstream goes back to the root.
