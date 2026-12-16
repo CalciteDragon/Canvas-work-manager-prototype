@@ -13,6 +13,7 @@ import {
 import {
   ActivityService,
   DashboardService,
+  DailyDigestService,
   OperationHistoryService,
   ProjectPageService,
   ProjectArchiveService,
@@ -37,6 +38,7 @@ import {
   InMemoryDataStore,
   JsonActivityRepository,
   JsonAgentConnectionRepository,
+  JsonDailyDigestRepository,
   JsonMilestoneRepository,
   JsonOperationActionRepository,
   JsonOperationHistoryRepository,
@@ -186,6 +188,7 @@ export const buildHarness = ({ ai = new PrototypeAIProvider() }: { ai?: AIProvid
   const shortcuts = new JsonSectionShortcutRepository(store);
   const activities = new JsonActivityRepository(store);
   const agents = new JsonAgentConnectionRepository(store);
+  const digests = new JsonDailyDigestRepository(store);
   const users = new JsonUserRepository(store);
   const milestones = new JsonMilestoneRepository(store);
   const operationHistories = new JsonOperationHistoryRepository(store);
@@ -217,7 +220,8 @@ export const buildHarness = ({ ai = new PrototypeAIProvider() }: { ai?: AIProvid
     journal: new ProjectJournalService({ projects, pages, sections, tasks, reflections }),
     tasks: new TaskService({ tasks, projects, sections: sectionService, activity, history, clock, ids, unitOfWork }),
     reflections: new ReflectionService({ reflections, projects, tasks, sections: sectionService, activity, history, clock, ids, unitOfWork }),
-    dashboard: new DashboardService({ projects, tasks, sections, pages, activity, clock, ai }),
+    dashboard: new DashboardService({ projects, tasks, sections, pages, activity, clock, ai, digests, agents }),
+    digest: new DailyDigestService({ digests, activity, clock, unitOfWork }),
     workspace: new WorkspaceService({ projects, tasks, sections, pages, reflections, clock }),
     history: new OperationHistoryService({ histories: operationHistories, actions: operationActions, sections, shortcuts, pages, projects, tasks, milestones, reflections, activity, clock, unitOfWork }),
   };

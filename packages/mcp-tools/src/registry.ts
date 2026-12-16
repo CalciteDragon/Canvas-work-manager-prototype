@@ -56,6 +56,7 @@ export const SPEC_TOOL_NAMES = [
   'search_workspace',
   'get_upcoming_work',
   'get_dashboard_context',
+  'write_daily_digest',
 ] as const;
 
 export interface ToolRegistry {

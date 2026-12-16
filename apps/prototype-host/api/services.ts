@@ -1,5 +1,5 @@
 import { createToolRegistry } from '@cwm/mcp-tools';
-import { ActivityService, AgentConnectionService, ArchivedProjectsService, DashboardService, OperationHistoryService, ProgressService, ProjectArchiveService, ProjectJournalService, ProjectTodosService, PrototypeAIProvider, PrototypeIdGenerator, ProjectPageService, ProjectService, ReflectionService, RepositoryOperationRecorder, SectionService, SectionShortcutService, SimulatedClock, TaskService, TimelineService, WorkspaceService } from '@cwm/domain';
+import { ActivityService, AgentConnectionService, ArchivedProjectsService, DailyDigestService, DashboardService, OperationHistoryService, ProgressService, ProjectArchiveService, ProjectJournalService, ProjectTodosService, PrototypeAIProvider, PrototypeIdGenerator, ProjectPageService, ProjectService, ReflectionService, RepositoryOperationRecorder, SectionService, SectionShortcutService, SimulatedClock, TaskService, TimelineService, WorkspaceService } from '@cwm/domain';
 import type { AIProvider } from '@cwm/domain';
 import { PrototypeAgentAuthenticator } from '../auth/prototype-agent-authenticator.ts';
 import { LiveEventHub } from '../events/hub.ts';
@@ -41,6 +41,8 @@ export interface CreateApiOptions {
 export interface HostServices extends ApiDependencies {
   /** Slice 15's MCP registry uses this; REST routes deliberately do not. */
   workspace: WorkspaceService;
+  /** Slice 88: `write_daily_digest`; no REST route writes it. */
+  digest: DailyDigestService;
   /** §62's stream, for `main.ts` to mount and for `/prototype/*` to broadcast on. */
   events: LiveEventHub;
 }
@@ -48,7 +50,7 @@ export interface HostServices extends ApiDependencies {
 export const createApi = (persistence: Persistence, options: CreateApiOptions = {}): HostServices => {
   const clock = options.clock ?? new SimulatedClock();
   const ids = new PrototypeIdGenerator();
-  const { store, projects, pages, sections, shortcuts, tasks, milestones, reflections, activities, agents, users, operationHistories, operationActions } = persistence;
+  const { store, projects, pages, sections, shortcuts, tasks, milestones, reflections, activities, agents, users, digests, operationHistories, operationActions } = persistence;
 
   // §62. The wrapped unit of work is built **locally** and handed to the services;
   // `persistence.unitOfWork` is left alone, because `PrototypeRuntime`'s seed swap runs
@@ -83,7 +85,8 @@ export const createApi = (persistence: Persistence, options: CreateApiOptions = 
     archivedProjects: new ArchivedProjectsService({ projects }),
     journal: new ProjectJournalService({ projects, pages, sections, tasks, reflections }),
     reflections: new ReflectionService({ reflections, projects, tasks, sections: sectionService, activity, history, clock, ids, unitOfWork }),
-    dashboard: new DashboardService({ projects, tasks, sections, pages, activity, clock, ai }),
+    dashboard: new DashboardService({ projects, tasks, sections, pages, activity, clock, ai, digests, agents }),
+    digest: new DailyDigestService({ digests, activity, clock, unitOfWork }),
     workspace: new WorkspaceService({ projects, tasks, sections, pages, reflections, clock }),
     history: new OperationHistoryService({ histories: operationHistories, actions: operationActions, sections, shortcuts, pages, projects, tasks, milestones, reflections, activity, clock, unitOfWork }),
     agents: connections,
@@ -92,7 +95,7 @@ export const createApi = (persistence: Persistence, options: CreateApiOptions = 
   };
 };
 
-/** The MCP tool registry over the host's services: the same thirty-eight tools in every mode. */
+/** The MCP tool registry over the host's services: the same thirty-nine tools in every mode. */
 export const toolRegistryFor = (api: HostServices) =>
   createToolRegistry({
     projects: api.projects,
@@ -106,6 +109,7 @@ export const toolRegistryFor = (api: HostServices) =>
     sections: api.sections,
     shortcuts: api.shortcuts,
     dashboard: api.dashboard,
+    digest: api.digest,
     workspace: api.workspace,
     history: api.history,
   });

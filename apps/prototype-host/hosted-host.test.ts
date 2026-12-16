@@ -404,7 +404,7 @@ describe('agents over OAuth at their own address (Slice 87)', () => {
     const client = new Client({ name: 'hosted-test', version: '0.0.0' });
     const token = await rig.tokenFor(setup);
     await client.connect(new StreamableHTTPClientTransport(new URL(setup.mcpUrl), { requestInit: { headers: { authorization: `Bearer ${token}` } } }));
-    expect((await client.listTools()).tools).toHaveLength(38);
+    expect((await client.listTools()).tools).toHaveLength(39);
     await client.close();
 
     const refusals = [
@@ -507,7 +507,7 @@ describe('agents over OAuth at their own address (Slice 87)', () => {
     const connected = new Client({ name: 'hosted-test', version: '0.0.0' });
     await connected.connect(new StreamableHTTPClientTransport(new URL(setup.mcpUrl), { authProvider: provider as never }));
     const tools = await connected.listTools();
-    expect(tools.tools.length).toBe(38);
+    expect(tools.tools.length).toBe(39);
     await connected.close();
   });
 });

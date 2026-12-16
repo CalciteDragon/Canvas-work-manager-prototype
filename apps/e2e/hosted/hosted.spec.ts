@@ -120,8 +120,8 @@ test('the owner signs in, connects an agent by address, and the agent signs in a
   const client = newClient();
   await client.connect(agent.transport(mcpUrl));
   try {
-    await test.step('38 tools, and a task the agent creates appears live', async () => {
-      expect((await client.listTools()).tools.length).toBe(38);
+    await test.step('39 tools, and a task the agent creates appears live', async () => {
+      expect((await client.listTools()).tools.length).toBe(39);
       const project = await client.callTool({ name: 'create_project', arguments: { kind: 'root', name: 'Hosted e2e project' } });
       expect(project.isError).not.toBe(true);
       const projectId = (JSON.parse((project.content as { text: string }[])[0]!.text) as { project: { id: string } }).project.id;

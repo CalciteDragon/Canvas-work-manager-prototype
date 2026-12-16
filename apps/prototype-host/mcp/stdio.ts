@@ -1,4 +1,4 @@
-import { createToolRegistry, type ToolRegistry } from '@cwm/mcp-tools';
+import type { ToolRegistry } from '@cwm/mcp-tools';
 import type { SimulatedClock } from '@cwm/domain';
 import { acquireDataFileOwnership, DataFileInUseError, type DataFileOwnership, type DataFileOwnerRecord } from '@cwm/repositories';
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
@@ -6,27 +6,13 @@ import { access } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { AgentAuthenticationError } from '../auth/prototype-agent-authenticator.ts';
-import { createApi } from '../api/services.ts';
+import { createApi, toolRegistryFor } from '../api/services.ts';
 import { dataFilePath, loadPersistence, type Persistence } from '../persistence/store.ts';
 import { createWorkManagerMcpServer } from './server.ts';
 import { readHostMode } from '../config.ts';
 
 const registryFor = (api: ReturnType<typeof createApi>): ToolRegistry =>
-  createToolRegistry({
-    projects: api.projects,
-    pages: api.pages,
-    todos: api.todos,
-    archive: api.archive,
-    archivedProjects: api.archivedProjects,
-    journal: api.journal,
-    tasks: api.tasks,
-    reflections: api.reflections,
-    sections: api.sections,
-    shortcuts: api.shortcuts,
-    dashboard: api.dashboard,
-    workspace: api.workspace,
-    history: api.history,
-  });
+  toolRegistryFor(api);
 
 /** Host-local composition seams for SDK transport tests; direct execution supplies none. */
 export interface StdioStartupHooks {
