@@ -119,3 +119,12 @@ describe('rootLevelOf for a failed place (Slice 85.2 R20)', () => {
     expect(level!.currentPath).toEqual(['project-kitchen']);
   });
 });
+
+it('keeps an archived named page distinct from work when it is absent from the live tree', () => {
+  const current = { id: id('project-notes'), name: 'Notes', status: 'archived' as const, basePage: true as const };
+  const level = rootLevelOf({
+    projectId: current.id, status: 'ready', root: ROOT, ancestors: [ROOT], current,
+    pages: [], currentKind: null, addBlockedReason: null,
+  }, TREE);
+  expect(level?.work.find(row => row.id === current.id)).toMatchObject({ basePage: true, archived: true });
+});

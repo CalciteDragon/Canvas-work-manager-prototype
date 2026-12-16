@@ -106,7 +106,7 @@ export const workRows = (nodes: readonly ProjectTreeNode[], chain: readonly Plac
     children: workRows(children, next !== undefined && project.id === next.id ? rest : []),
   }));
   if (next !== undefined && !nodes.some(({ project }) => project.id === next.id)) {
-    rows.push({ id: next.id, name: next.name, icon: null, archived: next.status === 'archived', completed: next.status === 'completed', children: workRows([], rest) });
+    rows.push({ ...(next.basePage ? { basePage: true } : {}), id: next.id, name: next.name, icon: null, archived: next.status === 'archived', completed: next.status === 'completed', children: workRows([], rest) });
   }
   return rows;
 };

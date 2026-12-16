@@ -8,6 +8,7 @@ export interface PlaceProject {
   readonly id: ProjectId;
   readonly name: string;
   readonly status: ProjectStatus;
+  readonly basePage?: true;
 }
 
 /** One of the root's enabled pages that this build can draw (§23, Slice 74's Archive while current). */

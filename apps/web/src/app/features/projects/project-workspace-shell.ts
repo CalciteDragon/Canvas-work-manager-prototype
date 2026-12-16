@@ -54,7 +54,8 @@ interface PageNoticeState {
   pageNotice?: string;
 }
 
-const placeProject = ({ id, name, status }: Project): PlaceProject => ({ id, name, status });
+const placeProject = ({ id, name, status, basePage }: Project): PlaceProject =>
+  ({ id, name, status, ...(basePage ? { basePage } : {}) });
 
 /**
  * Open archive's landing, until the Archive heading can take focus. Root-scoped rather than a

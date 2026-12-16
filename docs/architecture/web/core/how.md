@@ -229,3 +229,5 @@ moving it and cancels waiting when another control already owns focus. Initial l
 input-free redirects do nothing. route-focus.spec.ts pins the policy and async landing;
 native route journeys are in apps/e2e/lifts.spec.ts. The service imports no feature and
 never reads project navigation state; the explicit Archive request remains in projects.
+
+The current path includes the base-page marker even for archived items missing from the live tree.
