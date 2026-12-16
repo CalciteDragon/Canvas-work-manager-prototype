@@ -116,15 +116,13 @@ for (const device of ['desktop', 'phone'] as const) {
   });
 }
 
-test('J12: from Kitchen, one press on Workspace shows Home and Settings (L7-002)', async ({ page }) => {
+test('J12: Home and Settings stay visible from Kitchen (L7-002)', async ({ page }) => {
   await seed('nested-projects');
   await page.goto(KITCHEN);
   const sidebar = page.locator('app-sidebar');
-  const workspace = sidebar.getByRole('button', { name: 'Workspace: Home, projects and Settings', exact: true });
-  await expect(workspace).toHaveText('Workspace');
-  await workspace.click();
-  await expect(sidebar.getByRole('link', { name: 'Home', exact: true })).toBeVisible();
-  await expect(sidebar.getByRole('link', { name: 'Settings', exact: true })).toBeVisible();
+  await expect(sidebar.locator('[data-nav-item][href="/app"]')).toBeVisible();
+  await expect(sidebar.getByRole('link', { name: 'Settings', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('banner').getByRole('link', { name: 'Settings' })).toBeVisible();
   await expect(page).toHaveURL(/\/projects\/project-kitchen$/);
 });
 

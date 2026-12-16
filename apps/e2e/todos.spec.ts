@@ -381,7 +381,7 @@ test.describe('coarse pointer task Delete', () => {
     await expect(recovery).toContainText('Undo');
     await page.setViewportSize({ width: 375, height: 812 });
     for (const theme of ['dark', 'light'] as const) {
-      if (await page.locator('html').getAttribute('data-theme') !== theme) await page.locator('[data-theme-toggle]').click();
+      await page.emulateMedia({ colorScheme: theme });
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
       await expect(recovery.locator('[data-toast-open-archive]')).toBeVisible();
       expect(await recovery.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
@@ -499,10 +499,10 @@ test('Todos Delete with a refused or broken write restores its row without succe
     await row.locator('[data-todo-delete]').click();
     await expect(row).toHaveCount(0);
     await expect(page.locator('[data-toast]:popover-open')).toHaveCount(0);
-    await page.locator('[data-theme-toggle]').focus();
+    await page.locator('[data-top-settings]').focus();
     release();
     await expect(row).toHaveCount(1);
-    await expect(page.locator('[data-theme-toggle]')).toBeFocused();
+    await expect(page.locator('[data-top-settings]')).toBeFocused();
     await expect(page.locator('[data-todo-write-error]')).toBeVisible();
     await expect(page.locator('[data-toast]:popover-open')).toHaveCount(0);
     await page.unroute(path);

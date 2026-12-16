@@ -306,7 +306,7 @@ test('J12: a finished row recedes in both colour modes, and the drawer and Timel
   await expect(drawer.locator('h2#task-drawer-title')).toHaveText('Choose appliance finishes');
   await page.keyboard.press('Escape');
   for (const theme of ['light', 'dark'] as const) {
-    if (await page.locator('html').getAttribute('data-theme') !== theme) await page.locator('[data-theme-toggle]').click();
+    await page.emulateMedia({ colorScheme: theme });
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
     const results = await new AxeBuilder({ page }).include('.timeline').withRules(['color-contrast']).analyze();
     expect(results.violations, theme).toEqual([]);

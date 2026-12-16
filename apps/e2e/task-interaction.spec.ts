@@ -39,7 +39,6 @@ for (const theme of ['dark', 'light'] as const) {
     const home = `/projects/${root.id}/pages/home`;
     await page.goto(home);
     await expect(page.locator('[data-identity-name]')).toHaveText('Demo User');
-    if (await page.locator('html').getAttribute('data-theme') !== theme) await page.locator('[data-theme-toggle]').click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
     const progress = page.locator('[data-project-progress]');
     // The page renders before the measurement answers, saying "Measuring…" meanwhile (Slice 78).

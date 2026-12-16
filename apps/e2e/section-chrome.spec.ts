@@ -73,7 +73,7 @@ for (const touch of [false, true]) test.describe(touch ? 'Chrome at 375 touch' :
   test.use({ viewport: { width: touch ? 375 : 1440, height: touch ? 812 : 900 }, hasTouch: touch, isMobile: touch });
   for (const theme of ['dark', 'light'] as const) test(`all names, rest emphasis, muted danger ink and tool hit areas (${theme})`, async ({ page }) => {
     await page.goto('/projects/project-kitchen');
-    if (await page.locator('html').getAttribute('data-theme') !== theme) await page.getByRole('button', { name: `Switch to the ${theme} theme` }).click();
+    await page.emulateMedia({ colorScheme: theme });
     await page.mouse.move(1, 1);
     for (const frame of await page.locator('[data-section-frame]').all()) {
       const heading = frame.locator('[data-section-title]'); const name = (await heading.textContent())!.trim();

@@ -419,7 +419,7 @@ for (const device of ['desktop', 'phone'] as const) {
       await expect(page.locator('main h1').first()).toBeVisible();
       if (device === 'phone') await openDrawer(page);
       const items = (await workspaceNav(page).locator('[data-nav-item]').allInnerTexts()).map((t) => t.trim());
-      expect(items).toEqual(['Home', 'Settings', 'AI & Agents', 'Archived projects']);
+      expect(items).toEqual(['Home']);
       await expect(workspaceNav(page).getByRole('link', { name: /^(Calendar|Search)$/ })).toHaveCount(0);
 
       for (const [url, name, sentence] of PLACES_NOT_BUILT) {

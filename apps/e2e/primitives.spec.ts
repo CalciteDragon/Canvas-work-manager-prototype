@@ -51,7 +51,7 @@ test('ghost buttons show a faint edge at rest; icon buttons and tools do not', a
   const transparent = 'rgba(0, 0, 0, 0)';
 
   for (const theme of ['dark', 'light'] as const) {
-    if (await page.locator('html').getAttribute('data-theme') !== theme) await page.locator('[data-theme-toggle]').click();
+    await page.emulateMedia({ colorScheme: theme });
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
 
     const ghost = await paint(plane.getByRole('button', { name: 'Ghost · Rest', exact: true }));
