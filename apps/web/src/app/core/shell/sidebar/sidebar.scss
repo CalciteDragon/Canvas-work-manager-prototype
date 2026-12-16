@@ -62,7 +62,8 @@
   gap: var(--space-1);
 }
 
-.group__new {
+.group__new,
+[data-nav-add-page] {
   flex: none;
 }
 
@@ -82,7 +83,6 @@
 .create-project__error {
   margin: 0;
 }
-
 
 // Touch-sized, at every width a coarse pointer is used (Slice 58); tree rows size themselves.
 @media (hover: none), (any-pointer: coarse) {
