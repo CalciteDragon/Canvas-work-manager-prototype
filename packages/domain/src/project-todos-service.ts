@@ -96,6 +96,8 @@ export class ProjectTodosService {
     const sortable: SortableItem[] = [];
 
     for (const project of descendants) {
+      // Pages own tasks, but only promoted pages are themselves work.
+      if (project.basePage) continue;
       const canvas = canvasOf.get(project.id);
       // Unreachable while `validateDocumentIntegrity` holds every project to a canonical page.
       // A read answers with what it can rather than failing the whole page over one record.

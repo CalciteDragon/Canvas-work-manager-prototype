@@ -303,3 +303,7 @@ pnpm --filter @cwm/domain lint    # tsc, the date lint, the import allowlist
   asserted up front, canonical records in the result. Copy `ProjectTodosService`.
 - **The trap:** `ActorContext` is trusted. HTTP callers cannot forge it, but an in-process
   caller can; a mismatched workspace is caught only at commit by document integrity.
+
+Slice 89 uses the existing project unit of work for named pages. Promotion clears the
+child's basePage marker in place after a live-page check. The same canvas and task owners
+survive Undo and Redo. Todos includes the tasks on a base page but skips the page itself.

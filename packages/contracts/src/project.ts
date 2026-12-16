@@ -90,6 +90,7 @@ const projectFields = {
 export const RootProjectSchema = z.object({
   ...projectFields,
   kind: z.literal('root'),
+  basePage: z.undefined().optional(),
   parentProjectId: z.undefined().optional(),
   /** Explicitly absent for the same reason: a root has no ancestor to come down with. */
   archivedWithProject: z.undefined().optional(),
@@ -99,6 +100,8 @@ export type RootProject = z.infer<typeof RootProjectSchema>;
 export const SubprojectSchema = z.object({
   ...projectFields,
   kind: z.literal('subproject'),
+  /** Named canvas until promoted. Existing children are workstreams. */
+  basePage: z.literal(true).optional(),
   /** Required, and to any depth: a unit of work always belongs to something (§26). */
   parentProjectId: ProjectIdSchema,
   /**

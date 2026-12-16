@@ -570,3 +570,14 @@ describe('ProjectTodosService.derive — a read, and only a read (§34, §63)', 
     expect(await harness.timelineService.derive(harness.actor, MINE)).toEqual(before.timeline);
   });
 });
+
+it('lists a named page as work only once promoted', async () => {
+  const h = buildHarness();
+  const page = await h.projectService.create(h.actor, {
+    workspaceId: h.actor.workspaceId, kind: 'subproject', parentProjectId: MINE, name: 'Notes', basePage: true,
+  });
+  const todos = todosServiceFor(h);
+  expect(sequenceOf(await todos.derive(h.actor, MINE))).not.toContainEqual(['subproject', page.id]);
+  await h.projectService.update(h.actor, page.id, { promoteToWorkstream: true });
+  expect(sequenceOf(await todos.derive(h.actor, MINE))).toContainEqual(['subproject', page.id]);
+});

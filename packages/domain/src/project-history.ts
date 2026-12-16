@@ -244,6 +244,7 @@ type Field = ProjectFieldChange['field'];
 
 /** The recorded fields, in the order a footprint lists them. `status` and `completedAt` stay adjacent. */
 const FIELDS: readonly Field[] = [
+  'basePage',
   'name',
   'description',
   'icon',
@@ -294,6 +295,7 @@ export const captureProjectWrite = (before: Project, after: Project, group: read
 
 /** The user-facing edit each recorded field belongs to; `completedAt` rides with `status`, manual progress with its formula. */
 const EDIT_OF: Record<Field, string> = {
+  basePage: 'basePage',
   name: 'name',
   description: 'description',
   icon: 'icon',
@@ -333,6 +335,7 @@ export const projectWriteLabel = (operation: ProjectWriteOperation, after: Proje
   if (edits.size !== 1) return `Edited ${subject}`;
   const [edit] = edits;
   switch (edit) {
+    case 'basePage': return `Made ${subject} a workstream`;
     case 'name': {
       const rename = operation.changes.find((change) => change.field === 'name');
       return `Renamed "${String(rename?.before)}" to ${subject}`;

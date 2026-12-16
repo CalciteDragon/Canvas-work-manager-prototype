@@ -13,7 +13,7 @@ Keep the workspace in view and let people build project pages from sections.
 
 - [ ] Expand projects inline on the single workspace sidebar, showing their tabs.
 - [ ] Put Settings on a top-right gear and remove its sidebar row.
-- [ ] Keep signed-out users on sign-in after refresh.
+- [x] Keep signed-out users on sign-in after refresh.
 - [ ] Add an account page with basic identity details.
 - [ ] Move dark/light to Settings and remove the clock emoji from the top bar.
 - [ ] Remove optional-page management and direct Add workstream UI.
@@ -56,3 +56,11 @@ No data migrations, provider replacement or removal of compatibility reads for o
 Use root-wide rollups for the derived sections and preserve legacy deep links for existing data.
 
 ## Revisions
+
+- Round 1. Hide work status, dates and progress on base pages while retaining task rollups. Reject promotion on roots, archived pages and without permission. Cover undo/redo in packages/contracts/src/project-history.ts and domain tests. Test anonymous deep links before explicit login, safe identity fields, mobile drawer focus, hidden legacy prompts and root archive from children. Index decisions in web/core and web/projects why.md.
+- Round 2. Review cleared the revised plan.
+
+## Progress
+
+- Published the backlog on the feature branch. Hosted sign-in now waits for a click on anonymous visits. All 29 hosted host tests passed.
+- Added page storage, promotion, history and Todos filtering. The two targeted domain files passed 105 tests, including promotion refusal, Undo and Redo.

@@ -130,6 +130,7 @@ export class ProjectService {
         id: ProjectIdSchema.parse(this.dependencies.ids.next('project')),
         workspaceId: input.workspaceId,
         kind: input.kind,
+        ...(input.kind === 'subproject' && input.basePage ? { basePage: true } : {}),
         // Only one branch of the input has a parent, and reading it outside the narrow would
         // be reading a field the root branch does not have — which is the union working.
         parentProjectId: input.kind === 'subproject' ? input.parentProjectId : undefined,
@@ -200,6 +201,12 @@ export class ProjectService {
       }
 
       const next = { ...current };
+      if (input.promoteToWorkstream) {
+        if (!current.basePage || current.status === 'archived' || input.status === 'archived') {
+          throw new DomainRuleError('only a live base page can become a workstream');
+        }
+        delete next.basePage;
+      }
       apply(next, 'name', input.name);
       apply(next, 'description', input.description);
       apply(next, 'icon', input.icon);

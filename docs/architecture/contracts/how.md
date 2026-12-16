@@ -245,3 +245,6 @@ Event identity must agree with that context. Activity contains no executable inv
 
 
 DashboardTaskSchema requires origin and DashboardProjectSchema requires breadcrumb. TimelineItemSchema permits sectionId only on a task link. ShortcutSourceSchema requires section; unknown row collections are stripped. These are read-model additions, with no persistence schema change.
+
+Slice 89 adds optional `basePage: true` on child creation and storage only. The project
+update command `promoteToWorkstream: true` records a true-to-null basePage change for replay.

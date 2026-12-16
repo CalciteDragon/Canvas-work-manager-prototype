@@ -1291,3 +1291,32 @@ describe('carriedShortcutsSentence', () => {
     );
   });
 });
+
+describe('named project pages (§26)', () => {
+  it('promotes a page in place and can undo and redo the role change', async () => {
+    const h = buildHarness();
+    const page = await h.projectService.create(h.actor, {
+      workspaceId: h.actor.workspaceId, kind: 'subproject', parentProjectId: MINE, name: 'Draft', basePage: true,
+    });
+    expect(page.basePage).toBe(true);
+    const write = await h.projectWriteService.update(h.actor, page.id, { promoteToWorkstream: true });
+    expect(write.project.id).toBe(page.id);
+    expect(write.project.basePage).toBeUndefined();
+    await step(h, write.operation!);
+    expect((await project(h, page.id)).basePage).toBe(true);
+    await step(h, write.operation!, 'redo');
+    expect((await project(h, page.id)).basePage).toBeUndefined();
+  });
+
+  it('refuses promotion without project write access or on roots and archived pages', async () => {
+    const h = buildHarness();
+    const page = await h.projectService.create(h.actor, {
+      workspaceId: h.actor.workspaceId, kind: 'subproject', parentProjectId: MINE, name: 'Draft', basePage: true,
+    });
+    const patch = { promoteToWorkstream: true } as const;
+    await expect(h.projectService.update(agentActorFor(0, ['projects.read']), page.id, patch)).rejects.toThrow(PermissionDeniedError);
+    await expect(h.projectService.update(h.actor, MINE, patch)).rejects.toThrow(DomainRuleError);
+    await h.projectService.archive(h.actor, page.id);
+    await expect(h.projectService.update(h.actor, page.id, patch)).rejects.toThrow(DomainRuleError);
+  });
+});
