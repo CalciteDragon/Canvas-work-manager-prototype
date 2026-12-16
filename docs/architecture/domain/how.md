@@ -119,6 +119,9 @@ Undo, Redo, Restore and Duplicate reproduce existing state and are not checked
 
 `taskOrigin` resolves a task against canonical projects, sections and pages without reading a
 repository or a clock. Todos, dashboard, upcoming work and Timeline use the same resolution.
+Base pages retain task origins and dated tasks on both ancestor and local timelines. Until
+promotion, they contribute no project row to Timeline or Active Projects and no deadline
+or project count to the generated digest, even when restored as Active.
 Dashboard and upcoming work omit unresolved tasks before selecting buckets or counting their
 digest; every returned task therefore has a usable origin. `DashboardService` catches only the
 `AIProvider` digest rejection, answering `dailyDigest: null` with no reason; a repository failure

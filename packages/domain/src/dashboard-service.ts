@@ -142,7 +142,7 @@ export class DashboardService {
       .sort((a, b) => (b.completedAt ?? '').localeCompare(a.completedAt ?? ''));
 
     const activeProjects = projects
-      .filter((project) => project.status === 'active')
+      .filter((project) => !project.basePage && project.status === 'active')
       .map((project) => this.summarize(project, tasks, live, todayStart, projects))
       .sort(
         (a, b) =>

@@ -87,3 +87,21 @@ describe('TimelineService', () => {
     await expect(harness.timelineService.derive(harness.actor, THEIRS)).rejects.toBeInstanceOf(EntityNotFoundError);
   });
 });
+
+it('shows a base page’s dated tasks on both timelines and adds the page deadline only after promotion', async () => {
+  const h = buildHarness();
+  const page = await h.projectService.create(h.actor, {
+    workspaceId: h.actor.workspaceId, kind: 'subproject', parentProjectId: MINE,
+    name: 'Field notes', basePage: true, targetDate: '2026-09-30',
+  });
+  const task = await h.taskService.create(h.actor, {
+    projectId: page.id, title: 'Check notes', dueAt: '2026-09-01T17:00:00.000Z',
+  });
+  for (const projectId of [MINE, page.id]) {
+    const { items } = await h.timelineService.derive(h.actor, projectId);
+    expect(items.map(({ id }) => id)).toEqual([task.id]);
+  }
+  await h.projectService.update(h.actor, page.id, { promoteToWorkstream: true });
+  const { items } = await h.timelineService.derive(h.actor, MINE);
+  expect(items.map(({ id }) => id)).toEqual([task.id, page.id]);
+});

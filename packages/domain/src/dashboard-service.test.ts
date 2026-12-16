@@ -519,3 +519,20 @@ describe('DashboardService: an agent-written digest (Slice 88)', () => {
     expect((await harness.dashboardService.load(harness.actor, {})).dailyDigest?.source).toBe('prototype');
   });
 });
+
+it('keeps tasks on a restored base page in Home without counting the page as active work', async () => {
+  const h = buildHarness();
+  const page = await h.projectService.create(h.actor, {
+    workspaceId: h.actor.workspaceId, kind: 'subproject', parentProjectId: MINE,
+    name: 'Field notes', basePage: true, targetDate: '2026-08-24',
+  });
+  await h.taskService.create(h.actor, { projectId: page.id, title: 'Check notes', dueAt: '2026-08-21T17:00:00.000Z' });
+  await h.projectService.archive(h.actor, page.id);
+  await h.projectService.update(h.actor, page.id, { status: 'active' });
+
+  const result = await h.dashboardService.load(h.actor, {});
+  expect(titles(result.today.overdue)).toEqual(['Check notes']);
+  expect(result.activeProjects.map(({ id }) => id)).not.toContain(page.id);
+  expect(result.dailyDigest?.lines.join(NEWLINE)).toContain('1 task is overdue');
+  expect(result.dailyDigest?.lines.join(NEWLINE)).not.toContain(page.name);
+});
