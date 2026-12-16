@@ -81,8 +81,9 @@ export class ArchivePage implements ProjectPageRenderer {
           ({ home: null, work: 'Work', todos: 'Todos', archive: 'Archive', reflections: 'Reflections' })[item.origin.pageKind], item.origin.pageEnabled);
       this.toast.show(feedback, this.store.restoreReport() ?? undefined, () => {
         const controls = this.host.nativeElement.querySelectorAll<HTMLElement>(RESTORE_CONTROLS);
-        // Q6 (i): the page's heading is the shell header's h1, outside this page; without it, the region.
-        return controls[index] ?? document.querySelector<HTMLElement>('main h1[data-page-heading]') ?? this.host.nativeElement.querySelector<HTMLElement>('[data-archive-page]');
+        // The shell heading is inert when recovering from the modal.
+        return controls[index] ?? this.host.nativeElement.closest('dialog')?.querySelector<HTMLElement>('[data-archive-close]')
+          ?? document.querySelector<HTMLElement>('main h1[data-page-heading]') ?? this.host.nativeElement.querySelector<HTMLElement>('[data-archive-page]');
       });
       this.changeDetector.detectChanges();
       if (owned && (document.activeElement === document.body || document.activeElement === owner)) this.toast.focusFirst();

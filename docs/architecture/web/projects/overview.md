@@ -8,10 +8,9 @@ the displayed project's controls retain full-history Undo and Redo. A committed 
 also offers Undo of its exact receipt, including a descendant-owned write.
 
 `apps/web/src/app/features/projects` is the project workspace (§23, §26–§32): the shell
-that serves both project routes and registers the navigation tree's handlers, the page-settings
-popover and Add workstream dialog those handlers open, the header rendered once per project with its Undo and Redo, the page renderers — a section canvas for Home and
+that serves both project routes and registers the navigation tree's Add page handler, the header rendered once per project with its Undo and Redo, the page renderers — a section canvas for Home and
 for a subproject's work page, and the Todos, Archive and Reflections projections for a
-root — the section registry and its six section types, shortcuts on Home and Work canvases, and the shared
+root — the section registry and its canvas types, shortcuts on Home and Work canvases, and the shared
 archive list. It is the largest feature and where most of the product learning happens.
 
 **Code:** `apps/web/src/app/features/projects` and its `history/`, `pages/`, `sections/`,
@@ -31,9 +30,7 @@ schema-version-6 converter was removed in Slice 66.
 - `ProjectWorkspaceShell`: both §68 project routes; resolves the page positively (root,
   navigable kind, renderable, and enabled except Archive) and falls back with a notice that survives the
   redirect, leaving focus on a pressed tree link; a subproject opens on its work canvas. It
-  publishes its place to core's `NavigationContext` and registers `{ openPageSettings,
-  openAddWorkstream }`, disposed on destroy; one deferred block holds both lifts, and a root
-  change or a load closes them (Slice 81). The workspace is one grid track: header, notice,
+  publishes its place to core's `NavigationContext` and registers `openAddPage` while mounted. The workspace is one grid track: header, notice,
   renderer. After project
   creation Undo it renders creator-only recovery at the original project URL; if the history read
   fails while that project is missing, the unavailable state offers a generic Retry — but not
@@ -59,15 +56,12 @@ schema-version-6 converter was removed in Slice 66.
   description and progress), and Undo and Redo, labelled, take the last row; above 48rem history sits
   on the name row before More (Slice 81, Q10 (a); Slice 85.1 R9, R17); the
   native menu, single-commit details draft and archive confirmation, with focus returned to More.
-  More also offers "Pages of &lt;root&gt;…" and Add workstream, which the header hands to
-  `NavigationContext` with More as anchor and focus return (Slice 81).
+  Base pages offer Make workstream in More. Status, progress and dates appear after promotion.
+  The facts, More and the edit dialog open `ProjectArchiveDialog`, a native modal that renders
+  `ArchivePage` against the root ID, including when opened from a child. Closing it returns
+  focus to its opener and leaves the underlying details draft intact.
   Over live workstreams the confirmation lists them, nested, and a press names what it shows (Slice 80).
-- `PageSettingsPopover`: a root's optional-page toggles, opened from the tree's Choose pages… (Slice 85.2 R16) or
-  More. A native popover shown under the button that asked (`position-anchor: auto`), or as a sheet
-  when opened from the phone drawer; pending toggles retain focus. Since Slice 85.1 R2 it is a
-  non-modal dialog named "Pages" that ends with Done (as Escape), and a light dismiss swallows its
-  closing press (`guardLightDismiss`).
-- `WorkCreateDialog`: Name and an explicit live Parent for a new workstream, with draft retention
+- The Add page dialog accepts a name for a new base page, with draft retention
   on refusal. The form is `novalidate`: a blank name is refused beside the field with "Enter a
   name." and focus kept there, before anything is sent. The shell supplies the callback; the workspace store uses the existing project create.
 - `ProjectCanvas` + `ProjectPageStore`: one page's sections and shortcut placements in

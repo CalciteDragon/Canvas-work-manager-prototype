@@ -3,7 +3,10 @@ import { DeferBlockBehavior, TestBed } from '@angular/core/testing';
 import { ProjectSchema, type Project } from '@cwm/contracts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { provideRouter } from '@angular/router';
-import { NavigationContext } from '../../core/shell/navigation-context';
+import { WORK_MANAGER_GATEWAY } from '../../core/gateway/work-manager-gateway';
+import { FakeWorkManagerGateway } from '../../core/gateway/testing/fake-gateway';
+import { LIVE_UPDATES } from '../../core/live/live-updates';
+import { FakeLiveUpdates } from '../../core/live/testing/fake-live-updates';
 import type { BreadcrumbItem } from '../../shared/components/breadcrumb/breadcrumb';
 import { ProjectHeader } from './project-header';
 
@@ -33,7 +36,11 @@ beforeEach(() => {
 });
 
 const render = async (project = root(), breadcrumb: readonly BreadcrumbItem[] = []) => {
-  TestBed.configureTestingModule({ deferBlockBehavior: DeferBlockBehavior.Playthrough, providers: [provideRouter([])] });
+  TestBed.configureTestingModule({ deferBlockBehavior: DeferBlockBehavior.Playthrough, providers: [
+    provideRouter([]),
+    { provide: WORK_MANAGER_GATEWAY, useValue: new FakeWorkManagerGateway({ projects: [root(), project] }) },
+    { provide: LIVE_UPDATES, useValue: new FakeLiveUpdates() },
+  ] });
   const fixture = TestBed.createComponent(ProjectHeader);
   fixture.componentRef.setInput('project', project);
   fixture.componentRef.setInput('breadcrumb', breadcrumb);
@@ -155,64 +162,39 @@ describe('ProjectHeader lifts (§26)', () => {
     });
   }
 
-  it('passes the opener to Open archive and omits Archive on archived projects', async () => {
-    const fixture = await render(root({ status: 'archived' }));
-    const requested = vi.fn();
-    fixture.componentInstance.openArchiveRequested.subscribe(requested);
-    await openMore(fixture);
-    expect(query(fixture, '[data-project-archive]')).toBeNull();
-    query(fixture, '[data-project-open-archive]').click();
-    expect(requested).toHaveBeenCalledExactlyOnceWith(query(fixture, '[data-project-more]'));
-    expect(document.activeElement).not.toBe(query(fixture, '[data-project-more]'));
+  it('opens the root archive from child details and preserves the edit draft on dismissal', async () => {
+    const fixture = await render(root({ id: 'project-b', kind: 'subproject', parentProjectId: 'project-a' }));
+    fixture.componentRef.setInput('archiveContext', {
+      rootProjectId: 'project-a', projectId: 'project-b', projectLayoutMode: 'flow',
+      readOnly: false, restoreBlocked: false, onProjectDataChange: vi.fn(), onProjectHierarchyChange: vi.fn(),
+    });
+    await edit(fixture);
+    change(fixture, '[data-project-rename-input]', 'Draft');
+    query(fixture, '[data-details-open-archive]').click();
+    await settle(fixture);
+    expect(query(fixture, 'dialog[open][data-project-archive-dialog] [data-archive-page]')).toBeTruthy();
+    expect((TestBed.inject(WORK_MANAGER_GATEWAY) as FakeWorkManagerGateway).calls).toContainEqual({
+      method: 'archive.get', argument: 'project-a',
+    });
+    query(fixture, '[data-archive-close]').click();
+    await settle(fixture);
+    expect(query(fixture, '[data-project-archive-dialog]')).toBeNull();
+    expect((query(fixture, '[data-project-rename-input]') as HTMLInputElement).value).toBe('Draft');
+    expect(document.activeElement).toBe(query(fixture, '[data-details-open-archive]'));
   });
 
-  // Slice 81, decision 3: page settings and Add workstream are also in More, named by the root.
-  // More reads the root and calls the shell's handlers through `NavigationContext` itself.
-  const treeActions = (addBlockedReason: string | null = null) => {
-    const navigation = TestBed.inject(NavigationContext);
-    const rootPlace = { id: 'project-renovation' as Project['id'], name: 'Home renovation', status: 'active' as const };
-    navigation.publish({ projectId: rootPlace.id, status: 'ready', root: rootPlace, ancestors: [], current: rootPlace, pages: [], currentKind: 'home', addBlockedReason });
-    const handlers = { openPageSettings: vi.fn(), openAddWorkstream: vi.fn() };
-    navigation.register(handlers);
-    return handlers;
-  };
-
-  it('offers the root’s page settings and Add workstream, each calling its handler with the More button after the menu closes', async () => {
-    const fixture = await render(root({ name: 'Kitchen' }));
-    const handlers = treeActions();
-    await settle(fixture);
-    const more = query(fixture, '[data-project-more]');
-
+  it('offers promotion on a base page without work facts or optional-page management', async () => {
+    const fixture = await render(root({ id: 'project-b', kind: 'subproject', parentProjectId: 'project-a', basePage: true }));
     await openMore(fixture);
-    const pagesItem = query(fixture, '[data-project-pages]');
-    expect(pagesItem.getAttribute('role')).toBe('menuitem');
-    expect(pagesItem.textContent?.trim()).toBe('Pages of Home renovation…');
-    pagesItem.click();
-    await settle(fixture);
-    expect(handlers.openPageSettings).toHaveBeenCalledExactlyOnceWith({ source: more, returnFocus: more });
-    expect(more.getAttribute('aria-expanded')).toBe('false');
-
-    await openMore(fixture);
-    const addItem = query(fixture, '[data-project-add-workstream]');
-    expect(addItem.textContent?.trim()).toBe('Add workstream');
-    expect(query(fixture, '#' + addItem.getAttribute('aria-describedby')).textContent?.trim()).toBe('in Home renovation');
-    addItem.click();
-    await settle(fixture);
-    expect(handlers.openAddWorkstream).toHaveBeenCalledExactlyOnceWith({ source: more, returnFocus: more });
-  });
-
-  it('keeps an archived root’s Add workstream focusable with its reason, and it does nothing', async () => {
-    const fixture = await render(root({ name: 'Home renovation', status: 'archived' }));
-    const handlers = treeActions('unavailable while Home renovation is archived');
-    await settle(fixture);
-    await openMore(fixture);
-    const addItem = query(fixture, '[data-project-add-workstream]');
-    expect(addItem.getAttribute('aria-disabled')).toBe('true');
-    expect(query(fixture, '#' + addItem.getAttribute('aria-describedby')).textContent?.trim()).toBe('unavailable while Home renovation is archived');
-    addItem.click();
-    await settle(fixture);
-    expect(handlers.openAddWorkstream).not.toHaveBeenCalled();
-    expect(query(fixture, '[data-project-more]').getAttribute('aria-expanded')).toBe('true');
+    for (const selector of ['[data-project-status]', '[data-project-progress]', '[data-project-status-option]', '[data-project-pages]', '[data-project-add-workstream]']) {
+      expect(query(fixture, selector)).toBeNull();
+    }
+    const promote = vi.fn();
+    fixture.componentInstance.makeWorkstreamRequested.subscribe(promote);
+    query(fixture, '[data-make-workstream]').click();
+    expect(promote).toHaveBeenCalledOnce();
+    await edit(fixture);
+    expect(query(fixture, '[data-project-target-date-input]')).toBeNull();
   });
 
   it('saves changed details once and closes unchanged details without writing', async () => {
@@ -426,7 +408,11 @@ describe('ProjectHeader phone rows (Slice 85.1 R9)', () => {
     { label: 'Cabinets', link: null },
   ];
   const host = async (project: Project, breadcrumb: readonly BreadcrumbItem[]) => {
-    TestBed.configureTestingModule({ deferBlockBehavior: DeferBlockBehavior.Playthrough, providers: [provideRouter([])] });
+    TestBed.configureTestingModule({ deferBlockBehavior: DeferBlockBehavior.Playthrough, providers: [
+    provideRouter([]),
+    { provide: WORK_MANAGER_GATEWAY, useValue: new FakeWorkManagerGateway({ projects: [root(), project] }) },
+    { provide: LIVE_UPDATES, useValue: new FakeLiveUpdates() },
+  ] });
     const fixture = TestBed.createComponent(HeaderHost);
     fixture.componentRef.setInput('project', project);
     fixture.componentRef.setInput('breadcrumb', breadcrumb);

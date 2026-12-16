@@ -25,6 +25,7 @@ export class ProjectDetailsDialog {
   readonly save = input.required<(patch: Pick<UpdateProjectInput, 'name' | 'description' | 'targetDate'>) => Promise<boolean>>();
   /** The header's project write failure (Slice 78): its sentence here, the reason under Details. */
   readonly writeError = input<Failure | null>(null);
+  readonly openArchiveRequested = output<HTMLElement>();
   readonly closed = output<void>();
   readonly name = signal('');
   readonly description = signal('');
@@ -48,7 +49,7 @@ export class ProjectDetailsDialog {
   readonly isWorkUnit = computed(() => isSubproject(this.project()));
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   /** Slice 85.2 R22: the day-first field, read at Save. */
-  private readonly dateField = viewChild.required(DateField);
+  private readonly dateField = viewChild(DateField);
   private readonly injector = inject(Injector);
   private readonly stack = inject(LiftStack);
   private base = { name: '', description: '', targetDate: '' };
@@ -108,7 +109,7 @@ export class ProjectDetailsDialog {
   clearDate(): void {
     if (this.pending()) return;
     this.targetDate.set('');
-    this.dateField().reset('');
+    this.dateField()?.reset('');
     this.clearDateRefusal();
   }
 
@@ -116,16 +117,16 @@ export class ProjectDetailsDialog {
     event.preventDefault();
     if (this.pending() || this.finished) return;
     this.error.set(null);
-    if (!this.name().trim()) { this.error.set({ failure: { sentence: this.isWorkUnit() ? 'A workstream name is required.' : 'A project name is required.', reason: null }, describes: 'name' }); return; }
+    if (!this.name().trim()) { this.error.set({ failure: { sentence: this.project().basePage ? 'A page name is required.' : this.isWorkUnit() ? 'A workstream name is required.' : 'A project name is required.', reason: null }, describes: 'name' }); return; }
     // The date is read from the field at Save (Slice 82.1, R1.3): a half-typed year or an empty part is
     // refused here rather than sent as year 0202 or as a silent clear. Nothing else is saved either.
     // A stored date this rule would refuse (a year below 1000, set before 82.1 or by an agent) is not the
     // person's entry: left untouched, it never blocks saving the name or description.
     const field = this.dateField();
-    const date = field.dirty() ? field.read() : this.targetDate();
+    const date = field?.dirty() ? field.read() : this.targetDate();
     if (date === null) {
       this.error.set({ failure: { sentence: PARTIAL_DATE_SENTENCE, reason: null }, describes: 'date' });
-      field.focus();
+      field?.focus();
       return;
     }
     this.targetDate.set(date);

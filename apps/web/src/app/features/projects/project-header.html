@@ -8,7 +8,7 @@
   }
 
   <span data-project-icon class="project-header__icon" aria-hidden="true">{{
-    project().icon ?? (isWorkUnit() ? '🧩' : '📁')
+    project().icon ?? (project().basePage ? '📄' : isWorkUnit() ? '🧩' : '📁')
   }}</span>
 
   <!-- Slice 81, Q6 (i): the h1 names the current page, the route's landing. On a root's other pages
@@ -22,7 +22,7 @@
       #moreButton
       type="button"
       class="icon-button"
-      [attr.aria-label]="isWorkUnit() ? 'More workstream actions' : 'More project actions'"
+      [attr.aria-label]="project().basePage ? 'More page actions' : isWorkUnit() ? 'More workstream actions' : 'More project actions'"
       aria-haspopup="menu"
       popovertarget="project-more-menu"
       [attr.aria-expanded]="moreOpen()"
@@ -35,11 +35,13 @@
        date, then Details, which still opens the description and progress. Above 48rem it is not drawn
        and the details always show. -->
   <p class="project-header__summary" data-project-summary>
-    <span class="pill project-header__status" data-project-summary-status>{{ statusLabel(project().status) }}</span>
-    @if (project().targetDate; as targetDate) {
-      <span class="project-header__summary-date" data-project-summary-date>
-        {{ isWorkUnit() ? 'Due' : 'Target' }} <time [attr.datetime]="targetDate">{{ targetDate | calendarDate }}</time>
-      </span>
+    @if (!project().basePage) {
+      <span class="pill project-header__status" data-project-summary-status>{{ statusLabel(project().status) }}</span>
+      @if (project().targetDate; as targetDate) {
+        <span class="project-header__summary-date" data-project-summary-date>
+          {{ isWorkUnit() ? 'Due' : 'Target' }} <time [attr.datetime]="targetDate">{{ targetDate | calendarDate }}</time>
+        </span>
+      }
     }
     <ng-container [ngTemplateOutlet]="detailsToggle" />
   </p>
@@ -49,57 +51,61 @@
       <p data-project-description class="project-header__description">{{ description }}</p>
     }
 
-    <dl class="project-header__facts">
-      <div class="project-header__fact--summarised">
-        <dt>Status</dt>
-        <dd data-project-status class="pill project-header__status">
-          {{ statusLabel(project().status) }}
-        </dd>
-      </div>
-      <div>
-        <dt>Progress</dt>
-        <dd data-project-progress>
-          <!-- `pending` is a muted line in the fact's own text style, not a loading row: the header
-               keeps its 1 px rule, and the fact is never "No tasks to measure" or "Couldn't load"
-               before the first read answers. `0` is a percentage, not a missing one. -->
-          @switch (progress()) {
-            @case ('pending') {
-              <span data-project-progress-pending class="project-header__progress-pending">Measuring…</span>
-            }
-            @case ('empty') {
-              <span data-project-progress-empty>No tasks to measure</span>
-            }
-            @case ('failed') {
-              <span data-project-progress-failed>Couldn’t load</span>
-            }
-            @default {
-              {{ progress() }}% complete
-            }
-          }
-        </dd>
-      </div>
-      <div class="project-header__fact--summarised">
-        <!-- §26 labels the same date **Due date** on a unit of work. One stored field, one
-             relabelling: a deadline does not become a second column because the thing holding
-             it is smaller. -->
-        <dt data-project-date-label>{{ isWorkUnit() ? 'Due date' : 'Target date' }}</dt>
-        <dd data-project-target-date>
-          @if (project().targetDate; as targetDate) {
-            <time [attr.datetime]="targetDate">{{ targetDate | calendarDate }}</time>
-          } @else {
-            {{ isWorkUnit() ? 'No due date' : 'No target date' }}
-          }
-        </dd>
-      </div>
-      @if (project().completedAt; as completedAt) {
-        <div>
-          <dt>Completed</dt>
-          <dd data-project-completed-at>
-            <time [attr.datetime]="completedAt">{{ completedAt | calendarDate }}</time>
+    @if (!project().basePage) {
+      <dl class="project-header__facts">
+        <div class="project-header__fact--summarised">
+          <dt>Status</dt>
+          <dd data-project-status class="pill project-header__status">
+            {{ statusLabel(project().status) }}
           </dd>
         </div>
-      }
-    </dl>
+        <div>
+          <dt>Progress</dt>
+          <dd data-project-progress>
+            <!-- `pending` is a muted line in the fact's own text style, not a loading row: the header
+                 keeps its 1 px rule, and the fact is never "No tasks to measure" or "Couldn't load"
+                 before the first read answers. `0` is a percentage, not a missing one. -->
+            @switch (progress()) {
+              @case ('pending') {
+                <span data-project-progress-pending class="project-header__progress-pending">Measuring…</span>
+              }
+              @case ('empty') {
+                <span data-project-progress-empty>No tasks to measure</span>
+              }
+              @case ('failed') {
+                <span data-project-progress-failed>Couldn’t load</span>
+              }
+              @default {
+                {{ progress() }}% complete
+              }
+            }
+          </dd>
+        </div>
+        <div class="project-header__fact--summarised">
+          <!-- §26 labels the same date **Due date** on a unit of work. One stored field, one
+               relabelling: a deadline does not become a second column because the thing holding
+               it is smaller. -->
+          <dt data-project-date-label>{{ isWorkUnit() ? 'Due date' : 'Target date' }}</dt>
+          <dd data-project-target-date>
+            @if (project().targetDate; as targetDate) {
+              <time [attr.datetime]="targetDate">{{ targetDate | calendarDate }}</time>
+            } @else {
+              {{ isWorkUnit() ? 'No due date' : 'No target date' }}
+            }
+          </dd>
+        </div>
+        @if (project().completedAt; as completedAt) {
+          <div>
+            <dt>Completed</dt>
+            <dd data-project-completed-at>
+              <time [attr.datetime]="completedAt">{{ completedAt | calendarDate }}</time>
+            </dd>
+          </div>
+        }
+      </dl>
+    }
+    <button #archiveLink type="button" class="button button--ghost button--sm" data-facts-open-archive
+      (click)="archiveOpener.set(archiveLink)">Project archive</button>
   </div>
 
   <!-- §26's Undo and Redo (Slice 41), projected by the shell, which owns the history store. Slice 85.1
@@ -115,7 +121,7 @@
       data-project-more-menu
       popover="auto"
       role="menu"
-      [attr.aria-label]="isWorkUnit() ? 'Workstream actions' : 'Project actions'"
+      [attr.aria-label]="project().basePage ? 'Page actions' : isWorkUnit() ? 'Workstream actions' : 'Project actions'"
       class="lift lift--popover lift--gutter-narrow menu"
       [project]="project()"
       (toggle)="moreToggled($event)"
@@ -123,12 +129,19 @@
       (statusRequested)="setStatus($event)"
       (archiveRequested)="requestArchive()"
       (openArchiveRequested)="openArchive()"
-      (treeActionRequested)="requestTreeAction($event)"
+      (makeWorkstreamRequested)="closeMore(); makeWorkstreamRequested.emit()"
       (dismissed)="closeMore()"
     />
   @defer (when detailsOpen(); prefetch on idle) {
     @if (detailsOpen()) {
-      <app-project-details-dialog [project]="project()" [opener]="moreButton" [save]="saveDetails()" [writeError]="writeError()" (closed)="closeDetails()" />
+      <app-project-details-dialog [project]="project()" [opener]="moreButton" [save]="saveDetails()" [writeError]="writeError()" (openArchiveRequested)="archiveOpener.set($event)" (closed)="closeDetails()" />
+    }
+  }
+  @defer (when archiveOpener(); prefetch on idle) {
+    @if (archiveOpener(); as opener) {
+      @if (archiveContext(); as context) {
+        <app-project-archive-dialog [context]="context" [opener]="opener" (closed)="archiveOpener.set(null)" />
+      }
     }
   }
   @defer (when archiveOpen(); prefetch on idle) {
