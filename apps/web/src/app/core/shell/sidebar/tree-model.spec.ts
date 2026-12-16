@@ -58,12 +58,11 @@ describe('treePathOf (Slice 85.2 R20)', () => {
 });
 
 describe('rootLevelOf for a failed place (Slice 85.2 R20)', () => {
-  it('after a ready place in the same root keeps the pages and work, with the failed project current', () => {
+  it('after a ready place in the same root keeps the work, with the failed project current', () => {
     const level = rootLevelOf(keptFromGarden('project-kitchen'), TREE);
 
     expect(level).not.toBeNull();
     expect(level!.root.id).toBe('project-home');
-    expect(level!.pages).toEqual([{ kind: 'todos', label: 'Todos', current: false }]);
     expect(ids(level!.work)).toEqual(['project-kitchen', 'project-garden']);
     expect(level!.currentWorkId).toBe('project-kitchen');
     expect(level!.currentPath).toEqual([]);
@@ -75,7 +74,6 @@ describe('rootLevelOf for a failed place (Slice 85.2 R20)', () => {
 
     expect(level).not.toBeNull();
     expect(level!.root).toMatchObject({ id: 'project-home', name: 'Home renovation' });
-    expect(level!.pages).toEqual([]);
     expect(ids(level!.work)).toEqual(['project-kitchen', 'project-garden']);
     expect(level!.currentWorkId).toBe('project-kitchen');
   });
@@ -93,7 +91,6 @@ describe('rootLevelOf for a failed place (Slice 85.2 R20)', () => {
     const level = rootLevelOf(failed('project-office', { root: ROOT, pages: [{ kind: 'todos', label: 'Todos' }] }), TREE);
 
     expect(level!.root.id).toBe('project-office');
-    expect(level!.pages).toEqual([]);
     expect(level!.currentWorkId).toBeNull();
   });
 

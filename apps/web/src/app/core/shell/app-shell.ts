@@ -19,7 +19,7 @@ import { Router, RouterOutlet } from '@angular/router';
 import type { ProjectId } from '@cwm/contracts';
 import { SHELL_NARROW_BREAKPOINT } from '../layout/breakpoints';
 import { SHELL_COMMANDS, type ShellCommands } from './shell-commands';
-import { NavigationContext, type ProjectPlaceHandlers } from './navigation-context';
+import { NavigationContext } from './navigation-context';
 import { ShellStore } from './shell-store';
 import { PinnedFailureSlot } from '../../shared/feedback/pinned-failure-slot';
 import { ToastSlot } from '../../shared/feedback/toast-slot';
@@ -184,21 +184,21 @@ export class AppShell implements ShellCommands {
   protected readonly projectActions = computed(() => this.navigation.hasHandlers() && this.navigation.place()?.status !== 'missing');
 
   /**
-   * The tree's two actions, + Workstream and Choose pages… (Slice 81, R2; Slice 85.2 R16). At desktop
+   * The tree's Add page button. At desktop
    * width the control is the lift's anchor and focus return. In the drawer the drawer closes first —
    * it is hidden and inert behind a lift, and its control cannot take focus back — and the lift opens
    * with no source, returning to Menu.
    */
-  protected toPlace(control: HTMLElement, command: keyof ProjectPlaceHandlers): void {
+  protected toPlace(control: HTMLElement): void {
     if (!this.drawerOpen()) {
-      this.navigation[command]({ source: control, returnFocus: control });
+      this.navigation.openAddPage({ source: control, returnFocus: control });
       return;
     }
     this.closeDrawerThen(() => {
       const menu = this.topBar().menuElement();
       if (menu === null) return;
       menu.focus();
-      this.navigation[command]({ source: null, returnFocus: menu });
+      this.navigation.openAddPage({ source: null, returnFocus: menu });
     });
   }
 

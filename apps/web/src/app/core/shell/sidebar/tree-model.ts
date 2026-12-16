@@ -1,4 +1,4 @@
-import type { ProjectId, ProjectPageKind } from '@cwm/contracts';
+import type { ProjectId } from '@cwm/contracts';
 import type { PlaceProject, ProjectPlace } from '../navigation-context';
 import type { ProjectTreeNode } from '../shell-store';
 
@@ -12,23 +12,16 @@ export interface WorkRow {
   readonly name: string;
   readonly icon: string | null;
   readonly archived: boolean;
+  readonly basePage?: boolean;
   readonly completed: boolean;
   readonly children: readonly WorkRow[];
 }
 
-/** One of the root's pages, with whether it is the current item. */
-export interface PageRow {
-  readonly kind: ProjectPageKind;
-  readonly label: string;
-  readonly current: boolean;
-}
-
-/** B's root level: the root's row, its enabled pages and its workstream hierarchy. */
+/** The active root and its visible descendants. */
 export interface RootLevel {
   readonly root: PlaceProject & { readonly icon: string | null };
   /** The root's row stands for its first page (Q5 (d)), so it is current there. */
   readonly rootCurrent: boolean;
-  readonly pages: readonly PageRow[];
   readonly work: readonly WorkRow[];
   /** The workstream that is the current item, or `null` on a root page. */
   readonly currentWorkId: ProjectId | null;
@@ -56,7 +49,6 @@ export const rootLevelOf = (place: ProjectPlace | null, tree: readonly ProjectTr
     return {
       root: { id: project.id, name: project.name, status: project.status, icon: project.icon ?? null },
       rootCurrent: place.projectId === project.id && (place.currentKind ?? 'home') === 'home',
-      pages: [],
       work: [],
       currentWorkId: null,
       currentPath: [],
@@ -72,7 +64,6 @@ export const rootLevelOf = (place: ProjectPlace | null, tree: readonly ProjectTr
   return {
     root: { ...root, icon: node?.project.icon ?? null },
     rootCurrent: onRoot && kind === 'home',
-    pages: place.pages.map(({ kind: pageKind, label }) => ({ kind: pageKind, label, current: onRoot && kind === pageKind })),
     work: workRows(node?.children ?? [], chain),
     currentWorkId: onRoot ? null : place.projectId,
     currentPath: place.status === 'ready' ? place.ancestors.slice(1).map(({ id }) => id) : [],
@@ -96,7 +87,6 @@ const failedRootLevel = (place: ProjectPlace, tree: readonly ProjectTreeNode[]):
   return {
     root: { ...(kept ? place.root! : root), icon: node?.project.icon ?? null },
     rootCurrent: onRoot && kind === 'home',
-    pages: kept ? place.pages.map(({ kind: pageKind, label }) => ({ kind: pageKind, label, current: onRoot && kind === pageKind })) : [],
     work: workRows(node?.children ?? [], path.slice(1)),
     currentWorkId: onRoot ? null : place.projectId,
     currentPath: path.slice(1, -1).map(({ id }) => id),
@@ -104,12 +94,13 @@ const failedRootLevel = (place: ProjectPlace, tree: readonly ProjectTreeNode[]):
 };
 
 /** The live rows, with the current item's path drawn in where the read does not list it (Q11 (a)). */
-const workRows = (nodes: readonly ProjectTreeNode[], chain: readonly PlaceProject[]): WorkRow[] => {
+export const workRows = (nodes: readonly ProjectTreeNode[], chain: readonly PlaceProject[]): WorkRow[] => {
   const [next, ...rest] = chain;
   const rows = nodes.map(({ project, children }): WorkRow => ({
     id: project.id,
     name: project.name,
     icon: project.icon ?? null,
+    ...(project.basePage ? { basePage: true } : {}),
     archived: project.status === 'archived',
     completed: project.completedAt !== undefined && project.completedAt !== null,
     children: workRows(children, next !== undefined && project.id === next.id ? rest : []),

@@ -114,21 +114,19 @@ describe('NavigationContext', () => {
 
   it('does not call a handler that was registered and then disposed', async () => {
     const { context } = await setup();
-    const handlers: ProjectPlaceHandlers = { openPageSettings: vi.fn(), openAddWorkstream: vi.fn() };
+    const handlers: ProjectPlaceHandlers = { openAddPage: vi.fn() };
     const dispose = context.register(handlers);
     dispose();
 
     expect(context.hasHandlers()).toBe(false);
-    expect(context.openPageSettings(request())).toBe(false);
-    expect(context.openAddWorkstream(request())).toBe(false);
-    expect(handlers.openPageSettings).not.toHaveBeenCalled();
-    expect(handlers.openAddWorkstream).not.toHaveBeenCalled();
+    expect(context.openAddPage(request())).toBe(false);
+    expect(handlers.openAddPage).not.toHaveBeenCalled();
   });
 
   it('calls a re-created shell’s handler, once, and an old disposer does not remove it', async () => {
     const { context } = await setup();
-    const first: ProjectPlaceHandlers = { openPageSettings: vi.fn(), openAddWorkstream: vi.fn() };
-    const second: ProjectPlaceHandlers = { openPageSettings: vi.fn(), openAddWorkstream: vi.fn() };
+    const first: ProjectPlaceHandlers = { openAddPage: vi.fn() };
+    const second: ProjectPlaceHandlers = { openAddPage: vi.fn() };
     const disposeFirst = context.register(first);
     // The new shell is created before the old one is destroyed.
     context.register(second);
@@ -136,9 +134,9 @@ describe('NavigationContext', () => {
 
     const pressed = request();
     expect(context.hasHandlers()).toBe(true);
-    expect(context.openAddWorkstream(pressed)).toBe(true);
-    expect(second.openAddWorkstream).toHaveBeenCalledTimes(1);
-    expect(second.openAddWorkstream).toHaveBeenCalledWith(pressed);
-    expect(first.openAddWorkstream).not.toHaveBeenCalled();
+    expect(context.openAddPage(pressed)).toBe(true);
+    expect(second.openAddPage).toHaveBeenCalledTimes(1);
+    expect(second.openAddPage).toHaveBeenCalledWith(pressed);
+    expect(first.openAddPage).not.toHaveBeenCalled();
   });
 });
