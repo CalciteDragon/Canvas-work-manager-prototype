@@ -1,4 +1,4 @@
-<!-- plan id="89" status="active" summary="Named canvases, workstream conversion, reusable sections, account and sign-out" -->
+<!-- completed-record id="89" closed="2026-12-16" summary="Inline sidebar, Account and Settings, explicit hosted sign-in, named pages, workstream promotion, Todos and Journal sections and archive dialog" -->
 # Slice 89 — One sidebar and flexible project pages
 
 ## Goal
@@ -73,3 +73,30 @@ Use root-wide rollups for the derived sections and preserve legacy deep links fo
 - The first workspace run passed all 2,242 non-web package tests. Stopped its outdated web run after it exposed the standalone canvas issue. The cross-tab Redo assertion now accounts for a fresh write timestamp and still compares canvas ID, creation time, owner, kind and enabled state.
 - Lint passed, including the E2E, app and Storybook type checks, design-token self-test and docs check. The sandbox blocked the self-test’s child process on the first attempt. The 28-file Angular verification batch passed all 761 tests.
 - Chromium passed 37 of the initial 40 local checks on the first run. The three failures passed on rerun after fixing the phone hit target and timestamp assertion and rerunning the desktop title/marker test without live edits. The second run passed all nine checks including populated-page promotion through Undo, Redo and reload, both phone and desktop promotion and coexistence with nested workstreams. Across runs, 44 distinct local checks and two hosted checks passed.
+
+## Outcome
+
+All ten backlog items are implemented on the feature branch. The
+[sidebar](../../../apps/web/src/app/core/shell/sidebar/sidebar.html) keeps projects expanded
+independently. Open a project and use the plus beside its name. The
+[project shell](../../../apps/web/src/app/features/projects/project-workspace-shell.ts)
+keeps the canvas mounted when More → Make workstream is selected. Open the root archive
+from details on any page. Settings and Account are available from the top right.
+
+The [page decision](../../decisions/2026-12-named-project-pages.md) keeps the existing
+owner, URL and history, including for older saved links. Todos and Journal are project-wide
+views. Whether people eventually want narrower views is still open. The
+[account decision](../../decisions/2026-12-workspace-account-access.md) keeps provider
+sessions separate from explicit workspace sign-in. Account reports name, workspace and role.
+
+Review changed the handling of archived base pages and removed a misleading seed date.
+The spec, decisions, roadmap, friction notes and architecture for contracts, domain, host,
+web core and projects were updated. Compodoc did not emit a separate hostedRoutes anchor,
+so the reference now links to the shared route definitions.
+
+The remaining 108 web files passed 1,431 tests. Both batches together covered all 136 files
+and 2,192 tests. The nine roadmap and documentation tests passed with generated API docs.
+The final local build, hosted build, lint and documentation checks passed. Hosted build
+warnings remain for initial bundle and canvas stylesheet sizes. Browser verification covered
+the selected journeys above, with a local fake issuer for hosted mode. The entire historical
+Playwright suite and production identity provider were outside this verification run.

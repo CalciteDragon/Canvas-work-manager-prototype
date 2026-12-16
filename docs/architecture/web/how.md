@@ -138,7 +138,7 @@ restore rows do not. The Task List's sticky quick-add carries `data-pin-clearanc
 | `appConfig` | const | The local composition root, one of the two files naming concrete adapters | [API](../../api/miscellaneous/variables.html#appConfig) |
 | `hostedAppConfig` | const | The hosted composition root (Slice 87) | [API](../../api/miscellaneous/variables.html#hostedAppConfig) |
 | `HostedApp` | component | The hosted bootstrap: `AppShell` without the dev panel | [API](../../api/components/HostedApp.html) |
-| `hostedRoutes` | const | `routes` without `prototype/*` | [API](../../api/miscellaneous/variables.html#hostedRoutes) |
+| `hostedRoutes` | const | `routes` without `prototype/*` | [Shared route definitions](../../api/miscellaneous/variables.html#routes) |
 | `routes` | const | §68's map | [API](../../api/miscellaneous/variables.html#routes) |
 | `AppShell` | component | §23's layout; owns `ShellStore` | [API](../../api/components/AppShell.html) |
 | `WorkManagerGateway` | interface | The one dependency every store has | [API](../../api/interfaces/WorkManagerGateway.html) |

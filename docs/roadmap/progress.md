@@ -13,9 +13,7 @@ verification follow-ups rather than feature slices.
 <!-- roadmap:begin -->
 ### Active
 
-| Slice | Title | Summary | Plan |
-|---|---|---|---|
-| 89 | Slice 89 — One sidebar and flexible project pages | Named canvases, workstream conversion, reusable sections, account and sign-out | [89-flexible-pages.md](active/89-flexible-pages.md) |
+_Nothing is active. Start one with `node scripts/roadmap.mjs start docs/roadmap/planned/<file>`._
 
 ### Planned
 
@@ -138,4 +136,5 @@ verification follow-ups rather than feature slices.
 | 85.5 | Slice 85.5 — Container layout pass | 2026-12-15 | The owner's container layout pass: a flow and grid picker on the canvas, the reviewed add-section and resize controls, animated moves and resizes in both layouts, and flow only on mobile; Gate 2 passed, real use recorded | [85.5-container-layout-pass.md](completed/85.5-container-layout-pass.md) |
 | 87 | Slice 87 — Hosted workspace with agent OAuth | 2026-12-16 | Hosted workspace on Render: AuthKit sign-in, one owner, per-connection agent addresses with OAuth, empty first start, Sign out | [87-hosted-workspace-and-agent-oauth.md](completed/87-hosted-workspace-and-agent-oauth.md) |
 | 88 | Slice 88 — Agent-written daily digest | 2026-12-16 | A connected agent writes Home's daily digest through write_daily_digest; no API key anywhere | [88-agent-written-daily-digest.md](completed/88-agent-written-daily-digest.md) |
+| 89 | Slice 89 — One sidebar and flexible project pages | 2026-12-16 | Inline sidebar, Account and Settings, explicit hosted sign-in, named pages, workstream promotion, Todos and Journal sections and archive dialog | [89-flexible-pages.md](completed/89-flexible-pages.md) |
 <!-- roadmap:end -->
