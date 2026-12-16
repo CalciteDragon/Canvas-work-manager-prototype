@@ -36,7 +36,7 @@ failed read keeps the committed-unrefreshed state so the committed write stays a
    `ThemeService`, which applies the device or saved browser theme as `data-theme` on `<html>`;
    `PrototypeLiveUpdates` opens the `EventSource`
    scoped to the persona. Hosted, `HostedIdentityProvider` and `HostedLiveUpdates` do the same
-   on the same origin with the session cookie, and send the browser to `/auth/login` on a 401
+   on the same origin with the session cookie, and send the browser to `/auth/sign-in` on a 401
    ([core / how](core/how.md)).
 4. A route activates a page component, which provides its store; the store reads through
    `WORK_MANAGER_GATEWAY` and subscribes to `LIVE_UPDATES`. Writes paint optimistically

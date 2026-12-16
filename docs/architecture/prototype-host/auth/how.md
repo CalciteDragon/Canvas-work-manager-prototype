@@ -30,7 +30,10 @@ reserved goes to the static handler. Reserved paths are `/api`, `/prototype/`, `
 `/.well-known/`, and each answers its own 404. Writes need `Origin` equal to the public origin. No
 CORS headers are sent.
 
-**Browser.** `/auth/login`, `/auth/callback` and `/auth/logout` work as in
+**Browser.** An anonymous visit or expired session lands on `/auth/sign-in`. The host waits
+for an explicit Sign in click before starting AuthKit, whose session can outlive the workspace
+cookie. Reloading this page or `/auth/signed-out` starts no authorization flow.
+`/auth/login`, `/auth/callback` and `/auth/logout` work as in
 [what.md](what.md). The `cwm_login` cookie holds the state and PKCE verifier, signed, for 10
 minutes. A bad or expired state gets 400 "Sign-in expired". A failed exchange gets 502. A
 non-owner or an unverified email gets 403 "This workspace is private", with no cookie and no

@@ -8,6 +8,8 @@ import { SESSION_COOKIE, SESSION_MS, clearCookie, cookieAttributes, readCookies,
 /**
  * `/auth/*` (Slice 87): the hosted owner's browser sign-in through WorkOS AuthKit.
  *
+ * - `GET /auth/sign-in` waits for a click. A live AuthKit session could otherwise sign the
+ *   owner straight back in after a workspace logout.
  * - `GET /auth/login` makes a state and a PKCE pair, keeps both in a short-lived signed cookie,
  *   and redirects to AuthKit.
  * - `GET /auth/callback` checks the state, exchanges the code server-side, and admits only a
@@ -64,6 +66,11 @@ export const createAuthRoutes = (dependencies: AuthRouteDependencies) => {
   return async (request: IncomingMessage, response: ServerResponse): Promise<void> => {
     const url = new URL(request.url ?? '/', config.publicOrigin);
     const method = request.method ?? 'GET';
+
+    if (url.pathname === '/auth/sign-in' && method === 'GET') {
+      page(response, 200, 'Canvas Work Manager', '<p>Sign in to open your workspace.</p><p><a href="/auth/login">Sign in</a></p>');
+      return;
+    }
 
     if (url.pathname === '/auth/login' && method === 'GET') {
       const pkce = createPkce();

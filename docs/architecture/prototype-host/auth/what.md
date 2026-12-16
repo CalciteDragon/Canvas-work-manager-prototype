@@ -44,7 +44,9 @@ sequenceDiagram
   participant H as /auth/* (routes.ts)
   participant W as WorkOS user management
   participant O as auth.json
-  B->>H: GET /auth/login
+  B->>H: GET /auth/sign-in
+  H-->>B: Sign in link
+  B->>H: GET /auth/login on click
   H-->>B: 302 to /user_management/authorize, cwm_login cookie (state, PKCE verifier, 10 min)
   B->>W: sign in
   W-->>B: 302 /auth/callback?code&state

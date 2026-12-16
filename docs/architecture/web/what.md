@@ -38,7 +38,7 @@ flowchart LR
   hcfg --> hgw["withSignInOnUnauthorized<br/>(PrototypeWorkManagerGateway)"]
   hcfg --> hlive["HostedLiveUpdates<br/>same-origin EventSource"]
   hcfg --> hroutes["hostedRoutes<br/>routes without prototype/*"]
-  hid --> signin["/auth/login"]
+  hid --> signin["/auth/sign-in"]
   hgw --> signin
   hlive --> signin
 ```
