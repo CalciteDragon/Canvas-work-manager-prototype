@@ -364,9 +364,9 @@ this one stays focused. Here, hosted uses the mock provider and needs no key.
    the build runs in that order inside one slice. Part A's commits land first and are
    green on their own, so a split stays cheap.
 7. **Sign-in length.** *Answered: 30 days* (Tyler).
-8. **AI digest when hosted.** Mock until Tyler sets both `PROTOTYPE_AI_PROVIDER=real`
-   and `ANTHROPIC_API_KEY` in Render (the switch is `PROTOTYPE_AI_PROVIDER`, `main.ts`).
-   Recommended.
+8. **AI digest when hosted.** Mock (§43's built-in summary). *Superseded:* Tyler asked for the
+   digest to run over MCP with no key; Slice 88 has his agent write it with a tool. Nothing about
+   AI is set on Render.
 
 ## Revisions
 
