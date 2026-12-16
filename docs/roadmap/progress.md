@@ -13,10 +13,7 @@ verification follow-ups rather than feature slices.
 <!-- roadmap:begin -->
 ### Active
 
-| Slice | Title | Summary | Plan |
-|---|---|---|---|
-| 87 | Slice 87 — Hosted workspace with agent OAuth | Run the host and web app at one public HTTPS origin, signed in through WorkOS AuthKit, with agents connecting over OAuth to per-connection MCP URLs | [87-hosted-workspace-and-agent-oauth.md](active/87-hosted-workspace-and-agent-oauth.md) |
-| 88 | Slice 88 — Agent-written daily digest | The daily digest is written by the person's connected agent over MCP instead of by a host-side AI provider, so no API key is needed | [88-agent-written-daily-digest.md](active/88-agent-written-daily-digest.md) |
+_Nothing is active. Start one with `node scripts/roadmap.mjs start docs/roadmap/planned/<file>`._
 
 ### Planned
 
@@ -137,4 +134,6 @@ verification follow-ups rather than feature slices.
 | 70 | Slice 70 — UI/UX overhaul — evidence and direction | 2026-12-15 | The UI/UX overhaul: Gate 0 baseline, Gate 1's Depth direction, the redesign slices with their Gate 2s, two §8 combs and a targeted close-out; closed at 0 open S2 after Slices 85.4 and 85.5 | [70-ui-ux-overhaul.md](completed/70-ui-ux-overhaul.md) |
 | 85.4 | Slice 85.4 — Close-out fixes | 2026-12-15 | The overhaul's last open S2 records fixed (the phone Undo label, the 320 toast, the Design Lab at phone width, Calendar and Search): all 14 routed ids gone at CY 69ef4c5, 0 open S2; the umbrella closes | [85.4-close-out-fixes.md](completed/85.4-close-out-fixes.md) |
 | 85.5 | Slice 85.5 — Container layout pass | 2026-12-15 | The owner's container layout pass: a flow and grid picker on the canvas, the reviewed add-section and resize controls, animated moves and resizes in both layouts, and flow only on mobile; Gate 2 passed, real use recorded | [85.5-container-layout-pass.md](completed/85.5-container-layout-pass.md) |
+| 87 | Slice 87 — Hosted workspace with agent OAuth | 2026-12-16 | Hosted workspace on Render: AuthKit sign-in, one owner, per-connection agent addresses with OAuth, empty first start, Sign out | [87-hosted-workspace-and-agent-oauth.md](completed/87-hosted-workspace-and-agent-oauth.md) |
+| 88 | Slice 88 — Agent-written daily digest | 2026-12-16 | A connected agent writes Home's daily digest through write_daily_digest; no API key anywhere | [88-agent-written-daily-digest.md](completed/88-agent-written-daily-digest.md) |
 <!-- roadmap:end -->

@@ -1,4 +1,4 @@
-<!-- plan id="88" status="active" summary="The daily digest is written by the person's connected agent over MCP instead of by a host-side AI provider, so no API key is needed" -->
+<!-- completed-record id="88" closed="2026-12-16" summary="A connected agent writes Home's daily digest through write_daily_digest; no API key anywhere" -->
 # Slice 88 — Agent-written daily digest
 
 <!-- The first line is the state marker; scripts/roadmap.mjs owns it. While the plan is in
@@ -161,3 +161,29 @@ that don't change the shape of the work; both are taken as (a) and listed on the
   `DashboardStore` needs no change. The reviewer's other checks held (the connection entity, the
   integrity scope, commit timing, the domain rule). Review closed.
 
+## Outcome
+
+**Deliverables** — `write_daily_digest` ([`tools/workspace.ts`](../../../packages/mcp-tools/src/tools/workspace.ts))
+behind a new grant, **Write daily digest** (`digest.write`, off by default), calls
+[`DailyDigestService`](../../../packages/domain/src/daily-digest-service.ts), which keeps one digest per workspace in
+`dailyDigests` and records `digest.written` on the connection. `DashboardService` prefers a digest written in the last 24
+hours and then does not call the provider. Home says "Written by <name>, <time>", or shows the built-in summary with
+"Ask your agent to write today’s digest."; the activity feed says "Wrote the daily digest", and Home follows live. The
+registry holds 39 tools. Journeys: [`mcp.spec.ts`](../../../apps/e2e/mcp.spec.ts) and the hosted spec.
+
+**Deliberate choices** — A tool, not MCP sampling (Tyler, 2026-12-15); a rolling 24 hours because the workspace has no
+time zone; the activity on the `agent_connection` entity, so no new entity type; Open questions 1 and 2 taken as (a)
+([decision](../../decisions/2026-12-agents-write-the-daily-digest.md)).
+
+**Deviations from the plan** — Review added a guard: a digest dated after now is not fresh (the prototype clock can move
+back). An older e2e (JC3) now expects the digest group's note too. The import lint learned `DailyDigestRepository`.
+
+**Deferred** — Claude writing the digest on the real Render deploy is Tyler's check after the merge to `main`. A
+workspace time zone, a digest history, and removing the dev panel's `real` AI mode stay out.
+
+**Open questions** — None new beyond the time zone.
+
+**Documentation updated** — The decision and its index row; amendment to
+[what counts as AI](../../decisions/2026-08-prototype-ai-scope-and-fun-fact.md); spec §24, §43, §44, §53, §54;
+[mcp-setup](../../guides/mcp-setup.md) and [hosting](../../guides/hosting.md); architecture for contracts,
+repositories, domain, mcp-tools, prototype-host, web and prototype-data.

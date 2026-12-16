@@ -1,4 +1,4 @@
-<!-- plan id="87" status="active" summary="Run the host and web app at one public HTTPS origin, signed in through WorkOS AuthKit, with agents connecting over OAuth to per-connection MCP URLs" -->
+<!-- completed-record id="87" closed="2026-12-16" summary="Hosted workspace on Render: AuthKit sign-in, one owner, per-connection agent addresses with OAuth, empty first start, Sign out" -->
 # Slice 87 — Hosted workspace with agent OAuth
 
 ## Goal
@@ -433,3 +433,32 @@ this one stays focused. Here, hosted uses the mock provider and needs no key.
 
 ## Outcome
 
+**Deliverables** — `CWM_MODE=hosted` runs the host as a signed-in, single-owner workspace at a public origin
+([`hosted-host.ts`](../../../apps/prototype-host/hosted-host.ts), [`auth/`](../../../apps/prototype-host/auth/)):
+WorkOS AuthKit sign-in with PKCE, a 30-day HMAC-signed `cwm_session` cookie, an owner binding in `auth.json` that
+holds only while the email stays in `CWM_OWNER_EMAILS`, same-origin writes, and the built SPA served by the host. Each
+agent connection has its own address, `/mcp/c/<id>`, whose AuthKit token must name it in `aud`
+([`mcp/hosted.ts`](../../../apps/prototype-host/mcp/hosted.ts)). The fixture tokens, plain `/mcp`, stdio, the rig routes
+and the dev panel are off when hosted. A first start is empty, with the owner named from AuthKit, and Settings ›
+Account has Sign out. Render runs it from [`render.yaml`](../../../render.yaml) and the [`Dockerfile`](../../../Dockerfile)
+on a persistent disk. [`hosted.spec.ts`](../../../apps/e2e/hosted/hosted.spec.ts) runs the whole path against a fake
+issuer (`pnpm acceptance:hosted`).
+
+**Deliberate choices** — A hosted authorization server, not our own
+([decision](../../decisions/2026-12-hosted-mode-lifts-production-oauth.md)); per-connection addresses
+([decision](../../decisions/2026-12-agents-connect-to-a-per-connection-url.md)); a signed cookie, not a session table
+([decision](../../decisions/2026-12-browser-session-is-a-signed-cookie.md)). Local mode is unchanged.
+
+**Deviations from the plan** — The first boot was the personal-workspace sample; real use found "Demo User" and August
+tasks, so on 2026-12-16 (Tyler) hosted starts empty and names the owner, and Sign out was added. The hosted pieces sit in
+a few files rather than many. The session cookie drops `Secure` only for the `http://localhost` test run.
+
+**Deferred** — The real deploy (acceptance step 4) is Tyler's: he passed Gate 2 on 2026-12-16 and asked to merge first,
+so Render can build from `main`. A WorkOS signing-key rotation is untested by our suite. Multiple accounts and a real
+database are the next direction.
+
+**Open questions** — Times read in UTC, hours off for a US owner; a workspace time zone would be its own slice.
+
+**Documentation updated** — The three decisions above and amendments to three 2026-08 decisions;
+[hosting guide](../../guides/hosting.md); README, AGENTS.md, mcp-setup; architecture for prototype-host (new `auth/`),
+web core and hosted root, testing, prototype-data; spec amendments.
