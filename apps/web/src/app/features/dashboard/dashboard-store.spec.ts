@@ -254,6 +254,19 @@ describe('DashboardStore and live updates (§62)', () => {
     expect(dashboardReads(gateway)).toBe(before);
   });
 
+  // Slice 88: a digest write records on the connection, but its type is `digest.*`, so Home
+  // re-reads and shows the agent's digest without a reload.
+  it('re-reads when an agent writes the daily digest', async () => {
+    const { store, gateway, live } = setup([widget({ id: 'w-digest', type: 'daily_digest' })]);
+    await store.load();
+    const before = dashboardReads(gateway);
+
+    live.emit({ type: 'digest.written', entityType: 'agent_connection', entityId: 'agent-claude' });
+    await settleLive();
+
+    expect(dashboardReads(gateway)).toBe(before + 1);
+  });
+
   it('keeps the rendered dashboard when a live reload fails', async () => {
     const { store, live } = setup([widget({ id: 'w-today', type: 'today' })]);
     await store.load();

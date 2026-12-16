@@ -82,7 +82,7 @@ recording it only means the same connection can take it back. `add_section_short
 record into the **destination** project's history — the root for Home, the workstream for Work —
 never the source's. Section duplication and
 shortcut resize, collapse and move have no tool of their own; they stay HTTP-and-domain operations,
-so the registry holds thirty-eight tools, including the workspace-scoped
+so the registry holds thirty-nine tools, including the workspace-scoped
 `list_archived_projects` read under `projects.read`.
 
 Task tools return `{ task, operation }` and reflection tools return `{ reflection, operation }`;

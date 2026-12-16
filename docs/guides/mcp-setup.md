@@ -1,6 +1,6 @@
 # MCP setup
 
-Canvas Work Manager serves the same thirty-eight tools over Streamable HTTP and stdio (§59) —
+Canvas Work Manager serves the same thirty-nine tools over Streamable HTTP and stdio (§59) —
 §54's fourteen, the five section-edit/removal tools the canvas needs, §54's three page tools, Slice 25.4's
 three shortcut tools, Slice 25.6's eight archive/recovery tools, Slice 25.7's journal tool, and
 Slices 35–36's history tools `get_operation_history`, `undo_operation` and `redo_operation`.

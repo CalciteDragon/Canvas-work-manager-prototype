@@ -338,7 +338,7 @@ complete `chrome-verification.json`. Earlier slices' runtime scripts remain froz
    logged-out visit goes to sign-in, that a non-owner gets the private page, and that the owner
    signs in to an empty Home under their profile name, with no dev panel. It then connects an
    agent by address with no token shown, and the official SDK client completes its own OAuth flow
-   (CIMD client id, PKCE), lists 38 tools, creates a project, and creates a task that appears live. Revoke makes the next call fail. The rig routes,
+   (CIMD client id, PKCE), lists 39 tools, creates a project, and creates a task that appears live. Revoke makes the next call fail. The rig routes,
    a `prototype-…` Bearer on `/api/me` and on `/mcp/c/<id>` are all refused, and a session that is gone (cookies cleared)
    sends the next in-app action to sign-in. Settings › Account's Sign out lands on
    `/auth/signed-out` and ends the session. `playwright.config.ts` ignores `hosted/`, so

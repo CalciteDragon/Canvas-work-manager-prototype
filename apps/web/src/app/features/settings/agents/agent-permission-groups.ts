@@ -17,7 +17,8 @@ export interface AgentPermissionGroup {
 }
 
 /**
- * All seven of `AgentPermissionSchema`, as four labelled groups (Slice 83 R6.1, L1-027). A grid
+ * All eight of `AgentPermissionSchema`, as five labelled groups (Slice 83 R6.1, L1-027; Slice 88
+ * adds the daily digest). A grid
  * that hid a grant the connection holds would be a permission UI that lies, so none is left out.
  */
 export const AGENT_PERMISSION_GROUPS: readonly AgentPermissionGroup[] = [
@@ -28,6 +29,11 @@ export const AGENT_PERMISSION_GROUPS: readonly AgentPermissionGroup[] = [
     name: 'Workspace overview',
     options: [{ key: 'workspace.read', label: 'Read workspace overview', short: 'Read' }],
     note: 'Lets the agent read summaries of every project and task, not just counts.',
+  },
+  {
+    name: 'Daily digest',
+    options: [{ key: 'digest.write', label: 'Write daily digest', short: 'Write' }],
+    note: 'Lets the agent replace the digest on Home.',
   },
 ];
 
@@ -43,7 +49,7 @@ export interface AgentPermissionToggle {
 }
 
 /**
- * The grants as four groups, one fieldset (Slice 83 R6.1): the connect dialog's and, from Step 4,
+ * The grants as five groups, one fieldset (Slice 83 R6.1): the connect dialog's and, from Step 4,
  * each card's. The checkbox names stay "Read projects", "Modify tasks" and so on, and the data hooks
  * stay (`data-agent-permission`, `data-permission`), so the specs and the walk's locators hold.
  *

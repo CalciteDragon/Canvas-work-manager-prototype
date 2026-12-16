@@ -59,7 +59,7 @@ describe('AgentConnectDialog (Slice 83 R1.5, R2.1)', () => {
     expect(document.activeElement).toBe(name());
     const checked = [...element.querySelectorAll<HTMLInputElement>('[data-agent-permission]')].filter((box) => box.checked).map((box) => box.dataset['permission']);
     expect(checked).toEqual(['projects.read', 'tasks.read', 'reflections.read', 'workspace.read']);
-    expect(element.querySelectorAll('[data-agent-permission]')).toHaveLength(7);
+    expect(element.querySelectorAll('[data-agent-permission]')).toHaveLength(8);
     // Cancel, then the commit last (dialog actions end with the commit).
     expect([...element.querySelectorAll('.lift__actions button')].map((button) => button.textContent?.trim())).toEqual(['Cancel', 'Connect']);
   });
@@ -88,6 +88,19 @@ describe('AgentConnectDialog (Slice 83 R1.5, R2.1)', () => {
     await submit();
 
     expect(connect).toHaveBeenCalledWith({ name: 'Zed', permissions: ['projects.read', 'tasks.read', 'tasks.write', 'reflections.read', 'workspace.read'] });
+  });
+
+  // Slice 88: the digest grant is off by default and sent last, in the groups' order.
+  it('sends Write daily digest when it is ticked', async () => {
+    const { element, connect, type, submit } = await render();
+    await type('Claude');
+    const digest = element.querySelector<HTMLInputElement>('[data-permission="digest.write"]')!;
+    expect(digest.checked).toBe(false);
+    digest.click();
+
+    await submit();
+
+    expect(connect).toHaveBeenCalledWith({ name: 'Claude', permissions: ['projects.read', 'tasks.read', 'reflections.read', 'workspace.read', 'digest.write'] });
   });
 
   it('says a duplicate name beside the field and keeps the typed name', async () => {

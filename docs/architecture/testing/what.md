@@ -131,7 +131,7 @@ sequenceDiagram
   PW->>H: webServer[1]: prototype-host start, issuer and WorkOS base URL pointed at I
   PW->>H: browser sign-in through I, owner and non-owner
   PW->>H: create a connection, copy /mcp/c/id, SDK client runs OAuth (CIMD, PKCE) through I
-  H-->>PW: 38 tools, create_task appears live, revoke gives 401, a gone session goes to sign-in
+  H-->>PW: 39 tools, create_task appears live, revoke gives 401, a gone session goes to sign-in
 ```
 
 There is no `ng serve`: the hosted host serves the built app, as in production. The origin is

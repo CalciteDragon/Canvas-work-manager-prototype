@@ -6,12 +6,13 @@ import { ToastSlot } from '../../../shared/feedback/toast-slot';
 import { LiftFocus } from '../../../shared/lifts/lift-focus';
 import { LiftStack } from '../../../shared/lifts/lift-stack';
 import { agentClientSettings } from './agent-client-settings';
-import { AgentPermissionGroups, type AgentPermissionToggle } from './agent-permission-groups';
+import { AGENT_PERMISSION_GROUPS, AgentPermissionGroups, type AgentPermissionToggle } from './agent-permission-groups';
 
 /** A new connection starts with the four reads (Open question 6 (a)): useful at once, nothing written without a choice. */
 const PRESET: readonly AgentPermission[] = ['projects.read', 'tasks.read', 'reflections.read', 'workspace.read'];
 /** The grants in the groups' order, so what is sent reads the way it is drawn. */
-const ORDER: readonly AgentPermission[] = ['projects.read', 'projects.write', 'tasks.read', 'tasks.write', 'reflections.read', 'reflections.write', 'workspace.read'];
+/** Every grant, in the order the groups draw them. */
+const ORDER: readonly AgentPermission[] = AGENT_PERMISSION_GROUPS.flatMap(({ options }) => options.map(({ key }) => key));
 
 type Copied = 'token' | 'http' | 'stdio' | 'url' | 'claude-code';
 

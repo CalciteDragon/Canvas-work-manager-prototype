@@ -59,7 +59,7 @@ e2e suite's own `.prototype/e2e-data.json` is disposable and reseeds itself. See
 | `web` | http://localhost:4200 | The Angular application — shell, dashboard, project workspaces, tasks |
 | `host` | http://127.0.0.1:4310 | The prototype host — fake API (§61), Streamable HTTP MCP at `/mcp`, and §62's event stream at `/prototype/events`, over `.prototype/data.json` |
 
-The host serves thirty-eight transport-free tool definitions — §54's fourteen plus the
+The host serves thirty-nine transport-free tool definitions — §54's fourteen plus the
 section, page, shortcut, archive/recovery, journal and Undo/Redo history tools that later slices added —
 through the official MCP SDK v2, targeting protocol `2026-07-28`. Streamable HTTP is
 mounted at `/mcp`; `pnpm mcp:stdio` serves the identical registry for local child-process

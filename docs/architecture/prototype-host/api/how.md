@@ -53,7 +53,7 @@ Restore path and checks the current ancestry and `projects.write` during its wri
 | `createApi` | function | Wire the services, including the `RepositoryOperationRecorder` that section, shortcut, page, project, task and reflection writes record through, and `OperationHistoryService`; returns `HostServices` | [API](../../../api/miscellaneous/variables.html#createApi) |
 | `HostServices` | interface | Every service plus `authenticator`; what routes and the registry receive | [API](../../../api/interfaces/HostServices.html) |
 | `CreateApiOptions` | interface | `clock` and `ai` overrides — the runtime's instances; `localAgentTokens: false` builds no authenticator | [API](../../../api/interfaces/CreateApiOptions.html) |
-| `toolRegistryFor` | function | The thirty-eight-tool registry over `HostServices`, the same in both modes | [API](../../../api/miscellaneous/variables.html#toolRegistryFor) |
+| `toolRegistryFor` | function | The thirty-nine-tool registry over `HostServices`, the same in both modes | [API](../../../api/miscellaneous/variables.html#toolRegistryFor) |
 | `aiProviderFor` | function | `real` → `RealAIProvider`, anything else → `PrototypeAIProvider` | [API](../../../api/miscellaneous/variables.html#aiProviderFor) |
 | `createApiRoutes` | function | The `/api/*` `RouteTable` | [API](../../../api/miscellaneous/variables.html#createApiRoutes) |
 | `ApiDependencies` | interface | What the routes need: services and persistence; `hosted` (identity strategy and setup answer) in hosted mode | [API](../../../api/interfaces/ApiDependencies.html) |

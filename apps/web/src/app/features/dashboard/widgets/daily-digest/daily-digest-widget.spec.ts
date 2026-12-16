@@ -105,3 +105,23 @@ describe('DailyDigestWidget — the overdue line leads to the tasks (§24)', () 
     expect(element.querySelector('[data-digest-overdue]')).toBeNull();
   });
 });
+
+// Slice 88: an agent's digest says who wrote it; the built-in one says how to get an agent's.
+describe('DailyDigestWidget — who wrote it (Slice 88)', () => {
+  const withDigest = (digest: DashboardResult['dailyDigest']): DashboardResult => DashboardResultSchema.parse({ ...emptyDashboard(), dailyDigest: digest });
+
+  it('shows an agent digest’s lines and "Written by" its connection’s name and time, with no hint', async () => {
+    const element = await render(withDigest({ lines: ['Ship the launch post.', 'Two reviews wait on you.'], source: 'agent', generatedAt: '2026-12-16T07:05:00.000Z', author: 'Claude' }));
+
+    expect([...element.querySelectorAll('[data-widget-digest-line]')].map((line) => line.textContent?.trim())).toEqual(['Ship the launch post.', 'Two reviews wait on you.']);
+    expect(element.querySelector('[data-widget-digest-source]')?.textContent?.trim()).toBe('Written by Claude, 16 Dec 2026, 07:05');
+    expect(element.querySelector('[data-widget-digest-hint]')).toBeNull();
+  });
+
+  it('shows the built-in digest with a hint to ask the agent', async () => {
+    const element = await render(withDigest({ lines: ['Nothing is due today.'], source: 'prototype', generatedAt: '2026-12-16T07:05:00.000Z' }));
+
+    expect(element.querySelector('[data-widget-digest-source]')?.textContent?.trim()).toBe('Composed locally by the prototype AI provider');
+    expect(element.querySelector('[data-widget-digest-hint]')?.textContent?.trim()).toBe('Ask your agent to write today’s digest.');
+  });
+});

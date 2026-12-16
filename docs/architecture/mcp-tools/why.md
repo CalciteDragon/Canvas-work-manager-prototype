@@ -76,8 +76,8 @@ unknown-tool response.
 
 - Adding a tool is one file in `src/tools/`, one registry line, and one contract case —
   and the suite fails until the case exists.
-- The tool count grew from §54's fourteen to thirty-eight as the section, page,
-  shortcut, archive, journal and history tools arrived; each arrived with its slice, and the list
+- The tool count grew from §54's fourteen to thirty-nine as the section, page,
+  shortcut, archive, journal, history and daily digest tools arrived; each arrived with its slice, and the list
   in `SPEC_TOOL_NAMES` is what the host's `tools/list` test asserts against.
 - Tool experiments (§56 — `complete_task` versus `update_task(status)`, combined versus
   separate search) can be run by adding a variant here and comparing real clients, without

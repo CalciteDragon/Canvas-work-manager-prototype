@@ -3310,7 +3310,7 @@ Use the SDK's modern HTTP serving mechanism rather than inventing an MCP protoco
 The SDK's `createMcpHandler()` supports the current per-request HTTP model and can also support stateless legacy clients where desired.
 
 **Amended, 2026-12-15 (Slice 87).** When hosted, each agent connection has its own Streamable HTTP endpoint at
-`/mcp/c/<connectionId>`, using the same SDK and the same thirty-eight tools. An unauthenticated
+`/mcp/c/<connectionId>`, using the same SDK and the same thirty-nine tools. An unauthenticated
 call answers 401 with a `resource_metadata` link to RFC 9728 protected-resource metadata, which
 names AuthKit as the authorization server. stdio is local-only ([decision](docs/decisions/2026-12-agents-connect-to-a-per-connection-url.md)).
 
