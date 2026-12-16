@@ -60,8 +60,8 @@ Home shows the built-in summary and a hint. No API key is configured anywhere.
    digest in the afternoon. A digest by a since-revoked connection still shows.
 5. **Live.** A write records a `digest.written` activity on the connection
    (`entityType: 'agent_connection'`, no project), inside the hub-wrapped unit of work, so its
-   frame goes out after the commit. `DashboardStore` re-reads on that frame (today it skips
-   `agent_connection` frames). Recent activity shows "Wrote the daily digest".
+   frame goes out after the commit. `DashboardStore` already re-reads on it (it skips only
+   `agent_connection.*` types). Recent activity shows "Wrote the daily digest".
 6. **No key anywhere.** Nothing in this slice reads a key. The 87 plan's note that told Tyler to
    set `PROTOTYPE_AI_PROVIDER=real` and `ANTHROPIC_API_KEY` on Render is corrected.
 7. **Hosted end to end.** `pnpm acceptance:hosted` adds: the agent writes the digest and it
@@ -76,14 +76,15 @@ Home shows the built-in summary and a hint. No API key is configured anywhere.
 | `packages/contracts/src/document.ts` (+ test) | modify | `dailyDigests`, `.default([])`; no schema version bump |
 | `packages/contracts/src/dashboard.ts` (+ test) | modify | `GeneratedContent.source` gains `agent`; `author?` |
 | `packages/repositories/src/interfaces.ts`, `json-repositories.ts`, `data-store.ts` (+ tests) | modify | `DailyDigestRepository` (`findForWorkspace`, `save`); integrity: the digest's connection exists in its workspace; rewrite twice then reload |
-| `packages/domain/src/daily-digest-service.ts` (+ test), `index.ts` | create | `write(actor, input)`: agent actors only (user and system refused), `writtenAt` from `Clock`, replaces, records `digest.written` inside `unitOfWork` |
+| `packages/domain/src/daily-digest-service.ts` (+ test), `index.ts` | create | `write(actor, input)`: agent actors only (user and system refused), then `assertPermitted(actor, 'digest.write')` (the registry only declares grants); `writtenAt` from `Clock`, replaces, records `digest.written` with the summary "Wrote the daily digest" inside `unitOfWork` |
 | `packages/domain/src/dashboard-service.ts` (+ test) | modify | Reads `DailyDigestRepository` and `AgentConnectionRepository` directly (no new service edge); a digest under 24 hours old wins |
 | `packages/domain/src/activity-service.ts` (+ test) | modify | `digest.written` on an `agent_connection`, if its label needs a case |
-| `packages/mcp-tools/src/tool.ts`, `tools/workspace.ts`, `index.ts` (`SPEC_TOOL_NAMES`), `contract.test.ts`, `registry.test.ts`, `test/harness.ts` | modify | `write_daily_digest`; `get_dashboard_context` says `dailyDigest` may be an agent's own |
-| `apps/prototype-host/api/services.ts`, `persistence/store.ts`, `scripts/mcp-acceptance.mjs` if it lists tools | modify | Wiring |
-| `apps/web/src/app/features/dashboard/dashboard-store.ts` (+ spec) | modify | Re-read on `digest.written` |
+| `packages/mcp-tools/src/tool.ts`, `tools/workspace.ts`, `registry.ts` (`SPEC_TOOL_NAMES`), `contract.test.ts`, `registry.test.ts`, `test/harness.ts` | modify | `write_daily_digest`; `get_dashboard_context` says `dailyDigest` may be an agent's own |
+| `apps/prototype-host/api/services.ts`, `persistence/store.ts`, `apps/prototype-host/scripts/mcp-acceptance.mjs` (follows `SPEC_TOOL_NAMES`) | modify | Wiring |
+| `apps/web/src/app/features/dashboard/dashboard-store.spec.ts` | modify | Pins the re-read on `digest.written` (the store only skips `agent_connection.*` types, so no code change) |
 | `apps/web/src/app/features/dashboard/widgets/daily-digest/*` | modify | Author line for `agent`; hint for `prototype` |
-| `apps/web/src/app/features/dashboard/widgets/activity-feed*` (+ spec) | modify | "Wrote the daily digest" |
+| `apps/web/src/app/features/activity/activity-feed.ts` (+ spec) | modify | `digest.*` prints the event's summary, "Wrote the daily digest", as `ABOUT_A_PART` does |
+| `apps/web/src/app/features/settings/agents/agent-connect-dialog.ts` (+ spec) | modify | `ORDER` built from `AGENT_PERMISSION_GROUPS`, so the new grant is sent; `PRESET` unchanged |
 | `apps/web/src/app/features/settings/agents/agent-permission-groups.ts` and the specs that count grants and groups | modify | "Daily digest" group: "Write daily digest" |
 | `apps/web/src/app/core/gateway/testing/fake-gateway.ts`, design-lab fixtures | modify | `source` values |
 | Every "38 tools" (registry tests, `hosted-host.test.ts`, hosted e2e, README, AGENTS.md, spec, architecture overview, mcp-tools docs, `mcp-setup.md`) | modify | 39 |
@@ -98,7 +99,8 @@ Home shows the built-in summary and a hint. No API key is configured anywhere.
 | `digest.test.ts: 1–6 trimmed lines of 1–300 chars; blank, 7 lines, 301 chars refused` | The input contract |
 | `document.test.ts: a document without dailyDigests parses with []` | Old files load |
 | `data-store.test.ts: a digest naming a missing or foreign connection is refused at load; written twice then reloaded loads` | Integrity |
-| `daily-digest-service.test.ts: an agent writes; a second write replaces; user and system actors refused` | One per workspace, agents only |
+| `daily-digest-service.test.ts: an agent writes; a second write replaces; user and system actors refused; an agent without digest.write gets PermissionDeniedError` | One per workspace, agents only, the grant enforced |
+| `agent-connect-dialog.spec.ts: ticking Write daily digest sends digest.write` | The grant reaches the connection |
 | `…: records digest.written on the connection; the frame is published after commit` | Activity and live |
 | `dashboard-service.test.ts: a digest 23h59m old wins and the provider is not called; 24h01m old is ignored; author is the connection's current name, also when revoked; provider failure with no digest is still null` | Fallback and freshness |
 | `mcp-tools: write_daily_digest refused without digest.write (names the grant); answers the digest; 39 tools; contract case` | Tool and permission |
@@ -152,4 +154,10 @@ that don't change the shape of the work; both are taken as (a) and listed on the
   repository reads. Removing the `real` mode was dropped: it reads no key and is only a failure
   stub. The seeded digest was dropped (it would never be fresh). Corrected the 87 plan's note that
   told Tyler to set an Anthropic key on Render.
+- **Round 2 (2026-12-16):** The grant is enforced by the domain service (`assertPermitted`), not
+  the registry, so `write` checks it and a test proves it. The connect dialog rebuilt the selection
+  from a hard-coded list of seven, which would have dropped the new grant; it now follows the
+  groups. The feed lives in `features/activity`, and the digest's line comes from its summary.
+  `DashboardStore` needs no change. The reviewer's other checks held (the connection entity, the
+  integrity scope, commit timing, the domain rule). Review closed.
 
