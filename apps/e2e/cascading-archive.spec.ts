@@ -242,7 +242,9 @@ test.describe('cascading archive, the rest at 1440', () => {
   test('7: restored from root Archive, then from Settings, each row and toast saying what comes back', async ({ page }) => {
     const archiveKitchen = () => api.patch(`/api/projects/${KITCHEN}`, { status: 'archived', archiveWorkstreamIds: [CABINETS] });
     await archiveKitchen();
-    await page.goto(`${route(ROOT)}/pages/archive`);
+    await loaded(page, ROOT);
+    await page.locator('[data-facts-open-archive]').click();
+    await expect(page.locator('[data-project-archive-dialog]')).toBeVisible();
     const row = page.locator(`[data-archived-item][data-archived-id="${KITCHEN}"]`);
     await expect(row.locator('[data-archived-cascade-count]')).toHaveText('Comes back with 1 workstream');
     await row.locator('[data-restore-action]').click();
@@ -316,7 +318,7 @@ test.describe('cascading archive, the rest at 1440', () => {
     await api.patch(`/api/projects/${ROOT}`, { status: 'archived', archiveWorkstreamIds: [KITCHEN, CABINETS, GARDEN] });
     await page.goto(route(ROOT));
     await expect(banner(page)).toBeVisible();
-    // Slice 81: the tree's root level, which replaced the project column, says nothing empty.
+    // The active archived root stays visible in the single tree.
     await expect(page.locator('app-sidebar [data-nav-root]')).toBeVisible();
     await expect(page.locator('app-sidebar')).not.toContainText(/no workstreams/i);
     await expect(page.locator('main')).not.toContainText(/no workstreams/i);

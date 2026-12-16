@@ -109,7 +109,7 @@ for (const device of ['desktop', 'phone'] as const) {
       expect(rows[chain[index]!]!.x, `${chain[index]} right of ${chain[index - 1]}`).toBeGreaterThan(rows[chain[index - 1]!]!.x! + 1);
     }
     // Sibling pages and workstreams (the root's children) share one text x.
-    expect(Math.abs(rows['Todos']!.x! - rows['Kitchen']!.x!)).toBeLessThanOrEqual(1);
+    expect(Math.abs(rows['Garden']!.x! - rows['Kitchen']!.x!)).toBeLessThanOrEqual(1);
     // Garden's done mark and Kitchen's disclosure share the trailing edge.
     expect(Math.abs(rows['Garden']!.done! - rows['Kitchen']!.disclosure!)).toBeLessThanOrEqual(1);
     await context.close();
@@ -127,7 +127,7 @@ test('J12: Home and Settings stay visible from Kitchen (L7-002)', async ({ page 
 });
 
 for (const device of ['desktop', 'phone'] as const) {
-  test(`J16 (${device}): + Workstream adds under Kitchen in two clicks; Choose pages… hides and re-enables Reflections in three (L2-008, W1-005)`, async ({ browser }) => {
+  test(`J16 (${device}): Add page creates a root canvas in two clicks and promotion keeps the same address`, async ({ browser }) => {
     await seed('nested-projects');
     const context = await browser.newContext(device === 'phone' ? { viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true } : { viewport: { width: 1440, height: 900 } });
     const page = await context.newPage();
@@ -147,43 +147,23 @@ for (const device of ['desktop', 'phone'] as const) {
     await showTree();
     // One icon, one action: the tree has no pencil and no menu.
     await expect(sidebar.locator('[data-edit-project], [role="menu"]')).toHaveCount(0);
-    const add = sidebar.getByRole('button', { name: 'Add workstream', exact: true });
-    await expect(add).toHaveText('Workstream');
-    await press(add);
-    const dialog = page.getByRole('dialog', { name: 'Add workstream' });
-    await expect(dialog.locator('[data-create-work-parent]')).toHaveValue('project-kitchen');
+    await press(sidebar.getByRole('button', { name: 'Add page', exact: true }));
+    const dialog = page.getByRole('dialog', { name: 'Add page' });
+    await expect(dialog.locator('[data-create-work-inside]')).toContainText('Home renovation');
     await dialog.locator('[data-create-work-name]').fill('Pantry');
     await press(dialog.locator('[data-create-work-submit]'));
     await expect(heading).toHaveText('Pantry');
-    await expect(sidebar.locator('li[data-nav-work-id="project-kitchen"] li[data-nav-work-id] > .tree-row > a').filter({ hasText: 'Pantry' })).toHaveCount(1);
-    expect(clicks, 'Add a workstream under Kitchen').toBe(2);
-
-    clicks = 0;
-    await page.goto(KITCHEN);
-    await expect(heading).toHaveText('Kitchen');
-    await showTree();
-    const choose = sidebar.getByRole('button', { name: 'Choose pages…', exact: true });
-    // The page list's quiet last row.
-    await expect(sidebar.locator('[data-nav-page]').last().locator('xpath=ancestor::ul[1]/li[last()]')).toContainText('Choose pages…');
-    const opener = (await choose.boundingBox())!;
-    await press(choose);
-    const panel = page.locator('[data-project-page-manager]');
-    await expect(panel).toBeVisible();
-    if (device === 'desktop') {
-      // Anchored under its row.
-      const box = (await panel.boundingBox())!;
-      expect(box.y - (opener.y + opener.height)).toBeGreaterThanOrEqual(0);
-      expect(box.y - (opener.y + opener.height)).toBeLessThanOrEqual(16);
-    }
-    const reflections = panel.locator('[data-page-toggle-kind="reflections"] input');
-    await expect(reflections).toBeChecked();
-    await press(reflections);
-    await expect(reflections).not.toBeChecked();
-    await expect(sidebar.locator('[data-nav-page="reflections"]')).toHaveCount(0);
-    await press(reflections);
-    await expect(reflections).toBeChecked();
-    await expect(sidebar.locator('[data-nav-page="reflections"]')).toHaveCount(1);
-    expect(clicks, 'Hide and re-enable Reflections').toBe(3);
+    await expect(sidebar.locator('[data-nav-page]').filter({ hasText: 'Pantry' })).toHaveCount(1);
+    expect(clicks, 'Add a named page').toBe(2);
+    const address = page.url();
+    await expect(page.locator('[data-project-progress]')).toHaveCount(0);
+    await press(page.getByRole('button', { name: 'More page actions' }));
+    await press(page.getByRole('menuitem', { name: 'Make workstream' }));
+    await expect(page.getByRole('button', { name: 'More workstream actions' })).toBeVisible();
+    await page.reload();
+    await expect(heading).toHaveText('Pantry');
+    await expect(page.getByRole('button', { name: 'More workstream actions' })).toBeVisible();
+    await expect(page).toHaveURL(address);
     await context.close();
   });
 }
@@ -241,7 +221,7 @@ test('J13: Reflections tells the first page’s section from the Reflections pag
   await section.getByRole('button', { name: 'Add reflection', exact: true }).click();
   await expect(section.locator('[data-reflection-entry]')).toHaveCount(1);
 
-  await page.locator('app-sidebar [data-nav-page="reflections"]').click();
+  await page.goto('/projects/project-renovation/pages/reflections');
   const reflections = page.locator('[data-reflections-page]');
   await expect(reflections.locator('[data-reflections-count]')).toHaveText('4 reflections');
   await expect(reflections.locator('.reflections-page__eyebrow')).toHaveText('Reflections');
@@ -390,7 +370,7 @@ test('J21: under a project archived meanwhile, a refused add names it, from a re
 });
 
 for (const via of ['tree', 'reload'] as const) {
-  test(`J20 (${via}): a failed Kitchen names itself and keeps its place, with Workspace alone in the action row (L4-001)`, async ({ page }) => {
+  test(`J20 (${via}): a failed Kitchen names itself and keeps its place, without offering page creation (L4-001)`, async ({ page }) => {
     await seed('nested-projects');
     const failRead = (route: import('@playwright/test').Route) => route.request().method() === 'GET'
       ? route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: 'internal_error', message: 'J20: project read failed' }) })
@@ -412,7 +392,7 @@ for (const via of ['tree', 'reload'] as const) {
     const sidebar = page.locator('app-sidebar');
     await expect(sidebar.locator('[data-nav-root]')).toContainText('Home renovation');
     await expect(sidebar.locator('[data-nav-work-id="project-kitchen"] > .tree-row a')).toHaveAttribute('aria-current', 'page');
-    await expect(sidebar.locator('[data-nav-actions] button')).toHaveText(['Workspace']);
+    await expect(sidebar.locator('[data-nav-add-page]')).toHaveCount(0);
   });
 }
 

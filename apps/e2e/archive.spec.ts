@@ -99,11 +99,10 @@ test('the root Archive keeps cascades and archived subprojects reachable across 
 
   await page.goto(`/projects/${root.id}`);
   await expect(page.locator('[data-project-name]')).toHaveText('Archive journey');
-  await page.locator('[data-project-more]').click();
-  await page.locator('[data-project-open-archive]').click();
-  await expect(page).toHaveURL(new RegExp(`/projects/${root.id}/pages/archive$`));
-  await expect(page.locator('[data-archive-page]')).toBeVisible();
-  await expect(page.locator('h1[data-page-heading]')).toBeFocused();
+  await page.locator('[data-facts-open-archive]').click();
+  await expect(page).toHaveURL(new RegExp(`/projects/${root.id}$`));
+  await expect(page.locator('[data-project-archive-dialog] [data-archive-page]')).toBeVisible();
+  await expect(page.locator('[data-archive-close]')).toBeFocused();
 
   // The parent owns its cascade; blocked child rows are not actionable Archive entries.
   await expect(page.locator(`[data-archived-item][data-archived-id="${section.id}"]`)).toBeVisible();
@@ -133,6 +132,7 @@ test('the root Archive keeps cascades and archived subprojects reachable across 
   // transport. This checks persistence and the combined read permission path, not a shared UI
   // fixture or a mocked gateway.
   await page.reload();
+  await page.locator('[data-facts-open-archive]').click();
   await expect(page.locator('[data-archive-page]')).toBeVisible();
 
   const client = new Client(
@@ -172,9 +172,6 @@ test('the root Archive keeps cascades and archived subprojects reachable across 
   await page.goto(`/projects/${root.id}/pages/archive`);
   await expect(page).toHaveURL(new RegExp(`/projects/${root.id}/pages/archive$`));
   await expect(page.locator('[data-page-notice]')).toHaveCount(0);
-  await page.locator('[data-project-more]').click();
-  await page.locator('[data-project-open-archive]').click();
-  await expect(page).toHaveURL(new RegExp(`/projects/${root.id}/pages/archive$`));
   await expect(page.locator('[data-archive-page]')).toBeVisible();
 });
 
@@ -270,11 +267,12 @@ test('Archive lists recoverable content only, and independently archived rows ke
   assertProjection(await archiveItems(ROOT));
   expect((await api<{ sectionId: string }>('GET', `/api/tasks/${moved.id}`)).sectionId).toBe(`section-${ROOT}-tasks`);
 
-  // From a nested route, More → Open archive navigates to the root's Archive without a write.
+  // From a nested route, More → Open archive opens the root's Archive in place without a write.
   await page.goto('/projects/project-kitchen');
   await page.locator('[data-project-more]').click();
   await page.locator('[data-project-open-archive]').click();
-  await expect(page).toHaveURL(new RegExp(`/projects/${ROOT}/pages/archive$`));
+  await expect(page.locator('[data-project-archive-dialog]')).toBeVisible();
+  await expect(page).toHaveURL(/\/projects\/project-kitchen$/);
   const row = (id: string) => page.locator(`[data-archived-item][data-archived-id="${id}"]`);
   await expect(row(notes.id)).toContainText('Keeps its text');
   for (const id of [...views, blank.id, movedSource.id]) await expect(row(id)).toHaveCount(0);
@@ -286,6 +284,7 @@ test('Archive lists recoverable content only, and independently archived rows ke
 
   // Reload: the same ids and config come back from the persisted file.
   await page.reload();
+  await page.locator('[data-facts-open-archive]').click();
   await expect(row(notes.id)).toBeVisible();
   assertProjection(await archiveItems(ROOT));
 
