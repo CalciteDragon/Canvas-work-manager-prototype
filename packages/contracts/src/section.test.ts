@@ -109,7 +109,7 @@ describe('section ownership', () => {
 describe('section capabilities (Refactor §§6–8)', () => {
   it('declares exactly the six registered types, each with one recovery capability', () => {
     expect(Object.keys(SECTION_CAPABILITIES).sort()).toEqual(
-      ['markdown', 'progress', 'recent-activity', 'reflections', 'task-list', 'timeline'],
+      ['journal', 'markdown', 'progress', 'recent-activity', 'reflections', 'task-list', 'timeline', 'todos'],
     );
     expect(SECTION_CAPABILITIES).toEqual({
       'task-list': { ownedData: 'tasks', recovery: 'owned-content' },
@@ -118,6 +118,8 @@ describe('section capabilities (Refactor §§6–8)', () => {
       progress: { recovery: 'none' },
       timeline: { recovery: 'none' },
       'recent-activity': { recovery: 'none' },
+      todos: { recovery: 'none' },
+      journal: { recovery: 'none' },
     });
     for (const capability of Object.values(SECTION_CAPABILITIES)) {
       expect(SectionCapabilitySchema.parse(capability)).toEqual(capability);

@@ -1,5 +1,8 @@
 # What contracts are made of
 
+Slice 89 registers `todos` and `journal` as project-wide views with no owned rows.
+Removing either leaves tasks and reflections in their original containers.
+
 `src/archived-projects.ts` defines the workspace result as archived project records with
 breadcrumbs. `src/project-archive.ts` validates ready-only root Archive items; a blocked or
 live item cannot cross the result contract. Both schemas are re-exported from `src/index.ts`.
