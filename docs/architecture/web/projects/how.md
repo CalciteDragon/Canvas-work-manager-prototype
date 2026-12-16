@@ -86,43 +86,16 @@ root page is switched off or absent (worked out only once the context has loaded
 can’t be opened. Turn it on from Pages of &lt;root&gt;." as a `role="status"` line, draws no Open source, and
 still renders the content (R1.2).
 
-Page settings and Add workstream have no invoker in this feature's view (Slice 81). The shell
-registers `{ openPageSettings, openAddWorkstream }` on core's `NavigationContext` and disposes
-them on destroy; the tree's Choose pages… and + Workstream (Slice 85.2 R16) reach them through `AppShell.toPlace`, and More through
-`ProjectHeader.requestTreeAction`, which closes More and calls the context with the More button
-as `source` and `returnFocus`. Each request is a `ProjectPlaceRequest`. The tree draws its two
-controls as soon as the handlers are registered, before the project has loaded, so a request made while
-`store.loading()` is held and served once that load answers, for the project it was made on; an open
-claims the current root, so the effect that closes both on a root change, not yet run for a root that
-has just arrived, does not close it. Neither opens without a root, so a request held through a failed load opens
-nothing, and a load's forced close releases the dialog's lift (Slice 85.2, step 11's review). `openPageSettings` sets `pageSettingsRequest`; one `@defer (when pageSettingsRequest() || workCreateOpen())` holds both
-lifts, each under its own `@if`, with one `@error` (`data-lift-error`, "Couldn’t open page
-settings." or "Couldn’t open Add workstream.", Reload page at the current URL). Once rendered,
-`PageSettingsPopover` registers with `LiftStack`, calls `showPopover({ source })` — inline
-`position-anchor: auto` puts it under the source — or, with no source (from the phone drawer),
-`showPopover()` as the `page-settings--sheet`, and focuses the first enabled toggle. Its required row
-names the root (`rootName`, "Home renovation is required"); Archive's toggle is "Show Archive in navigation",
-with a quiet "Archive stays open from More › Open archive." under it, which is the checkbox's
-`aria-describedby` (Slice 82.3 R1.5, R2.1). Since Slice 85.1 R2 it is a non-modal `role="dialog"` named by its
-"Pages" heading, its host is `display: contents` (it renders inside the workspace grid, where a block host added a
-row and a 24 px gap above the canvas), it ends with **Done**, which closes as Escape does, and `guardLightDismiss`
-keeps the press that light-dismisses it from acting beneath. Done, Escape or a
-navigation returns focus to `returnFocus` (`LiftFocus`, falling back to `main`); a light dismiss
-leaves focus where the person put it; every close emits `closed` once and the shell clears the
-request. Pending toggles use aria-disabled and reset refused native state so the pressed toggle
-keeps focus through settlement. `openWorkCreate` records the request's `returnFocus` and opens
-`WorkCreateDialog`, whose inner `@if` destroys its draft on close. Parent options flatten the live tree, root first;
-completed parents are marked. Parent defaults to the open project (`openId`), else its nearest ancestor in
-`openPath` that is still an option, since archived work and work under it are not (Slice 81, Q15 (a)); on a root
-page that is the root. A disappearing parent resets to that default with a named polite note,
-deferred until a pending submit settles. The shell closes both lifts on `store.loading()` or a root change;
-a chosen close of the dialog returns focus to the request's `returnFocus` after rendering
-(`LiftFocus`, falling back to the project `h1`). Loads move no focus.
-`ProjectWorkspaceStore.createWorkstream` trims and validates the draft, guards a single flight per
+The shell registers `openAddPage` on the navigation context. A request while loading waits
+for the same project. The sidebar plus opens `WorkCreateDialog` with the active root fixed.
+The dialog accepts a name, retains refused drafts and returns focus to the opener on cancel.
+The header sends promotion through `ProjectWorkspaceStore.makeWorkstream`. After the write
+the shell refreshes the sidebar and leaves the same canvas mounted.
+`ProjectWorkspaceStore.createPage` trims and validates the draft, guards a single flight per
 load generation, reports the child's creation receipt (`feedback: 'own'`) and requests a quiet context read only in
 the generation that started it. It resolves the create's `OperationWriteReport` or a `Failure`: a refusal before sending is a
 sentence with no reason, a refused write "Couldn’t add “X”. Try again." with the reason, which the
-dialog shows as an inline `FailureMessage` (`data-create-work-error`) that describes the name field. On success the shell's `createWorkstream` closes the dialog, awaits `ShellCommands.refreshProjects()`
+dialog shows as an inline `FailureMessage` (`data-create-work-error`) that describes the name field. On success the shell's `createPage` closes the dialog, awaits `ShellCommands.refreshProjects()`
 (a failed re-read still navigates) and lands on the new workstream through the root-scoped `ProjectLandingRequest` (leaving a page URL
 re-creates the shell, so a field would be lost): after it renders, `focusLanding`
 (in `afterEveryRender`) focuses its `h1` and shows "Created Pantry under Kitchen." with Undo. The
@@ -451,9 +424,7 @@ clears it too. The frame's alert describes Collapse.
 |---|---|---|---|
 | `ProjectWorkspaceShell` | component | Both routes, header, page resolution | [API](../../../api/components/ProjectWorkspaceShell.html) |
 | `ProjectWorkspaceStore` | injectable | Project-level state and writes | [API](../../../api/injectables/ProjectWorkspaceStore.html) |
-| `PageSettingsPopover` | component | A root's page toggles, opened for a `ProjectPlaceRequest` | [API](../../../api/components/PageSettingsPopover.html) |
 | `WorkCreateDialog` | component | Workstream draft, explicit parent, pending/refusal and modal focus | [API](../../../api/components/WorkCreateDialog.html) |
-| `WorkCreateParent` | interface | Live parent option view state | [API](../../../api/interfaces/WorkCreateParent.html) |
 | `ProjectHeader`, `ProjectMoreMenu` | components | Header and its menu | [API](../../../api/components/ProjectHeader.html) |
 | `ArchivedBanner` | component | A read-only project's banner: the owner sentence, its restore choice and failure (Slice 79) | [API](../../../api/components/ArchivedBanner.html) |
 | `PROJECT_PAGE_REGISTRY` | const | Navigable kinds → renderers | [API](../../../api/miscellaneous/variables.html#PROJECT_PAGE_REGISTRY) |
@@ -729,8 +700,7 @@ native opening and focus; no feature writes bypass the gateway.
 
 openArchive(returnTo) records the target URL in root-lived ArchiveFocusRequest.archiveUrl
 and navigates without a write. Root Archive resolves whether its page record is absent, hidden or
-shown; only its renderer accepts a nullable page id. The tree lists a hidden Archive while it
-is current, and the page-settings toggle reads “Archive” while controlling navigation visibility. A rendered shell consumes the
+shown; only its renderer accepts a nullable page id. Project details opens the same root recovery list in a native dialog without navigation. A rendered shell consumes the
 matching request once it draws `[data-archive-page]`, focusing the header's `h1[data-page-heading]` ("Archive", Q6 (i)); a different winning URL clears it. This explicit
 request survives shell replacement. Generic core route focus remains a fallback.
 

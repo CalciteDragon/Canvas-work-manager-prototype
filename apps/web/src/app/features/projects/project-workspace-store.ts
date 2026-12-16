@@ -9,7 +9,6 @@ import {
   type ProjectId,
   type ProjectLayoutMode,
   type ProjectPage,
-  type ProjectPageKind,
   type ProjectRestoreStatus,
   type ProjectStatus,
   type ProjectWriteResult,
@@ -39,6 +38,7 @@ const archiveRefusalSentence = (input: UpdateProjectInput, name: string, code: s
 
 /** What a failed project write was for, by the fields it carried (Slice 78); `writeFailure` finishes it (Slice 85.2 R21). */
 const projectWriteSentence = (input: UpdateProjectInput, name: string): string => {
+  if (input.promoteToWorkstream) return `Couldn’t make “${name}” a workstream.`;
   const fields = Object.keys(input);
   const verb = input.status === 'archived' ? 'archive'
     : fields.length !== 1 ? 'save the details of'
@@ -68,9 +68,6 @@ export interface RestoredOwner {
 
 /** Navigation, so archived projects have no business in it (§31) — as in `ShellStore`. */
 const NAVIGABLE_STATUSES = ProjectStatusSchema.options.filter((status) => status !== 'archived');
-type ConfigurablePageKind = Exclude<ProjectPageKind, 'home' | 'work'>;
-/** A page's name in a write failure's sentence ("the Todos page"). */
-const pageNameOf = (kind: ConfigurablePageKind): string => kind.charAt(0).toUpperCase() + kind.slice(1);
 
 /**
  * A subproject and the work under it. **Derived view state, not an entity**, for the same
@@ -140,10 +137,6 @@ export class ProjectWorkspaceStore {
    */
   private readonly errorState = signal<Failure | null>(null);
   private readonly writeErrorState = signal<Failure | null>(null);
-  private readonly pageWritePendingState = signal(false);
-  private readonly pageWriteErrorState = signal<Failure | null>(null);
-  private readonly pageWriteRetryKindState = signal<ConfigurablePageKind | null>(null);
-  private readonly pageWriteRetryEnabledState = signal<boolean | null>(null);
   private readonly projectWritesState = signal(0);
   private readonly restorePendingState = signal(false);
   private readonly restoreFailureState = signal<OwnerRestoreFailure | null>(null);
@@ -161,9 +154,6 @@ export class ProjectWorkspaceStore {
   readonly loadedFor = this.loadedForState.asReadonly();
   readonly error = this.errorState.asReadonly();
   readonly writeError = this.writeErrorState.asReadonly();
-  readonly pageWritePending = this.pageWritePendingState.asReadonly();
-  readonly pageWriteError = this.pageWriteErrorState.asReadonly();
-  readonly pageWriteRetryKind = this.pageWriteRetryKindState.asReadonly();
 
   readonly root = computed<Project | null>(() => this.ancestorsState()[0] ?? this.projectState());
   readonly progress = computed<ProgressFact>(() => {
@@ -250,7 +240,7 @@ export class ProjectWorkspaceStore {
    * answer than an error the user did not cause.
    */
   private refreshContext(): void {
-    if (this.projectWrites > 0 || this.pageWritePendingState()) {
+    if (this.projectWrites > 0) {
       this.projectRefreshQueued = true;
       return;
     }
@@ -307,7 +297,6 @@ export class ProjectWorkspaceStore {
         this.contextRefresh === null &&
         this.projectRefreshQueued &&
         this.projectWrites === 0 &&
-        !this.pageWritePendingState() &&
         !this.destroyed
       ) {
         this.projectRefreshQueued = false;
@@ -343,9 +332,6 @@ export class ProjectWorkspaceStore {
       // every project, so without this a failed rename follows the user to the next one.
       this.writeErrorState.set(null);
       this.restoreFailureState.set(null);
-      this.pageWriteErrorState.set(null);
-      this.pageWriteRetryKindState.set(null);
-      this.pageWriteRetryEnabledState.set(null);
       this.progressState.set(null);
       this.progressFailedState.set(false);
       try {
@@ -382,30 +368,30 @@ export class ProjectWorkspaceStore {
 
   /**
    * Creates named work through the existing project gateway; the new child's history owns it.
-   * Resolves the create's report (it names the new workstream, Slice 81), or the dialog's `Failure`:
+   * Resolves the create's report (it names the new page, Slice 81), or the dialog's `Failure`:
    * a refusal before sending has no reason (Slice 78).
    */
-  createWorkstream(parentId: ProjectId, rawName: string): Promise<Failure | OperationWriteReport> {
+  createPage(parentId: ProjectId, rawName: string): Promise<Failure | OperationWriteReport> {
     const refuse = (sentence: string) => Promise.resolve({ sentence, reason: null });
     const name = rawName.trim();
-    if (name === '') return refuse('A workstream name is required.');
+    if (name === '') return refuse('A page name is required.');
     const root = this.root();
     if (this.destroyed || this.loading() || root === null || this.project()?.id !== this.requestedProjectId) {
-      return refuse('Load a project before adding a workstream.');
+      return refuse('Load a project before adding a page.');
     }
     const contains = (nodes: WorkTreeNode[]): boolean => nodes.some((node) => node.project.id === parentId || contains(node.children));
     if (parentId !== root.id && !contains(this.subprojectTree())) {
-      return refuse('Choose an available parent for this workstream.');
+      return refuse('Choose an available parent for this page.');
     }
     const generation = this.loadGeneration;
-    if (this.workCreateGeneration === generation) return refuse('A workstream is already being created.');
+    if (this.workCreateGeneration === generation) return refuse('A page is already being created.');
     this.workCreateGeneration = generation;
     return this.track(async () => {
       try {
         let report!: OperationWriteReport;
         await reportedWrite(this.reporter,
-          () => this.gateway.projects.create({ workspaceId: root.workspaceId, kind: 'subproject', parentProjectId: parentId, name }),
-          // `own`: the shell opens the new workstream and words its toast there (Q13 (b)).
+          () => this.gateway.projects.create({ workspaceId: root.workspaceId, kind: 'subproject', parentProjectId: parentId, basePage: true, name }),
+          // `own`: the shell opens the new page and words its toast there (Q13 (b)).
           ({ project, operation }) => (report = { projectId: project.id, projectName: project.name, receipt: operation, feedback: 'own' }));
         if (!this.destroyed && generation === this.loadGeneration) this.refreshContext();
         return report;
@@ -467,146 +453,6 @@ export class ProjectWorkspaceStore {
     this.progressFailedState.set(false);
   }
 
-  /**
-   * §26's page manager. The confirmed page record is deliberately not painted optimistically:
-   * a tab is navigation, so changing it before the write and fresh context agree would make the
-   * browser offer a route the store cannot yet resolve. Home and work are structural records and
-   * are refused here as a defensive second boundary behind the presentational control.
-   */
-  setPageEnabled(kind: ProjectPageKind, enabled: boolean): Promise<boolean> {
-    if (kind === 'home' || kind === 'work') return Promise.resolve(false);
-    return this.writePage(kind, enabled);
-  }
-
-  /** Read-only retry after a committed optional-page write could not reconcile its context. */
-  retryPageContext(): Promise<boolean> {
-    const kind = this.pageWriteRetryKindState();
-    const enabled = this.pageWriteRetryEnabledState();
-    return kind === null || enabled === null
-      ? Promise.resolve(false)
-      : this.reconcilePageContext(kind, enabled);
-  }
-
-  private writePage(
-    kind: ConfigurablePageKind,
-    enabled: boolean,
-  ): Promise<boolean> {
-    return this.track(async () => {
-      const root = this.root();
-      const routedProjectId = this.requestedProjectId;
-      const routedProject = this.projectState();
-      if (
-        this.destroyed ||
-        root === null ||
-        routedProject === null ||
-        routedProject.id !== routedProjectId ||
-        routedProjectId === undefined ||
-        this.pageWritePendingState()
-      ) return false;
-
-      const generation = this.loadGeneration;
-      const epoch = ++this.contextWriteEpoch;
-      this.pageWritePendingState.set(true);
-      this.clearPageFeedback();
-      try {
-        try {
-          // The page's own project — the root — names the history, never the routed sub-project.
-          await reportedWrite(this.reporter, () => this.gateway.pages.setEnabled(root.id, { kind, enabled }),
-            (written) => ({ projectId: written.page.projectId, projectName: root.name, receipt: written.operation }));
-        } catch (error) {
-          if (this.pageOperationCurrent(generation, epoch, routedProjectId)) {
-            this.setPageOperationError(writeFailure(error, `Couldn’t turn ${enabled ? 'on' : 'off'} the ${pageNameOf(kind)} page.`));
-          }
-          return false;
-        }
-
-        if (!this.pageOperationCurrent(generation, epoch, routedProjectId)) return false;
-        try {
-          const context = await this.readContext(routedProjectId);
-          if (!this.pageOperationCurrent(generation, epoch, routedProjectId)) return false;
-          this.applyContext(context);
-          this.clearPageFeedback();
-          return true;
-        } catch (error) {
-          if (this.pageOperationCurrent(generation, epoch, routedProjectId)) {
-            this.setPageOperationError(this.pageRefreshError(kind, enabled, error), kind, enabled);
-          }
-          return false;
-        }
-      } finally {
-        this.pageWritePendingState.set(false);
-        this.resumeQueuedContextRefresh();
-      }
-    });
-  }
-
-  private reconcilePageContext(
-    kind: ConfigurablePageKind,
-    enabled: boolean,
-  ): Promise<boolean> {
-    return this.track(async () => {
-      const routedProjectId = this.requestedProjectId;
-      const routedProject = this.projectState();
-      if (
-        this.destroyed ||
-        routedProject === null ||
-        routedProject.id !== routedProjectId ||
-        routedProjectId === undefined ||
-        this.pageWritePendingState()
-      ) return false;
-      const generation = this.loadGeneration;
-      const epoch = ++this.contextWriteEpoch;
-      this.pageWritePendingState.set(true);
-      try {
-        const context = await this.readContext(routedProjectId);
-        if (!this.pageOperationCurrent(generation, epoch, routedProjectId)) return false;
-        this.applyContext(context);
-        this.clearPageFeedback();
-        return true;
-      } catch (error) {
-        if (this.pageOperationCurrent(generation, epoch, routedProjectId)) {
-          this.setPageOperationError(this.pageRefreshError(kind, enabled, error), kind, enabled);
-        }
-        return false;
-      } finally {
-        this.pageWritePendingState.set(false);
-        this.resumeQueuedContextRefresh();
-      }
-    });
-  }
-
-  private pageOperationCurrent(generation: number, epoch: number, projectId: ProjectId): boolean {
-    return !this.destroyed && generation === this.loadGeneration && epoch === this.contextWriteEpoch && this.requestedProjectId === projectId;
-  }
-
-  private clearPageFeedback(): void {
-    this.pageWriteErrorState.set(null);
-    this.pageWriteRetryKindState.set(null);
-    this.pageWriteRetryEnabledState.set(null);
-  }
-
-  private setPageOperationError(
-    failure: Failure,
-    retryKind?: ConfigurablePageKind,
-    retryEnabled?: boolean,
-  ): void {
-    this.pageWriteErrorState.set(failure);
-    this.pageWriteRetryKindState.set(retryKind ?? null);
-    this.pageWriteRetryEnabledState.set(retryEnabled ?? null);
-  }
-
-  private pageRefreshError(kind: ConfigurablePageKind, enabled: boolean, error: unknown): Failure {
-    // Its Retry refresh is a button beside it.
-    return writeFailure(error, `Turned ${enabled ? 'on' : 'off'} the ${pageNameOf(kind)} page, but navigation couldn’t refresh.`, { retry: 'button' });
-  }
-
-  private resumeQueuedContextRefresh(): void {
-    if (!this.destroyed && this.projectWrites === 0 && this.projectRefreshQueued) {
-      this.projectRefreshQueued = false;
-      this.refreshContext();
-    }
-  }
-
   /** Root first. A visited set stops a hand-edited parent cycle from walking forever. */
   private async readAncestors(project: Project): Promise<Project[]> {
     const chain: Project[] = [];
@@ -653,6 +499,12 @@ export class ProjectWorkspaceStore {
       // "Couldn't load" only while nothing has been read; a failed re-read keeps the last value.
       if (current() && this.progressState() === null) this.progressFailedState.set(true);
     }
+  }
+
+  /** Promote once, waiting for the server before showing work controls. */
+  makeWorkstream(): Promise<boolean> {
+    if (!this.project()?.basePage || this.readOnly() || this.projectWritesState() > 0) return Promise.resolve(false);
+    return this.writeProject({ promoteToWorkstream: true }, null);
   }
 
   /** Commits the details dialog's changed fields together as one optimistic project write. */

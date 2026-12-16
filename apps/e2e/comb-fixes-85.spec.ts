@@ -81,18 +81,6 @@ test('J1: Tab reaches every source in the shortcut list, and the placed frame cl
 
 const more = (page: Page) => page.getByRole('button', { name: /^More (project|workstream) actions$/ });
 
-/** Opens Pages from More and returns the first frame's top before and after, and the popover. */
-async function openPages(page: Page) {
-  const firstFrame = page.locator('[data-section-frame]').first();
-  await firstFrame.waitFor();
-  const before = (await box(firstFrame)).y;
-  await more(page).click();
-  await page.getByRole('menuitem', { name: /^Pages of / }).click();
-  const popover = page.getByRole('dialog', { name: 'Pages' });
-  await expect(popover).toBeVisible();
-  return { before, after: (await box(firstFrame)).y, popover };
-}
-
 /** The centre of the first control matching `name` that is on screen and outside `cover`. */
 async function outside(page: Page, name: RegExp | Locator, cover: Locator) {
   const covered = await cover.boundingBox();
@@ -112,32 +100,18 @@ for (const [label, viewport, touch] of [['1440 mouse', { width: 1440, height: 90
   test.describe(`J2 at ${label}`, () => {
     test.use({ viewport, ...(touch ? TOUCH : {}) });
 
-    test('J2: opening Pages moves nothing, and the tap that closes a popover acts on nothing beneath (W1-014, W2-007)', async ({ page }) => {
+    test('J2: naming a page leaves the underlying canvas in place', async ({ page }) => {
       await seed('nested-projects');
       await page.goto(KITCHEN);
-      const { before, after, popover } = await openPages(page);
-      expect(after).toBe(before);
-      await expect(popover.getByRole('button', { name: 'Done', exact: true })).toBeVisible();
-
-      const tap = async (x: number, y: number) => touch ? page.touchscreen.tap(x, y) : page.mouse.click(x, y);
-      // On touch the frame's tools are its Section menu (R8), a lift opener, which F1 lets through (it is
-      // aimed at, not beneath), and the insertion lines on screen sit under Pages, so the target there is a
-      // task's checkbox: the closing tap must not complete it.
-      const checkbox = page.locator('main [data-task-complete]');
-      const checked = await page.locator('main [data-task-complete]:checked').count();
-      const target = await outside(page, touch ? checkbox : /^(Add section|Collapse )/, popover);
-      const label = touch ? 'checkbox' : await target.control.getAttribute('aria-label') ?? await target.control.textContent();
-      await tap(target.x, target.y);
-      await expect(popover).toBeHidden();
-      await expect(page.locator('[data-section-create-dialog]')).toHaveCount(0);
-      await expect(page.locator('main').getByRole('button', { name: /^Expand / })).toHaveCount(0);
-      await expect(page.locator('[data-section-menu]:popover-open')).toHaveCount(0);
-      if (touch) await expect(page.locator('main [data-task-complete]:checked')).toHaveCount(checked);
-      await page.waitForTimeout(750);
-      await tap(target.x, target.y);
-      if (touch) await expect(page.locator('main [data-task-complete]:checked')).toHaveCount(checked + 1);
-      else if (/^Collapse /.test(label ?? '')) await expect(page.locator('main').getByRole('button', { name: /^Expand / })).toHaveCount(1);
-      else await expect(page.locator('[data-section-create-dialog]')).toBeVisible();
+      const first = page.locator('[data-section-frame]').first();
+      const before = (await box(first)).y;
+      if (touch) await page.locator('[data-shell-menu]').click();
+      await page.locator('[data-nav-add-page]').click();
+      await expect(page.locator('[data-create-work-name]')).toBeFocused();
+      expect((await box(first)).y).toBe(before);
+      await page.keyboard.press('Escape');
+      await expect(page.locator('[data-work-create-dialog]')).toBeHidden();
+      expect((await box(first)).y).toBe(before);
     });
 
     test('J2: the tap that closes More acts on nothing beneath it', async ({ page }) => {
@@ -224,8 +198,7 @@ test.describe('JN at 320 touch', () => {
     }
   };
 
-  // Slice 85.2 R16: the drawer's pencil menu is gone; its 320 check moves to Choose pages…'s popover.
-  test('JN: every item of More and of the drawer\'s Choose pages… popover is on the screen (note-2026-12-06-001)', async ({ page }, info) => {
+  test('JN: every item of More and of the drawer\'s Add page dialog is on the screen (note-2026-12-06-001)', async ({ page }, info) => {
     await seed('nested-projects');
     await page.goto(KITCHEN);
     await more(page).click();
@@ -238,14 +211,14 @@ test.describe('JN at 320 touch', () => {
     await page.keyboard.press('Escape');
 
     await page.getByRole('button', { name: 'Menu', exact: true }).click();
-    await page.locator('app-sidebar').getByRole('button', { name: 'Choose pages…', exact: true }).click();
-    const pages = page.locator('[data-project-page-manager]');
+    await page.locator('app-sidebar').getByRole('button', { name: 'Add page', exact: true }).click();
+    const pages = page.locator('[data-work-create-dialog]');
     await expect(pages).toBeVisible();
     await inView(page, pages);
     await page.waitForTimeout(500);
     await inView(page, pages);
     const viewport = page.viewportSize()!;
-    const toggles = pages.locator('[data-page-toggle-kind]');
+    const toggles = pages.locator('input, button');
     expect(await toggles.count()).toBeGreaterThan(0);
     for (let i = 0; i < await toggles.count(); i++) {
       const toggle = toggles.nth(i);

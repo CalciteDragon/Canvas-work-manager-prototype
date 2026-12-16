@@ -775,6 +775,8 @@ without authentication infrastructure.
 
 # 18. Prototype Authentication Contract
 
+**Slice 89.** Hosted anonymous visits and expired sessions show an explicit sign-in screen. Refreshing after sign-out must not start AuthKit automatically.
+
 Application code should still depend on:
 
 ```ts
@@ -973,6 +975,8 @@ This allows broad visual experiments without rewriting component CSS.
 
 # 23. Application Shell
 
+**Slice 89.** The top-right gear opens Settings, including Light, Dark and Match device. The profile link opens Account. The single sidebar keeps Home and all live projects visible, expanding multiple roots inline. This replaces the two-level tree described below.
+
 Desktop-first layout:
 
 ```text
@@ -993,17 +997,11 @@ Sidebar:
 Home
 
 Projects
-  Project A
+  Project A  +
+    Page
+    Workstream
   Project B
   Project C
-
-Calendar
-
-Search
-
-────────
-
-Settings
 ```
 
 Project hierarchy should optionally expand inline.
@@ -1293,6 +1291,8 @@ See [the dashboard layout decision](docs/decisions/2026-08-dashboard-layout-and-
 ---
 
 # 26. Project Page Design
+
+**Slice 89.** Use the active root’s plus to create a named base page. More → Make workstream turns on status, progress and dates while keeping the URL, canvas and history. This replaces the optional-page picker and direct Add workstream flow. Old page links remain readable.
 
 The project page is the central product experience.
 
@@ -2090,7 +2090,7 @@ Recent Activity
 ```
 
 *Slice 66 retires Sub-Projects from the historical Prototype list above; the current registered
-types are the six listed below.*
+types are the eight listed below.*
 
 *Slice 75.* A Recent Activity row that arrives after the feed's first render fades in with
 opacity only. Its growth no longer moves a section below it that is being worked in (§27).
@@ -2099,8 +2099,7 @@ Adding a new section type should require minimal changes outside its own feature
 
 ## Which pages accept sections
 
-Six types are registered today: Markdown, Task List, Progress, Reflections,
-Timeline and Recent Activity. Markdown stores exact source in `config.markdown`;
+Eight types are registered today. Markdown, Task List, Progress, Reflections, Timeline and Recent Activity are joined by Todos and Journal, reusable root-wide views. Markdown stores exact source in `config.markdown`;
 its deferred body offers Edit, Source/Preview and explicit Save/Cancel. Unchanged Save and
 Cancel write nothing, refusal keeps the draft, and live updates retain it with a replacement
 notice. Unreadable config cannot be overwritten here and shows only the guidance note. *Amended in Slice
@@ -2146,6 +2145,8 @@ Reflections renderer; both remain derived/page-owned surfaces as shown above.*
 ---
 
 # 31. Project Section Frame
+
+**Slice 89.** Project details opens a modal archive for the whole root, including from a child canvas. Closing it keeps the underlying page and any details draft.
 
 Every section renders inside the same frame.
 
@@ -2569,6 +2570,8 @@ One of the prototype's explicit goals is determining whether all five are useful
 ---
 
 # 34. Task Interactions
+
+**Slice 89.** A Todos section spans the project tree. A base page contributes tasks but becomes a work item only after promotion.
 
 Support:
 

@@ -39,23 +39,19 @@ import { ArchivedBanner } from './archived-banner';
 import { ProjectHeader } from './project-header';
 import type { ProjectPageRendererInputs } from './project-page-contract';
 import {
-  isOptionalProjectPageKind,
   navigablePages,
   pageDefinitionFor,
   resolveProjectPage,
-  type OptionalProjectPageKind,
   type ProjectPageResolution,
 } from './project-page-registry';
-import { ProjectWorkspaceStore, type WorkTreeNode } from './project-workspace-store';
+import { ProjectWorkspaceStore } from './project-workspace-store';
 import { WORKSPACE_TREE } from './workspace-tree';
-import { WorkCreateDialog, type WorkCreateParent } from './work-create-dialog';
-import { PageSettingsPopover } from './page-settings-popover';
+import { WorkCreateDialog } from './work-create-dialog';
 import type { SettableProjectStatus } from './project-more-menu';
 
 /** How a fallback's reason travels a redirect. See `noticeFromNavigation`. */
 interface PageNoticeState {
   pageNotice?: string;
-  pageEnableKind?: OptionalProjectPageKind;
 }
 
 const placeProject = ({ id, name, status }: Project): PlaceProject => ({ id, name, status });
@@ -84,11 +80,11 @@ export class ArchiveFocusRequest {
   }
 }
 
-/** A workstream this shell created and opened (Slice 81, Q13 (b)). */
-interface CreatedWorkstream { readonly report: OperationWriteReport; readonly parentId: ProjectId }
+/** A page this shell created and opened (Slice 81, Q13 (b)). */
+interface CreatedPage { readonly report: OperationWriteReport; readonly parentId: ProjectId }
 
 /** A navigation the shell started, to land on a project's heading and then its toast. */
-interface ProjectLanding { readonly url: string; readonly projectId: ProjectId; readonly feedback: ReceiptUndoResult; readonly created?: CreatedWorkstream }
+interface ProjectLanding { readonly url: string; readonly projectId: ProjectId; readonly feedback: ReceiptUndoResult; readonly created?: CreatedPage }
 
 /**
  * The create's and its Undo's landing (Slice 81, Q13 (b)). Root-scoped for the same reason as
@@ -135,7 +131,7 @@ const HISTORY_FOCUS_MS = 5000;
 @Component({
   selector: 'app-project-workspace-shell',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgComponentOutlet, FailureMessage, UnavailablePage, ProjectHeader, ProjectHistoryControls, Toast, WorkCreateDialog, PageSettingsPopover, RouterLink, ArchivedBanner],
+  imports: [NgComponentOutlet, FailureMessage, UnavailablePage, ProjectHeader, ProjectHistoryControls, Toast, WorkCreateDialog, RouterLink, ArchivedBanner],
   // `providers`, not `viewProviders`: the page renderers are mounted through `NgComponentOutlet`,
   // and every writer store inside them must resolve the header's history as its reporter
   // (Slice 41). The inert root default would otherwise hide a wiring mistake.
@@ -178,7 +174,6 @@ export class ProjectWorkspaceShell {
   private focusedHistoryUrl: string | null = null;
 
   private readonly noticeState = signal<string | null>(null);
-  private readonly noticeEnableKindState = signal<OptionalProjectPageKind | null>(null);
   /** The page the current notice was read for; see the resolve effect. */
   private noticedFor: string | null = null;
   /** The navigation whose fallback notice was last read (82.3 R1.3). */
@@ -189,50 +184,29 @@ export class ProjectWorkspaceShell {
   readonly workCreateOpen = signal(false);
   /** Where a chosen close of the dialog returns focus: the request's menu button, or Menu. */
   private workCreateReturn: HTMLElement | null = null;
-  /** The open page settings' request (Slice 81, R2); `null` while closed. */
-  readonly pageSettingsRequest = signal<ProjectPlaceRequest | null>(null);
-  /**
-   * A tree request made while this route's project loads. The tree draws + Workstream and Choose
-   * pages… as soon as this shell registers its handlers, before the load answers, so a press then
-   * would otherwise do nothing (navigation-tree J5 by keyboard). Served for the project it was made
-   * on, once that load has answered; the latest request wins.
-   */
-  private readonly heldRequest = signal<{ readonly kind: 'work' | 'pages'; readonly projectId: ProjectId; readonly request: ProjectPlaceRequest } | null>(null);
+  private readonly heldRequest = signal<{ readonly projectId: ProjectId; readonly request: ProjectPlaceRequest } | null>(null);
   private workCreateRootId: ProjectId | null = null;
   readonly workCreateBlocked = computed(() => {
     const root = this.store.root();
     return root?.status === 'archived' ? `unavailable while ${root.name} is archived` : null;
   });
-  readonly workCreateParents = computed<WorkCreateParent[]>(() => {
-    const root = this.store.root();
-    if (root === null) return [];
-    const result: WorkCreateParent[] = [{ id: root.id, name: root.name, depth: 0, completed: root.status === 'completed' }];
-    const visit = (nodes: WorkTreeNode[], depth: number): void => {
-      for (const node of nodes) {
-        result.push({ id: node.project.id, name: node.project.name, depth, completed: node.project.status === 'completed' });
-        visit(node.children, depth + 1);
-      }
-    };
-    visit(this.store.subprojectTree(), 1);
-    return result;
-  });
   private readonly shellCommands = inject(SHELL_COMMANDS, { optional: true });
   private readonly landingRequest = inject(ProjectLandingRequest);
   /** Set on destroy: a create may answer after its shell is gone, which then has no dialog to close. */
   private destroyed = false;
-  /** The shown toast's new workstream, whose committed Undo returns to its parent. */
-  private created: CreatedWorkstream | null = null;
+  /** The shown toast's new page, whose committed Undo returns to its parent. */
+  private created: CreatedPage | null = null;
 
   /**
-   * A new workstream opens (W1-014, W2-007): the dialog closes, the tree re-reads so the row exists,
+   * A new page opens (W1-014, W2-007): the dialog closes, the tree re-reads so the row exists,
    * then the route moves to it; its heading takes focus and its toast follows. A refusal stays in
    * the dialog. A create that answers after the person left this project moves nothing; it reads the
    * router, since the shell that started it may be gone (a page URL is the other route config).
    */
-  readonly createWorkstream = async (parentId: ProjectId, name: string): Promise<Failure | null> => {
+  readonly createPage = async (parentId: ProjectId, name: string): Promise<Failure | null> => {
     const from = this.projectId();
-    const parentName = this.workCreateParents().find(({ id }) => id === parentId)?.name ?? '';
-    const report = await this.store.createWorkstream(parentId, name);
+    const parentName = this.store.root()?.name ?? '';
+    const report = await this.store.createPage(parentId, name);
     if ('sentence' in report) return report;
     if (!this.destroyed) { this.workCreateReturn = null; this.closeWorkCreate(); }
     await this.shellCommands?.refreshProjects().catch(() => undefined);
@@ -249,7 +223,7 @@ export class ProjectWorkspaceShell {
     }
   }
 
-  private land(projectId: ProjectId, feedback: ReceiptUndoResult, created?: CreatedWorkstream): void {
+  private land(projectId: ProjectId, feedback: ReceiptUndoResult, created?: CreatedPage): void {
     const target = ['/projects', projectId];
     const landing: ProjectLanding = { url: this.router.serializeUrl(this.router.createUrlTree(target)), projectId, feedback, created };
     this.landingRequest.landing.set(landing);
@@ -268,7 +242,6 @@ export class ProjectWorkspaceShell {
   }
 
   readonly notice = this.noticeState.asReadonly();
-  readonly noticeEnableKind = this.noticeEnableKindState.asReadonly();
   readonly archiveNavigationPending = this.archiveNavigationPendingState.asReadonly();
   /** Only the creating actor's held project.add Redo can recover a missing route. */
   readonly creationRecovery = computed(() => {
@@ -441,11 +414,9 @@ export class ProjectWorkspaceShell {
       const place = this.place();
       untracked(() => navigation.publish(place));
     });
-    // The tree's + Workstream and Choose pages… (Slice 85.2 R16) and More reach this route through handlers: nothing replays into a
-    // re-created shell, and the disposer removes only this shell's own (R2).
+    // Requests belong only to the currently mounted route.
     inject(DestroyRef).onDestroy(navigation.register({
-      openPageSettings: (request) => this.openPageSettings(request),
-      openAddWorkstream: (request) => this.openWorkCreate(request),
+      openAddPage: (request) => this.openWorkCreate(request),
     }));
     // Slice 79: the drawer is a write surface, so a project going read-only closes it (Q5 (a)).
     effect(() => {
@@ -470,7 +441,6 @@ export class ProjectWorkspaceShell {
         // A forced close leaves no lift on the stack (step 11's review).
         if (untracked(this.workCreateOpen)) { this.releaseWorkLift?.(); this.releaseWorkLift = null; }
         this.workCreateOpen.set(false);
-        this.pageSettingsRequest.set(null);
       }
       this.workCreateRootId = rootId;
       // A tree request held while this project loaded is served once it has, after the close above, and
@@ -480,8 +450,7 @@ export class ProjectWorkspaceShell {
       untracked(() => {
         this.heldRequest.set(null);
         if (held.projectId !== this.projectId() || this.store.loadedFor() !== held.projectId) return;
-        if (held.kind === 'work') this.openWorkCreate(held.request);
-        else this.openPageSettings(held.request);
+        this.openWorkCreate(held.request);
       });
     });
     // A direct load resolves asynchronously and a fragment-only navigation can reuse the shell.
@@ -529,7 +498,6 @@ export class ProjectWorkspaceShell {
           replaceUrl: true,
           state: {
             pageNotice: resolution.reason,
-            ...(resolution.enableKind === undefined ? {} : { pageEnableKind: resolution.enableKind }),
           } satisfies PageNoticeState,
         });
         return;
@@ -552,7 +520,6 @@ export class ProjectWorkspaceShell {
         this.noticedFor = settled;
         if (notice !== null) this.noticedNavigation = navigationId;
         this.noticeState.set(notice?.pageNotice ?? null);
-        this.noticeEnableKindState.set(notice?.pageEnableKind ?? null);
         // A redirect onto the same page can drop focus to `body`; it lands on the heading, as
         // after any lost focus.
         if (freshRedirect) {
@@ -590,47 +557,20 @@ export class ProjectWorkspaceShell {
     if (state === null || typeof state.pageNotice !== 'string') return null;
     return {
       pageNotice: state.pageNotice,
-      ...(this.isOptionalNoticeKind(state.pageEnableKind) ? { pageEnableKind: state.pageEnableKind } : {}),
     };
-  }
-
-  private isOptionalNoticeKind(kind: unknown): kind is OptionalProjectPageKind {
-    return typeof kind === 'string' &&
-      (kind === 'todos' || kind === 'reflections') &&
-      isOptionalProjectPageKind(kind as ProjectPageKind);
-  }
-
-  noticePageLabel(): string {
-    const kind = this.noticeEnableKindState();
-    return kind === null ? 'page' : pageDefinitionFor(kind)?.label ?? kind;
   }
 
   /** A full reload retries a failed deferred dependency while preserving the current route. */
   navigationReloadUrl(): string { return this.router.url; }
 
-  /**
-   * The tree's Choose pages… or More asks for page settings (Slice 81, R2): rendered in a deferred block,
-   * which opens itself under the request's source. Not before the root has loaded: a request made while
-   * this project loads is held and served once it has (`heldRequest`).
-   */
-  openPageSettings(request: ProjectPlaceRequest): void {
-    if (this.holdWhileLoading('pages', request)) return;
-    if (this.store.root() === null) return;
-    this.claimRoot();
-    this.pageSettingsRequest.set(request);
-  }
-
-  /**
-   * The tree's + Workstream or More requests the dialog; the loaded root determines whether creation is available.
+  /** The sidebar plus opens the naming dialog for the current root.
    * Not without a root: a failed load (or a held request it answered) opens nothing.
    */
   openWorkCreate(request: ProjectPlaceRequest): void {
-    if (this.holdWhileLoading('work', request)) return;
+    if (this.holdWhileLoading(request)) return;
     if (this.store.root() === null) return;
     if (this.workCreateBlocked() === null) {
       this.claimRoot();
-      // A page-settings request left set (its chunk failed, so no `closed`) must not word this one's failure.
-      this.pageSettingsRequest.set(null);
       this.workCreateReturn = request.returnFocus;
       this.releaseWorkLift = this.lifts.open(() => this.closeWorkCreate());
       this.workCreateOpen.set(true);
@@ -640,16 +580,16 @@ export class ProjectWorkspaceShell {
   /**
    * An open belongs to the root as it is now. The effect that closes both on a root change may not
    * have run yet for a root that has just arrived; without this it would close what a press opened
-   * in between (work-navigation's Choose pages… by keyboard).
+   * in between.
    */
   private claimRoot(): void {
     this.workCreateRootId = this.store.root()?.id ?? null;
   }
 
   /** Holds a tree request while this project loads; `false` once it has, so the caller serves it now. */
-  private holdWhileLoading(kind: 'work' | 'pages', request: ProjectPlaceRequest): boolean {
+  private holdWhileLoading(request: ProjectPlaceRequest): boolean {
     if (!this.store.loading()) return false;
-    this.heldRequest.set({ kind, projectId: this.projectId(), request });
+    this.heldRequest.set({ projectId: this.projectId(), request });
     return true;
   }
 
@@ -667,16 +607,7 @@ export class ProjectWorkspaceShell {
    */
   dismissNotice(): void {
     this.noticeState.set(null);
-    this.noticeEnableKindState.set(null);
     this.location.replaceState(this.location.path(), '', {});
-  }
-
-  setPageEnabled(kind: OptionalProjectPageKind, enabled: boolean): void {
-    void this.store.setPageEnabled(kind, enabled);
-  }
-
-  retryPageContext(): void {
-    void this.store.retryPageContext();
   }
 
   /**
@@ -688,13 +619,10 @@ export class ProjectWorkspaceShell {
     this.history.retry();
   }
 
-  async enableNoticedPage(): Promise<void> {
-    const kind = this.noticeEnableKindState();
-    const root = this.store.root();
-    if (kind === null || root === null) return;
-    if (!await this.store.setPageEnabled(kind, true)) return;
-    this.dismissNotice();
-    await this.router.navigate(['/projects', root.id, 'pages', kind]);
+
+  /** Promotion keeps the current canvas mounted and refreshes its sidebar entry. */
+  async makeWorkstream(): Promise<void> {
+    if (await this.store.makeWorkstream()) await this.shellCommands?.refreshProjects().catch(() => undefined);
   }
 
   rename(name: string): void {

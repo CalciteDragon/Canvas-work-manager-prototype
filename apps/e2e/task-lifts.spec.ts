@@ -109,10 +109,9 @@ for (const theme of themes) {
           await expect(more).toBeFocused();
           await opener.click();
           await expect(drawer.locator('h2')).toBeFocused();
-          // Slice 85.2 R16: page settings is the tree's Choose pages….
-          await page.locator('app-sidebar [data-nav-choose-pages]').click();
+          await page.locator('app-sidebar [data-nav-add-page]').click();
           await expect(drawer).toHaveCount(0);
-          await expect(page.locator('[data-project-page-manager] input:not(:disabled)').first()).toBeFocused();
+          await expect(page.locator('[data-create-work-name]')).toBeFocused();
           await onlyOneLift(page);
           await page.keyboard.press('Escape');
           await opener.click();

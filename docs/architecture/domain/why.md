@@ -286,3 +286,5 @@ actor with `digest.write`, because the digest names who wrote it and a person or
 writing one would put words in an agent's mouth. `DashboardService` prefers it for a rolling 24
 hours — the workspace has no time zone — and falls back to §43's built-in summary, so no AI
 provider key is needed ([decision](../../decisions/2026-12-agents-write-the-daily-digest.md)).
+
+Slice 89 — [Named pages in one project tree](../../decisions/2026-12-named-project-pages.md).

@@ -1,0 +1,36 @@
+import { expect, test } from '@playwright/test';
+import { seed } from './seed';
+
+test('a named page keeps its sections and address through promotion and archive browsing', async ({ page }) => {
+  await seed('nested-projects');
+  await page.goto('/projects/project-renovation');
+  await page.locator('[data-nav-add-page]').click();
+  await page.locator('[data-create-work-name]').fill('Site notes');
+  await page.locator('[data-create-work-submit]').click();
+  await expect(page.locator('[data-page-heading]')).toHaveText('Site notes');
+  const address = page.url();
+  await expect(page.locator('[data-nav-page]').filter({ hasText: 'Site notes' })).toBeVisible();
+  await expect(page.locator('[data-project-status]')).toHaveCount(0);
+  await page.locator('[data-empty-canvas-add]').click();
+  await page.locator('[data-create-section-type]').selectOption('todos');
+  await page.locator('[data-create-section-submit]').click();
+  await expect(page.locator('[data-todos-page]')).toBeVisible();
+  await page.getByRole('button', { name: 'Add section', exact: true }).click();
+  await page.locator('[data-create-section-type]').selectOption('journal');
+  await page.locator('[data-create-section-submit]').click();
+  await expect(page.locator('[data-reflections-page]')).toBeVisible();
+  await page.locator('[data-project-more]').click();
+  await page.locator('[data-make-workstream]').click();
+  await expect(page.locator('[data-project-status]')).toBeVisible();
+  await page.reload();
+  await expect(page.locator('[data-nav-work]').filter({ hasText: 'Site notes' })).toBeVisible();
+  await expect(page.locator('[data-todos-page]')).toBeVisible();
+  await expect(page.locator('[data-reflections-page]')).toBeVisible();
+  await page.locator('[data-project-more]').click();
+  await page.locator('[data-project-edit-details]').click();
+  await page.locator('[data-details-open-archive]').click();
+  await expect(page.locator('[data-project-archive-dialog] [data-archive-page]')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('[data-details-open-archive]')).toBeFocused();
+  await expect(page).toHaveURL(address);
+});

@@ -11,10 +11,9 @@ stay with that component; Preview does not create a second gateway or copy sourc
 ```mermaid
 flowchart TB
   shell["ProjectWorkspaceShell<br/>both project routes; header once; page resolution;<br/>publishes place, registers handlers"]
-  navctx["NavigationContext (core)<br/>place for the tree; openPageSettings · openAddWorkstream"]
+  navctx["NavigationContext (core)<br/>place for the tree; openAddPage"]
   wstore["ProjectWorkspaceStore<br/>record, progress, writes, work tree"]
-  settings["PageSettingsPopover<br/>optional-page toggles, anchored to the request's source"]
-  workcreate["WorkCreateDialog<br/>Name, live Parent, awaited create"]
+  workcreate["WorkCreateDialog<br/>Name, current root, awaited create"]
   header["ProjectHeader → ProjectMoreMenu<br/>native menu, immediate status"]
   details["ProjectDetailsDialog · ProjectArchiveConfirm<br/>deferred native modal lifts"]
   drawer["TaskDrawerCoordinator<br/>shell selection + desktop width reservation"]
@@ -49,7 +48,6 @@ flowchart TB
   shell -. "publish · register" .-> navctx
   header -. "More: tree actions" .-> navctx
   navctx -. "handlers" .-> shell
-  shell --> settings
   shell --> workcreate
   workcreate -. "create callback" .-> wstore
   shell --> drawer & focus
@@ -100,7 +98,6 @@ sequenceDiagram
 | `ProjectWorkspaceShell` | `project-workspace-shell.ts` | Both routes; header and `#history-controls` focus after render; page resolution and fallback notice; the header's `headerPath` (a workstream's ancestors, or a root's other page under its project; none on a root's first page) and `pageHeading`; publishes the place to `NavigationContext` and registers the tree's handlers (Slice 81); creator recovery at a missing project's URL, with a generic Retry when the summary read is unavailable for any reason but `not_found` |
 | `ProjectWorkspaceStore`, `WorkTreeNode`, `OwnerRestoreFailure` | `project-workspace-store.ts` | Project-level state and writes; authoritative `missing` state after a not-found read; the archived owner, `readOnly` and the owner's restore (Slice 79) |
 | `ArchivedBanner` | `archived-banner.ts` | Deferred banner on every page of a read-only project: names the archived owner (own, ancestor, or both), restores it through `RestoreStatusChoice`, and shows its restore failure (Slice 79); since Slice 80 says what its restore brings back, reading that count itself, or names the owner a marked project came down with |
-| `PageSettingsPopover` | `page-settings-popover.ts` | A root's optional-page toggles (Slice 81): rendered by the shell for a `ProjectPlaceRequest`, opens itself with `showPopover({ source })` and `position-anchor: auto`, or as the `page-settings--sheet` with no source; registers with `LiftStack`; Escape and navigation return focus to `returnFocus`, a light dismiss leaves it; `closed` once. Since Slice 85.1 R2 a non-modal `role="dialog"` named "Pages", its host `display: contents`, ending with Done (as Escape), its closing press swallowed by `guardLightDismiss` |
 | `ArchiveFocusRequest` | `project-workspace-shell.ts` | Root-scoped: Open archive's URL until the Archive heading can take focus, across shell re-creation |
 | `ProjectLandingRequest` | `project-workspace-shell.ts` | Root-scoped: a new workstream's (or its toast Undo's) landing until the project's `h1` takes focus and the toast shows, across shell re-creation; ended by a navigation elsewhere (Slice 81) |
 | `ProjectHeader`, `ProjectMoreMenu`, `ProgressFact` | `project-header.ts`, `project-more-menu.ts` | The breadcrumb above the `h1` (`breadcrumb`, from the shell's `headerPath`, Slice 81); the `h1` (`data-page-heading`, always the route's landing) names the current page: `heading`, the shell's `pageHeading` ("Todos", "Archive", "Reflections" on a root's other pages, which then draw no heading of their own), or else the project's name, then also `data-project-name` (Q6 (i)); below 48rem the header is four rows since Slice 85.1 R9: the path showing only its parent step (`Breadcrumb.parentOnlyNarrow`), the icon and `h1` with only More beside it, the facts line (`data-project-summary`: the status pill, the date and the "Details" disclosure that folds the description and progress), and the history row (`.project-header__history`); above 48rem history sits on the name row before More, with `reading-flow: grid-rows`; name, status, progress (a `ProgressFact`: muted "Measuring…", the percentage, "No tasks to measure" or "Couldn’t load"), target date; a projection slot for the history controls; rename/status/date/archive (Archive not offered on an archived project). More is an auto-popover menu with immediate status radios, Edit details, Open archive set apart from the status radios by a separator, then "Pages of &lt;root&gt;…" and Add workstream (described "in &lt;root&gt;", or the archived reason as a focusable no-op), read from `NavigationContext.place()`; `ProjectHeader.requestTreeAction` closes More and calls the context with More as source and return (Slice 81); and a separated danger Archive item; below 48rem More spans the gutters with a bounded height and scrolls, its first item its one tab stop (Slice 85.1 RN); deferred details and confirm dialogs return focus to More. On a workstream More is "More workstream actions", its menu "Workstream actions" and the dialog "Workstream details" (Slice 84 R4.4) |

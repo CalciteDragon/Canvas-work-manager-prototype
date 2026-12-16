@@ -213,14 +213,12 @@ const starred: { row: string; route: string; act: (page: Page, mode: Mode) => Pr
       await press(page.locator('[data-history-undo]'), mode);
     } },
   // Slice 81 (Q13 (b)): the create opens the new workstream, so its toast offers no "Open …".
-  { row: 'Cross-owner write', route: kitchen, message: /^Created Lighting under Kitchen\.$/, expected: ['Undo', 'Dismiss'], focusInToast: false,
+  { row: 'Cross-owner write', route: kitchen, message: /^Created Lighting under Home renovation\.$/, expected: ['Undo', 'Dismiss'], focusInToast: false,
     act: async (page, mode) => {
-      // Slice 81: the header's More offers Add workstream at every width.
-      await openMore(page, mode);
-      await press(page.locator('[data-project-add-workstream]'), mode);
+      if (await page.locator('[data-shell-menu]').isVisible()) await press(page.locator('[data-shell-menu]'), mode);
+      await press(page.locator('[data-nav-add-page]'), mode);
       const dialog = page.getByRole('dialog');
       await dialog.getByRole('textbox', { name: 'Name', exact: true }).fill('Lighting');
-      await dialog.getByRole('combobox', { name: 'Parent', exact: true }).selectOption('project-kitchen');
       await press(dialog.getByRole('button', { name: 'Create', exact: true }), mode);
     } },
   { row: 'Archive-page Restore', route: '/projects/project-renovation/pages/archive', message: /^Restored (“.+” to .+|.+ as .+)\.$/, expected: ['Undo', 'Dismiss'], focusInToast: true,

@@ -4,15 +4,11 @@ import {
   ProjectPageSchema,
   ProjectSchema,
   ProjectStatusSchema,
-  type OperationActionId,
-  type OperationHistoryId,
-  type OperationKind,
   type OperationReceipt,
   type Project,
   type ProjectWriteResult,
   type ProjectId,
   type ProjectPage,
-  type ProjectPageWriteResult,
   type ProjectQuery,
 } from '@cwm/contracts';
 import { describe, expect, it } from 'vitest';
@@ -134,8 +130,8 @@ describe('ProjectWorkspaceStore — the project context (§23, §26)', () => {
     };
     // Slice 81 (W2-007): the create returns its report, which names the new workstream, so the
     // shell can open it; `feedback: 'own'` keeps the parent's history from wording it cross-owner (Q13 (b)).
-    const result = await store.createWorkstream('project-kitchen' as ProjectId, '  Paint samples  ');
-    expect(gateway.argumentTo('projects.create')).toEqual({ workspaceId: 'workspace-demo', kind: 'subproject', parentProjectId: 'project-kitchen', name: 'Paint samples' });
+    const result = await store.createPage('project-kitchen' as ProjectId, '  Paint samples  ');
+    expect(gateway.argumentTo('projects.create')).toEqual({ workspaceId: 'workspace-demo', kind: 'subproject', basePage: true, parentProjectId: 'project-kitchen', name: 'Paint samples' });
     for (let turn = 0; turn < 20; turn += 1) await Promise.resolve();
     const created = (await gateway.projects.list({})).find((item) => item.name === 'Paint samples')!;
     const report = { projectId: created.id, projectName: created.name, receipt: expect.objectContaining({ projectId: created.id }), feedback: 'own' };
@@ -146,10 +142,10 @@ describe('ProjectWorkspaceStore — the project context (§23, §26)', () => {
 
   it('refuses empty names, unloaded context and unknown parents without requests', async () => {
     const { store, gateway } = storeWith({ projects: renovation() });
-    expect(await store.createWorkstream('project-renovation' as ProjectId, 'Draft')).toBeTruthy();
+    expect(await store.createPage('project-renovation' as ProjectId, 'Draft')).toBeTruthy();
     await store.load('project-renovation' as ProjectId);
-    expect(await store.createWorkstream('project-renovation' as ProjectId, '  ')).toEqual({ sentence: 'A workstream name is required.', reason: null });
-    expect(await store.createWorkstream('project-unknown' as ProjectId, 'Draft')).toBeTruthy();
+    expect(await store.createPage('project-renovation' as ProjectId, '  ')).toEqual({ sentence: 'A page name is required.', reason: null });
+    expect(await store.createPage('project-unknown' as ProjectId, 'Draft')).toBeTruthy();
     expect(gateway.calls.filter((call) => call.method === 'projects.create')).toHaveLength(0);
   });
 
@@ -159,11 +155,11 @@ describe('ProjectWorkspaceStore — the project context (§23, §26)', () => {
     const original = gateway.projects.create;
     const held = deferred<ProjectWriteResult>();
     gateway.projects.create = () => held.promise;
-    const first = store.createWorkstream('project-renovation' as ProjectId, 'First');
-    expect(await store.createWorkstream('project-renovation' as ProjectId, 'Duplicate')).toBeTruthy();
+    const first = store.createPage('project-renovation' as ProjectId, 'First');
+    expect(await store.createPage('project-renovation' as ProjectId, 'Duplicate')).toBeTruthy();
     await store.load('project-kitchen' as ProjectId);
     gateway.projects.create = original;
-    expect(await store.createWorkstream('project-kitchen' as ProjectId, 'Second')).toMatchObject({ projectName: 'Second' });
+    expect(await store.createPage('project-kitchen' as ProjectId, 'Second')).toMatchObject({ projectName: 'Second' });
     for (let turn = 0; turn < 20; turn += 1) await Promise.resolve();
     const reads = gateway.calls.filter(({ method }) => method === 'projects.get' || method === 'pages.list').length;
     held.resolve(await original({ workspaceId: 'workspace-demo' as Project['workspaceId'], kind: 'subproject', parentProjectId: 'project-renovation' as ProjectId, name: 'First' }));
@@ -176,7 +172,7 @@ describe('ProjectWorkspaceStore — the project context (§23, §26)', () => {
     await store.load('project-renovation' as ProjectId);
     const before = store.subprojectTree();
     // Slice 78: the product sentence; the host's reason only for Details.
-    expect(await store.createWorkstream('project-kitchen' as ProjectId, 'Draft')).toEqual({ sentence: 'Couldn’t add “Draft”. Try again.', reason: 'The parent is archived.' });
+    expect(await store.createPage('project-kitchen' as ProjectId, 'Draft')).toEqual({ sentence: 'Couldn’t add “Draft”. Try again.', reason: 'The parent is archived.' });
     expect(store.subprojectTree()).toBe(before);
     expect(gateway.calls.filter(({ method }) => method === 'projects.create')).toHaveLength(1);
   });
@@ -188,7 +184,7 @@ describe('ProjectWorkspaceStore — the project context (§23, §26)', () => {
       const { store } = persisting(projects, refused);
       await store.load('project-renovation' as ProjectId);
       set(projects, 'project-kitchen', { status: 'archived' });
-      expect(await store.createWorkstream('project-kitchen' as ProjectId, 'Draft')).toEqual({
+      expect(await store.createPage('project-kitchen' as ProjectId, 'Draft')).toEqual({
         sentence: 'Couldn’t add “Draft”. “Kitchen” is archived, so nothing can be added to it.',
         reason: 'project "project-kitchen" is archived and cannot take new work',
         refused: true,
@@ -200,7 +196,7 @@ describe('ProjectWorkspaceStore — the project context (§23, §26)', () => {
       const { store } = persisting(projects, refused);
       await store.load('project-renovation' as ProjectId);
       set(projects, 'project-renovation', { status: 'archived' });
-      expect(await store.createWorkstream('project-cabinets' as ProjectId, 'Draft')).toMatchObject({
+      expect(await store.createPage('project-cabinets' as ProjectId, 'Draft')).toMatchObject({
         sentence: 'Couldn’t add “Draft”. “Home renovation” is archived, so nothing can be added to it.',
         refused: true,
       });
@@ -209,7 +205,7 @@ describe('ProjectWorkspaceStore — the project context (§23, §26)', () => {
     it('keeps the generic clause when the re-read finds nothing archived', async () => {
       const { store } = persisting(renovation(), refused);
       await store.load('project-renovation' as ProjectId);
-      expect(await store.createWorkstream('project-kitchen' as ProjectId, 'Draft')).toMatchObject({
+      expect(await store.createPage('project-kitchen' as ProjectId, 'Draft')).toMatchObject({
         sentence: 'Couldn’t add “Draft”. The project’s rules don’t allow it, so trying again won’t change it.',
         refused: true,
       });
@@ -682,69 +678,6 @@ describe('ProjectWorkspaceStore and live updates (§62)', () => {
     expect(gateway.calls.filter(({ method }) => method === 'projects.list').length).toBe(before + 2);
   });
 
-  it('does not let a pre-toggle context read overwrite the reconciled Archive page', async () => {
-    const live = new FakeLiveUpdates();
-    const projects = renovation();
-    const gateway = new FakeWorkManagerGateway({ projects });
-    const originalGet = gateway.projects.get.bind(gateway.projects);
-    const originalPagesList = gateway.pages.list.bind(gateway.pages);
-    const stalePages = await originalPagesList('project-renovation' as ProjectId);
-    const gate = deferred<Project>();
-    let blockRefresh = false;
-    let oldRefreshInFlight = false;
-    let openingRead = false;
-
-    gateway.projects.get = (id: ProjectId) => {
-      if (blockRefresh && id === 'project-renovation') {
-        blockRefresh = false;
-        oldRefreshInFlight = true;
-        return gate.promise;
-      }
-      return originalGet(id);
-    };
-    gateway.pages.list = (projectId: ProjectId) => {
-      if (openingRead) {
-        openingRead = false;
-        return originalPagesList(projectId);
-      }
-      if (oldRefreshInFlight) {
-        oldRefreshInFlight = false;
-        return Promise.resolve(stalePages);
-      }
-      return originalPagesList(projectId);
-    };
-    TestBed.configureTestingModule({
-      providers: [
-        ProjectWorkspaceStore,
-        { provide: WORK_MANAGER_GATEWAY, useValue: gateway },
-        { provide: LIVE_UPDATES, useValue: live },
-      ],
-    });
-    const store = TestBed.inject(ProjectWorkspaceStore);
-    await store.load('project-renovation' as ProjectId);
-    blockRefresh = true;
-
-    live.emit({
-      type: 'project.updated',
-      entityType: 'project',
-      entityId: 'project-renovation',
-      projectId: 'project-renovation',
-      rootProjectId: 'project-renovation',
-      actor: { kind: 'agent', id: 'agent-1', name: 'Claude' },
-      at: AT,
-    } as never);
-    await Promise.resolve();
-
-    openingRead = true;
-    expect(await store.setPageEnabled('archive', true)).toBe(true);
-    expect(store.pages().find(({ kind }) => kind === 'archive')?.enabled).toBe(true);
-
-    gate.resolve(projects[0]!);
-    for (let pass = 0; pass < 8; pass += 1) await Promise.resolve();
-
-    expect(store.pages().find(({ kind }) => kind === 'archive')?.enabled).toBe(true);
-  });
-
   it('stops listening once the store is destroyed', async () => {
     const live = new FakeLiveUpdates();
     const { store } = storeWith({ projects: renovation() }, live);
@@ -754,177 +687,6 @@ describe('ProjectWorkspaceStore and live updates (§62)', () => {
     TestBed.resetTestingModule();
 
     expect(live.listenerCount).toBe(0);
-  });
-});
-
-/**
- * The write envelope §31 gives a committed toggle. The store deliberately ignores the receipt —
- * persistent Undo controls are a later phase — so these specs assert the page reconciliation and
- * carry the receipt only because parsing it is part of the contract.
- */
-const pageWrite = (record: ProjectPage, operation: OperationKind | null = 'page.add'): ProjectPageWriteResult => ({
-  page: record,
-  operation: operation === null
-    ? null
-    : {
-        historyId: 'history-1' as OperationHistoryId,
-        actionId: 'operation-1' as OperationActionId,
-        operation,
-        revision: 1,
-        label: `${record.enabled ? 'Enabled' : 'Disabled'} the ${record.kind} page`,
-        createdAt: '2026-09-21T10:00:00.000Z',
-        expiresAt: '2026-09-22T10:00:00.000Z',
-      },
-});
-
-describe('ProjectWorkspaceStore — optional page management (§26, §31, §63)', () => {
-  it('keeps the confirmed page state until the write and fresh context both finish', async () => {
-    const pages = [page('page-project-renovation-home', 'project-renovation', 'home')];
-    const gateway = new FakeWorkManagerGateway({ projects: renovation(), pages });
-    const write = deferred<ProjectPageWriteResult>();
-    const read = deferred<ProjectPage[]>();
-    gateway.pages.setEnabled = () => write.promise;
-    gateway.pages.list = () => read.promise;
-    TestBed.configureTestingModule({
-      providers: [
-        ProjectWorkspaceStore,
-        { provide: WORK_MANAGER_GATEWAY, useValue: gateway },
-        { provide: LIVE_UPDATES, useValue: new FakeLiveUpdates() },
-      ],
-    });
-    const store = TestBed.inject(ProjectWorkspaceStore);
-    // The first load needs a completed page read; only later reads are held.
-    gateway.pages.list = async () => pages;
-    await store.load('project-renovation' as ProjectId);
-    gateway.pages.list = () => read.promise;
-
-    const toggling = store.setPageEnabled('todos', true);
-    expect(store.pages().map(({ kind }) => kind)).toEqual(['home']);
-    expect(store.pageWritePending()).toBe(true);
-
-    write.resolve(pageWrite(page('page-project-renovation-todos', 'project-renovation', 'todos')));
-    await Promise.resolve();
-    expect(store.pages().map(({ kind }) => kind)).toEqual(['home']);
-
-    read.resolve([
-      pages[0]!,
-      page('page-project-renovation-todos', 'project-renovation', 'todos'),
-    ]);
-    expect(await toggling).toBe(true);
-    expect(store.pages().map(({ kind }) => kind)).toEqual(['home', 'todos']);
-    expect(store.pageWritePending()).toBe(false);
-  });
-
-  it('keeps confirmed state and reports a failed page write', async () => {
-    const { store } = storeWith({
-      projects: renovation(),
-      pages: [page('page-project-renovation-home', 'project-renovation', 'home')],
-      failOn: { 'pages.setEnabled': new GatewayError('conflict', 409, 'page settings changed') },
-    });
-    await store.load('project-renovation' as ProjectId);
-
-    expect(await store.setPageEnabled('todos', true)).toBe(false);
-    expect(store.pages().map(({ kind }) => kind)).toEqual(['home']);
-    expect(store.pageWriteError()).toEqual({ sentence: 'Couldn’t turn on the Todos page. Try again.', reason: 'page settings changed' });
-    expect(store.pageWriteRetryKind()).toBeNull();
-  });
-
-  it('offers a read-only retry after a committed toggle cannot refresh context', async () => {
-    const pages = [page('page-project-renovation-home', 'project-renovation', 'home')];
-    const gateway = new FakeWorkManagerGateway({ projects: renovation(), pages });
-    let pageReads = 0;
-    const originalList = gateway.pages.list.bind(gateway.pages);
-    gateway.pages.list = (projectId) => {
-      pageReads += 1;
-      if (pageReads === 2) return Promise.reject(new GatewayError('unreachable', 503, 'pages read failed'));
-      return originalList(projectId);
-    };
-    TestBed.configureTestingModule({
-      providers: [
-        ProjectWorkspaceStore,
-        { provide: WORK_MANAGER_GATEWAY, useValue: gateway },
-        { provide: LIVE_UPDATES, useValue: new FakeLiveUpdates() },
-      ],
-    });
-    const store = TestBed.inject(ProjectWorkspaceStore);
-    await store.load('project-renovation' as ProjectId);
-
-    expect(await store.setPageEnabled('todos', true)).toBe(false);
-    expect(store.pages().map(({ kind }) => kind)).toEqual(['home']);
-    expect(store.pageWriteError()).toEqual({ sentence: 'Turned on the Todos page, but navigation couldn’t refresh.', reason: 'pages read failed' });
-    expect(store.pageWriteRetryKind()).toBe('todos');
-
-    expect(await store.retryPageContext()).toBe(true);
-    expect(store.pages().map(({ kind }) => kind)).toEqual(['home', 'todos']);
-    expect(store.pageWriteError()).toBeNull();
-  });
-
-  it('does not apply a late toggle after the route changes', async () => {
-    const projects = renovation();
-    const pages = [page('page-project-renovation-home', 'project-renovation', 'home')];
-    const gateway = new FakeWorkManagerGateway({ projects, pages });
-    const write = deferred<ProjectPageWriteResult>();
-    gateway.pages.setEnabled = () => write.promise;
-    TestBed.configureTestingModule({
-      providers: [
-        ProjectWorkspaceStore,
-        { provide: WORK_MANAGER_GATEWAY, useValue: gateway },
-        { provide: LIVE_UPDATES, useValue: new FakeLiveUpdates() },
-      ],
-    });
-    const store = TestBed.inject(ProjectWorkspaceStore);
-    await store.load('project-renovation' as ProjectId);
-
-    const toggling = store.setPageEnabled('todos', true);
-    await store.load('project-garden' as ProjectId);
-    write.resolve(pageWrite(page('page-project-renovation-todos', 'project-renovation', 'todos')));
-
-    expect(await toggling).toBe(false);
-    expect(store.project()?.id).toBe('project-garden');
-    expect(store.pages().map(({ kind }) => kind)).toEqual(['home']);
-  });
-
-  it('does not apply a late toggle after the store is destroyed', async () => {
-    const pages = [page('page-project-renovation-home', 'project-renovation', 'home')];
-    const gateway = new FakeWorkManagerGateway({ projects: renovation(), pages });
-    const write = deferred<ProjectPageWriteResult>();
-    gateway.pages.setEnabled = () => write.promise;
-    TestBed.configureTestingModule({
-      providers: [
-        ProjectWorkspaceStore,
-        { provide: WORK_MANAGER_GATEWAY, useValue: gateway },
-        { provide: LIVE_UPDATES, useValue: new FakeLiveUpdates() },
-      ],
-    });
-    const store = TestBed.inject(ProjectWorkspaceStore);
-    await store.load('project-renovation' as ProjectId);
-    const toggling = store.setPageEnabled('todos', true);
-
-    TestBed.resetTestingModule();
-    write.resolve(pageWrite(page('page-project-renovation-todos', 'project-renovation', 'todos')));
-
-    await expect(toggling).resolves.toBe(false);
-  });
-
-  it('keeps the Archive navigation setting writable for an archived root', async () => {
-    const archivedRoot = root('project-renovation', 'Home renovation', { status: 'archived' });
-    const { store } = storeWith({
-      projects: [archivedRoot],
-      pages: [page('page-project-renovation-home', 'project-renovation', 'home')],
-    });
-    await store.load('project-renovation' as ProjectId);
-
-    expect(await store.setPageEnabled('archive', true)).toBe(true);
-    expect(store.pages().find(({ kind }) => kind === 'archive')?.enabled).toBe(true);
-  });
-
-  it('does not offer work or canonical-page toggles', async () => {
-    const { store } = storeWith({ projects: renovation() });
-    await store.load('project-renovation' as ProjectId);
-
-    expect(await store.setPageEnabled('home', false)).toBe(false);
-    expect(await store.setPageEnabled('work', true)).toBe(false);
-    expect(store.pages().map(({ kind }) => kind)).toEqual(['home']);
   });
 });
 
@@ -1029,20 +791,6 @@ describe('ProjectWorkspaceStore reports to the header’s history (Slice 41)', (
       'begin',
       // Slice 74: the archive renders its own toast, so the reporter must not raise a second one.
       { projectId: 'project-garden', projectName: 'Garden', receipt: expect.objectContaining({ operation: 'project.archive' }), feedback: 'own' },
-      'end',
-    ]);
-  });
-
-  it('reports a page toggle with the root’s id, even from a sub-project', async () => {
-    const reporter = provideRecordingReporter();
-    const { store } = storeWith({ projects: renovation(), pages: [page('page-renovation-home', 'project-renovation', 'home')] });
-    await store.load('project-kitchen' as ProjectId);
-
-    expect(await store.setPageEnabled('reflections', true)).toBe(true);
-
-    expect(reporter.events).toEqual([
-      'begin',
-      { projectId: 'project-renovation', projectName: 'Home renovation', receipt: expect.objectContaining({ operation: 'page.add' }) },
       'end',
     ]);
   });

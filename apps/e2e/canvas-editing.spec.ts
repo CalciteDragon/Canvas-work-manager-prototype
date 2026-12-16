@@ -93,7 +93,7 @@ const expectOnlyCanvasChrome = async (page: Page): Promise<void> => {
   }
 };
 
-test('section picker offers exactly the six current types', async ({ page }) => {
+test('section picker offers exactly the eight current types', async ({ page }) => {
   await seed('nested-projects');
   await setClock(PINNED_NOW);
   await page.goto(`/projects/${HOME_RENOVATION}`);
@@ -101,7 +101,7 @@ test('section picker offers exactly the six current types', async ({ page }) => 
   await expect(page.locator('[data-create-section-type]')).toBeVisible();
   expect(await page.locator('[data-create-section-type] option').evaluateAll((options) =>
     options.map((option) => (option as HTMLOptionElement).value),
-  )).toEqual(['markdown', 'task-list', 'progress', 'reflections', 'timeline', 'recent-activity']);
+  )).toEqual(['markdown', 'task-list', 'progress', 'reflections', 'timeline', 'recent-activity', 'todos', 'journal']);
 });
 
 test('markdown section saves source, renders safely and undoes', async ({ page }) => {
@@ -367,8 +367,7 @@ test('frame indicators and direct controls work in both themes and collapse stat
   await expect(shortcutCollapse).toHaveAttribute('aria-expanded', 'true');
 
   for (const theme of ['dark', 'light'] as const) {
-    const current = await page.locator('html').getAttribute('data-theme');
-    if (current !== theme) await page.locator('[data-theme-toggle]').click();
+    await page.emulateMedia({ colorScheme: theme });
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
     for (const icon of [
       firstSection.locator('[data-section-drag-handle] svg'),

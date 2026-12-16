@@ -11,16 +11,16 @@ Keep the workspace in view and let people build project pages from sections.
 
 ## Build
 
-- [ ] Expand projects inline on the single workspace sidebar, showing their tabs.
-- [ ] Put Settings on a top-right gear and remove its sidebar row.
+- [x] Expand projects inline on the single workspace sidebar, showing their tabs.
+- [x] Put Settings on a top-right gear and remove its sidebar row.
 - [x] Keep signed-out users on sign-in after refresh.
-- [ ] Add an account page with basic identity details.
-- [ ] Move dark/light to Settings and remove the clock emoji from the top bar.
-- [ ] Remove optional-page management and direct Add workstream UI.
-- [ ] Offer a single plus to create a named base page.
-- [ ] Make a base page into a workstream in place.
-- [ ] Offer Todos and journal functionality as sections alongside existing sections.
-- [ ] Open the project archive in a popup from project details.
+- [x] Add an account page with basic identity details.
+- [x] Move dark/light to Settings and remove the clock emoji from the top bar.
+- [x] Remove optional-page management and direct Add workstream UI.
+- [x] Offer a single plus to create a named base page.
+- [x] Make a base page into a workstream in place.
+- [x] Offer Todos and journal functionality as sections alongside existing sections.
+- [x] Open the project archive in a popup from project details.
 
 ## Done when
 
@@ -64,3 +64,6 @@ Use root-wide rollups for the derived sections and preserve legacy deep links fo
 
 - Published the backlog on the feature branch. Hosted sign-in now waits for a click on anonymous visits. All 29 hosted host tests passed.
 - Added page storage, promotion, history and Todos filtering. The two targeted domain files passed 105 tests, including promotion refusal, Undo and Redo.
+
+- Integrated the single sidebar, Settings gear, read-only Account, named pages and promotion. Removed page toggles and the parent picker. The extra sections are Todos and Journal. The archive popup uses the root even from child details.
+- Chromium passed flexible-pages.spec.ts with the nested-projects seed. It verified creation, both section types, promotion, persisted URL and content after reload, opening the archive from child details and keyboard focus on dismissal. The local production build passed. Broader verification in progress.
