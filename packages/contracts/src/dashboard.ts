@@ -100,8 +100,13 @@ export type DashboardProject = z.infer<typeof DashboardProjectSchema>;
  */
 export const GeneratedContentSchema = z.object({
   lines: z.array(z.string().min(1)).min(1),
-  /** Which §44 provider composed this. The UI says so rather than implying real AI. */
-  source: z.enum(['prototype', 'real']),
+  /**
+   * Who composed this. `prototype` and `real` are §44's providers; `agent` is a digest the
+   * person's connected agent wrote (Slice 88). The UI says so rather than implying real AI.
+   */
+  source: z.enum(['prototype', 'real', 'agent']),
+  /** For `agent`: the connection's current name. */
+  author: z.string().min(1).optional(),
   generatedAt: IsoDateTimeSchema,
 });
 export type GeneratedContent = z.infer<typeof GeneratedContentSchema>;

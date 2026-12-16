@@ -135,6 +135,10 @@ describe('DashboardResultSchema', () => {
     ).toBe(false);
   });
 
+  it('accepts an agent-written digest with its author (Slice 88)', () => {
+    expect(GeneratedContentSchema.parse({ ...generated, source: 'agent', author: 'Claude' })).toMatchObject({ source: 'agent', author: 'Claude' });
+  });
+
   it('rejects an unknown generated-content source', () => {
     expect(GeneratedContentSchema.safeParse({ ...generated, source: 'openai' }).success).toBe(false);
   });

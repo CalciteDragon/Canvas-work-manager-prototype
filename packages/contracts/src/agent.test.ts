@@ -55,6 +55,7 @@ describe('AgentPermissionSchema', () => {
       'reflections.read',
       'reflections.write',
       'workspace.read',
+      'digest.write',
     ]);
   });
 });

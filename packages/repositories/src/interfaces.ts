@@ -4,7 +4,7 @@ import type {
   Reflection, ReflectionId, ReflectionQuery, SectionShortcut, SectionShortcutId, SectionShortcutQuery,
   SectionId, SectionQuery,
   OperationAction, OperationActionId, OperationActionQuery, OperationHistory, OperationHistoryId, OperationHistoryQuery,
-  Task, TaskId, TaskQuery, User, UserId,
+  Task, TaskId, TaskQuery, User, UserId, DailyDigest, WorkspaceId,
 } from '@cwm/contracts';
 
 /**
@@ -127,6 +127,12 @@ export interface AgentConnectionRepository {
   list(): Promise<AgentConnection[]>;
   insert(connection: AgentConnection): Promise<void>;
   update(connection: AgentConnection): Promise<void>;
+}
+
+/** Slice 88: at most one agent-written digest per workspace; `save` replaces it. */
+export interface DailyDigestRepository {
+  findForWorkspace(workspaceId: WorkspaceId): Promise<DailyDigest | null>;
+  save(digest: DailyDigest): Promise<void>;
 }
 
 export interface UserRepository {

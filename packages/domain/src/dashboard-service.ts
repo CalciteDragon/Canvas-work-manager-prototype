@@ -8,7 +8,14 @@ import {
   type Task,
   type TodoTaskOrigin,
 } from '@cwm/contracts';
-import type { ProjectPageRepository, ProjectRepository, SectionRepository, TaskRepository } from '@cwm/repositories';
+import type {
+  AgentConnectionRepository,
+  DailyDigestRepository,
+  ProjectPageRepository,
+  ProjectRepository,
+  SectionRepository,
+  TaskRepository,
+} from '@cwm/repositories';
 import type { ActivityService } from './activity-service';
 import { assertPermitted, type ActorContext } from './actor';
 import { DAY_MS, isoDayOf, isoDayOfInstant, startOfUtcDay } from './calendar';
@@ -26,7 +33,14 @@ export interface DashboardServiceDependencies {
   activity: ActivityService;
   clock: Clock;
   ai: AIProvider;
+  /** Slice 88: the agent-written digest, which wins over `ai` while it is fresh. */
+  digests: DailyDigestRepository;
+  /** To name the digest's author by the connection's current name. */
+  agents: AgentConnectionRepository;
 }
+
+/** How long an agent-written digest stands on Home (Slice 88): a rolling day, since a workspace has no time zone. */
+export const AGENT_DIGEST_TTL_MS = 24 * 60 * 60 * 1000;
 
 /**
  * How many rows §24's Recent Agent Activity tile carries. A dashboard widget answers
@@ -52,9 +66,9 @@ const FUN_FACTS: readonly string[] = [
 ];
 
 /**
- * §24's dashboard, derived. Nothing here is stored: every widget reads the same
- * projects and tasks the rest of the application does, through one clock reading, so the
- * digest can never disagree with the lists beside it.
+ * §24's dashboard, derived from the same projects and tasks the rest of the application reads,
+ * through one clock reading. The one stored part is an agent-written digest (Slice 88), shown
+ * instead of the provider's while it is under 24 hours old.
  */
 export class DashboardService {
   constructor(private readonly dependencies: DashboardServiceDependencies) {}
@@ -179,7 +193,7 @@ export class DashboardService {
       // rejection becomes `null` and the lists still answer. Only the provider call is caught —
       // a repository failure above still rejects the whole read. The reason is the provider's
       // to log; it never crosses the contract.
-      dailyDigest: await ai.generateDailyDigest(digestContext).catch(() => null),
+      dailyDigest: (await this.agentDigest(actor, nowMs)) ?? (await ai.generateDailyDigest(digestContext).catch(() => null)),
       // The same read as everything else on this screen. `ActivityService.list` asserts
       // `workspace.read` too, which the actor has already passed above — a harmless repeat,
       // and the alternative (an unchecked internal variant) would be a hole waiting for a
@@ -233,4 +247,18 @@ export class DashboardService {
           : Math.round((Date.parse(`${project.targetDate}T00:00:00.000Z`) - todayStart) / DAY_MS),
     };
   }
+
+  /** The workspace's agent-written digest while it is fresh, as `GeneratedContent`; else `null`. */
+  private async agentDigest(actor: ActorContext, nowMs: number): Promise<DashboardResult['dailyDigest']> {
+    const digest = await this.dependencies.digests.findForWorkspace(actor.workspaceId);
+    if (digest === null || nowMs - Date.parse(digest.writtenAt) >= AGENT_DIGEST_TTL_MS) return null;
+    const writer = await this.dependencies.agents.find(digest.agentConnectionId);
+    return {
+      lines: digest.lines,
+      source: 'agent',
+      generatedAt: digest.writtenAt,
+      ...(writer === null ? {} : { author: writer.name }),
+    };
+  }
+
 }

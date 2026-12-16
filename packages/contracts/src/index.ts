@@ -7,6 +7,7 @@ export * from './activity';
 export * from './agent';
 export * from './common';
 export * from './dashboard';
+export * from './digest';
 export * from './document';
 export * from './history-placement';
 export * from './ids';

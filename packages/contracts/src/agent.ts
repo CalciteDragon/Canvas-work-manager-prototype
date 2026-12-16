@@ -15,6 +15,8 @@ export const AgentPermissionSchema = z.enum([
   'reflections.read',
   'reflections.write',
   'workspace.read',
+  /** Slice 88: `write_daily_digest`. */
+  'digest.write',
 ]);
 export type AgentPermission = z.infer<typeof AgentPermissionSchema>;
 

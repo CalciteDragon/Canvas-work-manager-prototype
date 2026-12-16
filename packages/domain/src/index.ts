@@ -3,6 +3,7 @@ export * from './actor';
 export * from './agent-connection-service';
 export * from './ai-provider';
 export * from './dashboard-service';
+export * from './daily-digest-service';
 export * from './calendar';
 export * from './clock';
 export * from './errors';
