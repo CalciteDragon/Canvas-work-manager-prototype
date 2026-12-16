@@ -199,7 +199,7 @@ describe('ArchivePage (§31)', () => {
     await grouped.fixture.whenStable(); grouped.fixture.detectChanges();
     // 82.3 R3.4: the headline is the toast; the count opens from View details.
     expect(grouped.fixture.nativeElement.querySelector('[data-toast] .toast__message')?.textContent?.trim()).toBe('Restored Kitchen as Active.');
-    expect(grouped.fixture.componentInstance.toast.state()?.reason).toBe('1 workstream came back as it was.');
+    expect(grouped.fixture.componentInstance.toast.state()?.reason).toBe('1 item came back as it was.');
 
     const plain = await render({ ...archive, items: [item] });
     plain.gateway.projects.update = vi.fn().mockResolvedValue({ project: live, operation: null });

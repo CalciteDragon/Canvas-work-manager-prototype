@@ -76,7 +76,7 @@ export class ArchivePage implements ProjectPageRenderer {
       this.restoredRoute.set(route);
       this.restoredFragment.set(item.kind === 'subproject' ? undefined : `section-${item.kind === 'section' ? item.section.id : item.kind === 'task' ? item.task.sectionId : item.reflection.sectionId}`);
       this.restoredQuery.set(item.kind === 'task' ? { task: item.task.id } : undefined);
-      const feedback = item.kind === 'subproject' ? restoredProjectFeedback(item.project.name, request.status, this.store.restoredCascadeCount())
+      const feedback = item.kind === 'subproject' ? restoredProjectFeedback(item.project.name, item.project.basePage ? null : request.status, this.store.restoredCascadeCount())
         : restoredItemFeedback(this.titleOf(item), item.origin.breadcrumb.map(step => step.name).join(' › '),
           ({ home: null, work: 'Work', todos: 'Todos', archive: 'Archive', reflections: 'Reflections' })[item.origin.pageKind], item.origin.pageEnabled);
       this.toast.show(feedback, this.store.restoreReport() ?? undefined, () => {

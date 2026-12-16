@@ -24,7 +24,7 @@
             <h2 data-archived-name class="archived-region__name" [id]="nameId(item)">{{ label(item) }}</h2>
             @if (item.kind === 'subproject') {
               <app-restore-status-choice
-                [subjectLabel]="label(item)"
+                [basePage]="!!item.project.basePage" [subjectLabel]="label(item)"
                 [status]="projectStatus(item)"
                 (statusChange)="selectProjectStatus(item, $event)"
                 [pending]="isRestoring(item)"

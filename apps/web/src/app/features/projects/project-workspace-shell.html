@@ -61,7 +61,7 @@
         [clearWriteError]="clearWriteError"
         [heading]="pageHeading()"
         (statusRequested)="setStatus($event)"
-        [archiveContext]="rendererInputs()"
+        [archiveContext]="archiveContext()"
         (makeWorkstreamRequested)="makeWorkstream()"
       >
         <app-project-history-controls

@@ -1,9 +1,9 @@
 <dialog #dialog class="lift lift--dialog" closedby="none" aria-labelledby="project-archive-title" data-project-archive-confirm
   (keydown)="keydown($event)" (cancel)="$event.preventDefault()">
   @if (count()) {
-    <h2 id="project-archive-title">Archive “{{ project().name }}” and its {{ count() }} {{ count() === 1 ? 'workstream' : 'workstreams' }}?</h2>
+    <h2 id="project-archive-title">Archive “{{ project().name }}” and its {{ summary() }}?</h2>
     <p>They leave the sidebar together. You can undo it from the header, and restoring “{{ project().name }}” brings these back:</p>
-    <div class="project-archive-confirm__list" data-project-archive-list role="region" aria-label="Workstreams to archive" tabindex="0">
+    <div class="project-archive-confirm__list" data-project-archive-list role="region" [attr.aria-label]="pageCount() ? 'Items to archive' : 'Workstreams to archive'" tabindex="0">
       <ng-container [ngTemplateOutlet]="rows" [ngTemplateOutletContext]="{ $implicit: workstreamNodes() }" />
     </div>
   } @else {
@@ -13,7 +13,7 @@
   <!-- Mounted always, so the change is announced (Slice 82.2 R6.4). -->
   <p class="project-archive-confirm__changed" data-project-archive-changed role="status">
     @if (changed()) {
-      This list changed while it was open. It now has {{ count() }} {{ count() === 1 ? 'workstream' : 'workstreams' }}.
+      This list changed while it was open. It now has {{ summary() }}.
     }
   </p>
   <!-- Cancel, then the committing action at the end (Slice 82.2 R6.2, Open question 4). -->

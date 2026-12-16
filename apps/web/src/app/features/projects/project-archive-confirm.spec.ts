@@ -88,6 +88,20 @@ describe('ProjectArchiveConfirm (§26, Slice 80)', () => {
     expect(element.querySelector('[data-project-archive-confirm-yes]')?.textContent?.trim()).toBe('Archive all');
   });
 
+  it('distinguishes nested base pages from workstreams without dropping either from the write', async () => {
+    const page = node('project-p', 'Plans', 'active');
+    page.project = ProjectSchema.parse({ ...page.project, basePage: true });
+    const { element, fixture, archive } = await render([node('project-k', 'Kitchen', 'active', [page])]);
+    expect(element.querySelector('h2')?.textContent).toContain('1 page and 1 workstream');
+    expect(element.querySelector('[data-project-archive-list]')?.textContent).toContain('Plans · Page');
+    fixture.componentRef.setInput('workstreams', [page]);
+    fixture.detectChanges();
+    expect(element.querySelector('h2')?.textContent).toBe('Archive “Home renovation” and its 1 page?');
+    expect(element.querySelector('[data-project-archive-changed]')?.textContent).toContain('1 page.');
+    await fixture.componentInstance.confirm();
+    expect(archive).toHaveBeenCalledExactlyOnceWith(['project-p']);
+  });
+
   it('says one workstream in the singular', async () => {
     const { element } = await render([node('project-c', 'Cabinets', 'active')]);
     expect(element.querySelector('h2')?.textContent).toBe('Archive “Home renovation” and its 1 workstream?');

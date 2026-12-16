@@ -130,7 +130,7 @@ test.describe('archived pages', () => {
     await expectReadOnly(page, '“Legacy shelving” was archived with “Legacy attic”. Restoring “Legacy attic” brings it back.');
     await page.goto(LEGACY);
     // Legacy shelving came down with the attic (Slice 82.3), so the banner counts it.
-    await expectReadOnly(page, '“Legacy attic” is archived. Restoring it brings back 1 workstream as it was.');
+    await expectReadOnly(page, '“Legacy attic” is archived. Restoring it brings back 1 item as it was.');
     await expect(banner(page).locator('select[data-restore-status]')).toHaveValue('active');
 
     await banner(page).getByRole('button', { name: 'Restore Legacy attic', exact: true }).click();
@@ -233,7 +233,7 @@ test.describe('archived pages', () => {
     await expect(failure).toBeVisible();
     await expect(failure.locator('details')).toContainText('E2E: restore failed');
     await expect(failure.getByRole('button', { name: /Try again/ })).toBeVisible();
-    await expect(banner(page).locator('[data-archived-sentence]')).toHaveText('“Legacy attic” is archived. Restoring it brings back 1 workstream as it was.');
+    await expect(banner(page).locator('[data-archived-sentence]')).toHaveText('“Legacy attic” is archived. Restoring it brings back 1 item as it was.');
   });
 });
 

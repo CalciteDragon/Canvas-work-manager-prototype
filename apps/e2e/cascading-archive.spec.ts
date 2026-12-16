@@ -97,8 +97,8 @@ for (const { mode, use } of MODES) {
       await press(page.locator('[data-project-archive-confirm-yes]'), mode);
 
       // 3: the toast counts it, the page stays with its banner, and focus returns to More.
-      await expect(toast(page).locator('.toast__message')).toHaveText('Archived Home renovation and 3 workstreams.');
-      await expect(sentence(page)).toHaveText('“Home renovation” is archived. Restoring it brings back 3 workstreams as they were.');
+      await expect(toast(page).locator('.toast__message')).toHaveText('Archived Home renovation and 3 items.');
+      await expect(sentence(page)).toHaveText('“Home renovation” is archived. Restoring it brings back 3 items as they were.');
       await expect(more(page)).toBeFocused();
       await expect(page).toHaveURL(new RegExp(`${route(ROOT)}$`));
       await expectGroupDown();
@@ -246,7 +246,7 @@ test.describe('cascading archive, the rest at 1440', () => {
     await page.locator('[data-facts-open-archive]').click();
     await expect(page.locator('[data-project-archive-dialog]')).toBeVisible();
     const row = page.locator(`[data-archived-item][data-archived-id="${KITCHEN}"]`);
-    await expect(row.locator('[data-archived-cascade-count]')).toHaveText('Comes back with 1 workstream');
+    await expect(row.locator('[data-archived-cascade-count]')).toHaveText('Comes back with 1 item');
     await row.locator('[data-restore-action]').click();
     await expect(toast(page).locator('.toast__message')).toHaveText('Restored Kitchen as Active.');
     expect((await stored(CABINETS)).status).toBe('active');
@@ -254,7 +254,7 @@ test.describe('cascading archive, the rest at 1440', () => {
     await archiveKitchen();
     await page.goto('/settings/archived-projects');
     const setting = page.locator(`[data-archived-project][data-project-id="${KITCHEN}"]`);
-    await expect(setting.locator('[data-archived-cascade-count]')).toHaveText('Comes back with 1 workstream');
+    await expect(setting.locator('[data-archived-cascade-count]')).toHaveText('Comes back with 1 item');
     await setting.locator('[data-restore-action]').click();
     await expect(toast(page).locator('.toast__message')).toHaveText('Restored Kitchen as Active.');
     expect((await stored(CABINETS)).status).toBe('active');

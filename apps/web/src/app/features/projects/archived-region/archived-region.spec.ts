@@ -81,6 +81,17 @@ const all = (fixture: Awaited<ReturnType<typeof render>>, selector: string): HTM
   [...(fixture.nativeElement.querySelectorAll(selector) as NodeListOf<HTMLElement>)];
 
 describe('ArchivedRegion', () => {
+  it('restores a page without asking for work status', async () => {
+    const item = ProjectArchiveItemSchema.parse({ ...items[1], project: { ...subproject, basePage: true } });
+    const fixture = await render([item]);
+    const restore = vi.fn();
+    fixture.componentInstance.restoreRequested.subscribe(restore);
+    expect(all(fixture, '[data-archived-type]')[0]?.textContent).toBe('Page');
+    expect(all(fixture, '[data-restore-status]')).toHaveLength(0);
+    all(fixture, '[data-restore-action]')[0]!.click();
+    expect(restore).toHaveBeenCalledWith({ item, status: 'active' });
+  });
+
   it('renders nothing for an empty root-wide projection', async () => {
     const fixture = await render([]);
     expect(fixture.nativeElement.querySelector('[data-archived-region]')).toBeNull();
@@ -92,8 +103,8 @@ describe('ArchivedRegion', () => {
       fixture.nativeElement.querySelector('[data-archived-kind="subproject"] [data-archived-cascade-count]')?.textContent?.trim();
 
     expect(row(await render([plain]))).toBeUndefined();
-    expect(row(await render([{ ...plain, cascadeCount: 1 } as typeof plain]))).toBe('Comes back with 1 workstream');
-    expect(row(await render([{ ...plain, cascadeCount: 3 } as typeof plain]))).toBe('Comes back with 3 workstreams');
+    expect(row(await render([{ ...plain, cascadeCount: 1 } as typeof plain]))).toBe('Comes back with 1 item');
+    expect(row(await render([{ ...plain, cascadeCount: 3 } as typeof plain]))).toBe('Comes back with 3 items');
   });
 
   it('renders only ready owner entries and the exact cascade count', async () => {

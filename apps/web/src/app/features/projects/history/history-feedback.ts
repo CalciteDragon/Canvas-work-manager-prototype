@@ -65,10 +65,10 @@ export const restoredItemFeedback = (title: string, breadcrumb: string, page: st
  * Project restore names the selected resulting status. Slice 82.3 R3.4 (C82-CL-08): the headline is
  * the message; what came back with it is the reason, behind View details.
  */
-export const restoredProjectFeedback = (name: string, status: string, workstreams = 0): HistoryFeedback => ({
+export const restoredProjectFeedback = (name: string, status: string | null, workstreams = 0): HistoryFeedback => ({
   tone: 'status',
-  message: `Restored ${name} as ${PROJECT_STATUS_LABELS[status as ProjectStatus] ?? status}.`,
-  ...(workstreams === 0 ? {} : { reason: `${workstreams} workstream${workstreams === 1 ? ' came back as it was' : 's came back as they were'}.` }),
+  message: status === null ? `Restored ${name}.` : `Restored ${name} as ${PROJECT_STATUS_LABELS[status as ProjectStatus] ?? status}.`,
+  ...(workstreams === 0 ? {} : { reason: `${workstreams} item${workstreams === 1 ? ' came back as it was' : 's came back as they were'}.` }),
 });
 
 const VERB: Record<OperationHistoryDirection, string> = { undo: 'Undo', redo: 'Redo' };
@@ -251,7 +251,7 @@ export const createdUnderFeedback = (name: string, parentName: string): HistoryF
 /** The sentence a header archive leaves, on the page that stays (Slice 41). */
 export const archivedHereFeedback = (projectName: string, workstreams = 0): HistoryFeedback => ({
   tone: 'status',
-  message: `Archived ${projectName}${workstreams === 0 ? '' : ` and ${workstreams} workstream${workstreams === 1 ? '' : 's'}`}.`,
+  message: `Archived ${projectName}${workstreams === 0 ? '' : ` and ${workstreams} item${workstreams === 1 ? '' : 's'}`}.`,
 });
 
 /** Where the controls' read of the history stands. */

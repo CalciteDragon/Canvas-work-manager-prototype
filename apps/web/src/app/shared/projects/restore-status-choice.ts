@@ -29,6 +29,8 @@ import { PROJECT_STATUS_LABELS } from './project-status-label';
 export class RestoreStatusChoice {
   /** The project being restored, as Restore's accessible name gives it: `Restore <label>`. */
   readonly subjectLabel = input.required<string>();
+  /** Base pages have no visible work status and always restore as active. */
+  readonly basePage = input(false);
   /** Show the subject on the button too, "Restore <label>", for a caller restoring another project (Slice 82.3 R3.5). */
   readonly showSubject = input(false);
   /** The status Restore will use; Active until the person picks another. */
@@ -54,6 +56,6 @@ export class RestoreStatusChoice {
 
   protected press(): void {
     if (this.pending() || this.disabled()) return;
-    this.restore.emit(this.status());
+    this.restore.emit(this.basePage() ? 'active' : this.status());
   }
 }

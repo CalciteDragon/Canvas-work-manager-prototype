@@ -1511,6 +1511,19 @@ describe('ProjectWorkspaceShell — read-only projects and the archived banner (
   const sentence = (harness: RouterTestingHarness) => query(harness, 'app-archived-banner [data-archived-sentence]')?.textContent?.trim();
   const restoreButton = (harness: RouterTestingHarness) => query(harness, 'app-archived-banner [data-restore-action]') as HTMLButtonElement;
 
+  it.each([false, true])('uses the root archive state when opened from an archived child (root archived = %s)', async blocked => {
+    const { harness } = await open('/projects/project-kitchen', {
+      projects: [blocked ? archived(RENOVATION) : RENOVATION, archived(KITCHEN), marked(CABINETS, KITCHEN)],
+    });
+    query(harness, '[data-facts-open-archive]')!.click();
+    await settle(harness);
+    const archive = harness.fixture.debugElement.query(By.directive(ArchivePage)).componentInstance as ArchivePage;
+    expect(archive.projectId()).toBe(RENOVATION.id);
+    expect(archive.restoreBlocked()).toBe(blocked);
+    expect(archive.readOnly()).toBe(blocked);
+    expect(shellOf(harness).rendererInputs()?.readOnly).toBe(true);
+  });
+
   it('shows the banner on every page of a read-only project, under the header, and none on a live one', async () => {
     const projects = [archived(RENOVATION), marked(KITCHEN, RENOVATION), marked(CABINETS, RENOVATION), marked(GARDEN, RENOVATION)];
     for (const url of [

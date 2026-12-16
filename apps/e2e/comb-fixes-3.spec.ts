@@ -162,7 +162,7 @@ test('J5: every restore toast says Restored X as S., Go to it and Undo', async (
   await page.goto(`${RENOVATION}/pages/archive`);
   await page.locator('[data-archived-item][data-archived-id="project-kitchen"] [data-restore-action]').click();
   await expect(toast.locator('.toast__message')).toHaveText('Restored Kitchen as Active.');
-  await expect(await toastDetails(page)).toContainText('1 workstream came back as it was.');
+  await expect(await toastDetails(page)).toContainText('1 item came back as it was.');
 });
 
 test('J6: one casing per status, and the restore says Restored', async ({ page }) => {
@@ -242,7 +242,7 @@ test('J10: the current item shows its own workstreams, and Legacy shelving comes
   // attic with its one workstream, and the attic's restore brings Legacy shelving back, live.
   await page.goto(`${RENOVATION}/pages/archive`);
   const attic = page.locator('[data-archived-item][data-archived-id="project-legacy"]');
-  await expect(attic).toContainText('Comes back with 1 workstream');
+  await expect(attic).toContainText('Comes back with 1 item');
   await expect(page.locator('[data-archived-item][data-archived-id="project-legacy-child"]')).toHaveCount(0);
   await attic.locator('[data-restore-action]').click();
   await expect(attic).toHaveCount(0);

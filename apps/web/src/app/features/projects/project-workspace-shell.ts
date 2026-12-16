@@ -334,6 +334,14 @@ export class ProjectWorkspaceShell {
    */
   protected readonly failedName = computed(() => this.shellCommands?.projectNamed(this.projectId()) ?? null);
 
+  /** The popup recovers the whole root even when this child canvas is read-only. */
+  readonly archiveContext = computed<ProjectPageRendererInputs | null>(() => {
+    const context = this.rendererInputs();
+    if (!context) return null;
+    const readOnly = this.store.root()?.status === 'archived';
+    return { ...context, readOnly, restoreBlocked: readOnly || this.store.projectWritePending() };
+  });
+
   readonly rendererInputs = computed<ProjectPageRendererInputs | null>(() => {
     const rendered = this.rendered();
     const project = this.store.project();
@@ -711,14 +719,14 @@ export class ProjectWorkspaceShell {
     // Landing after the person opened another project moves nothing on that one.
     if (this.projectId() !== projectId) return;
     if (owner.id !== projectId) {
-      this.toast.show({ ...restoredProjectFeedback(owner.name, status, restored.cascaded), link: { projectId: owner.id, label: 'Go to it' } },
+      this.toast.show({ ...restoredProjectFeedback(owner.name, owner.basePage ? null : status, restored.cascaded), link: { projectId: owner.id, label: 'Go to it' } },
         restored.report, () => this.host.nativeElement.querySelector<HTMLElement>('h1[data-page-heading]'));
     }
     afterNextRender(() => {
       const host = this.host.nativeElement;
       const target = this.store.archivedOwner() === null
         ? host.querySelector<HTMLElement>('h1[data-page-heading]')
-        : host.querySelector<HTMLElement>('app-archived-banner select[data-restore-status]');
+        : host.querySelector<HTMLElement>('app-archived-banner :is([data-restore-status], [data-restore-action])');
       target?.focus();
     }, { injector: this.injector });
   }

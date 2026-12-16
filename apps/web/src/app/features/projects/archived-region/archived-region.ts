@@ -63,7 +63,7 @@ export class ArchivedRegion {
   typeLabel(item: ProjectArchiveItem): string {
     switch (item.kind) {
       case 'subproject':
-        return 'Workstream';
+        return item.project.basePage ? 'Page' : 'Workstream';
       case 'section':
         return 'Section';
       case 'task':
@@ -103,6 +103,7 @@ export class ArchivedRegion {
   }
 
   originPageLabel(item: ProjectArchiveItem): string {
+    if (item.kind === 'subproject' && item.project.basePage) return 'Page';
     const label = this.pageLabels[item.origin.pageKind] ?? item.origin.pageKind;
     return item.origin.pageEnabled ? label : `${label} (disabled)`;
   }
@@ -173,7 +174,7 @@ export class ArchivedRegion {
   /** The exact `archivedWithSectionId` count for an archived container; what a workstream brings back. */
   cascadeLabel(item: ProjectArchiveItem): string | null {
     if (item.kind === 'subproject') {
-      return item.cascadeCount === undefined ? null : `Comes back with ${item.cascadeCount} workstream${item.cascadeCount === 1 ? '' : 's'}`;
+      return item.cascadeCount === undefined ? null : `Comes back with ${item.cascadeCount} item${item.cascadeCount === 1 ? '' : 's'}`;
     }
     if (item.kind !== 'section' || item.cascadeCount === undefined) return null;
     const ownedData = item.recovery?.kind === 'owned-content' ? item.recovery.ownedData : ownedKindOf(item.section.type);
