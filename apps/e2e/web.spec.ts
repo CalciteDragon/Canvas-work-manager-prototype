@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { ProjectId, WorkspaceId } from '@cwm/contracts';
-import { fromPencil, openDisclosure, treePage, treePages, treeWork } from './project-tree';
+import { addPage, addPageButton, openDisclosure, treePage, treePages, treeWork } from './project-tree';
 import { PROTOTYPE_HOST, api as requestApi, createProject, createRoot, seed, setClock } from './seed';
 
 /**
@@ -37,7 +37,6 @@ test('create a project, add a task list, add a task, and see it on Today', async
   await expect(page).toHaveURL(/\/projects\//);
   await expect(page.locator('[data-project-name]')).toHaveText('Prototype review');
   await expect(page.locator('[data-project-status]')).toHaveText('Planning');
-  // Slice 81: inside the project the tree shows its root level, the root's row first.
   await expect(page.locator('app-sidebar [data-nav-root]')).toHaveAccessibleName('Prototype review');
 
   // Slice 25.7's optional renderer is a persisted page capability, not a second canvas. Enable
@@ -93,21 +92,19 @@ test('create a project, add a task list, add a task, and see it on Today', async
   await page.locator('[data-section-remove]').click();
   await expect(page.locator('[data-section-frame][data-section-type="task-list"]')).toHaveCount(0);
 
-  // Archive is root-wide. The project menu can enable and open it even though this fixture
-  // never enabled the optional tab.
+  // The archive opens above this canvas even on a new root.
   await page.locator('[data-project-more]').click();
   await page.locator('[data-project-open-archive]').click();
-  await expect(page).toHaveURL(/\/projects\/[^/]+\/pages\/archive$/);
+  await expect(page.locator('[data-project-archive-dialog]')).toBeVisible();
   await expect(page.locator('[data-archive-page]')).toBeVisible();
   await expect(page.locator('[data-archived-item][data-archived-kind="section"]')).toContainText('Task List');
   await expect(page.locator('[data-archived-cascade-count]')).toHaveText('1 task restores with this section');
 
   await page.locator('[data-archived-item][data-archived-kind="section"] [data-archived-restore]').click();
 
-  // The canonical section restore repaints Archive, and the next root navigation reads the
-  // section and its exact cascade member back onto the canvas.
+  // Restore updates the canvas underneath the dialog.
   await expect(page.locator('[data-archived-item]')).toHaveCount(0);
-  await treePage(page, 'home').click();
+  await page.locator('[data-archive-close]').click();
   await expect(page).toHaveURL(/\/projects\/[^/]+$/);
   await expect(page.locator('[data-section-frame][data-section-type="task-list"]')).toBeVisible();
   await expect(page.locator('[data-task-row]')).toContainText('Write the walkthrough');
@@ -130,13 +127,9 @@ test('nested-projects is a coherent multi-page showcase across chronology, short
 
   await page.goto(`/projects/${SHOWCASE_ROOT}`);
   await expect(page.locator('[data-project-name]')).toHaveText('Home renovation');
-  // Slice 81: the tree's root row is Home; its other enabled pages follow.
+  // Old deep links remain readable, but aren't advertised as tabs.
   await expect(treePage(page, 'home')).toHaveAttribute('aria-current', 'page');
-  expect(await treePages(page).evaluateAll((links) => links.map((link) => link.getAttribute('data-nav-page')))).toEqual([
-    'todos',
-    'archive',
-    'reflections',
-  ]);
+  await expect(treePages(page)).toHaveCount(0);
   await expect(treeWork(page, 'project-kitchen')).toBeVisible();
   await openDisclosure(page, 'project-kitchen');
   await expect(treeWork(page, 'project-kitchen').locator('li[data-nav-work-id="project-cabinets"]')).toBeVisible();
@@ -234,7 +227,7 @@ test('nested-projects is a coherent multi-page showcase across chronology, short
   await expect(page.locator('[data-archived-item][data-archived-id="task-renovation-archived"]')).toHaveCount(0);
 });
 
-test('a person can manage optional pages, re-enable a disabled route, and keep the manager root-scoped', async ({ page }) => {
+test('named pages persist under the root alongside existing nested workstreams', async ({ page }) => {
   await seed('empty');
   await setClock(PINNED_NOW);
   await page.goto('/app');
@@ -248,44 +241,11 @@ test('a person can manage optional pages, re-enable a disabled route, and keep t
   await expect(treePage(page, 'home')).toBeVisible();
   await expect(treePages(page)).toHaveCount(0);
 
-  const pageToggle = (kind: 'todos' | 'archive' | 'reflections') => page.locator(`[data-page-toggle-kind="${kind}"] input`);
-  const pageRecord = async (kind: string) => {
-    const pages = await requestApi.get<Array<{ kind: string; enabled: boolean }>>(`/api/projects/${projectId}/pages`);
-    return pages.find((candidate) => candidate.kind === kind);
-  };
-
-  // Slice 81: page settings is a popover, rendered when it opens (from Choose pages…, Slice 85.2 R16).
-  await fromPencil(page, 'pages');
-  await expect(page.locator('[data-page-toggle-kind="home"] input')).toBeDisabled();
-  for (const kind of ['todos', 'archive', 'reflections'] as const) await expect(pageToggle(kind)).not.toBeChecked();
-  for (const kind of ['todos', 'archive', 'reflections'] as const) {
-    await pageToggle(kind).click();
-    await expect(pageToggle(kind)).toBeChecked();
-    await expect(treePage(page, kind)).toBeVisible();
-    await expect.poll(async () => (await pageRecord(kind))?.enabled).toBe(true);
-  }
-
-  await pageToggle('todos').click();
-  await expect(pageToggle('todos')).not.toBeChecked();
-  await expect(treePage(page, 'todos')).toHaveCount(0);
-  await expect.poll(async () => (await pageRecord('todos'))?.enabled).toBe(false);
+  const id = await addPage(page, 'Ideas');
   await page.reload();
-  await fromPencil(page, 'pages');
-  await expect(pageToggle('todos')).not.toBeChecked();
-  await pageToggle('todos').click();
-  await expect(pageToggle('todos')).toBeChecked();
-  await page.reload();
-  await expect(treePage(page, 'todos')).toBeVisible();
-
-  await fromPencil(page, 'pages');
-  await pageToggle('reflections').click();
-  await expect(treePage(page, 'reflections')).toHaveCount(0);
-  await page.goto(`/projects/${projectId}/pages/reflections`);
-  await expect(page).toHaveURL(new RegExp(`/projects/${projectId}/pages/home$`));
-  await expect(page.locator('[data-page-notice-enable]')).toHaveText('Enable Reflections');
-  await page.locator('[data-page-notice-enable]').click();
-  await expect(page).toHaveURL(new RegExp(`/projects/${projectId}/pages/reflections$`));
-  await expect(page.locator('[data-reflections-page]')).toBeVisible();
+  await expect(treePage(page, id)).toHaveText(/Ideas/);
+  await expect(page.locator('[data-project-page-manager], [data-nav-choose-pages]')).toHaveCount(0);
+  await expect(page.locator('[data-project-status]')).toHaveCount(0);
 
   const workspace = await requestApi.get<{ workspace: { id: WorkspaceId } }>('/api/me');
   const child = await createProject({
@@ -303,10 +263,10 @@ test('a person can manage optional pages, re-enable a disabled route, and keep t
   await page.goto(`/projects/${grandchild.id}`);
   await expect(page.locator('[data-project-name]')).toHaveText('Nested unit');
   await expect(treePage(page, 'home')).toContainText('Page management journey');
-  await fromPencil(page, 'pages');
-  await expect(page.locator('[data-project-page-manager]')).toBeVisible();
-  await expect(page.locator('[data-page-toggle-kind="work"]')).toHaveCount(0);
-  await expect(page.locator('[data-page-toggle-kind="home"] input')).toBeDisabled();
+  await expect(treePage(page, id)).toBeVisible();
+  await addPageButton(page).click();
+  await expect(page.locator('[data-create-work-inside]')).toHaveText('Inside Page management journey');
+  await page.locator('[data-create-work-cancel]').click();
 
   await page.locator('[data-project-more]').click();
   await page.locator('[data-project-edit-details]').click();
@@ -320,7 +280,7 @@ test('a person can manage optional pages, re-enable a disabled route, and keep t
   await expect(page.locator('[data-project-target-date]')).toContainText('2 Oct 2026');
 });
 
-test('injected gateway failures roll back a task but preserve confirmed optional-page state, and Alex cannot see Demo data', async ({ page }) => {
+test('injected gateway failures roll back a task and preserve a page draft, and Alex cannot see Demo data', async ({ page }) => {
   await seed('nested-projects');
   await setClock(PINNED_NOW);
   await page.goto(`/projects/${SHOWCASE_ROOT}/pages/todos`);
@@ -347,12 +307,13 @@ test('injected gateway failures roll back a task but preserve confirmed optional
     await expect(page.locator('[data-todo-write-error]')).toHaveCount(0);
     await expect(task.locator('[data-todo-toggle]')).not.toBeChecked();
 
-    await fromPencil(page, 'pages');
-    const todosToggle = page.locator('[data-page-toggle-kind="todos"] input');
-    await todosToggle.click();
-    await expect(todosToggle).toBeChecked();
-    await expect(page.locator('[data-page-toggle-error]')).toContainText('prototype failure injection');
-    expect((await requestApi.get<Array<{ kind: string; enabled: boolean }>>(`/api/projects/${SHOWCASE_ROOT}/pages`)).find(({ kind }) => kind === 'todos')?.enabled).toBe(true);
+    await addPageButton(page).click();
+    await page.locator('[data-create-work-name]').fill('Keep this draft');
+    await page.locator('[data-create-work-submit]').click();
+    await expect(page.locator('[data-create-work-error]')).toContainText('prototype failure injection');
+    await expect(page.locator('[data-create-work-name]')).toHaveValue('Keep this draft');
+    await page.locator('[data-create-work-cancel]').click();
+    await expect(treePages(page)).toHaveCount(0);
     expect((await requestApi.get<Array<{ id: string; status: string }>>(`/api/tasks?projectId=${SHOWCASE_ROOT}`)).find(({ id }) => id === 'task-renovation-budget')?.status).toBe('todo');
   } finally {
     await openDevPanel();
