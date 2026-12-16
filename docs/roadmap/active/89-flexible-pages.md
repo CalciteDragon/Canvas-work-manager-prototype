@@ -67,3 +67,4 @@ Use root-wide rollups for the derived sections and preserve legacy deep links fo
 
 - Integrated the single sidebar, Settings gear, read-only Account, named pages and promotion. Removed page toggles and the parent picker. The extra sections are Todos and Journal. The archive popup uses the root even from child details.
 - Chromium passed flexible-pages.spec.ts with the nested-projects seed. It verified creation, both section types, promotion, persisted URL and content after reload, opening the archive from child details and keyboard focus on dismissal. The local production build passed. Broader verification in progress.
+- Review found old recovery messages pointing to removed controls and standalone canvas previews without a workspace provider. Removed the obsolete directions and made the two views show their unavailable state outside a routed workspace. The browser checks for independent expansion, keyboard and touch creation controls passed.

@@ -105,7 +105,7 @@ describe('ShortcutFrame (§27)', () => {
 
     const status = query(fixture, '[data-shortcut-source-off]');
     expect(status?.getAttribute('role')).toBe('status');
-    expect(status?.textContent?.trim()).toBe('The Reflections page is switched off, so its source can’t be opened. Turn it on from Pages of Home renovation.');
+    expect(status?.textContent?.trim()).toBe('The Reflections page is switched off, so its source can’t be opened. The content is read-only here.');
     expect(query(fixture, '[data-shortcut-read-only]')).toBeNull();
     expect(query(fixture, '[data-shortcut-open-source]')).toBeNull();
     expect(query(fixture, '[data-shortcut-content]')).not.toBeNull();

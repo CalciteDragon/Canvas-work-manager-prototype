@@ -141,7 +141,7 @@ describe('history feedback (Slice 41)', () => {
       .toBe('The Notes section is back. It landed on another page.');
     // 82.3 R3.4 (C82-CL-08): no raw page id.
     expect(transitionResultFeedback('undo', 'Removed the Notes section', removal('restored', 'previous', false)).message)
-      .toBe('The Notes section is back. It is on a page that is switched off. Turn that page on to see it.');
+      .toBe('The Notes section is back. It is on a page that is switched off.');
     expect(transitionResultFeedback('undo', 'Removed the Tasks shortcut', { operation: 'section-shortcut.remove' } as never).message)
       .toBe('The Tasks shortcut is back.');
     // Step 11's review: a sentence starts with a capital whatever the label's noun ("a shortcut", the

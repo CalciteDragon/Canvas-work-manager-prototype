@@ -83,7 +83,7 @@ first page, "path · Page" otherwise (Slice 82.3 R2.2). `ProjectCanvas` optional
 `ProjectWorkspaceStore` and hands each frame `sourcePageOff`, the source page's label when that optional
 root page is switched off or absent (worked out only once the context has loaded, so a reset's empty
 `pages()` never reads as off); the frame then says "The Reflections page is switched off, so its source
-can’t be opened. Turn it on from Pages of &lt;root&gt;." as a `role="status"` line, draws no Open source, and
+can’t be opened. The content is read-only here." as a `role="status"` line, draws no Open source, and
 still renders the content (R1.2).
 
 The shell registers `openAddPage` on the navigation context. A request while loading waits
@@ -424,7 +424,7 @@ clears it too. The frame's alert describes Collapse.
 |---|---|---|---|
 | `ProjectWorkspaceShell` | component | Both routes, header, page resolution | [API](../../../api/components/ProjectWorkspaceShell.html) |
 | `ProjectWorkspaceStore` | injectable | Project-level state and writes | [API](../../../api/injectables/ProjectWorkspaceStore.html) |
-| `WorkCreateDialog` | component | Workstream draft, explicit parent, pending/refusal and modal focus | [API](../../../api/components/WorkCreateDialog.html) |
+| `WorkCreateDialog` | component | Named page draft, fixed root, pending/refusal and modal focus | [API](../../../api/components/WorkCreateDialog.html) |
 | `ProjectHeader`, `ProjectMoreMenu` | components | Header and its menu | [API](../../../api/components/ProjectHeader.html) |
 | `ArchivedBanner` | component | A read-only project's banner: the owner sentence, its restore choice and failure (Slice 79) | [API](../../../api/components/ArchivedBanner.html) |
 | `PROJECT_PAGE_REGISTRY` | const | Navigable kinds → renderers | [API](../../../api/miscellaneous/variables.html#PROJECT_PAGE_REGISTRY) |
@@ -954,3 +954,6 @@ flowOnly })` is the stored mode, or `flow` with the flag off or on a flow-only v
   query only, as a landscape tablet would.
 - `canvas-editing.spec.ts`'s coarse-pointer journey and `comb-fixes-2.spec.ts`'s "J1 at … touch, grid" now hold the
   tablet in landscape (1366 × 1024), since upright it shows flow.
+
+Standalone canvas previews may mount the view sections without a routed workspace.
+In that case they show the Home-unavailable message and cannot submit a write.

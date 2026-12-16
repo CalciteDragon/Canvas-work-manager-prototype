@@ -102,8 +102,6 @@ export class ShortcutFrame {
    * source can't be opened and draws no Open source. The content still renders read-only.
    */
   readonly sourcePageOff = input<string | null>(null);
-  /** The root that owns the source page's switch: shortcut sources share the root, so the path's first step. */
-  readonly rootName = computed(() => this.shortcut().breadcrumb[0] ?? this.shortcut().sourceProjectName);
 
   readonly collapseToggled = output<{ id: SectionShortcutId; collapsed: boolean }>();
   readonly moveRequested = output<'previous' | 'next'>();

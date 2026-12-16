@@ -17,11 +17,11 @@ import type { SectionContentInputs } from './section-contract';
     @if (home(); as page) {
       @if (section().type === 'todos') {
         <app-todos-page [projectId]="page.projectId" [pageId]="page.id" [readOnly]="readOnly()"
-          [restoreBlocked]="workspace.projectWritePending()" [onOpenArchive]="onOpenArchive()"
+          [restoreBlocked]="workspace?.projectWritePending() ?? true" [onOpenArchive]="onOpenArchive()"
           [onProjectDataChange]="onProjectDataChange()" [onProjectHierarchyChange]="hierarchyChanged" />
       } @else {
         <app-reflections-page [projectId]="page.projectId" [pageId]="page.id" [readOnly]="readOnly()"
-          [restoreBlocked]="workspace.projectWritePending()" [embedded]="true"
+          [restoreBlocked]="workspace?.projectWritePending() ?? true" [embedded]="true"
           [onProjectDataChange]="onProjectDataChange()" [onProjectHierarchyChange]="hierarchyChanged" />
       }
     } @else {
@@ -39,7 +39,7 @@ export class ProjectViewSection {
   readonly readOnly = input(false);
   readonly sourceLink = input<SectionContentInputs['sourceLink']>(null);
 
-  protected readonly workspace = inject(ProjectWorkspaceStore);
-  protected readonly home = computed(() => this.workspace.pages().find(page => page.kind === 'home'));
-  protected readonly hierarchyChanged = (): void => this.workspace.notifyHierarchyChanged();
+  protected readonly workspace = inject(ProjectWorkspaceStore, { optional: true });
+  protected readonly home = computed(() => this.workspace?.pages().find(page => page.kind === 'home'));
+  protected readonly hierarchyChanged = (): void => this.workspace?.notifyHierarchyChanged();
 }

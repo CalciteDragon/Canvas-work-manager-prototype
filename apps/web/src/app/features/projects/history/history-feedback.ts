@@ -171,7 +171,7 @@ export const transitionResultFeedback = (
   if (direction === 'undo' && result.operation === 'section.remove' && 'placement' in result) {
     const { placement } = result;
     if (!placement.pageEnabled) {
-      return { tone: 'status', message: `${done} It is on a page that is switched off. Turn that page on to see it.` };
+      return { tone: 'status', message: `${done} It is on a page that is switched off.` };
     }
     if (result.outcome === 'partial' || placement.strategy === 'fallback-page') {
       return { tone: 'status', message: `${done} It landed on another page.` };
