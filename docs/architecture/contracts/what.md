@@ -90,7 +90,8 @@ reference a section elsewhere in the same tree.
 | `TaskSchema` | `src/task.ts` | §33's task; `archivedAt`, `archivedWithSectionId`, `archivedWithTaskId` |
 | `ReflectionSchema` | `src/reflection.ts` | Body, optional title/prompt, optional subject, archive markers |
 | `ActivityEventSchema`, `ActivityActionSchema` | `src/activity.ts` | Actor-attributed events; open `entity.verb` action |
-| `AgentConnectionSchema`, `AgentPermissionSchema` | `src/agent.ts` | Connections and the seven grants |
+| `AgentConnectionSchema`, `AgentPermissionSchema` | `src/agent.ts` | Connections and the eight grants, `digest.write` among them (Slice 88) |
+| `WriteDailyDigestInputSchema`, `DailyDigestSchema` | `src/digest.ts` | Slice 88: `write_daily_digest`'s one to six trimmed lines of 1–300 characters, and the stored digest (`workspaceId`, `lines`, `writtenAt`, `agentConnectionId`); one per workspace in `PrototypeDocument.dailyDigests`, which defaults to `[]` so older files load with no version bump |
 | `CreateAgentConnectionInputSchema`, `AgentConnectionSetupSchema` | `src/agent.ts` | Slice 83: a new connection's trimmed 1–60 character name and grant set; the connection, its `mcpUrl` and `auth` that `POST /api/agent-connections` answers. `auth` is a discriminated union (Slice 87): `{ kind: 'bearer', token }` locally, `{ kind: 'oauth' }` hosted, where `mcpUrl` is the connection's own `/mcp/c/<id>` |
 | `Create*Input`, `Update*Input`, `*Query` | `src/inputs.ts` | Write inputs and query shapes |
 | `LiveEventSchema`, `PROJECT_RECORD_EVENT_TYPES`, `isProjectRecordEvent` | `src/live.ts` | `type`, `entityId`, `entityType`, `projectId`, `rootProjectId`; which frames announce a project record change |
@@ -122,3 +123,5 @@ Slice 77 read models: dashboard.ts imports TodoTaskOriginSchema from project-tod
 Slice 78: `DashboardResultSchema.dailyDigest` is nullable — `null` means the AI provider failed. No reason travels with it.
 
 Slice 85.2 R14: `DashboardProjectSchema` carries `formula` (the existing `ProgressFormulaSchema`), and its `percentage` is the project's own figure by that formula — the number its header shows — not a task count.
+
+Slice 88: the dashboard digest's `source` gains `agent`, with an optional `author` (the writing connection's name).

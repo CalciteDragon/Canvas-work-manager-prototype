@@ -44,7 +44,7 @@ flowchart LR
 | `DASHBOARD_WIDGET_REGISTRY`, `DashboardWidgetDefinition`, `DashboardWidgetComponent`, `DashboardWidgetInputs` | `widgets/registry.ts`, `widgets/widget-contract.ts` | The list and the contract every widget implements; each definition's `icon` is an `IconName` from the shared SVG set, rendered by the widget frame; an optional `failureOf` (the digest's `dailyDigestFailure`) makes the frame render a `FailureMessage` with Try again instead of the widget |
 | `DashboardWidgetFrame` | `widgets/widget-frame/` | The common chrome and size classes; renders a definition's failure in the widget's place, with `pending` and a `retry` output |
 | `taskOwnerLink` | `shared/projects/task-link.ts` | A task's owner link (Slice 79's rule, Slice 82.1's query): the route (`/projects/:id` for a work unit, `/projects/:id/pages/:kind` otherwise), `section-:id` and `?task=:id`; used by Today, the digest's overdue list, Upcoming and Recent Progress |
-| Seven widgets | `widgets/{today,upcoming,active-projects,recent-progress,daily-digest,fun-fact,recent-agent-activity}/` | One folder each; shared `widget-content.scss`, and the digest's own `daily-digest-widget.scss` for its overdue list |
+| Seven widgets | `widgets/{today,upcoming,active-projects,recent-progress,daily-digest,fun-fact,recent-agent-activity}/` | One folder each; shared `widget-content.scss`, and the digest's own `daily-digest-widget.scss` for its overdue list; the digest's `authorLine` names an agent's digest (Slice 88) |
 
 The common widget frame also owns the sheet-plane paint; every widget inherits the same token treatment.
 

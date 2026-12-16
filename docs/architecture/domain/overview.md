@@ -54,6 +54,9 @@ service through an acyclic edge. They never know about HTTP, MCP, JSON or seeds.
   canonical records on demand — never stored.
 - **The AI seam.** `AIProvider` is an interface here; the deterministic
   `PrototypeAIProvider` composes text from counts the caller already derived (§43).
+- **The agent-written digest.** `DailyDigestService` stores the one digest a workspace's connected
+  agent writes under `digest.write`; `DashboardService` shows it for 24 hours instead of asking
+  the provider (Slice 88).
 
 ## Not responsible for
 

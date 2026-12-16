@@ -513,6 +513,14 @@ response is an MCP tool error with the exact missing-grant message
 Restore the grant before continuing. A read-only Cursor token can query its permitted project/task
 data but cannot perform writes; the revoked fixture token is refused at authentication.
 
+### Write the daily digest
+
+`write_daily_digest` replaces Home's daily digest with one to six lines (each 1–300 characters) and
+needs the **Write daily digest** grant (`digest.write`), which no connection holds by default.
+Read `get_dashboard_context` first, then write. Home shows the agent's lines with "Written by
+<connection>, <time>" for 24 hours; after that, or with none, the built-in summary returns
+([decision](../decisions/2026-12-agents-write-the-daily-digest.md)).
+
 ### Important file-store limitation
 
 One process writes a data file at a time. The host holds the file's owner record,

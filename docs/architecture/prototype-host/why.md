@@ -53,7 +53,10 @@ never learn that any of it exists.
 that rejects; the dashboard read answers with a `null` digest and the rest of Home, and the
 explanation goes to the host's console through `console.error`, never stdout, which stdio
 owns. Quietly falling back to the mock would make an experiment about real AI
-unfalsifiable (§44; [decision](../../decisions/2026-10-failures-speak-product-words.md)).
+unfalsifiable (§44; [decision](../../decisions/2026-10-failures-speak-product-words.md)). No
+provider key is needed for a real digest: the person's connected agent writes it with
+`write_daily_digest`, and Home prefers it for 24 hours
+([decision](../../decisions/2026-12-agents-write-the-daily-digest.md)).
 
 **Two modes, one process, chosen once.** `readHostConfig` reads `CWM_MODE` in `main.ts`, and
 `buildHostedHost` composes everything hosted in one place. Local wiring is untouched. Hosted
@@ -88,6 +91,7 @@ and the host hung silently; `pnpm dev` now prints the two commands and exits
 - [Latency and failure injection live in the client, not the host](../../decisions/2026-08-latency-and-failure-live-in-the-client.md)
 - [What an `Identity` is, and where it comes from](../../decisions/2026-08-identity-contract-and-me-route.md)
 - [Hosted mode lifts §80's production OAuth for one origin](../../decisions/2026-12-hosted-mode-lifts-production-oauth.md)
+- [Agents write the daily digest](../../decisions/2026-12-agents-write-the-daily-digest.md)
 
 Each subsystem's `why.md` carries its own.
 

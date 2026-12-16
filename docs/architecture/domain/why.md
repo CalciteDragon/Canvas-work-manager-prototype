@@ -280,3 +280,9 @@ the key beats a section no one can edit
 **The digest fails alone.** `DashboardService` catches only the AI provider's rejection and answers
 with a `null` digest; a repository failure still fails the read, because the rest of Home would be
 wrong without it ([decision](../../decisions/2026-10-failures-speak-product-words.md)).
+
+**The person's agent writes the digest.** `DailyDigestService` accepts a digest only from an agent
+actor with `digest.write`, because the digest names who wrote it and a person or the system
+writing one would put words in an agent's mouth. `DashboardService` prefers it for a rolling 24
+hours — the workspace has no time zone — and falls back to §43's built-in summary, so no AI
+provider key is needed ([decision](../../decisions/2026-12-agents-write-the-daily-digest.md)).

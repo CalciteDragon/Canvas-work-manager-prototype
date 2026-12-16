@@ -18,7 +18,8 @@ contract inputs and answer contract shapes; they hold no rules.
 
 - `createApi(persistence, { clock, ai, localAgentTokens })` → `HostServices`: every domain
   service, the authenticator (not built when `localAgentTokens` is `false`, in hosted mode), and
-  the AI provider selection; `toolRegistryFor` builds the MCP registry over them.
+  the AI provider selection; `toolRegistryFor` builds the MCP registry over them. `digest`
+  (`DailyDigestService`, Slice 88) is wired for `write_daily_digest` only: no REST route writes it.
 - Resolve the acting persona from `x-prototype-user` (default: the document's first
   user) into a user `ActorContext` whose workspace is derived from the resolved user, so
   an HTTP caller cannot forge the pair. In hosted mode (Slice 87), `createApiRoutes` takes a

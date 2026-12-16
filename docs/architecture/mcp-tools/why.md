@@ -118,6 +118,7 @@ unknown-tool response.
 - [Disposable removal and immediate canvas Undo](../../decisions/2026-09-disposable-removal-and-immediate-undo.md) — safe deletion and exact-actor recovery after a lost response
 - [The project header offers Undo and Redo of the displayed project's history](../../decisions/2026-09-project-header-history-controls.md) — each summary entry carries its own `blockedBy`
 - [A Markdown section's config is validated on every write](../../decisions/2026-10-section-config-validated-on-write.md) — `create_section`/`update_section` relay the domain's refusal of a malformed Markdown config.
+- [Agents write the daily digest](../../decisions/2026-12-agents-write-the-daily-digest.md) — `write_daily_digest` under its own `digest.write`; `get_dashboard_context` says when its digest is the agent's own
 
 ## Spec sections
 

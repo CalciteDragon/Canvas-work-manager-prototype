@@ -57,6 +57,8 @@
 - **Seeds hold no Undo history.** Every snapshot carries `"operationHistories": []` and
   `"operationActions": []` and `archiveGeneration: 0` on every section; loading a seed replaces
   the document — so it discards every history.
+- **Seeds hold no daily digest.** Every snapshot carries `"dailyDigests": []` (Slice 88); a digest
+  exists only once a connected agent writes one with `write_daily_digest`.
 
 ## Commands
 

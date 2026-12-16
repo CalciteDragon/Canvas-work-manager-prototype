@@ -111,7 +111,7 @@ sequenceDiagram
 | MCP | `mcp/`, `auth/` | [mcp-transport](mcp-transport/overview.md) |
 | Events | `events/` | [live-updates](live-updates/overview.md) |
 | Rig | `prototype/` | [prototype-runtime](prototype-runtime/overview.md) |
-| Persistence | `persistence/store.ts` | `loadPersistence`, the repo-anchored default path, `CWM_DATA_FILE`; `HOSTED_FIRST_BOOT` (`ownerOnly` and the `empty` seed) starts a hosted workspace empty, with the owner persona only |
+| Persistence | `persistence/store.ts` | `loadPersistence`, the repo-anchored default path, `CWM_DATA_FILE`; one repository per collection, `digests` (`JsonDailyDigestRepository`, Slice 88) included; `HOSTED_FIRST_BOOT` (`ownerOnly` and the `empty` seed) starts a hosted workspace empty, with the owner persona only |
 | Acceptance scripts | `scripts/acceptance.mjs`, `agent-acceptance.mjs`, `mcp-acceptance.mjs`, `live-acceptance.mjs` | Slices 5, 13, 15 and 16's *done when*, run against a second host on a temp file |
 | Cross-cutting tests | `main.test.ts`, `router.test.ts`, `concurrency.test.ts`, `live-updates.test.ts` | Start/stop and drain-before-release shutdown, routing, concurrent units of work, end-to-end frame delivery in-process |
 | Hosted suites | `hosted-host.test.ts`, `config.test.ts`, `auth/authkit.test.ts`, `test/fake-issuer.ts` | Slice 87's hosted surface through the real router against a fake AuthKit |

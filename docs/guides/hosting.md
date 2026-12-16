@@ -71,6 +71,15 @@ step shows the connection's address, `https://<service>.onrender.com/mcp/c/<id>`
 Revoke or permission changes apply on the agent's next call. A revoked connection's address stays
 refused.
 
+## 6. Have the agent write the daily digest
+
+No Anthropic key is set anywhere. Tick **Write daily digest** on the connection (it is off by
+default), then ask the agent, for example: "Read my dashboard context and write today's digest."
+It calls `get_dashboard_context`, then `write_daily_digest` with one to six lines, and Home shows
+them live with "Written by <connection>, <time>". To have it ready each morning, make it a Claude
+scheduled task. A digest older than 24 hours gives way to the built-in summary
+([decision](../decisions/2026-12-agents-write-the-daily-digest.md)).
+
 ## Running hosted mode locally
 
 `pnpm acceptance:hosted` builds the hosted web app and runs the hosted end-to-end suite against a

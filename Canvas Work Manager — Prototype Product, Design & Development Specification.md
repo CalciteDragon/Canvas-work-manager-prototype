@@ -1222,6 +1222,8 @@ Recently completed work.
 
 Mock AI-generated overview.
 
+*Amended 2026-12-16, Slice 88 (§24).* A digest a connected agent wrote with `write_daily_digest` in the last 24 hours replaces the overview, and says "Written by <connection's name>, <time>". Otherwise the overview shows as before, with "Ask your agent to write today’s digest." under it ([decision](docs/decisions/2026-12-agents-write-the-daily-digest.md)).
+
 ### Work Summary
 
 Longer AI-generated progress summary.
@@ -3079,6 +3081,8 @@ This allows UI testing without:
 - prompt engineering
 - network dependency
 
+*Amended 2026-12-16, Slice 88.* Still true with no agent connected. A real model's digest comes from the person's own agent through `write_daily_digest`, not from a key the host holds ([decision](docs/decisions/2026-12-agents-write-the-daily-digest.md)).
+
 ---
 
 # 44. Optional Real AI Mode
@@ -3106,6 +3110,8 @@ PROTOTYPE_AI_PROVIDER=real
 Real AI must never be required to run the prototype.
 
 *Slice 78.* When the real provider fails, only the digest is lost: the dashboard answers with `dailyDigest: null` and logs the provider's reason on the host's console, never in an API or MCP response (§24; [decision](docs/decisions/2026-10-failures-speak-product-words.md)).
+
+*Amended 2026-12-16, Slice 88.* The hosted workspace sets no key: an agent's written digest stands in for the real provider ([decision](docs/decisions/2026-12-agents-write-the-daily-digest.md)).
 
 ---
 
@@ -3432,6 +3438,8 @@ than clip; a revoked card says "It can’t make calls, and none of its permissio
 and change one whose id it has, but it can’t list or look up tasks."
 ([decision](docs/decisions/2026-10-agent-connections-are-a-product-surface.md)).
 
+*Amended 2026-12-16, Slice 88 (§53).* An eighth grant, **Write daily digest** (`digest.write`), in its own fifth group, unticked by default ([decision](docs/decisions/2026-12-agents-write-the-daily-digest.md)).
+
 # 54. Initial MCP Tools
 
 Start intentionally small.
@@ -3651,6 +3659,8 @@ Settings path was also used to remove `tasks.read` from Claude; the denied call 
 missing grant (`connection "agent-claude" is missing permission "tasks.read"`) before the grant
 was restored. Successful writes were visible in the connection/project activity with Claude
 attribution.*
+
+*Amended 2026-12-16, Slice 88 (§54).* `write_daily_digest` takes one to six lines and replaces the workspace's digest; it needs `digest.write`. The registry holds thirty-nine tools ([decision](docs/decisions/2026-12-agents-write-the-daily-digest.md)).
 
 ---
 

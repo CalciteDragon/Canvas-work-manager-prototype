@@ -99,6 +99,8 @@ Undo, Redo, Restore and Duplicate reproduce existing state and are not checked
 | `ReflectionService` | class | Reflection lifecycle | [API](../../api/classes/ReflectionService.html) |
 | `AgentConnectionService` | class | Create (Slice 83), permissions, revocation, `lastUsedAt` | [API](../../api/classes/AgentConnectionService.html) |
 | `DashboardService` | class | §24's derived read | [API](../../api/classes/DashboardService.html) |
+| `DailyDigestService` | class | An agent writes the workspace's one digest (Slice 88) | [API](../../api/classes/DailyDigestService.html) |
+| `AGENT_DIGEST_TTL_MS` | const | How long an agent's digest wins on Home: a rolling 24 hours | [API](../../api/miscellaneous/variables.html#AGENT_DIGEST_TTL_MS) |
 | `ProgressService` | class | §39's three formulas | [API](../../api/classes/ProgressService.html) |
 | `progressOf` | function | §39's arithmetic, pure: the project header and Home's Active Projects quote it (Slice 85.2 R14) | [API](../../api/miscellaneous/variables.html#progressOf) |
 | `TimelineService` | class | §38's derived ranges | [API](../../api/classes/TimelineService.html) |
@@ -120,7 +122,10 @@ repository or a clock. Todos, dashboard, upcoming work and Timeline use the same
 Dashboard and upcoming work omit unresolved tasks before selecting buckets or counting their
 digest; every returned task therefore has a usable origin. `DashboardService` catches only the
 `AIProvider` digest rejection, answering `dailyDigest: null` with no reason; a repository failure
-still rejects the read. An Active Projects percentage is the project's own: `progressOf` over every
+still rejects the read. Before the provider, it reads the workspace's `DailyDigestRepository` row
+and, when it is younger than `AGENT_DIGEST_TTL_MS`, answers it with `source: 'agent'` and the
+author from `AgentConnectionRepository` (revoked connections still name it), without calling
+the provider (Slice 88). An Active Projects percentage is the project's own: `progressOf` over every
 live task of the project (the set `ProgressService` reads), with its `formula`; only the open and
 completed counts keep to routable tasks (Slice 85.2 R14). Dashboard project breadcrumbs contain
 ancestors only, root first. Timeline task links name the section, workstream links name the Work

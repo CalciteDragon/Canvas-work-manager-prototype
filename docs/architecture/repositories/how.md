@@ -56,6 +56,8 @@ is idempotent and leaves a valid document unchanged.
 | `BaseDataStore` | class | Queue, provisional state, commit, swap | [API](../../api/classes/BaseDataStore.html) |
 | `JsonDataStore` | class | The file-backed store | [API](../../api/classes/JsonDataStore.html) |
 | `InMemoryDataStore` | class | The test store | [API](../../api/classes/InMemoryDataStore.html) |
+| `DailyDigestRepository` | interface | `findForWorkspace`, `save`: a workspace's one agent-written digest (Slice 88) | [API](../../api/interfaces/DailyDigestRepository.html) |
+| `JsonDailyDigestRepository` | class | Keyed by workspace, not id; `save` replaces | [API](../../api/classes/JsonDailyDigestRepository.html) |
 | `validateDocumentIntegrity` | function | The whole-document check at load and commit | [API](../../api/miscellaneous/variables.html#validateDocumentIntegrity) |
 | `repairDocument`, `DOCUMENT_REPAIR_RULES` | function, constant | The load repair and its ordered rules | [API](../../api/miscellaneous/variables.html#repairDocument) |
 | `TaskRepository`, `ReflectionRepository`, `SectionRepository`, … | interfaces | One per collection; row/section removal is available only for domain-preflighted history execution | [API](../../api/interfaces/TaskRepository.html) |

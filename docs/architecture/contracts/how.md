@@ -118,6 +118,8 @@ a type with no schema, registered or not, is never checked
 | `ProjectArchiveSectionRecoverySchema` | const | Archive section entry's recovery metadata union | [API](../../api/miscellaneous/variables.html#ProjectArchiveSectionRecoverySchema) |
 | `ProjectArchiveResultSchema` | const | Ready-only root Archive result | [API](../../api/miscellaneous/variables.html#ProjectArchiveResultSchema) |
 | `ArchivedProjectsResultSchema` | const | Workspace archived-project recovery result | [API](../../api/miscellaneous/variables.html#ArchivedProjectsResultSchema) |
+| `WriteDailyDigestInputSchema` | const | `write_daily_digest`'s input: one to six trimmed lines of 1–300 characters (Slice 88) | [API](../../api/miscellaneous/variables.html#WriteDailyDigestInputSchema) |
+| `DailyDigestSchema` | const | A workspace's one stored, agent-written digest (Slice 88) | [API](../../api/miscellaneous/variables.html#DailyDigestSchema) |
 | `UndoOperationSchema` | const | Typed, versioned union of section operations and task/reflection add, update, archive and restore | [API](../../api/miscellaneous/variables.html#UndoOperationSchema) |
 | `SectionRemovalDispositionSchema` | const | `retained` or `deleted`, required on every removal payload | [API](../../api/miscellaneous/variables.html#SectionRemovalDispositionSchema) |
 | `OperationHistorySchema` | const | One actor's cursor, order high-water mark and revision in one project | [API](../../api/miscellaneous/variables.html#OperationHistorySchema) |

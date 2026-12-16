@@ -91,7 +91,7 @@ Archive-label revision; both entries record acceptance.
 | [Progress formulas are selectable per project](2026-08-progress-formula-experiment.md) | Count, weighted and manual all remain switchable | open experiment; *amended* 2026-12-07 (Home quotes the project's own figure) |
 | [Timeline derives ranges without inventing a project start date](2026-08-timeline-range-semantics.md) | How timeline ranges are derived | current |
 | [Reflections use reverse chronology and optional prompts](2026-08-reflection-chronology-and-prompts.md) | Body required; prompts are suggestions | current |
-| [What counts as AI in the prototype](2026-08-prototype-ai-scope-and-fun-fact.md) | Fun Fact is a fixture rotation, not `AIProvider` | current |
+| [What counts as AI in the prototype](2026-08-prototype-ai-scope-and-fun-fact.md) | Fun Fact is a fixture rotation, not `AIProvider` | current; *amended* 2026-12-16 (Slice 88: an agent's digest wins over the provider's) |
 | [A section's activity event names its project, not the section](2026-08-section-activity-targets-the-project.md) | Section removal targets the project; disposable deletion emits `project.section_removed` | amended (Slice 35 transitions keep it) |
 | [Where a live event is emitted, and when it is delivered](2026-08-live-events-ride-the-activity-record.md) | One post-commit frame per operation; removal action reflects retained or deleted disposition | amended (Slices 30–31, 35–36) |
 | [Container sections own their rows; view sections own nothing](2026-09-sections-own-their-data.md) | Every row keeps a live section reference; Slice 31 adds reference-checked deletion for disposable sections | amended; Slice 66 |
@@ -168,6 +168,7 @@ Archive-label revision; both entries record acceptance.
 | [Hosted mode lifts §80's "production OAuth" for one origin](2026-12-hosted-mode-lifts-production-oauth.md) | `CWM_MODE=hosted`; WorkOS AuthKit as the authorization server; one owner; Render | current (Slice 87) |
 | [Hosted agents connect to a per-connection address](2026-12-agents-connect-to-a-per-connection-url.md) | `/mcp/c/<id>`, the token's `aud` binds the connection; plain `/mcp` is local only | current (Slice 87) |
 | [The hosted browser session is a signed cookie](2026-12-browser-session-is-a-signed-cookie.md) | HMAC-signed `cwm_session`, 30 days, same-origin writes | current (Slice 87) |
+| [A connected agent writes the daily digest](2026-12-agents-write-the-daily-digest.md) | `write_daily_digest` behind "Write daily digest"; one per workspace; fresh for a rolling 24 hours; else the built-in summary and a hint | current (Slice 88, Open questions 1 and 2 (a)) |
 
 ## Web app
 

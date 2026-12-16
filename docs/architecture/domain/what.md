@@ -26,6 +26,7 @@ flowchart TB
     task[TaskService]
     reflection[ReflectionService]
     agent[AgentConnectionService]
+    digest[DailyDigestService]
     history[OperationHistoryService]
     activity[ActivityService]
   end
@@ -49,7 +50,7 @@ flowchart TB
   end
   task --> section
   reflection --> section
-  project & page & section & shortcut & task & reflection & agent & history --> activity
+  project & page & section & shortcut & task & reflection & agent & digest & history --> activity
   section & shortcut & page & project & task & reflection --> recorder
   recorder --> machine
   history --> machine
@@ -130,8 +131,9 @@ sequenceDiagram
 | `TaskService` | `src/task-service.ts` | Create, update, complete, archive (cascading to subtasks), restore, move within a project |
 | `ReflectionService` | `src/reflection-service.ts` | Write, edit, archive, restore; optional subject |
 | `AgentConnectionService` | `src/agent-connection-service.ts` | `create` (Slice 83: trimmed name, a blank or live-duplicate name refused with `{ field: 'name' }`, `IdGenerator`'s `agent-` id, `agent_connection.created`), permissions and revocation — user actors only; throttled `lastUsedAt` |
+| `DailyDigestService` | `src/daily-digest-service.ts` | Slice 88: `write` for agent actors only (a person or the system is a `DomainRuleError`) under `digest.write`; replaces the workspace's one digest and records `digest.written` on the connection, "Wrote the daily digest", in the same unit of work |
 | `ActivityService` | `src/activity-service.ts` | Captures durable target identity, records events and publishes one post-commit frame |
-| `DashboardService` | `src/dashboard-service.ts` | §24's one derived read, including task origins, project ancestor paths, the digest and Fun Fact; unresolved task containers are excluded before counting, but an Active Projects percentage is the project's own `progressOf` figure over all its live tasks, with its `formula` (Slice 85.2 R14); a provider rejection gives a `null` digest; the digest's nearest deadline carries `noun` (`workstream` for a project with ancestors, Slice 84 R4.2), and the prototype provider says its date in words ("on 27 Aug 2026") by string alone, and a passed date reads "is overdue: its date was 21 Aug 2026, 3 days ago" (Slice 85.2) |
+| `DashboardService` | `src/dashboard-service.ts` | §24's one derived read, including task origins, project ancestor paths, the digest and Fun Fact; unresolved task containers are excluded before counting, but an Active Projects percentage is the project's own `progressOf` figure over all its live tasks, with its `formula` (Slice 85.2 R14); a digest an agent wrote within `AGENT_DIGEST_TTL_MS` (a rolling 24 hours) wins with `source: 'agent'` and the connection's current name as `author`, and the provider is not called (Slice 88); a provider rejection gives a `null` digest; the digest's nearest deadline carries `noun` (`workstream` for a project with ancestors, Slice 84 R4.2), and the prototype provider says its date in words ("on 27 Aug 2026") by string alone, and a passed date reads "is overdue: its date was 21 Aug 2026, 3 days ago" (Slice 85.2) |
 | `progressOf` | `src/progress-formula.ts` | Pure §39 arithmetic over a project's formula and its live tasks; `ProgressService` and `DashboardService` both quote it, so a project's progress is one number (Slice 85.2 R14) |
 | `ProgressService`, `TimelineService` | `src/progress-service.ts`, `src/timeline-service.ts` | §39 formulas through `progressOf`; §38 derived ranges with canonical task-section and workstream links; the timeline's own item is `sub-project` when its project is a workstream (Slice 84 R4.1) |
 | `WorkspaceService` | `src/workspace-service.ts` | `search_workspace`, `get_upcoming_work` under `workspace.read` |

@@ -41,7 +41,7 @@ Read-only unless marked. Every write parses its body with the matching contract 
 
 | Part | Path | Role |
 |---|---|---|
-| `createApi`, `HostServices`, `CreateApiOptions`, `aiProviderFor`, `toolRegistryFor` | `api/services.ts` | Wire every service over a `Persistence`; select mock or real AI once; the MCP registry over the services |
+| `createApi`, `HostServices`, `CreateApiOptions`, `aiProviderFor`, `toolRegistryFor` | `api/services.ts` | Wire every service over a `Persistence`; select mock or real AI once; the MCP registry over the services, `digest` among them (Slice 88) |
 | `createApiRoutes`, `ApiDependencies` | `api/routes.ts` | The table above; `hosted` swaps the identity and the setup answer |
 | `resolveActor`, `LoadedContext` | `api/context.ts` | Persona header → actor; where the persona path and the token path meet |
 | Error mapping | `api/errors.ts` | The one place a thrown thing becomes a status |

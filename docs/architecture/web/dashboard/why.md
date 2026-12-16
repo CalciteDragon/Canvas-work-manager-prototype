@@ -36,6 +36,12 @@ for and never learns that "days" means two different query keys for two widgets.
 call.** §42 pins the provider to two methods and §24 does not call Fun Fact
 AI-generated ([decision](../../../decisions/2026-08-prototype-ai-scope-and-fun-fact.md)).
 
+**The person's agent can write the digest.** A digest a connected agent wrote with
+`write_daily_digest` in the last 24 hours replaces the built-in one, and says who wrote it and
+when, so the person can weigh it; without one, the built-in summary carries a hint to ask the
+agent, so a real digest needs no provider key
+([decision](../../../decisions/2026-12-agents-write-the-daily-digest.md)).
+
 **The digest fails alone.** With `PROTOTYPE_AI_PROVIDER=real` the stub rejects, and the
 one read still answers, with `dailyDigest: null` (§24, §44). Every other widget renders;
 the digest's registry definition supplies `failureOf` (`dailyDigestFailure`), so the frame
@@ -79,6 +85,7 @@ contract change ([decision](../../../decisions/2026-11-digest-overdue-line-leads
 - [The activity feed composes its line](../../../decisions/2026-08-activity-feed-composes-from-parts.md) — the agent-activity widget
 - [Home's rows put the title on its own line, above the meta, at every width](../../../decisions/2026-12-widget-rows-put-the-title-above-the-meta.md) — a tile is narrow at every width
 - [A page keeps one gutter: the workspace's](../../../decisions/2026-12-pages-keep-one-gutter.md) — Home adds no padding of its own
+- [Agents write the daily digest](../../../decisions/2026-12-agents-write-the-daily-digest.md) — an agent's digest wins for 24 hours, named by its connection; otherwise the built-in one and a hint
 
 ## Spec sections
 
