@@ -24,7 +24,7 @@ for (const theme of ['dark', 'light'] as const) {
         await setClock('2026-10-16T12:00:00.000Z');
         await page.goto(`/projects/${ROOT}`);
         await expect(page.locator('[data-project-name]')).toHaveText('Home renovation');
-        if (await page.locator('html').getAttribute('data-theme') !== theme) await page.locator('[data-theme-toggle]').click();
+        await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
       });
       test.afterEach(async () => { await setClock(null); });
 

@@ -26,13 +26,10 @@ const expectFocus = async (page: Page, selector: string) =>
 const phoneContext = (browser: Browser, colorScheme: Theme): Promise<BrowserContext> =>
   browser.newContext({ ...PHONE, colorScheme });
 
-/**
- * The persona's preference decides `data-theme`, so the toggle, not `colorScheme`, sets it —
- * after the identity has loaded, or its arrival re-seeds the theme and a create finds no workspace.
- */
+/** Wait for the workspace identity and the device theme before interacting. */
 const useTheme = async (page: Page, theme: Theme) => {
   await expect(page.locator('[data-identity-name]')).toHaveText('Demo User');
-  if (await page.locator('html').getAttribute('data-theme') !== theme) await page.locator('[data-theme-toggle]').tap();
+  await page.emulateMedia({ colorScheme: theme });
   await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
 };
 
@@ -128,9 +125,7 @@ for (const theme of THEMES) {
       const gridPage = await desktop.newPage();
       await gridPage.goto(`/projects/${root.id}`);
       await expect(gridPage.locator('[data-identity-name]')).toHaveText('Demo User');
-      if (await gridPage.locator('html').getAttribute('data-theme') !== theme) {
-        await gridPage.locator('[data-theme-toggle]').click();
-      }
+      await gridPage.emulateMedia({ colorScheme: theme });
       await expect(gridPage.locator('html')).toHaveAttribute('data-theme', theme);
       const grid = gridPage.locator('[data-section-canvas]');
       const item = grid.locator(`[data-section-item][data-section-id="${section.id}"]`);
@@ -164,7 +159,7 @@ for (const theme of THEMES) {
     // Closed at phone width: the inline sidebar is gone from sight, tab order and grid.
     await expectDrawerClosed(page);
     await expect(sidebarLink(page, 'Home')).toBeHidden();
-    for (const control of ['[data-shell-menu]', '[data-theme-toggle]']) {
+    for (const control of ['[data-shell-menu]', '[data-top-settings]']) {
       expect((await page.locator(control).boundingBox())!.height, `${control} touch target`).toBeGreaterThanOrEqual(44);
     }
     // Out of sight at phone width, but still who the screen reader user is acting as.
@@ -310,11 +305,10 @@ for (const theme of THEMES) test.describe(`at phone width, ${theme}`, () => {
     await expect(page).toHaveURL(/\/app$/);
     await expectFocus(page, 'main.workspace');
 
-    await openByTap(page);
-    await sidebarLink(page, 'Settings').tap();
+    await page.locator('[data-top-settings]').tap();
     await expectDrawerClosed(page);
     await expect(page).toHaveURL(/\/settings$/);
-    await expectFocus(page, 'main.workspace');
+    await expectFocus(page, 'main.workspace h1');
 
     // Slice 81: the drawer's top level lists the roots; a root opens by navigating to it.
     await openByTap(page);
@@ -444,10 +438,10 @@ test.describe('across a resize', () => {
 
     await menu(page).click();
     await expectDrawerOpen(page);
-    await sidebarLink(page, 'Settings').focus();
+    await page.locator('[data-new-project]').focus();
     await page.setViewportSize({ width: 1280, height: 800 });
     await expectInlineSidebar(page);
-    await expectFocus(page, 'a[data-nav-item][href="/settings"]');
+    await expectFocus(page, '[data-new-project]');
 
     await page.setViewportSize({ width: 375, height: 812 });
     await expectDrawerClosed(page);
@@ -458,7 +452,7 @@ test.describe('across a resize', () => {
     await expectInlineSidebar(page);
     await expectFocus(page, 'a[data-nav-item][href="/app"]');
 
-    await sidebarLink(page, 'Settings').focus();
+    await page.locator('[data-new-project]').focus();
     await page.setViewportSize({ width: 375, height: 812 });
     await expectDrawerClosed(page);
     await expectFocus(page, '[data-shell-menu]');
