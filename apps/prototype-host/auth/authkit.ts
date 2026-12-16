@@ -46,6 +46,8 @@ export interface SignInUser {
   readonly id: string;
   readonly email: string;
   readonly emailVerified: boolean;
+  /** The profile's first and last name, when the person gave one. */
+  readonly name?: string;
 }
 
 export interface PkcePair {
@@ -100,10 +102,13 @@ export const exchangeCode = async (
     signal: AbortSignal.timeout(10_000),
   });
   if (!response.ok) throw new SignInExchangeError(`WorkOS refused the sign-in code (${response.status})`);
-  const body = (await response.json()) as { user?: { id?: unknown; email?: unknown; email_verified?: unknown } };
+  const body = (await response.json()) as {
+    user?: { id?: unknown; email?: unknown; email_verified?: unknown; first_name?: unknown; last_name?: unknown };
+  };
   const user = body.user;
   if (typeof user?.id !== 'string' || typeof user.email !== 'string') {
     throw new SignInExchangeError('WorkOS answered the sign-in without a user');
   }
-  return { id: user.id, email: user.email.trim().toLowerCase(), emailVerified: user.email_verified === true };
+  const name = [user.first_name, user.last_name].filter((part): part is string => typeof part === 'string' && part.trim() !== '').join(' ').trim();
+  return { id: user.id, email: user.email.trim().toLowerCase(), emailVerified: user.email_verified === true, ...(name === '' ? {} : { name }) };
 };

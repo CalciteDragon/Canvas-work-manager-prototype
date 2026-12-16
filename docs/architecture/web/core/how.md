@@ -27,7 +27,10 @@ returning it. `projects.update(id, { status })` is the existing Restore write us
    gateway proxy wraps every method of the gateway tree; an `unauthorized` `GatewayError` calls
    `SIGN_IN` and still rejects to the caller. `HostedLiveUpdates` opens
    `EventSource('/prototype/events', { withCredentials: true })`. When the source goes `CLOSED`,
-   it fetches `/api/me`: a 401 signs in and stops reconnecting. Anything else, a network error
+   it fetches `/api/me`: a 401 signs in and stops reconnecting. `SIGN_OUT` (defined in
+   `core/identity`, `null` by default) is provided by the hosted root as `hostedSignOut`: it posts
+   `/auth/logout` and goes to `/auth/signed-out`, and rejects without leaving if the logout fails.
+   Settings shows its Account group only when `SIGN_OUT` is not `null`. Anything else, a network error
    included, reconnects on `PrototypeLiveUpdates`' capped backoff (`RECONNECT_BASE_MS`,
    `RECONNECT_CEILING_MS`). The host ends the stream when the session expires
    ([prototype-host / live-updates](../../prototype-host/live-updates/how.md)).
@@ -148,6 +151,8 @@ caller can move elsewhere on a commit.
 | `HostedLiveUpdates` | injectable | Hosted same-origin stream; on `CLOSED`, `/api/me` decides sign-in or reconnect | [API](../../../api/injectables/HostedLiveUpdates.html) |
 | `withSignInOnUnauthorized` | function | Hosted gateway proxy | [API](../../../api/miscellaneous/variables.html#withSignInOnUnauthorized) |
 | `SIGN_IN` | const | Where a browser with no session goes | [API](../../../api/miscellaneous/variables.html#SIGN_IN) |
+| `SIGN_OUT` | const | Signs this browser out where the build has sign-in; `null` locally | [API](../../../api/miscellaneous/variables.html#SIGN_OUT) |
+| `hostedSignOut` | function | The hosted build's sign-out: `POST /auth/logout`, then `/auth/signed-out` | [API](../../../api/miscellaneous/variables.html#hostedSignOut) |
 | `PrototypeSettings`, `PrototypeFlags` | injectable / interface | §47 flags, delay, failure | [API](../../../api/injectables/PrototypeSettings.html) |
 | `ThemeService` | injectable | `data-theme` | [API](../../../api/injectables/ThemeService.html) |
 | `AppShell`, `Sidebar`, `ProjectTreeItem`, `TopBar` | components | §23, and the phone drawer; `ProjectTreeItem`'s host is its `li` (`li[app-project-tree-item]`), so each list holds list items directly | [API](../../../api/components/AppShell.html) |

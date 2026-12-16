@@ -11,6 +11,8 @@ import { ThemeService } from './core/theme/theme-service';
 import { HostedIdentityProvider } from './hosted/hosted-identity-provider';
 import { HostedLiveUpdates } from './hosted/hosted-live-updates';
 import { SIGN_IN } from './hosted/sign-in';
+import { SIGN_OUT } from './core/identity/sign-out';
+import { hostedSignOut } from './hosted/sign-out';
 import { withSignInOnUnauthorized } from './hosted/unauthorized-redirect-gateway';
 import { hostedRoutes } from './app.routes.hosted';
 
@@ -33,6 +35,7 @@ export const hostedAppConfig: ApplicationConfig = {
     HostedIdentityProvider,
     { provide: IDENTITY_PROVIDER, useExisting: HostedIdentityProvider },
     PrototypeWorkManagerGateway,
+    { provide: SIGN_OUT, useFactory: () => hostedSignOut() },
     { provide: WORK_MANAGER_GATEWAY, useFactory: () => withSignInOnUnauthorized(inject(PrototypeWorkManagerGateway), inject(SIGN_IN)) },
     HostedLiveUpdates,
     { provide: LIVE_UPDATES, useExisting: HostedLiveUpdates },

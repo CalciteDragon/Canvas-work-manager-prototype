@@ -71,6 +71,10 @@ test('the owner signs in, connects an agent by address, and the agent signs in a
     await expect(page).toHaveURL(new RegExp(`^${ORIGIN}/`));
     await expect(page.getByRole('main')).toBeVisible();
     await expect(page.locator('app-dev-panel')).toHaveCount(0);
+    // The first sign-in names the owner from their profile, and the workspace starts empty.
+    await expect(page.getByRole('banner')).toContainText('Owner Example');
+    await expect(page.getByRole('banner')).not.toContainText('Demo User');
+    await expect(page.getByText('Plan the week')).toHaveCount(0);
     const cookies = await page.context().cookies(ORIGIN);
     const session = cookies.find(({ name }) => name === 'cwm_session');
     expect(session?.httpOnly).toBe(true);
@@ -83,6 +87,7 @@ test('the owner signs in, connects an agent by address, and the agent signs in a
     await page.getByRole('button', { name: 'Connect agent', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'Connect an agent' });
     await dialog.getByLabel('Name', { exact: true }).fill('Claude');
+    await dialog.getByRole('checkbox', { name: 'Modify projects', exact: true }).check();
     await dialog.getByRole('checkbox', { name: 'Modify tasks', exact: true }).check();
     await dialog.getByRole('button', { name: 'Connect', exact: true }).click();
 
@@ -117,9 +122,12 @@ test('the owner signs in, connects an agent by address, and the agent signs in a
   try {
     await test.step('38 tools, and a task the agent creates appears live', async () => {
       expect((await client.listTools()).tools.length).toBe(38);
-      await page.goto('/projects/project-personal');
-      await expect(page.getByText('Plan the week')).toBeVisible();
-      const created = await client.callTool({ name: 'create_task', arguments: { projectId: 'project-personal', title: 'Written by the hosted agent' } });
+      const project = await client.callTool({ name: 'create_project', arguments: { kind: 'root', name: 'Hosted e2e project' } });
+      expect(project.isError).not.toBe(true);
+      const projectId = (JSON.parse((project.content as { text: string }[])[0]!.text) as { project: { id: string } }).project.id;
+      await page.goto(`/projects/${projectId}`);
+      await expect(page.getByRole('heading', { name: 'Hosted e2e project' }).first()).toBeVisible();
+      const created = await client.callTool({ name: 'create_task', arguments: { projectId, title: 'Written by the hosted agent' } });
       expect(created.isError).not.toBe(true);
       // No reload: the session-scoped event stream carries it.
       await expect(page.getByText('Written by the hosted agent')).toBeVisible();
@@ -163,5 +171,15 @@ test('the owner signs in, connects an agent by address, and the agent signs in a
     await page.getByRole('link', { name: 'Settings' }).first().click();
     await page.getByRole('main').getByRole('link', { name: 'AI & Agents' }).click();
     await expect(signInForm(page)).toBeVisible();
+  });
+
+  await test.step('Sign out in Settings ends the session', async () => {
+    await signIn(page, OWNER_EMAIL);
+    await expect(page).toHaveURL(new RegExp(`^${ORIGIN}/`));
+    await page.goto('/settings');
+    await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+    await expect(page).toHaveURL(`${ORIGIN}/auth/signed-out`);
+    await expect(page.getByRole('heading', { name: 'You’re signed out' })).toBeVisible();
+    expect((await page.request.get(`${ORIGIN}/api/me`)).status()).toBe(401);
   });
 });

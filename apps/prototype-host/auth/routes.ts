@@ -48,6 +48,8 @@ export interface AuthRouteDependencies {
   owners: OwnerBinding;
   /** Overridable for tests; defaults to the WorkOS exchange. */
   exchange?: (code: string, verifier: string) => Promise<SignInUser>;
+  /** Runs after an owner's sign-in binds, before the session cookie is set. */
+  onOwnerSignIn?: (user: SignInUser) => Promise<void>;
   now?: () => number;
 }
 
@@ -108,12 +110,18 @@ export const createAuthRoutes = (dependencies: AuthRouteDependencies) => {
       }
 
       await owners.bind(user.id, user.email);
+      await dependencies.onOwnerSignIn?.(user);
       response.writeHead(302, {
         location: '/',
         'set-cookie': [clearLogin, sessionCookie(config.cookieSecret, config.publicOrigin, { sub: user.id, email: user.email, expiresAt: now() + SESSION_MS })],
         'cache-control': 'no-store',
       });
       response.end();
+      return;
+    }
+
+    if (url.pathname === '/auth/signed-out' && method === 'GET') {
+      page(response, 200, 'You’re signed out', '<p>You’re signed out of this workspace in this browser.</p><p><a href="/auth/login">Sign in again</a></p>');
       return;
     }
 

@@ -70,6 +70,7 @@ describe('browser sign-in exchange', () => {
       id: issuer.userIdFor('owner@example.com'),
       email: 'owner@example.com',
       emailVerified: true,
+      name: 'Owner Example',
     });
   });
 

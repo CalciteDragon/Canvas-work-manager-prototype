@@ -38,7 +38,16 @@ interface PendingCode {
   challenge: string | undefined;
   resource: string | undefined;
   clientId: string;
+  /** The profile name AuthKit would return; defaults to one made from the email. */
+  name?: string;
 }
+
+const titleCase = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1);
+/** `owner@example.com` → `Owner Example`, so tests can expect a stable profile name. */
+const defaultName = (email: string): string => {
+  const [local = '', domain = ''] = email.split('@');
+  return [local, domain.split('.')[0] ?? ''].filter(Boolean).map(titleCase).join(' ');
+};
 
 const s256 = (verifier: string): string => createHash('sha256').update(verifier).digest('base64url');
 
@@ -164,6 +173,7 @@ export const startFakeIssuer = async (options: { port?: number; host?: string; d
         challenge: form.get('code_challenge') || undefined,
         resource: undefined,
         clientId: form.get('client_id') ?? '',
+        ...(form.get('name') ? { name: form.get('name')! } : {}),
       });
       return redirectWithCode(response, form.get('redirect_uri') ?? '', code, form.get('state'));
     }
@@ -179,7 +189,14 @@ export const startFakeIssuer = async (options: { port?: number; host?: string; d
       }
       const email = pending.email.trim().toLowerCase();
       return send(response, 200, {
-        user: { object: 'user', id: fakeUserId(email), email, email_verified: !email.startsWith('unverified') },
+        user: {
+          object: 'user',
+          id: fakeUserId(email),
+          email,
+          email_verified: !email.startsWith('unverified'),
+          first_name: (pending.name ?? defaultName(email)).split(' ')[0] ?? null,
+          last_name: (pending.name ?? defaultName(email)).split(' ').slice(1).join(' ') || null,
+        },
         access_token: 'fake-session-token',
       });
     }

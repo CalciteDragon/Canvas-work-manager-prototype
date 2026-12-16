@@ -12,7 +12,7 @@ import { createAgentTokenVerifier } from './auth/authkit.ts';
 import { loadOwnerBinding, ownerBindingPath } from './auth/owner-binding.ts';
 import { SESSION_COOKIE, sealValue } from './auth/session.ts';
 import type { HostedHostConfig } from './config.ts';
-import { buildHostedHost } from './hosted-host.ts';
+import { HOSTED_FIRST_BOOT, buildHostedHost } from './hosted-host.ts';
 import { start, stop } from './main.ts';
 import { loadPersistence } from './persistence/store.ts';
 import { startFakeIssuer, type FakeIssuer } from './test/fake-issuer.ts';
@@ -57,7 +57,7 @@ const startRig = async (options: { bindOwner?: boolean; ownerEmails?: string[] }
   await writeFile(join(directory, 'secret.txt'), 'outside the web root');
 
   const dataPath = join(directory, 'data.json');
-  const persistence = await loadPersistence(dataPath, { ownerOnly: true });
+  const persistence = await loadPersistence(dataPath, HOSTED_FIRST_BOOT);
   const api = createApi(persistence, { localAgentTokens: false });
   const ownerEmails = new Set(options.ownerEmails ?? [OWNER]);
   const owners = await loadOwnerBinding(ownerBindingPath(dataPath), ownerEmails);
@@ -149,7 +149,7 @@ const mcpCall = (_rig: Rig, setup: AgentConnectionSetup, token: string | null, b
   });
 
 /** Drives the browser sign-in as a person would: /auth/login → AuthKit's form → /auth/callback. */
-const signIn = async (rig: Rig, email: string, tamper: { state?: string } = {}) => {
+const signIn = async (rig: Rig, email: string, tamper: { state?: string; name?: string } = {}) => {
   const login = await rig.request('/auth/login', { cookie: null });
   expect(login.status).toBe(302);
   const loginCookie = login.headers.get('set-cookie')!.split(';')[0]!;
@@ -161,6 +161,7 @@ const signIn = async (rig: Rig, email: string, tamper: { state?: string } = {}) 
     state: tamper.state ?? authorize.searchParams.get('state')!,
     code_challenge: authorize.searchParams.get('code_challenge')!,
     client_id: authorize.searchParams.get('client_id')!,
+    ...(tamper.name === undefined ? {} : { name: tamper.name }),
   });
   const back = await fetch(`${issuer.url}/user_management/login`, { method: 'POST', body: form, redirect: 'manual' });
   const callback = new URL(back.headers.get('location')!);
@@ -180,6 +181,28 @@ describe('browser sign-in (Slice 87)', () => {
     expect(session).toMatch(/Max-Age=2592000/);
     expect((await rig.request('/api/me', { cookie: session.split(';')[0]! })).status).toBe(200);
     expect(JSON.parse(await readFile(ownerBindingPath(rig.dataPath), 'utf8')).owners).toEqual([{ sub: issuer.userIdFor(OWNER), email: OWNER }]);
+  });
+
+  it('names the owner from their sign-in instead of the sample persona, and leaves a chosen name alone', async () => {
+    const rig = await startRig({ bindOwner: false });
+    const done = await signIn(rig, OWNER);
+    const cookie = done.headers.getSetCookie().find((c) => c.startsWith(`${SESSION_COOKIE}=`))!.split(';')[0]!;
+    const me = (await (await rig.request('/api/me', { cookie })).json()) as { user: { name: string } };
+    expect(me.user.name).toBe('Owner Example');
+    expect(JSON.parse(await readFile(rig.dataPath, 'utf8')).users[0].name).toBe('Owner Example');
+
+    // Signing in again with a different profile name keeps the name the workspace already has.
+    await signIn(rig, OWNER, { name: 'Someone Else' });
+    expect(JSON.parse(await readFile(rig.dataPath, 'utf8')).users[0].name).toBe('Owner Example');
+  });
+
+  it('answers a signed-out page that offers to sign in again', async () => {
+    const rig = await startRig();
+    const response = await rig.request('/auth/signed-out', { cookie: null });
+    expect(response.status).toBe(200);
+    const html = await response.text();
+    expect(html).toContain('You’re signed out');
+    expect(html).toContain('href="/auth/login"');
   });
 
   it('gives a non-owner the private page and no session', async () => {
@@ -300,10 +323,13 @@ describe('hosted surface: no local rig, no local credentials (Slice 87)', () => 
     }
   });
 
-  it('seeds the first boot with the owner only and no connections', async () => {
+  it('starts the first boot as an empty workspace for the owner only: no sample projects, tasks or connections', async () => {
     const rig = await startRig();
     const document = JSON.parse(await readFile(rig.dataPath, 'utf8'));
     expect(document.users.map(({ id }: { id: string }) => id)).toEqual(['user-demo']);
+    expect(document.workspaces).toHaveLength(1);
+    expect(document.projects).toEqual([]);
+    expect(document.tasks).toEqual([]);
     expect(document.agentConnections).toEqual([]);
   });
 });

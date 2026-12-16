@@ -42,3 +42,8 @@ SDK client's own OAuth flow; the real AuthKit is first exercised at Slice 87's G
 
 More than one person needs the hosted workspace (accounts and a real database), or AuthKit stops
 meeting Claude's connector requirements.
+
+**Amended, 2026-12-16 (Slice 87, before Gate 2).** Tyler asked to fix two friction notes from real
+use. The hosted first boot now starts **empty** (the `empty` seed, owner only) instead of the
+personal-workspace sample, and the owner's first sign-in replaces "Demo User" with their AuthKit
+profile name. Settings gained an Account group with Sign out.

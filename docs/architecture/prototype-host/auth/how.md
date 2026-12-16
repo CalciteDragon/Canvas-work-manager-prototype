@@ -16,7 +16,8 @@ folder runs. With `hosted`, it reads:
 | `CWM_BIND_ADDRESS` | Default `0.0.0.0` |
 
 A missing or malformed value throws `HostConfigError` naming the variable. Then
-`loadPersistence(…, { ownerOnly: true })` seeds a missing file with the owner persona only
+`loadPersistence(…, HOSTED_FIRST_BOOT)` seeds a missing file from the `empty` seed, cut to the
+owner persona (no sample projects or tasks)
 ([prototype-data](../../prototype-data/overview.md)). `createApi(…, { localAgentTokens: false })`
 builds no `PrototypeAgentAuthenticator`. `loadOwnerBinding(ownerBindingPath(dataFile))` reads
 `auth.json`. `buildHostedHost` returns the parts `start` listens with on `CWM_BIND_ADDRESS`.
@@ -34,7 +35,10 @@ CORS headers are sent.
 minutes. A bad or expired state gets 400 "Sign-in expired". A failed exchange gets 502. A
 non-owner or an unverified email gets 403 "This workspace is private", with no cookie and no
 binding. The owner gets `cwm_session` (`Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000`, plus
-`Secure` on `https`) and a redirect to `/`.
+`Secure` on `https`) and a redirect to `/`. On that sign-in, `onOwnerSignIn` replaces the seed's
+placeholder name ("Demo User") with the AuthKit profile's first and last name, or the email's
+name part; a name the owner already has is left alone. `GET /auth/signed-out` is the page the
+app's Sign out lands on after `POST /auth/logout`.
 
 **API.** `hostedIdentity` answers `actor` and `user` for every `/api/*` route, `/api/me`
 included. It reads `cwm_session` only. A session counts only if its signature checks out, it

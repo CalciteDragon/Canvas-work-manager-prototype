@@ -15,6 +15,16 @@ import { MCP_PREFIX, METADATA_PREFIX, createHostedMcpHandler, createResourceMeta
 import type { Persistence } from './persistence/store.ts';
 import { healthRoutes, type HostedRequestOptions, type RawRouteTable, type RouteTable } from './router.ts';
 import { createStaticHandler } from './static.ts';
+import { PERSONAS } from '@cwm/prototype-data';
+
+/**
+ * How the hosted host's first boot writes the data file: an empty workspace (the `empty` seed),
+ * cut to its owner. No sample projects or tasks, and no other personas.
+ */
+export const HOSTED_FIRST_BOOT = { ownerOnly: true, seed: 'empty' } as const;
+
+/** The seed's placeholder name for the owner, which the owner's own name replaces on sign-in. */
+const PLACEHOLDER_NAME = PERSONAS[0]!.user.name;
 
 /**
  * The hosted host's composition (Slice 87): everything `main.ts` mounts when `CWM_MODE=hosted`,
@@ -73,9 +83,20 @@ export const buildHostedHost = (dependencies: HostedHostDependencies): HostedHos
     },
   });
 
+  // The owner's first sign-in replaces the seed's "Demo User" with their profile name (or their
+  // email's name part). A name the workspace already has is never overwritten.
+  const nameOwner = async (user: SignInUser): Promise<void> =>
+    persistence.unitOfWork.run(async () => {
+      const owner = ownerOf(persistence.store.snapshot());
+      if (owner.name !== PLACEHOLDER_NAME) return;
+      const name = user.name ?? user.email.split('@')[0]!;
+      await persistence.users.update({ ...owner, name });
+    });
+
   const auth = createAuthRoutes({
     config,
     owners,
+    onOwnerSignIn: nameOwner,
     ...(dependencies.exchange ? { exchange: dependencies.exchange } : {}),
     ...(dependencies.now ? { now: dependencies.now } : {}),
   });

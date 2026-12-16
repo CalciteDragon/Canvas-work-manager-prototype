@@ -19,7 +19,8 @@ the fake AuthKit in `test/fake-issuer.ts` · **Parent:** [prototype-host](../ove
   stops the start and names the variable.
 - Browser sign-in: `GET /auth/login` sends the browser to AuthKit with PKCE.
   `GET /auth/callback` exchanges the code server-side and admits only a verified email on
-  `CWM_OWNER_EMAILS`. `POST /auth/logout` clears the cookie.
+  `CWM_OWNER_EMAILS`, and names the owner from their profile on first sign-in. `POST /auth/logout`
+  clears the cookie; `GET /auth/signed-out` confirms it.
 - Record each admitted WorkOS user id in the owner binding, `auth.json` beside the data file.
 - Resolve every hosted `/api/*` request and the event stream from the `cwm_session` cookie alone.
   Every signed-in request acts as the document's first user, the **owner**.

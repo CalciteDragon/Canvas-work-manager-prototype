@@ -5,7 +5,7 @@ import type { AddressInfo } from 'node:net';
 import { SimulatedClock } from '@cwm/domain';
 import { createRequestHandler, healthRoutes, type HostedRequestOptions, type RawRouteTable, type RouteTable } from './router.ts';
 import { readHostConfig, readHostMode } from './config.ts';
-import { buildHostedHost } from './hosted-host.ts';
+import { HOSTED_FIRST_BOOT, buildHostedHost } from './hosted-host.ts';
 import { loadOwnerBinding, ownerBindingPath } from './auth/owner-binding.ts';
 import { aiProviderFor, createApi, toolRegistryFor } from './api/services.ts';
 import { createApiRoutes } from './api/routes.ts';
@@ -191,7 +191,7 @@ if (isDirectRun) {
     // Loading the data file after the port means a broken or missing document fails the
     // start loudly, rather than surfacing as a 500 on the first request.
     const config = readHostConfig();
-    const persistence = await loadPersistence(undefined, { ownerOnly: config.mode === 'hosted' });
+    const persistence = await loadPersistence(undefined, config.mode === 'hosted' ? HOSTED_FIRST_BOOT : {});
 
     // The clock and the AI provider are built here, not inside `createApi`, because the
     // development panel has to hold the *same instances* the services are wired with —

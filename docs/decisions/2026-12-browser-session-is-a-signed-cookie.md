@@ -26,8 +26,8 @@ beyond `auth.json`, at the cost of logout reaching only the browser that logs ou
 - A request is the owner only if the signature, the expiry and the binding in `auth.json` all hold.
 - Writes also need a same-origin `Origin` header (CSRF). The event stream needs the cookie and ends
   when it expires.
-- Logout (`POST /auth/logout`; the app has no control for it yet) clears the cookie in this
-  browser only. A copied cookie stays valid until it expires or
+- Sign out (Settings › Account, which posts `/auth/logout` and shows `/auth/signed-out`) clears
+  the cookie in this browser only. A copied cookie stays valid until it expires or
   `CWM_COOKIE_SECRET` is rotated, which signs everyone out.
 
 **Confidence**

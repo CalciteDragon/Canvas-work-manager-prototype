@@ -80,7 +80,7 @@ C4Component
 | `/projects/:projectId` | `ProjectWorkspaceShell` | A root opens on Home; a subproject on its work canvas |
 | `/calendar` | `CalendarPage` (lazy) | Not built yet (Slice 18): `UnavailablePage` with Go to Home, not in the sidebar, marks nothing current (Slice 85.4 RP); lazy since Slice 79 (Q8 (a)) |
 | `/search` | `SearchPage` (lazy) | Not built yet (Slice 21): as `/calendar` (Slice 85.4 RP); lazy since Slice 81 (Q12 (a)) |
-| `/settings` | `SettingsPage` (lazy) | Lazy since Slice 81 (Q12 (a)) |
+| `/settings` | `SettingsPage` (lazy) | Lazy since Slice 81 (Q12 (a)); an Account group with Sign out where `SIGN_OUT` is provided (hosted, Slice 87) |
 | `/settings/agents` | `AgentConnectionsPage` (lazy) | §53; lazy since Slice 79 (Q8 (a)) |
 | `/settings/archived-projects` | `ArchivedProjectsPage` (lazy) | Workspace recovery, independent of optional Archive pages; lazy since Slice 80 (Q1 (a)); its intro says sections and tasks are only in a project’s Archive (Slice 82.3 R4.3) |
 | `/prototype/design` | `DesignLabPage` (lazy) | §67 |

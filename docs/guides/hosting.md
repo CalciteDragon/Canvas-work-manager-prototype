@@ -55,8 +55,8 @@ Open the address. You are sent to AuthKit; sign in with an owner email. Each ver
 allowlisted email is bound to the workspace (`auth.json` beside the data file), and the session
 lasts 30 days. Taking an email off `CWM_OWNER_EMAILS` ends that person's access, browser and
 agents, once the service restarts.
-Anyone else who signs in sees "This workspace is private". The first boot starts from the personal
-workspace seed, with the owner only.
+Anyone else who signs in sees "This workspace is private". The workspace starts empty, and your
+first sign-in gives it your name from your WorkOS profile. Sign out is in Settings › Account.
 
 ## 5. Connect an agent
 
