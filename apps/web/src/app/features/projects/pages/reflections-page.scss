@@ -1,6 +1,7 @@
 @use '../../../../styles/breakpoints';
 
 :host {
+  container-type: inline-size;
   display: block;
 }
 
@@ -100,7 +101,7 @@
   justify-self: start;
 }
 
-@media (max-width: breakpoints.$compact) {
+@container (max-width: #{breakpoints.$compact}) {
   .reflections-page__header,
   .reflections-page__region-heading,
   .reflections-page__feed article header {
@@ -110,6 +111,7 @@
 
 // Slice 82.2 R6.1: the subject, projected into the composer's form above Add reflection.
 .reflections-page__picker {
+  min-width: 0;
   display: grid;
   gap: var(--space-2);
 }

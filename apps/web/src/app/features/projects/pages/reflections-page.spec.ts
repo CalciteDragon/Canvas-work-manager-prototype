@@ -329,7 +329,7 @@ describe('ReflectionsPage (§36)', () => {
     expect(query(fixture, '[data-reflections-count]')?.textContent?.trim()).toBe('1 reflection');
     expect(query(fixture, '.reflections-page__eyebrow')?.textContent?.trim()).toBe('Reflections');
     expect(query(fixture, '.reflections-page__description')?.textContent?.trim()).toBe('All of this project’s reflections, newest first.');
-    expect(query(fixture, '#reflections-compose-title')?.textContent?.trim()).toBe('Write a reflection on this page');
+    expect(query(fixture, '[data-reflections-composer-region] h2')?.textContent?.trim()).toBe('Write a reflection on this page');
     expect(query(fixture, '[data-reflections-container-name]')).toBeNull();
   });
 

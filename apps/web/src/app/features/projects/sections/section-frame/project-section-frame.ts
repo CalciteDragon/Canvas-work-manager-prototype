@@ -176,7 +176,7 @@ export class ProjectSectionFrame {
     projectHierarchyRevision: this.projectHierarchyRevision(),
     readOnly: this.readOnly(),
     sourceLink: null,
-    ...(this.section().type === 'task-list' ? { onOpenArchive: this.onOpenArchive() } : {}),
+    ...((this.section().type === 'task-list' || this.section().type === 'todos') ? { onOpenArchive: this.onOpenArchive() } : {}),
     ...(this.definition().summary ? { reportSummary: this.reportSummary } : {}),
     ...(this.definition().arrival
       ? { arrival: this.arrival(), reportArrival: this.reportArrival() ?? noReport, arrivalMayMove: this.arrivalMayMove() ?? neverMove }

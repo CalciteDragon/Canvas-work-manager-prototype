@@ -18,13 +18,13 @@ describe('SECTION_REGISTRY (§29)', () => {
     for (const { type, icon } of SECTION_REGISTRY) expect(ICON_NAMES as readonly string[], type).toContain(icon);
     const pageMarks = new Set<string>(PROJECT_PAGE_REGISTRY.map(({ icon }) => icon));
     for (const { type, icon } of SECTION_REGISTRY) {
-      if (type !== 'reflections') expect(pageMarks.has(icon), type).toBe(false);
+      if (type !== 'reflections' && type !== 'todos') expect(pageMarks.has(icon), type).toBe(false);
     }
     expect(definitionFor('task-list')?.icon).toBe('task-list');
   });
 
   it('ships the §30 section types that exist', () => {
-    expect(SECTION_REGISTRY.map((definition) => definition.type)).toEqual(['markdown', 'task-list', 'progress', 'reflections', 'timeline', 'recent-activity']);
+    expect(SECTION_REGISTRY.map((definition) => definition.type)).toEqual(['markdown', 'task-list', 'progress', 'reflections', 'timeline', 'recent-activity', 'todos', 'journal']);
   });
 
   it('gives every definition the members §29 pins', () => {

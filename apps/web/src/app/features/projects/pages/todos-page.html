@@ -39,7 +39,7 @@
           [class.todos__row--finished]="finished(item)"
           [appPinnedFailure]="store.rowErrors().get(idOf(item)) ?? null"
           [pinnedFailureSubject]="titleOf(item)"
-          [pinnedFailureSentence]="'todo-error-' + idOf(item)"
+          [pinnedFailureSentence]="errorPrefix + idOf(item)"
         >
           <!-- Slice 79, §31: an archived root writes nothing, so no checkbox, Complete or Delete.
                A cancelled task keeps its checkbox, which completes it (Slice 82.2 R6.3). -->
@@ -49,7 +49,7 @@
               type="checkbox"
               class="checkbox todos__toggle object-row__control"
               [checked]="item.task.status === 'done'"
-              [attr.aria-describedby]="store.rowErrors().has(idOf(item)) ? 'todo-error-' + idOf(item) : null"
+              [attr.aria-describedby]="store.rowErrors().has(idOf(item)) ? errorPrefix + idOf(item) : null"
               [attr.aria-disabled]="writesBlocked() ? 'true' : null"
               [attr.aria-label]="(item.task.status === 'done' ? 'Reopen task ' : 'Complete ') + item.task.title"
               (change)="toggle(item, $event)"
@@ -60,7 +60,7 @@
               type="button"
               class="button button--sm todos__complete object-row__tools"
               [attr.aria-disabled]="writesBlocked() ? 'true' : null"
-              [attr.aria-describedby]="store.rowErrors().has(idOf(item)) ? 'todo-error-' + idOf(item) : null"
+              [attr.aria-describedby]="store.rowErrors().has(idOf(item)) ? errorPrefix + idOf(item) : null"
               [attr.aria-label]="'Complete ' + titleOf(item)"
               (click)="complete(item)"
             >
@@ -116,7 +116,7 @@
           }
 
           @if (store.rowErrors().get(idOf(item)); as rowError) {
-            <app-failure-message data-todo-row-error class="todos__row-error" weight="inline" [failure]="rowError" live="alert" [sentenceId]="'todo-error-' + idOf(item)" />
+            <app-failure-message data-todo-row-error class="todos__row-error" weight="inline" [failure]="rowError" live="alert" [sentenceId]="errorPrefix + idOf(item)" />
           }
         </li>
       }

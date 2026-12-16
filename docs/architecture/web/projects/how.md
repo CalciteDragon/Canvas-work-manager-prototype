@@ -1,5 +1,17 @@
 # How the projects feature works
 
+## Todos and Journal sections
+
+Slice 89's `ProjectViewSection` reads the root Home page from the workspace store at every
+depth. Its Todos and Journal renderers each provide their own live store, draft and error state.
+A shortcut mounts the same view read-only. Removing a view leaves its source records intact.
+Todos uses the original owner for task writes and history, and passes Open archive through
+the section frame. Journal reads the full tree and writes to Home's first Reflections
+container. When Home has none, Add Reflections to Home creates it explicitly.
+The subject picker and failure messages use per-instance IDs so two views can coexist.
+
+## Canvas insertion
+
 The persistent end action uses a static `InsertionPoint` host after the drop list, projecting
 the labelled ghost button. Its end identity remains available to existing browser journeys;
 only before/gap points paint insertion overlays.
@@ -460,7 +472,7 @@ clears it too. The frame's alert describes Collapse.
 | `toolbarKeydown`, `toolbarFocusin` | functions | Roving toolbar movement and active tool on any focus entry | [API](../../../api/miscellaneous/functions.html#toolbarKeydown) |
 | `gridInsertionGaps` | function | Sparse grid gaps that can fit a supported width | [API](../../../api/miscellaneous/variables.html#gridInsertionGaps) |
 | `CanvasWriteResult` | type | Success, or the canvas create's `Failure` for its popup | [API](../../../api/miscellaneous/typealiases.html#CanvasWriteResult) |
-| `TaskListSection`, `ProgressSection`, `ReflectionsSection`, `TimelineSection`, `RecentActivitySection` | components | The five registered types beside Markdown | [API](../../../api/components/TaskListSection.html) |
+| `TaskListSection`, `ProgressSection`, `ReflectionsSection`, `TimelineSection`, `RecentActivitySection` | components | The original five registered types beside Markdown | [API](../../../api/components/TaskListSection.html) |
 | `MarkdownSection`, `MarkdownSectionBody` | components | Eager shell, deferred source rendering and awaited authoring | [API](../../../api/components/MarkdownSection.html) |
 | `placeholderTextOf` | function | Display-only simplification of escaped source for the eager placeholder | [API](../../../api/miscellaneous/variables.html#placeholderTextOf) |
 | `MarkdownSourceEditor` | component | Presentational draft, Preview and Save/Cancel requests | [API](../../../api/components/MarkdownSourceEditor.html) |

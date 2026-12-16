@@ -16,6 +16,8 @@ import { projectStatusLabel } from '../../../shared/projects/project-status-labe
 import { taskStatusLabel } from '../../tasks/task-meta';
 import { InstantPipe } from '../../../shared/dates/date-words.pipe';
 
+let nextJournal = 0;
+
 /** §36's root-wide Reflections page: one composer, a completed-work picker and the journal feed. */
 @Component({
   selector: 'app-reflections-page',
@@ -26,6 +28,9 @@ import { InstantPipe } from '../../../shared/dates/date-words.pipe';
   styleUrl: './reflections-page.scss',
 })
 export class ReflectionsPage implements ProjectPageRenderer {
+  /** Embedded journals on child pages use the root Home container. */
+  readonly embedded = input(false);
+  protected readonly instance = ++nextJournal;
   readonly projectId = input.required<ProjectId>();
   readonly pageId = input.required<ProjectPageId>();
   readonly projectLayoutMode = input<ProjectLayoutMode>('flow');

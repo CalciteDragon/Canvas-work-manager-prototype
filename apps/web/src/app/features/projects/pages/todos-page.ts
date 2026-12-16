@@ -29,6 +29,8 @@ import { TodosPageStore, isTodoFinished, todoIdOf, todoTitleOf } from './todos-p
 import { taskOwnerLink } from '../../../shared/projects/task-link';
 import { projectStatusLabel } from '../../../shared/projects/project-status-label';
 
+let nextTodos = 0;
+
 
 /**
  * §34's Todos page: **one root's whole tree, in due-date order**, with a link to the canvas that
@@ -51,6 +53,7 @@ import { projectStatusLabel } from '../../../shared/projects/project-status-labe
   styleUrl: './todos-page.scss',
 })
 export class TodosPage {
+  protected readonly errorPrefix = `todo-error-${++nextTodos}-`;
   readonly taskMeta = taskMeta;
   /** 85.1 R7: an overdue task row takes the danger edge and the word, as a Task List row does. */
   readonly overdue = (task: Task): boolean => isOverdue(task, Date.now());

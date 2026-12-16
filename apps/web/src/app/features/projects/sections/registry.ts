@@ -1,3 +1,4 @@
+import { ProjectViewSection } from './project-view-section';
 import type { Type } from '@angular/core';
 import type { IconName } from '../../../shared/components/icon/icon';
 import { sectionKindOf, type SectionKind } from '@cwm/contracts';
@@ -93,6 +94,8 @@ export const SECTION_REGISTRY: readonly SectionDefinition[] = [
   { type: 'reflections', kind: sectionKindOf('reflections'), displayName: 'Reflections', icon: 'reflections', createDefaultConfig: () => ({}), component: ReflectionsSection },
   { type: 'timeline', kind: sectionKindOf('timeline'), displayName: 'Timeline', icon: 'timeline', createDefaultConfig: () => ({}), component: TimelineSection },
   { type: 'recent-activity', kind: sectionKindOf('recent-activity'), displayName: 'Recent Activity', icon: 'activity', createDefaultConfig: () => ({}), component: RecentActivitySection },
+  { type: 'todos', kind: sectionKindOf('todos'), displayName: 'Todos', icon: 'todos', createDefaultConfig: () => ({}), component: ProjectViewSection },
+  { type: 'journal', kind: sectionKindOf('journal'), displayName: 'Journal', icon: 'digest', createDefaultConfig: () => ({}), component: ProjectViewSection },
 ];
 
 /**
