@@ -9,7 +9,8 @@ returning it. `projects.update(id, { status })` is the existing Restore write us
 The top-right gear links to `/settings`. Appearance there controls Light, Dark and Match
 device through `ThemeService`. The user icon and name link to `/settings/account`, also
 available from Settings. Its lazy `AccountPage` reads `IDENTITY_PROVIDER` and shows name,
-workspace, role (by owner ID) and creation date in both builds. A failed read offers a retry.
+workspace and role (by owner ID) in both builds. A failed read offers a retry. The seed’s
+fixed user timestamp cannot establish when the owner signed up.
 
 ## Runtime flow
 

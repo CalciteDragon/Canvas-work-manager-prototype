@@ -68,6 +68,7 @@ describe('the §68 route map', () => {
     const page = router.routeNativeElement!;
     expect(page.querySelector('h1')?.textContent).toBe('Account');
     expect(page.textContent).toContain('Demo User Workspace');
+    expect(Array.from(page.querySelectorAll('dt'), label => label.textContent)).toEqual(['Name', 'Workspace', 'Role']);
     expect(page.textContent).toContain('Owner');
     expect(page.textContent).not.toContain('user-demo');
   });
