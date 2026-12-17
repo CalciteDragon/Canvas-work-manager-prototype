@@ -178,10 +178,10 @@ describe('TaskListSection (§30, §66)', () => {
       expect((await owner({ project: signal(project({})) })).owner).toEqual({ kind: 'Project', name: 'Client migration' });
     });
 
-    it('is a workstream when the workspace project is nested', async () => {
+    it('is a work item when the workspace project is nested', async () => {
       const kitchen = project({ kind: 'subproject', parentProjectId: 'project-root', name: 'Kitchen' });
       const drawn = await owner({ project: signal(kitchen) });
-      expect(drawn.owner).toEqual({ kind: 'Workstream', name: 'Kitchen' });
+      expect(drawn.owner).toEqual({ kind: 'Work item', name: 'Kitchen' });
       expect(drawn.text).toContain('Kitchen');
       expect(drawn.text).not.toContain('project-a');
     });

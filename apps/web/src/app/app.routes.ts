@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { DashboardPage } from './features/dashboard/dashboard-page';
 import { ProjectWorkspaceShell } from './features/projects/project-workspace-shell';
+import { projectRouteContext } from './features/projects/project-route-context';
 import { NotFoundPage } from './shared/components/placeholder-page/not-found-page';
 
 /**
@@ -34,8 +35,10 @@ export const routes: Routes = [
   {
     path: 'projects/:projectId/pages/:pageKind',
     component: ProjectWorkspaceShell,
+    resolve: { prefetchedProject: projectRouteContext },
+    runGuardsAndResolvers: (from, to) => from.paramMap.get('projectId') !== to.paramMap.get('projectId'),
   },
-  { path: 'projects/:projectId', component: ProjectWorkspaceShell },
+  { path: 'projects/:projectId', component: ProjectWorkspaceShell, resolve: { prefetchedProject: projectRouteContext } },
   {
     path: 'calendar',
     title: 'Calendar',

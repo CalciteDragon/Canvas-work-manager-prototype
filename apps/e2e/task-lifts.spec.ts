@@ -135,3 +135,31 @@ for (const theme of themes) {
     });
   }
 }
+
+test('a primary click on blank project space clears the desktop task selection', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await seed('overdue-chaos');
+  const root = await createRoot('Blank space task details');
+  const list = await addSection(root.id, { type: 'task-list' });
+  for (const title of ['First task', 'Second task']) {
+    await api.post('/api/tasks', { projectId: root.id, sectionId: list.id, title });
+  }
+  await page.goto(`/projects/${root.id}`);
+  const drawer = page.locator('[data-task-drawer]');
+  const first = page.getByRole('button', { name: 'First task, open details' });
+  const second = page.getByRole('button', { name: 'Second task, open details' });
+  await first.click();
+  await expect(first).toHaveAttribute('aria-current', 'true');
+  await drawer.getByRole('heading', { name: 'First task' }).click();
+  await expect(drawer).toBeVisible();
+
+  await second.click();
+  await expect(second).toHaveAttribute('aria-current', 'true');
+  await expect(drawer.getByRole('heading', { name: 'Second task' })).toBeVisible();
+  await page.locator('.project-header').click({ position: { x: 8, y: 80 } });
+  await expect(drawer).toHaveCount(0);
+  await expect(page.locator('[data-task-title][aria-current="true"]')).toHaveCount(0);
+
+  await second.click();
+  await expect(drawer).toBeVisible();
+});

@@ -1,4 +1,4 @@
-import { NgComponentOutlet } from '@angular/common';
+import { NgComponentOutlet, NgTemplateOutlet } from '@angular/common';
 import { Location } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -14,6 +14,8 @@ import {
   input,
   signal,
   untracked,
+  viewChild,
+  type TemplateRef,
 } from '@angular/core';
 import { DestroyRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -29,7 +31,6 @@ import { SHELL_COMMANDS } from '../../core/shell/shell-commands';
 import { ReceiptToast } from '../../core/history/receipt-toast';
 import { FailureMessage } from '../../shared/feedback/failure-message';
 import { UnavailablePage } from '../../shared/components/unavailable-page/unavailable-page';
-import type { BreadcrumbItem } from '../../shared/components/breadcrumb/breadcrumb';
 import type { Failure } from '../../shared/feedback/failure';
 import { Toast } from '../../shared/feedback/toast';
 import { archivedHereFeedback, createdSubjectOf, createdUnderFeedback, restoredProjectFeedback } from './history/history-feedback';
@@ -37,6 +38,8 @@ import { ProjectHistoryControls } from './history/project-history-controls';
 import { ProjectHistoryStore } from './history/project-history-store';
 import { ArchivedBanner } from './archived-banner';
 import { ProjectHeader } from './project-header';
+import type { ProjectRouteContext } from './project-route-context';
+import { ProjectCanvas } from './project-canvas';
 import type { ProjectPageRendererInputs } from './project-page-contract';
 import {
   navigablePages,
@@ -132,7 +135,7 @@ const HISTORY_FOCUS_MS = 5000;
 @Component({
   selector: 'app-project-workspace-shell',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgComponentOutlet, FailureMessage, UnavailablePage, ProjectHeader, ProjectHistoryControls, Toast, WorkCreateDialog, RouterLink, ArchivedBanner],
+  imports: [NgComponentOutlet, NgTemplateOutlet, FailureMessage, UnavailablePage, ProjectHeader, ProjectHistoryControls, Toast, WorkCreateDialog, RouterLink, ArchivedBanner],
   // `providers`, not `viewProviders`: the page renderers are mounted through `NgComponentOutlet`,
   // and every writer store inside them must resolve the header's history as its reporter
   // (Slice 41). The inert root default would otherwise hide a wiring mistake.
@@ -155,6 +158,7 @@ export class ProjectWorkspaceShell {
   readonly toast = new ReceiptToast();
   /** Bound from the route by `withComponentInputBinding()` (§68). */
   readonly projectId = input.required<ProjectId>();
+  readonly prefetchedProject = input<ProjectRouteContext | null>(null);
   /** Absent on `/projects/:projectId`, which means "this project's canonical page". */
   readonly pageKind = input<string | undefined>(undefined);
 
@@ -187,6 +191,7 @@ export class ProjectWorkspaceShell {
   private workCreateReturn: HTMLElement | null = null;
   private readonly heldRequest = signal<{ readonly projectId: ProjectId; readonly request: ProjectPlaceRequest } | null>(null);
   private workCreateRootId: ProjectId | null = null;
+  private workCreateProjectId: ProjectId | null = null;
   readonly workCreateBlocked = computed(() => {
     const root = this.store.root();
     return root?.status === 'archived' ? `unavailable while ${root.name} is archived` : null;
@@ -204,10 +209,10 @@ export class ProjectWorkspaceShell {
    * the dialog. A create that answers after the person left this project moves nothing; it reads the
    * router, since the shell that started it may be gone (a page URL is the other route config).
    */
-  readonly createPage = async (parentId: ProjectId, name: string): Promise<Failure | null> => {
+  readonly createPage = async (parentId: ProjectId, name: string, workItem = false): Promise<Failure | null> => {
     const from = this.projectId();
     const parentName = this.store.root()?.name ?? '';
-    const report = await this.store.createPage(parentId, name);
+    const report = await this.store.createPage(parentId, name, workItem);
     if ('sentence' in report) return report;
     if (!this.destroyed) { this.workCreateReturn = null; this.closeWorkCreate(); }
     await this.shellCommands?.refreshProjects().catch(() => undefined);
@@ -292,21 +297,6 @@ export class ProjectWorkspaceShell {
   });
 
   /**
-   * The header's path (Slice 81, L7-004): a workstream's ancestors from the root, then itself; on a
-   * root's other pages, the root then the page. None on a root's first page, where one step would
-   * repeat the heading.
-   */
-  readonly headerPath = computed<readonly BreadcrumbItem[]>(() => {
-    const project = this.store.project();
-    if (project === null) return [];
-    const step = ({ id, name }: Project): BreadcrumbItem => ({ label: name, link: ['/projects', id] });
-    if (project.kind === 'subproject') return [...this.store.breadcrumbs().map(step), { label: project.name, link: null }];
-    const kind = this.activeKind();
-    if (kind === null || kind === canonicalPageKindFor(project.kind)) return [];
-    return [step(project), { label: pageDefinitionFor(kind)?.label ?? kind, link: null }];
-  });
-
-  /**
    * The header's h1 on a root's other pages (Slice 81, Q6 (i)): the page's name, which the path's
    * last step repeats; `null` on the root's first page and on a workstream, where the h1 is the
    * project's name.
@@ -342,6 +332,39 @@ export class ProjectWorkspaceShell {
     const readOnly = this.store.root()?.status === 'archived';
     return { ...context, readOnly, restoreBlocked: readOnly || this.store.projectWritePending() };
   });
+
+  private readonly pageOutlet = viewChild(NgComponentOutlet);
+  readonly canvasRendered = computed(() => this.rendered()?.component === ProjectCanvas);
+  readonly outletInputs = computed(() => {
+    const inputs = this.rendererInputs();
+    return inputs && this.canvasRendered() ? { ...inputs, layoutToolsInHeader: true } : inputs;
+  });
+
+  /** The canvas owns its picker behavior; the pane toolbar supplies its visual location. */
+  canvasLayoutTools(): TemplateRef<unknown> | null {
+    if (!this.canvasRendered()) return null;
+    const page = this.pageOutlet()?.componentInstance;
+    return page instanceof ProjectCanvas ? page.layoutTools() : null;
+  }
+
+  // Only a click directly on blank workspace surfaces dismisses the task, not a click on their
+  // descendants (controls, card content, another task, or the detail drawer).
+  protected deselectTaskFromBackground(event: MouseEvent): void {
+    if (event.defaultPrevented || event.button !== 0 || event.detail === 0 || !this.drawerCoordinator.open()) return;
+    if (event.target instanceof HTMLElement && event.target.hasAttribute('data-task-deselect-surface')) {
+      this.drawerCoordinator.close();
+    }
+  }
+
+  canAddSection(): boolean {
+    const page = this.pageOutlet()?.componentInstance;
+    return page instanceof ProjectCanvas && page.canAddSection();
+  }
+
+  addSection(opener: HTMLElement): void {
+    const page = this.pageOutlet()?.componentInstance;
+    if (page instanceof ProjectCanvas) page.appendSectionFrom(opener);
+  }
 
   readonly rendererInputs = computed<ProjectPageRendererInputs | null>(() => {
     const rendered = this.rendered();
@@ -446,12 +469,14 @@ export class ProjectWorkspaceShell {
     effect(() => {
       const loading = this.store.loading();
       const rootId = this.store.root()?.id ?? null;
-      if (loading || rootId !== this.workCreateRootId) {
+      const projectId = this.projectId();
+      if (loading || rootId !== this.workCreateRootId || projectId !== this.workCreateProjectId) {
         // A forced close leaves no lift on the stack (step 11's review).
         if (untracked(this.workCreateOpen)) { this.releaseWorkLift?.(); this.releaseWorkLift = null; }
         this.workCreateOpen.set(false);
       }
       this.workCreateRootId = rootId;
+      this.workCreateProjectId = projectId;
       // A tree request held while this project loaded is served once it has, after the close above, and
       // only for the project it was made on.
       const held = this.heldRequest();
@@ -472,7 +497,7 @@ export class ProjectWorkspaceShell {
     effect(() => {
       const projectId = this.projectId();
       untracked(() => {
-        void this.store.load(projectId);
+        void this.store.load(projectId, this.prefetchedProject());
         this.history.load(projectId);
       });
     });
@@ -593,6 +618,7 @@ export class ProjectWorkspaceShell {
    */
   private claimRoot(): void {
     this.workCreateRootId = this.store.root()?.id ?? null;
+    this.workCreateProjectId = this.projectId();
   }
 
   /** Holds a tree request while this project loads; `false` once it has, so the caller serves it now. */

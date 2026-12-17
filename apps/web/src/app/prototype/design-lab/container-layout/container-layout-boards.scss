@@ -152,6 +152,18 @@
   font-size: var(--font-size-sm);
 }
 
+// The desktop Add board's four end specimens fit their own column without shrinking the label.
+@media (width > breakpoints.$shell-narrow) {
+  .board--add app-lab-insertion[data-kind='end'] {
+    min-inline-size: 0;
+  }
+
+  .board--add ::ng-deep app-lab-insertion[data-kind='end'] .end {
+    max-inline-size: 100%;
+    padding-inline: min(var(--control-padding-inline), var(--space-2));
+  }
+}
+
 // Narrow: one column, each cell named. Below 48rem the product offers no grid gap and no resize (every placement is
 // full width), so those specimens go (design review round 2, item 11).
 @media (max-width: breakpoints.$shell-narrow) {
@@ -170,9 +182,21 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .board__cell--picker {
+    justify-items: start;
+    padding-block-end: calc(var(--space-6) * 3);
+  }
+
+  .board--picker ::ng-deep .picker__segment {
+    position: static;
+  }
+
   .board--picker ::ng-deep .picker__tip {
+    inset-inline-start: 0;
+    inset-inline-end: auto;
     inline-size: max-content;
-    max-inline-size: calc(var(--space-6) * 6);
+    max-inline-size: 100%;
+    box-sizing: border-box;
     white-space: normal;
   }
 

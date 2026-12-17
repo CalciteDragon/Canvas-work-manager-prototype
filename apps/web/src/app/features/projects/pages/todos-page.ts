@@ -24,7 +24,7 @@ import { Toast } from '../../../shared/feedback/toast';
 import { FailureMessage } from '../../../shared/feedback/failure-message';
 import { PinnedFailureDirective } from '../../../shared/feedback/pinned-failure.directive';
 import { ReceiptToast } from '../../../core/history/receipt-toast';
-import { taskRemovedFeedback, workstreamCompletedFeedback } from '../history/history-feedback';
+import { taskRemovedFeedback } from '../history/history-feedback';
 import { TodosPageStore, isTodoFinished, todoIdOf, todoTitleOf } from './todos-page-store';
 import { taskOwnerLink } from '../../../shared/projects/task-link';
 import { projectStatusLabel } from '../../../shared/projects/project-status-label';
@@ -34,7 +34,7 @@ let nextTodos = 0;
 
 /**
  * §34's Todos page: **one root's whole tree, in due-date order**, with a link to the canvas that
- * owns each row, a control to finish it, and reversible Delete for tasks.
+ * owns each row and reversible Complete and Delete controls for tasks.
  *
  * A list, not a canvas. There is no Quick Add, no Edit Layout Mode, no drag ordering and no
  * filter — §34 is explicit that "the order is the chronology" — and every row is a projection of
@@ -94,7 +94,7 @@ export class TodosPage {
 
   /** `data-todos-empty`'s sentence: the hidden count on an archived root, else the ordinary one. */
   readonly emptySentence = computed(() =>
-    hiddenCountSentence(this.store.hiddenCount(), 'todo', 'There is no work under this project yet — no tasks, and no workstreams.'),
+    hiddenCountSentence(this.store.hiddenCount(), 'todo', 'There is no work under this project yet — no tasks, and no work items.'),
   );
 
   /**
@@ -137,7 +137,7 @@ export class TodosPage {
   }
 
   kindLabel(item: ProjectTodoItem): string {
-    return item.kind === 'task' ? 'Task' : 'Workstream';
+    return item.kind === 'task' ? 'Task' : 'Work item';
   }
 
   statusOf(item: ProjectTodoItem): string {
@@ -197,26 +197,6 @@ export class TodosPage {
   /** The container to arrive at. A unit of work is its own destination and needs none. */
   fragmentOf(item: ProjectTodoItem): string | undefined {
     return item.kind === 'task' ? `section-${item.origin.sectionId}` : undefined;
-  }
-
-  async complete(item: ProjectTodoItem): Promise<void> {
-    if (this.writesBlocked()) return;
-    this.deleteRecovery.set(null);
-    this.toast.close('write');
-    const projectId = this.projectId();
-    const generation = this.recoveryGeneration;
-    const oldIndex = this.store.items().findIndex(candidate => this.idOf(candidate) === this.idOf(item));
-    const control = this.row(this.idOf(item))?.querySelector<HTMLElement>('[data-todo-complete]') ?? null;
-    const applied = await this.store.complete(item);
-    if (!applied || this.projectId() !== projectId || generation !== this.recoveryGeneration) return;
-    // §39's progress may have moved, and a completed unit of work moves the work tree too.
-    this.onProjectDataChange()();
-    if (item.kind === 'subproject') {
-      this.onProjectHierarchyChange()();
-      this.toast.show({ ...workstreamCompletedFeedback(item.project.name), link: { projectId: item.project.id, label: `Open ${item.project.name}` } },
-        this.store.lastFeedbackReport() ?? undefined, () => this.nextControl(oldIndex));
-      this.focusToast(control, projectId, generation);
-    }
   }
 
   /** Reset native checkbox state from the synchronous optimistic patch, before awaiting it. */
@@ -297,15 +277,10 @@ export class TodosPage {
     if (!applied) scheduleFocus(true);
   }
 
-  private row(id: string): HTMLElement | null {
-    return [...this.host.nativeElement.querySelectorAll<HTMLElement>('[data-todo-row]')]
-      .find(candidate => candidate.getAttribute('data-todo-id') === id) ?? null;
-  }
-
   private nextControl(index: number): HTMLElement | null {
     const rows = [...this.host.nativeElement.querySelectorAll<HTMLElement>('[data-todo-row]')];
     const ordered = [...rows.slice(index), ...rows.slice(0, index).reverse()];
-    return ordered.map(row => row.querySelector<HTMLElement>('[data-todo-toggle]:not([aria-disabled="true"]), [data-todo-complete]:not([aria-disabled="true"])')).find(control => control !== null)
+    return ordered.map(row => row.querySelector<HTMLElement>('[data-todo-toggle]:not([aria-disabled="true"])')).find(control => control !== null)
       ?? document.querySelector<HTMLElement>('main h1[data-page-heading]')
       ?? this.host.nativeElement.querySelector<HTMLElement>('[data-todos-page]');
   }

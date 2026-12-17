@@ -125,12 +125,12 @@ test('J4: an Undo refusal quotes once, names no ids and says the real repair', a
   await api.post('/api/projects', { workspaceId: 'workspace-demo', kind: 'subproject', parentProjectId: 'project-legacy', name: 'Old boxes' });
   await page.goto('/projects/project-legacy');
   await expect(heading(page)).toHaveText('Legacy attic');
-  await expect(page.locator('[data-history-undo]')).toHaveAttribute('aria-label', 'Undo: Restored "Legacy attic" and 1 workstream');
+  await expect(page.locator('[data-history-undo]')).toHaveAttribute('aria-label', 'Undo: Restored "Legacy attic" and 1 work item');
 
-  const { response } = await undoFromHeader(page, 'Restored "Legacy attic" and 1 workstream');
+  const { response } = await undoFromHeader(page, 'Restored "Legacy attic" and 1 work item');
   expect(response.ok()).toBe(false);
   const details = await toastDetails(page);
-  await expect(details).toContainText('Restored “Legacy attic” and 1 workstream. It can’t be undone: something it changed has changed since.');
+  await expect(details).toContainText('Restored “Legacy attic” and 1 work item. It can’t be undone: something it changed has changed since.');
   await expect(details.locator('li')).toHaveText(['Old boxes is live inside it, so it can’t go back to archived. Archive or move Old boxes, then try Undo again.']);
   await expect(details).not.toContainText(/\[project-/);
 });
@@ -180,10 +180,10 @@ test('J6: one casing per status, and the restore says Restored', async ({ page }
   await expect(banner(page)).toHaveCount(0);
   // At 1440 the facts are always shown; the Details toggle is a narrow-width control.
   await expect(page.locator('[data-project-status]')).toHaveText('On hold');
-  await page.getByRole('button', { name: /^More (project|workstream) actions$/ }).click();
+  await page.getByRole('button', { name: /^More (project|work item|page) actions$/ }).click();
   await expect(page.locator('[data-project-status-option]')).toHaveText(['Planning', 'Active', 'On hold', 'Completed']);
   await page.keyboard.press('Escape');
-  await expect(page.locator('[data-history-undo]')).toHaveAttribute('aria-label', 'Undo: Restored "Home renovation" and 3 workstreams');
+  await expect(page.locator('[data-history-undo]')).toHaveAttribute('aria-label', 'Undo: Restored "Home renovation" and 3 work items');
 });
 
 test('J7: an archived root’s Todos shows the hidden count alone, and one archived item is "1 item"', async ({ page }) => {
@@ -207,13 +207,13 @@ test('J8: a late archive refusal says nothing was archived and why', async ({ pa
   await page.goto(KITCHEN);
   await expect(heading(page)).toHaveText('Kitchen');
   await page.waitForLoadState('networkidle');
-  await page.getByRole('button', { name: /^More (project|workstream) actions$/ }).click();
-  await page.getByRole('menuitem', { name: /^Archive (project|workstream)…$/ }).click();
+  await page.getByRole('button', { name: /^More (project|work item|page) actions$/ }).click();
+  await page.locator('[data-project-archive]').click();
   await expect(page.locator('[data-project-archive-confirm]')).toBeVisible();
   await api.post('/api/projects', { workspaceId: 'workspace-demo', kind: 'subproject', parentProjectId: 'project-kitchen', name: 'Late drawers' });
   await page.locator('[data-project-archive-confirm-yes]').click();
   await expect(page.locator('[data-project-write-error]')).toContainText(
-    'Nothing was archived: the workstreams under “Kitchen” changed since the list was shown. Choose Archive again to see the current list.',
+    'Nothing was archived: the work items under “Kitchen” changed since the list was shown. Choose Archive again to see the current list.',
   );
 });
 
@@ -338,7 +338,7 @@ test.describe('J14 at 375 touch', () => {
   // Slice 85.1 R9 (Open question 7 (a)) changes this journey with intent: the path is one line (its parent
   // step), the h1 shares its row only with More, and Details ends the facts line under it, so the header is
   // read as seen: path, More, Details, then the history row. The h1's place is J9's in comb-fixes-85.
-  test('the phone header reads path, More, Details, then history', async ({ page }) => {
+  test('the phone has a persistent path and tab order through More, Details and history', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await seed('nested-projects');
     for (const url of ['/projects/project-cabinets', KITCHEN, RENOVATION]) {
@@ -348,7 +348,7 @@ test.describe('J14 at 375 touch', () => {
     await page.goto(KITCHEN);
     const header = page.locator('header.project-header');
     const toggle = header.locator('[data-project-details-toggle]');
-    const path = header.locator('nav[aria-label="Breadcrumb"]');
+    const path = page.locator('[data-top-path]');
     const toggleBox = (await toggle.boundingBox())!;
     const nameBox = (await heading(page).boundingBox())!;
     expect(toggleBox.y).toBeGreaterThanOrEqual(nameBox.y + nameBox.height - 1);
@@ -356,9 +356,10 @@ test.describe('J14 at 375 touch', () => {
     await expect(header.locator('[data-project-progress]')).toBeVisible();
     await toggle.click();
 
-    await path.locator('a').last().focus();
-    await page.keyboard.press('Tab');
-    await expect(header.locator('[data-project-more]')).toBeFocused();
+    await expect(path.getByRole('link', { name: 'Home renovation' })).toBeVisible();
+    await expect(path.locator('[aria-current=page]')).toHaveText('Kitchen');
+    await expect(header.getByRole('navigation', { name: 'Breadcrumb' })).toHaveCount(0);
+    await header.locator('[data-project-more]').focus();
     await page.keyboard.press('Tab');
     await expect(toggle).toBeFocused();
     await page.keyboard.press('Tab');

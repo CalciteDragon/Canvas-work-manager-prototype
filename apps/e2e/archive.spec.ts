@@ -284,7 +284,8 @@ test('Archive lists recoverable content only, and independently archived rows ke
 
   // Reload: the same ids and config come back from the persisted file.
   await page.reload();
-  await page.locator('[data-facts-open-archive]').click();
+  await page.locator('[data-project-more]').click();
+  await page.locator('[data-project-open-archive]').click();
   await expect(row(notes.id)).toBeVisible();
   assertProjection(await archiveItems(ROOT));
 

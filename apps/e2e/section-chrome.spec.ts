@@ -12,11 +12,9 @@ for (const theme of ['dark','light'] as const) test.describe(`Section chrome ${t
     const toolbar=frame.getByRole('toolbar',{name:'Markdown tools'});
     await expect(toolbar.locator('[tabindex="0"]')).toHaveCount(1);
     const rename=toolbar.getByRole('button',{name:'Rename Markdown',exact:true});
-    // Order (Gate 2 of Slice 82.2; Slice 85.5 adds Width after Move): Collapse, Move, Width, Rename, Settings, Remove.
+    // The width action now lives on the card edge; roving moves directly from Rename to Move.
     await expect(toolbar.getByRole('button',{name:'Collapse Markdown',exact:true})).toHaveAttribute('tabindex','0');
     await rename.focus();await page.keyboard.press('ArrowLeft');
-    await expect(toolbar.getByRole('button',{name:'Width of Markdown',exact:true})).toBeFocused();
-    await page.keyboard.press('ArrowLeft');
     await expect(toolbar.getByRole('button',{name:'Move Markdown',exact:true})).toBeFocused();
     await page.keyboard.press('End');await expect(toolbar.getByRole('button',{name:'Remove section Markdown',exact:true})).toBeFocused();
     await page.keyboard.press('Home');await expect(toolbar.getByRole('button',{name:'Collapse Markdown',exact:true})).toBeFocused();
@@ -52,8 +50,7 @@ test.describe('Section chrome touch',()=>{
   test.use({viewport:{width:375,height:812},hasTouch:true,isMobile:true});
   test('a title tap leaves rename to the explicit tool',async({page})=>{
     await page.goto('/projects/project-kitchen');const frame=page.getByRole('region',{name:'Markdown',exact:true}).first();await frame.getByRole('heading',{name:'Markdown',exact:true,level:2}).tap();await expect(frame.locator('input')).toHaveCount(0);
-    // Slice 85.1 R8 (changed with intent): the explicit tool is Rename in the Section menu.
-    await frame.getByRole('button',{name:'Section tools for Markdown',exact:true}).tap();await page.locator('[data-section-menu]:popover-open [data-section-menu-item="rename"]').tap();await expect(frame.locator('input')).toHaveValue('Markdown');
+    await frame.getByRole('button',{name:'Rename Markdown',exact:true}).tap();await expect(frame.locator('input')).toHaveValue('Markdown');
   });
 });
 
@@ -78,22 +75,11 @@ for (const touch of [false, true]) test.describe(touch ? 'Chrome at 375 touch' :
     for (const frame of await page.locator('[data-section-frame]').all()) {
       const heading = frame.locator('[data-section-title]'); const name = (await heading.textContent())!.trim();
       await expect(frame).toHaveAccessibleName(name); await expect(heading).toHaveAccessibleName(name);
-      if (touch) {
-        // Slice 85.1 R8 (changed with intent): on touch the tools are one Section button, at full opacity,
-        // named for its section, that hits itself; its Remove item carries the danger ink.
-        const open = frame.locator('[data-section-menu-open]');
-        await expect(open).toHaveAccessibleName(`Section tools for ${name}`);
-        expect(await open.evaluate(e => { let opacity = 1; for (let n: Element | null = e; n; n = n.parentElement) opacity *= Number(getComputedStyle(n).opacity); return opacity; })).toBeCloseTo(1, 4);
-        await open.scrollIntoViewIfNeeded();
-        expect(await open.evaluate(e => { const r = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); })).toBe(true);
-        await expect(frame.getByRole('toolbar')).toHaveCount(0);
-        continue;
-      }
       const tools = frame.getByRole('toolbar').locator('button');
       for (const tool of await tools.all()) {
         const facts = await tool.evaluate(tool => { let opacity = 1; for (let e: Element | null = tool; e; e = e.parentElement) opacity *= Number(getComputedStyle(e).opacity); return { opacity, expected: Number(getComputedStyle(tool).getPropertyValue('--canvas-chrome-rest-opacity')) }; });
         // Slice 82.2 R1.2: touch has no hover to raise the tools, so they rest at full opacity there.
-        expect(facts.opacity).toBeCloseTo(touch ? 1 : facts.expected, 4);
+        expect(facts.opacity).toBeCloseTo(touch ? 1 : 0, 4);
       }
       const remove = frame.locator('[data-section-remove]');
       // The same ink, to within a channel step: macOS Chromium rounds the mixed colour one step off (Slice 82.2 full run).

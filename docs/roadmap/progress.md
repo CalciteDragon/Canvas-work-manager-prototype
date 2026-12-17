@@ -13,7 +13,9 @@ verification follow-ups rather than feature slices.
 <!-- roadmap:begin -->
 ### Active
 
-_Nothing is active. Start one with `node scripts/roadmap.mjs start docs/roadmap/planned/<file>`._
+| Slice | Title | Summary | Plan |
+|---|---|---|---|
+| 98 | Slice 98 - Mobile verification and hosted release | Preserve desktop while checking touch flows and the main-to-Render release. | [98-mobile-release.md](active/98-mobile-release.md) |
 
 ### Planned
 
@@ -137,4 +139,12 @@ _Nothing is active. Start one with `node scripts/roadmap.mjs start docs/roadmap/
 | 87 | Slice 87 — Hosted workspace with agent OAuth | 2026-12-16 | Hosted workspace on Render: AuthKit sign-in, one owner, per-connection agent addresses with OAuth, empty first start, Sign out | [87-hosted-workspace-and-agent-oauth.md](completed/87-hosted-workspace-and-agent-oauth.md) |
 | 88 | Slice 88 — Agent-written daily digest | 2026-12-16 | A connected agent writes Home's daily digest through write_daily_digest; no API key anywhere | [88-agent-written-daily-digest.md](completed/88-agent-written-daily-digest.md) |
 | 89 | Slice 89 — One sidebar and flexible project pages | 2026-12-16 | Inline sidebar, Account and Settings, explicit hosted sign-in, named pages, workstream promotion, Todos and Journal sections and archive dialog | [89-flexible-pages.md](completed/89-flexible-pages.md) |
+| 90 | Slice 90 — Sidebar selection and page pane polish | 2026-12-17 | Slide one selection highlight between page rows and set a 300px page pane minimum | [90-sidebar-selection.md](completed/90-sidebar-selection.md) |
+| 91 | Slice 91 — Page pane controls | 2026-12-17 | Move history, layout, and archive into the page pane footer | [91-page-pane-controls.md](completed/91-page-pane-controls.md) |
+| 92 | Slice 92 — Animated project disclosures | 2026-12-17 | Animate project and sidebar expand/collapse actions with reduced-motion support | [92-project-disclosures.md](completed/92-project-disclosures.md) |
+| 93 | Slice 93 — Persistent top-bar navigation | 2026-12-17 | Move account controls down and show route breadcrumbs with Back and Forward | [93-shell-path.md](completed/93-shell-path.md) |
+| 94 | Slice 94 — Continuous project navigation | 2026-12-17 | Hold the active pane and breadcrumb until the next project context is ready | [94-project-handoff.md](completed/94-project-handoff.md) |
+| 95 | Slice 95 - Stable grid placement preview | 2026-12-17 | Stable Grid drag, quieter outlines, and one-step Back for section jumps | [95-stable-grid-drag.md](completed/95-stable-grid-drag.md) |
+| 96 | Slice 96 - Full-width Todos and Reflections | 2026-12-17 | Todos and Reflections fill the project track on desktop and mobile | [96-full-width-project-panes.md](completed/96-full-width-project-panes.md) |
+| 97 | Slice 97 - Work item rows are links in Todos | 2026-12-17 | Remove work-item Complete from Todos and preserve task toggles | [97-work-item-todo-actions.md](completed/97-work-item-todo-actions.md) |
 <!-- roadmap:end -->

@@ -218,8 +218,7 @@ test('a scrambled tree reads the same through the page, HTTP and MCP — and its
     await expect(arrived.locator('[data-section-collapse]')).toHaveAttribute('aria-expanded', 'true');
     // Slice 82.1: the link names the task, so its row is marked, focused and in view, rather than
     // the heading. Asserted here rather than in jsdom, which has no layout to scroll.
-    expect(
-      await page.evaluate((sectionId) => {
+    await expect.poll(() => page.evaluate((sectionId) => {
         const wrapper = document.querySelector(`[data-section-item][data-section-id="${sectionId}"]`);
         const row = wrapper?.querySelector('[data-task-arrived]');
         const box = row?.getBoundingClientRect();
@@ -227,8 +226,7 @@ test('a scrambled tree reads the same through the page, HTTP and MCP — and its
           focused: document.activeElement === row?.querySelector('[data-task-title]'),
           inView: box !== undefined && box.top >= 0 && box.bottom <= window.innerHeight,
         };
-      }, containerA.id),
-    ).toEqual({ focused: true, inView: true });
+      }, containerA.id)).toEqual({ focused: true, inView: true });
     // Arrival wrote nothing: the container is still collapsed for everyone else.
     expect(
       (await api<{ id: string; collapsed: boolean }[]>('GET', `/api/projects/${root.id}/sections`)).find(
@@ -248,21 +246,17 @@ test('a scrambled tree reads the same through the page, HTTP and MCP — and its
     await expect(page).toHaveURL(new RegExp(`/projects/${cabinets.id}$`));
     await page.goBack();
 
-    // ─── completing both kinds, read back canonically ──────────────────────────────────────
-    const completeRow = async (title: string) => {
-      const row = page.locator('[data-todo-row]', { has: page.locator('[data-todo-link]', { hasText: title }) });
-      await row.locator(title === 'Cabinets' ? '[data-todo-complete]' : '[data-todo-toggle]').click();
-      await expect(row.locator('[data-todo-status]')).toHaveText(title === 'Cabinets' ? 'Completed' : 'Done');
-    };
-    await completeRow('Later');
-    await completeRow('Cabinets');
+    const taskRow = page.locator('[data-todo-row]', { has: page.getByRole('link', { name: 'Later', exact: true }) });
+    await taskRow.locator('[data-todo-toggle]').click();
+    await expect(taskRow.locator('[data-todo-status]')).toHaveText('Done');
+    const workItemRow = page.locator('[data-todo-row]', { has: page.getByRole('link', { name: 'Cabinets', exact: true }) });
+    await expect(workItemRow.locator('button, input[type="checkbox"]')).toHaveCount(0);
 
     const laterTask = (await api<{ title: string; status: string; completedAt?: string }[]>('GET', `/api/tasks?projectId=${root.id}`))
       .find(({ title }) => title === 'Later');
     expect(laterTask?.status).toBe('done');
     expect(laterTask?.completedAt).toBeTruthy();
-    expect((await api<{ status: string }>('GET', `/api/projects/${cabinets.id}`)).status).toBe('completed');
-    // Completing a unit of work completes nothing beneath or above it.
+    expect((await api<{ status: string }>('GET', `/api/projects/${cabinets.id}`)).status).not.toBe('completed');
     expect((await api<{ status: string }>('GET', `/api/projects/${kitchen.id}`)).status).not.toBe('completed');
 
     // ─── an agent moves a descendant, and the open chronology follows (§62) ────────────────

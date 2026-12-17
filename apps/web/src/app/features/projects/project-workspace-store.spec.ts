@@ -116,7 +116,7 @@ describe('ProjectWorkspaceStore — the project context (§23, §26)', () => {
     expect(store.writeError()).toBeNull();
   });
 
-  it('creates a workstream under the chosen parent and reports the child receipt, then refreshes without live frames', async () => {
+  it('creates a work item under the chosen parent and reports the child receipt, then refreshes without live frames', async () => {
     const reporter = provideRecordingReporter();
     const { store, gateway } = storeWith({ projects: renovation() });
     await store.load('project-renovation' as ProjectId);
@@ -138,6 +138,16 @@ describe('ProjectWorkspaceStore — the project context (§23, §26)', () => {
     expect(result).toEqual(report);
     expect(reporter.reports()).toEqual([report]);
     expect(store.subprojectTree()[0]?.children.map((node) => node.project.name)).toContain('Paint samples');
+  });
+
+  it('creates a work item directly when the Add page checkbox is checked', async () => {
+    const { store, gateway } = storeWith({ projects: renovation() });
+    const parent = 'project-renovation' as ProjectId;
+    await store.load(parent);
+    await store.createPage(parent, 'Packing checklist', true);
+    expect(gateway.argumentTo('projects.create')).toEqual({
+      workspaceId: 'workspace-demo', kind: 'subproject', parentProjectId: parent, name: 'Packing checklist',
+    });
   });
 
   it('refuses empty names, unloaded context and unknown parents without requests', async () => {
@@ -411,7 +421,7 @@ describe('ProjectWorkspaceStore — the progress fact (§26, §39)', () => {
     expect(store.progress()).toBe(0);
   });
 
-  it('is empty when the read counts nothing, archived too (the domain’s answer for a root whose tasks sit in workstreams: progress-service.test.ts)', async () => {
+  it('is empty when the read counts nothing, archived too (the domain’s answer for a root whose tasks sit in work items: progress-service.test.ts)', async () => {
     const { store } = storeWith({ projects: [...renovation(), root('project-attic', 'Legacy attic', { status: 'archived' })] });
     await store.load('project-renovation' as ProjectId);
     expect(store.progress()).toBe('empty');
@@ -1198,7 +1208,7 @@ describe('ProjectWorkspaceStore — a group archive and its restore (Slice 80, R
 
   it('under an archived owner a late refusal says Restore first, because its list cannot change', async () => {
     const projects = [root('project-attic', 'Legacy attic', { status: 'archived' }), child('project-shelving', 'Legacy shelving', 'project-attic')];
-    const { store } = storeWith({ projects, failOn: { 'projects.update': new GatewayError('rule_violation', 409, 'project "project-shelving" still has live workstreams') } });
+    const { store } = storeWith({ projects, failOn: { 'projects.update': new GatewayError('rule_violation', 409, 'project "project-shelving" still has live work items') } });
     await store.load('project-shelving' as ProjectId);
 
     expect(await store.archive()).toBe(false);
@@ -1236,7 +1246,7 @@ describe('ProjectWorkspaceStore — a group archive and its restore (Slice 80, R
   });
 
   // Slice 82.3 R3.4: the shell words another owner's restore itself, so the write carries `feedback: 'own'`.
-  it('restoreOwner returns the write\'s report and how many workstreams came back', async () => {
+  it('restoreOwner returns the write\'s report and how many work items came back', async () => {
     const marker = { projectId: 'project-kitchen', status: 'active' };
     const kitchen = child('project-kitchen', 'Kitchen', 'project-renovation', { status: 'archived' });
     const cabinets = child('project-cabinets', 'Cabinets', 'project-kitchen', { status: 'archived', archivedWithProject: marker } as never);
@@ -1245,7 +1255,7 @@ describe('ProjectWorkspaceStore — a group archive and its restore (Slice 80, R
     const { store, gateway } = storeWith({ projects: [root('project-renovation', 'Home renovation'), kitchen, cabinets] });
     await store.load('project-cabinets' as ProjectId);
     const { archivedWithProject: _marker, ...revived } = cabinets as typeof cabinets & { archivedWithProject?: unknown };
-    const operation = { historyId: 'history-kitchen', actionId: 'action-1', operation: 'project.reactivate', revision: 4, label: 'Restored "Kitchen" and 1 workstream',
+    const operation = { historyId: 'history-kitchen', actionId: 'action-1', operation: 'project.reactivate', revision: 4, label: 'Restored "Kitchen" and 1 work item',
       createdAt: '2026-09-02T00:00:00.000Z', expiresAt: '2026-09-09T00:00:00.000Z' } as OperationReceipt;
     gateway.projects.update = async () => ({ project: { ...kitchen, status: 'active' as const }, operation, cascaded: [{ ...revived, status: 'active' as const } as typeof cabinets] });
 
@@ -1277,7 +1287,7 @@ describe('ProjectWorkspaceStore — a group archive and its restore (Slice 80, R
   it('words a late rule_violation as what to do, with the reason under Details, and re-reads the tree', async () => {
     const { store, gateway } = storeWith({
       projects: renovation(),
-      failOn: { 'projects.update': new GatewayError('rule_violation', 409, 'project "project-cabinets" still has live workstreams') },
+      failOn: { 'projects.update': new GatewayError('rule_violation', 409, 'project "project-cabinets" still has live work items') },
     });
     await store.load('project-cabinets' as ProjectId);
     const listsBefore = gateway.calls.filter(({ method }) => method === 'projects.list').length;
@@ -1286,21 +1296,21 @@ describe('ProjectWorkspaceStore — a group archive and its restore (Slice 80, R
     await TestBed.inject(ApplicationRef).whenStable();
 
     expect(store.writeError()).toEqual({
-      sentence: 'Nothing was archived: the workstreams under “Cabinets” changed since the list was shown. Choose Archive again to see the current list.',
-      reason: expect.stringContaining('still has live workstreams'),
+      sentence: 'Nothing was archived: the work items under “Cabinets” changed since the list was shown. Choose Archive again to see the current list.',
+      reason: expect.stringContaining('still has live work items'),
       refused: true,
     });
     expect(gateway.calls.filter(({ method }) => method === 'projects.list').length).toBeGreaterThan(listsBefore);
   });
 
-  it('re-reads the tree after a late refusal, so the next confirmation knows the new workstream', async () => {
+  it('re-reads the tree after a late refusal, so the next confirmation knows the new work item', async () => {
     const { store, gateway } = storeWith({ projects: renovation() });
     await store.load('project-cabinets' as ProjectId);
     expect(liveDescendantsOf(store)).toEqual([]);
     // An agent added a workstream since the last read; the domain refuses the archive.
     gateway.projects.update = async () => {
       Object.assign(gateway.options, { projects: [...renovation(), child('project-hinges', 'Hinges', 'project-cabinets')] });
-      throw new GatewayError('rule_violation', 409, 'project "project-cabinets" still has live workstreams');
+      throw new GatewayError('rule_violation', 409, 'project "project-cabinets" still has live work items');
     };
 
     expect(await store.archive()).toBe(false);

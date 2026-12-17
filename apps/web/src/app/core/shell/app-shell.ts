@@ -10,12 +10,17 @@ import {
   computed,
   effect,
   inject,
+  linkedSignal,
   signal,
   untracked,
   viewChild,
   type ElementRef,
 } from '@angular/core';
-import { Router, RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { filter, map } from 'rxjs';
+import { PageTravel } from './page-travel';
+import { workspacePath } from './workspace-path';
 import type { ProjectId } from '@cwm/contracts';
 import { SHELL_NARROW_BREAKPOINT } from '../layout/breakpoints';
 import { SHELL_COMMANDS, type ShellCommands } from './shell-commands';
@@ -24,6 +29,7 @@ import { ShellStore } from './shell-store';
 import { PinnedFailureSlot } from '../../shared/feedback/pinned-failure-slot';
 import { ToastSlot } from '../../shared/feedback/toast-slot';
 import { Sidebar } from './sidebar/sidebar';
+import type { BreadcrumbItem } from '../../shared/components/breadcrumb/breadcrumb';
 import { TopBar } from './top-bar/top-bar';
 
 /**
@@ -67,7 +73,7 @@ const isPlainLinkActivation = (event: MouseEvent, within: HTMLElement): boolean 
   selector: 'app-shell',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CdkTrapFocus, CdkScrollable, RouterOutlet, Sidebar, TopBar, PinnedFailureSlot],
-  providers: [ShellStore, { provide: SHELL_COMMANDS, useExisting: AppShell }],
+  providers: [ShellStore, PageTravel, { provide: SHELL_COMMANDS, useExisting: AppShell }],
   styleUrl: './app-shell.scss',
   templateUrl: './app-shell.html',
 })
@@ -76,6 +82,26 @@ export class AppShell implements ShellCommands {
   /** Where the person is inside a project (Slice 81, R2), handed to the presentational tree. */
   protected readonly navigation = inject(NavigationContext);
   private readonly router = inject(Router);
+  private readonly routeLeaf = () => {
+    let route = this.router.routerState.snapshot.root;
+    while (route.firstChild !== null) route = route.firstChild;
+    return route;
+  };
+  private readonly pathRoute = toSignal(this.router.events.pipe(
+    filter((event) => event instanceof NavigationEnd),
+    map(() => this.routeLeaf()),
+  ), { initialValue: this.routeLeaf() });
+  protected readonly path = linkedSignal<readonly BreadcrumbItem[] | null, readonly BreadcrumbItem[]>({
+    source: () => {
+      const route = this.pathRoute();
+      const place = this.navigation.place();
+      const projectId = route.paramMap.get('projectId');
+      if (projectId !== null && (place?.projectId !== projectId || place.status === 'loading')) return null;
+      return workspacePath(route, place);
+    },
+    computation: (path, previous) => path ?? previous?.value ?? [{ label: 'Project', link: null }],
+  });
+  protected readonly travel = inject(PageTravel);
   private readonly document = inject(DOCUMENT);
   private readonly injector = inject(Injector);
 

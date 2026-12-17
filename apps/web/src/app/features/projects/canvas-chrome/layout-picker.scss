@@ -113,6 +113,18 @@
   content: '';
 }
 
+:host-context(.project-header) .picker__tip {
+  inset-block: auto calc(100% + var(--space-2));
+  inset-inline-end: 0;
+  translate: none;
+
+  &::after {
+    inset: 100% 0 auto;
+    width: auto;
+    height: var(--space-2);
+  }
+}
+
 @keyframes picker-tip-in {
   from { opacity: 0; }
 }

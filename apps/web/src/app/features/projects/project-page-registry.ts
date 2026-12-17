@@ -109,12 +109,12 @@ export const resolveProjectPage = (input: {
       return {
         outcome: 'redirect',
         to: ['/projects', project.id],
-        reason: `“${project.name}” is a workstream with a single canvas, so it has no pages.${where}`,
+        reason: `“${project.name}” is a work item with a single canvas, so it has no pages.${where}`,
       };
     }
     const work = ownPages.find((page) => page.kind === 'work');
     return work === undefined
-      ? { outcome: 'unavailable', reason: 'This workstream has no canvas to show.' }
+      ? { outcome: 'unavailable', reason: 'This work item has no canvas to show.' }
       : { outcome: 'render', kind: 'work', pageId: work.id, component: ProjectCanvas };
   }
 

@@ -202,3 +202,5 @@ flow-vs-grid experiment picks one layout.
   200 px) is not taken; the narrow card's header folds instead (the canvas decision's round 3c amendment in the spec,
   §27).
 
+
+**Amendment (2026-12-16, Slice 95).** Grid targets use the pickup layout and a small dead band at row and column boundaries. The dashed placeholder still repacks the cards to show the actual result, but that repacking cannot change the targets. Outside release cancels; Flow keeps CDK's vertical sort. Hover outlines tint the existing card border softly on the fast motion token.

@@ -58,7 +58,7 @@ test.describe('J1: the drawer speaks product words', () => {
     });
   });
 
-  test('Alex’s own project and a workstream', async ({ page, context }) => {
+  test('Alex’s own project and a work item', async ({ page, context }) => {
     await start('nested-projects');
     const list = await api.post<{ id: string }>('/api/projects/project-alex-private/sections', { type: 'task-list' }, 'user-alex');
     await api.post('/api/tasks', { projectId: 'project-alex-private', sectionId: list.id, title: 'Book the ferry', dueAt: '2026-08-20T23:59:59.999Z' }, 'user-alex');
@@ -78,7 +78,7 @@ test.describe('J1: the drawer speaks product words', () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(KITCHEN);
     await openDrawer(page, 'Choose appliance finishes');
-    await expect(drawer(page).locator('[data-task-owner] dt')).toHaveText('Workstream');
+    await expect(drawer(page).locator('[data-task-owner] dt')).toHaveText('Work item');
     await expect(drawer(page).locator('[data-task-owner] dd')).toHaveText('Kitchen');
   });
 });
@@ -96,20 +96,20 @@ test.describe('J2: Timeline words', () => {
   });
 });
 
-test.describe('J2: a workstream’s Timeline calls it a workstream', () => {
-  test('Kitchen and Cabinets are workstreams; Home renovation’s own row is a project', async ({ page }) => {
+test.describe('J2: a workstream’s Timeline calls it a work item', () => {
+  test('Kitchen and Cabinets are work items; Home renovation’s own row is a project', async ({ page }) => {
     await start('nested-projects');
     await page.setViewportSize({ width: 1440, height: 900 });
     const kind = (title: string) => page.locator('app-timeline-section [data-timeline-row]', { has: page.locator('.object-row__title', { hasText: new RegExp(`^${title}$`) }) }).locator('.timeline__kind');
     await page.goto(KITCHEN);
-    await expect(kind('Kitchen')).toHaveText('Workstream');
-    await expect(kind('Cabinets')).toHaveText('Workstream');
+    await expect(kind('Kitchen')).toHaveText('Work item');
+    await expect(kind('Cabinets')).toHaveText('Work item');
     await page.goto('/projects/project-renovation');
     await expect(kind('Home renovation')).toHaveText('Project');
   });
 });
 
-test.describe('J4: a workstream is called a workstream', () => {
+test.describe('J4: a work item is called a work item', () => {
   test.beforeEach(async ({ page }) => { await page.setViewportSize({ width: 1440, height: 900 }); });
 
   test('the digest and Active Projects', async ({ page }) => {
@@ -117,19 +117,19 @@ test.describe('J4: a workstream is called a workstream', () => {
     await page.goto('/app');
     await expect(page.getByText(/Launch communications workstream has the closest deadline/)).toBeVisible();
     const row = page.locator('[data-widget-project]', { hasText: 'Launch communications' });
-    await expect(row.locator('.object-row__context')).toHaveText('Workstream in Website launch');
+    await expect(row.locator('.object-row__context')).toHaveText('Work item in Website launch');
   });
 
   test('the header’s More, the details dialog and its refusal', async ({ page }) => {
     await start('nested-projects');
     await page.goto(KITCHEN);
-    await page.getByRole('button', { name: 'More workstream actions', exact: true }).click();
+    await page.getByRole('button', { name: 'More work item actions', exact: true }).click();
     await page.getByRole('menuitem', { name: 'Edit details…', exact: true }).click();
-    const dialog = page.getByRole('dialog', { name: 'Workstream details' });
+    const dialog = page.getByRole('dialog', { name: 'Work item details' });
     await expect(dialog).toBeVisible();
     await dialog.getByLabel('Name', { exact: true }).fill('');
     await dialog.getByRole('button', { name: 'Save', exact: true }).click();
-    await expect(dialog.getByRole('alert')).toHaveText('A workstream name is required.');
+    await expect(dialog.getByRole('alert')).toHaveText('A work item name is required.');
     await page.goto('/projects/project-renovation');
     await expect(page.getByRole('button', { name: 'More project actions', exact: true })).toBeVisible();
   });

@@ -335,7 +335,7 @@ export const projectWriteLabel = (operation: ProjectWriteOperation, after: Proje
   if (edits.size !== 1) return `Edited ${subject}`;
   const [edit] = edits;
   switch (edit) {
-    case 'basePage': return `Made ${subject} a workstream`;
+    case 'basePage': return `Made ${subject} a work item`;
     case 'name': {
       const rename = operation.changes.find((change) => change.field === 'name');
       return `Renamed "${String(rename?.before)}" to ${subject}`;

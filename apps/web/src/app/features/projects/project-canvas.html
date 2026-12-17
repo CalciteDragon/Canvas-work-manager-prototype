@@ -36,16 +36,13 @@
     (retry)="store.retry()"
   />
 } @else if (store.loading()) {
-  <p data-canvas-loading class="state-message state-message--loading" aria-busy="true">Loading canvas…</p>
+  <p data-canvas-loading class="workspace-loading-pane" aria-busy="true" role="status">Loading canvas.</p>
 } @else if (canvasMounted()) {
-  @if (showLayoutPicker()) {
-    <!-- Slice 85.5: the canvas bar, holding only the layout picker at the canvas's inline end. -->
-    <div data-canvas-bar class="canvas-bar" [class.canvas-bar--resizing]="activeResize() !== null">
-      <app-layout-picker [mode]="projectLayoutMode()" [disabled]="readOnly()" (chosen)="chooseLayout($event)" />
-    </div>
+  @if (!layoutToolsInHeader()) {
+    <ng-container [ngTemplateOutlet]="layoutToolbar" />
   }
   <div
-    data-section-canvas
+    data-section-canvas data-task-deselect-surface
     tabindex="-1"
     cdkDropList
     [cdkDropListDisabled]="!layoutEditable()"
@@ -58,7 +55,7 @@
     [class.section-canvas--switching]="switching()"
     [cdkDropListOrientation]="displayedMode() === 'grid' ? 'mixed' : 'vertical'"
     (cdkDropListDropped)="drop($event)"
-    (cdkDropListSorted)="sorted()"
+    [cdkDropListSortingDisabled]="displayedMode() === 'grid'"
   >
     @if (resizeGuide(); as guide) {
       <app-resize-guide [mode]="displayedMode()" [span]="guide.span" [start]="guide.start" />
@@ -92,14 +89,16 @@
           [attr.data-section-item]="placement.kind === 'section' ? '' : null"
           [attr.data-shortcut-item]="placement.kind === 'shortcut' ? '' : null"
           cdkDrag
-          [cdkDragDisabled]="!layoutEditable() || coarse()"
+          [cdkDragDisabled]="!layoutEditable()"
           [cdkDragBoundary]="dragBounds"
           [cdkDragLockAxis]="displayedMode() === 'flow' ? 'y' : null"
           class="section-canvas__item"
           [attr.data-section-id]="placement.kind === 'section' ? placement.section.id : null"
           [attr.data-shortcut-id]="placement.kind === 'shortcut' ? placement.shortcut.id : null"
           [cdkDragData]="{ kind: placement.kind, id: placementId(placement) }"
-          (cdkDragStarted)="dragStarted()"
+          (cdkDragStarted)="dragStarted($event)"
+          (cdkDragMoved)="dragMoved($event)"
+          (cdkDragReleased)="dragReleased($event)"
           (cdkDragEnded)="dragEnded()"
           [class.section-canvas__item--span-12]="displayedSpan(placement) === 12"
           [class.section-canvas__item--span-8]="displayedSpan(placement) === 8"
@@ -139,7 +138,6 @@
               (moveRequested)="moveWithKeyboard(placement.shortcut.id, $event)"
               (removeRequested)="removeShortcut($event)"
               [widthMode]="widthMode()"
-              (widthChosen)="chooseWidth(placement, $event)"
             />
           } @else {
             @if (definitionFor(placement.section.type); as definition) {
@@ -170,7 +168,6 @@
                 (projectDataChanged)="projectDataChanged()"
                 (removeRequested)="removeSectionFromCanvas($event)"
                 [widthMode]="widthMode()"
-                (widthChosen)="chooseWidth(placement, $event)"
               />
             } @else {
               <section data-unknown-section class="unknown-section section-canvas__plate">
@@ -198,7 +195,7 @@
                     title="Remove section"
                     [attr.aria-label]="'Remove unrecognised section ' + placement.section.type"
                     (click)="removeSectionFromCanvas(placement.section.id)"
-                  ><app-icon name="remove-section" /><span class="tool__word" aria-hidden="true">Remove</span></button>
+                  ><app-icon name="remove" /><span class="tool__word" aria-hidden="true">Remove</span></button>
                   </div>
                   }
                 </header>
@@ -207,7 +204,7 @@
             }
           }
 
-          @if (!readOnly()) {
+          @if (widthMode() === 'grid') {
           <!-- Slice 85.5: the end edge is the one handle (placements are anchored at their start). -->
           <app-section-resize-handle
             [mode]="displayedMode()"
@@ -284,3 +281,13 @@
     />
   }
 }
+
+<ng-template #layoutToolbar>
+  @if (!store.loading() && store.error() === null && canvasMounted() && showLayoutPicker()) {
+    <div data-canvas-bar class="canvas-bar" [class.canvas-bar--resizing]="activeResize() !== null"
+      (focusin)="noteLayoutPickerFocus($event)" (focusout)="leaveLayoutPickerFocus($event)"
+      [attr.inert]="activeResize() !== null ? '' : null">
+      <app-layout-picker [mode]="projectLayoutMode()" [disabled]="readOnly()" (chosen)="chooseLayout($event)" />
+    </div>
+  }
+</ng-template>

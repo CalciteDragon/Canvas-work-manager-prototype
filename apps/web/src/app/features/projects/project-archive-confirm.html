@@ -3,7 +3,7 @@
   @if (count()) {
     <h2 id="project-archive-title">Archive “{{ project().name }}” and its {{ summary() }}?</h2>
     <p>They leave the sidebar together. You can undo it from the header, and restoring “{{ project().name }}” brings these back:</p>
-    <div class="project-archive-confirm__list" data-project-archive-list role="region" [attr.aria-label]="pageCount() ? 'Items to archive' : 'Workstreams to archive'" tabindex="0">
+    <div class="project-archive-confirm__list" data-project-archive-list role="region" [attr.aria-label]="pageCount() ? 'Items to archive' : 'Work items to archive'" tabindex="0">
       <ng-container [ngTemplateOutlet]="rows" [ngTemplateOutletContext]="{ $implicit: workstreamNodes() }" />
     </div>
   } @else {

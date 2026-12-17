@@ -1,13 +1,12 @@
-@use '../../../../styles/breakpoints' as bp;
+@use '../../../../styles/canvas-card';
 
 :host {
   display: block;
   min-width: 0;
 }
 
-// Slice 85.5 (design review round 3, item 12): the card is a query container, so its Section button goes icon-only in a
-// narrow card and the grip's hint stays inside it.
 .shortcut-frame {
+  @include canvas-card.hover-outline;
   container: canvas-card / inline-size;
   display: grid;
   gap: var(--space-4);
@@ -18,6 +17,10 @@
   background: var(--plane-sheet-background);
   backdrop-filter: var(--plane-sheet-filter);
   box-shadow: var(--shadow-sm);
+}
+
+.shortcut-frame:has(.disclosure-enter, .disclosure-leave) {
+  transition: row-gap var(--duration-base) var(--ease-out);
 }
 
 .shortcut-frame--collapsed {
@@ -162,37 +165,29 @@
   font-size: var(--font-size-sm);
 }
 
-// Design review round 3, item 12: on touch in a narrow card the Section button (its icon alone) stays beside the name,
-// which truncates, so the headers of a row line up.
 @media (hover: none), (any-pointer: coarse) {
-  @container canvas-card (max-width: #{bp.$card-icon-only}) {
-    .shortcut-frame__heading {
-      flex-basis: 0;
+  .shortcut-frame__controls > .tool:has(> .tool__word) {
+    inline-size: var(--size-hit-target);
+    block-size: var(--size-hit-target);
+    padding-inline: 0;
+
+    > .tool__word {
+      display: none;
     }
   }
+
+  .shortcut-frame__header .tool {
+    opacity: var(--canvas-chrome-opacity, 1);
+  }
 }
 
-// Design review round 3c, item 3: the Section button that holds the tools in a narrow card shows only there. Below about
-// 218 px of card (a 4-column card at 800 to about 960 px), on any pointer, the separate tools fold into it: the grip (the drag
-// target) and the icon-only Section button share one line, rather than five tools in two ragged lines. Every tool
-// stays reachable through the menu: Collapse, Move up and down, Width, Rename, Settings and Remove.
-.shortcut-frame__folded-tools {
-  display: none;
-}
-
-@container canvas-card (max-width: #{bp.$card-tools-menu}) {
-  .shortcut-frame__controls--foldable > .tool:not(.shortcut-frame__handle) {
-    display: none;
-  }
-
-  .shortcut-frame__folded-tools {
-    display: contents;
-  }
-
-  // The toolbar is the grip alone, and the Section button follows it at the line's end: the grip's hint keeps the
-  // card's content edge, as before, past the button (a 32 px tool on a fine pointer, the only pointer with a grip;
-  // design review round 3d, nit 3).
-  .shortcut-frame__controls--foldable > app-move-hint {
-    inset-inline-end: calc(-1 * (var(--control-height-sm) + var(--space-2)));
+// A narrow hover runway above the toolbar reveals the icons before the pointer enters the card.
+@media (hover: hover) and (pointer: fine) {
+  .shortcut-frame__controls::before {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 100%;
+    block-size: calc(var(--space-4) + var(--space-2));
+    content: '';
   }
 }

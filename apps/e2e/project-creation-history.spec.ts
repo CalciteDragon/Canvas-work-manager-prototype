@@ -8,7 +8,7 @@ const PERSONA_STORAGE_KEY = 'cwm.prototype.persona';
 const NOW = '2026-09-15T12:00:00.000Z';
 
 const rawGet = (persona: string, projectId: string): Promise<Response> =>
-  fetch(`http://127.0.0.1:4310/api/projects/${projectId}`, {
+  fetch(`${process.env['CWM_E2E_HOST'] ?? 'http://127.0.0.1:4310'}/api/projects/${projectId}`, {
     headers: { 'x-prototype-user': persona },
   });
 
@@ -189,7 +189,7 @@ test('creation under a live workstream refreshes the ancestor work, Todos and Ar
   expect(todosWithChild.items.some((item) => item.kind === 'subproject' && item.project.id === child.id)).toBe(true);
   expect(await api.get(`/api/projects/${rootId}/archive`)).toEqual(archiveBefore);
   await expect(todosWatcher.locator('section.todos')).toBeVisible();
-  await expect(todosWatcher.locator(`[data-todo-id="${child.id}"]`)).toContainText('Workstream');
+  await expect(todosWatcher.locator(`[data-todo-id="${child.id}"]`)).toContainText('Work item');
   await expect(archiveWatcher.locator('[data-archive-page]')).toBeVisible();
 
   await page.goto(`/projects/${child.id}`);
@@ -206,7 +206,7 @@ test('creation under a live workstream refreshes the ancestor work, Todos and Ar
   await expect(page.locator('[data-project-name]')).toHaveText('Field study follow-up');
   await expect(treeWork(rootWatcher, child.id)).toBeVisible();
   await expect(treeWork(parentWatcher, child.id)).toBeVisible();
-  await expect(todosWatcher.locator(`[data-todo-id="${child.id}"]`)).toContainText('Workstream');
+  await expect(todosWatcher.locator(`[data-todo-id="${child.id}"]`)).toContainText('Work item');
   expect((await api.get<Array<{ id: string; parentProjectId?: string }>>('/api/projects'))
     .find(({ id }) => id === child.id)?.parentProjectId).toBe(parentId);
   const todosAfterRedo = await api.get<ProjectTodosResult>(`/api/projects/${rootId}/todos`);

@@ -62,6 +62,18 @@ const wordsOf = (item: Element): string => {
 const textOf = (element: HTMLElement, selector: string) => [...element.querySelectorAll(selector)].map(wordsOf);
 
 describe('Sidebar', () => {
+  it('pins the identity and Settings links outside the scrolling tree', async () => {
+    const { element, fixture } = await render();
+    const footer = element.querySelector('.sidebar__account')!;
+    expect(footer.previousElementSibling?.classList.contains('sidebar__scroll')).toBe(true);
+    expect(footer.querySelector('[data-sidebar-settings]')?.getAttribute('href')).toBe('/settings');
+    expect(footer.querySelector('[data-account-link]')).toBeNull();
+    fixture.componentRef.setInput('userName', 'Demo User');
+    await fixture.whenStable();
+    expect(footer.querySelector('[data-account-link]')?.getAttribute('href')).toBe('/settings/account');
+    expect(footer.querySelector('[data-identity-name]')?.textContent).toBe('Demo User');
+  });
+
   it('lists §23’s destinations, in §23’s order', async () => {
     const { element } = await render();
 
@@ -444,7 +456,7 @@ describe('Sidebar — inline navigation (Slice 89)', () => {
     expect(buttons[1]!.getAttribute('aria-expanded')).toBe('true');
   });
 
-  it('keeps the same link and location when a base page becomes a workstream', async () => {
+  it('keeps the same link and location when a base page becomes a work item', async () => {
     const roots = TREE();
     const kitchen = roots[0]!.children[0]!;
     kitchen.project = { ...kitchen.project, kind: 'subproject', parentProjectId: HOME_RENOVATION.id, basePage: true };
@@ -482,7 +494,7 @@ describe('Sidebar — inline navigation (Slice 89)', () => {
     expect(marked).toHaveLength(1);
     expect(marked[0]!.classList).toContain('tree-link');
     expect(marked[0]!.getAttribute('style')).toBeNull();
-    expect(element.querySelectorAll('a:not(.tree-link):not([data-projects-archived-link])')).toHaveLength(0);
+    expect(element.querySelectorAll('.sidebar__scroll a:not(.tree-link):not([data-projects-archived-link])')).toHaveLength(0);
   });
 });
 
@@ -553,7 +565,7 @@ describe('Sidebar — tree interaction (Slice 81, step 5)', () => {
     expect(disclosure('Kitchen')!.getAttribute('aria-expanded')).toBe('true');
   });
 
-  it('gives only a workstream with children a disclosure, closed unless it is or holds the current item', async () => {
+  it('gives only a work item with children a disclosure, closed unless it is or holds the current item', async () => {
     const { element, disclosure, settle } = await renderAttached('/projects/project-renovation', place());
     const kitchen = disclosure('Kitchen')!;
 
@@ -575,7 +587,7 @@ describe('Sidebar — tree interaction (Slice 81, step 5)', () => {
     projectId: KITCHEN.id, current: KITCHEN, ancestors: [HOME_RENOVATION], currentKind: null, ...overrides,
   });
 
-  it('opens the current workstream’s own disclosure on arrival', async () => {
+  it('opens the current work item’s own disclosure on arrival', async () => {
     const { element, disclosure } = await renderAttached('/projects/project-kitchen', KITCHEN_PLACE());
 
     expect(disclosure('Kitchen')!.getAttribute('aria-expanded')).toBe('true');
@@ -652,7 +664,7 @@ describe('Sidebar — tree interaction (Slice 81, step 5)', () => {
     expect(disclosure('Kitchen')!.getAttribute('aria-expanded')).toBe('false');
   });
 
-  it('keeps a workstream opened by hand open across a place change in the same root', async () => {
+  it('keeps a work item opened by hand open across a place change in the same root', async () => {
     const { fixture, disclosure, settle } = await renderAttached('/projects/project-renovation', place());
     disclosure('Kitchen')!.click();
     await settle();

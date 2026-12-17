@@ -5,21 +5,10 @@ import type { ProjectWriteResult } from '@cwm/contracts';
 
 const toast = (page: Page) => page.locator('[data-toast]:popover-open');
 const kitchen = '/projects/project-kitchen';
-/**
- * Slice 85.1 R8 (changed with intent): on touch a section's Remove sits in its Section menu. Returns the
- * Remove control of the first section whose name matches, opening that menu first on touch, and the name of
- * the control that stands for the section's tools once it is back.
- */
 const sectionRemove = async (page: Page, name: RegExp = /./) => {
-  await page.locator('[data-section-frame]').first().waitFor();
-  if (!(await page.evaluate(() => matchMedia('(hover: none), (any-pointer: coarse)').matches))) {
-    const control = page.getByRole('button', { name: new RegExp('^Remove section ' + name.source) }).first();
-    return { control, restored: (await control.getAttribute('aria-label'))! };
-  }
-  const opener = page.getByRole('button', { name: new RegExp('^Section tools for ' + name.source) }).first();
-  const restored = (await opener.getAttribute('aria-label'))!;
-  await opener.click();
-  return { control: page.locator('[data-section-menu]:popover-open [data-section-menu-item="remove"]'), restored };
+  const control = page.getByRole('button', { name: new RegExp('^Remove section ' + name.source) }).first();
+  await control.waitFor();
+  return { control, restored: (await control.getAttribute('aria-label'))! };
 };
 
 test.beforeEach(async ({ context }) => {
@@ -107,9 +96,9 @@ test('hidden Archive directly loads for Alex and Sam without a write', async ({ 
 
 test('a stale cross-owner receipt refuses Undo without replacing the displayed history', async ({ page }) => {
   await page.goto('/projects/project-renovation/pages/todos');
-  const row = page.locator('[data-todo-row]').filter({ hasText: 'Kitchen' }).filter({ has: page.locator('[data-todo-complete]') }).first();
-  await row.locator('[data-todo-complete]').click();
-  await expect(toast(page)).toContainText('Completed Kitchen.');
+  const row = page.locator('[data-todo-id="task-kitchen-appliances"]');
+  await row.locator('[data-todo-delete]').click();
+  await expect(toast(page)).toContainText('Removed');
   await jsonRequest('/api/projects/project-kitchen', { method: 'PATCH', body: { description: 'A newer change by the same actor' } });
   await toast(page).getByRole('button', { name: 'Undo', exact: true }).click();
   await expect(toast(page)).toContainText('no longer the latest change');
@@ -200,7 +189,7 @@ const starred: { row: string; route: string; act: (page: Page, mode: Mode) => Pr
   { row: 'Project archive from More', route: '/projects/project-garden', message: /^Archived Garden\.$/, expected: ['Undo', 'Dismiss'], focusInToast: false,
     act: async (page, mode) => {
       await openMore(page, mode);
-      await press(page.getByRole('menuitem', { name: /^Archive workstream/ }), mode);
+      await press(page.getByRole('menuitem', { name: /^Archive work item/ }), mode);
       await press(page.locator('[data-project-archive-confirm-yes]'), mode);
       // The confirmation closes before its toast appears.
       await expect(page.locator('dialog[open]')).toHaveCount(0);
@@ -223,8 +212,8 @@ const starred: { row: string; route: string; act: (page: Page, mode: Mode) => Pr
     } },
   { row: 'Archive-page Restore', route: '/projects/project-renovation/pages/archive', message: /^Restored (“.+” to .+|.+ as .+)\.$/, expected: ['Undo', 'Dismiss'], focusInToast: true,
     act: (page, mode) => press(page.locator('[data-archived-restore]:not([disabled]), [data-restore-action]:not([disabled])').first(), mode) },
-  { row: 'Todos workstream Complete', route: '/projects/project-renovation/pages/todos', message: /^Completed Kitchen\.$/, expected: ['Undo', 'Open Kitchen', 'Dismiss'], focusInToast: true,
-    act: (page, mode) => press(page.getByRole('button', { name: 'Complete Kitchen', exact: true }), mode) },
+  { row: 'Todos descendant task removal', route: '/projects/project-renovation/pages/todos', message: /^Removed .Choose appliance finishes.\.$/, expected: ['Undo', 'Open archive', 'Dismiss'], focusInToast: true,
+    act: (page, mode) => press(page.locator('[data-todo-id="task-kitchen-appliances"] [data-todo-delete]'), mode) },
 ];
 
 for (const mode of ['keyboard', 'pointer', 'touch'] as const) {
@@ -243,6 +232,10 @@ for (const mode of ['keyboard', 'pointer', 'touch'] as const) {
           expect(names.some(text => typeof name === 'string' ? text === name : name.test(text)), `${row}: ${String(name)} in ${names.join(', ')}`).toBe(true);
         }
         if (focusInToast) await expect(toast(page).locator(':focus')).toHaveCount(1);
+        if (row === 'Todos descendant task removal') {
+          await press(toast(page).getByRole('button', { name: 'Undo', exact: true }), mode);
+          await expect(page.locator('[data-todo-id="task-kitchen-appliances"]')).toBeVisible();
+        }
         else expect(await page.evaluate(() => document.activeElement === document.body)).toBe(false);
       });
     }

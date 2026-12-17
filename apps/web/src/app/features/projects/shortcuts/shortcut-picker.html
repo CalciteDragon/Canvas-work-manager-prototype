@@ -32,7 +32,7 @@
               <details data-shortcut-preview [open]="preview() === source.sourceSectionId" (toggle)="previewToggled(source, $event)">
                 <summary [attr.aria-label]="'Preview ' + source.name + ', ' + group.location">Preview</summary>
                 @if (preview() === source.sourceSectionId) {
-                  <div class="shortcut-picker__preview-content">
+                  <div class="shortcut-picker__preview-content" animate.leave="disclosure-preview-leave">
                     @if (definitionFor(source.type); as definition) {
                       <ng-container [ngComponentOutlet]="definition.component" [ngComponentOutletInputs]="previewInputs().get(source.sourceSectionId)!" />
                     } @else {

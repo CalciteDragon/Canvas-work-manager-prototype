@@ -69,7 +69,7 @@ describe('rootLevelOf for a failed place (Slice 85.2 R20)', () => {
     expect(level!.rootCurrent).toBe(false);
   });
 
-  it('with no earlier place draws the root row and the tree’s workstreams, no pages, the failed project current', () => {
+  it('with no earlier place draws the root row and the tree’s work items, no pages, the failed project current', () => {
     const level = rootLevelOf(failed('project-kitchen'), TREE);
 
     expect(level).not.toBeNull();

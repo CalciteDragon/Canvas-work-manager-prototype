@@ -103,6 +103,23 @@ describe('ProjectHeader lifts (§26)', () => {
     expect(heading.hasAttribute('data-page-heading')).toBe(true);
   });
 
+  it('keeps the standalone archive button on project Home only', async () => {
+    const fixture = await render();
+    const button = () => query(fixture, '[data-facts-open-archive]');
+    expect(button().textContent?.trim()).toBe('Project archive');
+    expect(button().closest('[data-project-pane-footer]')).not.toBeNull();
+    fixture.componentRef.setInput('heading', 'Todos');
+    await settle(fixture);
+    expect(button()).toBeNull();
+    fixture.componentRef.setInput('heading', null);
+    fixture.componentRef.setInput('project', root({ id: 'project-b', kind: 'subproject', parentProjectId: 'project-a' }));
+    await settle(fixture);
+    expect(button()).toBeNull();
+    fixture.componentRef.setInput('project', root({ id: 'project-b', kind: 'subproject', parentProjectId: 'project-a', basePage: true }));
+    await settle(fixture);
+    expect(button()).toBeNull();
+  });
+
   it('names the progress fact’s state, never "Not available" (§39, L4-017)', async () => {
     const fixture = await render();
     const fact = () => query(fixture, '[data-project-progress]');
@@ -315,10 +332,10 @@ describe('ProjectHeader lifts (§26)', () => {
 describe('ProjectHeader path and phone fold (Slice 81, L7-004, Q10 (a))', () => {
   const cabinets = root({ id: 'project-cabinets', kind: 'subproject', parentProjectId: 'project-kitchen', name: 'Cabinets', description: 'Doors and hinges' });
 
-  it('names More and its menu for a workstream, and keeps a root’s project names (Slice 84 R4.4)', async () => {
+  it('names More and its menu for a work item, and keeps a root’s project names (Slice 84 R4.4)', async () => {
     const workstream = await render(cabinets);
-    expect(query(workstream, '[data-project-more]').getAttribute('aria-label')).toBe('More workstream actions');
-    expect(query(workstream, '[data-project-more-menu]').getAttribute('aria-label')).toBe('Workstream actions');
+    expect(query(workstream, '[data-project-more]').getAttribute('aria-label')).toBe('More work item actions');
+    expect(query(workstream, '[data-project-more-menu]').getAttribute('aria-label')).toBe('Work item actions');
     TestBed.resetTestingModule();
     const project = await render();
     expect(query(project, '[data-project-more]').getAttribute('aria-label')).toBe('More project actions');

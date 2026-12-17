@@ -173,10 +173,15 @@
   --font-size-md: calc(0.9375rem * var(--knob-font-scale));
   --font-size-lg: calc(1.125rem * var(--knob-font-scale));
   --font-size-xl: calc(1.5rem * var(--knob-font-scale));
+  --font-size-pane-title: calc(2.125rem * var(--knob-font-scale));
+  --font-size-pane-title-narrow: calc(1.75rem * var(--knob-font-scale));
+  --font-size-pane-description: calc(1.0625rem * var(--knob-font-scale));
+  --line-height-pane-title: 1.15;
   --letter-spacing-wide: 0.04em;
 
   // §22 names sidebar width as a Design Lab control, so it is a token from the start.
-  --layout-sidebar-width: 15rem;
+  --layout-sidebar-width: 19.5rem;
+  --line-height-sidebar-name: 1.2;
   // §23's second column, beside the global sidebar when a project is open.
   --layout-project-column-width: 14rem;
   // The comfortable measure a block of prose is held to.
@@ -186,6 +191,9 @@
   --layout-history-label: 16rem;
   /* Slice 85.2 K3: the project header's name keeps at least this beside the history labels. */
   --layout-header-name-min: 12rem;
+  --layout-page-pane-min: 250px;
+  --layout-activity-preview-max: 500px;
+  --layout-activity-expanded-addition: 100px;
   // §46's development panel: wide enough for a persona row without hiding the canvas.
   --layout-dev-panel-width: 26rem;
   --layout-top-bar-height: 3rem;
@@ -239,6 +247,7 @@
   --canvas-ghost-edge: color-mix(in srgb, var(--color-text) 24%, transparent);
   --canvas-slot-fill: color-mix(in srgb, var(--color-accent) 8%, transparent);
   --canvas-slot-edge: var(--color-accent);
+  --canvas-card-hover-edge: color-mix(in srgb, var(--color-text) 8%, var(--color-border));
   --canvas-guide-column: color-mix(in srgb, var(--color-text) var(--canvas-guide-strength), transparent);
   --canvas-guide-line: color-mix(in srgb, var(--color-text) 16%, transparent);
   --canvas-handle-rest-ink: color-mix(in srgb, var(--color-text) var(--canvas-handle-rest-strength), transparent);
@@ -298,6 +307,8 @@
   --control-selected-ring: inset 0 0 0 var(--border-focus) var(--control-selected-edge);
   --control-field-fill: color-mix(in srgb, var(--color-surface-sunken) 55%, transparent);
   --control-field-edge: var(--field-line);
+  --control-field-edge-focus: #c58e70;
+  --control-field-edge-invalid-focus: color-mix(in srgb, var(--control-danger-ink) 80%, var(--color-text));
   --control-field-edge-hover: color-mix(in srgb, var(--color-text) 62%, transparent);
   --control-check-fill: var(--color-accent);
   --control-check-ink: var(--color-accent-contrast);
@@ -320,6 +331,7 @@
   --color-text-muted: #4c5464;
   --color-border: rgb(18 22 32 / 10%);
   --color-accent: #1f4fd0;
+  --control-field-edge-focus: #995b3f;
   --color-accent-contrast: #ffffff;
   --color-accent-surface: rgb(31 79 208 / 12%);
   --color-danger: #a51f15;

@@ -1,16 +1,13 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import type { Identity } from '@cwm/contracts';
 import { afterEach, describe, expect, it } from 'vitest';
-import { testIdentity } from '../../gateway/testing/shell-test-providers';
 import { TopBar } from './top-bar';
 
-const render = async (identity: Identity | null) => {
+const render = async () => {
   TestBed.configureTestingModule({ imports: [TopBar], providers: [provideRouter([])] });
   const fixture: ComponentFixture<TopBar> = TestBed.createComponent(TopBar);
-  fixture.componentRef.setInput('identity', identity);
   await fixture.whenStable();
-  return fixture.nativeElement as HTMLElement;
+  return fixture;
 };
 
 afterEach(() => {
@@ -19,20 +16,31 @@ afterEach(() => {
 });
 
 describe('TopBar', () => {
-  it('links to Account and Settings without an emoji or theme switch', async () => {
-    const element = await render(testIdentity());
-    expect(element.querySelector('[data-identity-name]')?.textContent).toContain('Demo User');
-    expect(element.textContent).not.toContain('🧭');
-    expect(element.querySelector('[data-theme-toggle]')).toBeNull();
-    expect(element.querySelector('[data-account-link]')?.getAttribute('href')).toBe('/settings/account');
-    expect(element.querySelector('[data-top-settings]')?.getAttribute('href')).toBe('/settings');
-    expect(element.querySelector('[data-top-settings] svg')).toBeTruthy();
+  it('renders linked ancestors plus the current place, without account shortcuts', async () => {
+    const fixture = await render();
+    fixture.componentRef.setInput('path', [{ label: 'Settings', link: '/settings' }, { label: 'Account', link: null }]);
+    await fixture.whenStable();
+    const element: HTMLElement = fixture.nativeElement;
+    expect(element.querySelector('[data-top-path] a')?.getAttribute('href')).toBe('/settings');
+    expect(element.querySelector('[data-top-path] [aria-current]')?.textContent?.trim()).toBe('Account');
+    expect(element.querySelector('[data-account-link], [data-top-settings]')).toBeNull();
   });
 
-  it('keeps Settings available while identity loads', async () => {
-    const element = await render(null);
-    expect(element.querySelector('[data-account-link]')).toBeNull();
-    expect(element.querySelector('[data-top-settings]')?.getAttribute('aria-label')).toBe('Settings');
+  it('reports history button presses only when a destination exists', async () => {
+    const fixture = await render();
+    const calls: string[] = [];
+    fixture.componentInstance.backRequested.subscribe(() => calls.push('back'));
+    fixture.componentInstance.forwardRequested.subscribe(() => calls.push('forward'));
+    const element: HTMLElement = fixture.nativeElement;
+    const back = element.querySelector<HTMLButtonElement>('[data-page-back]')!;
+    const forward = element.querySelector<HTMLButtonElement>('[data-page-forward]')!;
+    back.click(); forward.click();
+    expect(calls).toEqual([]);
+    fixture.componentRef.setInput('canGoBack', true);
+    fixture.componentRef.setInput('canGoForward', true);
+    await fixture.whenStable();
+    back.click(); forward.click();
+    expect(calls).toEqual(['back', 'forward']);
   });
 });
 
@@ -42,7 +50,6 @@ describe('TopBar — the phone Menu (Slice 58)', () => {
   const renderMenu = async (inputs: { menuAvailable?: boolean; menuOpen?: boolean } = {}) => {
     TestBed.configureTestingModule({ imports: [TopBar], providers: [provideRouter([])] });
     const fixture: ComponentFixture<TopBar> = TestBed.createComponent(TopBar);
-    fixture.componentRef.setInput('identity', testIdentity());
     if (inputs.menuAvailable !== undefined) fixture.componentRef.setInput('menuAvailable', inputs.menuAvailable);
     if (inputs.menuOpen !== undefined) fixture.componentRef.setInput('menuOpen', inputs.menuOpen);
     const requested: void[] = [];
@@ -74,27 +81,17 @@ describe('TopBar — the phone Menu (Slice 58)', () => {
     expect(element.querySelector('[data-shell-menu]')?.getAttribute('aria-expanded')).toBe('true');
   });
 
-  // Visually hidden below the breakpoint by the stylesheet, but never removed or aria-hidden:
-  // the persona is still who a screen reader user is acting as.
-  it('keeps the persona name in the accessibility tree while the Menu is offered', async () => {
-    const { element } = await renderMenu({ menuAvailable: true });
-    const name = element.querySelector('[data-identity-name]');
-
-    expect(name?.textContent).toContain('Demo User');
-    expect(name?.closest('[aria-hidden="true"], [hidden]')).toBeNull();
-  });
-
   // Slice 85.1 R9 (C85-L6-030): below 22rem the bar shows the short "Canvas" rather than cutting the
   // name; the full name stays the one the accessibility tree reads.
   it('offers the short product name for narrow screens and keeps the full name accessible', async () => {
-    const element = await render(testIdentity());
+    const { nativeElement: element } = await render();
     const product = element.querySelector('[data-product-name]')!;
     const full = product.querySelector('.product__full');
     const short = product.querySelector('.product__short');
-    expect(full?.textContent?.trim()).toBe('Canvas Work Manager');
+    expect(full?.textContent?.trim()).toBe('Calva Manager');
     expect(full?.getAttribute('aria-hidden')).toBe('true');
-    expect(short?.textContent?.trim()).toBe('Canvas');
+    expect(short?.textContent?.trim()).toBe('Calva');
     expect(short?.getAttribute('aria-hidden')).toBe('true');
-    expect(product.querySelector('.visually-hidden')?.textContent?.trim()).toBe('Canvas Work Manager');
+    expect(product.querySelector('.visually-hidden')?.textContent?.trim()).toBe('Calva Manager');
   });
 });

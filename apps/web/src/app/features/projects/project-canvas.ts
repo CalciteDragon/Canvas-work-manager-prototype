@@ -1,4 +1,5 @@
-import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList } from '@angular/cdk/drag-drop';
+import { NgTemplateOutlet } from '@angular/common';
+import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDragMove, CdkDragRelease, CdkDragStart, CdkDropList } from '@angular/cdk/drag-drop';
 import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
@@ -6,6 +7,7 @@ import {
   DestroyRef,
   ElementRef,
   Injector,
+  type TemplateRef,
   afterNextRender,
   computed,
   effect,
@@ -13,6 +15,7 @@ import {
   input,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
@@ -42,6 +45,7 @@ import { Icon } from '../../shared/components/icon/icon';
 import { LiftStack } from '../../shared/lifts/lift-stack';
 import { attachScrollHold, type ScrollHoldHandle } from './canvas-chrome/scroll-hold';
 import { CanvasMotion, type MotionKind, type MotionPace } from './canvas-chrome/canvas-motion';
+import { GridDragTarget } from './canvas-chrome/grid-drag-target';
 import { gridInsertionGaps, gridStartColumns } from './canvas-chrome/grid-insertion-gaps';
 import { ResizeGuide } from './canvas-chrome/resize-guide';
 import { spanAnnouncement, spanLabel } from './canvas-chrome/column-span';
@@ -115,6 +119,7 @@ const SETTLE_MS = 700;
     CdkDropList,
     Icon,
     InsertionPoint,
+    NgTemplateOutlet,
     LayoutPicker,
     ProjectSectionFrame,
     ResizeGuide,
@@ -129,6 +134,8 @@ const SETTLE_MS = 700;
   styleUrl: './project-canvas.scss',
 })
 export class ProjectCanvas {
+  readonly layoutToolsInHeader = input(false);
+  readonly layoutTools = viewChild.required<TemplateRef<unknown>>('layoutToolbar');
   readonly toast = new ReceiptToast();
   readonly projectId = input.required<ProjectId>();
   readonly pageId = input.required<ProjectPageId>();
@@ -182,6 +189,11 @@ export class ProjectCanvas {
   readonly canvasMounted = signal(true);
   /** Covers overlays and the sibling add control from CDK drag start until drag end. */
   readonly sorting = signal(false);
+  private gridDrag: {
+    canvas: HTMLElement; items: HTMLElement[]; original: number; index: number; target: GridDragTarget;
+    point: { x: number; y: number } | null; minHeight: string; cancelled: boolean;
+  } | null = null;
+  private gridDrop: { index: number; cancelled: boolean } | null = null;
   /**
    * After a removal paints, the next section slides under the pointer that removed one. Removal
    * controls ignore the pointer until it moves 8 px or 700 ms pass (Slice 82.2 R1.3).
@@ -350,7 +362,7 @@ export class ProjectCanvas {
    * The Width menu's layout for every frame, or `null` where a width cannot change here: a read-only page, or a
    * flow-only viewport, where every placement is full width (Slice 85.5).
    */
-  readonly widthMode = computed<ProjectLayoutMode | null>(() => (this.readOnly() || this.flowOnly() ? null : this.displayedMode()));
+  readonly widthMode = computed(() => !this.readOnly() && this.displayedMode() === 'grid' ? 'grid' : null);
   /** The guide's previewed width and, in grid, the resized placement's first column. */
   readonly resizeGuide = computed<{ span: SectionColumnSpan; start: number } | null>(() => {
     const id = this.activeResize();
@@ -432,6 +444,7 @@ export class ProjectCanvas {
     });
     inject(DestroyRef).onDestroy(() => {
       this.destroyed = true;
+      this.clearGridDrag();
       this.settleExpected();
       this.motion.skip();
       this.releaseArrivalWatch();
@@ -612,6 +625,7 @@ export class ProjectCanvas {
 
   /** The width shown: a resize's preview over the displayed layout's span. */
   displayedSpan(placement: ProjectCanvasPlacement): SectionColumnSpan {
+    if (this.displayedMode() === 'flow') return 12;
     return this.resizePreview()[placementId(placement)] ?? this.layoutSpan(placement);
   }
 
@@ -645,6 +659,11 @@ export class ProjectCanvas {
   private present(next: CanvasLayout): void {
     const shown = this.displayedLayout();
     if (shown !== null && sameLayout(shown, next)) return;
+    const resizing = this.activeResize();
+    if (next.mode === 'flow' && resizing !== null) {
+      this.clearResizePreview(resizing);
+      this.endResize(resizing);
+    }
     const expected = this.takeExpected();
     // A rotation or a window resize that crosses the flow-only rule lands at once: the viewport itself just jumped, and
     // the canvas follows it in the same frame, as everything else on the page does (post-Gate-2).
@@ -660,6 +679,7 @@ export class ProjectCanvas {
       kind,
       pace: shown !== null && shown.mode !== next.mode ? 'slow' : expected?.pace ?? 'base',
       apply: () => {
+        if (shown?.mode === 'grid' && this.targetLayout().mode === 'flow') this.keepFocusThroughViewportChange();
         this.displayedLayout.set(this.targetLayout());
         this.switching.set(switching);
       },
@@ -695,13 +715,30 @@ export class ProjectCanvas {
     });
   }
 
+  private lastLayoutPickerFocus: HTMLElement | null = null;
+
+  protected noteLayoutPickerFocus(event: FocusEvent): void {
+    if (event.target instanceof HTMLElement) this.lastLayoutPickerFocus = event.target;
+  }
+
+  protected leaveLayoutPickerFocus(event: FocusEvent): void {
+    if (event.relatedTarget !== null || !this.flowOnly()) this.lastLayoutPickerFocus = null;
+  }
+
   private keepFocusThroughViewportChange(): void {
     const active = document.activeElement;
-    if (!(active instanceof HTMLElement) || !this.host.nativeElement.contains(active)) return;
-    const fromBar = active.closest('[data-canvas-bar]') !== null;
+    if (!(active instanceof HTMLElement)) return;
+    // When the header renders first, its picker may already be detached before this effect.
+    const fromRemovedBar = active === document.body && this.flowOnly()
+      && this.lastLayoutPickerFocus?.isConnected === false;
+    this.lastLayoutPickerFocus = null;
+    const fromBar = fromRemovedBar || (active.closest('[data-canvas-bar]') !== null
+      && this.host.nativeElement.closest('.project-workspace__main')?.contains(active) === true);
+    if (!fromBar && !this.host.nativeElement.contains(active)) return;
+    const fromOwnBar = fromBar || active.closest('[data-canvas-bar]') !== null;
     const card = active.closest<HTMLElement>('[data-section-canvas] > .section-canvas__item');
     const id = card?.dataset['sectionId'] ?? card?.dataset['shortcutId'] ?? null;
-    if (!fromBar && id === null) return;
+    if (!fromOwnBar && id === null) return;
     afterNextRender(() => {
       const now = document.activeElement;
       if (now !== null && now !== document.body && now.isConnected && shows(now)) return;
@@ -783,6 +820,7 @@ export class ProjectCanvas {
    * itself, rendered at once and animated by `CanvasMotion.snap` on the fast token (step 6b).
    */
   setResizePreview(id: string, span: SectionColumnSpan): void {
+    if (this.widthMode() !== 'grid' || this.layoutMode() !== 'grid') return;
     const apply = () => this.resizePreview.update((current) => ({ ...current, [id]: span }));
     if (this.pointerResize === id) {
       this.snapResize(id, 'fast', apply);
@@ -851,6 +889,7 @@ export class ProjectCanvas {
 
   /** A resize began; a pointer's is a gesture, so no View Transition runs until it ends. */
   startResize(placement: ProjectCanvasPlacement, source: ResizeSource = 'keyboard'): void {
+    if (this.widthMode() !== 'grid' || this.layoutMode() !== 'grid') return;
     const id = placementId(placement);
     this.activeResize.set(id);
     this.raisedResize.set(id);
@@ -868,7 +907,7 @@ export class ProjectCanvas {
     const id = placementId(placement);
     this.clearResizePreview(id);
     this.endResize(id);
-    this.writeSpan(placement, span, 'gesture');
+    this.writeSpan(placement, span);
   }
 
   /**
@@ -893,16 +932,12 @@ export class ProjectCanvas {
     if (this.endResize(id)) this.announce('Resize cancelled.');
   }
 
-  /** The Width menu's choice (WCAG 2.5.7): the resize's write and history step, animated as a discrete change. */
-  chooseWidth(placement: ProjectCanvasPlacement, span: SectionColumnSpan): void {
-    this.writeSpan(placement, span, 'own');
-  }
-
-  private writeSpan(placement: ProjectCanvasPlacement, span: SectionColumnSpan, kind: 'own' | 'gesture'): void {
+  private writeSpan(placement: ProjectCanvasPlacement, span: SectionColumnSpan): void {
+    if (this.widthMode() !== 'grid' || this.layoutMode() !== 'grid') return;
     if (span === placementSpan(placement)) return;
     const id = placementId(placement);
     const focusInCard = this.placementElement(id)?.contains(document.activeElement) === true;
-    const shown = this.expectChange(kind);
+    const shown = this.expectChange('gesture');
     this.announce(spanAnnouncement(this.placementName(placement), this.layoutMode(), span));
     if (placement.kind === 'section') void this.store.setColumnSpan(placement.section.id, span);
     else void this.store.setColumnSpanShortcut(placement.shortcut.id, span);
@@ -949,7 +984,8 @@ export class ProjectCanvas {
    * A CDK drag is a gesture (Slice 85.5): no View Transition runs and a layout change from elsewhere is held until it
    * ends. In grid the sort's plates start where their wrappers are.
    */
-  dragStarted(): void {
+  dragStarted(event?: CdkDragStart): void {
+    this.gridDrop = null;
     this.sorting.set(true);
     // CDK's preview is a clone of the card, grip and ids and all, left in the document until it settles: a picture of
     // the card, so assistive technology and the pointer skip it (the card itself is in its slot).
@@ -958,23 +994,90 @@ export class ProjectCanvas {
       preview.setAttribute('inert', '');
     }
     this.motion.beginGesture();
-    if (this.displayedMode() === 'grid') this.motion.trackSort(this.placementElements());
+    if (event === undefined || this.displayedMode() !== 'grid') return;
+    const canvas = this.canvasElement();
+    const items = this.placementElements();
+    const original = items.indexOf(event.source.getPlaceholderElement());
+    if (canvas === null || original < 0) return;
+    const bounds = canvas.getBoundingClientRect();
+    const boxes = items.map((item) => {
+      const { left, right, top, bottom } = item.getBoundingClientRect();
+      return { left: left - bounds.left, right: right - bounds.left, top: top - bounds.top, bottom: bottom - bounds.top };
+    });
+    this.gridDrag = {
+      canvas, items, original, index: original, target: new GridDragTarget(boxes, original),
+      point: null, minHeight: canvas.style.minHeight, cancelled: false,
+    };
+    // Do not pull the canvas out from under the cursor if a different packing is shorter.
+    canvas.style.minHeight = `${bounds.height}px`;
+    this.motion.trackSort(items);
+    document.addEventListener('scroll', this.gridScrolled, { capture: true, passive: true });
   }
 
-  /**
-   * The sort moved the placeholder (`cdkDropListSorted`). Flow's siblings slide on CDK's own transforms (a CSS
-   * transition); grid's mixed sort moves DOM nodes, so each wrapper's plate slides by FLIP while the wrapper keeps the
-   * layout box CDK's `elementFromPoint` reads (step 0: a FLIP of the wrappers sorted 18 times instead of once).
-   */
-  sorted(): void {
-    if (this.displayedMode() !== 'grid') return;
-    this.motion.slidePlates(this.placementElements().flatMap((item) => {
+  /** CDK keeps lift, scroll and settle; Grid owns the slot, independent of its rendered position. */
+  dragMoved({ event }: CdkDragMove): void {
+    if (this.gridDrag === null) return;
+    const point = 'touches' in event ? event.touches[0] : event;
+    if (point === undefined) return;
+    this.gridDrag.point = { x: point.clientX, y: point.clientY };
+    this.updateGridSlot();
+  }
+
+  private readonly gridScrolled = (event: Event): void => {
+    const drag = this.gridDrag;
+    if (drag !== null && event.target instanceof Node && event.target.contains(drag.canvas)) this.updateGridSlot();
+  };
+
+  private updateGridSlot(): void {
+    const drag = this.gridDrag;
+    if (drag === null || drag.point === null || drag.cancelled) return;
+    const { x, y } = drag.point;
+    const bounds = drag.canvas.getBoundingClientRect();
+    if (x < bounds.left || x > bounds.right || y < bounds.top || y > bounds.bottom) return;
+    this.showGridSlot(drag.target.at(x - bounds.left, y - bounds.top));
+  }
+
+  private showGridSlot(index: number): void {
+    const drag = this.gridDrag;
+    if (drag === null || index === drag.index) return;
+    drag.index = index;
+    // CSS order is temporary visual packing only. Do not move Angular's or CDK's DOM nodes.
+    const ordered = [...drag.items];
+    ordered.splice(index, 0, ordered.splice(drag.original, 1)[0]!);
+    ordered.forEach((item, order) => { item.style.order = String(order); });
+    this.motion.slidePlates(drag.items.flatMap((item) => {
       const plate = plateOf(item);
       return plate === null ? [] : [{ item, plate }];
     }));
   }
 
+  dragReleased({ event }: CdkDragRelease): void {
+    const drag = this.gridDrag;
+    if (drag === null) return;
+    // Lock the shown slot while CDK settles the released card.
+    drag.point = null;
+    const point = 'changedTouches' in event ? event.changedTouches[0] : event;
+    const { left, right, top, bottom } = drag.canvas.getBoundingClientRect();
+    if (event.type === 'touchcancel' || point === undefined || point.clientX < left || point.clientX > right
+        || point.clientY < top || point.clientY > bottom) {
+      drag.cancelled = true;
+      this.showGridSlot(drag.original);
+    }
+  }
+
+  private clearGridDrag(): void {
+    const drag = this.gridDrag;
+    if (drag === null) return;
+    document.removeEventListener('scroll', this.gridScrolled, true);
+    for (const item of drag.items) item.style.removeProperty('order');
+    drag.canvas.style.minHeight = drag.minHeight;
+    this.gridDrag = null;
+  }
+
   dragEnded(): void {
+    const drag = this.gridDrag;
+    this.gridDrop = drag === null ? null : { index: drag.index, cancelled: drag.cancelled };
+    this.clearGridDrag();
     this.sorting.set(false);
     this.motion.endSort();
     this.motion.endGesture();
@@ -1010,11 +1113,17 @@ export class ProjectCanvas {
     return `calc((100% + var(--space-4)) / ${target.hostSpan} * ${target.availableColumns} - var(--space-4))`;
   }
 
-  openCreate(intent: InsertionIntent): void {
-    if (!this.layoutEditable() || this.sorting()) return;
+  readonly canAddSection = computed(() => this.layoutEditable() && !this.sorting());
+
+  appendSectionFrom(opener: HTMLElement): void {
+    this.openCreate({ kind: 'end', beforeId: null, columnSpan: 12 }, opener);
+  }
+
+  openCreate(intent: InsertionIntent, opener?: HTMLElement): void {
+    if (!this.canAddSection()) return;
     this.releaseLift = this.lifts.open(() => this.closeCreate());
     this.pendingInsertion.set(intent);
-    this.returnFocusTo = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    this.returnFocusTo = opener ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
     this.createdPlacementId = null;
     this.createDialogOpen.set(true);
   }
@@ -1052,11 +1161,14 @@ export class ProjectCanvas {
     const data = event.item.data as { kind?: string; id?: string } | string;
     const isShortcut = typeof data !== 'string' && data.kind === 'shortcut';
     const id = (typeof data === 'string' ? data : data.id) as string;
-    // Dropped where it started: nothing to write or say.
-    if (event.previousIndex === event.currentIndex) return;
+    const gridDrop = this.gridDrop;
+    this.gridDrop = null;
+    const currentIndex = gridDrop?.index ?? event.currentIndex;
+    // Outside Grid or back where it started: nothing to write or say.
+    if (gridDrop?.cancelled || event.previousIndex === currentIndex) return;
     const placements = this.store.placements();
     const moved = placements.find((placement) => placementId(placement) === id);
-    const position = this.storePositionOfDrop(id, event.previousIndex, event.currentIndex);
+    const position = this.storePositionOfDrop(id, event.previousIndex, currentIndex);
     // The drop showed where it lands: the store's new order is the gesture's result and lands at once.
     void this.expectChange('gesture');
     const persisted = isShortcut
@@ -1074,7 +1186,7 @@ export class ProjectCanvas {
   }
 
   /**
-   * CDK's indices count the displayed order, which a change from elsewhere held during the drag leaves behind the
+   * Drop indices count the displayed order, which a change from elsewhere held during the drag leaves behind the
    * store's (step 9 review). The drop keeps the neighbour it showed: moved down, the placement lands after the one now
    * displayed before it; moved up, before the one now displayed after it. With nothing held the two orders agree and
    * this is `currentIndex`.

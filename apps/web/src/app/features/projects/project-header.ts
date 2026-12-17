@@ -62,6 +62,8 @@ export class ProjectHeader {
   readonly confirmArchive = input<(workstreamIds: ProjectId[]) => Promise<boolean>>(async () => false);
   readonly clearWriteError = input<() => void>(() => {});
 
+  readonly canAddSection = input(false);
+  readonly addSectionRequested = output<HTMLElement>();
   readonly statusRequested = output<SettableProjectStatus>();
   readonly makeWorkstreamRequested = output<void>();
   readonly archiveContext = input<ProjectPageRendererInputs | null>(null);
@@ -121,6 +123,11 @@ export class ProjectHeader {
   setStatus(status: SettableProjectStatus): void {
     this.closeMore();
     if (status !== this.project().status) this.statusRequested.emit(status);
+  }
+
+  addSection(): void {
+    this.closeMore(false);
+    this.addSectionRequested.emit(this.moreButton().nativeElement);
   }
 
   editDetails(): void {

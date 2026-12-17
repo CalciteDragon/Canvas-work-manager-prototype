@@ -8,21 +8,19 @@
 // the name row; the description and facts sit under the name. L1-006: the header's inline padding
 // is a section frame's, so its first column (path, icon) starts on the content's edge.
 .project-header {
-  // Design review round 3c, item 4: a query container, so Undo and Redo go icon-only where their labels would be cut.
-  container: project-header / inline-size;
   display: grid;
-  // Slice 85.1 R17: the name keeps at least 12rem beside the history labels, which shrink to their
-  // ellipsis before it does.
-  grid-template-columns: auto minmax(min(100%, var(--layout-header-name-min)), 1fr) minmax(0, max-content) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto auto auto 1fr auto auto;
   grid-template-areas:
-    'path path path path'
-    'icon name history actions'
-    '. details details .'
-    'error error error error';
-  // History follows the details in the DOM (the phone's row order) but sits before More above 48rem:
-  // focus follows the rows as seen where the browser supports it.
+    'path path path'
+    'icon name actions'
+    'summary summary summary'
+    '. details .'
+    'error error error'
+    'footer footer footer';
   reading-flow: grid-rows;
   align-items: start;
+  min-block-size: var(--layout-page-pane-min);
   // Rows are spaced by their own margins: an empty row (no path, no error, the folded facts) adds nothing.
   gap: 0 var(--space-4);
   padding: var(--space-5) var(--space-4);
@@ -30,6 +28,16 @@
   border-radius: var(--radius-lg);
   background: var(--plane-sheet-background);
   backdrop-filter: var(--plane-sheet-filter);
+}
+
+.project-header--has-path {
+  grid-template-areas:
+    'path path actions'
+    'icon name name'
+    'summary summary summary'
+    '. details .'
+    'error error error'
+    'footer footer footer';
 }
 
 .project-header__path-row {
@@ -50,11 +58,24 @@
   font-size: var(--font-size-xl);
 }
 
-.project-header__name {
+.project-header__title-row {
   grid-area: name;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  min-inline-size: 0;
+}
+
+.project-header__work-item {
+  color: var(--color-accent);
+}
+
+.project-header__name {
   min-width: 0;
   margin: 0;
-  font-size: var(--font-size-xl);
+  font-size: var(--font-size-pane-title);
+  line-height: var(--line-height-pane-title);
   overflow-wrap: anywhere;
 }
 
@@ -78,6 +99,7 @@
 .project-header__description {
   margin: 0;
   color: var(--color-text-muted);
+  font-size: var(--font-size-pane-description);
 }
 
 .project-header__facts {
@@ -106,8 +128,22 @@
   color: var(--color-text-muted);
 }
 
+.project-header__footer {
+  grid-area: footer;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-2);
+  margin-block-start: var(--space-3);
+}
+
 .project-header__history {
-  grid-area: history;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: end;
+  align-items: center;
+  gap: var(--space-2);
+  margin-inline-start: auto;
   min-inline-size: 0;
 }
 
@@ -118,6 +154,8 @@
 
 .project-header__actions {
   grid-area: actions;
+  justify-self: end;
+  align-self: start;
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -147,20 +185,33 @@
       'icon name actions'
       'summary summary summary'
       'details details details'
-      'history history history'
-      'error error error';
+      'error error error'
+      'footer footer footer';
     column-gap: var(--space-2);
     padding-block: var(--space-3) var(--space-4);
+  }
+
+  .project-header--has-path {
+    grid-template-areas:
+      'path path actions'
+      'icon name name'
+      'summary summary summary'
+      'details details details'
+      'error error error'
+      'footer footer footer';
   }
 
   .project-header__path-row {
     margin-block-end: var(--space-1);
   }
 
-  .project-header__icon,
-  .project-header__name {
+  .project-header__icon {
     align-self: center;
     font-size: var(--font-size-lg);
+  }
+
+  .project-header__name {
+    font-size: var(--font-size-pane-title-narrow);
   }
 
   .project-header__summary {
@@ -181,12 +232,29 @@
     margin-block-start: 0;
   }
 
-  .project-header__details:not([data-open]),
+  .project-header__details {
+    interpolate-size: allow-keywords;
+    block-size: auto;
+    overflow: clip;
+    transition: block-size var(--duration-base) var(--ease-out),
+      opacity var(--duration-base) var(--ease-out), margin-block-start var(--duration-base) var(--ease-out);
+  }
+
+  .project-header__details:not([data-open]) {
+    block-size: 0;
+    margin-block-start: 0;
+    opacity: 0;
+    interactivity: inert;
+  }
+
   .project-header__fact--summarised {
     display: none;
   }
 
-  .project-header__history {
-    margin-block-start: var(--space-2);
+  @media (prefers-reduced-motion: reduce) {
+    .project-header__details {
+      transition: none;
+    }
   }
+
 }

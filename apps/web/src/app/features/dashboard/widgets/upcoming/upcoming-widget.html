@@ -3,11 +3,19 @@
   <time [attr.datetime]="dashboard().upcoming.throughDate">{{ dashboard().upcoming.throughDate | calendarDate }}</time>
 </p>
 
-@if (dashboard().upcoming.tasks.length === 0) {
+@if (rows().length === 0) {
   <p data-widget-empty class="widget-empty">Nothing is scheduled in this range.</p>
 } @else {
   <ul class="widget-list">
-    @for (task of dashboard().upcoming.tasks; track task.id) {
+    @for (row of rows(); track row.kind + ':' + row.id) {
+      @if (row.kind === 'deadline') {
+        <li data-widget-deadline class="widget-row object-row object-row--no-control">
+          <a class="link object-row__title" [routerLink]="['/projects', row.deadline.id]">{{ row.deadline.name }}</a>
+          <span class="object-row__meta"><time [attr.datetime]="row.deadline.targetDate">{{ row.deadline.targetDate | calendarDate }}</time></span>
+          <span class="object-row__context">{{ row.deadline.kind === 'work_item' ? 'Work item' : 'Project' }}</span>
+        </li>
+      } @else {
+        @let task = row.task;
       <li data-widget-task class="widget-row object-row object-row--no-control" [class.widget-row--overdue]="task.overdue" [class.object-row--overdue]="task.overdue" [class.object-row--finished]="task.status === 'done'">
         @let owner = ownerLink(task.origin, task.id);
         <a class="link object-row__title" [routerLink]="owner.route" [fragment]="owner.fragment" [queryParams]="owner.queryParams">{{ task.title }}</a>
@@ -19,6 +27,7 @@
         </span>
         <span class="object-row__context"><span data-project-icon aria-hidden="true">{{ task.projectIcon ?? '📁' }}</span> {{ task.projectName }}</span>
       </li>
+      }
     }
   </ul>
 }

@@ -1,7 +1,7 @@
 import { RouterLink } from '@angular/router';
 import { taskOwnerLink } from '../../../../shared/projects/task-link';
 import { taskMeta } from '../../../tasks/task-meta';
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { DashboardQuerySchema, type DashboardResult, type DashboardWidget } from '@cwm/contracts';
 import * as z from 'zod';
 import { CalendarDatePipe } from '../../../../shared/dates/date-words.pipe';
@@ -35,4 +35,15 @@ export class UpcomingWidget {
   readonly taskMeta = taskMeta;
   readonly widget = input.required<DashboardWidget>();
   readonly dashboard = input.required<DashboardResult>();
+
+  /** Mix calendar deadlines and timestamped tasks using the dashboard's UTC window. */
+  protected readonly rows = computed(() => {
+    const { tasks, deadlines } = this.dashboard().upcoming;
+    return [
+      ...tasks.map((task) => ({ kind: 'task' as const, id: task.id, sortAt: Date.parse(task.dueAt ?? ''), task })),
+      ...(deadlines ?? []).map((deadline) => ({
+        kind: 'deadline' as const, id: deadline.id, sortAt: Date.parse(deadline.targetDate), deadline,
+      })),
+    ].sort((a, b) => a.sortAt - b.sortAt || a.kind.localeCompare(b.kind) || a.id.localeCompare(b.id));
+  });
 }

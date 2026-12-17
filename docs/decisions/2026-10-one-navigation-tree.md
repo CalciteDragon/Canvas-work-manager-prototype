@@ -153,3 +153,5 @@ page in plain words with Go to Home. **One "you are here", amended again:** exac
 place the tree holds; a place it does not hold (the not-found page, or a place not built yet) marks no item current,
 and Home is not marked. The not-found page already behaved so; `/calendar` and `/search` had marked their own
 entries. Spec §23 is corrected to match, and Slices 18 and 21 each put their entry back.
+
+**Amended, 2026-12-16 — page selection slides.** The owner asked for one fill that travels to the newly selected row. It covers the full row, like hover; with reduced motion it moves immediately. The current link retains its border, weight, and `aria-current`.

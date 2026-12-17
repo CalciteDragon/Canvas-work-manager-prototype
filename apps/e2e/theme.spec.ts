@@ -11,9 +11,9 @@ test('follows the device live, persists a toggle, and returns to Match device', 
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.emulateMedia({ colorScheme: 'light' });
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-  await expect(page.locator('app-sidebar a[href="/settings"]')).toHaveCount(0);
+  await expect(page.locator('app-sidebar a[href="/settings"]')).toHaveCount(1);
   await expect(page.locator('[data-theme-toggle]')).toHaveCount(0);
-  await page.getByRole('banner').getByRole('link', { name: 'Settings' }).click();
+  await page.locator('[data-sidebar-settings]').click();
   await page.locator('[data-settings-theme="dark"]').check();
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
@@ -30,7 +30,7 @@ test('themes direct Lab entry and retains explicit choice through persona switch
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await page.goto('/prototype/state');
   await page.locator('[data-theme-option="dark"]').click();
-  await page.locator('[data-panel-persona]').filter({ hasText: 'Alex' }).click();
+  await page.locator('[data-panel-persona][data-persona-id="user-alex"]').click();
   await expect(page.locator('[data-identity-name]')).toHaveText('Alex');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.reload();
@@ -65,13 +65,13 @@ test('paints the device scheme before the app boots', async ({ browser }) => {
   }
 });
 
-test('the top bar and Settings open the current account without hosted sign-out in local mode', async ({ page }) => {
+test('the sidebar and Settings open the current account without hosted sign-out in local mode', async ({ page }) => {
   await page.goto('/app');
   await page.getByRole('link', { name: 'Account for Demo User' }).click();
   await expect(page).toHaveURL(/\/settings\/account$/);
   await expect(page.getByRole('main').getByRole('heading', { name: 'Account' })).toBeVisible();
   await expect(page.locator('main dd').first()).toHaveText('Demo User');
-  await page.locator('[data-top-settings]').click();
+  await page.locator('[data-sidebar-settings]').click();
   await expect(page.locator('[data-settings-sign-out]')).toHaveCount(0);
   await page.locator('[data-settings-profile]').click();
   await expect(page.locator('main dd').first()).toHaveText('Demo User');

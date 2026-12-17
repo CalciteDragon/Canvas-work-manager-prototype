@@ -103,7 +103,7 @@ test.describe('narrow touch recovery', () => {
     await setClock(NOW);
     const { workspace } = await api.get<{ workspace: { id: WorkspaceId } }>('/api/me');
     await page.goto('/settings/archived-projects');
-    await expect(page.locator('[data-identity-name]')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Archived projects' })).toBeVisible();
     for (const theme of ['dark', 'light'] as const) {
       await page.emulateMedia({ colorScheme: theme });
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
@@ -135,7 +135,7 @@ test.describe('narrow touch recovery', () => {
     await setClock(NOW);
     const { workspace } = await api.get<{ workspace: { id: WorkspaceId } }>('/api/me');
     await page.goto('/settings/archived-projects');
-    await expect(page.locator('[data-identity-name]')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Archived projects' })).toBeVisible();
     const status = (id: ProjectId) => row(page, id).locator('[data-restore-status]');
     const restore = (id: ProjectId) => row(page, id).locator('[data-restore-action]');
     // Each theme uses both methods, alternating by step. A tap is not pre-focused: the rescue
@@ -223,11 +223,11 @@ test.describe('narrow touch recovery', () => {
       await page.route(`**/api/projects/${last.id}`, holdWrite);
       await activate(restore(last.id), theme);
       await expect(restore(last.id)).toHaveText('Restoring…');
-      const gear = page.locator('[data-top-settings]');
-      await gear.focus();
+      const menu = page.locator('[data-shell-menu]');
+      await menu.focus();
       release();
       await expect(row(page, last.id)).toHaveCount(0);
-      await expect(gear).toBeFocused();
+      await expect(menu).toBeFocused();
       await page.unroute(`**/api/projects/${last.id}`, holdWrite);
       await expect(page.locator('[data-archived-empty]')).toBeVisible();
       expect((await api.get<{ status: string }>(`/api/projects/${last.id}`)).status).toBe('completed');

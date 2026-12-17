@@ -1,4 +1,4 @@
-<header class="project-header" [class.project-header--has-path]="breadcrumb().length > 0">
+<header data-task-deselect-surface class="project-header" [class.project-header--has-path]="breadcrumb().length > 0">
   @if (breadcrumb().length > 0) {
     <!-- Slice 85.1 R9 (C85-L1-007): below 48rem the path is one line, the parent step only; the full
          trail is the sidebar's. Details moved to the facts line. -->
@@ -13,7 +13,12 @@
 
   <!-- Slice 81, Q6 (i): the h1 names the current page, the route's landing. On a root's other pages
        that is the page ("Todos"), and the project's name is the path's first step above it. -->
-  <h1 data-page-heading [attr.data-project-name]="heading() === null ? '' : null" data-route-focus data-route-page-focus data-recovery-focus tabindex="-1" class="project-header__name">{{ heading() ?? project().name }}</h1>
+  <div class="project-header__title-row">
+    <h1 data-page-heading [attr.data-project-name]="heading() === null ? '' : null" data-route-focus data-route-page-focus data-recovery-focus tabindex="-1" class="project-header__name">{{ heading() ?? project().name }}</h1>
+    @if (isWorkUnit() && !project().basePage) {
+      <span class="pill project-header__work-item" data-work-item-chip>Work item</span>
+    }
+  </div>
 
   <div class="project-header__actions">
     <!-- §26's "More": rename, description, status, date and archive (§81). -->
@@ -22,7 +27,7 @@
       #moreButton
       type="button"
       class="icon-button"
-      [attr.aria-label]="project().basePage ? 'More page actions' : isWorkUnit() ? 'More workstream actions' : 'More project actions'"
+      [attr.aria-label]="project().basePage ? 'More page actions' : isWorkUnit() ? 'More work item actions' : 'More project actions'"
       aria-haspopup="menu"
       popovertarget="project-more-menu"
       [attr.aria-expanded]="moreOpen()"
@@ -104,15 +109,6 @@
         }
       </dl>
     }
-    <button #archiveLink type="button" class="button button--ghost button--sm" data-facts-open-archive
-      (click)="archiveOpener.set(archiveLink)">Project archive</button>
-  </div>
-
-  <!-- §26's Undo and Redo (Slice 41), projected by the shell, which owns the history store. Slice 85.1
-       R17: below 48rem they are the header's last row, where their labels have the width; above it they
-       sit on the name row before More (the grid's reading-flow keeps Tab in that order). -->
-  <div class="project-header__history">
-    <ng-content select="[projectHistoryControls]" />
   </div>
 
     <app-project-more-menu
@@ -121,10 +117,12 @@
       data-project-more-menu
       popover="auto"
       role="menu"
-      [attr.aria-label]="project().basePage ? 'Page actions' : isWorkUnit() ? 'Workstream actions' : 'Project actions'"
+      [attr.aria-label]="project().basePage ? 'Page actions' : isWorkUnit() ? 'Work item actions' : 'Project actions'"
       class="lift lift--popover lift--gutter-narrow menu"
       [project]="project()"
       (toggle)="moreToggled($event)"
+      [canAddSection]="canAddSection()"
+      (addSectionRequested)="addSection()"
       (editDetailsRequested)="editDetails()"
       (statusRequested)="setStatus($event)"
       (archiveRequested)="requestArchive()"
@@ -156,6 +154,16 @@
     <app-failure-message data-project-write-error class="project-header__error" weight="inline" [failure]="writeError" live="alert" />
   }
 
+  <div class="project-header__footer" data-project-pane-footer data-task-deselect-surface>
+    @if (!isWorkUnit() && heading() === null) {
+      <button #archiveLink type="button" class="button button--ghost button--sm" data-facts-open-archive
+        (click)="archiveOpener.set(archiveLink)">Project archive</button>
+    }
+    <div class="project-header__history">
+      <ng-content select="[projectHistoryControls]" />
+    </div>
+  </div>
+
   <ng-template #detailsToggle>
     <button
       data-project-details-toggle
@@ -165,7 +173,7 @@
       [attr.aria-expanded]="factsShown()"
       (click)="factsShown.set(!factsShown())"
     >
-      <app-icon name="chevron" class="project-header__details-mark" />
+      <app-icon name="chevron" class="project-header__details-mark disclosure-chevron" />
       Details
     </button>
   </ng-template>

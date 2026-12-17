@@ -765,12 +765,12 @@ describe('AppShell — the phone navigation drawer (Slice 58)', () => {
 
   it('leaves focus alone when narrowing and it was not in the sidebar', async () => {
     const { q, stable } = await renderAt(false);
-    q('[data-top-settings]')!.focus();
+    q('[data-page-back]')!.focus();
 
     media!.flip(true);
     await stable();
 
-    expect(document.activeElement).toBe(q('[data-top-settings]'));
+    expect(document.activeElement).toBe(q('[data-page-back]'));
   });
 
   it('stops listening to the query when destroyed', async () => {

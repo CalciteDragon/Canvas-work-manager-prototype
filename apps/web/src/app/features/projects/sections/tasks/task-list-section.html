@@ -46,7 +46,7 @@
     <app-failure-message data-tasks-error data-tasks-receive-error [failure]="failure" live="alert" [sentenceId]="receiveErrorId()" />
   }
 
-  <div class="task-workspace">
+  <div class="task-workspace" data-task-deselect-surface>
     @if (readOnly()) {
       <div class="task-list" [attr.aria-busy]="store.loading()">
         <!-- Under a failed read the banner speaks: no loading line, no empty sentence (Slice 78). -->
@@ -71,7 +71,7 @@
       </div>
     } @else {
       <div
-        class="task-list"
+        class="task-list" data-task-deselect-surface
         cdkDropList
         [cdkDropListSortingDisabled]="true"
         [id]="dropId()"

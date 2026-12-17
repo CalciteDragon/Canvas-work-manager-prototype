@@ -63,7 +63,7 @@ export class ArchivedRegion {
   typeLabel(item: ProjectArchiveItem): string {
     switch (item.kind) {
       case 'subproject':
-        return item.project.basePage ? 'Page' : 'Workstream';
+        return item.project.basePage ? 'Page' : 'Work item';
       case 'section':
         return 'Section';
       case 'task':

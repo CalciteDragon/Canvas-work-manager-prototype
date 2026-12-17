@@ -916,7 +916,7 @@ describe('ProjectPageStore (§19, §26)', () => {
       });
     });
 
-    it('names an archived owner of a workstream', async () => {
+    it('names an archived owner of a work item', async () => {
       const { store, gateway } = setup(refusedCreate());
       await store.load(PROJECT, PAGE);
       const owner = project({ id: 'project-owner', name: 'Home renovation', status: 'archived' });
@@ -1987,7 +1987,7 @@ describe('ProjectPageStore and live updates (§62)', () => {
     expect(withShortcut.store.projectDataRevision()).toBe(1);
   });
 
-  describe('on a workstream Work canvas (Slice 65)', () => {
+  describe('on a work item Work canvas (Slice 65)', () => {
     const WORKSTREAM = 'project-kitchen' as ProjectId;
     const WORK_PAGE = 'page-project-kitchen' as ProjectPageId;
     const ROOT = 'project-renovation' as ProjectId;
@@ -2013,7 +2013,7 @@ describe('ProjectPageStore and live updates (§62)', () => {
       expect(gateway.shortcuts.list).toHaveBeenLastCalledWith(WORKSTREAM, { pageId: WORK_PAGE });
     });
 
-    it('re-reads its shortcuts when the source workstream is archived', async () => {
+    it('re-reads its shortcuts when the source work item is archived', async () => {
       const { gateway, live } = await loadWork();
       const shortcutReads = calls(gateway.shortcuts.list);
 

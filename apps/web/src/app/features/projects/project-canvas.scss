@@ -1,3 +1,5 @@
+@use '../../../styles/canvas-card';
+
 :host {
   display: grid;
   gap: var(--space-5);
@@ -12,6 +14,8 @@
 .canvas-bar {
   display: flex;
   justify-content: flex-end;
+  align-items: center;
+  gap: var(--space-2);
   min-width: 0;
   transition: opacity var(--duration-fast) var(--ease-out);
 }
@@ -69,7 +73,18 @@
   --canvas-chrome-opacity: var(--canvas-chrome-rest-opacity);
 }
 
-// The card's hover or focus raises its tools, and its resize bar to the control ink (round 2, item 12).
+// The handle straddles the card edge, so its hit strip also counts as hovering the card.
+@media (hover: hover) and (pointer: fine) {
+  .section-canvas__item {
+    --canvas-handle-reveal: 0;
+  }
+
+  .section-canvas__item:is(:hover, .section-canvas__item--resizing) {
+    --canvas-handle-reveal: 1;
+  }
+}
+
+// The card's hover or focus also raises the tools and resize bar to the control ink.
 .section-canvas__item:hover,
 .section-canvas__item:focus-within {
   --canvas-chrome-opacity: 1;
@@ -79,11 +94,19 @@
 // On touch there is no hover to raise the tools, so they rest at full opacity and their words meet
 // 4.5:1 (Slice 82.2 R1.2). A fine pointer keeps the quiet rest opacity. Slice 85.5 (add section A): an editable
 // canvas's rows are the 44 px add-section rows, the first in the canvas's top padding.
-@media (hover: none), (any-pointer: coarse) {
+@media (hover: hover) and (pointer: fine) {
+  .section-canvas__item:not(:hover, :focus-within) {
+    --canvas-chrome-opacity: 0;
+  }
+}
+
+@media (hover: none), (pointer: coarse) {
   .section-canvas__item {
     --canvas-chrome-opacity: 1;
   }
+}
 
+@media (hover: none), (any-pointer: coarse) {
   .section-canvas--editable {
     --canvas-row-gap: var(--size-hit-target);
 
@@ -158,20 +181,8 @@
   }
 }
 
-.section-canvas--flow .section-canvas__item--span-12 {
-  width: 100%;
-}
-
-.section-canvas--flow .section-canvas__item--span-8 {
-  width: 66.666%;
-}
-
-.section-canvas--flow .section-canvas__item--span-6 {
-  width: 50%;
-}
-
-.section-canvas--flow .section-canvas__item--span-4 {
-  width: 33.333%;
+.section-canvas--flow > .section-canvas__item {
+  inline-size: 100%;
 }
 
 .section-canvas--grid .section-canvas__item--span-12 {
@@ -212,6 +223,7 @@
 }
 
 .unknown-section {
+  @include canvas-card.hover-outline;
   display: grid;
   gap: var(--space-3);
   min-width: 0;
@@ -277,6 +289,21 @@
   }
 }
 
+@media (any-hover: hover) {
+  [data-canvas-add] {
+    opacity: 0;
+    transition: opacity var(--duration-fast) var(--ease-out);
+  }
+
+  app-insertion-point[data-persistent-insertion]:is(:hover, :focus-within) [data-canvas-add] {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-canvas-add] { transition: none; }
+}
+
 .project-canvas__add--sorting,
 app-insertion-point[inert] {
   visibility: hidden;
@@ -304,12 +331,6 @@ app-insertion-point[inert] {
 // A flow-only viewport (`FLOW_ONLY_QUERY`, display-mode.ts: at or below 48rem, or a coarse primary pointer in portrait)
 // shows flow with every placement at full width and no resize handles (Slice 85.5, widened after Gate 2). The class,
 // not a second media query, so the CSS and the canvas's `flowOnly` signal change in the same render.
-.section-canvas--flow-only .section-canvas__item {
-  grid-column: span 12;
-  width: 100%;
-}
-
-.section-canvas--flow-only .section-canvas__item app-section-resize-handle,
 .section-canvas--flow-only .section-canvas__item app-insertion-point[data-insertion-point='gap'] {
   display: none;
 }

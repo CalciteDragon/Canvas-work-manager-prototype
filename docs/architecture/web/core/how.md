@@ -74,9 +74,21 @@ fixed user timestamp cannot establish when the owner signed up.
    retaining archived ancestors while current. For failed loads, `treePathOf` finds a known path
    from the shell tree. A keyed effect opens each arriving path. Manual disclosures persist across
    refreshes and across roots. `ProjectTreeItem` recursively renders pages and workstreams.
-   Only the active project's row offers Add page. `NavigationContext.openAddPage` forwards the
+   Only the active project's row offers Add page. Each root reserves two action slots so showing
+   or hiding the plus never moves the sidebar stack. The disclosure is above Add page; hover
+   and the current root's highlight cover both slots. Desktop layouts with a primary mouse use two slightly enlarged project action tracks, a little inner padding, and a small gap between project rows, even when the device also reports touch. Home, the Projects heading, and child pages keep the regular spacing. Touch-first layouts and the narrow drawer retain the larger targets. Only the row paints a hover highlight; the icon buttons keep their keyboard focus rings. A single decorative
+   sidebar fill slides to the current row after navigation and fits the full row. Reduced
+   motion places it immediately; the current link's border, weight and semantics do not move. Project branches, nested branches and the new-project form share in-flow open/close motion, with no animation under reduced motion.
+   `NavigationContext.openAddPage` forwards the
    request to the registered project route. A desktop dialog returns focus to the plus. In a
    drawer, `AppShell` closes the drawer before opening the dialog and returns focus to Menu.
+   Account and Settings are pinned under the sidebar's scrolling project tree, including in the phone drawer.
+   The persistent top bar builds its text breadcrumbs from the route and published project place.
+   Ancestors are links; the current leaf is text. Back and Forward traverse native page history
+   (with a fallback on browsers without the Navigation API). Project jump links replace the current entry
+   for the same project page, including between the root and explicit Home URLs. A different page or
+   task-detail state still gets its own entry. In the narrow shell, long breadcrumb labels shrink
+   inside the available track instead of widening the viewport.
 6. Below `SHELL_NARROW_QUERY` (`48rem`) `AppShell` drops the sidebar track and passes
    `menuAvailable` to `TopBar`. Menu opens the one `app-sidebar` as a modal dialog
    (`#shell-navigation`, CDK focus trap, backdrop) and inerts the top bar and `<main>`. It has no

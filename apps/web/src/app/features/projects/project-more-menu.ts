@@ -16,6 +16,8 @@ export type SettableProjectStatus = Exclude<ProjectStatus, 'archived'>;
 })
 export class ProjectMoreMenu {
   readonly project = input.required<Project>();
+  readonly canAddSection = input(false);
+  readonly addSectionRequested = output<void>();
   readonly editDetailsRequested = output<void>();
   readonly statusRequested = output<SettableProjectStatus>();
   readonly archiveRequested = output<void>();

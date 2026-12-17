@@ -59,3 +59,4 @@ carry (a menu or listbox, slice 3).
   fixed.
 
 Confidence is now high for this prototype.
+**Amendment (2026-12-16).** Bordered text fields, text areas and selects show focus on the existing border instead of drawing a second outline outside it. The shared focus color is muted orange in both themes; invalid fields keep a distinct error color and forced-colors mode uses the system highlight on that same edge. Buttons and other controls retain their keyboard focus ring.

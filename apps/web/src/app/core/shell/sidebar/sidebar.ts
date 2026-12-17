@@ -1,9 +1,11 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   Injector,
   computed,
+  afterEveryRender,
   afterNextRender,
   effect,
   inject,
@@ -47,6 +49,7 @@ export class Sidebar {
    * (L4-001); over a failure it keeps the failure and makes its Try again busy.
    */
   readonly loading = input(false);
+  readonly userName = input<string | null>(null);
   /**
    * A failed creation, kept apart from `failure` on purpose: that one *replaces* the tree,
    * and losing every project from navigation because one write failed is a worse answer
@@ -94,6 +97,12 @@ export class Sidebar {
   /** A blank name was refused here, beside the field, before anything was sent (Slice 75). */
   protected readonly nameRefused = signal(false);
 
+  private readonly nav = viewChild.required<ElementRef<HTMLElement>>('sidebarNav');
+  private readonly highlight = viewChild.required<ElementRef<HTMLElement>>('selectionHighlight');
+  private selectionObserver?: ResizeObserver;
+  private selectedRow?: HTMLElement;
+  private selectionGeometry = '';
+
   private readonly nameInput = viewChild<ElementRef<HTMLInputElement>>('newName');
   private readonly injector = inject(Injector);
   /** + Page: nothing while an archived root blocks it (its description says why). */
@@ -116,6 +125,9 @@ export class Sidebar {
   }
 
   constructor() {
+    afterEveryRender({ mixedReadWrite: () => this.positionSelection() });
+    inject(DestroyRef).onDestroy(() => this.selectionObserver?.disconnect());
+
     // The sidebar cannot await the write without injecting the store, so it closes the form
     // optimistically and learns the outcome from `createError`. When one arrives it puts the
     // form back with the name still in it — otherwise a failed creation costs the user their
@@ -149,6 +161,49 @@ export class Sidebar {
         this.expanded.set(open);
       });
     });
+  }
+
+  /**
+   * Measure the current, visible row after Angular renders it. The box is decorative; the
+   * actual link still owns aria-current, the border, and keyboard focus. Resize watches
+   * the row and its groups so wrapping, panel resizing and content shifts stay aligned.
+   */
+  private positionSelection(): void {
+    const nav = this.nav().nativeElement;
+    const highlight = this.highlight().nativeElement;
+    if (!this.selectionObserver && typeof ResizeObserver !== 'undefined') {
+      this.selectionObserver = new ResizeObserver(() => this.positionSelection());
+      this.selectionObserver.observe(nav);
+      for (const group of nav.querySelectorAll(':scope > .group')) this.selectionObserver.observe(group);
+    }
+    const current = nav.querySelector<HTMLElement>('.tree-link[aria-current="page"]');
+    const row = current?.closest<HTMLElement>('.tree-row') ?? current ?? undefined;
+    if (row !== this.selectedRow) {
+      if (this.selectedRow) this.selectionObserver?.unobserve(this.selectedRow);
+      if (row) this.selectionObserver?.observe(row);
+      this.selectedRow = row;
+    }
+
+    if (!row || row.offsetHeight === 0) {
+      // Keep the previous box across a transient loading frame, but not on a collapsed/absent row.
+      if (!row && this.projectPlace()?.status === 'loading') return;
+      highlight.removeAttribute('data-positioned');
+      this.selectionGeometry = '';
+      return;
+    }
+
+    const bounds = row.getBoundingClientRect();
+    const frame = nav.getBoundingClientRect();
+    const x = bounds.left - frame.left + nav.scrollLeft - nav.clientLeft;
+    const y = bounds.top - frame.top + nav.scrollTop - nav.clientTop;
+    const geometry = [x, y, bounds.width, bounds.height].join(',');
+    if (geometry === this.selectionGeometry) return;
+    highlight.toggleAttribute('data-moving', this.selectionGeometry !== '');
+    this.selectionGeometry = geometry;
+    highlight.style.transform = 'translate(' + x + 'px, ' + y + 'px)';
+    highlight.style.width = bounds.width + 'px';
+    highlight.style.height = bounds.height + 'px';
+    highlight.setAttribute('data-positioned', '');
   }
 
   /**

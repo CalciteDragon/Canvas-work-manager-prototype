@@ -124,6 +124,23 @@ describe('DashboardService.load', () => {
     expect(fortnight.upcoming.throughDate).toBe('2026-09-07');
   });
 
+  it('lists projects and work items with upcoming dates, ignoring plain pages and closed work', async () => {
+    const h = buildHarness();
+    await h.projectService.update(h.actor, MINE, { targetDate: '2026-08-25' });
+    const child = await h.projectService.create(h.actor, { kind: 'subproject', workspaceId: h.actor.workspaceId, parentProjectId: MINE, name: 'Work item' });
+    const page = await h.projectService.create(h.actor, { kind: 'subproject', workspaceId: h.actor.workspaceId, parentProjectId: MINE, name: 'Plain page', basePage: true });
+    const closed = await h.projectService.create(h.actor, { kind: 'subproject', workspaceId: h.actor.workspaceId, parentProjectId: MINE, name: 'Finished' });
+    await h.projectService.update(h.actor, child.id, { targetDate: '2026-08-31' });
+    await h.projectService.update(h.actor, closed.id, { targetDate: '2026-08-29', status: 'completed' });
+    const list = h.projects.list.bind(h.projects);
+    h.projects.list = async (...args) => (await list(...args)).map(p => p.id === page.id ? { ...p, targetDate: '2026-08-27' } : p);
+    const { upcoming } = await h.dashboardService.load(agentActorFor(0, ['workspace.read']), {});
+    expect(upcoming.deadlines).toEqual([
+      expect.objectContaining({ id: MINE, kind: 'project', targetDate: '2026-08-25' }),
+      expect.objectContaining({ id: child.id, kind: 'work_item', targetDate: '2026-08-31' }),
+    ]);
+  });
+
   it('rejects a range the contract does not allow rather than silently clamping it', async () => {
     const harness = buildHarness();
     await expect(harness.dashboardService.load(harness.actor, { upcomingDays: 0 })).rejects.toThrow();

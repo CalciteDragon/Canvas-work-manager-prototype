@@ -170,7 +170,7 @@ describe('ArchivePage (§31)', () => {
     expect(fixture.nativeElement.querySelector('[data-restore-go]')).toBeNull();
   });
 
-  it('links a restored workstream to its own route and refreshes the hierarchy', async () => {
+  it('links a restored work item to its own route and refreshes the hierarchy', async () => {
     const child = ProjectSchema.parse({ ...root, id: 'project-kitchen', kind: 'subproject', parentProjectId: PROJECT, name: 'Kitchen', status: 'archived' });
     const item = ProjectArchiveItemSchema.parse({ kind: 'subproject', project: child,
       origin: { ...archive.items[0]!.origin, projectId: child.id, pageKind: 'work', breadcrumb: [{ projectId: PROJECT, name: root.name }, { projectId: child.id, name: child.name }] },
@@ -208,11 +208,11 @@ describe('ArchivePage (§31)', () => {
     await plain.fixture.whenStable(); plain.fixture.detectChanges();
     const said = plain.fixture.nativeElement.querySelector('[data-toast]')?.textContent;
     expect(said).toContain('Restored Kitchen as Active.');
-    expect(said).not.toContain('workstream');
+    expect(said).not.toContain('work item');
   });
 
   // Slice 79: a workstream's Restore is its RestoreStatusChoice's, and focus finds it the same way.
-  it('dismissal focuses a workstream’s Restore when it is the next surviving one', async () => {
+  it('dismissal focuses a work item’s Restore when it is the next surviving one', async () => {
     const child = ProjectSchema.parse({ ...root, id: 'project-kitchen', kind: 'subproject', parentProjectId: PROJECT, name: 'Kitchen', status: 'archived' });
     const item = ProjectArchiveItemSchema.parse({ kind: 'subproject', project: child,
       origin: { ...archive.items[0]!.origin, projectId: child.id, pageKind: 'work', breadcrumb: [{ projectId: PROJECT, name: root.name }, { projectId: child.id, name: child.name }] },
@@ -262,7 +262,7 @@ describe('ArchivePage (§31)', () => {
     const link = description.querySelector<HTMLAnchorElement>('a[data-archive-settings-link]')!;
 
     expect(description.textContent?.replace(/\s+/g, ' ').trim()).toBe(
-      'Archived work from this project. Restoring an item brings back everything archived with it; anything archived on its own stays here until you restore it too. Archived whole projects, and workstreams too, are also in Settings › Archived projects.',
+      'Archived work from this project. Restoring an item brings back everything archived with it; anything archived on its own stays here until you restore it too. Archived whole projects, and work items too, are also in Settings › Archived projects.',
     );
     expect(link.textContent?.trim()).toBe('Settings › Archived projects');
     expect(link.getAttribute('href')).toBe('/settings/archived-projects');

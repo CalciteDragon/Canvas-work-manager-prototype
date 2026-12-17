@@ -1,123 +1,140 @@
 <nav class="sidebar" aria-label="Workspace">
-  <!-- Slice 85.4 RP: Calendar and Search are listed again when Slices 18 and 21 build them; until then
-       their routes are unavailable pages that mark nothing here current. -->
-  <ul class="group">
-    <li><a class="tree-link" data-nav-item routerLink="/app" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{ exact: true }">Home</a></li>
-  </ul>
+  <div #sidebarNav class="sidebar__scroll">
+    <span #selectionHighlight class="selection-highlight" data-selection-highlight aria-hidden="true"></span>
+    <!-- Slice 85.4 RP: Calendar and Search are listed again when Slices 18 and 21 build them; until then
+         their routes are unavailable pages that mark nothing here current. -->
+    <ul class="group">
+      <li><a class="tree-link" data-nav-item routerLink="/app" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{ exact: true }">Home</a></li>
+    </ul>
 
-  <div class="group">
-    <!-- B's "Projects" is a group label (Slice 81): not a toggle, not a heading, and §68 has no
-         `/projects` to link to. Focusable only programmatically: a failed read's Try again hands
-         focus here when it goes (Slice 78). -->
-    <div class="group__header-row">
-      <span id="projects-label" class="group-label" data-projects-label data-recovery-focus tabindex="-1">Projects</span>
-      <button
-        type="button"
-        class="icon-button icon-button--sm nav-action group__new"
-        data-new-project
-        aria-label="New project"
-        [attr.aria-expanded]="createOpen()"
-        (click)="toggleCreate()"
-      >
-        <app-icon name="plus" />
-      </button>
-    </div>
+    <div class="group">
+      <!-- B's "Projects" is a group label (Slice 81): not a toggle, not a heading, and §68 has no
+           `/projects` to link to. Focusable only programmatically: a failed read's Try again hands
+           focus here when it goes (Slice 78). -->
+      <div class="group__header-row">
+        <span id="projects-label" class="group-label" data-projects-label data-recovery-focus tabindex="-1">Projects</span>
+        <button
+          type="button"
+          class="icon-button icon-button--sm nav-action group__new"
+          data-new-project
+          aria-label="New project"
+          [attr.aria-expanded]="createOpen()"
+          (click)="toggleCreate()"
+        >
+          <app-icon name="plus" />
+        </button>
+      </div>
 
-    @if (createOpen()) {
-      <form class="create-project" data-create-project-form novalidate (submit)="submitCreate($event, newName)">
-        <label class="control-label" for="new-project-name">Project name</label>
-        <input
-          id="new-project-name"
-          #newName
-          data-create-project-name
-          class="field create-project__name"
-          type="text"
-          autocomplete="off"
-          [value]="draftName()"
-          [attr.aria-invalid]="nameRefused() ? 'true' : null"
-          [attr.aria-describedby]="nameRefused() ? 'new-project-name-error' : createError() !== null ? 'new-project-create-error' : null"
-          (input)="nameRefused.set(false)"
-        />
-        <button type="submit" data-create-project-submit class="button button--primary">Create</button>
-        @if (nameRefused()) {
-          <p id="new-project-name-error" data-create-project-name-error class="field-status field-status--failed create-project__error" role="alert">Enter a name.</p>
-        }
-      </form>
-    }
-
-    <!-- Beside the form, never in place of the tree. -->
-    @if (createError(); as createError) {
-      <app-failure-message data-create-error weight="inline" [failure]="createError" live="alert" sentenceId="new-project-create-error" />
-    }
-
-    <div data-projects-region [attr.aria-busy]="loading() ? 'true' : null">
-      <!-- One polite region, mounted with the group, so a failure that replaces the loading
-           line is announced: a status inserted already holding its text often is not.
-           Polite, not an alert, so Home's own failure stays the page's one alert (Slice 78). -->
-      <div role="status" data-projects-status>
-        @if (failure(); as failure) {
-          <app-failure-message
-            data-projects-error
-            [failure]="failure"
-            recovery="try-again"
-            [pending]="loading()"
-            (retry)="retryRequested.emit()"
+      @if (createOpen()) {
+        <div animate.enter="disclosure-enter" animate.leave="disclosure-leave">
+        <form class="create-project" data-create-project-form novalidate (submit)="submitCreate($event, newName)">
+          <label class="control-label" for="new-project-name">Project name</label>
+          <input
+            id="new-project-name"
+            #newName
+            data-create-project-name
+            class="field create-project__name"
+            type="text"
+            autocomplete="off"
+            [value]="draftName()"
+            [attr.aria-invalid]="nameRefused() ? 'true' : null"
+            [attr.aria-describedby]="nameRefused() ? 'new-project-name-error' : createError() !== null ? 'new-project-create-error' : null"
+            (input)="nameRefused.set(false)"
           />
-        } @else if (loading() && projectTree().length === 0) {
-          <p class="notice state-message state-message--loading" data-projects-loading>Loading projects…</p>
+          <button type="submit" data-create-project-submit class="button button--primary">Create</button>
+          @if (nameRefused()) {
+            <p id="new-project-name-error" data-create-project-name-error class="field-status field-status--failed create-project__error" role="alert">Enter a name.</p>
+          }
+        </form>
+        </div>
+      }
+
+      <!-- Beside the form, never in place of the tree. -->
+      @if (createError(); as createError) {
+        <app-failure-message data-create-error weight="inline" [failure]="createError" live="alert" sentenceId="new-project-create-error" />
+      }
+
+      <div data-projects-region [attr.aria-busy]="loading() ? 'true' : null">
+        <!-- One polite region, mounted with the group, so a failure that replaces the loading
+             line is announced: a status inserted already holding its text often is not.
+             Polite, not an alert, so Home's own failure stays the page's one alert (Slice 78). -->
+        <div role="status" data-projects-status>
+          @if (failure(); as failure) {
+            <app-failure-message
+              data-projects-error
+              [failure]="failure"
+              recovery="try-again"
+              [pending]="loading()"
+              (retry)="retryRequested.emit()"
+            />
+          } @else if (loading() && projectTree().length === 0) {
+            <p class="notice state-message state-message--loading" data-projects-loading>Loading projects…</p>
+          }
+        </div>
+        @if (failure() === null && !loading() && topRoots().length === 0) {
+          <!-- Slice 79 (W4-034): with only archived projects, "No projects yet" would be false. -->
+          <p class="notice state-message state-message--empty" data-projects-empty>
+            {{ hasArchived() ? 'No active projects.' : 'No projects yet' }}
+            @if (hasArchived()) {
+              <a class="button button--sm nav-action" data-projects-archived-link routerLink="/settings/archived-projects">View archives</a>
+            }
+          </p>
+        } @else if (failure() === null && topRoots().length > 0) {
+          <ul class="projects" aria-labelledby="projects-label">
+            @for (root of topRoots(); track root.id) {
+              <li [attr.data-project-id]="root.id">
+                @let open = expanded().has(root.id);
+                @let current = rootLevel();
+                <div class="tree-row project-root-row">
+                  <a class="tree-link" data-project [attr.data-nav-root]="root.active ? '' : null"
+                     [routerLink]="['/projects', root.id]"
+                     [class.tree-link--archived]="root.archived"
+                     [attr.aria-current]="root.active && (current?.rootCurrent || !current?.currentWorkId || !open) ? (current?.rootCurrent ? 'page' : 'location') : null">
+                    @if (root.icon) {
+                      <span class="tree-icon" aria-hidden="true">{{ root.icon }}</span>
+                    }
+                    <span class="name">{{ root.name }}@if (root.archived) {<span class="tree-mark"> Archived</span>}</span>
+                  </a>
+                  @if (root.children.length) {
+                    <button class="icon-button icon-button--sm tree-disclosure" data-project-disclosure type="button"
+                      [attr.aria-label]="(open ? 'Hide ' : 'Show ') + root.name + '’s pages'"
+                      [attr.aria-expanded]="open" (click)="toggleWork(root.id)">
+                      <app-icon name="chevron" />
+                    </button>
+                  }
+                  @if (root.active && projectActions()) {
+                    <span hidden [id]="addDescriptionId">{{ addBlockedReason() ?? 'in ' + root.name }}</span>
+                    <button class="icon-button icon-button--sm nav-action" data-nav-add-page type="button"
+                      aria-label="Add page" [attr.aria-describedby]="addDescriptionId"
+                      [attr.aria-disabled]="addBlockedReason() ? 'true' : null"
+                      (click)="requestAddPage($event)"><app-icon name="plus" /></button>
+                  }
+                </div>
+                @if (open && root.children.length) {
+                  <ul class="tree-children" animate.enter="disclosure-enter" animate.leave="disclosure-leave">
+                    @for (row of root.children; track row.id) {
+                      <li app-project-tree-item [row]="row" [currentId]="current?.currentWorkId ?? null"
+                        [expanded]="expanded()" (toggled)="toggleWork($event)"></li>
+                    }
+                  </ul>
+                }
+              </li>
+            }
+          </ul>
         }
       </div>
-      @if (failure() === null && !loading() && topRoots().length === 0) {
-        <!-- Slice 79 (W4-034): with only archived projects, "No projects yet" would be false. -->
-        <p class="notice state-message state-message--empty" data-projects-empty>
-          {{ hasArchived() ? 'No active projects.' : 'No projects yet' }}
-          @if (hasArchived()) {
-            <a class="button button--sm nav-action" data-projects-archived-link routerLink="/settings/archived-projects">View archives</a>
-          }
-        </p>
-      } @else if (failure() === null && topRoots().length > 0) {
-        <ul class="projects" aria-labelledby="projects-label">
-          @for (root of topRoots(); track root.id) {
-            <li [attr.data-project-id]="root.id">
-              @let open = expanded().has(root.id);
-              @let current = rootLevel();
-              <div class="tree-row">
-                <a class="tree-link" data-project [attr.data-nav-root]="root.active ? '' : null"
-                   [routerLink]="['/projects', root.id]"
-                   [class.tree-link--archived]="root.archived"
-                   [attr.aria-current]="root.active && (current?.rootCurrent || !current?.currentWorkId || !open) ? (current?.rootCurrent ? 'page' : 'location') : null">
-                  @if (root.icon) {
-                    <span class="tree-icon" aria-hidden="true">{{ root.icon }}</span>
-                  }
-                  <span class="name">{{ root.name }}@if (root.archived) {<span class="tree-mark"> Archived</span>}</span>
-                </a>
-                @if (root.active && projectActions()) {
-                  <span hidden [id]="addDescriptionId">{{ addBlockedReason() ?? 'in ' + root.name }}</span>
-                  <button class="icon-button icon-button--sm nav-action" data-nav-add-page type="button"
-                    aria-label="Add page" [attr.aria-describedby]="addDescriptionId"
-                    [attr.aria-disabled]="addBlockedReason() ? 'true' : null"
-                    (click)="requestAddPage($event)"><app-icon name="plus" /></button>
-                }
-                @if (root.children.length) {
-                  <button class="icon-button icon-button--sm tree-disclosure" data-project-disclosure type="button"
-                    [attr.aria-label]="(open ? 'Hide ' : 'Show ') + root.name + '’s pages'"
-                    [attr.aria-expanded]="open" (click)="toggleWork(root.id)">
-                    <app-icon name="chevron" />
-                  </button>
-                }
-              </div>
-              @if (open && root.children.length) {
-                <ul class="tree-children">
-                  @for (row of root.children; track row.id) {
-                    <li app-project-tree-item [row]="row" [currentId]="current?.currentWorkId ?? null"
-                      [expanded]="expanded()" (toggled)="toggleWork($event)"></li>
-                  }
-                </ul>
-              }
-            </li>
-          }
-        </ul>
-      }
     </div>
+  </div>
+  <div class="sidebar__account">
+    @if (userName(); as name) {
+      <a class="button button--ghost button--sm sidebar__user" data-account-link routerLink="/settings/account">
+        <app-icon name="user" />
+        <span class="visually-hidden">Account for </span>
+        <span class="sidebar__user-name" data-identity-name>{{ name }}</span>
+      </a>
+    }
+    <a class="icon-button" data-sidebar-settings data-top-settings routerLink="/settings" aria-label="Settings" title="Settings">
+      <app-icon name="settings" />
+    </a>
   </div>
 </nav>

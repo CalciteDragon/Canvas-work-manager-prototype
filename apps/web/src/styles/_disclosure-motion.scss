@@ -1,0 +1,73 @@
+// Height motion stays in document flow so neighbouring content follows rather than jumping.
+.disclosure-enter,
+.disclosure-leave {
+  interpolate-size: allow-keywords;
+  overflow: clip;
+}
+
+.disclosure-enter {
+  animation: disclosure-open var(--duration-base) var(--ease-out) both;
+}
+
+.disclosure-leave {
+  interactivity: inert;
+  pointer-events: none;
+  animation: disclosure-close var(--duration-base) var(--ease-out) both;
+}
+
+@keyframes disclosure-open {
+  from { block-size: 0; opacity: 0; }
+  to { block-size: auto; opacity: 1; }
+}
+
+@keyframes disclosure-close {
+  from { block-size: auto; opacity: 1; }
+  to { block-size: 0; opacity: 0; }
+}
+
+.disclosure-chevron,
+.tree-disclosure app-icon {
+  display: block;
+  transition: transform var(--duration-base) var(--ease-out), rotate var(--duration-base) var(--ease-out);
+}
+
+// Native details keep their keyboard and screen-reader semantics. The preview's conditional
+// Angular content stays long enough for the browser's discrete close transition to finish.
+details:is(.state-message__details, [data-shortcut-preview])::details-content {
+  interpolate-size: allow-keywords;
+  overflow: clip;
+  block-size: 0;
+  opacity: 0;
+  transition: block-size var(--duration-base) var(--ease-out),
+    opacity var(--duration-base) var(--ease-out), content-visibility var(--duration-base) allow-discrete;
+}
+
+details:is(.state-message__details, [data-shortcut-preview])[open]::details-content {
+  block-size: auto;
+  opacity: 1;
+}
+
+.disclosure-preview-leave {
+  interactivity: inert;
+  animation: disclosure-preview-hold var(--duration-base);
+}
+
+@keyframes disclosure-preview-hold {
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .disclosure-enter,
+  .disclosure-leave,
+  .disclosure-preview-leave {
+    animation: none;
+  }
+
+  .disclosure-chevron,
+  .tree-disclosure app-icon,
+  .section-frame:has(.disclosure-enter, .disclosure-leave),
+  .shortcut-frame:has(.disclosure-enter, .disclosure-leave),
+  details:is(.state-message__details, [data-shortcut-preview])::details-content {
+    transition: none;
+  }
+}

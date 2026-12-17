@@ -7,7 +7,7 @@
    through `tasks.list({ sectionId })`.
 2. Each row renders as `TaskRow` with the task and its flags; the section wires the row's
    callbacks to store methods. Title or background clicks select idempotently and open
-   `TaskDetailDrawer`; title Enter/Space are the keyboard path. A moved mouse/pen gesture or a
+   `TaskDetailDrawer`; title Enter/Space are the keyboard path. On desktop, clicking blank canvas or pane space clears the selection through the existing close path, including draft flush and focus recovery. Controls and the narrow modal keep their existing behavior. A moved mouse/pen gesture or a
    new background text selection does not select. Checkbox, Remove task and a failure's Details
    (`summary, details` in the guard) never select. Since slice 72
    the checkbox is the shared `.checkbox` primitive over the native input, the Remove task the quiet

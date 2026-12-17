@@ -1,8 +1,6 @@
 import { DestroyRef, Injectable, PendingTasks, computed, inject, signal } from '@angular/core';
 import {
-  ProjectStatusSchema,
   isProjectRecordEvent,
-  isRootProject,
   type LiveEvent,
   type ProgressResult,
   type Project,
@@ -20,6 +18,7 @@ import { LIVE_UPDATES } from '../../core/live/live-updates';
 import { GatewayError } from '../../core/gateway/gateway-error';
 import { failureCode, headedReadFailure, readFailure, writeFailure, type Failure } from '../../shared/feedback/failure';
 import type { ProgressFact } from './project-header';
+import { NAVIGABLE_STATUSES, readProjectContext, type LoadedProjectContext, type ProjectRouteContext } from './project-route-context';
 import { archivedHolder, archivedRule } from './refused-add';
 
 /**
@@ -32,13 +31,13 @@ import { archivedHolder, archivedRule } from './refused-add';
 const archiveRefusalSentence = (input: UpdateProjectInput, name: string, code: string | null, ownerName: string | undefined): string | null => {
   if (input.status !== 'archived' || code !== 'rule_violation') return null;
   return ownerName === undefined
-    ? `Nothing was archived: the workstreams under “${name}” changed since the list was shown. Choose Archive again to see the current list.`
+    ? `Nothing was archived: the work items under “${name}” changed since the list was shown. Choose Archive again to see the current list.`
     : `Restore “${ownerName}” first.`;
 };
 
 /** What a failed project write was for, by the fields it carried (Slice 78); `writeFailure` finishes it (Slice 85.2 R21). */
 const projectWriteSentence = (input: UpdateProjectInput, name: string): string => {
-  if (input.promoteToWorkstream) return `Couldn’t make “${name}” a workstream.`;
+  if (input.promoteToWorkstream) return `Couldn’t make “${name}” a work item.`;
   const fields = Object.keys(input);
   const verb = input.status === 'archived' ? 'archive'
     : fields.length !== 1 ? 'save the details of'
@@ -65,9 +64,6 @@ export interface RestoredOwner {
   readonly report: OperationWriteReport;
   readonly cascaded: number;
 }
-
-/** Navigation, so archived projects have no business in it (§31) — as in `ShellStore`. */
-const NAVIGABLE_STATUSES = ProjectStatusSchema.options.filter((status) => status !== 'archived');
 
 /**
  * A subproject and the work under it. **Derived view state, not an entity**, for the same
@@ -261,7 +257,7 @@ export class ProjectWorkspaceStore {
       do {
         this.projectRefreshQueued = false;
         try {
-          const context = await this.readContext(projectId);
+          const context = await readProjectContext(this.gateway, projectId);
           if (
             !this.destroyed &&
             epoch === this.contextWriteEpoch &&
@@ -310,7 +306,7 @@ export class ProjectWorkspaceStore {
    * §23's context for one project. Sequential where it has to be: a project the caller cannot
    * see must fail as "not found" rather than racing reads that would report it less clearly.
    */
-  load(projectId: ProjectId): Promise<void> {
+  load(projectId: ProjectId, prefetched: ProjectRouteContext | null = null): Promise<void> {
     if (this.destroyed) return Promise.resolve();
     const generation = ++this.loadGeneration;
     this.contextWriteEpoch += 1;
@@ -335,7 +331,9 @@ export class ProjectWorkspaceStore {
       this.progressState.set(null);
       this.progressFailedState.set(false);
       try {
-        const context = await this.readContext(projectId);
+        const prepared = prefetched?.projectId === projectId ? prefetched : null;
+        if (prepared && 'error' in prepared) throw prepared.error;
+        const context = prepared ? prepared.context : await readProjectContext(this.gateway, projectId);
         if (!current()) return;
         this.applyContext(context);
         this.errorState.set(null);
@@ -371,7 +369,7 @@ export class ProjectWorkspaceStore {
    * Resolves the create's report (it names the new page, Slice 81), or the dialog's `Failure`:
    * a refusal before sending has no reason (Slice 78).
    */
-  createPage(parentId: ProjectId, rawName: string): Promise<Failure | OperationWriteReport> {
+  createPage(parentId: ProjectId, rawName: string, workItem = false): Promise<Failure | OperationWriteReport> {
     const refuse = (sentence: string) => Promise.resolve({ sentence, reason: null });
     const name = rawName.trim();
     if (name === '') return refuse('A page name is required.');
@@ -390,7 +388,7 @@ export class ProjectWorkspaceStore {
       try {
         let report!: OperationWriteReport;
         await reportedWrite(this.reporter,
-          () => this.gateway.projects.create({ workspaceId: root.workspaceId, kind: 'subproject', parentProjectId: parentId, basePage: true, name }),
+          () => this.gateway.projects.create({ workspaceId: root.workspaceId, kind: 'subproject', parentProjectId: parentId, ...(!workItem ? { basePage: true } : {}), name }),
           // `own`: the shell opens the new page and words its toast there (Q13 (b)).
           ({ project, operation }) => (report = { projectId: project.id, projectName: project.name, receipt: operation, feedback: 'own' }));
         if (!this.destroyed && generation === this.loadGeneration) this.refreshContext();
@@ -414,21 +412,7 @@ export class ProjectWorkspaceStore {
     });
   }
 
-  private async readContext(projectId: ProjectId): Promise<LoadedContext> {
-    const project = await this.gateway.projects.get(projectId);
-    // Walked one record at a time rather than taken from the list below: §31 keeps an archived
-    // project's own page rendering, and the navigation list deliberately excludes archived
-    // projects — so an ancestor chain read from it would break exactly where it matters.
-    const ancestors = await this.readAncestors(project);
-    const rootProject = ancestors[0] ?? project;
-    const projects = await this.gateway.projects.list({ status: NAVIGABLE_STATUSES });
-    const pages = await this.gateway.pages.list(rootProject.id);
-    const ownPages =
-      rootProject.id === project.id ? pages : await this.gateway.pages.list(project.id);
-    return { project, ancestors, pages, ownPages, projects };
-  }
-
-  private applyContext(context: LoadedContext): void {
+  private applyContext(context: LoadedProjectContext): void {
     this.missingState.set(false);
     this.projectState.set(context.project);
     this.ancestorsState.set(context.ancestors);
@@ -451,21 +435,6 @@ export class ProjectWorkspaceStore {
     this.descendantsState.set([]);
     this.progressState.set(null);
     this.progressFailedState.set(false);
-  }
-
-  /** Root first. A visited set stops a hand-edited parent cycle from walking forever. */
-  private async readAncestors(project: Project): Promise<Project[]> {
-    const chain: Project[] = [];
-    const seen = new Set<ProjectId>([project.id]);
-    let current = project;
-    while (!isRootProject(current)) {
-      const parentId = current.parentProjectId;
-      if (seen.has(parentId)) break;
-      seen.add(parentId);
-      current = await this.gateway.projects.get(parentId);
-      chain.unshift(current);
-    }
-    return chain;
   }
 
   /**
@@ -814,13 +783,6 @@ export class ProjectWorkspaceStore {
   }
 }
 
-interface LoadedContext {
-  project: Project;
-  ancestors: Project[];
-  pages: ProjectPage[];
-  ownPages: ProjectPage[];
-  projects: Project[];
-}
 
 /**
  * The work under one root, as §23's hierarchy. Only descendants of `rootId` — the list is the

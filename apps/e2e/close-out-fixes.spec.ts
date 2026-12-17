@@ -24,19 +24,9 @@ const toast = (page: Page) => page.locator('[data-toast]:popover-open');
 
 test.beforeEach(async () => { await setClock(SEED_NOW); });
 
-/** Removes a section by its Section menu on touch (Slice 85.1 R8), else by its own control. */
+/** Removes a section using its labeled toolbar control on any pointer. */
 const removeSection = async (page: Page, id: string) => {
-  const frame = page.locator(`[data-section-id="${id}"]`).first();
-  await frame.waitFor();
-  // The Section button that shows: touch's, or a narrow card's (Slice 85.5 round 3c; a wide card on a fine pointer
-  // renders it hidden).
-  const menu = frame.locator('[data-section-menu-open]:visible');
-  if (await menu.count()) {
-    await menu.click();
-    await page.locator('[data-section-menu]:popover-open [data-section-menu-item="remove"]').click();
-  } else {
-    await frame.locator('[data-section-remove]').first().click();
-  }
+  await page.locator(`[data-section-id="${id}"] [data-section-remove]`).first().click();
 };
 const removeTask = (page: Page, title: string) => page.getByRole('button', { name: `Remove task ${title}`, exact: true }).click();
 
@@ -46,23 +36,13 @@ const renameAppliances = async (page: Page, title: string) => {
   await page.reload();
 };
 
-/** RU: the Undo label shows its whole step, wrapped between words, inside its button and the viewport. */
+/** RU: the icon-only buttons have their full action names and fit the viewport. */
 const expectWholeUndo = async (page: Page, width: number, step: RegExp) => {
   const undo = page.locator('header [data-history-undo]').first();
   const redo = page.locator('header [data-history-redo]').first();
   await expect(undo).toHaveAttribute('aria-label', step);
-  const label = undo.locator('.history-control__label');
-  await expect(label).toBeVisible();
-  await expect(label).toHaveText((await undo.getAttribute('aria-label'))!);
-  const fit = await label.evaluate((e) => ({ scroll: e.scrollWidth, client: e.clientWidth, overflow: getComputedStyle(e).textOverflow }));
-  expect(fit.scroll, 'the label is not cut').toBeLessThanOrEqual(fit.client);
-  expect(fit.overflow).not.toBe('ellipsis');
-  expect(await wordBreaks(label), 'no word breaks inside itself').toEqual([0]);
-  const [l, u] = [await box(label), await box(undo)];
-  expect(l.x).toBeGreaterThanOrEqual(u.x - 0.5);
-  expect(l.y).toBeGreaterThanOrEqual(u.y - 0.5);
-  expect(l.x + l.width).toBeLessThanOrEqual(u.x + u.width + 0.5);
-  expect(l.y + l.height).toBeLessThanOrEqual(u.y + u.height + 0.5);
+  await expect(undo).toHaveAttribute('title', step);
+  await expect(undo.locator('.history-control__label')).toHaveCount(0);
   for (const control of [undo, redo]) {
     const c = await box(control);
     expect(c.width).toBeGreaterThanOrEqual(44);
@@ -70,18 +50,10 @@ const expectWholeUndo = async (page: Page, width: number, step: RegExp) => {
     expect(c.x).toBeGreaterThanOrEqual(0);
     expect(c.x + c.width).toBeLessThanOrEqual(width);
   }
-  // A step too long to sit beside Redo takes the row, and Redo moves under it (the plan's fallback, where needed).
-  const lines = await label.evaluate((e) => {
-    const range = document.createRange();
-    range.selectNodeContents(e);
-    return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
-  });
-  expect(lines, 'the step takes at most three lines').toBeLessThanOrEqual(3);
   const row = await box(page.locator('.project-header__history').first());
   expect(row.x).toBeGreaterThanOrEqual(0);
   expect(row.x + row.width).toBeLessThanOrEqual(width);
-  const r = await box(redo);
-  test.info().annotations.push({ type: 'measure', description: `${width}: Undo ${Math.round(u.width)}×${Math.round(u.height)} at (${Math.round(u.x)}, ${Math.round(u.y)}), Redo ${Math.round(r.width)}×${Math.round(r.height)} at (${Math.round(r.x)}, ${Math.round(r.y)}), label ${Math.round(l.height)} px tall, ${lines} line(s): "${await label.innerText()}"` });
+
 };
 
 for (const width of [375, 320] as const) {
@@ -89,7 +61,7 @@ for (const width of [375, 320] as const) {
     test.describe(`JU at ${width} touch ${colorScheme}`, () => {
       test.use({ viewport: { width, height: width === 320 ? 640 : 812 }, colorScheme, ...TOUCH });
 
-      test('JU: Undo shows its whole step on the phone, wrapped between words (C85-L3-001)', async ({ page }) => {
+      test('JU: Undo is icon-only with its whole action announced on the phone (C85-L3-001)', async ({ page }) => {
         await seed('nested-projects');
         await page.goto(KITCHEN);
         // With nothing to undo the row is unchanged: one 44 px row, Undo beside Redo.
@@ -109,9 +81,8 @@ for (const width of [375, 320] as const) {
         await renameAppliances(page, LONG_TITLE);
         await removeTask(page, LONG_TITLE);
         await expectWholeUndo(page, width, new RegExp(`^Undo: Removed .*${LONG_TITLE}`));
-        // The stacked fallback: at its narrowest (min-content), Redo no longer fits beside the step and moves under it.
         const [undo, redo] = [await box(page.locator('header [data-history-undo]').first()), await box(page.locator('header [data-history-redo]').first())];
-        expect(redo.y).toBeGreaterThanOrEqual(undo.y + undo.height);
+        expect(redo.y).toBe(undo.y);
       });
 
       // Step 6 review: Redo's min-content is its longest word, so a long unbroken title (a URL) must not push Redo past
@@ -130,8 +101,7 @@ for (const width of [375, 320] as const) {
         expect(r.x).toBeGreaterThanOrEqual(0);
         expect(r.x + r.width, 'Redo stays inside its row').toBeLessThanOrEqual(row.x + row.width + 0.5);
         expect(r.x + r.width, 'Redo stays inside the viewport').toBeLessThanOrEqual(width);
-        const label = await redo.locator('.history-control__label').evaluate((e) => ({ scroll: e.scrollWidth, client: e.clientWidth }));
-        expect(label.scroll, 'the label does not spill out of Redo').toBeLessThanOrEqual(label.client);
+        await expect(redo.locator('.history-control__label')).toHaveCount(0);
         const scroll = await page.evaluate(() => [document.documentElement, ...document.querySelectorAll('main')]
           .map((e) => ({ scroll: e.scrollWidth, client: e.clientWidth })));
         for (const s of scroll) expect(s.scroll, 'no sideways scroll').toBeLessThanOrEqual(s.client);
@@ -144,16 +114,14 @@ for (const width of [375, 320] as const) {
 test.describe('JU at 1440', () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
-  test('JU: at 1440 the label is still one line', async ({ page }) => {
+  test('JU: at 1440 icon-only Undo retains the full tooltip', async ({ page }) => {
     await seed('nested-projects');
     await page.goto(KITCHEN);
     await removeSection(page, 'section-project-kitchen-brief');
     const undo = page.locator('header [data-history-undo]').first();
     await expect(undo).toHaveAttribute('aria-label', /^Undo: Removed the Markdown section$/);
-    const label = undo.locator('.history-control__label');
-    expect(await label.evaluate((e) => getComputedStyle(e).whiteSpace)).toBe('nowrap');
-    expect(await label.evaluate((e) => getComputedStyle(e).textOverflow)).toBe('ellipsis');
-    expect((await box(undo)).height).toBe(44);
+    await expect(undo).toHaveAttribute('title', 'Undo: Removed the Markdown section');
+    await expect(undo.locator('.history-control__label')).toHaveCount(0);
   });
 });
 
@@ -327,7 +295,8 @@ for (const width of [375, 320] as const) {
           const p = panel.getBoundingClientRect();
           return [...panel.querySelectorAll('*')].filter((e) => {
             const r = e.getBoundingClientRect();
-            return r.width > 0 && r.height > 0 && (r.left < p.left - 0.5 || r.right > p.right + 0.5);
+            return !e.closest('.visually-hidden') && r.width > 0 && r.height > 0
+              && (r.left < p.left - 0.5 || r.right > p.right + 0.5);
           }).slice(0, 3).map((e) => `${panel.getAttribute('data-panel')} ${e.tagName.toLowerCase()}.${[...e.classList].join('.')}: ${Math.round(e.getBoundingClientRect().right - p.right)} px past`);
         }));
         expect(past, 'every specimen fits its panel').toEqual([]);

@@ -19,9 +19,10 @@ import { writeFailure, type Failure } from '../../shared/feedback/failure';
 export class WorkCreateDialog {
   readonly parent = input.required<{id: ProjectId; name: string}>();
   /** Resolves `null` on success, or the failure to show beside the form: a sentence, the reason for Details (Slice 78). */
-  readonly create = input.required<(parentId: ProjectId, name: string) => Promise<Failure | null>>();
+  readonly create = input.required<(parentId: ProjectId, name: string, workItem: boolean) => Promise<Failure | null>>();
   readonly closed = output<void>();
   readonly name = signal('');
+  readonly workItem = signal(false);
   readonly pending = signal(false);
   readonly error = signal<Failure | null>(null);
   /** A blank name is refused beside the field before anything is sent (Slice 75, L4-024). */
@@ -63,7 +64,7 @@ export class WorkCreateDialog {
       }
     }, { injector: this.injector });
     try {
-      const error = await this.create()(parentId, this.name().trim());
+      const error = await this.create()(parentId, this.name().trim(), this.workItem());
       if (this.destroyed) return;
       if (error === null) {
         this.closedAlready = true;

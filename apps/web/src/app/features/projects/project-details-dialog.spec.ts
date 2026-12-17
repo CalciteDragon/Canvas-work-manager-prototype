@@ -62,12 +62,12 @@ describe('ProjectDetailsDialog — failures (Slice 78, §24, §63)', () => {
     return { element, wrapper, sentence: wrapper.querySelector<HTMLElement>('[data-failure-sentence]')! };
   };
 
-  it('calls itself and its refusal a workstream’s on a workstream; a root keeps Project (Slice 84 R4.4)', async () => {
+  it('calls itself and its refusal a work item’s on a work item; a root keeps Project (Slice 84 R4.4)', async () => {
     const workstream = await render({ kind: 'subproject', parentProjectId: 'project-root' });
-    expect((workstream.fixture.nativeElement as HTMLElement).querySelector('h2')?.textContent?.trim()).toBe('Workstream details');
+    expect((workstream.fixture.nativeElement as HTMLElement).querySelector('h2')?.textContent?.trim()).toBe('Work item details');
     workstream.fixture.componentInstance.name.set('  ');
     await workstream.fixture.componentInstance.submit(new Event('submit'));
-    expect(failureOf(workstream.fixture).sentence.textContent?.trim()).toBe('A workstream name is required.');
+    expect(failureOf(workstream.fixture).sentence.textContent?.trim()).toBe('A work item name is required.');
     TestBed.resetTestingModule();
     const project = await render();
     expect((project.fixture.nativeElement as HTMLElement).querySelector('h2')?.textContent?.trim()).toBe('Project details');

@@ -203,7 +203,7 @@ export class ProjectService {
       const next = { ...current };
       if (input.promoteToWorkstream) {
         if (!current.basePage || current.status === 'archived' || input.status === 'archived') {
-          throw new DomainRuleError('only a live base page can become a workstream');
+          throw new DomainRuleError('only a live base page can become a work item');
         }
         delete next.basePage;
       }
@@ -370,10 +370,10 @@ export class ProjectService {
     const listed = live.map((project) => `"${project.name}" [${project.id}]`).join(', ');
     const stranger = named.find((candidate) => !live.some((project) => project.id === candidate));
     if (stranger !== undefined) {
-      throw new DomainRuleError(`project "${id}" cannot archive "${stranger}": it is not a live workstream under it${live.length === 0 ? '' : `; its live workstreams are ${listed}`}`);
+      throw new DomainRuleError(`project "${id}" cannot archive "${stranger}": it is not a live work item under it${live.length === 0 ? '' : `; its live work items are ${listed}`}`);
     }
     if (live.some((project) => !named.includes(project.id))) {
-      throw new DomainRuleError(`project "${id}" still has live workstreams: ${listed}`);
+      throw new DomainRuleError(`project "${id}" still has live work items: ${listed}`);
     }
     return live;
   }

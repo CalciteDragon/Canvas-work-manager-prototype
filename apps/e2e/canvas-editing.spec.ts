@@ -208,6 +208,7 @@ test('a workstream Work canvas takes, resizes, reorders, collapses, undoes and r
   await seed('nested-projects');
   await setClock(PINNED_NOW);
   const work = await pageId(KITCHEN, 'work');
+  await api.patch('/api/projects/project-kitchen', { projectLayoutMode: 'grid' });
   const gardenBrief = 'section-project-garden-brief';
   const briefBefore = (await api.get<ProjectSection[]>('/api/projects/project-garden/sections')).find(({ id }) => id === gardenBrief)!;
   const actionLabels = async (projectId: string): Promise<string[]> => {
@@ -301,21 +302,27 @@ test('a long workstream list stays reachable in the tree, wide and in the phone 
   // §23's "disappearing" failure: the tree scrolls in its own scroller and stays in view while
   // the canvas scrolls under it.
   const sidebar = page.locator('.sidebar').first();
-  expect(await sidebar.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
+  const scroller = sidebar.locator('.sidebar__scroll');
+  await expect.poll(() => scroller.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
   const before = (await sidebar.boundingBox())!;
   await page.locator('main.workspace').evaluate((element) => element.scrollBy(0, 2000));
   expect((await sidebar.boundingBox())!.y).toBe(before.y);
-  await rows.last().scrollIntoViewIfNeeded();
-  await expect(rows.last()).toBeInViewport();
+  await expect(async () => {
+    await scroller.evaluate((element) => element.scrollTo({ top: element.scrollHeight, behavior: 'instant' }));
+    await expect(rows.last()).toBeInViewport({ timeout: 400 });
+  }).toPass({ timeout: 5_000 });
   const last = (await rows.last().boundingBox())!;
-  expect(last.y + last.height).toBeLessThanOrEqual(before.y + before.height + 1);
+  const scrollBounds = (await scroller.boundingBox())!;
+  expect(last.y + last.height).toBeLessThanOrEqual(scrollBounds.y + scrollBounds.height + 1);
 
   await page.setViewportSize({ width: 375, height: 812 });
   await page.locator('[data-shell-menu]').click();
   await expect(page.locator('[role="dialog"][aria-label="Navigation"]')).toBeVisible();
   await expect(page.locator('app-sidebar [data-nav-root]')).toBeVisible();
-  await rows.last().scrollIntoViewIfNeeded();
-  await expect(rows.last()).toBeInViewport();
+  await expect(async () => {
+    await scroller.evaluate((element) => element.scrollTo({ top: element.scrollHeight, behavior: 'instant' }));
+    await expect(rows.last()).toBeInViewport({ timeout: 400 });
+  }).toPass({ timeout: 5_000 });
 });
 
 test('retired hierarchy view leaves Home and Kitchen placements in dense seed order', async ({ page }) => {
@@ -391,8 +398,10 @@ test('frame indicators and direct controls work in both themes and collapse stat
   await expectOnlyCanvasChrome(page);
   await page.locator('[data-project-more]').click();
   await page.locator('[data-project-open-archive]').click();
-  await expect(page).toHaveURL(new RegExp(`/projects/${HOME_RENOVATION}/pages/archive$`));
-  await expect(page.locator('h1[data-page-heading]')).toBeFocused();
+  const archive = page.getByRole('dialog', { name: 'Project archive' });
+  await expect(archive.getByRole('region', { name: 'Archive' })).toBeVisible();
+  await expect(archive.locator(':focus')).toHaveCount(1);
+  await expect(page).toHaveURL(new RegExp('/projects/' + KITCHEN + '$'));
 });
 
 test('contextual insertion preserves a combined order, remembers anchors and reports failed creates', async ({ page }) => {
@@ -813,12 +822,9 @@ test('resize previews, snapping, Escape, failure rollback, keyboard resizing and
   const textBeforeResize = await flowText.boundingBox();
   if (nextBefore === null || textBeforeResize === null) throw new Error('Flow neighbor did not render');
   await expect(page.locator('[data-toast]:popover-open')).toHaveCount(0);
-  await dragResize(
-    page,
-    flowWrapper.locator('app-section-resize-handle[data-edge="end"] [data-resize-handle]'),
-    await resizeDelta(page.locator('[data-section-canvas]'), 12, 4, 'flow'),
-  );
-  // The release's width lands, then the body rewraps: wait for the rewrap before reading (flaky at 4f4275e too).
+  await expect(flowWrapper).toHaveClass(/section-canvas__item--span-12/);
+  await expect(flowWrapper.locator('[data-resize-handle]')).toHaveCount(0);
+  await page.setViewportSize({ width: 900, height: 900 });
   await expect.poll(async () => (await flowText.boundingBox())?.height ?? 0).toBeGreaterThan(textBeforeResize.height);
   const textAfterResize = await flowText.boundingBox();
   const nextAfter = await nextWrapper.boundingBox();
@@ -1092,32 +1098,22 @@ test.describe('coarse pointer', () => {
     expect(await page.evaluate(() => matchMedia('(hover: none), (any-pointer: coarse)').matches)).toBe(true);
 
     const item = page.locator(`[data-section-item][data-section-id="${first.id}"]`);
-    // Slice 85.1 R8 (changed with intent): on touch the frame's tools are one Section menu, and Move up
-    // and Move down replace the drag grip.
-    const sectionMenu = item.locator('[data-section-menu-open]');
-    // In this emulated Chromium a tap within about 700 ms of the CDP touch resize below produces no click
-    // (a plain page does not show it; the 82.2 version of this test pressed through CDP after a poll), so
-    // the opener is tapped again until its menu opens.
-    const menuItem = async (key: string) => {
-      await expect(async () => {
-        if (!(await page.locator('[data-section-menu]:popover-open').count())) await sectionMenu.tap();
-        await expect(page.locator('[data-section-menu]:popover-open')).toHaveCount(1, { timeout: 500 });
-      }).toPass({ timeout: 5000 });
-      return page.locator(`[data-section-menu]:popover-open [data-section-menu-item="${key}"]`);
-    };
+    const rename = item.locator('[data-section-title-edit]');
+    const grip = item.locator('[data-section-drag-handle]');
+    const remove = item.locator('[data-section-remove]');
     const resize = item.locator('app-section-resize-handle[data-edge="end"] [data-resize-handle]');
     const insertion = page.locator('app-insertion-point[data-insertion-point="before"] [data-insertion-point-button]').first();
-    for (const control of [sectionMenu, resize, insertion]) {
+    for (const control of [rename, resize, insertion, grip, remove]) {
       await expect(control).toBeVisible();
     }
-    const touchTargetsHit = await Promise.all([sectionMenu, resize, insertion].map((control) =>
+    const touchTargetsHit = await Promise.all([rename, resize, insertion, grip, remove].map((control) =>
       control.evaluate((element) => {
         const rect = element.getBoundingClientRect();
         const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
         return hit === element || (hit !== null && element.contains(hit));
       }),
     ));
-    expect(touchTargetsHit).toEqual([true, true, true]);
+    expect(touchTargetsHit).toEqual([true, true, true, true, true]);
 
     await insertion.tap();
     await page.locator('[data-create-section-type]').selectOption('markdown');
@@ -1138,10 +1134,10 @@ test.describe('coarse pointer', () => {
     await expect(page.locator(`[data-shortcut-item][data-shortcut-id="${shortcut.id}"]`)).toBeVisible();
     expect((await orderOf(root.id, home)).map(({ id }) => id)).toEqual([inserted.id, first.id, shortcut.id, neighbor.id]);
 
-    await (await menuItem('rename')).tap();
+    await rename.tap();
     await page.locator(`[data-section-item][data-section-id="${first.id}"] [data-section-name]`).fill('Renamed by touch');
     await page.locator(`[data-section-item][data-section-id="${first.id}"] [data-section-name]`).press('Enter');
-    await expect(sectionMenu).toHaveAttribute('aria-label', 'Section tools for Renamed by touch');
+    await expect(rename).toHaveAttribute('aria-label', 'Rename Renamed by touch');
 
     const resizeBox = await resize.boundingBox();
     const canvasBox = await page.locator('[data-section-canvas]').boundingBox();
@@ -1168,16 +1164,29 @@ test.describe('coarse pointer', () => {
     }
     await expect.poll(async () => (await orderOf(root.id)).find(({ id }) => id === first.id)?.columnSpan).toBe(8);
 
-    // Move down from the Section menu changes the combined section/shortcut sequence; reload to prove
-    // the host persisted it.
-    await (await menuItem('move-down')).tap();
+    // Drag the grip onto the shortcut with touch; their order must be saved.
+    await grip.scrollIntoViewIfNeeded();
+    const from = (await grip.boundingBox())!;
+    const to = (await page.locator(`[data-shortcut-item][data-shortcut-id="${shortcut.id}"]`).boundingBox())!;
+    const dragSession = await page.context().newCDPSession(page);
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', x: number, y: number) =>
+      dragSession.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] });
+    try {
+      const x = from.x + from.width / 2, y = from.y + from.height / 2;
+      await touch('touchStart', x, y);
+      for (let i = 1; i <= 12; ++i) await touch('touchMove', x + (to.x + to.width / 2 - x) * i / 12, y + (to.y + 30 - y) * i / 12);
+      await expect(page.locator('.cdk-drag-preview')).toBeVisible();
+      await touch('touchEnd', 0, 0);
+    } finally {
+      await dragSession.detach();
+    }
     await expect.poll(async () => (await orderOf(root.id)).map(({ id }) => id))
       .toEqual([inserted.id, shortcut.id, first.id, neighbor.id]);
     await page.reload();
     expect((await orderOf(root.id)).map(({ id }) => id)).toEqual([inserted.id, shortcut.id, first.id, neighbor.id]);
 
     const orderBeforeArchive = await orderOf(root.id);
-    await (await menuItem('remove')).tap();
+    await remove.tap();
     await expect(item).toHaveCount(0);
     expect((await orderOf(root.id)).map(({ id }) => id)).toEqual(orderBeforeArchive.filter(({ id }) => id !== first.id).map(({ id }) => id));
 
@@ -1202,9 +1211,8 @@ test.describe('coarse pointer', () => {
     expect(separatelyArchived.archivedAt).toEqual(expect.any(String));
     expect(separatelyArchived).not.toHaveProperty('archivedWithSectionId');
 
-    // Slice 85.1 R8: Remove from the Section menu.
-    await page.locator(`[data-section-item][data-section-id="${touchTasks.id}"] [data-section-menu-open]`).tap();
-    await page.locator('[data-section-menu]:popover-open [data-section-menu-item="remove"]').tap();
+    // Remove directly from the section toolbar.
+    await page.locator(`[data-section-item][data-section-id="${touchTasks.id}"] [data-section-remove]`).tap();
     await expect(page.locator(`[data-section-item][data-section-id="${touchTasks.id}"]`)).toHaveCount(0);
     await expect(page.locator('[data-toast]:popover-open [data-toast-undo]')).toBeFocused();
     await expect(historyControl(page, 'undo')).toHaveAttribute('aria-label', 'Undo: Removed the Touch tasks section');
@@ -1220,8 +1228,7 @@ test.describe('coarse pointer', () => {
     await page.goto(`/projects/${child!.id}`);
     const touchReflectionFrame = page.locator(`[data-section-item][data-section-id="${touchReflections.id}"]`);
     await expect(touchReflectionFrame).toContainText('A live reflection removed by touch.');
-    await touchReflectionFrame.locator('[data-section-menu-open]').tap();
-    await page.locator('[data-section-menu]:popover-open [data-section-menu-item="remove"]').tap();
+    await touchReflectionFrame.locator('[data-section-remove]').tap();
     await expect(touchReflectionFrame).toHaveCount(0);
     await expect(page.locator('[data-toast]:popover-open [data-toast-undo]')).toBeFocused();
     await expect(historyControl(page, 'undo')).toHaveAttribute(
@@ -1330,8 +1337,7 @@ test('hover and focus actually reveal chrome, neighbouring handles resize their 
   const grip = leftItem.locator('[data-section-drag-handle]');
   const before = rightItem.locator(':scope > app-insertion-point[data-insertion-point="before"]');
   await page.mouse.move(5, 5);
-  const rest = await grip.evaluate(element => getComputedStyle(element).getPropertyValue('--canvas-chrome-rest-opacity').trim());
-  expect(Number(await opacityOf(grip))).toBe(Number(rest));
+  await expect.poll(() => opacityOf(grip)).toBe('0');
   // Slice 85.5: the tools fade in on the motion token (round 2, item 17), so the reveal is polled; the resize bar is
   // quiet at rest and takes the control ink on the card's hover (item 12); the add chip paints nothing at rest.
   const bar = leftItem.locator('app-section-resize-handle .mark');

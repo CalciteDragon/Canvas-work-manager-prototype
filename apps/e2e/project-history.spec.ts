@@ -66,13 +66,13 @@ test('1. both controls render on every project page, are reachable, and fit a ph
   await expect(historyControl(page, 'undo'), 'sidebar-created root').not.toHaveAttribute('aria-disabled', 'true');
   await expect(historyControl(page, 'redo'), 'sidebar-created root').toHaveAttribute('aria-label', 'Nothing to redo');
 
-  // Keyboard: Tab moves Undo → Redo → More, so both unavailable controls stay in the tab order.
+  // The action group keeps Undo and Redo adjacent before the layout selector.
   await historyControl(page, 'undo').focus();
   expect(await historyControl(page, 'undo').evaluate((element) => (element as HTMLElement).tabIndex)).toBe(0);
   await page.keyboard.press('Tab');
   await expect(historyControl(page, 'redo')).toBeFocused();
   await page.keyboard.press('Tab');
-  await expect(page.locator('[data-project-more]')).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Flow layout' })).toBeFocused();
 
   // Each box meets the hit target (--size-hit-target, 2.75rem), at a desktop and a phone width.
   for (const width of [1280, 375]) {
@@ -111,6 +111,9 @@ test('2–3, 8. every family is undone and redone from the header, survives relo
   // Slice 84 R6.1 (Open question 2 (b)): the header says a task's removal as Removed; the stored label stays Archived.
   await expect(undoLabel).toHaveAttribute('aria-label', 'Undo: Removed "Order tile grout"');
 
+  // Section resize is available in Grid only; the layout switch is also undoable.
+  await page.getByRole('button', { name: 'Grid layout' }).click();
+  await expect(undoLabel).toHaveAttribute('aria-label', 'Undo: Changed the layout of "Home renovation"');
   // Sections: resize, move, and remove a Markdown section with prose.
   const progress = page.locator('[data-section-item][data-section-id="section-project-renovation-progress"]');
   const resize = progress.locator('app-section-resize-handle[data-edge="end"] [data-resize-handle]');
@@ -198,6 +201,9 @@ test('2–3, 8. every family is undone and redone from the header, survives relo
         await expect(progress).toHaveClass(/section-canvas__item--span-8/);
         expect(await progressSpan()).toBe(8);
       } },
+    { label: 'Changed the layout of "Home renovation"',
+      undone: () => expect(page.locator('[data-section-canvas]')).toHaveClass(/section-canvas--flow/),
+      redone: () => expect(page.locator('[data-section-canvas]')).toHaveClass(/section-canvas--grid/) },
     { label: 'Removed "Order tile grout"',
       undone: () => expect(list.locator('[data-task-row]', { hasText: 'Order tile grout' })).toBeVisible(),
       redone: () => expect(list.locator('[data-task-row]', { hasText: 'Order tile grout' })).toHaveCount(0) },
@@ -266,7 +272,7 @@ test('promoting a populated page keeps its canvas through Undo, Redo and reload'
   await expect(page.locator('[data-project-status]')).toHaveCount(0);
   await page.locator('[data-project-more]').click();
   await page.locator('[data-make-workstream]').click();
-  const label = 'Made "Planning notes" a workstream';
+  const label = 'Made "Planning notes" a work item';
   await expect(page.locator('[data-project-status]')).toBeVisible();
   await expect(treeWork(page, id).locator('a[data-nav-work]')).toBeVisible();
   await undoFromHeader(page, label);

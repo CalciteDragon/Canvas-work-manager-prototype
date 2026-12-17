@@ -241,7 +241,7 @@ describe('TodosPage (§34)', () => {
     expect(document.activeElement).toBe(query(fixture, '[data-toast-dismiss]'));
   });
 
-  it('renders reversible task toggles, a cancelled task’s Complete toggle (Slice 82.2 R6.3), and workstream Complete', async () => {
+  it('renders reversible task toggles, a cancelled task’s Complete toggle (Slice 82.2 R6.3), and work item Complete', async () => {
     const { fixture } = await render({ items: [taskItem('task-done', { status: 'done', completedAt: AT }), taskItem('task-cancelled', { status: 'cancelled' }), subprojectItem('project-kitchen')] });
     const toggle = rowFor(fixture, 'task-done').querySelector<HTMLInputElement>('[data-todo-toggle]')!;
     expect(toggle.checked).toBe(true);
@@ -249,7 +249,8 @@ describe('TodosPage (§34)', () => {
     const cancelled = rowFor(fixture, 'task-cancelled').querySelector<HTMLInputElement>('[data-todo-toggle]')!;
     expect(cancelled.checked).toBe(false);
     expect(cancelled.getAttribute('aria-label')).toBe('Complete Task task-cancelled');
-    expect(rowFor(fixture, 'project-kitchen').querySelector('[data-todo-complete]')).not.toBeNull();
+    expect(rowFor(fixture, 'project-kitchen').querySelector('button, input[type=checkbox]')).toBeNull();
+    expect(rowFor(fixture, 'project-kitchen').querySelector('[data-todo-link]')?.getAttribute('href')).toBe('/projects/project-kitchen');
   });
 
   it('unchecks after a successful reopen and refreshes project data', async () => {
@@ -329,7 +330,7 @@ describe('TodosPage (§34)', () => {
     // UTC, as stored: the calendar day of the instant, with no local conversion.
     expect(rowFor(fixture, 'task-early').querySelector('[data-todo-due]')?.textContent?.trim()).toBe('1 Sep 2026');
     expect(rowFor(fixture, 'project-kitchen').querySelector('[data-todo-due]')?.textContent?.trim()).toBe('1 Sep 2026');
-    expect(rowFor(fixture, 'project-kitchen').querySelector('.todos__kind')?.textContent?.trim()).toBe('Workstream');
+    expect(rowFor(fixture, 'project-kitchen').querySelector('.todos__kind')?.textContent?.trim()).toBe('Work item');
     expect(rowFor(fixture, 'task-undated').querySelector('[data-todo-due]')?.textContent?.trim()).toBe('No due date');
     expect(rowFor(fixture, 'task-cancelled').querySelector('[data-todo-status]')?.textContent?.trim()).toBe('Cancelled');
     expect(rowFor(fixture, 'task-nested').querySelector('[data-todo-origin]')?.textContent).toContain('Kitchen');
@@ -363,8 +364,8 @@ describe('TodosPage (§34)', () => {
     expect(queryAll(fixture, '[data-history-undo]')).toHaveLength(0);
   });
 
-  it('completes each kind and tells the shell what moved', async () => {
-    const { fixture, complete, update, dataChanged, hierarchyChanged } = await render();
+  it('completes a task and refreshes project data without changing the hierarchy', async () => {
+    const { fixture, complete, dataChanged, hierarchyChanged } = await render();
 
     (rowFor(fixture, 'task-early').querySelector('[data-todo-toggle]') as HTMLInputElement).click();
     await fixture.whenStable();
@@ -375,13 +376,6 @@ describe('TodosPage (§34)', () => {
     expect(dataChanged).toHaveBeenCalledTimes(1);
     expect(hierarchyChanged).not.toHaveBeenCalled();
 
-    (rowFor(fixture, 'project-kitchen').querySelector('[data-todo-complete]') as HTMLButtonElement).click();
-    await fixture.whenStable();
-    fixture.detectChanges();
-
-    expect(update).toHaveBeenCalledWith('project-kitchen', { status: 'completed' });
-    // A unit of work completing moves the work tree as well as the root's progress.
-    expect(hierarchyChanged).toHaveBeenCalledTimes(1);
   });
 
   it('offers Delete on unfinished and finished task rows, but never on project rows', async () => {
@@ -427,37 +421,17 @@ describe('TodosPage (§34)', () => {
 
     // Slice 79: pending controls stay focusable — `aria-disabled` with a guarded click, never
     // `disabled`, so focus is not dropped from a row while another one settles.
-    const controls = queryAll(inFlight.fixture, '[data-todo-complete], [data-todo-delete]') as HTMLButtonElement[];
+    const controls = queryAll(inFlight.fixture, '[data-todo-delete]') as HTMLButtonElement[];
     expect(controls.length).toBeGreaterThan(0);
     expect(controls.every((control) => control.getAttribute('aria-disabled') === 'true' && !control.hasAttribute('disabled'))).toBe(true);
     expect(queryAll(inFlight.fixture, '[data-todo-toggle]').every((control) => control.getAttribute('aria-disabled') === 'true')).toBe(true);
-    (rowFor(inFlight.fixture, 'project-kitchen').querySelector('[data-todo-complete]') as HTMLButtonElement).click();
     (rowFor(inFlight.fixture, 'task-undated').querySelector('[data-todo-delete]') as HTMLButtonElement).click();
     expect(inFlight.update).not.toHaveBeenCalled();
     expect(inFlight.archive).not.toHaveBeenCalled();
     inFlight.release();
 
-    // A workstream's completion pending: its own Complete is gone (optimistically completed), and
-    // every task row's Delete is aria-disabled with a guarded click.
-    const twoUnits = [subprojectItem('project-kitchen'), subprojectItem('project-bathroom'), taskItem('task-early')];
-    const unitPending = await render({ gateComplete: true, items: twoUnits });
-    (rowFor(unitPending.fixture, 'project-kitchen').querySelector('[data-todo-complete]') as HTMLButtonElement).click();
-    unitPending.fixture.detectChanges();
-    expect(rowFor(unitPending.fixture, 'project-kitchen').querySelector('[data-todo-complete]')).toBeNull();
-    const other = rowFor(unitPending.fixture, 'project-bathroom').querySelector('[data-todo-complete]') as HTMLButtonElement;
-    const remove = rowFor(unitPending.fixture, 'task-early').querySelector('[data-todo-delete]') as HTMLButtonElement;
-    for (const control of [other, remove]) {
-      expect(control.getAttribute('aria-disabled')).toBe('true');
-      expect(control.hasAttribute('disabled')).toBe(false);
-    }
-    other.click();
-    remove.click();
-    expect(unitPending.update).toHaveBeenCalledTimes(1);
-    expect(unitPending.archive).not.toHaveBeenCalled();
-    unitPending.release();
-
     const blocked = await render({ restoreBlocked: true });
-    expect(queryAll(blocked.fixture, '[data-todo-complete], [data-todo-delete]').every((c) => c.getAttribute('aria-disabled') === 'true' && !c.hasAttribute('disabled'))).toBe(true);
+    expect(queryAll(blocked.fixture, '[data-todo-delete]').every((c) => c.getAttribute('aria-disabled') === 'true' && !c.hasAttribute('disabled'))).toBe(true);
     expect(queryAll(blocked.fixture, '[data-todo-toggle]').every((control) => control.getAttribute('aria-disabled') === 'true')).toBe(true);
   });
 
@@ -497,7 +471,7 @@ describe('TodosPage (§34)', () => {
 
     for (const hiddenItemCount of [0, undefined]) {
       const none = await render({ readOnly: true, items: [], ...(hiddenItemCount === undefined ? {} : { hiddenItemCount }) });
-      expect(empty(none.fixture)).toBe('There is no work under this project yet — no tasks, and no workstreams.');
+      expect(empty(none.fixture)).toBe('There is no work under this project yet — no tasks, and no work items.');
     }
   });
 
@@ -582,44 +556,6 @@ describe('TodosPage (§34)', () => {
     (status.querySelector('[data-toast-undo]') as HTMLButtonElement).click();
     await fixture.whenStable();
     expect(undo).toHaveBeenCalledWith(expect.objectContaining({ projectId: 'project-kitchen', feedback: 'own' }));
-  });
-
-  it('confirms workstream Complete once with Undo and Open Kitchen, and recovers toast focus', async () => {
-    const undo = vi.fn(async () => ({ tone: 'status' as const, message: 'Undone: Completed Kitchen.' }));
-    const { fixture } = await render({ receiptUndo: {
-      offer: () => 'ready', undo, writeSequence: signal(0), generation: signal(0),
-    } });
-    const claim = vi.spyOn(TestBed.inject(ToastSlot), 'claim');
-    const control = rowFor(fixture, 'project-kitchen').querySelector<HTMLElement>('[data-todo-complete]')!;
-    control.focus(); control.click();
-    await fixture.whenStable();
-    expect(query(fixture, '[data-toast-open]')?.textContent).toContain('Completed Kitchen.');
-    const open = query(fixture, '[data-toast-open-owner]') as HTMLAnchorElement;
-    expect(open.textContent).toContain('Open Kitchen');
-    expect(open.getAttribute('href')).toBe('/projects/project-kitchen');
-    expect(claim).toHaveBeenCalledOnce();
-    expect(document.activeElement).toBe(query(fixture, '[data-toast-undo]'));
-    query(fixture, '[data-toast-undo]')!.click();
-    await fixture.whenStable();
-    expect(undo).toHaveBeenCalledWith(expect.objectContaining({ projectId: 'project-kitchen', feedback: 'own' }));
-    expect(document.activeElement).toBe(query(fixture, '[data-toast-dismiss]'));
-    query(fixture, '[data-toast-dismiss]')!.click();
-    await fixture.whenStable();
-    expect(document.activeElement).toBe(rowFor(fixture, 'task-nested').querySelector('[data-todo-toggle]'));
-  });
-
-  it('returns dismissed Complete feedback to the next incomplete workstream control', async () => {
-    const { fixture } = await render({ items: [
-      subprojectItem('project-kitchen'),
-      subprojectItem('project-garden', { name: 'Garden' }),
-    ] });
-    const complete = rowFor(fixture, 'project-kitchen').querySelector<HTMLElement>('[data-todo-complete]')!;
-    complete.focus(); complete.click();
-    await fixture.whenStable();
-    const dismiss = query(fixture, '[data-toast-dismiss]')!;
-    dismiss.focus(); dismiss.click();
-    await fixture.whenStable();
-    expect(document.activeElement).toBe(rowFor(fixture, 'project-garden').querySelector('[data-todo-complete]'));
   });
 
   it('keeps focus moved to another row while Delete is pending', async () => {
@@ -768,7 +704,7 @@ describe('TodosPage (§34)', () => {
 
     const empty = await render({ items: [] });
     expect(query(empty.fixture, '[data-todos-empty]')).not.toBeNull();
-    expect(query(empty.fixture, '[data-todos-empty]')?.textContent).toContain('no tasks, and no workstreams.');
+    expect(query(empty.fixture, '[data-todos-empty]')?.textContent).toContain('no tasks, and no work items.');
     expect(query(empty.fixture, '[data-todos-list]')).toBeNull();
     expect(query(empty.fixture, '[data-todos-error]')).toBeNull();
   });

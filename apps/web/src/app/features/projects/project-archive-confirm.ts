@@ -39,7 +39,7 @@ export class ProjectArchiveConfirm {
     const pages = this.pageCount();
     const streams = this.count() - pages;
     const pageText = pages === 1 ? '1 page' : `${pages} pages`;
-    const streamText = streams === 1 ? '1 workstream' : `${streams} workstreams`;
+    const streamText = streams === 1 ? '1 work item' : `${streams} work items`;
     if (pages === 0) return streamText;
     return streams === 0 ? pageText : `${pageText} and ${streamText}`;
   });

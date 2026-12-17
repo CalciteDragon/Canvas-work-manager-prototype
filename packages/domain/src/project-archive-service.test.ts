@@ -119,7 +119,7 @@ describe('ProjectArchiveService (§31)', () => {
     await archiveWithLiveWork(harness, ROOT);
 
     await expect(archive.derive(harness.actor, ROOT)).resolves.toMatchObject({ root: { status: 'archived' } });
-    await expect(archive.derive(harness.actor, KITCHEN)).rejects.toThrow(`project "${KITCHEN}" is a workstream; only a root project has an Archive page`);
+    await expect(archive.derive(harness.actor, KITCHEN)).rejects.toThrow(`project "${KITCHEN}" is a work item; only a root project has an Archive page`);
   });
 
   it('keeps ready content visible when the optional Archive page is disabled', async () => {

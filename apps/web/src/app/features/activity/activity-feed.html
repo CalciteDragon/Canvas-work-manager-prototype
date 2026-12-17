@@ -1,7 +1,10 @@
 @if (rows().length === 0) {
   <p data-activity-empty class="activity__empty">{{ emptyMessage() }}</p>
 } @else {
-  <ol class="activity__list">
+  <div #viewport class="activity__viewport" data-activity-viewport [id]="viewportId"
+    [class.activity__viewport--expanded]="expanded()" [attr.tabindex]="expanded() ? 0 : null"
+    [attr.role]="expanded() ? 'region' : null" [attr.aria-label]="expanded() ? 'Activity entries' : null">
+    <ol #list class="activity__list">
     @for (row of rows(); track row.entry.id) {
       <li data-activity-entry class="activity__row object-row object-row--static" [class.activity__row--arriving]="row.arriving" [attr.data-actor]="row.entry.actor">
         <span class="pill activity__badge object-row__meta" [class.pill--accent]="row.entry.actor === 'user'" [class.pill--success]="row.entry.actor === 'agent'" [class.pill--warning]="row.entry.actor === 'system'" [attr.data-actor-badge]="row.entry.actor">
@@ -20,5 +23,12 @@
         </time>
       </li>
     }
-  </ol>
+    </ol>
+  </div>
+  @if (overflowing() || expanded()) {
+    <button type="button" class="button button--ghost button--sm activity__more" data-activity-more
+      [attr.aria-controls]="viewportId" [attr.aria-expanded]="expanded()" (click)="toggleExpanded()">
+      {{ expanded() ? 'See less' : 'See more' }}
+    </button>
+  }
 }

@@ -6,7 +6,11 @@
 
   <app-top-bar
     class="top"
-    [identity]="store.identity()"
+    [path]="path()"
+    [canGoBack]="travel.directions().back"
+    [canGoForward]="travel.directions().forward"
+    (backRequested)="travel.back()"
+    (forwardRequested)="travel.forward()"
     [menuAvailable]="narrow()"
     [menuOpen]="drawerOpen()"
     [attr.inert]="drawerOpen() ? '' : null"
@@ -46,6 +50,7 @@
     >
       <app-sidebar
         class="drawer__nav"
+        [userName]="store.identity()?.user?.name ?? null"
         [projectTree]="store.projectTree()"
         [failure]="store.error()"
         [loading]="store.loading()"

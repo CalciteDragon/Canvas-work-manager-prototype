@@ -78,7 +78,7 @@ describe('ProjectArchiveConfirm (§26, Slice 80)', () => {
 
   it('with a list, shows the count, the statuses and nested depth, and is static text', async () => {
     const { element } = await render(GROUP());
-    expect(element.querySelector('h2')?.textContent).toBe('Archive “Home renovation” and its 3 workstreams?');
+    expect(element.querySelector('h2')?.textContent).toBe('Archive “Home renovation” and its 3 work items?');
     expect(element.querySelector('p')?.textContent).toBe('They leave the sidebar together. You can undo it from the header, and restoring “Home renovation” brings these back:');
     const rows = [...element.querySelectorAll<HTMLElement>('[data-project-archive-row]')];
     expect(rows.map((row) => row.querySelector('span')?.textContent?.trim())).toEqual(['Kitchen · Active', 'Cabinets · On hold', 'Garden · Completed']);
@@ -88,11 +88,11 @@ describe('ProjectArchiveConfirm (§26, Slice 80)', () => {
     expect(element.querySelector('[data-project-archive-confirm-yes]')?.textContent?.trim()).toBe('Archive all');
   });
 
-  it('distinguishes nested base pages from workstreams without dropping either from the write', async () => {
+  it('distinguishes nested base pages from work items without dropping either from the write', async () => {
     const page = node('project-p', 'Plans', 'active');
     page.project = ProjectSchema.parse({ ...page.project, basePage: true });
     const { element, fixture, archive } = await render([node('project-k', 'Kitchen', 'active', [page])]);
-    expect(element.querySelector('h2')?.textContent).toContain('1 page and 1 workstream');
+    expect(element.querySelector('h2')?.textContent).toContain('1 page and 1 work item');
     expect(element.querySelector('[data-project-archive-list]')?.textContent).toContain('Plans · Page');
     fixture.componentRef.setInput('workstreams', [page]);
     fixture.detectChanges();
@@ -102,9 +102,9 @@ describe('ProjectArchiveConfirm (§26, Slice 80)', () => {
     expect(archive).toHaveBeenCalledExactlyOnceWith(['project-p']);
   });
 
-  it('says one workstream in the singular', async () => {
+  it('says one work item in the singular', async () => {
     const { element } = await render([node('project-c', 'Cabinets', 'active')]);
-    expect(element.querySelector('h2')?.textContent).toBe('Archive “Home renovation” and its 1 workstream?');
+    expect(element.querySelector('h2')?.textContent).toBe('Archive “Home renovation” and its 1 work item?');
   });
 
   it('the press sends the ids on screen, depth first', async () => {
@@ -118,7 +118,7 @@ describe('ProjectArchiveConfirm (§26, Slice 80)', () => {
     fixture.componentRef.setInput('workstreams', [...GROUP(), node('project-n', 'New', 'planning')]);
     fixture.detectChanges();
     await fixture.whenStable();
-    expect(element.querySelector('h2')?.textContent).toContain('its 4 workstreams');
+    expect(element.querySelector('h2')?.textContent).toContain('its 4 work items');
     await fixture.componentInstance.confirm();
     expect(archive).toHaveBeenCalledWith(['project-k', 'project-c', 'project-g', 'project-n']);
   });
@@ -138,12 +138,12 @@ describe('ProjectArchiveConfirm (§26, Slice 80)', () => {
     fixture.componentRef.setInput('workstreams', [...GROUP(), node('project-n', 'New', 'planning')]);
     fixture.detectChanges();
     await fixture.whenStable();
-    expect(status()?.textContent?.trim()).toBe('This list changed while it was open. It now has 4 workstreams.');
+    expect(status()?.textContent?.trim()).toBe('This list changed while it was open. It now has 4 work items.');
 
     fixture.componentRef.setInput('workstreams', [node('project-g', 'Garden', 'completed')]);
     fixture.detectChanges();
     await fixture.whenStable();
-    expect(status()?.textContent?.trim()).toBe('This list changed while it was open. It now has 1 workstream.');
+    expect(status()?.textContent?.trim()).toBe('This list changed while it was open. It now has 1 work item.');
   });
 
   // Slice 82.2 R6.2 (C82-L2-001, C82-CL-11): Cancel, then the committing action, in the shared footer.
@@ -180,10 +180,10 @@ describe('ProjectArchiveConfirm (§26, Slice 80)', () => {
   });
 
   it('holds a long list in its own named, focusable region', async () => {
-    const { element } = await render(Array.from({ length: 20 }, (_, i) => node(`project-${i}`, `Workstream ${i}`, 'active')));
+    const { element } = await render(Array.from({ length: 20 }, (_, i) => node(`project-${i}`, `Work item ${i}`, 'active')));
     const region = element.querySelector<HTMLElement>('[data-project-archive-list]')!;
     expect(region.getAttribute('role')).toBe('region');
-    expect(region.getAttribute('aria-label')).toBe('Workstreams to archive');
+    expect(region.getAttribute('aria-label')).toBe('Work items to archive');
     expect(region.getAttribute('tabindex')).toBe('0');
     expect(element.querySelector('h2')?.closest('[data-project-archive-list]')).toBeNull();
     expect(element.querySelector('[data-project-archive-confirm-yes]')?.closest('[data-project-archive-list]')).toBeNull();

@@ -32,8 +32,8 @@ name with no room beside it, so the name is never squeezed and the screen order 
 two muted lines (what it is, where from, its history link and how it was archived; then what comes back and where),
 parts joined by a decorative `·`, and a hairline divides items
 ([decision](../../../decisions/2026-10-archive-is-always-visitable.md)). `.archive-page` sets no padding: the project
-track's is its one gutter, and it is at most the reading width, the column Todos and Reflections share (Slice 85.2
-RCL, [decision](../../../decisions/2026-12-pages-keep-one-gutter.md)). Restore
+track's is its one gutter. Archive retains its reading-width cap. Todos and Reflections fill the project track
+([gutter decision](../../../decisions/2026-12-pages-keep-one-gutter.md)). Restore
 uses the canonical project, section, task or reflection write and then re-reads; independent
 archived children become visible only once their owner has returned. `ArchivePageStore.error()` is
 an `ArchiveError` (a `Failure` with a `kind`), one of four states in precedence: a committed
@@ -115,8 +115,8 @@ clears `completedAt` optimistically and failure restores the exact item; generat
 guards discard late responses, and a queued live read runs after the shared write slot settles.
 Pending toggles use `aria-disabled` and the handler resets native checked state from the store
 before its first await, then reconciles again from the current row after settlement so an immediate
-refusal cannot leave the browser's own state changed. Cancelled tasks have no toggle, and
-workstreams retain one-way Complete. A failed complete or reopen is said on its row
+refusal cannot leave the browser's own state changed. Cancelled tasks retain their Complete checkbox.
+Work items link to their own page and show status without an inline completion button. A failed complete or reopen is said on its row
 (`rowErrors`, `[data-todo-row-error]`, linked from the control by `aria-describedby`) as
 "Couldn’t complete “X”. Try again."; that row's next attempt or a load clears it. Only a failed
 Remove task uses the page alert `[data-todo-write-error]` (Slice 75), "Couldn’t remove “X”. Try
@@ -124,7 +124,7 @@ again." (Slice 84 R6.1). Both are `Failure`s rendered by `FailureMessage`, the r
 
 Todos captures the task title and owner before optimistic Remove task removes the row. A committed
 answer opens its own “Removed …” toast (Slice 84) with receipt Undo and Open archive, even after the final
-row leaves. Workstream Complete opens “Completed …” with Undo and Open owner. A failed write
+row leaves. A failed write
 retains the existing error/focus path. Receipt feedback closes on a later write, navigation or
 prototype generation change. Focus enters the toast only when the acted control or body owned
 focus, and dismissal falls back to a surviving row control or the heading.
@@ -408,7 +408,7 @@ The canvas supplies rest opacity to tools and end resize, with start resize hidd
 item hover/focus. Insertion marks own a full-plus button box and show a line only on their own
 hover/focus. Add a section is a sibling after the drop list; `sorting` suspends it and the
 marks. End resize reaches `--space-4 / 2` into the gap and `--space-4` into frame padding;
-start keeps its original straddle. Narrow layouts still hide gap marks and resize handles.
+start keeps its original straddle. Narrow layouts still hide gap marks and resize handles. On a fine-pointer canvas the width handle is visually hidden until hovering the card or its edge target, focusing the handle, or resizing; its hit area remains available. Hoverless screens keep existing touch affordances.
 *Superseded in Slice 85.5 (step 4):* there is no start-edge handle; see "Slice 85.5 (step 4)" below.
 
 `ProjectPageStore` reapplies pending `collapsed` and `columnSpan` fields in `setCanvas`,
@@ -675,7 +675,7 @@ changing resets it to the stored state while a quiet re-read of the same state k
 and the section frame's local view overrides `transientlyExpanded`. The canonical Task List's
 read-only rows are static `TaskRow`s (`link` null: a plain title, no drawer, no drag) and its
 empty sentence is "No tasks."; a shortcut's rows keep their source link and "The source has no
-tasks yet." Todos drops its task checkbox, workstream Complete and Remove task under `readOnly`
+tasks yet." Todos drops its task checkbox and Remove task under `readOnly`
 (links stay); while a write is pending, the other rows' Complete and Remove task are `aria-disabled`
 with a guarded click, never `disabled`, so focus stays put. The Reflections page folds `readOnly`
 into `pageWritesBlocked`, so neither writing region (the composer with Add reflections container,
@@ -752,7 +752,7 @@ runs path, actions; only the route focus on the `h1` sits below the actions it p
 
 **Slice 85.1 (R9, R17): the phone header's rows and the labelled history.** `ProjectHeader`'s DOM is read in the phone's order: path row, icon, `h1`, More (`.project-header__actions`), the facts line (`[data-project-summary]`, drawn only below 48rem: the status pill, the due or target date and the Details toggle), the details region (whose Status and date facts, `.project-header__fact--summarised`, are hidden below 48rem because the facts line shows them) and the history slot (`.project-header__history`, holding the projected `[projectHistoryControls]`). Above 48rem the grid areas put history on the name row before More, its column `minmax(0, max-content)` beside a name column of at least 12rem, and `reading-flow: grid-rows` keeps Tab in the seen order. `Breadcrumb`'s `parentOnlyNarrow` input adds `breadcrumb--parent-narrow`, which below 48rem draws only the second-to-last step, "‹ Parent", on one line. `ProjectHistoryControls` renders each control's name as `.history-control__label` (aria-hidden; the button's `aria-label` is the same string) and at 48rem and up the labels shrink to an ellipsis rather than wrap. Below 48rem (Slice 85.4 RU, C85-L3-001) the step is never cut: each control is `block-size: auto` with `min-block-size: var(--size-hit-target)`, and its label wraps between words (`white-space: normal`, no `text-overflow`, no line limit). `.history-controls` wraps, and Redo is `flex: 1 1 0` between `min-content` and `max-content`, each capped at the row with `calc-size()` (a long unbroken word, such as a URL title, is otherwise Redo's min-content and pushed it past the row; Slice 85.4 step 6), so the line break is decided by Undo's whole name beside Redo's narrowest: with nothing to undo the row is one 44 px row as before, and a step too long for that takes the row while Redo moves under it at its own width. That is the plan's stacked fallback, taken only where needed, because beside Redo a long task title's step took four lines at 320 and 375; on its own row it takes three. It lives in the component's stylesheet, not `project-header.scss`, because the flex container is the component's own; the recovery page's controls wrap the same way. The top bar's product name is a visually hidden full name plus two aria-hidden forms, the short "Canvas" drawn below `breakpoints.$product-name-short` (22rem). Covered by `project-header.spec.ts` ("phone rows"), `top-bar.spec.ts`, `project-history-controls.spec.ts`, `history-feedback.spec.ts`, `apps/e2e/comb-fixes-85.spec.ts` J9 and J17, and `apps/e2e/close-out-fixes.spec.ts` JU.
 
-**Slice 85.1 (R8): touch section chrome.** `coarsePointer()` (`canvas-chrome/coarse-pointer.ts`) is a signal of the app's touch query, `(hover: none), (any-pointer: coarse)`, false without `matchMedia`. Under it `ProjectSectionFrame` and `ShortcutFrame` render `SectionToolsMenu` (`canvas-chrome/section-tools-menu.ts`) in place of the toolbar: a `[data-section-menu-open]` button ("Section", named "Section tools for &lt;name&gt;", `popovertarget` to its own auto-popover `[data-section-menu]` with `lift--gutter-narrow`, anchored by a per-instance anchor name, keyboard by `menuKeys`, guarded by `guardLightDismiss`). Each frame builds its `toolItems()` (`SectionToolItem`: key, words, an unavailable reason) and maps the chosen key onto its existing intents (`toggleCollapsed`, `moveRequested`, `beginRename`, `toggleConfig`, `requestRemoval`). The canvas passes each item's `first` and `last`, disables `cdkDrag` under the touch query, and after a keyboard move focuses the moved item's grip or, on touch, its Section button. `insertion-point.scss` draws the touch lines in the muted ink, the ones between sections in a 24 px band whose button is itself the 44 px target, overhanging the band into the gap with negative block margins, so the control census and WCAG 2.5.8 measure the target the finger gets (Step 6, after the first sheet run counted the 24 px box). The UX rig's `collapsed` and `remove-feedback` states use the menu when the page shows one (`sectionTool` in `apps/e2e/ux/capture.ts`).
+**Section chrome (December 16 update).** The section and shortcut headers use a direct icon toolbar in both wide and narrow cards. Icons wrap in tight cards and retain accessible names. The drag grip works with mouse and touch, and supports keyboard movement. Touch targets stay 44 px. The Project archive button is on the root project home only; the existing More and Details actions still open the root archive from child pages.
 
 **Slice 85.2 K2.** The touch Section menu's items may carry `describedBy` and `takesFocus`: Collapse is described by `section-collapse-error-<id>` (a shortcut's by `shortcut-collapse-error-<id>`) while that error shows, and Settings reads "Hide settings" while its panel is open; choosing it to open moves focus to the panel's first field, and closing returns it to the menu's opener. The header's name column reads `--layout-header-name-min` (K3).
 
@@ -837,17 +837,17 @@ the entry lands at once).
 `CanvasMotion.run` holds an `elsewhere` change (only the latest; a `discrete` one lands at once, so a key move's or
 Undo's focus finds the new DOM) and `endGesture()` plays it by FLIP after the next render, unless an instant run (the drop's or the release's own result, which `drop()` and `commitResize()`
 write right after the gesture ends) supersedes it first. Each wrapper holds one plate, the frame host or the unknown
-section, classed `section-canvas__plate`. `dragStarted()` hands the wrappers to `trackSort` in grid, `sorted()`
-(`cdkDropListSorted`) hands each wrapper and its plate to `slidePlates`, which slides the plates of moved wrappers
-from where they showed, and `dragEnded()` calls `endSort` (the plates are home before the drop). The drag's CSS is
-global (`styles/_canvas-motion.scss`, CDK's preview is a clone in the document): the preview's plate lifts
-(`--canvas-lift-*`, scale on the plate), the placeholder's content is hidden and its plate's `::after` draws the slot
-(`--canvas-slot-*`), flow's wrappers slide on their CDK transforms while the list drags, grid's wrappers' children take
-no pointer while it drags, and the preview settles under `.cdk-drag-animating`. `[cdkDragBoundary]` is `dragBounds`, a
+section, classed `section-canvas__plate`. Grid captures wrapper rows and columns at pickup. The fixed targets
+follow canvas scroll and use an 8 px buffer at shared boundaries; the slot's own reflow never feeds back into
+hit-testing. Grid disables CDK sorting and temporarily changes CSS order for the placeholder and its siblings.
+`slidePlates` animates the sibling plates, not the hit targets. Release outside returns the preview to the pickup slot
+without a write; inside, the preview's index is the drop index. `dragEnded()` clears the temporary layout.
+Flow keeps CDK's vertical sorting and wrapper transforms. The drag's CSS is global (`styles/_canvas-motion.scss`):
+the CDK preview plate lifts and then settles onto the dashed placeholder. `[cdkDragBoundary]` is `dragBounds`, a
 detached `div` whose rect is the canvas's inline extent and unbounded in the block axis (a real node, because CDK asks
 the scrolled element whether it `contains` the boundary on every scroll of a drag; step 9 review); `[cdkDragLockAxis]` is `y` in
 flow. `drop()` writes nothing for a drop where it started, and announces "Moved X to position n of m." after a move.
-CDK's indices count the displayed order, which a change from elsewhere held during the drag leaves behind the store's,
+Drop indices count the displayed order, which a change from elsewhere held during the drag leaves behind the store's,
 so `storePositionOfDrop` keeps the neighbour the drop showed (moved down, after the card now before it; moved up,
 before the card now after it); with nothing held it is `currentIndex` (step 9 review).
 `moveWithKeyboard` does nothing while `sorting()` (a drag, through its drop's settle: CDK holds the dragged wrapper out
@@ -957,3 +957,17 @@ flowOnly })` is the stored mode, or `flow` with the flag off or on a flow-only v
 
 Standalone canvas previews may mount the view sections without a routed workspace.
 In that case they show the Home-unavailable message and cannot submit a write.
+
+**Canvas controls (December 16 update).** On a mouse, moving near the centered Add section label reveals it; hovering directly over the label animates the divider from the center. Touch and keyboard retain an obvious entry point. More sits at the page header’s top right and offers Add section on editable canvases. Undo and Redo sit immediately before the layout picker and keep their accessible names without visible action text.
+
+**Disclosure motion and typography.** Section and shortcut bodies, section settings, progress settings and mobile Details open and close in document flow. Native detail previews retain their summary behavior. Reduced motion skips the transitions. Pane titles are 34 px desktop / 28 px narrow, and descriptions are 17 px at default scale.
+
+**Flow and Grid.** Flow always shows each card at full width and exposes no width controls. It never rewrites saved grid spans. Grid restores those spans and keeps its keyboard-operable edge resize handle; the former Width menu is removed. Section removal uses the shared trash mark. With a mouse, card action icons reveal over the card or near its toolbar; keyboard focus and touch keep the actions available. A pointer hover softly fades the card edge without changing its dimensions.
+
+**Activity feeds.** The shared list used by Home and Recent Activity shows up to 500 px at first. If older entries are clipped, See more raises the cap by 100 px and enables scrolling inside the list; See less returns it to the top.
+
+**Route handoff.** When moving between projects, the router reads the destination context before replacing the outgoing pane. That one result is applied by the workspace store; direct loads and secondary canvas reads use a still, themed loading surface. Load failures still reach the existing error and retry views.
+
+**Page pane tools.** The global top bar displays the current breadcrumb; the routed page pane no longer repeats it. The lower right holds Undo, Redo and, on eligible canvases, Grid/Flow. The lower left holds the archive shortcut on project Home only. The shell keeps history and mounts the canvas-owned picker template in the header; it does not duplicate layout state.
+
+**Work items.** Add page defaults to a plain named canvas. Check Make this a work item to create it with status and progress immediately, or use Make work item later. Existing work items keep their data and URLs. Work-item panes show a chip; all project/page headers share a 250 px minimum height.

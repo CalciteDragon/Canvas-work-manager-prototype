@@ -138,7 +138,7 @@ describe('ProjectService.archive', () => {
     const harness = buildHarness();
     const child = await create(harness, { name: 'Child', parentProjectId: MINE });
 
-    await expect(harness.projectService.archive(harness.actor, MINE)).rejects.toThrow(`project "${MINE}" still has live workstreams`);
+    await expect(harness.projectService.archive(harness.actor, MINE)).rejects.toThrow(`project "${MINE}" still has live work items`);
 
     await harness.projectService.archive(harness.actor, child.id);
     expect((await harness.projectService.archive(harness.actor, MINE)).status).toBe('archived');
@@ -198,26 +198,26 @@ describe('ProjectService group archive (Slice 80, R1–R3, R7)', () => {
     expect(await stored(harness, cabinets.id)).toMatchObject({ status: 'archived', archivedWithProject: { projectId: MINE, status: 'on_hold' } });
     expect(await stored(harness, garden.id)).toMatchObject({ status: 'archived', archivedWithProject: { projectId: MINE, status: 'completed', completedAt: garden.completedAt } });
     expect(await stored(harness, garden.id)).not.toHaveProperty('completedAt');
-    expect(write.operation).toMatchObject({ operation: 'project.archive', label: 'Archived "Project project-mine" and 3 workstreams' });
+    expect(write.operation).toMatchObject({ operation: 'project.archive', label: 'Archived "Project project-mine" and 3 work items' });
     expect(await harness.operationActions.find(write.operation!.actionId)).toMatchObject({ operation: { workstreams: [
       { projectId: kitchen.id, status: 'active' }, { projectId: cabinets.id, status: 'on_hold' }, { projectId: garden.id, status: 'completed', completedAt: garden.completedAt },
     ] } });
     const activity = await harness.activity.list(harness.actor);
     expect(activity).toHaveLength(lines + 1);
-    expect(activity[0]).toMatchObject({ action: 'project.archived', entityId: MINE, summary: 'Archived "Project project-mine" and 3 workstreams' });
+    expect(activity[0]).toMatchObject({ action: 'project.archived', entityId: MINE, summary: 'Archived "Project project-mine" and 3 work items' });
     expect((await harness.operationHistoryService.summary(harness.actor, kitchen.id)).undo?.label).toBe('Created "Kitchen"');
   });
 
-  it('says one workstream in the singular, and a plain archive records no group', async () => {
+  it('says one work item in the singular, and a plain archive records no group', async () => {
     const harness = buildHarness();
     const { kitchen, cabinets, garden } = await group(harness);
     const one = await harness.projectWriteService.archive(harness.actor, kitchen.id, { archiveWorkstreamIds: [cabinets.id] });
-    expect(one.operation?.label).toBe('Archived "Kitchen" and 1 workstream');
+    expect(one.operation?.label).toBe('Archived "Kitchen" and 1 work item');
 
     const plain = await harness.projectWriteService.archive(harness.actor, garden.id);
     expect(plain.operation?.label).toBe('Archived "Garden"');
     expect(plain).not.toHaveProperty('cascaded');
-    expect((await harness.operationActions.find(plain.operation!.actionId))?.operation).not.toHaveProperty('workstreams');
+    expect((await harness.operationActions.find(plain.operation!.actionId))?.operation).not.toHaveProperty('work items');
   });
 
   it('the walk stops at an archived node: it and the archived work under it are neither named nor changed', async () => {
@@ -229,14 +229,14 @@ describe('ProjectService group archive (Slice 80, R1–R3, R7)', () => {
 
     expect([await stored(harness, legacy.id), await stored(harness, shelving.id)]).toEqual(before);
     await expect(harness.projectWriteService.archive(harness.actor, (await create(harness, { name: 'Other' })).id, { archiveWorkstreamIds: [shelving.id] }))
-      .rejects.toThrow('is not a live workstream under it');
+      .rejects.toThrow('is not a live work item under it');
   });
 
   it.each([
     ['no ids at all', (_ids: ProjectId[]) => undefined],
     ['an empty list', (_ids: ProjectId[]) => []],
     ['a partial list', (ids: ProjectId[]) => ids.slice(0, 1)],
-  ])('with %s, refuses naming every live workstream and its id, and writes nothing', async (_name, list) => {
+  ])('with %s, refuses naming every live work item and its id, and writes nothing', async (_name, list) => {
     const harness = buildHarness();
     const { ids } = await group(harness);
     const before = documentOf(harness);
@@ -244,7 +244,7 @@ describe('ProjectService group archive (Slice 80, R1–R3, R7)', () => {
     const refusal = harness.projectWriteService.archive(harness.actor, MINE, { archiveWorkstreamIds: list(ids) });
 
     await expect(refusal).rejects.toBeInstanceOf(DomainRuleError);
-    await expect(refusal).rejects.toThrow(`project "${MINE}" still has live workstreams: "Kitchen" [${ids[0]}], "Cabinets" [${ids[1]}], "Garden" [${ids[2]}]`);
+    await expect(refusal).rejects.toThrow(`project "${MINE}" still has live work items: "Kitchen" [${ids[0]}], "Cabinets" [${ids[1]}], "Garden" [${ids[2]}]`);
     expect(documentOf(harness)).toEqual(before);
   });
 
@@ -252,27 +252,27 @@ describe('ProjectService group archive (Slice 80, R1–R3, R7)', () => {
     const harness = buildHarness();
     const { ids } = await group(harness);
     const before = documentOf(harness);
-    const text = (id: string) => `project "${MINE}" cannot archive "${id}": it is not a live workstream under it`;
+    const text = (id: string) => `project "${MINE}" cannot archive "${id}": it is not a live work item under it`;
 
     await expect(harness.projectWriteService.archive(harness.actor, MINE, { archiveWorkstreamIds: [...ids, THEIRS] })).rejects.toThrow(text(THEIRS));
     await expect(harness.projectWriteService.archive(harness.actor, MINE, { archiveWorkstreamIds: [...ids, 'project-nope' as ProjectId] })).rejects.toThrow(text('project-nope'));
     expect(documentOf(harness)).toEqual(before);
   });
 
-  it('a partial list that also holds a stranger still names every live workstream, so one retry can succeed', async () => {
+  it('a partial list that also holds a stranger still names every live work item, so one retry can succeed', async () => {
     const harness = buildHarness();
     const { ids } = await group(harness);
 
     const refusal = harness.projectWriteService.archive(harness.actor, MINE, { archiveWorkstreamIds: [ids[0]!, 'project-nope' as ProjectId] });
 
-    await expect(refusal).rejects.toThrow(`its live workstreams are "Kitchen" [${ids[0]}], "Cabinets" [${ids[1]}], "Garden" [${ids[2]}]`);
+    await expect(refusal).rejects.toThrow(`its live work items are "Kitchen" [${ids[0]}], "Cabinets" [${ids[1]}], "Garden" [${ids[2]}]`);
   });
 
   it('holds through update as through archive: PATCH without ids refuses, with them commits', async () => {
     const harness = buildHarness();
     const { ids, kitchen } = await group(harness);
 
-    await expect(harness.projectWriteService.update(harness.actor, MINE, { status: 'archived' })).rejects.toThrow('still has live workstreams');
+    await expect(harness.projectWriteService.update(harness.actor, MINE, { status: 'archived' })).rejects.toThrow('still has live work items');
     const write = await harness.projectWriteService.update(harness.actor, MINE, { status: 'archived', archiveWorkstreamIds: ids });
 
     expect(write.cascaded?.map((project) => project.id)).toEqual(ids);
@@ -363,10 +363,10 @@ describe('ProjectService restore of a group (Slice 80, R4, R5, R7)', () => {
     expect((await stored(harness, cabinets.id)).status).toBe('on_hold');
     expect(await stored(harness, garden.id)).toMatchObject({ status: 'completed', completedAt: garden.completedAt });
     expect(await stored(harness, legacy.id)).toEqual(legacyBefore);
-    expect(write.operation).toMatchObject({ operation: 'project.reactivate', label: 'Restored "Project project-mine" and 3 workstreams' });
+    expect(write.operation).toMatchObject({ operation: 'project.reactivate', label: 'Restored "Project project-mine" and 3 work items' });
     const activity = await harness.activity.list(harness.actor);
     expect(activity).toHaveLength(lines + 1);
-    expect(activity[0]).toMatchObject({ action: 'project.updated', summary: 'Restored "Project project-mine" and 3 workstreams' });
+    expect(activity[0]).toMatchObject({ action: 'project.updated', summary: 'Restored "Project project-mine" and 3 work items' });
   });
 
   it('a restore with no group keeps its old line and answers no cascaded', async () => {
@@ -840,7 +840,7 @@ describe('ProjectService.update applies the one-end-inside rule to Work canvas p
     throw new Error('expected a refusal');
   };
 
-  it('S-dest: refuses moving a workstream whose Work places a section that stays behind, naming only that placement', async () => {
+  it('S-dest: refuses moving a work item whose Work places a section that stays behind, naming only that placement', async () => {
     const { harness, other } = await setUp();
     const shortcut = await placeOn(harness, CABINETS, GARDEN_BRIEF);
     const before = harness.store.snapshot();
@@ -857,7 +857,7 @@ describe('ProjectService.update applies the one-end-inside rule to Work canvas p
     expect((await harness.projectWriteService.update(harness.actor, CABINETS, { parentProjectId: GARDEN })).project.parentProjectId).toBe(GARDEN);
   });
 
-  it('S-src: refuses moving a workstream whose section another Work canvas places, naming only that placement', async () => {
+  it('S-src: refuses moving a work item whose section another Work canvas places, naming only that placement', async () => {
     const { harness, other } = await setUp();
     const shortcut = await placeOn(harness, GARDEN, await cabinetsSection(harness));
 
@@ -913,7 +913,7 @@ describe('ProjectService.update applies the one-end-inside rule to Work canvas p
     expect(message).toContain('on the Work page of "Cabinets", placing "Markdown" from "Garden"');
   });
 
-  it('S-both: moves a workstream whose Work places a descendant section, and the placement stays valid', async () => {
+  it('S-both: moves a work item whose Work places a descendant section, and the placement stays valid', async () => {
     const { harness, other } = await setUp();
     for (const id of ['shortcut-renovation-kitchen-tasks', 'shortcut-renovation-kitchen-reflections']) {
       await harness.sectionShortcutWriteService.remove(harness.actor, id as SectionShortcutId);

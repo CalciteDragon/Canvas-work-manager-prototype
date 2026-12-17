@@ -55,7 +55,7 @@ import type { WorkRow } from './tree-model';
       }
     </div>
     @if (row().children.length > 0 && expanded().has(row().id)) {
-      <ul class="tree-children">
+      <ul class="tree-children" animate.enter="disclosure-enter" animate.leave="disclosure-leave">
         @for (child of row().children; track child.id) {
           <li app-project-tree-item [row]="child" [currentId]="currentId()" [expanded]="expanded()" (toggled)="toggled.emit($event)"></li>
         }

@@ -3,11 +3,10 @@ import { CdkDragHandle } from '@angular/cdk/drag-drop';
 import { By } from '@angular/platform-browser';
 import { TestBed } from '@angular/core/testing';
 import { ProjectSectionSchema, type ProjectSection, type SectionConfig } from '@cwm/contracts';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { SectionDefinition } from '../registry';
 import { ProjectSectionFrame } from './project-section-frame';
 import { PinnedFailureDirective } from '../../../../shared/feedback/pinned-failure.directive';
-import { stubCheckVisibility } from '../../canvas-chrome/testing/check-visibility';
 
 const AT = '2026-08-27T16:00:00.000Z';
 
@@ -413,50 +412,6 @@ describe('ProjectSectionFrame (§31)', () => {
     }
   });
 
-  // Design review round 3d, must-fix 1: on a folded card the Rename tool is in the DOM but does not show, so focus after
-  // Escape or Enter goes to the Section button that shows, not nowhere.
-  it('returns focus to the shown Section button after Escape or Enter settles a rename on a folded card', async () => {
-    const restore = stubCheckVisibility();
-    const fixture = render({ title: 'Backlog' });
-    document.body.appendChild(fixture.nativeElement);
-    const fold = () => {
-      for (const tool of fixture.nativeElement.querySelectorAll('[role="toolbar"] > .tool:not(.section-frame__handle)')) {
-        (tool as HTMLElement).style.display = 'none';
-      }
-    };
-    const opener = () => query(fixture, '.section-frame__folded-tools [data-section-menu-open]');
-    try {
-      fold();
-      fixture.componentInstance.beginRename();
-      fixture.detectChanges();
-      await fixture.whenStable();
-      (query(fixture, '[data-section-name]') as HTMLInputElement).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-      fixture.detectChanges();
-      await fixture.whenStable();
-      fold();
-      expect(document.activeElement).toBe(opener());
-
-      fixture.componentInstance.beginRename();
-      fixture.detectChanges();
-      await fixture.whenStable();
-      const input = query(fixture, '[data-section-name]') as HTMLInputElement;
-      input.value = 'Shipped';
-      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-      await fixture.whenStable();
-      fixture.detectChanges();
-      await fixture.whenStable();
-      expect(document.activeElement).toBe(opener());
-    } finally {
-      restore();
-      fixture.nativeElement.remove();
-    }
-  });
-
-  /**
-   * §34's Todos links land on a container that may be collapsed. Opening it is a property of the
-   * visit, not a layout change, so the canonical record the content store is given must still say
-   * `collapsed: true` while everything the reader sees says otherwise.
-   */
   it('opens a collapsed section for one visit without changing the record it renders', () => {
     const fixture = render({ collapsed: true });
     expect(query(fixture, '[data-section-content]')).toBeNull();
@@ -822,217 +777,52 @@ describe('task arrival (Slice 82.1, R2.2)', () => {
   });
 });
 
-// Slice 85.1 R8 (C85-L1-006, W2-011, W2-012; Open question 2 (a)): on touch the tool row is one
-// labelled "Section" button whose menu names every tool in words before it acts.
-describe('ProjectSectionFrame on touch (85.1 R8)', () => {
-  let original: typeof globalThis.matchMedia;
-  beforeEach(() => {
-    original = globalThis.matchMedia;
-    Object.defineProperty(globalThis, 'matchMedia', { configurable: true, writable: true, value: (query: string) => ({
-      matches: query.includes('pointer: coarse'), media: query, addEventListener: () => {}, removeEventListener: () => {},
-    }) });
-    Object.defineProperty(HTMLElement.prototype, 'showPopover', { configurable: true, writable: true, value(this: HTMLElement) { this.dispatchEvent(Object.assign(new Event('toggle'), { newState: 'open', oldState: 'closed' })); } });
-    Object.defineProperty(HTMLElement.prototype, 'hidePopover', { configurable: true, writable: true, value(this: HTMLElement) { this.dispatchEvent(Object.assign(new Event('toggle'), { newState: 'closed', oldState: 'open' })); } });
-  });
-  afterEach(() => {
-    Object.defineProperty(globalThis, 'matchMedia', { configurable: true, writable: true, value: original });
-    Reflect.deleteProperty(HTMLElement.prototype, 'showPopover');
-    Reflect.deleteProperty(HTMLElement.prototype, 'hidePopover');
-  });
-  const items = (fixture: ReturnType<typeof render>) =>
-    [...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('[data-section-menu] [role="menuitem"]')];
-
-  it('renders one Section button and no tool row', () => {
+describe('ProjectSectionFrame direct tools', () => {
+  it('keeps collapse, move, edit, settings and remove available directly', () => {
     const fixture = render({}, { inspectorComponent: TestInspector });
-    const element = fixture.nativeElement as HTMLElement;
-    const open = element.querySelector<HTMLButtonElement>('[data-section-menu-open]')!;
-    expect(open).not.toBeNull();
-    expect(open.textContent?.trim()).toBe('Section');
-    expect(open.getAttribute('aria-label')).toBe('Section tools for Test Content');
-    expect(open.getAttribute('aria-haspopup')).toBe('menu');
-    expect(open.querySelector('app-icon')?.getAttribute('name')).toBe('more');
-    expect(element.querySelector('.section-frame__controls .tool')).toBeNull();
-    expect(element.querySelector('[data-section-remove]')).toBeNull();
-  });
-
-  it('names Collapse, Move up, Move down, Rename, Settings and Remove, in order; Move up is unavailable first, with its reason', () => {
-    const fixture = render({}, { inspectorComponent: TestInspector });
-    fixture.componentRef.setInput('first', true);
-    fixture.detectChanges();
-    const names = items(fixture).map((item) => item.querySelector('.menu__label')?.textContent?.trim());
-    expect(names).toEqual(['Collapse', 'Move up', 'Move down', 'Rename', 'Settings', 'Remove']);
-    const up = items(fixture)[1]!;
-    expect(up.getAttribute('aria-disabled')).toBe('true');
-    expect(up.textContent).toContain('Already first');
-    expect(items(fixture)[2]!.hasAttribute('aria-disabled')).toBe(false);
-  });
-
-  it('acts through the frame’s own intents', () => {
-    const fixture = render({}, { inspectorComponent: TestInspector });
+    const toolbar = query(fixture, '[role="toolbar"]')!;
+    expect([...toolbar.querySelectorAll('button')].map((button) => button.getAttribute('aria-label'))).toEqual([
+      'Collapse Test Content', 'Move Test Content', 'Rename Test Content', 'Settings for Test Content', 'Remove section Test Content',
+    ]);
+    expect(query(fixture, '[data-section-menu-open]')).toBeNull();
     const moved = vi.fn();
-    const removed = vi.fn();
-    const collapsed = vi.fn();
     fixture.componentInstance.moveRequested.subscribe(moved);
-    fixture.componentInstance.removeRequested.subscribe(removed);
-    fixture.componentInstance.collapseToggled.subscribe(collapsed);
-    const byName = (name: string) => items(fixture).find((item) => item.querySelector('.menu__label')?.textContent?.trim() === name)!;
-    byName('Move down').click();
+    query(fixture, '[data-section-drag-handle]')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
     expect(moved).toHaveBeenCalledWith('next');
-    byName('Collapse').click();
-    expect(collapsed).toHaveBeenCalledWith({ id: 'section-a', collapsed: true });
-    byName('Remove').click();
-    expect(removed).toHaveBeenCalledWith('section-a');
-    byName('Rename').click();
-    fixture.detectChanges();
-    expect((fixture.nativeElement as HTMLElement).querySelector('[data-section-name]')).not.toBeNull();
   });
 
-  // Slice 85.2 K2: the Settings item says its state, takes focus into the panel, and Collapse names its error.
-  it('reads Hide settings while the panel is open', () => {
-    const fixture = render({}, { inspectorComponent: TestFieldInspector });
-    const settings = () => items(fixture).find((item) => item.getAttribute('data-section-menu-item') === 'settings')!;
-    expect(settings().querySelector('.menu__label')?.textContent?.trim()).toBe('Settings');
-    settings().click();
-    fixture.detectChanges();
-    expect(settings().querySelector('.menu__label')?.textContent?.trim()).toBe('Hide settings');
-  });
-
-  it('moves focus into the panel’s first field when Settings opens it, and back to the opener when it closes', async () => {
+  it('moves focus into Settings when opened from its direct icon', async () => {
     const fixture = render({}, { inspectorComponent: TestFieldInspector });
     document.body.append(fixture.nativeElement);
-    const settings = () => items(fixture).find((item) => item.getAttribute('data-section-menu-item') === 'settings')!;
-    settings().click();
-    await fixture.whenStable();
-    fixture.detectChanges();
-    expect(document.activeElement).toBe((fixture.nativeElement as HTMLElement).querySelector('[data-test-field]'));
-
-    settings().click();
-    await fixture.whenStable();
-    expect(document.activeElement).toBe((fixture.nativeElement as HTMLElement).querySelector('[data-section-menu-open]'));
-    (fixture.nativeElement as HTMLElement).remove();
+    try {
+      const settings = query(fixture, '[data-section-config]')!;
+      settings.click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      expect(settings.getAttribute('aria-expanded')).toBe('true');
+      expect(document.activeElement).toBe(query(fixture, '[data-test-field]'));
+    } finally {
+      fixture.nativeElement.remove();
+    }
   });
 
-  it('describes the Collapse item by the collapse error while it shows', () => {
-    const fixture = render({}, { inspectorComponent: TestInspector });
-    const collapse = () => items(fixture).find((item) => item.getAttribute('data-section-menu-item') === 'collapse')!;
-    expect(collapse().hasAttribute('aria-describedby')).toBe(false);
-    fixture.componentRef.setInput('collapseError', { sentence: 'Couldn’t collapse the section. Try again.', reason: 'offline' });
-    fixture.detectChanges();
-    expect(collapse().getAttribute('aria-describedby')).toBe('section-collapse-error-section-a');
-    expect((fixture.nativeElement as HTMLElement).querySelector('#section-collapse-error-section-a')).not.toBeNull();
-  });
-
-  it('offers a read-only section only Collapse', () => {
+  it('describes the Collapse control by the collapse error, including when read-only', () => {
     const fixture = render();
     fixture.componentRef.setInput('readOnly', true);
+    fixture.componentRef.setInput('collapseError', { sentence: 'Collapse failed.', reason: 'offline' });
     fixture.detectChanges();
-    expect(items(fixture).map((item) => item.querySelector('.menu__label')?.textContent?.trim())).toEqual(['Collapse']);
+    expect(query(fixture, '[data-section-collapse]')?.getAttribute('aria-describedby')).toBe('section-collapse-error-section-a');
+    expect(query(fixture, '[data-section-remove], [data-section-drag-handle], [data-section-config]')).toBeNull();
   });
 });
 
-// Slice 85.5 (design review round 1, R4; WCAG 2.5.7): the width as a menu of radios on every pointer, through the
-// canvas's resize commit. A fine pointer's toolbar has a Width tool; touch's Section menu a Width submenu.
-describe('ProjectSectionFrame — Width (Slice 85.5)', () => {
-  beforeEach(() => {
-    Object.defineProperty(HTMLElement.prototype, 'showPopover', { configurable: true, writable: true, value(this: HTMLElement) { this.dispatchEvent(Object.assign(new Event('toggle'), { newState: 'open', oldState: 'closed' })); } });
-    Object.defineProperty(HTMLElement.prototype, 'hidePopover', { configurable: true, writable: true, value(this: HTMLElement) { this.dispatchEvent(Object.assign(new Event('toggle'), { newState: 'closed', oldState: 'open' })); } });
-  });
-  afterEach(() => {
-    Reflect.deleteProperty(HTMLElement.prototype, 'showPopover');
-    Reflect.deleteProperty(HTMLElement.prototype, 'hidePopover');
-  });
-
-  it('offers no Width without a width mode (read-only or below 48rem)', () => {
-    const fixture = render();
-    expect(query(fixture, '[data-section-width]')).toBeNull();
-    expect(query(fixture, '[data-width-menu]')).toBeNull();
-  });
-
-  it('a fine pointer’s Width tool opens the radios on the saved width, and a choice is handed to the canvas', () => {
+describe('ProjectSectionFrame toolbar', () => {
+  it('omits the old width menu and uses the shared trash icon for section removal', () => {
     const fixture = render({ columnSpan: 8 });
     fixture.componentRef.setInput('widthMode', 'grid');
     fixture.detectChanges();
-    document.body.append(fixture.nativeElement);
-    const chosen = vi.fn();
-    fixture.componentInstance.widthChosen.subscribe(chosen);
-    const tool = query(fixture, '[role="toolbar"] [data-section-width]')!;
-    expect(tool.getAttribute('aria-label')).toBe('Width of Test Content');
-    expect(tool.getAttribute('aria-haspopup')).toBe('menu');
-    expect(tool.tabIndex).toBe(-1);
-    expect(query(fixture, '[role="toolbar"] [data-width-menu]')).toBeNull();
-    tool.click();
-    fixture.detectChanges();
-    expect(tool.getAttribute('aria-expanded')).toBe('true');
-    // The toolbar's own submenu, not the folded Section menu's (round 3c).
-    const radios = [...fixture.nativeElement.querySelectorAll('header > app-width-menu [role="menuitemradio"]')] as HTMLElement[];
-    expect(document.activeElement).toBe(radios[2]);
-    radios[0]!.click();
-    fixture.detectChanges();
-    expect(chosen).toHaveBeenCalledWith(4);
-    expect(document.activeElement).toBe(tool);
-    fixture.nativeElement.remove();
-  });
-
-  it('a fine pointer also has the folded Section menu, outside the toolbar, holding every tool; a read-only one has none (round 3c)', () => {
-    // A container query shows it, and hides the separate tools but the grip, in a card about 218 px wide or less.
-    const fixture = render({ columnSpan: 4 });
-    fixture.componentRef.setInput('widthMode', 'grid');
-    fixture.detectChanges();
-    const folded = query(fixture, 'header > app-section-tools-menu.section-frame__folded-tools')!;
-    expect(folded).not.toBeNull();
-    expect(query(fixture, '[role="toolbar"] [data-section-menu-open]')).toBeNull();
-    expect(query(fixture, '[role="toolbar"]')!.classList).toContain('section-frame__controls--foldable');
-    expect(folded.querySelector('[data-section-menu-open]')!.getAttribute('aria-label')).toBe('Section tools for Test Content');
-    const keys = [...folded.querySelectorAll('[data-section-menu-item]')].map((entry) => entry.getAttribute('data-section-menu-item'));
-    expect(keys).toEqual(['collapse', 'move-up', 'move-down', 'width', 'rename', 'remove']);
-    fixture.componentRef.setInput('readOnly', true);
-    fixture.detectChanges();
-    expect(query(fixture, 'app-section-tools-menu')).toBeNull();
-    expect(query(fixture, '[role="toolbar"]')!.classList).not.toContain('section-frame__controls--foldable');
-  });
-
-  describe('on touch', () => {
-    let original: typeof globalThis.matchMedia;
-    beforeEach(() => {
-      original = globalThis.matchMedia;
-      Object.defineProperty(globalThis, 'matchMedia', { configurable: true, writable: true, value: (query: string) => ({
-        matches: query.includes('pointer: coarse'), media: query, addEventListener: () => {}, removeEventListener: () => {},
-      }) });
-    });
-    afterEach(() => {
-      Object.defineProperty(globalThis, 'matchMedia', { configurable: true, writable: true, value: original });
-    });
-
-    it('the Section menu names Width after Move down with its value, and its submenu chooses', () => {
-      const fixture = render({ columnSpan: 6 });
-      fixture.componentRef.setInput('widthMode', 'flow');
-      fixture.detectChanges();
-      document.body.append(fixture.nativeElement);
-      const chosen = vi.fn();
-      fixture.componentInstance.widthChosen.subscribe(chosen);
-      const element = fixture.nativeElement as HTMLElement;
-      const items = [...element.querySelectorAll<HTMLElement>('[data-section-menu] [role="menuitem"]')];
-      expect(items.map((item) => item.querySelector('.menu__label')?.textContent?.trim()))
-        .toEqual(['Collapse', 'Move up', 'Move down', 'Width', 'Rename', 'Remove']);
-      const width = items[3]!;
-      expect(width.getAttribute('aria-haspopup')).toBe('menu');
-      expect(width.textContent).toContain('Half');
-      // Design review round 3, item 10: a trailing chevron says it opens a submenu.
-      expect(width.lastElementChild?.matches('app-icon.menu__submenu')).toBe(true);
-      width.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
-      fixture.detectChanges();
-      const radios = [...element.querySelectorAll<HTMLElement>('[data-section-menu] [data-width-menu] [role="menuitemradio"]')];
-      expect(radios.map((radio) => radio.textContent?.trim())).toEqual(['One third', 'Half', 'Two thirds', 'Full width']);
-      expect(document.activeElement).toBe(radios[1]);
-      radios[1]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
-      expect(document.activeElement).toBe(width);
-      width.click();
-      radios[3]!.click();
-      fixture.detectChanges();
-      expect(chosen).toHaveBeenCalledWith(12);
-      expect(document.activeElement).toBe(element.querySelector('[data-section-menu-open]'));
-      fixture.nativeElement.remove();
-    });
+    expect(query(fixture, '[data-section-width], [data-width-menu]')).toBeNull();
+    expect(query(fixture, '[data-section-remove] app-icon')?.getAttribute('name')).toBe('remove');
   });
 });
 

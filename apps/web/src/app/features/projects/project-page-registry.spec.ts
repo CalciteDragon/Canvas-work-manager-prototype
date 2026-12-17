@@ -35,22 +35,22 @@ describe('project page registry (§26, §68)', () => {
       .toMatchObject({ outcome: 'render', kind: 'archive', pageId: state === 'missing' ? null : archive.id });
   });
 
-  it('still redirects a workstream Archive URL to its canvas', () => {
+  it('still redirects a work item Archive URL to its canvas', () => {
     expect(resolveProjectPage({ project: CHILD, ownPages: [], requestedKind: 'archive' }))
       .toMatchObject({ outcome: 'redirect', to: ['/projects', CHILD.id] });
   });
 
   // 82.3 R1.4 (note-2026-11-26-001): the notice says where Archive is.
-  it('says a workstream’s Archive is its root’s, by the root’s name', () => {
+  it('says a work item’s Archive is its root’s, by the root’s name', () => {
     expect(resolveProjectPage({ project: CHILD, ownPages: [], requestedKind: 'archive', rootName: 'Root' })).toMatchObject({
       outcome: 'redirect', to: ['/projects', CHILD.id],
-      reason: '“Child” is a workstream with a single canvas, so it has no pages. Archive is Root’s: choose Open archive under More.',
+      reason: '“Child” is a work item with a single canvas, so it has no pages. Archive is Root’s: choose Open archive under More.',
     });
   });
 
-  it('keeps a workstream’s todos reason unchanged with the root’s name', () => {
+  it('keeps a work item’s todos reason unchanged with the root’s name', () => {
     expect(resolveProjectPage({ project: CHILD, ownPages: [], requestedKind: 'todos', rootName: 'Root' })).toMatchObject({
-      reason: '“Child” is a workstream with a single canvas, so it has no pages.',
+      reason: '“Child” is a work item with a single canvas, so it has no pages.',
     });
   });
   // Slice 72 (L2-013, W1-012): page kinds take marks from the shared SVG set.
@@ -135,14 +135,14 @@ describe('project page registry (§26, §68)', () => {
 
     expect(resolution).toMatchObject({
       outcome: 'redirect', to: ['/projects', CHILD.id],
-      reason: '“Child” is a workstream with a single canvas, so it has no pages.',
+      reason: '“Child” is a work item with a single canvas, so it has no pages.',
     });
     expect('enableKind' in resolution).toBe(false);
   });
 
-  it('names a workstream when its canonical canvas is unavailable', () => {
+  it('names a work item when its canonical canvas is unavailable', () => {
     expect(resolveProjectPage({ project: CHILD, ownPages: [], requestedKind: null })).toEqual({
-      outcome: 'unavailable', reason: 'This workstream has no canvas to show.',
+      outcome: 'unavailable', reason: 'This work item has no canvas to show.',
     });
   });
 });

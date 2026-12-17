@@ -330,7 +330,7 @@ test('injected gateway failures roll back a task and preserve a page draft, and 
   await expect(page.locator('[data-identity-name]')).toHaveText('Demo User');
   // Q6 (i): on the root's Todos the h1 names the page; the project is the path's first step.
   await expect(page.locator('h1[data-page-heading]')).toHaveText('Todos');
-  await expect(page.locator('app-project-header app-breadcrumb')).toContainText('Home renovation');
+  await expect(page.getByRole('navigation', { name: 'Breadcrumb', exact: true })).toContainText('Home renovation');
 });
 
 /**

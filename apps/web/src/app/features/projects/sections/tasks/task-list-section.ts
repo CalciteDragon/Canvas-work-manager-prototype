@@ -135,7 +135,7 @@ export class TaskListSection {
   readonly owner = computed<TaskOwner | null>(() => {
     const project = this.workspace?.project();
     if (!project || project.id !== this.section().projectId) return null;
-    return { kind: isSubproject(project) ? 'Workstream' : 'Project', name: project.name };
+    return { kind: isSubproject(project) ? 'Work item' : 'Project', name: project.name };
   });
 
   readonly dropId = computed(() => taskListDropId(this.section().id));
@@ -451,10 +451,23 @@ export class TaskListSection {
       const title = row?.querySelector<HTMLElement>('[data-task-title]');
       if (!row || !title) return;
       // Centre, so a row low in a long list is fully shown under the phone's sticky header too.
-      row.scrollIntoView?.({ block: 'center' });
+      row.scrollIntoView?.(this.narrow() ? { block: 'center', behavior: 'instant' } : { block: 'center' });
       this.clearStickyEdge(row);
       title.focus({ preventScroll: true });
       this.arrivalFocused = document.activeElement === title;
+      if (this.narrow()) {
+        // Compact layout can finish adjusting over several frames. Keep the sticky boundary
+        // clear while this arrival still owns focus; never chase a later user interaction.
+        const settle = (frames: number): void => {
+          requestAnimationFrame(() => {
+            if (this.destroyed || this.arrivedTaskId() !== arrival.taskId
+              || !this.arrivalFocused || document.activeElement !== title) return;
+            this.clearStickyEdge(row);
+            if (frames > 1) settle(frames - 1);
+          });
+        };
+        settle(3);
+      }
     }, { injector: this.injector });
   }
 
@@ -467,7 +480,7 @@ export class TaskListSection {
     const portBottom = port === null || port === document.scrollingElement ? innerHeight : port.getBoundingClientRect().bottom;
     const room = port === null ? undefined : { on: port.scrollHeight - port.clientHeight - port.scrollTop, back: port.scrollTop };
     const by = passUnderBar(bar.getBoundingClientRect().bottom, rows, row.getBoundingClientRect(), portBottom, room);
-    if (by !== 0) port?.scrollBy?.({ top: by });
+    if (by !== 0) port?.scrollBy?.(this.narrow() ? { top: by, behavior: 'instant' } : { top: by });
   }
 
   private releaseArrival(): void {

@@ -25,6 +25,6 @@ export function focusFirstShown(root: ParentNode, selector: string): HTMLElement
 /** A card's tools anchor after a rename: the Rename tool, or the Section button where the tools fold. */
 export const RENAME_ANCHOR = '[data-section-title-edit], [data-section-menu-open]';
 /** After a width change: the Width tool, or the Section button where the tools fold (or on touch). */
-export const WIDTH_ANCHOR = '[data-section-width], [data-shortcut-width], [data-section-menu-open]';
+export const WIDTH_ANCHOR = '[data-resize-handle]';
 /** After a grip's move: the grip, or the Section button where there is none (touch). */
 export const MOVE_ANCHOR = '[data-section-drag-handle], [data-shortcut-drag-handle], [data-section-menu-open]';

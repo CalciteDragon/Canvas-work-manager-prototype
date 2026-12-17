@@ -108,19 +108,21 @@ for (const width of [1440, 1024]) {
     test.describe(`J1 — switch by pointer at ${width} ${colorScheme}`, () => {
       test.use({ viewport: { width, height: 900 }, colorScheme });
 
-      test('the picker sits at the canvas’s top right; Grid lands before the write answers; Undo and reload agree', async ({ page }) => {
+      test('the picker sits inside the project tile; Grid lands before the write answers; Undo and reload agree', async ({ page }) => {
         const sections = await kitchenWithHalves();
         const [first, second] = sections;
         await page.goto(`/projects/${KITCHEN}`);
         await expect(placements(page).first()).toBeVisible();
 
-        // At the canvas's top right, above the first placement.
+        // Inside the project tile, above the first placement.
         await expect(picker(page)).toBeVisible();
         await expect(segment(page, 'flow')).toHaveAttribute('aria-pressed', 'true');
         await expect(segment(page, 'grid')).toHaveAttribute('aria-pressed', 'false');
         const pickerBox = (await picker(page).boundingBox())!;
         const canvasBox = (await canvas(page).boundingBox())!;
-        expect(Math.abs(pickerBox.x + pickerBox.width - (canvasBox.x + canvasBox.width))).toBeLessThanOrEqual(1);
+        const headerBox = (await page.locator('.project-header').boundingBox())!;
+        expect(pickerBox.x + pickerBox.width).toBeLessThanOrEqual(headerBox.x + headerBox.width);
+        expect(pickerBox.y).toBeGreaterThan(headerBox.y);
         expect(pickerBox.y + pickerBox.height).toBeLessThanOrEqual(canvasBox.y);
 
         const chromeBefore = await readBoxes(page, CHROME);
@@ -389,11 +391,16 @@ test.describe('J7 — resize, the controls (step 4)', () => {
     const hit = (await card.locator('app-section-resize-handle').boundingBox())!;
     expect(hit.width, '24 px target on a fine pointer').toBeGreaterThanOrEqual(24);
 
-    // Round 2, item 12: quieter at rest, the control ink on the card's hover.
+    // The card or its outside edge reveals the handle without changing its hit area.
+    const overlay = card.locator('app-section-resize-handle');
     await page.mouse.move(2, 2);
-    const rest = await mark.evaluate((element) => getComputedStyle(element).backgroundColor);
+    await expect.poll(() => opacityOf(overlay)).toBe('0');
     await page.mouse.move(cardBox.x + 40, cardBox.y + 40);
-    await expect.poll(() => mark.evaluate((element) => getComputedStyle(element).backgroundColor)).not.toBe(rest);
+    await expect.poll(() => opacityOf(overlay)).toBe('1');
+    await page.mouse.move(2, 2);
+    await expect.poll(() => opacityOf(overlay)).toBe('0');
+    await page.mouse.move(centre(markBox).x, centre(markBox).y);
+    await expect.poll(() => opacityOf(overlay)).toBe('1');
 
     // A press: the guide beneath, the badge, the other handles hidden, the card's tools faded.
     const handle = handleOf(card);
@@ -432,38 +439,26 @@ test.describe('J7 — resize, the controls (step 4)', () => {
     await expect.poll(() => opacityOf(card.locator('[data-section-collapse]'))).not.toBe('0');
   });
 
-  test('in flow the badge and the guide name the width as a fraction', async ({ page }) => {
+  test('Flow has no resize tools and fills the available canvas', async ({ page }) => {
     const [first] = await kitchenWithHalves();
     await page.goto(`/projects/${KITCHEN}`);
     const card = item(page, first!.id);
-    const box = (await handleOf(card).boundingBox())!;
-    await page.mouse.move(centre(box).x, centre(box).y);
-    await page.mouse.down();
-    await expect(card.locator('[data-span-badge]')).toHaveText('Half');
-    await expect(page.locator('app-resize-guide [data-guide-stop]')).toHaveText(['One third', 'Half', 'Two thirds', 'Full width']);
-    await expect(page.locator('app-resize-guide [data-guide-stop][data-on]')).toHaveText('Half');
-    await page.keyboard.press('Escape');
-    await page.mouse.up();
-    await expect(handleOf(card)).toHaveAttribute('aria-valuetext', 'Half');
+    await expect(canvas(page)).toHaveClass(/section-canvas--flow/);
+    await expect(card).toHaveClass(/section-canvas__item--span-12/);
+    await expect(handleOf(card)).toHaveCount(0);
+    await expect(page.locator('app-resize-guide')).toHaveCount(0);
+    expect(Math.abs((await card.boundingBox())!.width - (await canvas(page).boundingBox())!.width)).toBeLessThan(1);
   });
 
-  test('the Width menu chooses a width on a fine pointer, through the resize’s history step', async ({ page }) => {
+  test('the edge handle chooses a width and records a resize history step', async ({ page }) => {
     const [first] = await kitchenGrid();
     await page.goto(`/projects/${KITCHEN}`);
     const card = item(page, first!.id);
-    await card.hover();
-    const tool = card.locator('[data-section-width]');
-    await expect(tool).toHaveAccessibleName(/^Width of /);
-    await tool.click();
-    const menu = page.locator('[data-width-menu]:popover-open');
-    await expect(menu.getByRole('menuitemradio')).toHaveText(['4 of 12', '6 of 12', '8 of 12', 'Full width']);
-    await expect(menu.getByRole('menuitemradio', { name: '8 of 12' })).toHaveAttribute('aria-checked', 'true');
-    await expect(menu.getByRole('menuitemradio', { name: '8 of 12' })).toBeFocused();
-    await menu.getByRole('menuitemradio', { name: '4 of 12' }).click();
+    const handle = handleOf(card);
+    await handle.press('Home');
+    await handle.press('Enter');
     await expect(card).toHaveClass(/section-canvas__item--span-4/);
-    await expect(menu).toHaveCount(0);
-    await expect(tool).toBeFocused();
-    await expect(liveRegion(page)).toContainText(/set to 4 of 12 columns\./);
+    await expect(handle).toBeFocused();
     await expect(historyControl(page, 'undo')).toHaveAttribute('aria-label', /^Undo: Resized the .+ section to 4 columns$/);
   });
 
@@ -511,19 +506,17 @@ test.describe('J7 — resize, the controls (step 4)', () => {
       const endBox = (await atEnd.boundingBox())!;
       expect(endBox.width).toBeGreaterThanOrEqual(44);
       expect(endBox.x + endBox.width).toBeLessThanOrEqual(await page.evaluate(() => document.querySelector('main')!.getBoundingClientRect().right));
-      const plateEnd = (await page.locator('[data-section-canvas] > .section-canvas__item--at-end > .section-canvas__plate').first().boundingBox())!;
       const pickerBox = (await picker(page).boundingBox())!;
-      expect(Math.abs(plateEnd.x + plateEnd.width - (pickerBox.x + pickerBox.width)), 'the picker ends where the cards do').toBeLessThan(1);
+      const headerBox = (await page.locator('.project-header').boundingBox())!;
+      expect(pickerBox.x + pickerBox.width).toBeLessThanOrEqual(headerBox.x + headerBox.width);
       const mark = (await card.locator('app-section-resize-handle .mark').boundingBox())!;
       const hit = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest('app-section-resize-handle') !== null, centre(mark));
       expect(hit).toBe(true);
       const sideways = await page.evaluate(() => [...document.querySelectorAll('main, main *')]
         .filter((element) => getComputedStyle(element).overflowX === 'auto' && element.scrollWidth > element.clientWidth + 1).length);
       expect(sideways).toBe(0);
-      // A Width submenu in the Section menu on touch.
-      await card.locator('[data-section-menu-open]').click();
-      await page.locator('[data-section-menu]:popover-open [data-section-menu-item="width"]').click();
-      await page.locator('[data-width-menu]:popover-open').getByRole('menuitemradio', { name: 'Full width' }).click();
+      await handleOf(card).press('End');
+      await handleOf(card).press('Enter');
       await expect(card).toHaveClass(/section-canvas__item--span-12/);
     });
   });
@@ -863,7 +856,7 @@ test.describe('J4 — reduced motion (K3, step 5)', () => {
   });
 });
 
-test.describe('J5/J6 — keyboard and menu moves animate (step 5)', () => {
+test.describe('J5/J6 — keyboard moves animate (step 5)', () => {
   test.use({ viewport: { width: 1440, height: 900 }, contextOptions: { reducedMotion: 'no-preference' } });
 
   for (const mode of ['flow', 'grid'] as const) {
@@ -907,24 +900,23 @@ test.describe('J5/J6 — keyboard and menu moves animate (step 5)', () => {
   test.describe('at 1024 touch', () => {
     test.use({ viewport: { width: 1024, height: 900 }, ...TOUCH });
 
-    test('Move down in the Section menu animates in grid, and focus returns to the Section button', async ({ page }) => {
+    test('Moving via grip animates in grid and returns focus to the grip', async ({ page }) => {
       const sections = await kitchenGrid();
       await quietActivity();
       await opened(page);
       await expect(canvas(page)).toHaveClass(/section-canvas--grid/);
       const first = sections[0]!;
-      await item(page, first.id).locator('[data-section-menu-open]').click();
       await watchMotion(page);
-      await page.locator('[data-section-menu]:popover-open [data-section-menu-item="move-down"]').click();
+      await gripOf(page, first.id).press('ArrowDown');
       await expect(placements(page).nth(1)).toHaveAttribute('data-section-id', first.id);
       await settleCanvas(page);
       expect(viewTransitionGroups(await motionSeen(page)).length).toBeGreaterThan(0);
-      await expect(item(page, first.id).locator('[data-section-menu-open]')).toBeFocused();
+      await expect(gripOf(page, first.id)).toBeFocused();
     });
   });
 });
 
-test.describe('J7 — keyboard resize, the Width menu and Undo animate (step 5)', () => {
+test.describe('J7 — keyboard resize and Undo animate (step 5)', () => {
   test.use({ viewport: { width: 1440, height: 900 }, contextOptions: { reducedMotion: 'no-preference' } });
 
   test('each keyboard step is a View Transition on --duration-fast; Enter commits without one; Undo animates back; K1 and K4', async ({ page }) => {
@@ -963,17 +955,13 @@ test.describe('J7 — keyboard resize, the Width menu and Undo animate (step 5)'
     expect(diffBoxes(before, await readBoxes(page, { ...CHROME, ...PLACEMENTS }, 'data-section-id'))).toEqual([]);
   });
 
-  test('the Width menu’s choice is a View Transition', async ({ page }) => {
+  test('Grid exposes the edge slider instead of the removed Width tool', async ({ page }) => {
     const [first] = await kitchenGrid();
     await opened(page);
     const card = item(page, first!.id);
-    await card.hover();
-    await card.locator('[data-section-width]').click();
-    await watchMotion(page);
-    await page.locator('[data-width-menu]:popover-open').getByRole('menuitemradio', { name: '4 of 12' }).click();
-    await expect(card).toHaveClass(/section-canvas__item--span-4/);
-    await settleCanvas(page);
-    expect(viewTransitionGroups(await motionSeen(page)).length).toBeGreaterThan(0);
+    await expect(card.locator('[data-section-width]')).toHaveCount(0);
+    await expect(handleOf(card)).toHaveRole('slider');
+    await expect(handleOf(card)).toHaveAttribute('aria-valuenow', '8');
   });
 });
 
@@ -1046,7 +1034,7 @@ const dragState = (page: Page) => page.evaluate(() => {
     placeholder: box(placeholder),
     slot: plate === null ? null : { ...box(plate), border: getComputedStyle(plate, '::after').borderTopStyle },
     placeholderSpan: [...(placeholder?.classList ?? [])].find((name) => name.startsWith('section-canvas__item--span-')) ?? null,
-    // In the order shown: flow's sort moves the slot and siblings with transforms, grid's moves DOM nodes.
+    // In the order shown: flow's sort moves the slot and siblings with transforms, grid uses CSS order.
     order: [...document.querySelectorAll<HTMLElement>('[data-section-canvas] > .section-canvas__item')]
       .map((element) => ({ element, rect: element.getBoundingClientRect() }))
       .sort((a, b) => a.rect.top - b.rect.top || a.rect.left - b.rect.left)
@@ -1345,13 +1333,12 @@ test.describe('J6 — pointer move in grid (step 6a)', () => {
   test.describe('at 1024 touch', () => {
     test.use({ viewport: { width: 1024, height: 900 }, ...TOUCH });
 
-    test('the grid is two-up, the pointer drag is off, and no grip shows; the Section menu moves', async ({ page }) => {
+    test('the grid shows a direct drag grip on touch', async ({ page }) => {
       const sections = await kitchenGrid();
       await opened(page);
       await expect(canvas(page)).toHaveClass(/section-canvas--grid/);
-      await expect(placements(page).first()).toHaveClass(/cdk-drag-disabled/);
-      await expect(page.locator('[data-section-canvas] [data-section-drag-handle]')).toHaveCount(0);
-      await expect(item(page, sections[0]!.id).locator('[data-section-menu-open]')).toBeVisible();
+      await expect(placements(page).first()).not.toHaveClass(/cdk-drag-disabled/);
+      await expect(gripOf(page, sections[0]!.id)).toBeVisible();
     });
   });
 });
@@ -1562,29 +1549,20 @@ test.describe('J7 — pointer resize, rollback and the rest (step 6b)', () => {
     expect(diffBoxes(before, await readBoxes(page, PLACEMENTS, 'data-section-id'))).toEqual([]);
   });
 
-  test('in flow the snaps reveal the card’s growth and slide what follows; release commits as a fraction', async ({ page }) => {
-    const sections = await kitchenWithHalves();
+  test('Flow uses full width without overwriting the saved Grid spans', async ({ page }) => {
+    const sections = await kitchenGrid();
     await quietActivity();
     await opened(page);
     const card = item(page, sections[0]!.id);
-    await card.evaluate((element) => element.scrollIntoView({ block: 'start' }));
-    const width = (await canvas(page).boundingBox())!.width;
-    await watchMotion(page);
-    const resize = await pressResize(page, card);
-    // Half → Two thirds → Full width.
-    await resize.move(width / 6);
-    await expect(card.locator('[data-span-badge]')).toHaveText('Two thirds');
-    await resize.move(width / 3);
-    await expect(card.locator('[data-span-badge]')).toHaveText('Full width');
-    await settleCanvas(page);
-    const snaps = snapsOf(await motionSeen(page));
-    expect(snaps.reveals.filter(({ target }) => target === sections[0]!.id).length, 'growth is revealed').toBeGreaterThan(0);
-    expect(new Set(snaps.reveals.map(({ duration }) => duration))).toEqual(new Set([await tokenDurationMs(page, '--duration-fast')]));
-    expect(snaps.edges.length, 'the handle follows').toBeGreaterThan(0);
-    expect([...snaps.wrappers, ...snaps.transitions]).toEqual([]);
-    await resize.release();
-    await expect(liveRegion(page)).toContainText(/set to full width\./i);
+    await expect(card).toHaveClass(/section-canvas__item--span-8/);
+    await segment(page, 'flow').click();
     await expect(card).toHaveClass(/section-canvas__item--span-12/);
+    await expect(handleOf(card)).toHaveCount(0);
+    await page.reload();
+    await expect(card).toHaveClass(/section-canvas__item--span-12/);
+    await segment(page, 'grid').click();
+    await expect(card).toHaveClass(/section-canvas__item--span-8/);
+    await expect(handleOf(card)).toBeVisible();
   });
 
   test('a failed write rolls the width back by FLIP with the resize’s error', async ({ page }) => {
@@ -1896,26 +1874,17 @@ test.describe('Design review round 3 — the canvas at 1440', () => {
 test.describe('Design review round 3 — 1024 touch', () => {
   test.use({ viewport: { width: 1024, height: 900 }, ...TOUCH });
 
-  test('a 4-column card’s Section button is its icon, named as before, and its header is one line; Redo’s reason is whole', async ({ page }) => {
+  test('narrow touch cards keep named tools and an accessible icon-only Redo', async ({ page }) => {
     const sections = await kitchenSections();
-    for (const [index, columnSpan] of [[0, 4], [1, 4], [2, 4]] as const) await api.patch(`/api/sections/${sections[index]!.id}`, { columnSpan });
+    for (const section of sections.slice(0, 3)) await api.patch(`/api/sections/${section.id}`, { columnSpan: 4 });
     await api.patch(`/api/projects/${KITCHEN}`, { projectLayoutMode: 'grid' });
     await opened(page);
     for (const section of sections.slice(0, 3)) {
-      const card = item(page, section.id);
-      const button = card.locator('[data-section-menu-open]');
-      await expect(button).toHaveAccessibleName(/^Section tools for /);
-      await expect(button.locator('.section-tools__word')).toBeHidden();
-      const buttonBox = (await button.boundingBox())!;
-      expect(buttonBox.width).toBeGreaterThanOrEqual(44);
-      const title = (await card.locator('[data-section-title]').boundingBox())!;
-      expect(Math.abs(centre(title).y - centre(buttonBox).y), 'the button sits beside the title').toBeLessThan(12);
+      const button = item(page, section.id).locator('[data-section-collapse]');
+      await expect(button).toHaveAccessibleName(/^Collapse /);
+      expect((await button.boundingBox())!.width).toBeGreaterThanOrEqual(44);
     }
-    // A wider card keeps the word.
-    await expect(item(page, sections[3]!.id).locator('[data-section-menu-open] .section-tools__word')).toBeVisible();
-    const redo = page.locator('[data-history-redo] .history-control__label');
-    await expect(redo).toHaveText('Nothing to redo');
-    expect(await redo.evaluate((label) => label.scrollWidth <= label.clientWidth), 'Redo’s reason is not cut').toBe(true);
+    await expect(historyControl(page, 'redo')).toHaveAttribute('aria-label', 'Nothing to redo');
   });
 });
 
@@ -2353,7 +2322,7 @@ const textOutsideCards = (page: Page) => page.evaluate(() => [...document.queryS
 test.describe('Design review round 3c — 4-column cards at 800 with a mouse', () => {
   test.use({ viewport: { width: 800, height: 900 } });
 
-  test('every section type: the grip and one icon Section button hold every tool, and no content crosses the card’s edge', async ({ page }) => {
+  test('every section type: direct tools stay usable, and no content crosses the card’s edge', async ({ page }) => {
     const sections = await kitchenSections();
     // Kitchen holds every section type: Markdown, Task List, Progress, Reflections, Timeline and Recent activity.
     expect(new Set(sections.map(({ type }) => type))).toEqual(new Set(['markdown', 'task-list', 'progress', 'reflections', 'timeline', 'recent-activity']));
@@ -2372,44 +2341,15 @@ test.describe('Design review round 3c — 4-column cards at 800 with a mouse', (
       const card = item(page, section.id);
       const plate = (await card.locator('.section-canvas__plate').boundingBox())!;
       expect(plate.width, `${section.type} is a narrow card`).toBeLessThan(200);
-      // The grip stays, the drag target; the separate tools fold into one icon-only Section button.
       await expect(gripOf(page, section.id), section.type).toBeVisible();
-      for (const tool of ['[data-section-collapse]', '[data-section-width]', '[data-section-title-edit]', '[data-section-config]', '[data-section-remove]']) {
-        await expect(card.locator(tool), `${section.type} ${tool}`).toBeHidden();
-      }
-      const button = card.locator('[data-section-menu-open]');
-      await expect(button).toBeVisible();
-      await expect(button).toHaveAccessibleName(/^Section tools for /);
-      await expect(button.locator('.section-tools__word')).toBeHidden();
-      // One line of two icons under the title.
-      const grip = (await gripOf(page, section.id).boundingBox())!;
-      const opener = (await button.boundingBox())!;
-      expect(Math.abs(centre(grip).y - centre(opener).y), `${section.type}: grip and button share a line`).toBeLessThan(2);
-      for (const box of [grip, opener]) {
-        expect(box.x, `${section.type}: inside the card`).toBeGreaterThanOrEqual(plate.x - 0.5);
-        expect(box.x + box.width, `${section.type}: inside the card`).toBeLessThanOrEqual(plate.x + plate.width + 0.5);
+      for (const tool of ['[data-section-collapse]', '[data-section-title-edit]', '[data-section-remove]']) {
+        const control = card.locator(tool);
+        await expect(control).toBeVisible();
+        const bounds = (await control.boundingBox())!;
+        expect(bounds.x).toBeGreaterThanOrEqual(plate.x - 0.5);
+        expect(bounds.x + bounds.width).toBeLessThanOrEqual(plate.x + plate.width + 0.5);
       }
     }
-    // The menu reaches every tool: Collapse, Move, Width, Rename, Settings where there are some, Remove.
-    for (const section of sections) {
-      const card = item(page, section.id);
-      await card.locator('[data-section-menu-open]').click();
-      const menu = card.locator('[data-section-menu]');
-      await expect(menu).toBeVisible();
-      const keys = await menu.locator('[data-section-menu-item]').evaluateAll((items) => items.map((entry) => entry.getAttribute('data-section-menu-item')));
-      expect(keys, section.type).toEqual(expect.arrayContaining(['collapse', 'move-up', 'move-down', 'width', 'rename', 'remove']));
-      await page.keyboard.press('Escape');
-      await expect(menu).toBeHidden();
-    }
-    // Width from the menu changes the width, as the tool did.
-    const first = item(page, sections[0]!.id);
-    await first.locator('[data-section-menu-open]').click();
-    await first.locator('[data-section-menu-item="width"]').click();
-    await page.getByRole('menuitemradio', { name: /^6 of 12/ }).click();
-    await expect(first).toHaveClass(/section-canvas__item--span-6/);
-    await api.patch(`/api/sections/${sections[0]!.id}`, { columnSpan: 4 });
-    await page.reload();
-    await expect(first).toHaveClass(/section-canvas__item--span-4/);
     await page.waitForLoadState('networkidle');
     expect(await textOutsideCards(page)).toEqual([]);
   });
@@ -2444,12 +2384,12 @@ test.describe('Design review round 3c — 4-column cards at 800 with a mouse', (
 test.describe('Design review round 3c — the header at 1440', () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
-  test('Undo shows its label where it fits', async ({ page }) => {
+  test('Undo is icon-only and keeps its accessible label', async ({ page }) => {
     await kitchenWithHalves();
     await opened(page);
     await segment(page, 'grid').click();
     await expect(historyControl(page, 'undo')).toHaveAttribute('aria-label', UNDO_LAYOUT);
-    await expect(historyControl(page, 'undo').locator('.history-control__label')).toBeVisible();
+    await expect(historyControl(page, 'undo').locator('.history-control__label')).toHaveCount(0);
   });
 });
 
@@ -2460,15 +2400,9 @@ const focusInCard = (card: Locator) => card.evaluate((element) => {
   if (active === null || !element.contains(active)) return `outside the card: ${name}`;
   return active.checkVisibility() ? name : `hidden: ${name}`;
 });
-/** Opens a card's Section menu by keyboard and chooses `item`. */
-const menuChoose = async (page: Page, card: Locator, item: string): Promise<void> => {
-  await card.locator('[data-section-menu-open]').focus();
-  await page.keyboard.press('Enter');
-  // The menu has opened and put focus on its first item, as a person would see before moving on.
-  await expect(card.locator('[data-section-menu] [role="menuitem"]').first()).toBeFocused();
-  const entry = card.locator(`[data-section-menu-item="${item}"]`);
-  await entry.focus();
-  await page.keyboard.press('Enter');
+/** Use a direct toolbar action by keyboard. */
+const menuChoose = async (_page: Page, card: Locator, action: 'rename' | 'collapse'): Promise<void> => {
+  await card.locator(action === 'rename' ? '[data-section-title-edit]' : '[data-section-collapse]').press('Enter');
 };
 
 test.describe('Design review round 3d — focus on a folded card at 800 with a mouse', () => {
@@ -2486,13 +2420,13 @@ test.describe('Design review round 3d — focus on a folded card at 800 with a m
     await page.keyboard.press('Shift');
     return sections;
   };
-  const sectionButton = (card: Locator) => card.locator('[data-section-menu-open]');
+  const sectionButton = (card: Locator) => card.locator('[data-section-collapse]');
 
-  test('Rename, Escape: focus comes back to the folded card’s Section button', async ({ page }) => {
+  test('Rename, Escape: focus comes back to the card’s Rename control', async ({ page }) => {
     const sections = await folded(page);
     const card = item(page, sections[2]!.id);
-    await expect(card.locator('[data-section-title-edit]')).toBeHidden();
-    const name = (await sectionButton(card).getAttribute('aria-label'))!;
+    await expect(card.locator('[data-section-title-edit]')).toBeVisible();
+    const name = (await card.locator('[data-section-title-edit]').getAttribute('aria-label'))!;
     await menuChoose(page, card, 'rename');
     await expect(card.locator('[data-section-name]')).toBeFocused();
     await page.keyboard.press('Escape');
@@ -2500,7 +2434,7 @@ test.describe('Design review round 3d — focus on a folded card at 800 with a m
     await expect.poll(() => focusInCard(card)).toBe(name);
   });
 
-  test('Rename, Enter: focus comes back to the folded card’s Section button', async ({ page }) => {
+  test('Rename, Enter: focus comes back to the card’s Rename control', async ({ page }) => {
     const sections = await folded(page);
     const card = item(page, sections[2]!.id);
     await menuChoose(page, card, 'rename');
@@ -2509,47 +2443,16 @@ test.describe('Design review round 3d — focus on a folded card at 800 with a m
     await page.keyboard.type(' plan');
     await page.keyboard.press('Enter');
     await expect(card.locator('[data-section-name]')).toHaveCount(0);
-    await expect.poll(() => focusInCard(card)).toMatch(/^Section tools for .* plan$/);
+    await expect.poll(() => focusInCard(card)).toMatch(/^Rename .* plan$/);
   });
 
-  test('Width 6 → 4 from the card’s Width tool folds the card: focus goes to its Section button', async ({ page }) => {
-    const sections = await folded(page);
-    const card = item(page, sections[0]!.id);
-    const tool = card.locator('[data-section-width]');
-    await expect(tool).toBeVisible();
-    await tool.focus();
-    await page.keyboard.press('Enter');
-    const four = page.getByRole('menuitemradio', { name: /^4 of 12/ });
-    await expect(four).toBeVisible();
-    await four.focus();
-    await page.keyboard.press('Enter');
-    await expect(card).toHaveClass(/section-canvas__item--span-4/);
-    await settleCanvas(page);
-    await expect(tool).toBeHidden();
-    await expect.poll(() => focusInCard(card)).toMatch(/^Section tools for /);
-  });
-
-  test('Width 4 → 6 from the Section menu unfolds the card: focus goes to its Width tool', async ({ page }) => {
-    const sections = await folded(page);
-    const card = item(page, sections[2]!.id);
-    await menuChoose(page, card, 'width');
-    const six = page.getByRole('menuitemradio', { name: /^6 of 12/ });
-    await expect(six).toBeVisible();
-    await six.focus();
-    await page.keyboard.press('Enter');
-    await expect(card).toHaveClass(/section-canvas__item--span-6/);
-    await settleCanvas(page);
-    await expect(sectionButton(card)).toBeHidden();
-    await expect.poll(() => focusInCard(card)).toMatch(/^Width of /);
-  });
-
-  test('Collapse from the Section menu, and a keyboard resize that unfolds the card: focus stays on a control that shows', async ({ page }) => {
+  test('Direct Collapse and keyboard resize: focus stays on a control that shows', async ({ page }) => {
     const sections = await folded(page);
     const card = item(page, sections[2]!.id);
     const name = (await sectionButton(card).getAttribute('aria-label'))!;
     await menuChoose(page, card, 'collapse');
     await expect(card.locator('[data-section-frame]')).toHaveClass(/section-frame--collapsed/);
-    await expect.poll(() => focusInCard(card)).toBe(name);
+    await expect.poll(() => focusInCard(card)).toBe(name.replace(/^Collapse /, 'Expand '));
     await menuChoose(page, card, 'collapse');
     await expect(card.locator('[data-section-frame]')).not.toHaveClass(/section-frame--collapsed/);
     await expect.poll(() => focusInCard(card)).toBe(name);
@@ -2559,11 +2462,11 @@ test.describe('Design review round 3d — focus on a folded card at 800 with a m
     await page.keyboard.press('Enter');
     await expect(card).toHaveClass(/section-canvas__item--span-6/);
     await settleCanvas(page);
-    await expect(sectionButton(card)).toBeHidden();
+    await expect(sectionButton(card)).toBeVisible();
     await expect.poll(() => focusInCard(card)).toMatch(/^Resize /);
   });
 
-  test('nit 3: the folded Section button is a 32 px toolbar tool beside the grip, with no line at rest', async ({ page }) => {
+  test('narrow cards keep consistent icon-tool sizing', async ({ page }) => {
     const sections = await folded(page);
     const card = item(page, sections[2]!.id);
     const button = (await sectionButton(card).boundingBox())!;
@@ -2574,15 +2477,13 @@ test.describe('Design review round 3d — focus on a folded card at 800 with a m
       .toBe(await gripOf(page, sections[2]!.id).evaluate((element) => getComputedStyle(element).borderTopColor));
   });
 
-  test('Move down from the Section menu: focus comes back to the Section button, and the grip stays out of the tab order', async ({ page }) => {
+  test('Grip keyboard moves retain focus on narrow cards', async ({ page }) => {
     const sections = await folded(page);
     const card = item(page, sections[2]!.id);
-    const name = (await sectionButton(card).getAttribute('aria-label'))!;
-    await menuChoose(page, card, 'move-down');
+    await gripOf(page, sections[2]!.id).press('ArrowDown');
     await expect(liveRegion(page)).toContainText('to position 4 of');
     await settleCanvas(page);
-    await expect.poll(() => focusInCard(card)).toBe(name);
-    await expect(gripOf(page, sections[2]!.id)).toHaveAttribute('tabindex', '-1');
+    await expect(gripOf(page, sections[2]!.id)).toBeFocused();
     // A grip's own move keeps the grip.
     await gripOf(page, sections[2]!.id).focus();
     await page.keyboard.press('ArrowUp');
@@ -2707,7 +2608,7 @@ test.describe('Flow only on mobile — rotating a tablet', () => {
     });
 
     // A Section button shows in both layouts: it keeps focus through the rotation.
-    const sectionButton = placements(page).nth(2).locator('[data-section-menu-open]:visible');
+    const sectionButton = placements(page).nth(2).locator('[data-section-collapse]:visible');
     await sectionButton.focus();
     await page.setViewportSize({ width: 820, height: 1180 });
     await expect(canvas(page)).toHaveClass(/section-canvas--flow-only/);
@@ -2726,7 +2627,7 @@ test.describe('Flow only on mobile — rotating a tablet', () => {
     await segment(page, 'grid').focus();
     await page.setViewportSize({ width: 820, height: 1180 });
     await expect(page.locator('[data-canvas-bar]')).toHaveCount(0);
-    await expect(placements(page).first().locator('[data-section-menu-open]:visible')).toBeFocused();
+    await expect(placements(page).first().locator('[data-section-drag-handle]:visible')).toBeFocused();
 
     const seen = await page.evaluate(() => (window as unknown as { rotationSeen: { motion: boolean; animations: number } }).rotationSeen);
     expect(seen).toEqual({ motion: false, animations: 0 });

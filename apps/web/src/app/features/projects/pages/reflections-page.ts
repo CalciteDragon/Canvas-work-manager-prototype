@@ -1,3 +1,4 @@
+import { ProjectJump } from '../../../shared/projects/project-jump';
 import { ChangeDetectionStrategy, Component, ViewChild, computed, effect, inject, input, signal } from '@angular/core';
 import { hiddenCountSentence } from './hidden-count';
 import { RouterLink } from '@angular/router';
@@ -22,7 +23,7 @@ let nextJournal = 0;
 @Component({
   selector: 'app-reflections-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReflectionComposer, RouterLink, FailureMessage, InstantPipe],
+  imports: [ReflectionComposer, RouterLink, ProjectJump, FailureMessage, InstantPipe],
   providers: [ReflectionsPageStore],
   templateUrl: './reflections-page.html',
   styleUrl: './reflections-page.scss',
@@ -73,7 +74,7 @@ export class ReflectionsPage implements ProjectPageRenderer {
   }
 
   subjectLabel(subject: ReflectionSubjectView): string {
-    return `${subject.name} · ${subject.kind === 'task' ? 'Task' : 'Workstream'}`;
+    return `${subject.name} · ${subject.kind === 'task' ? 'Task' : 'Work item'}`;
   }
 
   removeSubject(): void {

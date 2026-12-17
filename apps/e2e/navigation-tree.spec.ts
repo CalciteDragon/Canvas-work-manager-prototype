@@ -69,7 +69,8 @@ test('projects expand independently in the workspace without replacing navigatio
   await expect(treeWork(page, child.id)).toHaveCount(0);
   await expect(treeWork(page, 'project-cabinets')).toBeVisible();
   await expect(page).toHaveURL(/project-cabinets$/);
-  await expect(tree.locator('[data-nav-up], [data-nav-choose-pages], [data-nav-add-workstream], [href="/settings"]')).toHaveCount(0);
+  await expect(tree.locator('[data-nav-up], [data-nav-choose-pages], [data-nav-add-workstream]')).toHaveCount(0);
+  await expect(tree.locator('[data-sidebar-settings]')).toHaveAttribute('href', '/settings');
 });
 
 test('Q4 (a): a disclosure toggles a workstream’s children with Enter and Space', async ({ page }) => {
@@ -114,7 +115,7 @@ for (const device of ['desktop', 'phone'] as const) {
     else await add.press('Enter');
     const dialog = page.getByRole('dialog', { name: 'Add page' });
     await expect(dialog).toContainText('Inside Home renovation');
-    await expect(dialog.locator('input')).toBeFocused();
+    await expect(dialog.getByRole('textbox', { name: 'Name' })).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
     if (device === 'desktop') await expect(add).toBeFocused();
@@ -325,7 +326,7 @@ test('J1: collapsing the project shows Home renovation as the location with noth
   await page.getByRole('button', { name: 'Hide Home renovation’s pages' }).click();
   await expect(navTree(page).locator('[aria-current="location"]')).toHaveAccessibleName(/Home renovation/);
   await expect(navTree(page).locator('[aria-current="page"]')).toHaveCount(0);
-  await page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Kitchen' }).click();
+  await page.locator('[data-top-path]').getByRole('link', { name: 'Kitchen' }).click();
   await expect(page).toHaveURL(/\/projects\/project-kitchen$/);
   await expect(navTree(page).locator('[data-nav-root]')).toBeVisible();
   await expect(navTree(page).locator('[aria-current="page"]')).toHaveAccessibleName('Kitchen');
@@ -358,26 +359,22 @@ test('J3 (keyboard): the first Tab is Skip to content into main; every place has
 });
 
 for (const device of ['desktop', 'phone'] as const) {
-  test(`J4 (${device}): the breadcrumb: path, current text, themed pills with a focus ring${device === 'phone' ? ', 44 px tall' : ''}`, async ({ browser }) => {
+  test(`J4 (${device}): the persistent breadcrumb has text links, a current page and a focus ring`, async ({ browser }) => {
     await seed('nested-projects');
     const { context, page } = await open(browser, device);
     await page.goto('/projects/project-cabinets');
-    const crumbs = page.getByRole('navigation', { name: 'Breadcrumb' });
+    const crumbs = page.locator('[data-top-path]');
     await expect(crumbs.locator('li')).toHaveText(['Home renovation', /Kitchen/, /Cabinets/]);
     await expect(crumbs.locator('li').last().locator('[aria-current="page"]')).toHaveText('Cabinets');
     const links = crumbs.getByRole('link');
-    // Slice 85.1 R9 changes this with intent: a phone header shows only the parent step ("‹ Kitchen"); the
-    // full trail is in the sidebar, and the other steps are not drawn here.
-    if (device === 'phone') await expect(links).toHaveText(['Kitchen']);
-    else await expect(links).toHaveCount(2);
+    await expect(links).toHaveText(['Home renovation', 'Kitchen']);
     for (const link of await links.all()) {
       const rest = await link.evaluate((element) => {
         const style = getComputedStyle(element);
         return { decoration: style.textDecorationLine, background: style.backgroundColor, height: element.getBoundingClientRect().height, ring: `${style.outlineStyle} ${style.outlineWidth} ${style.boxShadow}` };
       });
       expect(rest.decoration).not.toContain('underline');
-      expect(rest.background).not.toBe('rgba(0, 0, 0, 0)');
-      if (device === 'phone') expect(rest.height).toBeGreaterThanOrEqual(44);
+      expect(rest.background).toBe('rgba(0, 0, 0, 0)');
       await link.focus();
       await page.keyboard.press('Shift+Tab');
       await page.keyboard.press('Tab');
@@ -398,20 +395,20 @@ for (const device of ['desktop', 'phone'] as const) {
     await expect(page).toHaveURL(/\/projects\/project-kitchen$/);
     await expect(heading(page)).toHaveText('Kitchen');
     await page.goto('/settings/agents');
-    await expect(page.getByRole('navigation', { name: 'Breadcrumb' }).locator('li')).toHaveText(['Settings', /AI & Agents/]);
+    await expect(page.locator('[data-top-path]').locator('li')).toHaveText(['Settings', /AI & Agents/]);
     await context.close();
   });
 }
 
-test('J7: at 375 Cabinets’s breadcrumb shows the path and the header is at most 230 px with the drawer closed', async ({ browser }) => {
+test('J7: at 375 Cabinets’s breadcrumb shows the path and the project pane stays compact', async ({ browser }) => {
   await seed('nested-projects');
   const { context, page } = await open(browser, 'phone');
   await page.goto('/projects/project-cabinets');
-  await expect(page.getByRole('navigation', { name: 'Breadcrumb' }).locator('li')).toHaveText(['Home renovation', /Kitchen/, /Cabinets/]);
-  await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toBeVisible();
+  await expect(page.locator('[data-top-path]').locator('li')).toHaveText(['Home renovation', /Kitchen/, /Cabinets/]);
+  await expect(page.locator('[data-top-path]')).toBeVisible();
   const header = (await page.locator('header.project-header').boundingBox())!;
-  // Slice 81.1 (Gate 2): 203 plus the name's own 27 px row under the actions.
-  expect(header.height).toBeLessThanOrEqual(203 + 27);
+  expect(header.height).toBeGreaterThanOrEqual(250);
+  expect(header.height).toBeLessThanOrEqual(300);
   await context.close();
 });
 
@@ -468,16 +465,16 @@ test('J10: five levels under Cabinets: the deepest current, its ancestors open, 
   for (const id of ['project-kitchen', 'project-cabinets', ...ids.slice(0, 4)]) {
     await expect(page.locator(`app-sidebar li[data-nav-work-id="${id}"] > .tree-row > [data-nav-disclosure]`), id).toHaveAttribute('aria-expanded', 'true');
   }
-  await expect(page.getByRole('navigation', { name: 'Breadcrumb' }).locator('li')).toHaveText(['Home renovation', 'Kitchen', 'Cabinets', 'Level 1', 'Level 2', 'Level 3', 'Level 4', 'Level 5'].map((name, index) => (index === 0 ? name : new RegExp(name))));
+  await expect(page.locator('[data-top-path]').locator('li')).toHaveText(['Home renovation', 'Kitchen', 'Cabinets', 'Level 1', 'Level 2', 'Level 3', 'Level 4', 'Level 5'].map((name, index) => (index === 0 ? name : new RegExp(name))));
 });
 
-test('J11: at 1024×768 the tree is at most 256 px, the first section is in view, and the tree stays while main scrolls', async ({ page }) => {
+test('J11: at 1024×768 the tree is at most 320 px, the first section is in view, and the tree stays while main scrolls', async ({ page }) => {
   await seed('nested-projects');
   await page.setViewportSize({ width: 1024, height: 768 });
   await page.goto(`/projects/${ROOT}`);
   const nav = navTree(page);
   await expect(nav).toBeVisible();
-  expect((await nav.boundingBox())!.width).toBeLessThanOrEqual(256);
+  expect((await nav.boundingBox())!.width).toBeLessThanOrEqual(320);
   const frame = page.locator('app-project-section-frame').first();
   await expect(frame).toBeVisible();
   const top = (await frame.boundingBox())!.y;

@@ -28,7 +28,7 @@
 .timeline__date { grid-column: 5; grid-row: 1; }
 .timeline__invalid { color: var(--color-warning); }
 
-@media (max-width: bp.$compact) {
+@media (max-width: bp.$compact), (max-width: bp.$touch-tablet) and (pointer: coarse) and (hover: none) {
   .timeline { grid-template-columns: var(--object-row-control-width) minmax(0, 1fr); }
   .timeline .object-row__meta {
     display: flex;

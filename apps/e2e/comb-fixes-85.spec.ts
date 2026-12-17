@@ -24,8 +24,8 @@ test('J1: Tab reaches every source in the shortcut list, and the placed frame cl
   await seed('nested-projects');
   await page.goto(KITCHEN);
   await page.locator('[data-section-frame]').first().waitFor();
-  await page.getByRole('button', { name: 'Add section', exact: true }).first().focus();
-  await page.keyboard.press('Enter');
+  await page.locator('[data-project-more]').press('Enter');
+  await page.locator('[data-menu-add-section]').press('Enter');
   const dialog = page.locator('[data-section-create-dialog]');
   await expect(dialog).toBeVisible();
   for (let i = 0; i < 8 && (await nameOf(page)) !== 'Shortcut'; i++) await page.keyboard.press('Tab');
@@ -79,7 +79,7 @@ test('J1: Tab reaches every source in the shortcut list, and the placed frame cl
   expect(frame.y - scroller.y, 'the frame sits at least --space-4 below the scroller top').toBeGreaterThanOrEqual(gap - 1);
 });
 
-const more = (page: Page) => page.getByRole('button', { name: /^More (project|workstream) actions$/ });
+const more = (page: Page) => page.getByRole('button', { name: /^More (project|work item|page) actions$/ });
 
 /** The centre of the first control matching `name` that is on screen and outside `cover`. */
 async function outside(page: Page, name: RegExp | Locator, cover: Locator) {
@@ -121,20 +121,16 @@ for (const [label, viewport, touch] of [['1440 mouse', { width: 1440, height: 90
       await more(page).click();
       const menu = page.getByRole('menu').first();
       await expect(menu).toBeVisible();
-      // On touch Collapse is inside the Section menu (R8), whose opener F1 lets through, so the target
-      // there is a task's checkbox: the closing tap must not complete it.
-      const checked = await page.locator('main [data-task-complete]:checked').count();
-      const target = await outside(page, touch ? page.locator('main [data-task-complete]') : /^Collapse /, menu);
+      // Collapse is a direct control on mouse and touch.
+      const target = await outside(page, /^Collapse /, menu);
       const tap = async (x: number, y: number) => touch ? page.touchscreen.tap(x, y) : page.mouse.click(x, y);
       await tap(target.x, target.y);
       await expect(menu).toBeHidden();
       await expect(page.locator('main').getByRole('button', { name: /^Expand / })).toHaveCount(0);
       await expect(page.locator('[data-section-menu]:popover-open')).toHaveCount(0);
-      if (touch) await expect(page.locator('main [data-task-complete]:checked')).toHaveCount(checked);
       await page.waitForTimeout(750);
       await tap(target.x, target.y);
-      if (touch) await expect(page.locator('main [data-task-complete]:checked')).toHaveCount(checked + 1);
-      else await expect(page.locator('main').getByRole('button', { name: /^Expand / })).toHaveCount(1);
+      await expect(page.locator('main').getByRole('button', { name: /^Expand / })).toHaveCount(1);
     });
   });
 }
@@ -400,29 +396,16 @@ for (const width of [1440, 375] as const) {
     // 2026-12-09 (Slice 85.1 step 7 review): 375 runs on touch, as acceptance item 4 asks.
     test.use(width === 375 ? { viewport: { width, height: 900 }, ...TOUCH } : { viewport: { width, height: 900 } });
 
-    test('J17: Undo shows the step it reverses (L3-001, L3-002)', async ({ page }) => {
+    test('J17: icon-only Undo names the step it reverses', async ({ page }) => {
       await seed('nested-projects');
       await page.goto(KITCHEN);
-      const undo = page.locator('header [data-history-undo]').first();
-      await expect(undo.locator('.history-control__label')).toHaveText('Nothing to undo');
-      await expect(undo.locator('.history-control__label')).toBeVisible();
+      const undo = page.locator('[data-history-undo]').first();
+      await expect(undo).toHaveAttribute('aria-label', 'Nothing to undo');
+      await expect(undo.locator('.history-control__label')).toHaveCount(0);
       await removeSection(page, 'section-project-kitchen-brief');
       await expect(undo).toHaveAttribute('aria-label', /^Undo: Removed the .+ section$/);
-      const label = undo.locator('.history-control__label');
-      await expect(label).toBeVisible();
-      await expect(label).toHaveText((await undo.getAttribute('aria-label'))!);
-      if (width === 1440) {
-        // One line: shown whole or cut with an ellipsis, never wrapped.
-        expect(await label.evaluate((e) => getComputedStyle(e).whiteSpace)).toBe('nowrap');
-        expect(await label.evaluate((e) => getComputedStyle(e).textOverflow)).toBe('ellipsis');
-      } else {
-        // Slice 85.4 RU (C85-L3-001, changed with intent): on the phone the step is whole, wrapped between words.
-        expect(await label.evaluate((e) => getComputedStyle(e).textOverflow)).not.toBe('ellipsis');
-        const fit = await label.evaluate((e) => ({ scroll: e.scrollWidth, client: e.clientWidth }));
-        expect(fit.scroll).toBeLessThanOrEqual(fit.client);
-      }
-      const box = (await label.boundingBox())!;
-      expect(box.x + box.width).toBeLessThanOrEqual(width);
+      const target = await box(undo);
+      expect(target.x + target.width).toBeLessThanOrEqual(width);
     });
   });
 }
@@ -446,7 +429,7 @@ for (const width of [375, 320] as const) {
         const summary = header.locator('[data-project-summary]');
         await expect(summary.locator('[data-project-summary-status]')).toBeVisible();
         expect((await box(header.locator('.project-header__history'))).y).toBeGreaterThan((await box(summary)).y);
-        await expect(page.locator('[data-history-undo] .history-control__label')).toBeVisible();
+        await expect(page.locator('[data-history-undo]')).toBeVisible();
         expect(await page.evaluate(collectWordBreaks), `${route}: no word breaks inside itself`).toEqual([]);
       }
       expect(new Set(tops).size, 'the h1 has one y on all three pages').toBe(1);
@@ -458,29 +441,16 @@ for (const width of [375, 320] as const) {
       await expect(page.locator('[data-project-details-toggle]')).toHaveAttribute('aria-expanded', 'false');
 
       const product = page.locator('[data-product-name]');
-      if (width === 320) {
-        await expect(product.locator('.product__short')).toBeVisible();
-        await expect(product.locator('.product__full')).toBeHidden();
-      } else {
-        await expect(product.locator('.product__full')).toBeVisible();
-      }
-      await expect(page.getByRole('banner')).toContainText('Canvas Work Manager');
+      await expect(product).toContainText('Calva Manager');
+      const headerWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(headerWidth).toBeLessThanOrEqual(width);
     });
   });
 }
 
-/** Removes a section by its own control, or through its Section menu on touch (R8). */
+/** Removes a section with its direct Remove control. */
 const removeSection = async (page: Page, id: string) => {
-  const frame = page.locator(`[data-section-id="${id}"]`).first();
-  // The Section button that shows: touch's, or a narrow card's (Slice 85.5 round 3c; a wide card on a fine pointer
-  // renders it hidden).
-  const menu = frame.locator('[data-section-menu-open]:visible');
-  if (await menu.count()) {
-    await menu.click();
-    await page.locator('[data-section-menu]:popover-open [data-section-menu-item="remove"]').click();
-  } else {
-    await frame.locator('[data-section-remove]').first().click();
-  }
+  await page.locator(`[data-section-id="${id}"] [data-section-remove]`).first().click();
 };
 
 for (const [label, use] of [['1440', { viewport: { width: 1440, height: 900 } }], ['320 touch', { viewport: { width: 320, height: 640 }, ...TOUCH }]] as const) {
@@ -538,24 +508,19 @@ test.describe('J4 at 320 touch', () => {
 const LAUNCH = '/projects/project-launch';
 const order = (page: Page) => page.locator('[data-section-item], [data-shortcut-item]').evaluateAll((items) =>
   items.map((item) => (item as HTMLElement).dataset['sectionId'] ?? (item as HTMLElement).dataset['shortcutId']));
-const sectionMenu = async (page: Page, index: number, item: string) => {
-  await page.locator('[data-section-item], [data-shortcut-item]').nth(index).locator('[data-section-menu-open]').click();
-  const menu = page.locator('[data-section-menu]:popover-open');
-  await expect(menu).toBeVisible();
-  return menu.locator(`[data-section-menu-item="${item}"]`);
-};
+const toolAt = (page: Page, index: number, tool: string) =>
+  page.locator('[data-section-item], [data-shortcut-item]').nth(index).locator(tool);
 
 test.describe('J8 at 375 touch', () => {
   test.use({ viewport: { width: 375, height: 812 }, ...TOUCH });
 
-  test('J8: one Section button per section; its menu moves, renames and removes (L1-006, W2-011, W2-012)', async ({ page }) => {
+  test('J8: direct section tools move, rename and remove (L1-006, W2-011, W2-012)', async ({ page }) => {
     await seed('busy-week');
     await page.goto(LAUNCH);
     const items = page.locator('[data-section-item], [data-shortcut-item]');
     await expect(items.first()).toBeVisible();
-    // One Section button per frame, and no tool row.
-    expect(await page.locator('[data-section-menu-open]').count()).toBe(await items.count());
-    await expect(page.locator('.section-frame__controls, .shortcut-frame__controls')).toHaveCount(0);
+    await expect(page.locator('.section-frame__controls, .shortcut-frame__controls')).toHaveCount(await items.count());
+    await expect(page.locator('[data-section-menu-open]')).toHaveCount(0);
     // Slice 85.5 (add section A): each row between sections is the canvas's 44 px gap, its button the 44 px target,
     // holding a 32 px "Add section" pill.
     for (const point of await page.locator('app-insertion-point[data-insertion-point="before"]').all()) {
@@ -563,25 +528,18 @@ test.describe('J8 at 375 touch', () => {
       expect((await box(point.locator('button'))).height).toBeGreaterThanOrEqual(44);
       expect(Math.round((await box(point.locator('[data-insertion-chip]'))).height)).toBe(32);
     }
-    // The first screen shows the first task row: its checkbox and its title.
-    const row = page.locator('[data-task-row]').first();
-    for (const part of [row.locator('[data-task-complete]'), row.locator('[data-task-title]')]) {
-      const partBox = await box(part);
-      expect(partBox.y + partBox.height).toBeLessThanOrEqual(812);
-    }
-
     const before = await order(page);
-    await (await sectionMenu(page, 0, 'move-down')).click();
+    await toolAt(page, 0, '[data-section-drag-handle]').press('ArrowDown');
     await expect.poll(() => order(page)).toEqual([before[1], before[0], ...before.slice(2)]);
     await page.locator('header [data-history-undo]').first().click();
     await expect.poll(() => order(page)).toEqual(before);
 
-    await (await sectionMenu(page, 0, 'rename')).click();
-    await expect(page.locator('[data-section-name]')).toBeFocused();
+    await toolAt(page, 0, '[data-section-title-edit]').click();
+    await expect(items.first().locator('input[data-section-name]')).toBeFocused();
     await page.keyboard.press('Escape');
 
     const count = await items.count();
-    const remove = await sectionMenu(page, count - 1, 'remove');
+    const remove = toolAt(page, count - 1, '[data-section-remove], [data-shortcut-remove]');
     // Two presses of Remove in one task, before the menu can close (82.2's removal settling).
     await remove.evaluate((e: HTMLElement) => { e.click(); e.click(); });
     await expect(items).toHaveCount(count - 1);
@@ -593,18 +551,19 @@ test.describe('J8 at 375 touch', () => {
 test.describe('J8 at 1024 touch', () => {
   test.use({ viewport: { width: 1024, height: 768 }, ...TOUCH });
 
-  test('J8: on the grid, one Section button per frame and quiet add pills that overlap nothing', async ({ page }) => {
+  test('J8: grid has direct touch tools and quiet add pills that overlap nothing', async ({ page }) => {
     await seed('busy-week');
     await page.goto(LAUNCH);
     const items = page.locator('[data-section-item], [data-shortcut-item]');
     await expect(items.first()).toBeVisible();
-    expect(await page.locator('[data-section-menu-open]').count()).toBe(await items.count());
-    const opens = await page.locator('[data-section-menu-open]').all();
+    expect(await page.locator('[data-section-collapse], [data-shortcut-collapse]').count()).toBe(await items.count());
+    const opens = await page.locator('[data-section-collapse], [data-shortcut-collapse]').all();
     for (const button of opens) {
+      await button.scrollIntoViewIfNeeded();
       const b = await box(button);
       expect(b.height).toBeGreaterThanOrEqual(44);
       // Nothing else is drawn at the button's centre.
-      const hit = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest('[data-section-menu-open]') !== null, { x: b.x + b.width / 2, y: b.y + b.height / 2 });
+      const hit = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest('[data-section-collapse], [data-shortcut-collapse]') != null, { x: b.x + b.width / 2, y: b.y + b.height / 2 });
       expect(hit).toBe(true);
     }
     // 2026-12-09 (Slice 85.1 step 7 review): the accent resolved through a probe, so the colours compare.

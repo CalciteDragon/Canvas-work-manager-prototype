@@ -159,17 +159,15 @@ for (const theme of THEMES) {
     // Closed at phone width: the inline sidebar is gone from sight, tab order and grid.
     await expectDrawerClosed(page);
     await expect(sidebarLink(page, 'Home')).toBeHidden();
-    for (const control of ['[data-shell-menu]', '[data-top-settings]']) {
-      expect((await page.locator(control).boundingBox())!.height, `${control} touch target`).toBeGreaterThanOrEqual(44);
-    }
-    // Out of sight at phone width, but still who the screen reader user is acting as.
-    await expect(page.locator('[data-identity-name]')).toHaveText('Demo User');
-    expect((await page.locator('[data-identity-name]').boundingBox())!.width).toBeLessThanOrEqual(1);
+    expect((await menu(page).boundingBox())!.height, 'Menu touch target').toBeGreaterThanOrEqual(44);
+    await expect(page.locator('[data-sidebar-settings]')).toBeHidden();
 
     await openByTap(page);
+    await expect(drawer(page).locator('[data-identity-name]')).toHaveText('Demo User');
+    await expect(drawer(page).locator('[data-account-link]')).toHaveAccessibleName(/Demo User/);
     // Slice 81 (decision 4): no visible Close; nothing in the drawer is named "Close".
     await expect(drawer(page).getByRole('button', { name: 'Close', exact: true })).toHaveCount(0);
-    for (const control of ['a[data-nav-item]', '[data-new-project]', 'a[data-project]']) {
+    for (const control of ['a[data-nav-item]', '[data-new-project]', 'a[data-project]', '[data-account-link]', '[data-sidebar-settings]']) {
       expect((await page.locator(control).first().boundingBox())!.height, `${control} touch target`).toBeGreaterThanOrEqual(44);
     }
     for (const key of ['Tab', 'Shift+Tab'] as const) {
@@ -292,14 +290,16 @@ for (const theme of THEMES) test.describe(`at phone width, ${theme}`, () => {
     await expect(page).toHaveURL(/\/app$/);
     await expectFocus(page, 'main.workspace');
 
-    await page.locator('[data-top-settings]').tap();
+    await openByTap(page);
+    await drawer(page).locator('[data-sidebar-settings]').tap();
     await expectDrawerClosed(page);
     await expect(page).toHaveURL(/\/settings$/);
-    await expectFocus(page, 'main.workspace h1');
+    await expect(page.locator('main.workspace h1')).toHaveText('Settings');
+    await expectFocus(page, 'main.workspace');
 
     // Slice 81: the drawer's top level lists the roots; a root opens by navigating to it.
     await openByTap(page);
-    await page.locator('[data-project-id="project-renovation"] > a').tap();
+    await page.locator('[data-project-id="project-renovation"] > .tree-row > a').tap();
     await expectDrawerClosed(page);
     await expect(page).toHaveURL(/\/projects\/project-renovation$/);
     await expect(page.locator('[data-project-name]')).toContainText('Home renovation');
@@ -454,12 +454,22 @@ test('the open drawer enters as a lift: a sideways fade, only the fade under red
     const context = await browser.newContext({ ...PHONE, reducedMotion });
     const page = await context.newPage();
     await page.goto('/app');
+    const side = page.locator('.side');
+    // Capture the frames when the animation starts; by the time a loaded runner
+    // wakes for an assertion the 180ms animation can already have ended.
+    await side.evaluate((el) => {
+      el.addEventListener('animationstart', (event) => {
+        if (!(event instanceof AnimationEvent) || event.target !== el || !event.animationName.endsWith('drawer-enter')) return;
+        const active = el.getAnimations().find((animation) => animation instanceof CSSAnimation && animation.animationName === event.animationName);
+        const frame = (active?.effect as KeyframeEffect | undefined)?.getKeyframes()[0];
+        el.setAttribute('data-test-drawer-opening-frame', JSON.stringify(frame ?? {}));
+      });
+    });
     await menu(page).tap();
     await expectDrawerOpen(page);
-    const keyframes = await page.locator('.side').evaluate((side) => side.getAnimations().map((animation) => (animation.effect as KeyframeEffect).getKeyframes()[0]));
-    expect(keyframes, reducedMotion).toHaveLength(1);
-    expect(keyframes[0]!['opacity'], reducedMotion).toBe('0');
-    expect(String(keyframes[0]!['transform']), reducedMotion).toMatch(reducedMotion === 'reduce' ? /translateX\((0|calc\(0)/ : /translateX\((-|calc\(-)/);
+    await expect(side).toHaveAttribute('data-test-drawer-opening-frame', /"opacity":"0"/);
+    const frame = JSON.parse((await side.getAttribute('data-test-drawer-opening-frame'))!);
+    expect(String(frame.transform), reducedMotion).toMatch(reducedMotion === 'reduce' ? /translate(?:X)?\((0|calc\(0)/ : /translate(?:X)?\((-|calc\(-)/);
     await context.close();
   }
 });

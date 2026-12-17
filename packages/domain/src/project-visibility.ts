@@ -59,7 +59,7 @@ export const reviveFromMarker = (project: Project): Project => {
 
 /** The words a label and an Activity line add for a group: ` and 3 workstreams`, nothing for none. */
 export const groupWords = (count: number): string =>
-  count === 0 ? '' : ` and ${count} workstream${count === 1 ? '' : 's'}`;
+  count === 0 ? '' : ` and ${count} work item${count === 1 ? '' : 's'}`;
 
 /**
  * **The write freeze.**

@@ -119,7 +119,7 @@ describe('failure (Slice 78, §24, §63)', () => {
       const clause = (code: string, options?: Parameters<typeof writeFailure>[2]) =>
         writeFailure({ code, message: 'x' }, SENTENCE, options).sentence.slice(SENTENCE.length + 1);
       expect(clause('not_found')).toBe('It’s no longer there, so trying again won’t change it.');
-      expect(clause('not_found', { subject: 'The Kitchen workstream' })).toBe('The Kitchen workstream is no longer there, so trying again won’t change it.');
+      expect(clause('not_found', { subject: 'The Kitchen work item' })).toBe('The Kitchen work item is no longer there, so trying again won’t change it.');
       expect(clause('permission_denied')).toBe('You don’t have permission for this, so trying again won’t change it.');
       expect(clause('unauthorized')).toBe('You don’t have permission for this, so trying again won’t change it.');
       expect(clause('invalid_request')).toBe('Something in it wasn’t accepted, so trying again won’t change it.');

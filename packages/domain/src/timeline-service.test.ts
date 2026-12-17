@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { EntityNotFoundError } from './errors';
 import { agentActorFor, buildHarness, MINE, THEIRS } from '../test/test-support';
 
-it('slice 77 links tasks to their container and workstreams to themselves under projects.read alone', async () => {
+it('slice 77 links tasks to their container and work items to themselves under projects.read alone', async () => {
   const h = buildHarness();
   await h.projectService.update(h.actor, MINE, { targetDate: '2026-09-30' });
   const child = await h.projectService.create(h.actor, { kind: 'subproject', workspaceId: h.actor.workspaceId, parentProjectId: MINE, name: 'Child', targetDate: '2026-09-20' });
@@ -18,7 +18,7 @@ it('slice 77 links tasks to their container and workstreams to themselves under 
 });
 
 describe('TimelineService', () => {
-  it('calls a workstream’s own item a workstream, with no link; a root’s stays a project (Slice 84 R4.1)', async () => {
+  it('calls a work item’s own item a work item, with no link; a root’s stays a project (Slice 84 R4.1)', async () => {
     const harness = buildHarness();
     await harness.projectService.update(harness.actor, MINE, { targetDate: '2026-09-30' });
     const child = await harness.projectService.create(harness.actor, { kind: 'subproject', workspaceId: harness.actor.workspaceId, parentProjectId: MINE, name: 'Child', targetDate: '2026-09-20' });

@@ -74,8 +74,8 @@ test('the owner signs in, connects an agent by address, and the agent signs in a
     await expect(page.getByRole('main')).toBeVisible();
     await expect(page.locator('app-dev-panel')).toHaveCount(0);
     // The first sign-in names the owner from their profile, and the workspace starts empty.
-    await expect(page.getByRole('banner')).toContainText('Owner Example');
-    await expect(page.getByRole('banner')).not.toContainText('Demo User');
+    await expect(page.locator('[data-account-link]')).toContainText('Owner Example');
+    await expect(page.locator('[data-account-link]')).not.toContainText('Demo User');
     await expect(page.getByText('Plan the week')).toHaveCount(0);
     const cookies = await page.context().cookies(ORIGIN);
     const session = cookies.find(({ name }) => name === 'cwm_session');

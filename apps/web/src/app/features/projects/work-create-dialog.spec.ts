@@ -90,7 +90,7 @@ describe('WorkCreateDialog (§23, §26)', () => {
     const first = fixture.componentInstance.submit();
     await fixture.componentInstance.submit();
     fixture.detectChanges();
-    expect(create).toHaveBeenCalledExactlyOnceWith(ROOT, 'Paint samples');
+    expect(create).toHaveBeenCalledExactlyOnceWith(ROOT, 'Paint samples', false);
     expect(query<HTMLButtonElement>(fixture, '[data-create-work-submit]').disabled).toBe(true);
     query(fixture, '[data-work-create-backdrop]').click();
     query(fixture, '[data-work-create-dialog]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));

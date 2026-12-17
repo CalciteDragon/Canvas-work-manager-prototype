@@ -54,21 +54,7 @@
               [attr.aria-label]="(item.task.status === 'done' ? 'Reopen task ' : 'Complete ') + item.task.title"
               (change)="toggle(item, $event)"
             />
-          } @else if (!readOnly() && item.kind === 'subproject' && !finished(item)) {
-            <button
-              data-todo-complete
-              type="button"
-              class="button button--sm todos__complete object-row__tools"
-              [attr.aria-disabled]="writesBlocked() ? 'true' : null"
-              [attr.aria-describedby]="store.rowErrors().has(idOf(item)) ? errorPrefix + idOf(item) : null"
-              [attr.aria-label]="'Complete ' + titleOf(item)"
-              (click)="complete(item)"
-            >
-              {{ store.completing() === idOf(item) ? 'Completing…' : 'Complete' }}
-            </button>
           }
-
-
 
           <a data-todo-link class="link todos__title object-row__title" [routerLink]="linkOf(item)" [fragment]="fragmentOf(item)" [queryParams]="queryOf(item)">
             {{ titleOf(item) }}

@@ -6,11 +6,10 @@
 }
 
 // Slice 85.2 RCL (C85-CL-01): no gutter of its own. The project track's is the page's one gutter, so the page
-// starts at the header card's edge, in the reading-width column Todos and Archive share.
+// fills the same content track as the project header.
 .reflections-page {
   display: grid;
   gap: var(--space-5);
-  max-width: var(--layout-reading-width);
 }
 
 .reflections-page__header,

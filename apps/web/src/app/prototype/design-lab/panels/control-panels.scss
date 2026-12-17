@@ -111,8 +111,12 @@
   @include states.pressed;
 }
 
-.is-focus {
+.is-focus:not(.field, .select) {
   @include states.focus-ring;
+}
+
+.is-focus:is(.field, .select) {
+  @include states.field-focus;
 }
 
 .is-hover:is(.field, .select),

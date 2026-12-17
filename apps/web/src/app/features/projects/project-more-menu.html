@@ -1,8 +1,11 @@
 <button type="button" class="menu__item" role="menuitem" tabindex="0" data-project-edit-details (click)="editDetailsRequested.emit()">Edit details…</button>
+@if (canAddSection()) {
+  <button type="button" class="menu__item" role="menuitem" tabindex="-1" data-menu-add-section (click)="addSectionRequested.emit()">Add section</button>
+}
 @if (project().basePage) {
   @if (project().status !== 'archived') {
     <button type="button" class="menu__item" role="menuitem" tabindex="-1" data-make-workstream
-      (click)="makeWorkstreamRequested.emit()">Make workstream</button>
+      (click)="makeWorkstreamRequested.emit()">Make work item</button>
   }
 } @else if (project().archivedWithProject === undefined) {
   <div role="group" aria-label="Status">
@@ -18,5 +21,5 @@
 <button type="button" class="menu__item" role="menuitem" tabindex="-1" data-project-open-archive (click)="openArchiveRequested.emit()">Open archive</button>
 @if (project().status !== 'archived') {
   <div class="menu__separator" role="separator"></div>
-  <button type="button" class="menu__item menu__item--danger" role="menuitem" tabindex="-1" data-project-archive (click)="archiveRequested.emit()">{{ project().basePage ? 'Archive page…' : isWorkUnit() ? 'Archive workstream…' : 'Archive project…' }}</button>
+  <button type="button" class="menu__item menu__item--danger" role="menuitem" tabindex="-1" data-project-archive (click)="archiveRequested.emit()">{{ project().basePage ? 'Archive page…' : isWorkUnit() ? 'Archive work item…' : 'Archive project…' }}</button>
 }

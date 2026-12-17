@@ -1,3 +1,4 @@
+import { ProjectJump } from '../../../../shared/projects/project-jump';
 import { ChangeDetectionStrategy, Component, effect, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MilestoneStatusSchema, ProjectStatusSchema, TaskStatusSchema, type MilestoneStatus, type ProjectSection, type SectionConfig, type TimelineItem } from '@cwm/contracts';
@@ -14,7 +15,7 @@ const MILESTONE_STATUS_LABELS: Readonly<Record<MilestoneStatus, string>> = { upc
 
 @Component({
   selector: 'app-timeline-section',
-  imports: [RouterLink, FailureMessage, DateRangePipe, CalendarDatePipe],
+  imports: [RouterLink, ProjectJump, FailureMessage, DateRangePipe, CalendarDatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [TimelineStore],
   templateUrl: './timeline-section.html',
@@ -39,7 +40,7 @@ export class TimelineSection {
   }
 
   label(kind: string): string {
-    return kind === 'sub-project' ? 'Workstream' : kind[0]!.toUpperCase() + kind.slice(1);
+    return kind === 'sub-project' ? 'Work item' : kind[0]!.toUpperCase() + kind.slice(1);
   }
 
   /**

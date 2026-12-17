@@ -482,7 +482,7 @@ describe('TodosPageStore — reopening tasks (§34, §62, §63)', () => {
     expect(store.items()).toEqual([after]);
   });
 
-  it('refuses reopen before load, for non-done tasks and for workstreams', async () => {
+  it('refuses reopen before load, for non-done tasks and for work items', async () => {
     const done = taskItem('task-done', { status: 'done', completedAt: AT });
     const { store, updateTask } = setup({ items: [done] });
     expect(await store.reopen(done)).toBe(false);

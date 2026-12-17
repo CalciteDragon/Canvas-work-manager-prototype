@@ -121,7 +121,7 @@
               <a
                 data-reflections-owner-link
                 class="link reflections-page__owner-link"
-                [routerLink]="ownerLink(entry)"
+                appProjectJump [routerLink]="ownerLink(entry)"
                 [fragment]="ownerFragment(entry)"
               >
                 {{ originLabel(entry) }}

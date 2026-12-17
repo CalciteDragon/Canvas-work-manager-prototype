@@ -10,6 +10,18 @@
   .object-row__meta { grid-column: 2; grid-row: 2; }
   .object-row__tools { grid-column: 3; grid-row: 2; justify-self: end; }
 }
+// On touch tablets, large tap targets and metadata take enough room to squeeze the title even
+// in Flow. Keep the title on its own line without changing mouse or phone layouts.
+@media (width > breakpoints.$compact) and (width <= breakpoints.$touch-tablet) and (pointer: coarse) and (hover: none) {
+  .object-row { grid-template-columns: var(--object-row-control-width) minmax(0, 1fr) auto; }
+  .object-row__title { grid-column: 2 / -1; }
+  .object-row__meta { grid-column: 2; grid-row: 2; }
+  .object-row__tools { grid-column: 3; grid-row: 2; justify-self: end; }
+
+  @container (max-width: #{breakpoints.$card-icon-only}) {
+    .object-row { padding-inline: var(--space-1); }
+  }
+}
 .task-row__body { display: contents; }
 .task-row--selected { box-shadow: var(--control-selected-ring); }
 /* Forced colours drop box-shadow, so the selection becomes a Highlight outline there (Slice 82.2 R3.2). */

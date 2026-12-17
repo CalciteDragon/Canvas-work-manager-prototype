@@ -121,8 +121,8 @@ test('J12: Home and Settings stay visible from Kitchen (L7-002)', async ({ page 
   await page.goto(KITCHEN);
   const sidebar = page.locator('app-sidebar');
   await expect(sidebar.locator('[data-nav-item][href="/app"]')).toBeVisible();
-  await expect(sidebar.getByRole('link', { name: 'Settings', exact: true })).toHaveCount(0);
-  await expect(page.getByRole('banner').getByRole('link', { name: 'Settings' })).toBeVisible();
+  await expect(sidebar.getByRole('link', { name: 'Settings', exact: true })).toBeVisible();
+  await expect(page.getByRole('banner').getByRole('link', { name: 'Settings' })).toHaveCount(0);
   await expect(page).toHaveURL(/\/projects\/project-kitchen$/);
 });
 
@@ -158,11 +158,11 @@ for (const device of ['desktop', 'phone'] as const) {
     const address = page.url();
     await expect(page.locator('[data-project-progress]')).toHaveCount(0);
     await press(page.getByRole('button', { name: 'More page actions' }));
-    await press(page.getByRole('menuitem', { name: 'Make workstream' }));
-    await expect(page.getByRole('button', { name: 'More workstream actions' })).toBeVisible();
+    await press(page.getByRole('menuitem', { name: 'Make work item' }));
+    await expect(page.getByRole('button', { name: 'More work item actions' })).toBeVisible();
     await page.reload();
     await expect(heading).toHaveText('Pantry');
-    await expect(page.getByRole('button', { name: 'More workstream actions' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'More work item actions' })).toBeVisible();
     await expect(page).toHaveURL(address);
     await context.close();
   });
@@ -238,7 +238,6 @@ for (const width of [1440, 375, 320] as const) {
     await seed('nested-projects');
     const context = await contextAt(browser, width);
     const page = await context.newPage();
-    const columns: { x: number; width: number }[] = [];
     for (const [kind, root] of [['todos', '[data-todos-page]'], ['archive', '[data-archive-page]'], ['reflections', '[data-reflections-page]']] as const) {
       await page.goto(`/projects/project-renovation/pages/${kind}`);
       const block = page.locator(`${root} > :first-child`);
@@ -246,9 +245,10 @@ for (const width of [1440, 375, 320] as const) {
       const header = (await page.locator('header.project-header').boundingBox())!;
       const box = (await block.boundingBox())!;
       expect(Math.abs(box.x - header.x), `${kind}: starts at the header card's edge`).toBeLessThanOrEqual(1);
-      columns.push({ x: box.x, width: (await page.locator(root).boundingBox())!.width });
+      const pane = (await page.locator(root).boundingBox())!;
+      if (kind === 'archive' && width === 1440) expect(pane.width).toBeLessThan(header.width);
+      else expect(Math.abs(pane.width - header.width), kind + ': fills the content track').toBeLessThanOrEqual(1);
     }
-    for (const column of columns) expect(Math.abs(column.width - columns[0]!.width), 'one column width').toBeLessThanOrEqual(1);
     await context.close();
   });
 }
@@ -320,7 +320,7 @@ test('J22: a date field reads day first; a typed date saves once on Enter (L6-00
   await page.keyboard.press('Escape');
 
   // Project details' date reads the same way.
-  await page.getByRole('button', { name: /^More (project|workstream) actions$/ }).click();
+  await page.getByRole('button', { name: /^More (project|work item|page) actions$/ }).click();
   await page.locator('[data-project-edit-details]').click();
   await expect(page.locator('[data-project-target-date-input]')).toHaveValue('4 Sep 2026');
 });

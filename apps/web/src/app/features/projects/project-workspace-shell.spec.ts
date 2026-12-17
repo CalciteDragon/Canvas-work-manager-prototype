@@ -1,3 +1,4 @@
+import { workspacePath } from '../../core/shell/workspace-path';
 import { provideLocationMocks } from '@angular/common/testing';
 import { By } from '@angular/platform-browser';
 import { DeferBlockBehavior, DeferBlockState, TestBed } from '@angular/core/testing';
@@ -133,6 +134,8 @@ const defaults = () => ({
 
 type Options = Partial<ReturnType<typeof defaults>> & {
   failOn?: Record<string, GatewayError>;
+  /** Exercise a route shell reading itself, rather than the in-app handoff resolver. */
+  noRoutePrefetch?: boolean;
   /** §34's chronology, as the query would answer it. The shell only routes to it. */
   todos?: ProjectTodosResult;
   historySummaries?: OperationHistorySummary[];
@@ -150,7 +153,7 @@ const open = async (url: string, options: Options = {}, deferBlockBehavior = Def
   TestBed.configureTestingModule({
     deferBlockBehavior,
     providers: [
-      provideRouter(routes, withComponentInputBinding()),
+      provideRouter(options.noRoutePrefetch ? routes.map((route) => ({ ...route, resolve: undefined })) : routes, withComponentInputBinding()),
       // Not optional: `SpyLocation` makes `replaceState`, `back()`, `forward()` and
       // `getState()` synchronous. Without it the Back/Forward cases race jsdom's real
       // history, and the fallback notice cannot be read back at all.
@@ -420,7 +423,7 @@ describe('ProjectWorkspaceShell — §23’s workspace and §68’s routes', () 
     try {
       // Another root, as a fresh load is: the root changes when the load answers.
       const other = project('project-other', 'Other');
-      const { harness, router, projectGet } = await open('/projects/project-renovation', { projects: [...defaults().projects, other] });
+      const { harness, router, projectGet } = await open('/projects/project-renovation', { projects: [...defaults().projects, other], noRoutePrefetch: true });
       let release!: () => void;
       const held = new Promise<void>((resolve) => (release = resolve));
       projectGet.mockImplementationOnce(async () => { await held; return other; });
@@ -446,7 +449,7 @@ describe('ProjectWorkspaceShell — §23’s workspace and §68’s routes', () 
     Object.defineProperty(HTMLElement.prototype, 'showPopover', { configurable: true, value: show });
     try {
       const other = project('project-other', 'Other');
-      const { harness, router, projectGet } = await open('/projects/project-renovation', { projects: [...defaults().projects, other] });
+      const { harness, router, projectGet } = await open('/projects/project-renovation', { projects: [...defaults().projects, other], noRoutePrefetch: true });
       let release!: () => void;
       const held = new Promise<void>((resolve) => (release = resolve));
       projectGet.mockImplementationOnce(async () => { await held; return other; });
@@ -581,7 +584,10 @@ describe('ProjectWorkspaceShell — §23’s workspace and §68’s routes', () 
     const callback = shell.rendererInputs()!.onLayoutModeChange;
     expect(shell.rendererInputs()!.onLayoutModeChange).toBe(callback);
 
-    query(harness, '[data-canvas-bar] [data-layout-option="grid"]')!.click();
+    expect(query(harness, 'app-project-canvas [data-canvas-bar]')).toBeNull();
+    expect(query(harness, '[data-project-pane-footer] [data-history-undo]')).not.toBeNull();
+    expect(query(harness, '[data-project-pane-footer] [data-history-redo]')).not.toBeNull();
+    query(harness, '[data-project-pane-footer] [data-layout-option="grid"]')!.click();
     harness.fixture.detectChanges();
     expect(query(harness, '[data-section-canvas]')?.classList).toContain('section-canvas--grid');
     await settle(harness);
@@ -986,12 +992,12 @@ describe('ProjectWorkspaceShell — §68’s fallbacks', () => {
     const { harness, router } = await open('/projects/project-kitchen/pages/home');
 
     expect(router.url).toBe('/projects/project-kitchen');
-    expect(query(harness, '[data-page-notice]')?.textContent).toContain('workstream');
+    expect(query(harness, '[data-page-notice]')?.textContent).toContain('work item');
     expect(query(harness, '[data-page-notice]')?.textContent).not.toContain('Archive is');
   });
 
   // 82.3 R1.4: the shell passes the root's name, so the notice says where Archive is.
-  it('says a workstream’s Archive URL is its root’s, by the root’s name', async () => {
+  it('says a work item’s Archive URL is its root’s, by the root’s name', async () => {
     const { harness, router } = await open('/projects/project-kitchen/pages/archive');
 
     expect(router.url).toBe('/projects/project-kitchen');
@@ -1037,7 +1043,7 @@ describe('ProjectWorkspaceShell — §68’s fallbacks', () => {
     // standing on.
     expect(router.url).toBe('/projects/project-loft/pages/archive');
     expect(query(harness, '[data-archive-page]')).not.toBeNull();
-    expect(query(harness, '[data-project-breadcrumb], app-breadcrumb')?.textContent).toContain('Loft conversion');
+    expect(TestBed.inject(NavigationContext).place()?.root?.name).toBe('Loft conversion');
     expect(query(harness, '[data-archive-page]')).not.toBeNull();
   });
 
@@ -1171,7 +1177,7 @@ describe('ProjectWorkspaceShell — the header, the canvas and what crosses betw
     query(harness, '[data-project-archive]')!.click();
     await settle(harness);
 
-    expect(query(harness, 'h2#project-archive-title')?.textContent).toBe('Archive “Home renovation” and its 3 workstreams?');
+    expect(query(harness, 'h2#project-archive-title')?.textContent).toBe('Archive “Home renovation” and its 3 work items?');
     expect(gateway.calls.some(({ method }) => method === 'projects.update')).toBe(false);
 
     query(harness, '[data-project-archive-confirm-yes]')!.click();
@@ -1205,7 +1211,7 @@ describe('ProjectWorkspaceShell — the header, the canvas and what crosses betw
   it('stays on the archived project with its Undo, and stays put with the reason when the domain refuses', async () => {
     // A stale tree: Cabinets shows no live workstream, so the commit form lets the domain decide.
     const refused = await open('/projects/project-cabinets', {
-      failOn: { 'projects.update': new GatewayError('rule_violation', 409, 'project "project-cabinets" still has live workstreams') },
+      failOn: { 'projects.update': new GatewayError('rule_violation', 409, 'project "project-cabinets" still has live work items') },
     });
     query(refused.harness, '[data-project-more]')!.click();
     refused.harness.fixture.detectChanges();
@@ -1215,8 +1221,8 @@ describe('ProjectWorkspaceShell — the header, the canvas and what crosses betw
     await settle(refused.harness);
 
     expect(refused.router.url).toBe('/projects/project-cabinets');
-    expect(query(refused.harness, '[data-project-write-error] [role="alert"]')?.textContent?.trim()).toBe('Nothing was archived: the workstreams under “Cabinets” changed since the list was shown. Choose Archive again to see the current list.');
-    expect(query(refused.harness, '[data-project-write-error] details')?.textContent).toContain('still has live workstreams');
+    expect(query(refused.harness, '[data-project-write-error] [role="alert"]')?.textContent?.trim()).toBe('Nothing was archived: the work items under “Cabinets” changed since the list was shown. Choose Archive again to see the current list.');
+    expect(query(refused.harness, '[data-project-write-error] details')?.textContent).toContain('still has live work items');
 
     // Slice 41: a successful archive no longer navigates to `/app`, where no header could offer
     // the one step the per-step blocker exists for.
@@ -1383,7 +1389,7 @@ describe('ProjectWorkspaceShell — the Todos page (§34, §68)', () => {
     const { harness, router } = await open('/projects/project-kitchen/pages/todos', withTodos());
 
     expect(router.url).toBe('/projects/project-kitchen');
-    expect(query(harness, '[data-page-notice]')?.textContent).toContain('workstream');
+    expect(query(harness, '[data-page-notice]')?.textContent).toContain('work item');
     expect(query(harness, '[data-section-canvas]')).not.toBeNull();
     expect(query(harness, '[data-todos-list]')).toBeNull();
   });
@@ -1515,7 +1521,10 @@ describe('ProjectWorkspaceShell — read-only projects and the archived banner (
     const { harness } = await open('/projects/project-kitchen', {
       projects: [blocked ? archived(RENOVATION) : RENOVATION, archived(KITCHEN), marked(CABINETS, KITCHEN)],
     });
-    query(harness, '[data-facts-open-archive]')!.click();
+    expect(query(harness, '[data-facts-open-archive]')).toBeNull();
+    query(harness, '[data-project-more]')!.click();
+    await settle(harness);
+    query(harness, '[data-project-open-archive]')!.click();
     await settle(harness);
     const archive = harness.fixture.debugElement.query(By.directive(ArchivePage)).componentInstance as ArchivePage;
     expect(archive.projectId()).toBe(RENOVATION.id);
@@ -1699,36 +1708,38 @@ describe('ProjectWorkspaceShell — read-only projects and the archived banner (
   });
 });
 
-describe('Slice 81: the header’s breadcrumb (L7-004, W1-016)', () => {
-  const crumbs = (harness: RouterTestingHarness) => {
-    const nav = query(harness, 'app-project-header nav[aria-label="Breadcrumb"]');
-    if (nav === null) return null;
-    return {
-      links: [...nav.querySelectorAll('a')].map((link) => [link.textContent?.trim(), link.getAttribute('href')]),
-      current: nav.querySelector('[aria-current="page"]')?.textContent?.trim(),
-    };
+describe('Published project paths appear in the top bar, not the project pane', () => {
+  const crumbs = () => {
+    let leaf = TestBed.inject(Router).routerState.snapshot.root;
+    while (leaf.firstChild !== null) leaf = leaf.firstChild;
+    return workspacePath(leaf, TestBed.inject(NavigationContext).place());
   };
 
-  it('draws none on a root’s first page: a one-step path would repeat the heading', async () => {
+  it('names a root on its first page', async () => {
     const { harness } = await open('/projects/project-renovation');
     await settle(harness);
-    expect(crumbs(harness)).toBeNull();
+    expect(crumbs()).toEqual([{ label: 'Home renovation', link: null }]);
+    expect(query(harness, 'app-project-header nav[aria-label="Breadcrumb"]')).toBeNull();
   });
 
-  it('names the root and the page on a root’s other page', async () => {
+  it('links the root on one of its other pages', async () => {
     const pages = [...defaults().pages, page('page-todos', RENOVATION.id, 'todos')];
     const { harness } = await open('/projects/project-renovation/pages/todos', { pages });
     await settle(harness);
-    expect(crumbs(harness)).toEqual({ links: [['Home renovation', '/projects/project-renovation']], current: 'Todos' });
+    expect(crumbs()).toEqual([
+      { label: 'Home renovation', link: ['/projects', RENOVATION.id] },
+      { label: 'Todos', link: null },
+    ]);
   });
 
-  it('walks a workstream’s ancestors to it', async () => {
+  it('walks a work item’s parent chain', async () => {
     const { harness } = await open('/projects/project-cabinets');
     await settle(harness);
-    expect(crumbs(harness)).toEqual({
-      links: [['Home renovation', '/projects/project-renovation'], ['Kitchen', '/projects/project-kitchen']],
-      current: 'Cabinets',
-    });
+    expect(crumbs()).toEqual([
+      { label: 'Home renovation', link: ['/projects', RENOVATION.id] },
+      { label: 'Kitchen', link: ['/projects', KITCHEN.id] },
+      { label: 'Cabinets', link: null },
+    ]);
   });
 });
 
@@ -1759,7 +1770,7 @@ describe('Slice 81: the project place for the navigation tree (R2)', () => {
     expect(placeOf()).toMatchObject({ status: 'ready', currentKind: 'home', pages: [] });
   });
 
-  it('publishes a workstream as the current project, with its path from the root and no current kind', async () => {
+  it('publishes a work item as the current project, with its path from the root and no current kind', async () => {
     const { harness } = await open('/projects/project-cabinets');
     await settle(harness);
 
@@ -1865,7 +1876,7 @@ describe('Slice 81: the project place for the navigation tree (R2)', () => {
  * `project-created`; this adds it to the workspace with a page and its own history, whose first
  * step is the creation, as the host records it.
  */
-describe('Slice 81: creating a workstream opens it (W2-007, Q13 (b))', () => {
+describe('Slice 81: creating a work item opens it (W2-007, Q13 (b))', () => {
   const PANTRY = 'project-created';
   const shellCommands = (refresh: () => Promise<void> = async () => undefined): ShellCommands =>
     ({ workspaceEmpty: signal(false), requestCreate: vi.fn(), refreshProjects: vi.fn(refresh), projectNamed: () => null });
@@ -1904,7 +1915,7 @@ describe('Slice 81: creating a workstream opens it (W2-007, Q13 (b))', () => {
   const heading = (harness: RouterTestingHarness) => query(harness, 'h1[data-project-name]');
   const withTodos = () => [...defaults().pages, page('page-renovation-todos', 'project-renovation', 'todos')];
 
-  it('awaits the shell’s refresh, then navigates to the new workstream and focuses its heading', async () => {
+  it('awaits the shell’s refresh, then navigates to the new work item and focuses its heading', async () => {
     const order: string[] = [];
     const shell = shellCommands(async () => { order.push('refresh'); });
     const opened = await open('/projects/project-kitchen', { shell });

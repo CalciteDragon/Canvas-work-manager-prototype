@@ -368,7 +368,7 @@ describe('ProjectTodosService.derive — scope (§31, §34)', () => {
 
   // Slice 80, R8: what came down with the root comes back with it, so the count includes its rows,
   // and work archived in its own right beforehand stays out, as a restore would leave it.
-  it('counts rows under a group archived with the root, and excludes a separately archived workstream', async () => {
+  it('counts rows under a group archived with the root, and excludes a separately archived work item', async () => {
     const harness = buildHarness();
     await scenario(harness);
     const service = todosServiceFor(harness);
@@ -507,7 +507,7 @@ describe('ProjectTodosService.derive — permission and addressing (§53, §54)'
       EntityNotFoundError,
     );
     await expect(service.derive(harness.actor, THEIRS)).rejects.toBeInstanceOf(EntityNotFoundError);
-    await expect(service.derive(harness.actor, 'project-kitchen' as ProjectId)).rejects.toThrow('project "project-kitchen" is a workstream; only a root project has a Todos page');
+    await expect(service.derive(harness.actor, 'project-kitchen' as ProjectId)).rejects.toThrow('project "project-kitchen" is a work item; only a root project has a Todos page');
   });
 
   it('does not depend on the Todos page existing or being enabled', async () => {

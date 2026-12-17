@@ -1,20 +1,82 @@
+@use '../../../../styles/breakpoints';
+
 // Block and full height: inside the shell's drawer wrapper this is no longer a grid item, and
 // `.sidebar`'s own height and scroll depend on a definite height above it (Slice 58).
 :host {
+  --sidebar-action-height: calc(var(--size-target-min) * 1.1);
+  --sidebar-action-width: calc(var(--control-height-sm) * 1.1);
+  --sidebar-action-icon-size: calc(var(--size-icon-sm) * 1.1);
   display: block;
   height: 100%;
 }
 
 .sidebar {
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
   height: 100%;
-  padding: var(--space-4) var(--space-3);
-  overflow-y: auto;
+  min-height: 0;
   border-inline-end: var(--border-hairline) solid var(--color-border);
   background: var(--plane-pane-background);
   backdrop-filter: var(--plane-pane-filter);
+}
+
+.sidebar__scroll {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-4) var(--space-3);
+}
+
+.sidebar__account {
+  display: flex;
+  flex: none;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-block-start: var(--border-hairline) solid var(--color-border);
+}
+
+.sidebar__user {
+  min-inline-size: 0;
+  margin-inline-end: auto;
+}
+
+.sidebar__user-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.selection-highlight {
+  position: absolute;
+  inset: 0 auto auto 0;
+  z-index: var(--z-behind);
+  pointer-events: none;
+  visibility: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-raised);
+
+  &[data-positioned] {
+    visibility: visible;
+  }
+
+  &[data-moving] {
+    transition: transform var(--duration-slow) var(--ease-out),
+      width var(--duration-slow) var(--ease-out), height var(--duration-slow) var(--ease-out);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &[data-moving] {
+      transition: none;
+    }
+  }
 }
 
 .group {
@@ -42,6 +104,12 @@
   margin: 0;
   padding: 0;
   list-style: none;
+
+  @media (width > breakpoints.$shell-narrow) and (hover: hover) and (pointer: fine) {
+    > li + li {
+      margin-block-start: var(--space-1);
+    }
+  }
 }
 
 .notice {
@@ -58,13 +126,115 @@
 
 .group__header-row {
   display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-1);
 }
 
+.group__new { flex: none; }
+
 .group__new,
-[data-nav-add-page] {
-  flex: none;
+.project-root-row > :is(.tree-disclosure, [data-nav-add-page]) {
+  > app-icon {
+    inline-size: var(--sidebar-action-icon-size);
+    block-size: var(--sidebar-action-icon-size);
+  }
+
+  @media (width > breakpoints.$shell-narrow) and (hover: hover) and (pointer: fine) {
+    min-inline-size: var(--sidebar-action-width);
+    inline-size: var(--sidebar-action-width);
+    min-block-size: var(--sidebar-action-height);
+    block-size: var(--sidebar-action-height);
+  }
+}
+
+@media (hover: none), (any-pointer: coarse) {
+  .group__header-row { min-block-size: var(--size-hit-target); }
+}
+
+// Give every root both action slots, even when the chevron or Add page is absent.
+.project-root-row {
+  --project-action-row-height: var(--tree-trailing-size);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--tree-trailing-size);
+  grid-template-rows: repeat(2, minmax(var(--project-action-row-height), auto));
+  column-gap: var(--space-1);
+  row-gap: 0;
+
+  > .tree-link {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    align-self: stretch;
+    column-gap: var(--space-3);
+  }
+
+  > .tree-disclosure,
+  > [data-nav-add-page] {
+    grid-column: 2;
+    justify-self: center;
+    --control-fill-hover: var(--control-fill);
+    --control-edge-hover: var(--control-edge);
+    --control-ink-hover: var(--control-ink);
+  }
+
+  > .tree-disclosure {
+    grid-row: 1;
+    --control-ink: var(--color-text-muted);
+  }
+
+  > [data-nav-add-page] {
+    grid-row: 2;
+  }
+
+  @media (width > breakpoints.$shell-narrow) and (hover: hover) and (pointer: fine) {
+    // Both reserved slots grow together, so the larger controls don't cause a selection jump.
+    --project-action-row-height: var(--sidebar-action-height);
+    --tree-trailing-size: var(--sidebar-action-width);
+    --project-action-hit-extension: calc(var(--space-1) * 1.1);
+    padding-block: var(--project-action-hit-extension);
+
+    > .tree-link {
+      padding-block: 0;
+      line-height: var(--line-height-sidebar-name);
+    }
+
+    // Borrow the card's outer padding for hit testing, not the other button's slot.
+    > :is(.tree-disclosure, [data-nav-add-page]) {
+      position: relative;
+
+      &::after {
+        position: absolute;
+        inset: calc(var(--control-line) * -1);
+        content: '';
+      }
+    }
+
+    > .tree-disclosure::after {
+      inset-block-start: calc((var(--project-action-hit-extension) + var(--control-line)) * -1);
+    }
+
+    > [data-nav-add-page]::after {
+      inset-block-end: calc((var(--project-action-hit-extension) + var(--control-line)) * -1);
+    }
+
+  }
+
+  // Paint on the row so hover, focus and selection reach the same edge.
+  border-radius: var(--radius-sm);
+
+  &:has(> .tree-link:is([aria-current='page'], :focus-visible)) {
+    background: var(--color-surface-raised);
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      background: var(--color-surface-raised);
+    }
+  }
+
+  > .tree-link:is(:hover, :focus-visible, [aria-current='page']) {
+    background: transparent;
+  }
 }
 
 // The label sits on its own row above the name and Create (slice 72, W1-003).
