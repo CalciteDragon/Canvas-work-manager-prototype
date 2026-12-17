@@ -9,6 +9,8 @@ services:
     plan: starter
     autoDeploy: true
     branch: main
+    domains:
+      - calva.calcitedev.me
     healthCheckPath: /prototype/health
     numInstances: 1
     disk:
