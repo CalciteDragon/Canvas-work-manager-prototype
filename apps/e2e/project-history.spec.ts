@@ -5,7 +5,7 @@
 import type { OperationHistorySummary, ProjectPage, ProjectSection, Task } from '@cwm/contracts';
 import { expect, test, type Page } from '@playwright/test';
 import { historyControl, historyFeedback, redoFromHeader, toastDetails, stepFromHeader, undoFromHeader } from './history-controls';
-import { fromPencil, treePage } from './project-tree';
+import { addPage, treePage, treeWork } from './project-tree';
 import { api, connectMcp, seed, setClock, setPageEnabled } from './seed';
 
 const NOW = '2026-09-15T12:00:00.000Z';
@@ -66,13 +66,13 @@ test('1. both controls render on every project page, are reachable, and fit a ph
   await expect(historyControl(page, 'undo'), 'sidebar-created root').not.toHaveAttribute('aria-disabled', 'true');
   await expect(historyControl(page, 'redo'), 'sidebar-created root').toHaveAttribute('aria-label', 'Nothing to redo');
 
-  // Keyboard: Tab moves Undo → Redo → More, so both unavailable controls stay in the tab order.
+  // The action group keeps Undo and Redo adjacent before the layout selector.
   await historyControl(page, 'undo').focus();
   expect(await historyControl(page, 'undo').evaluate((element) => (element as HTMLElement).tabIndex)).toBe(0);
   await page.keyboard.press('Tab');
   await expect(historyControl(page, 'redo')).toBeFocused();
   await page.keyboard.press('Tab');
-  await expect(page.locator('[data-project-more]')).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Flow layout' })).toBeFocused();
 
   // Each box meets the hit target (--size-hit-target, 2.75rem), at a desktop and a phone width.
   for (const width of [1280, 375]) {
@@ -111,6 +111,9 @@ test('2–3, 8. every family is undone and redone from the header, survives relo
   // Slice 84 R6.1 (Open question 2 (b)): the header says a task's removal as Removed; the stored label stays Archived.
   await expect(undoLabel).toHaveAttribute('aria-label', 'Undo: Removed "Order tile grout"');
 
+  // Section resize is available in Grid only; the layout switch is also undoable.
+  await page.getByRole('button', { name: 'Grid layout' }).click();
+  await expect(undoLabel).toHaveAttribute('aria-label', 'Undo: Changed the layout of "Home renovation"');
   // Sections: resize, move, and remove a Markdown section with prose.
   const progress = page.locator('[data-section-item][data-section-id="section-project-renovation-progress"]');
   const resize = progress.locator('app-section-resize-handle[data-edge="end"] [data-resize-handle]');
@@ -198,6 +201,9 @@ test('2–3, 8. every family is undone and redone from the header, survives relo
         await expect(progress).toHaveClass(/section-canvas__item--span-8/);
         expect(await progressSpan()).toBe(8);
       } },
+    { label: 'Changed the layout of "Home renovation"',
+      undone: () => expect(page.locator('[data-section-canvas]')).toHaveClass(/section-canvas--flow/),
+      redone: () => expect(page.locator('[data-section-canvas]')).toHaveClass(/section-canvas--grid/) },
     { label: 'Removed "Order tile grout"',
       undone: () => expect(list.locator('[data-task-row]', { hasText: 'Order tile grout' })).toBeVisible(),
       redone: () => expect(list.locator('[data-task-row]', { hasText: 'Order tile grout' })).toHaveCount(0) },
@@ -251,23 +257,35 @@ test('2–3, 8. every family is undone and redone from the header, survives relo
   await expect(historyControl(page, 'redo')).toHaveAttribute('aria-label', 'Nothing to redo');
 });
 
-test('2. an optional page toggle is undone and redone from the header', async ({ page }) => {
-  await seed('personal-workspace');
-  // personal-workspace's one root has only its Home page record.
-  const pages = await api.get<ProjectPage[]>('/api/projects/project-personal/pages');
-  expect(pages.map(({ kind }) => kind)).toEqual(['home']);
-  await page.goto('/projects/project-personal');
-  await fromPencil(page, 'pages');
-  await page.locator('[data-page-toggle-kind="reflections"] input').click();
-  const tab = treePage(page, 'reflections');
-  await expect(tab).toBeVisible();
-  const before = (await summaryOf('project-personal')).revision;
-  const undone = await undoFromHeader(page, 'Enabled the Reflections page');
-  expect(undone.body.summary.revision).toBe(before + 1);
-  await expect(tab).toHaveCount(0);
-  const redone = await redoFromHeader(page, 'Enabled the Reflections page');
-  expect(redone.body.summary.revision).toBe(before + 2);
-  await expect(tab).toBeVisible();
+test('promoting a populated page keeps its canvas through Undo, Redo and reload', async ({ page }) => {
+  await page.goto(`/projects/${ROOT}`);
+  const id = await addPage(page, 'Planning notes');
+  const url = page.url();
+  const pages = () => api.get<ProjectPage[]>(`/api/projects/${id}/pages`);
+  const original = await pages();
+  await page.locator('[data-empty-canvas-add]').click();
+  await page.locator('[data-create-section-type]').selectOption('task-list');
+  await page.locator('[data-create-section-submit]').click();
+  const list = page.locator('[data-section-type="task-list"][data-section-frame]');
+  await expect(list).toBeVisible();
+  const content = await sectionsOf(id, original[0]!.id);
+  await expect(page.locator('[data-project-status]')).toHaveCount(0);
+  await page.locator('[data-project-more]').click();
+  await page.locator('[data-make-workstream]').click();
+  const label = 'Made "Planning notes" a work item';
+  await expect(page.locator('[data-project-status]')).toBeVisible();
+  await expect(treeWork(page, id).locator('a[data-nav-work]')).toBeVisible();
+  await undoFromHeader(page, label);
+  await expect(treePage(page, id)).toBeVisible();
+  await expect(page.locator('[data-project-status]')).toHaveCount(0);
+  await expect(list).toBeVisible();
+  await redoFromHeader(page, label);
+  await page.reload();
+  await expect(page).toHaveURL(url);
+  await expect(page.locator('[data-project-status]')).toBeVisible();
+  await expect(list).toBeVisible();
+  expect(await pages()).toEqual(original);
+  expect(await sectionsOf(id, original[0]!.id)).toEqual(content);
 });
 
 test('4. a write recorded in another project’s history says so, and its link leads to the step', async ({ page }) => {
@@ -464,12 +482,9 @@ test('Slice 45 · 1. the controls work with Archive disabled, populated off Home
   for (const colorScheme of ['dark', 'light'] as const) {
     const context = await browser.newContext({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true, colorScheme });
     const page = await context.newPage();
-    // The toggle is session-only: every full load applies the persona's stored theme again.
+    await page.addInitScript((theme) => localStorage.setItem('cwm.theme', theme), colorScheme);
     const visit = async (url: string) => {
       await page.goto(url);
-      await expect(page.locator('[data-identity-name]')).toBeVisible();
-      await expect(page.locator('[data-theme-toggle]')).toBeVisible();
-      if (await page.locator('html').getAttribute('data-theme') !== colorScheme) await page.locator('[data-theme-toggle]').click();
       await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme);
     };
 
@@ -480,7 +495,7 @@ test('Slice 45 · 1. the controls work with Archive disabled, populated off Home
       await expect(historyControl(page, 'undo'), `${colorScheme} ${url}`).not.toHaveAttribute('aria-disabled', 'true');
       await expect(historyControl(page, 'redo'), `${colorScheme} ${url}`).toHaveAttribute('aria-label', 'Nothing to redo');
     }
-    await expect(treePage(page, 'archive')).toHaveAttribute('aria-current', 'page');
+    await expect(treePage(page, 'archive')).toHaveCount(0);
     await visit(`/projects/${ROOT}`);
     await expect(treePage(page, 'archive')).toHaveCount(0);
     await visit('/projects/project-kitchen');

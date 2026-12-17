@@ -4,7 +4,7 @@ import { SIGN_OUT } from '../../core/identity/sign-out';
 import { ThemeService } from '../../core/theme/theme-service';
 
 /**
- * §68's `/settings`: entry to agent permissions and workspace-wide archived projects. Where the
+ * §68's `/settings`: entry to Account, agent permissions and workspace-wide archived projects. Where the
  * build has sign-in (Slice 87's hosted build), an Account group offers Sign out.
  */
 @Component({
@@ -14,6 +14,10 @@ import { ThemeService } from '../../core/theme/theme-service';
   template: `
     <h1 tabindex="-1" data-route-focus>Settings</h1>
     <ul class="settings__sections">
+      <li>
+        <a class="link" data-settings-profile routerLink="/settings/account">Account</a>
+        <p>View your profile and workspace details.</p>
+      </li>
       <li>
         <a class="link" data-settings-agents routerLink="/settings/agents">AI &amp; Agents</a>
         <p>Connect agents and choose what each may do.</p>

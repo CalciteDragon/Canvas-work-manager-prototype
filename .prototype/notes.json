@@ -1835,6 +1835,13 @@
       "route": "/app",
       "slice": 88,
       "note": "Slice 88 real use, hosted build against the fake AuthKit. First sign-in now shows \"Owner Example\" and an empty Home (Start your first project); Settings › Account has Sign out, which lands on \"You’re signed out\". Connected Claude with Write daily digest ticked (its own Daily digest group, off by default); the agent's write_daily_digest replaced the built-in summary on the open Home without a reload, with \"Written by Claude, 16 Dec 2026, 01:50\", and Recent Agent Activity said \"Claude Wrote the daily digest\". Friction, not fixed: the time is UTC like every time in the prototype, which reads hours off for someone in the US; and on an empty workspace Home hides its widgets until the first project, so an agent's digest has nowhere to show until then."
+    },
+    {
+      "id": "note-2026-12-16-002",
+      "createdAt": "2026-12-16T22:36:51.968Z",
+      "route": "/projects/project-renovation",
+      "slice": 89,
+      "note": "Chromium, nested-projects. Created Site notes from the inline plus, added Todos and Journal, promoted it and reloaded. Both sections and the URL survived. On a 375 px phone the plus beside Home renovation shrank to 34 px, so its flex sizing now keeps the touch target intact. Opening the archive over child details and pressing Escape preserved the draft and returned focus. Hosted fixture sign-out survived reload and a return to the workspace without starting provider authorization."
     }
   ]
 }

@@ -418,8 +418,8 @@ describe('MCP HTTP handler (§49, §50, §60)', () => {
     }
   });
 
-  it('creates a task through the in-process handler as the authenticated agent', async () => {
-    const { client, handler, persistence } = await build();
+  it('keeps authenticated user and MCP agent writes separate in project and agent-only activity', async () => {
+    const { api, client, handler, persistence } = await build();
 
     try {
       const result = await client.callTool({
@@ -435,6 +435,17 @@ describe('MCP HTTP handler (§49, §50, §60)', () => {
       expect(persistence.store.snapshot().activityEvents).toContainEqual(
         expect.objectContaining({ actor: 'agent', actorAgentConnectionId: 'agent-claude', entityId: task.id }),
       );
+
+      const user = { actor: 'user', workspaceId: 'workspace-demo', userId: 'user-demo' } as const;
+      const manual = await api.tasks.create(user as never, { projectId: task.projectId, title: 'Created in user session' });
+      const mixed = await api.activity.list(user as never, { projectId: task.projectId });
+      expect(mixed).toEqual(expect.arrayContaining([
+        expect.objectContaining({ entityId: manual.task.id, actor: 'user', actorUserId: 'user-demo' }),
+        expect.objectContaining({ entityId: task.id, actor: 'agent', actorName: 'Claude' }),
+      ]));
+      const agentOnly = await api.activity.list(user as never, { projectId: task.projectId, actor: 'agent' });
+      expect(agentOnly.some(({ entityId }) => entityId === task.id)).toBe(true);
+      expect(agentOnly.some(({ entityId }) => entityId === manual.task.id)).toBe(false);
     } finally {
       await client.close();
       await handler.close();

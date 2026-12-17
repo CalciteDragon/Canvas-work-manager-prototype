@@ -231,7 +231,7 @@ describe('shortcut placement history on a Work canvas (Slice 65; §§27, 31)', (
     throw new Error('expected a refusal');
   };
 
-  it('reverses and replays add, resize, collapse, move and remove in the workstream history', async () => {
+  it('reverses and replays add, resize, collapse, move and remove in the work item history', async () => {
     const h = nested();
     const original = await workOrder(h);
     const created = await h.sectionShortcutWriteService.create(h.actor, KITCHEN, { pageId: KITCHEN_WORK, sourceSectionId: GARDEN_BRIEF, position: 0 });

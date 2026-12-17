@@ -4,6 +4,14 @@
 `PrototypeWorkManagerGateway`; the adapter validates `ArchivedProjectsResultSchema` before
 returning it. `projects.update(id, { status })` is the existing Restore write used by Settings.
 
+## Top bar and account (Slice 89)
+
+The top-right gear links to `/settings`. Appearance there controls Light, Dark and Match
+device through `ThemeService`. The user icon and name link to `/settings/account`, also
+available from Settings. Its lazy `AccountPage` reads `IDENTITY_PROVIDER` and shows name,
+workspace and role (by owner ID) in both builds. A failed read offers a retry. The seed’s
+fixed user timestamp cannot establish when the owner signed up.
+
 ## Runtime flow
 
 1. `appConfig` provides `PrototypeIdentityProvider` as `IDENTITY_PROVIDER`,
@@ -23,14 +31,14 @@ returning it. `projects.update(id, { status })` is the existing Restore write us
    **Hosted build (Slice 87).** `hostedAppConfig` provides `HostedIdentityProvider`,
    `withSignInOnUnauthorized(PrototypeWorkManagerGateway, SIGN_IN)` and `HostedLiveUpdates`,
    with `PROTOTYPE_API_BASE_URL = ''`. `HostedIdentityProvider` fetches `/api/me` on the same
-   origin with no persona header, and a 401 calls `SIGN_IN`, which assigns `/auth/login`. The
+   origin with no persona header, and a 401 calls `SIGN_IN`, which replaces the current location with `/auth/sign-in`. The
    gateway proxy wraps every method of the gateway tree; an `unauthorized` `GatewayError` calls
    `SIGN_IN` and still rejects to the caller. `HostedLiveUpdates` opens
    `EventSource('/prototype/events', { withCredentials: true })`. When the source goes `CLOSED`,
-   it fetches `/api/me`: a 401 signs in and stops reconnecting. `SIGN_OUT` (defined in
+   it fetches `/api/me`: a 401 shows sign-in and stops reconnecting. `SIGN_OUT` (defined in
    `core/identity`, `null` by default) is provided by the hosted root as `hostedSignOut`: it posts
    `/auth/logout` and goes to `/auth/signed-out`, and rejects without leaving if the logout fails.
-   Settings shows its Account group only when `SIGN_OUT` is not `null`. Anything else, a network error
+   Settings shows Sign out only when `SIGN_OUT` is not `null`. Anything else, a network error
    included, reconnects on `PrototypeLiveUpdates`' capped backoff (`RECONNECT_BASE_MS`,
    `RECONNECT_CEILING_MS`). The host ends the stream when the session expires
    ([prototype-host / live-updates](../../prototype-host/live-updates/how.md)).
@@ -61,47 +69,30 @@ returning it. `projects.update(id, { status })` is the existing Restore write us
    `workspaceEmpty()` is true only after a read answered (`answered()`) with no projects at all,
    never while loading or after a failure. With `nestedProjects` off the tree keeps only the
    roots, with no work under them (Slice 81: workstreams appear only under their root).
-   The sidebar draws B's two levels from that tree and `AppShell`'s `projectPlace` input, read
-   from `NavigationContext`, which `ProjectWorkspaceShell` publishes: `rootLevelOf`
-   (`sidebar/tree-model.ts`) is the whole rule for the root level, including the loading case and
-   the current item's path drawn in where the read does not list it (Q11 (a)). A failed load keeps
-   the place (Slice 85.2 R20): `NavigationContext.publish` carries the previous place's rows into a
-   `missing`/`failed` place (still `missing`, so the document title and `projectActions` see it), and
-   `rootLevelOf` places the failed project with `treePathOf` (the root-to-project chain in the shell's
-   tree), drawing the root's workstreams from the tree after a reload, with no pages. `RootLevel.currentPath`
-   is the current item's ancestors below the root; the sidebar opens it. Not-found and undone places,
-   and a failed project the read does not list, keep no root level. Destinations mark
-   themselves with `routerLinkActive` + `ariaCurrentWhenActive`; the root level marks from the
-   place. Trap: Settings' own link needs `exact`, or every Settings child marks two items.
-   `ProjectWorkspaceShell.place` reads a new `projectId` before its load effect sets `loading`, so
-   it calls anything not yet `missing` or failed "loading"; reading `loading()` alone published
-   `missing` for a frame on every same-root move. `apps/e2e/navigation-tree.spec.ts` checks the
-   marker's bar and weight in a browser, both themes and forced colours.
-   The root level opens with an action row: Workspace (the chevron with its word since Slice 85.2 R12, named "Workspace: Home, projects and Settings") calls `showTopLevel()` and focuses the
-   current root's row (the Projects label while the read has failed or not answered); + Workstream (`data-nav-add-workstream`, the action row's end) and Choose pages… (`data-nav-choose-pages`, the page list's last row; Slice 85.2 R16, which removed the pencil `EditProjectMenu`) are drawn only when `AppShell` passes
-   `projectActions` — `navigation.hasHandlers()` and not a `missing` place (Slice 85.2 R20: a failed
-   place's handlers can do nothing until a root loads) — true while a `ProjectWorkspaceShell` is
-   mounted, since it registers `{ openPageSettings, openAddWorkstream }` and disposes them on
-   destroy — and their requests are the sidebar's `pageSettingsRequested` /
-   `addWorkstreamRequested` outputs, each with its own button, which `AppShell.toPlace` hands to the context (+ Workstream emits nothing while an archived root's reason blocks it). At desktop
-   width that button is the request's `source` and `returnFocus`; from the drawer `toPlace` closes
-   the drawer first, focuses Menu (`TopBar.menuElement()`), then calls the handler with no source
-   and Menu as `returnFocus`, since the drawer's buttons are hidden and inert behind the lift. Disclosure state is the sidebar's
-   `expanded` set: a loaded place adds its ancestors, another root starts afresh (a `missing`
-   frame keeps it). Indentation is CSS on `.tree-children`: `--space-4` per level with a hairline guide, and `--space-2` from the fifth nested list (Slice 85.2 R11, no cap); `.tree-icon` gives every row one leading icon column (empty on a page row) and `.tree-done` puts the done mark in the disclosure's trailing column. Tooltips are CSS
-   drawing a `data-tooltip` control's `aria-label`, flush under it (a gap would lose `:hover`);
-   the sidebar hides a showing one on Escape (stopping that Escape only then) and, from the
-   document, a merely hovered one; leaving or blurring clears it. Traps: `.icon-button` is 40 px, the tree's 32 px is
-   `.icon-button--sm`; a `popovertarget` menu without `position-anchor: auto` falls to the viewport
-   corner (step 1's probe); measure every addition to the initial bundle.
-   `navigation-tree.spec.ts` checks underlines, tooltips, sizes (32 and 44 px), the archived
-   colour by axe, that the archived row's name breaks only between words in the drawer, and
-   forced-colours borders.
+   The sidebar always renders Home, New project and the project tree. The project route publishes
+   its current path through `NavigationContext`. `rootLevelOf` merges that path with the live read,
+   retaining archived ancestors while current. For failed loads, `treePathOf` finds a known path
+   from the shell tree. A keyed effect opens each arriving path. Manual disclosures persist across
+   refreshes and across roots. `ProjectTreeItem` recursively renders pages and workstreams.
+   Only the active project's row offers Add page. Each root reserves two action slots so showing
+   or hiding the plus never moves the sidebar stack. The disclosure is above Add page; hover
+   and the current root's highlight cover both slots. Desktop layouts with a primary mouse use two slightly enlarged project action tracks, a little inner padding, and a small gap between project rows, even when the device also reports touch. Home, the Projects heading, and child pages keep the regular spacing. Touch-first layouts and the narrow drawer retain the larger targets. Only the row paints a hover highlight; the icon buttons keep their keyboard focus rings. A single decorative
+   sidebar fill slides to the current row after navigation and fits the full row. Reduced
+   motion places it immediately; the current link's border, weight and semantics do not move. Project branches, nested branches and the new-project form share in-flow open/close motion, with no animation under reduced motion.
+   `NavigationContext.openAddPage` forwards the
+   request to the registered project route. A desktop dialog returns focus to the plus. In a
+   drawer, `AppShell` closes the drawer before opening the dialog and returns focus to Menu.
+   Account and Settings are pinned under the sidebar's scrolling project tree, including in the phone drawer.
+   The persistent top bar builds its text breadcrumbs from the route and published project place.
+   Ancestors are links; the current leaf is text. Back and Forward traverse native page history
+   (with a fallback on browsers without the Navigation API). Project jump links replace the current entry
+   for the same project page, including between the root and explicit Home URLs. A different page or
+   task-detail state still gets its own entry. In the narrow shell, long breadcrumb labels shrink
+   inside the available track instead of widening the viewport.
 6. Below `SHELL_NARROW_QUERY` (`48rem`) `AppShell` drops the sidebar track and passes
    `menuAvailable` to `TopBar`. Menu opens the one `app-sidebar` as a modal dialog
    (`#shell-navigation`, CDK focus trap, backdrop) and inerts the top bar and `<main>`. It has no
-   visible Close (Slice 81, decision 4): the tree's action row is its top row, 44 px at drawer
-   width, and its last Tab stop is a "Close navigation" button visually hidden until focused. It
+   visible Close (Slice 81, decision 4): Home comes first and its last Tab stop is a "Close navigation" button visually hidden until focused. It
    opens with the current item scrolled into view and wears the lift's plane, blur, shadow and
    entrance, handed to the sidebar through `--plane-pane-*`.
    Escape inside it, Close navigation and the backdrop return focus to Menu; a plain activation of any link
@@ -161,7 +152,7 @@ caller can move elsewhere on a commit.
 | `DocumentTitle` | injectable (`TitleStrategy`) | Document titles, most specific first (Slice 81) | [API](../../../api/injectables/DocumentTitle.html) |
 | `NavigationContext`, `ProjectPlace`, `ProjectPlaceHandlers` | injectable / interfaces | The project route's place for the tree, and its handlers (Slice 81) | [API](../../../api/injectables/NavigationContext.html) |
 | `ShellStore`, `ProjectTreeNode` | injectable / interface | The project tree; `createProject` | [API](../../../api/injectables/ShellStore.html) |
-| `SHELL_COMMANDS`, `ShellCommands` | token / interface | What a routed page may ask of the shell: `workspaceEmpty`, `requestCreate()`, `refreshProjects()` (the tree's quiet re-read, awaited before a new workstream opens); `AppShell` provides it as itself | [API](../../../api/interfaces/ShellCommands.html) |
+| `SHELL_COMMANDS`, `ShellCommands` | token / interface | What a routed page may ask of the shell: `workspaceEmpty`, `requestCreate()`, `refreshProjects()` (the tree's quiet re-read, awaited before a new page opens); `AppShell` provides it as itself | [API](../../../api/interfaces/ShellCommands.html) |
 
 ## Dependencies
 
@@ -171,7 +162,7 @@ caller can move elsewhere on a commit.
 - [prototype-host / api](../../prototype-host/api/overview.md) and
   [live-updates](../../prototype-host/live-updates/overview.md) — over HTTP.
 - `@angular/core`, `router`, `common`.
-- `shared/components/icon` (slice 72) — the sidebar's New project plus, Workspace's chevron and + Workstream's plus.
+- `shared/components/icon` (slice 72) — the sidebar's New project plus, project disclosures and Add page.
   It imports nothing from `core`, `features` or `prototype`.
 - `shared/feedback` — `ToastSlot` ownership used by `ReceiptToast` and suppression in the phone
   navigation drawer; the shell renders `PinnedFailureSlot` inside `.workspace`, which finds that
@@ -251,4 +242,4 @@ input-free redirects do nothing. route-focus.spec.ts pins the policy and async l
 native route journeys are in apps/e2e/lifts.spec.ts. The service imports no feature and
 never reads project navigation state; the explicit Archive request remains in projects.
 
-*Slice 82.2.* `Sidebar` follows a level flip with focus only when a tree link held it or just dropped it (`treeDroppedFocus`, cleared by any press); the creation form and an inert drawer are left alone. The top level inside a project starts with "Back to &lt;root&gt;" (`goBack()`). On touch the drawer shows its Close navigation button, and the backdrop is `aria-hidden`.
+The current path includes the base-page marker even for archived items missing from the live tree.

@@ -15,8 +15,8 @@ export interface InsertionIntent {
 /**
  * A placement affordance: an add-section overlay, or a static host for the labelled end action (§27).
  *
- * Slice 85.5, add section A (design reviews 1 and 2): nothing at rest on a fine pointer; on hover or focus a hairline
- * (`before` only, its ends fading) and a 24 px plus chip, the one accent, fade in with no size jump. A grid gap is a
+ * Slice 85.5, add section A (design reviews 1 and 2): on fine pointers, proximity reveals the plus;
+ * hovering the plus itself or focusing it draws the hairline (`before` only), without shifting layout. A grid gap is a
  * dashed ghost cell holding the chip, on hover or focus. On touch the row between sections is the canvas's 44 px gap,
  * holding a 32 px "Add section" pill clear of both cards; grid gaps offer no pill there (round 2, item 9).
  */

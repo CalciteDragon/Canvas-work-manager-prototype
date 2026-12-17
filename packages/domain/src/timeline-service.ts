@@ -31,7 +31,7 @@ export class TimelineService {
     const [sections, pages] = await Promise.all([this.dependencies.sections.list(), this.dependencies.pages.list()]);
 
     for (const project of descendants) {
-      if (project.targetDate !== undefined) {
+      if (!project.basePage && project.targetDate !== undefined) {
         const page = pages.find(({ projectId: ownerId, kind }) => ownerId === project.id && kind === 'work');
         items.push({ id: project.id, kind: 'sub-project', title: project.name, startDate: project.targetDate, endDate: project.targetDate, status: project.status,
           ...(page === undefined ? {} : { link: { projectId: project.id, pageKind: page.kind } }),
@@ -57,7 +57,7 @@ export class TimelineService {
       }
     }
 
-    if (root.targetDate !== undefined) {
+    if (!root.basePage && root.targetDate !== undefined) {
       const earliest = items.reduce<string | undefined>((value, item) => value === undefined || item.startDate < value ? item.startDate : value, undefined);
       items.push({
         id: root.id,

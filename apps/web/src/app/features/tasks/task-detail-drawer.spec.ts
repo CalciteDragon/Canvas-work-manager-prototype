@@ -318,10 +318,10 @@ it('says its edits save automatically (Slice 75, L3-008)', async () => {
       const { fixture, element } = await render();
       expect(element.querySelector('[data-task-owner]')).toBeNull();
       expect(element.textContent).not.toContain('project-a');
-      fixture.componentRef.setInput('owner', { kind: 'Workstream', name: 'Kitchen' });
+      fixture.componentRef.setInput('owner', { kind: 'Work item', name: 'Kitchen' });
       await fixture.whenStable();
       const owner = element.querySelector('[data-task-owner]')!;
-      expect(owner.querySelector('dt')?.textContent?.trim()).toBe('Workstream');
+      expect(owner.querySelector('dt')?.textContent?.trim()).toBe('Work item');
       expect(owner.querySelector('dd')?.textContent?.trim()).toBe('Kitchen');
       fixture.componentRef.setInput('owner', { kind: 'Project', name: 'Client migration' });
       await fixture.whenStable();

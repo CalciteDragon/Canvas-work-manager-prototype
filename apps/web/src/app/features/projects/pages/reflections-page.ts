@@ -1,3 +1,4 @@
+import { ProjectJump } from '../../../shared/projects/project-jump';
 import { ChangeDetectionStrategy, Component, ViewChild, computed, effect, inject, input, signal } from '@angular/core';
 import { hiddenCountSentence } from './hidden-count';
 import { RouterLink } from '@angular/router';
@@ -16,16 +17,21 @@ import { projectStatusLabel } from '../../../shared/projects/project-status-labe
 import { taskStatusLabel } from '../../tasks/task-meta';
 import { InstantPipe } from '../../../shared/dates/date-words.pipe';
 
+let nextJournal = 0;
+
 /** §36's root-wide Reflections page: one composer, a completed-work picker and the journal feed. */
 @Component({
   selector: 'app-reflections-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReflectionComposer, RouterLink, FailureMessage, InstantPipe],
+  imports: [ReflectionComposer, RouterLink, ProjectJump, FailureMessage, InstantPipe],
   providers: [ReflectionsPageStore],
   templateUrl: './reflections-page.html',
   styleUrl: './reflections-page.scss',
 })
 export class ReflectionsPage implements ProjectPageRenderer {
+  /** Embedded journals on child pages use the root Home container. */
+  readonly embedded = input(false);
+  protected readonly instance = ++nextJournal;
   readonly projectId = input.required<ProjectId>();
   readonly pageId = input.required<ProjectPageId>();
   readonly projectLayoutMode = input<ProjectLayoutMode>('flow');
@@ -68,7 +74,7 @@ export class ReflectionsPage implements ProjectPageRenderer {
   }
 
   subjectLabel(subject: ReflectionSubjectView): string {
-    return `${subject.name} · ${subject.kind === 'task' ? 'Task' : 'Workstream'}`;
+    return `${subject.name} · ${subject.kind === 'task' ? 'Task' : 'Work item'}`;
   }
 
   removeSubject(): void {

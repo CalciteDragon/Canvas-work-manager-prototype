@@ -126,3 +126,7 @@ recovers focus only when navigation lost it. Always moving to a heading would ra
 fragments and the phone drawer's existing main hand-off. Waiting for a rendered heading handles
 asynchronous project reads, and a bounded main fallback avoids waiting indefinitely. The rule
 knows no feature, which preserves core's boundary.
+
+Slice 89 — [Named pages in one project tree](../../../decisions/2026-12-named-project-pages.md).
+
+Slice 89 — [Account, appearance and explicit sign-in](../../../decisions/2026-12-workspace-account-access.md).

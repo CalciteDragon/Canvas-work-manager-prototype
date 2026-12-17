@@ -65,9 +65,9 @@ export class ArchivedProjectsPage {
         // `load` starts a new history generation, which closes a shown toast, so it comes first;
         // the toast's Undo reads "saving" until the read answers.
         this.history.load(restoredId);
-        this.toast.show(restoredProjectFeedback(project.name, status, this.store.restoredCascadeCount()), report ?? undefined, () => {
+        this.toast.show(restoredProjectFeedback(project.name, project.basePage ? null : status, this.store.restoredCascadeCount()), report ?? undefined, () => {
           const rows = this.host.nativeElement.querySelectorAll<HTMLElement>('[data-archived-project]');
-          return rows[index]?.querySelector<HTMLElement>('[data-restore-status]:not(:disabled)') ?? this.heading()?.nativeElement ?? null;
+          return rows[index]?.querySelector<HTMLElement>(':is([data-restore-status], [data-restore-action]:only-child):not(:disabled)') ?? this.heading()?.nativeElement ?? null;
         });
         this.changeDetector.detectChanges();
         if (owned) await this.focusRenderedToast(owner);
@@ -140,7 +140,7 @@ export class ArchivedProjectsPage {
       retry.focus();
       return;
     }
-    const statuses = [...host.querySelectorAll<HTMLElement>('[data-restore-status]:not(:disabled)')];
+    const statuses = [...host.querySelectorAll<HTMLElement>(':is([data-restore-status], [data-restore-action]:only-child):not(:disabled)')];
     (statuses[Math.min(Math.max(index, 0), statuses.length - 1)] ?? this.heading()?.nativeElement)?.focus();
   }
 }

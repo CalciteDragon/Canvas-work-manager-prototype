@@ -1,0 +1,11 @@
+@mixin hover-outline {
+  @media (hover: hover) and (pointer: fine) {
+    transition: border-color var(--duration-fast) var(--ease-out);
+
+    &:hover { border-color: var(--canvas-card-hover-edge); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}

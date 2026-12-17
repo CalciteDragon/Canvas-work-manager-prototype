@@ -126,3 +126,5 @@ the activity feed, which stacks the same way in `activity-feed.scss`
 *Slice 81.1 (R2.1).* `.dashboard` sets no padding: the shell's workspace padding is Home's one gutter, so at 375
 the grid is the workspace's content width (327 px from x=24, not 263 px from x=56) and at 1440 Home's heading starts
 where a project page's header card does ([decision](../../../decisions/2026-12-pages-keep-one-gutter.md)).
+
+The Upcoming widget mixes upcoming task links with dated root projects and work items in one chronological list. It uses the same UTC calendar window as the task projection and excludes plain pages, archived and completed projects. Older dashboard responses without project deadlines still render their task rows.

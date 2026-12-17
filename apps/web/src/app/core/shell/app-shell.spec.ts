@@ -1,3 +1,4 @@
+import { ThemeService } from '../theme/theme-service';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { CdkScrollable } from '@angular/cdk/scrolling';
@@ -15,6 +16,7 @@ import { ToastSlot } from '../../shared/feedback/toast-slot';
 
 const render = async (options: Parameters<typeof shellTestProviders>[0] = {}) => {
   TestBed.configureTestingModule({ imports: [AppShell], providers: shellTestProviders(options) });
+  TestBed.inject(ThemeService); // Both app initializers construct it before rendering the shell.
   const fixture: ComponentFixture<AppShell> = TestBed.createComponent(AppShell);
   await fixture.whenStable();
   return fixture.nativeElement as HTMLElement;
@@ -136,7 +138,7 @@ describe('AppShell', () => {
     context.publish({ projectId: root.id, status: 'ready', root, ancestors: [], current: root, pages: [{ kind: 'todos', label: 'Todos' }], currentKind: 'todos', addBlockedReason: null });
     await fixture.whenStable();
     expect(element.querySelector('app-sidebar [data-nav-root]')?.textContent).toContain('Personal workspace');
-    expect(element.querySelector('app-sidebar [data-nav-page="todos"]')?.getAttribute('aria-current')).toBe('page');
+    expect(element.querySelector('app-sidebar [data-nav-root]')?.getAttribute('aria-current')).toBe('location');
 
     await TestBed.inject(Router).navigateByUrl('/');
     await fixture.whenStable();
@@ -149,16 +151,16 @@ describe('AppShell', () => {
     const root = { id: 'project-1' as ProjectId, name: 'Personal workspace', status: 'active' as const };
     const { fixture, element } = await renderShell({ projects: [ProjectSchema.parse({ id: root.id, workspaceId: 'workspace-demo', kind: 'root', name: root.name, status: 'active', projectLayoutMode: 'flow', createdAt: '2026-08-01T16:00:00.000Z', updatedAt: '2026-08-01T16:00:00.000Z' })] });
     const context = TestBed.inject(NavigationContext);
-    context.register({ openPageSettings: vi.fn(), openAddWorkstream: vi.fn() });
+    context.register({ openAddPage: vi.fn() });
 
     context.publish({ projectId: root.id, status: 'ready', root, ancestors: [], current: root, pages: [], currentKind: 'home', addBlockedReason: null });
     await fixture.whenStable();
-    expect(element.querySelector('app-sidebar [data-nav-add-workstream]')).not.toBeNull();
+    expect(element.querySelector('app-sidebar [data-nav-add-page]')).not.toBeNull();
 
     context.publish({ projectId: root.id, status: 'missing', missingReason: 'failed', root: null, ancestors: [], current: null, pages: [], currentKind: null, addBlockedReason: null });
     await fixture.whenStable();
     expect(element.querySelector('app-sidebar [data-nav-root]')).not.toBeNull();
-    expect(element.querySelector('app-sidebar [data-nav-add-workstream], app-sidebar [data-nav-choose-pages]')).toBeNull();
+    expect(element.querySelector('app-sidebar [data-nav-add-page], app-sidebar [data-nav-choose-pages]')).toBeNull();
   });
 
   it('keeps the explicit theme when a different persona loads (§22)', async () => {
@@ -408,12 +410,12 @@ describe('AppShell — the phone navigation drawer (Slice 58)', () => {
     expect(q('[data-skip-link]')?.hasAttribute('inert')).toBe(true);
   });
 
-  it('has no Close button: the action row opens the drawer and Close navigation is its last Tab stop', async () => {
+  it('Home opens the drawer and Close navigation is its last Tab stop', async () => {
     const { q, openDrawer } = await renderAt(true);
     const context = TestBed.inject(NavigationContext);
     const root = { id: 'project-1' as ProjectId, name: 'Personal workspace', status: 'active' as const };
     context.publish({ projectId: root.id, status: 'ready', root, ancestors: [], current: root, pages: [], currentKind: 'home', addBlockedReason: null });
-    context.register({ openPageSettings: () => {}, openAddWorkstream: () => {} });
+    context.register({ openAddPage: () => {} });
     await openDrawer();
 
     const drawer = q('#shell-navigation')!;
@@ -421,8 +423,8 @@ describe('AppShell — the phone navigation drawer (Slice 58)', () => {
     expect(buttons.filter((button) => (button.getAttribute('aria-label') ?? button.textContent!.trim()) === 'Close')).toEqual([]);
     expect(q('[data-shell-drawer-close]')).toBeNull();
     const focusable = [...drawer.querySelectorAll<HTMLElement>('a[href], button')].filter((element) => !element.closest('[popover]'));
-    expect(focusable[0]!.hasAttribute('data-nav-up')).toBe(true);
-    expect(focusable[1]!.hasAttribute('data-nav-add-workstream')).toBe(true);
+    expect(focusable[0]!.hasAttribute('data-nav-item')).toBe(true);
+    expect(focusable[1]!.hasAttribute('data-new-project')).toBe(true);
     const last = focusable.at(-1)!;
     expect(last.hasAttribute('data-shell-drawer-dismiss')).toBe(true);
     expect(last.textContent!.trim()).toBe('Close navigation');
@@ -463,13 +465,12 @@ describe('AppShell — the phone navigation drawer (Slice 58)', () => {
     }
   });
 
-  // Slice 85.2 R16: + Workstream and Choose pages… are the requests' anchors (Slice 81, step 6, for the pencil).
-  describe('the tree’s two actions reach the project shell’s handlers', () => {
+  describe('the Add page action reaches the project shell', () => {
     const withPlace = () => {
       const context = TestBed.inject(NavigationContext);
       const root = { id: 'project-1' as ProjectId, name: 'Personal workspace', status: 'active' as const };
       context.publish({ projectId: root.id, status: 'ready', root, ancestors: [], current: root, pages: [], currentKind: 'home', addBlockedReason: null });
-      const handlers = { openPageSettings: vi.fn(), openAddWorkstream: vi.fn() };
+      const handlers = { openAddPage: vi.fn() };
       context.register(handlers);
       return handlers;
     };
@@ -480,8 +481,7 @@ describe('AppShell — the phone navigation drawer (Slice 58)', () => {
     };
 
     it.each([
-      ['openPageSettings', '[data-nav-choose-pages]'],
-      ['openAddWorkstream', '[data-nav-add-workstream]'],
+      ['openAddPage', '[data-nav-add-page]'],
     ] as const)('at desktop width, %s gets its control as source and focus return', async (handler, item) => {
       const { q, stable } = await renderAt(false);
       const handlers = withPlace();
@@ -492,8 +492,7 @@ describe('AppShell — the phone navigation drawer (Slice 58)', () => {
     });
 
     it.each([
-      ['openPageSettings', '[data-nav-choose-pages]'],
-      ['openAddWorkstream', '[data-nav-add-workstream]'],
+      ['openAddPage', '[data-nav-add-page]'],
     ] as const)('in the drawer, %s closes the drawer first and gets no source with Menu as focus return', async (handler, item) => {
       const { q, stable, openDrawer } = await renderAt(true);
       const handlers = withPlace();
@@ -522,7 +521,6 @@ describe('AppShell — the phone navigation drawer (Slice 58)', () => {
   });
 
   it.each([
-    ['a destination', 'Settings'],
     ['the route already current, where the router emits no navigation', 'Home'],
   ])('closes after choosing %s and focuses the workspace', async (_case, label) => {
     const { element, q, stable, openDrawer } = await renderAt(true);
@@ -767,12 +765,12 @@ describe('AppShell — the phone navigation drawer (Slice 58)', () => {
 
   it('leaves focus alone when narrowing and it was not in the sidebar', async () => {
     const { q, stable } = await renderAt(false);
-    q('[data-theme-toggle]')!.focus();
+    q('[data-page-back]')!.focus();
 
     media!.flip(true);
     await stable();
 
-    expect(document.activeElement).toBe(q('[data-theme-toggle]'));
+    expect(document.activeElement).toBe(q('[data-page-back]'));
   });
 
   it('stops listening to the query when destroyed', async () => {

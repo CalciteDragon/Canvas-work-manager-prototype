@@ -1,13 +1,13 @@
+import { ProjectJump } from '../../../shared/projects/project-jump';
 import { CdkDragHandle } from '@angular/cdk/drag-drop';
 import { NgComponentOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, input, linkedSignal, output, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, computed, effect, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { SECTION_FRAME_NAME } from '../sections/section-frame-name';
 import {
   shortcutNameOf,
   type ProjectLayoutMode,
   type ResolvedSectionShortcut,
-  type SectionColumnSpan,
   type SectionConfig,
   type SectionShortcutId,
 } from '@cwm/contracts';
@@ -19,10 +19,8 @@ import type { Failure } from '../../../shared/feedback/failure';
 import { PinnedFailureDirective } from '../../../shared/feedback/pinned-failure.directive';
 import { toolbarKeydown, toolbarFocusin } from '../canvas-chrome/toolbar-keys';
 import { moveDirectionFor } from '../canvas-chrome/move-keys';
-import { coarsePointer } from '../canvas-chrome/coarse-pointer';
 import { FLOW_MOVE_HINT, MoveHint } from '../canvas-chrome/move-hint';
-import { SectionToolsMenu, type SectionToolItem, type SectionWidthChoice } from '../canvas-chrome/section-tools-menu';
-import { WidthMenu, type WidthMenuClose } from '../canvas-chrome/width-menu';
+import { type SectionToolItem } from '../canvas-chrome/section-tools-menu';
 import type { OwnerLink } from '../../../shared/projects/task-link';
 import { shortcutSourceLocation } from './shortcut-source-location';
 
@@ -32,7 +30,7 @@ let nextWidthId = 0;
 @Component({
   selector: 'app-shortcut-frame',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CdkDragHandle, NgComponentOutlet, RouterLink, Icon, FailureMessage, PinnedFailureDirective, SectionToolsMenu, WidthMenu, MoveHint],
+  imports: [CdkDragHandle, NgComponentOutlet, RouterLink, ProjectJump, Icon, FailureMessage, PinnedFailureDirective, MoveHint],
   templateUrl: './shortcut-frame.html',
   styleUrl: './shortcut-frame.scss',
   // Content names itself from what this frame displays (slice 72, L5-004).
@@ -49,8 +47,6 @@ export class ShortcutFrame {
   /** First or last on its canvas (Slice 85.1 R8). */
   readonly first = input(false);
   readonly last = input(false);
-  /** Slice 85.1 R8: on touch the tool row is one "Section" button and its menu. */
-  protected readonly touch = coarsePointer();
   /** A shortcut's menu: Collapse, Move up, Move down, Remove (Slice 85.1 R8). */
   readonly toolItems = computed<readonly SectionToolItem[]>(() => {
     // Slice 85.2 K2: Collapse is described by its error while it shows, as the desktop button is.
@@ -73,37 +69,19 @@ export class ShortcutFrame {
    */
   readonly readOnly = input(false);
 
-  /**
-   * The canvas's layout where this placement's width can change here (Slice 85.5: not read-only, 48rem or wider), or
-   * `null`: a fine pointer's toolbar then has a Width tool, touch's Section menu a Width submenu (WCAG 2.5.7).
-   */
+  /** Grid shows the grip's move hint; Flow uses its keyboard-only description. */
   readonly widthMode = input<ProjectLayoutMode | null>(null);
-  /** A new width from the Width menu, which the canvas commits as a resize. */
-  readonly widthChosen = output<SectionColumnSpan>();
-  protected readonly widthChoice = computed<SectionWidthChoice | null>(() => {
-    const mode = this.widthMode();
-    return mode === null ? null : { mode, span: this.shortcut().columnSpan };
-  });
-  protected readonly widthAnchor = `--width-${nextWidthId++}`;
   /** The grid grip's hint (Slice 85.5 step 6a): its id, and whether Escape hid it until the grip loses focus. */
   protected readonly moveHintId = `move-hint-${nextWidthId++}`;
   /** Flow's grip description (a visually hidden text; grid shows `MoveHint`). */
   protected readonly flowMoveHint = FLOW_MOVE_HINT;
   protected readonly moveHintDismissed = signal(false);
-  /** Choosing or going back returns focus to the Width tool; a light dismiss leaves it where the pointer put it. */
-  protected widthClosed(reason: WidthMenuClose): void {
-    if (reason !== 'dismiss') this.widthTool()?.nativeElement.focus();
-  }
-  protected readonly widthMenu = viewChild(WidthMenu);
-  private readonly widthTool = viewChild<ElementRef<HTMLElement>>('widthTool');
   /**
    * The label of the source's page when that optional root page is switched off (82.3 R1.2), else
    * `null`. The canvas works it out from the workspace store; while it is set the frame says why the
    * source can't be opened and draws no Open source. The content still renders read-only.
    */
   readonly sourcePageOff = input<string | null>(null);
-  /** The root that owns the source page's switch: shortcut sources share the root, so the path's first step. */
-  readonly rootName = computed(() => this.shortcut().breadcrumb[0] ?? this.shortcut().sourceProjectName);
 
   readonly collapseToggled = output<{ id: SectionShortcutId; collapsed: boolean }>();
   readonly moveRequested = output<'previous' | 'next'>();
@@ -158,7 +136,10 @@ export class ShortcutFrame {
     ...(this.sourceDefinition()?.summary ? { reportSummary: this.reportSummary } : {}),
   }));
 
+  protected readonly contentMotionReady = signal(false);
+
   constructor() {
+    afterNextRender(() => this.contentMotionReady.set(true));
     // Roving focus may have left Collapse at -1 while Move or Remove held the stop; those go now.
     effect(() => {
       if (!this.readOnly()) return;

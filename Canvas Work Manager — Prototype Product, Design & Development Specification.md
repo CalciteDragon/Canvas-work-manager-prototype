@@ -775,6 +775,8 @@ without authentication infrastructure.
 
 # 18. Prototype Authentication Contract
 
+**Slice 89.** Hosted anonymous visits and expired sessions show an explicit sign-in screen. Refreshing after sign-out must not start AuthKit automatically.
+
 Application code should still depend on:
 
 ```ts
@@ -973,6 +975,8 @@ This allows broad visual experiments without rewriting component CSS.
 
 # 23. Application Shell
 
+**Slice 89.** The top-right gear opens Settings, including Light, Dark and Match device. The profile link opens Account. The single sidebar keeps Home and all live projects visible, expanding multiple roots inline. This replaces the two-level tree described below. The selected page fill slides to its new sidebar row unless reduced motion is on. Project page panes have a 250 px minimum height.
+
 Desktop-first layout:
 
 ```text
@@ -993,17 +997,11 @@ Sidebar:
 Home
 
 Projects
-  Project A
+  Project A  +
+    Page
+    Workstream
   Project B
   Project C
-
-Calendar
-
-Search
-
-────────
-
-Settings
 ```
 
 Project hierarchy should optionally expand inline.
@@ -1293,6 +1291,8 @@ See [the dashboard layout decision](docs/decisions/2026-08-dashboard-layout-and-
 ---
 
 # 26. Project Page Design
+
+**Slice 89.** Use the active root’s plus to create a named base page. More → Make workstream turns on status, progress and dates while keeping the URL, canvas and history. This replaces the optional-page picker and direct Add workstream flow. Old page links remain readable.
 
 The project page is the central product experience.
 
@@ -2090,7 +2090,7 @@ Recent Activity
 ```
 
 *Slice 66 retires Sub-Projects from the historical Prototype list above; the current registered
-types are the six listed below.*
+types are the eight listed below.*
 
 *Slice 75.* A Recent Activity row that arrives after the feed's first render fades in with
 opacity only. Its growth no longer moves a section below it that is being worked in (§27).
@@ -2099,8 +2099,7 @@ Adding a new section type should require minimal changes outside its own feature
 
 ## Which pages accept sections
 
-Six types are registered today: Markdown, Task List, Progress, Reflections,
-Timeline and Recent Activity. Markdown stores exact source in `config.markdown`;
+Eight types are registered today. Markdown, Task List, Progress, Reflections, Timeline and Recent Activity are joined by Todos and Journal, reusable root-wide views. Markdown stores exact source in `config.markdown`;
 its deferred body offers Edit, Source/Preview and explicit Save/Cancel. Unchanged Save and
 Cancel write nothing, refusal keeps the draft, and live updates retain it with a replacement
 notice. Unreadable config cannot be overwritten here and shows only the guidance note. *Amended in Slice
@@ -2146,6 +2145,8 @@ Reflections renderer; both remain derived/page-owned surfaces as shown above.*
 ---
 
 # 31. Project Section Frame
+
+**Slice 89.** Project details opens a modal archive for the whole root, including from a child canvas. Closing it keeps the underlying page and any details draft.
 
 Every section renders inside the same frame.
 
@@ -2570,6 +2571,8 @@ One of the prototype's explicit goals is determining whether all five are useful
 
 # 34. Task Interactions
 
+**Slice 89.** A Todos section spans the project tree. A base page contributes tasks but becomes a work item only after promotion.
+
 Support:
 
 ```text
@@ -2683,13 +2686,12 @@ Rows show their completion state and **stay on the list once finished** — comp
 cancelled, since a task that was dropped is part of the week's record too, and a chronology
 that erases what happened is a worse record than one that shows it. Archived entities, and
 anything beneath an archived ancestor, are excluded. Every row carries an origin breadcrumb
-and links to its canonical owner; completing one there and completing it here are the same
-operation on the same row. A task row also offers **Delete**, including when finished; this archives
+and links to its canonical owner. Work items display status without a Complete button. A task
+completed here is the same canonical task as on its own page. A task row also offers **Delete**, including when finished; this archives
 the canonical task and removes it from the projection until it is restored.
 For a descendant-owned task or unit of work, a separate named link opens that owner's
 existing header history (§26); it does not change the canonical row link. Since Slice 74 a
-committed Delete or workstream Complete also opens a toast with its own receipt Undo. Workstream
-Complete offers Open owner; Delete offers Open archive.
+committed Delete opens a toast with its own receipt Undo and Open archive.
 
 There is no drag ordering on Todos. The order is the chronology.
 
@@ -2703,7 +2705,7 @@ task) and the ordinal id. Reading the chronology does not require the Todos tab 
 enabling a page is navigation state, not a content permission. *Amended 2026-10-01, Slice 61:*
 task completion is reversible through a checkbox on Todos as well as the Task List. Done tasks
 can be unchecked to reopen to `todo`; cancelled tasks have no toggle. Workstream completion
-remains one-way on Todos and reopening uses its header. Rows still link to their canonical canvas,
+is changed from its own project page, not from Todos. Rows still link to their canonical canvas,
 at the owning container for a task
 ([entry](docs/decisions/2026-09-todos-chronology-and-canonical-navigation.md)). *Amended
 2026-11-04, Slice 79:* for an archived root the query answers `items: []` plus `hiddenItemCount`,

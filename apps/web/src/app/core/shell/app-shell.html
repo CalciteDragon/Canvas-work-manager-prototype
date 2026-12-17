@@ -6,7 +6,11 @@
 
   <app-top-bar
     class="top"
-    [identity]="store.identity()"
+    [path]="path()"
+    [canGoBack]="travel.directions().back"
+    [canGoForward]="travel.directions().forward"
+    (backRequested)="travel.back()"
+    (forwardRequested)="travel.forward()"
     [menuAvailable]="narrow()"
     [menuOpen]="drawerOpen()"
     [attr.inert]="drawerOpen() ? '' : null"
@@ -46,6 +50,7 @@
     >
       <app-sidebar
         class="drawer__nav"
+        [userName]="store.identity()?.user?.name ?? null"
         [projectTree]="store.projectTree()"
         [failure]="store.error()"
         [loading]="store.loading()"
@@ -55,11 +60,10 @@
         [projectActions]="projectActions()"
         (createRequested)="createProject($event)"
         (retryRequested)="store.load()"
-        (pageSettingsRequested)="toPlace($event, 'openPageSettings')"
-        (addWorkstreamRequested)="toPlace($event, 'openAddWorkstream')"
+        (addPageRequested)="toPlace($event)"
       />
       @if (drawerOpen()) {
-        <!-- Slice 81 (decision 4): the tree's action row is the drawer's top row, and the last Tab
+        <!-- Slice 81 (decision 4): Home is the drawer’s top row, and the last Tab
              stop dismisses. At a fine pointer it is visually hidden until it has focus (the skip
              link's pattern); on touch it is always shown, full width (Slice 82.2 R2.2). The
              backdrop is aria-hidden, so assistive tech hears this one Close. -->

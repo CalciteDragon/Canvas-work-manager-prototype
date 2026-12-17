@@ -98,20 +98,12 @@ test('J2: a switched-off source says so, and every fallback notices', async ({ p
   await expect(notice(page)).toContainText('Archive is Home renovation’s');
 });
 
-test('J3: the root’s first page has one name in page settings and shortcut sources', async ({ page }) => {
+test('J3: the root’s first page has one name in the tree and shortcut sources', async ({ page }) => {
   await seed('nested-projects');
   await page.goto(KITCHEN);
-  await page.locator('app-sidebar').getByRole('button', { name: 'Choose pages…', exact: true }).click();
-  const settings = page.locator('[data-project-page-manager]');
-  const required = settings.locator('[data-page-toggle-kind="home"]');
-  await expect(required.locator('span')).toHaveText('Home renovation');
-  await expect(required).toContainText('Required');
-  await expect(settings.getByRole('checkbox', { name: 'Home renovation is required', exact: true })).toBeVisible();
-  for (const text of await settings.locator('[data-page-toggle-kind] > span').allTextContents()) expect(text.trim()).not.toBe('Home');
-  await expect(settings.getByRole('checkbox', { name: 'Show Archive in navigation', exact: true })).toBeVisible();
-  await expect(settings.getByText('Archive stays open from More › Open archive.')).toBeVisible();
-  await expect(settings.getByRole('checkbox', { name: 'Show Reflections page', exact: true })).toBeVisible();
-  await page.keyboard.press('Escape');
+  await expect(page.locator('app-sidebar [data-nav-root]')).toHaveAccessibleName('Home renovation');
+  await expect(page.locator('app-sidebar [data-nav-add-page]')).toBeVisible();
+  await expect(page.locator('[data-project-page-manager]')).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Add section', exact: true }).first().click();
   await page.getByRole('button', { name: /^(Add shortcut|Shortcut)$/ }).click();
@@ -133,12 +125,12 @@ test('J4: an Undo refusal quotes once, names no ids and says the real repair', a
   await api.post('/api/projects', { workspaceId: 'workspace-demo', kind: 'subproject', parentProjectId: 'project-legacy', name: 'Old boxes' });
   await page.goto('/projects/project-legacy');
   await expect(heading(page)).toHaveText('Legacy attic');
-  await expect(page.locator('[data-history-undo]')).toHaveAttribute('aria-label', 'Undo: Restored "Legacy attic" and 1 workstream');
+  await expect(page.locator('[data-history-undo]')).toHaveAttribute('aria-label', 'Undo: Restored "Legacy attic" and 1 work item');
 
-  const { response } = await undoFromHeader(page, 'Restored "Legacy attic" and 1 workstream');
+  const { response } = await undoFromHeader(page, 'Restored "Legacy attic" and 1 work item');
   expect(response.ok()).toBe(false);
   const details = await toastDetails(page);
-  await expect(details).toContainText('Restored “Legacy attic” and 1 workstream. It can’t be undone: something it changed has changed since.');
+  await expect(details).toContainText('Restored “Legacy attic” and 1 work item. It can’t be undone: something it changed has changed since.');
   await expect(details.locator('li')).toHaveText(['Old boxes is live inside it, so it can’t go back to archived. Archive or move Old boxes, then try Undo again.']);
   await expect(details).not.toContainText(/\[project-/);
 });
@@ -170,7 +162,7 @@ test('J5: every restore toast says Restored X as S., Go to it and Undo', async (
   await page.goto(`${RENOVATION}/pages/archive`);
   await page.locator('[data-archived-item][data-archived-id="project-kitchen"] [data-restore-action]').click();
   await expect(toast.locator('.toast__message')).toHaveText('Restored Kitchen as Active.');
-  await expect(await toastDetails(page)).toContainText('1 workstream came back as it was.');
+  await expect(await toastDetails(page)).toContainText('1 item came back as it was.');
 });
 
 test('J6: one casing per status, and the restore says Restored', async ({ page }) => {
@@ -188,10 +180,10 @@ test('J6: one casing per status, and the restore says Restored', async ({ page }
   await expect(banner(page)).toHaveCount(0);
   // At 1440 the facts are always shown; the Details toggle is a narrow-width control.
   await expect(page.locator('[data-project-status]')).toHaveText('On hold');
-  await page.getByRole('button', { name: /^More (project|workstream) actions$/ }).click();
+  await page.getByRole('button', { name: /^More (project|work item|page) actions$/ }).click();
   await expect(page.locator('[data-project-status-option]')).toHaveText(['Planning', 'Active', 'On hold', 'Completed']);
   await page.keyboard.press('Escape');
-  await expect(page.locator('[data-history-undo]')).toHaveAttribute('aria-label', 'Undo: Restored "Home renovation" and 3 workstreams');
+  await expect(page.locator('[data-history-undo]')).toHaveAttribute('aria-label', 'Undo: Restored "Home renovation" and 3 work items');
 });
 
 test('J7: an archived root’s Todos shows the hidden count alone, and one archived item is "1 item"', async ({ page }) => {
@@ -215,13 +207,13 @@ test('J8: a late archive refusal says nothing was archived and why', async ({ pa
   await page.goto(KITCHEN);
   await expect(heading(page)).toHaveText('Kitchen');
   await page.waitForLoadState('networkidle');
-  await page.getByRole('button', { name: /^More (project|workstream) actions$/ }).click();
-  await page.getByRole('menuitem', { name: /^Archive (project|workstream)…$/ }).click();
+  await page.getByRole('button', { name: /^More (project|work item|page) actions$/ }).click();
+  await page.locator('[data-project-archive]').click();
   await expect(page.locator('[data-project-archive-confirm]')).toBeVisible();
   await api.post('/api/projects', { workspaceId: 'workspace-demo', kind: 'subproject', parentProjectId: 'project-kitchen', name: 'Late drawers' });
   await page.locator('[data-project-archive-confirm-yes]').click();
   await expect(page.locator('[data-project-write-error]')).toContainText(
-    'Nothing was archived: the workstreams under “Kitchen” changed since the list was shown. Choose Archive again to see the current list.',
+    'Nothing was archived: the work items under “Kitchen” changed since the list was shown. Choose Archive again to see the current list.',
   );
 });
 
@@ -230,27 +222,27 @@ test('J10: the current item shows its own workstreams, and Legacy shelving comes
   const tree = page.locator('app-sidebar');
   await page.goto(KITCHEN);
   await expect(heading(page)).toHaveText('Kitchen');
-  await expect(tree.getByRole('button', { name: 'Hide Kitchen’s workstreams', exact: true })).toHaveAttribute('aria-expanded', 'true');
+  await expect(tree.getByRole('button', { name: 'Hide Kitchen’s pages', exact: true })).toHaveAttribute('aria-expanded', 'true');
   await expect(tree.getByRole('link', { name: 'Cabinets', exact: true })).toBeVisible();
 
   await api.post('/api/projects', { workspaceId: 'workspace-demo', kind: 'subproject', parentProjectId: 'project-kitchen', name: 'Pantry shelves' });
   await expect(tree.getByRole('link', { name: 'Pantry shelves', exact: true })).toBeVisible();
 
-  await tree.getByRole('button', { name: 'Hide Kitchen’s workstreams', exact: true }).click();
-  await expect(tree.getByRole('button', { name: 'Show Kitchen’s workstreams', exact: true })).toHaveAttribute('aria-expanded', 'false');
+  await tree.getByRole('button', { name: 'Hide Kitchen’s pages', exact: true }).click();
+  await expect(tree.getByRole('button', { name: 'Show Kitchen’s pages', exact: true })).toHaveAttribute('aria-expanded', 'false');
   await api.post('/api/projects', { workspaceId: 'workspace-demo', kind: 'subproject', parentProjectId: 'project-kitchen', name: 'Spice rack' });
   // The live frame has no visible mark while Kitchen is closed: give it the time Pantry shelves took.
   await page.waitForTimeout(1_500);
-  await expect(tree.getByRole('button', { name: 'Show Kitchen’s workstreams', exact: true })).toHaveAttribute('aria-expanded', 'false');
+  await expect(tree.getByRole('button', { name: 'Show Kitchen’s pages', exact: true })).toHaveAttribute('aria-expanded', 'false');
   await expect(tree.getByRole('link', { name: 'Spice rack', exact: true })).toHaveCount(0);
-  await tree.getByRole('button', { name: 'Show Kitchen’s workstreams', exact: true }).click();
+  await tree.getByRole('button', { name: 'Show Kitchen’s pages', exact: true }).click();
   await expect(tree.getByRole('link', { name: 'Spice rack', exact: true })).toBeVisible();
 
   // Open question 1's answer: Legacy shelving is archived with Legacy attic, so Archive lists the
   // attic with its one workstream, and the attic's restore brings Legacy shelving back, live.
   await page.goto(`${RENOVATION}/pages/archive`);
   const attic = page.locator('[data-archived-item][data-archived-id="project-legacy"]');
-  await expect(attic).toContainText('Comes back with 1 workstream');
+  await expect(attic).toContainText('Comes back with 1 item');
   await expect(page.locator('[data-archived-item][data-archived-id="project-legacy-child"]')).toHaveCount(0);
   await attic.locator('[data-restore-action]').click();
   await expect(attic).toHaveCount(0);
@@ -306,7 +298,7 @@ test('J12: a finished row recedes in both colour modes, and the drawer and Timel
   await expect(drawer.locator('h2#task-drawer-title')).toHaveText('Choose appliance finishes');
   await page.keyboard.press('Escape');
   for (const theme of ['light', 'dark'] as const) {
-    if (await page.locator('html').getAttribute('data-theme') !== theme) await page.locator('[data-theme-toggle]').click();
+    await page.emulateMedia({ colorScheme: theme });
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
     const results = await new AxeBuilder({ page }).include('.timeline').withRules(['color-contrast']).analyze();
     expect(results.violations, theme).toEqual([]);
@@ -346,7 +338,7 @@ test.describe('J14 at 375 touch', () => {
   // Slice 85.1 R9 (Open question 7 (a)) changes this journey with intent: the path is one line (its parent
   // step), the h1 shares its row only with More, and Details ends the facts line under it, so the header is
   // read as seen: path, More, Details, then the history row. The h1's place is J9's in comb-fixes-85.
-  test('the phone header reads path, More, Details, then history', async ({ page }) => {
+  test('the phone has a persistent path and tab order through More, Details and history', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await seed('nested-projects');
     for (const url of ['/projects/project-cabinets', KITCHEN, RENOVATION]) {
@@ -356,7 +348,7 @@ test.describe('J14 at 375 touch', () => {
     await page.goto(KITCHEN);
     const header = page.locator('header.project-header');
     const toggle = header.locator('[data-project-details-toggle]');
-    const path = header.locator('nav[aria-label="Breadcrumb"]');
+    const path = page.locator('[data-top-path]');
     const toggleBox = (await toggle.boundingBox())!;
     const nameBox = (await heading(page).boundingBox())!;
     expect(toggleBox.y).toBeGreaterThanOrEqual(nameBox.y + nameBox.height - 1);
@@ -364,9 +356,10 @@ test.describe('J14 at 375 touch', () => {
     await expect(header.locator('[data-project-progress]')).toBeVisible();
     await toggle.click();
 
-    await path.locator('a').last().focus();
-    await page.keyboard.press('Tab');
-    await expect(header.locator('[data-project-more]')).toBeFocused();
+    await expect(path.getByRole('link', { name: 'Home renovation' })).toBeVisible();
+    await expect(path.locator('[aria-current=page]')).toHaveText('Kitchen');
+    await expect(header.getByRole('navigation', { name: 'Breadcrumb' })).toHaveCount(0);
+    await header.locator('[data-project-more]').focus();
     await page.keyboard.press('Tab');
     await expect(toggle).toBeFocused();
     await page.keyboard.press('Tab');

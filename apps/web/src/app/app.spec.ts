@@ -37,7 +37,7 @@ describe('appConfig', () => {
   });
 
   /**
-   * The lazy routes (Calendar, Search, Settings and its two subpages, the prototype tools) are
+   * The lazy routes (Calendar, Search, Settings and its subpages, the prototype tools) are
    * fetched after the first navigation, so a person's first click on one does not wait for its
    * chunk (`docs/decisions/2026-11-on-demand-loading-and-prefetch.md`).
    */

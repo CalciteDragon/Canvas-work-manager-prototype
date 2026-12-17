@@ -46,7 +46,7 @@ describe('ProjectHistoryControls (Slice 41)', () => {
 
   // Slice 85.1 R17 (C85-L3-001, L3-002): the visible text is the name, the step or the reason, on every
   // device; the accessible name is the same string, so it begins with the visible text (WCAG 2.5.3).
-  it('shows its name as its visible label, the step when available and the reason when not', async () => {
+  it('shows an icon and names the step or reason in the tooltip and accessible label', async () => {
     const cases: [string, boolean][] = [
       ['Undo: Collapsed the Tasks shortcut', true], ['Undoing…', false], ['Undo unavailable while Legacy attic is archived', false],
       ['Nothing to undo', false], ['History unavailable', false], ['Loading history…', false], ['Undo: saving a change…', false],
@@ -54,12 +54,12 @@ describe('ProjectHistoryControls (Slice 41)', () => {
     for (const [name, enabled] of cases) {
       const { undoButton } = await render({ name, enabled }, { name: 'Redo: x', enabled: true });
       const label = undoButton.querySelector('.history-control__label');
-      expect(label?.textContent?.trim(), name).toBe(name);
-      expect(label?.getAttribute('aria-hidden')).toBe('true');
+      expect(label).toBeNull();
+      expect(undoButton.getAttribute('title')).toBe(name);
       expect(undoButton.getAttribute('aria-label')).toBe(name);
     }
     const { redoButton } = await render({ name: 'Nothing to undo', enabled: false }, { name: 'Redo: x', enabled: true });
-    expect(redoButton.querySelector('.history-control__label')?.textContent?.trim()).toBe('Redo: x');
+    expect(redoButton.getAttribute('aria-label')).toBe('Redo: x');
     // F1: Undo and Redo act on the press that also closes an open lift.
     expect(redoButton.closest('[role="group"]')?.hasAttribute('data-light-dismiss-passes')).toBe(true);
   });

@@ -1,7 +1,7 @@
 import { Component } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import type { Project, ProjectId } from '@cwm/contracts';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { Router, provideRouter } from '@angular/router';
 import { shellTestProviders } from '../../gateway/testing/shell-test-providers';
 import type { Failure } from '../../../shared/feedback/failure';
@@ -62,12 +62,23 @@ const wordsOf = (item: Element): string => {
 const textOf = (element: HTMLElement, selector: string) => [...element.querySelectorAll(selector)].map(wordsOf);
 
 describe('Sidebar', () => {
+  it('pins the identity and Settings links outside the scrolling tree', async () => {
+    const { element, fixture } = await render();
+    const footer = element.querySelector('.sidebar__account')!;
+    expect(footer.previousElementSibling?.classList.contains('sidebar__scroll')).toBe(true);
+    expect(footer.querySelector('[data-sidebar-settings]')?.getAttribute('href')).toBe('/settings');
+    expect(footer.querySelector('[data-account-link]')).toBeNull();
+    fixture.componentRef.setInput('userName', 'Demo User');
+    await fixture.whenStable();
+    expect(footer.querySelector('[data-account-link]')?.getAttribute('href')).toBe('/settings/account');
+    expect(footer.querySelector('[data-identity-name]')?.textContent).toBe('Demo User');
+  });
+
   it('lists §23’s destinations, in §23’s order', async () => {
     const { element } = await render();
 
-    // Slice 81, B's top level: Projects is a group label between the destinations and Settings.
     // Slice 85.4 RP: Calendar and Search are not listed until Slices 18 and 21 build them.
-    expect(textOf(element, '[data-nav-item]')).toEqual(['Home', 'Settings', 'AI & Agents', 'Archived projects']);
+    expect(textOf(element, '[data-nav-item]')).toEqual(['Home']);
     expect(textOf(element, '[data-projects-label]')).toEqual(['Projects']);
   });
 
@@ -87,7 +98,6 @@ describe('Sidebar', () => {
     expect(Object.keys(hrefs)).not.toContain('Search');
     expect(hrefs).toMatchObject({
       Home: '/app',
-      Settings: '/settings',
       'Personal workspace': '/projects/project-1',
     });
   });
@@ -106,8 +116,7 @@ describe('Sidebar', () => {
     expect(element.querySelector('ul.projects')?.getAttribute('aria-labelledby')).toBe(label.id);
   });
 
-  // B's top level: the live roots as links, with no disclosure; a root opens by navigating to it.
-  it('lists only the roots at the top level, as links with no disclosure', async () => {
+  it('lists only the roots at the top level, until expanded', async () => {
     const { element } = await render({
       projectTree: [
         node('project-renovation', 'Home renovation', [
@@ -119,7 +128,7 @@ describe('Sidebar', () => {
     });
 
     expect(textOf(element, '[data-project]')).toEqual(['Home renovation', 'Website launch']);
-    expect(element.querySelector('[data-nav-work], [data-project-id] ul, [aria-expanded]:not([data-new-project])')).toBeNull();
+    expect(element.querySelector('[data-nav-work], [data-project-id] ul')).toBeNull();
     const lists = [...element.querySelectorAll('ul')];
     for (const list of lists) expect([...list.children].every((child) => child.tagName === 'LI')).toBe(true);
   });
@@ -426,51 +435,42 @@ const renderAt = async (url: string, projectPlace: ProjectPlace | null, projectT
   return { fixture, element, current };
 };
 
-describe('Sidebar — one navigation tree (Slice 81, B)', () => {
-  it('lists destinations, Projects with the live roots, and Settings with its children outside a project', async () => {
-    const { element, current } = await renderAt('/calendar', null);
+describe('Sidebar — inline navigation (Slice 89)', () => {
 
-    expect(textOf(element, '[data-nav-item]')).toEqual(['Home', 'Settings', 'AI & Agents', 'Archived projects']);
-    // Slice 85.4 RP: a place the tree does not hold (not built yet, like not found) marks no item current.
-    expect(current()).toEqual([]);
+  it('keeps the workspace visible and independently expands projects with no optional pages', async () => {
+    const roots = TREE();
+    roots[1]!.children.push(node('project-copy', 'Copy'));
+    const { element, fixture, current } = await renderAt('/projects/project-renovation', place(), roots);
+    expect(textOf(element, '[data-nav-item]')).toEqual(['Home']);
     expect(textOf(element, '[data-project]')).toEqual(['Home renovation', 'Website launch']);
-    expect(element.querySelector('[data-nav-root]')).toBeNull();
-    const hrefs = Object.fromEntries([...element.querySelectorAll('a[data-nav-item]')].map((link) => [link.textContent?.trim(), link.getAttribute('href')]));
-    expect(hrefs).toMatchObject({ 'AI & Agents': '/settings/agents', 'Archived projects': '/settings/archived-projects' });
+    expect(current()).toEqual([['Home renovation', 'page']]);
+    expect(element.querySelector('[data-nav-choose-pages], [data-nav-up], [data-nav-page="todos"]')).toBeNull();
+    const buttons = element.querySelectorAll<HTMLButtonElement>('[data-project-disclosure]');
+    buttons[1]!.click();
+    await fixture.whenStable();
+    expect(textOf(element, '[data-nav-work]')).toEqual(['Kitchen', 'Garden', 'Copy']);
+    buttons[0]!.click();
+    await fixture.whenStable();
+    expect(textOf(element, '[data-nav-work]')).toEqual(['Copy']);
+    expect(buttons[0]!.getAttribute('aria-expanded')).toBe('false');
+    expect(buttons[1]!.getAttribute('aria-expanded')).toBe('true');
   });
 
-  it('shows only the root level inside a project: the root’s row, its enabled pages and its workstreams', async () => {
-    const { element } = await renderAt('/projects/project-renovation', place());
-
-    expect(element.querySelector('[data-nav-item], [data-project], [data-projects-label]')).toBeNull();
-    const root = element.querySelector<HTMLAnchorElement>('a[data-nav-root]')!;
-    expect(wordsOf(root)).toBe('Home renovation');
-    expect(root.getAttribute('href')).toBe('/projects/project-renovation');
-    // Q5 (d): no Home row; the root's own row opens its first page. Q16 (b): only enabled pages.
-    expect([...element.querySelectorAll('a[data-nav-page]')].map((link) => [link.textContent?.trim(), link.getAttribute('href')])).toEqual([
-      ['Todos', '/projects/project-renovation/pages/todos'],
-      ['Reflections', '/projects/project-renovation/pages/reflections'],
-    ]);
-    // Step 5 (Q4 (a)): a workstream's children are behind its disclosure, closed unless they hold the current item.
-    expect(textOf(element, 'a[data-nav-work]')).toEqual(['Kitchen', 'Garden']);
-    for (const list of element.querySelectorAll('ul')) expect([...list.children].every((child) => child.tagName === 'LI')).toBe(true);
+  it('keeps the same link and location when a base page becomes a work item', async () => {
+    const roots = TREE();
+    const kitchen = roots[0]!.children[0]!;
+    kitchen.project = { ...kitchen.project, kind: 'subproject', parentProjectId: HOME_RENOVATION.id, basePage: true };
+    const { element, fixture } = await renderAt('/projects/project-kitchen', place({
+      current: KITCHEN, ancestors: [HOME_RENOVATION], projectId: KITCHEN.id, currentKind: null,
+    }), roots);
+    const page = element.querySelector('[data-nav-page="project-kitchen"]')!;
+    expect(page.getAttribute('href')).toBe('/projects/project-kitchen');
+    expect(page.getAttribute('aria-current')).toBe('page');
+    fixture.componentRef.setInput('projectTree', TREE());
+    await fixture.whenStable();
+    expect(element.querySelector('[data-nav-work][aria-current="page"]')).toBe(page);
   });
 
-  it.each([
-    ['the dashboard', '/app', null, [['Home', 'page']]],
-    ['a Settings child', '/settings/agents', null, [['AI & Agents', 'page']]],
-    ['Settings itself', '/settings', null, [['Settings', 'page']]],
-    ['a root’s first page', '/projects/project-renovation', place(), [['Home renovation', 'page']]],
-    ['a root page', '/projects/project-renovation/pages/todos', place({ currentKind: 'todos' }), [['Todos', 'page']]],
-    ['a workstream', '/projects/project-cabinets', place({ projectId: 'project-cabinets' as ProjectId, current: { id: 'project-cabinets' as ProjectId, name: 'Cabinets', status: 'active' }, ancestors: [HOME_RENOVATION, KITCHEN], currentKind: null }), [['Cabinets', 'page']]],
-    ['an archived workstream', '/projects/project-attic', place({ projectId: LEGACY_ATTIC.id, current: LEGACY_ATTIC, ancestors: [HOME_RENOVATION], currentKind: null }), [['Legacy attic Archived', 'page']]],
-  ] as const)('marks exactly one current item on %s', async (_name, url, projectPlace, expected) => {
-    const { current } = await renderAt(url, projectPlace);
-
-    expect(current()).toEqual(expected);
-  });
-
-  // Q11 (a): work archived with its ancestor is not in the projects read; while current it is drawn under its real path.
   it('draws the current item under its real path when the read does not list it', async () => {
     const { element, current } = await renderAt(
       '/projects/project-shelving',
@@ -483,103 +483,8 @@ describe('Sidebar — one navigation tree (Slice 81, B)', () => {
     expect(attic.querySelector('[data-nav-work-id="project-shelving"]')).not.toBeNull();
   });
 
-  it('shows the top level without navigating, and marks the current root as the location, not the page', async () => {
-    const { fixture, element, current } = await renderAt('/projects/project-cabinets', place({
-      projectId: 'project-cabinets' as ProjectId, current: { id: 'project-cabinets' as ProjectId, name: 'Cabinets', status: 'active' }, ancestors: [HOME_RENOVATION, KITCHEN], currentKind: null,
-    }));
-    const url = TestBed.inject(Router).url;
-
-    fixture.componentInstance.showTopLevel();
-    await fixture.whenStable();
-
-    expect(TestBed.inject(Router).url).toBe(url);
-    expect(element.querySelector('[data-nav-root]')).toBeNull();
-    expect(textOf(element, '[data-project]')).toEqual(['Home renovation', 'Website launch']);
-    expect(current()).toEqual([['Home renovation', 'location']]);
-  });
-
-  // Q11 (a) at the top level: the read leaves an archived root out, so while it is current it is
-  // drawn there, marked, to carry the location (step 4 review).
-  it('draws an archived current root at the top level as the location, marked Archived', async () => {
-    const archived = { ...HOME_RENOVATION, status: 'archived' as const };
-    const { fixture, element, current } = await renderAt('/projects/project-renovation', place({ root: archived, current: archived }), [node('project-launch', 'Website launch')]);
-    expect(current()).toEqual([['Home renovation Archived', 'page']]);
-
-    fixture.componentInstance.showTopLevel();
-    await fixture.whenStable();
-
-    expect(textOf(element, '[data-project]')).toEqual(['Website launch', 'Home renovation Archived']);
-    expect(current()).toEqual([['Home renovation Archived', 'location']]);
-  });
-
-  it('keeps the top level for a modified or middle click, which opens elsewhere', async () => {
-    const { fixture, element } = await renderAt('/projects/project-renovation', place());
-    fixture.componentInstance.showTopLevel();
-    await fixture.whenStable();
-    const link = element.querySelector<HTMLAnchorElement>('[data-project-id="project-launch"] a')!;
-    link.addEventListener('click', (event) => event.preventDefault());
-
-    link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true }));
-    link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 1 }));
-    await fixture.whenStable();
-
-    expect(element.querySelector('[data-nav-root]')).toBeNull();
-  });
-
-  it('returns to the current place’s level on a place change', async () => {
-    const { fixture, element, current } = await renderAt('/projects/project-renovation', place());
-    fixture.componentInstance.showTopLevel();
-    await fixture.whenStable();
-
-    await TestBed.inject(Router).navigateByUrl('/projects/project-renovation/pages/todos');
-    fixture.componentRef.setInput('projectPlace', place({ currentKind: 'todos' }));
-    await fixture.whenStable();
-
-    expect(element.querySelector('[data-nav-root]')).not.toBeNull();
-    expect(current()).toEqual([['Todos', 'page']]);
-  });
-
-  it('returns to the root level when a link in the tree is chosen, even one to the current page', async () => {
-    const { fixture, element } = await renderAt('/projects/project-renovation', place());
-    fixture.componentInstance.showTopLevel();
-    await fixture.whenStable();
-
-    element.querySelector<HTMLAnchorElement>('[data-project-id="project-renovation"] a')!.click();
-    await fixture.whenStable();
-
-    expect(element.querySelector('[data-nav-root]')).not.toBeNull();
-  });
-
-  it('keeps the previous root’s rows while a project of the same root loads', async () => {
-    const { element, current } = await renderAt('/projects/project-kitchen', place({ projectId: KITCHEN.id, status: 'loading', currentKind: null }));
-
-    expect(wordsOf(element.querySelector('[data-nav-root]')!)).toBe('Home renovation');
-    expect(textOf(element, 'a[data-nav-page]')).toEqual(['Todos', 'Reflections']);
-    expect(current()).toEqual([['Kitchen', 'page']]);
-  });
-
-  it('shows another root’s row alone, with nothing of the previous root, until its pages arrive', async () => {
-    const { element } = await renderAt('/projects/project-launch', place({ projectId: 'project-launch' as ProjectId, status: 'loading', currentKind: null }));
-
-    expect(wordsOf(element.querySelector('[data-nav-root]')!)).toBe('Website launch');
-    expect(element.querySelector('[data-nav-page], [data-nav-work]')).toBeNull();
-  });
-
-  it('marks nothing in a project whose load failed or was not found', async () => {
-    const { element, current } = await renderAt('/projects/project-gone', place({ projectId: 'project-gone' as ProjectId, status: 'missing', root: null, current: null, pages: [], currentKind: null }));
-
-    expect(current()).toEqual([]);
-    expect(element.querySelector('[data-nav-root]')).toBeNull();
-    expect(textOf(element, '[data-project]')).toEqual(['Home renovation', 'Website launch']);
-  });
-
-  // L5-008, L2-012: the marker is a shape (a bar and weight) from tokens, drawn by the one global
-  // `.tree-link` row in `_controls.scss`, so it is the same in both themes and kept under forced
-  // colours. Unit tests load no global styles, so the browser check is the e2e rig's; here every
-  // current item, destinations included, has to be that row.
   it.each([
     ['/app', null],
-    ['/settings/agents', null],
     ['/projects/project-renovation/pages/todos', place({ currentKind: 'todos' })],
     ['/projects/project-cabinets', place({ projectId: 'project-cabinets' as ProjectId, current: { id: 'project-cabinets' as ProjectId, name: 'Cabinets', status: 'active' }, ancestors: [HOME_RENOVATION, KITCHEN], currentKind: null })],
   ] as const)('draws the current item at %s as the one tree row', async (url, projectPlace) => {
@@ -589,7 +494,7 @@ describe('Sidebar — one navigation tree (Slice 81, B)', () => {
     expect(marked).toHaveLength(1);
     expect(marked[0]!.classList).toContain('tree-link');
     expect(marked[0]!.getAttribute('style')).toBeNull();
-    expect(element.querySelectorAll('a:not(.tree-link):not([data-projects-archived-link])')).toHaveLength(0);
+    expect(element.querySelectorAll('.sidebar__scroll a:not(.tree-link):not([data-projects-archived-link])')).toHaveLength(0);
   });
 });
 
@@ -612,91 +517,32 @@ const renderAttached = async (url: string, projectPlace: ProjectPlace | null, op
   document.body.appendChild(rendered.element);
   await rendered.fixture.whenStable();
   const settle = async () => { await rendered.fixture.whenStable(); await rendered.fixture.whenStable(); };
-  const disclosure = (name: string) => [...rendered.element.querySelectorAll<HTMLButtonElement>('button[data-nav-disclosure]')].find((button) => button.getAttribute('aria-label')?.endsWith(`${name}’s workstreams`));
+  const disclosure = (name: string) => [...rendered.element.querySelectorAll<HTMLButtonElement>('button[data-nav-disclosure]')].find((button) => button.getAttribute('aria-label')?.endsWith(`${name}’s pages`));
   return { ...rendered, settle, disclosure };
 };
 
 describe('Sidebar — tree interaction (Slice 81, step 5)', () => {
   afterEach(() => document.body.replaceChildren());
 
-  // Slice 85.2 R12 (L7-002, L3-004): the way to the workspace shows its word and says where it goes.
-  it('puts Workspace, a word with a leading chevron, at the start of the root level’s action row, its name saying where it goes', async () => {
-    const { element } = await renderAttached('/projects/project-renovation', place());
-    const row = element.querySelector('[data-nav-actions]')!;
-    const up = row.querySelector<HTMLButtonElement>('button[data-nav-up]')!;
 
-    expect(row.firstElementChild).toBe(up);
-    expect(up.textContent?.trim()).toBe('Workspace');
-    expect(up.getAttribute('aria-label')).toBe('Workspace: Home, projects and Settings');
-    expect(up.firstElementChild?.tagName.toLowerCase()).toBe('app-icon');
-    expect([...up.classList]).toEqual(expect.arrayContaining(['button', 'button--ghost', 'button--sm']));
-    expect(up.classList).not.toContain('icon-button');
-    expect(up.getAttribute('data-tooltip')).toBe('');
-    expect(up.hasAttribute('title')).toBe(false);
-  });
-
-  it('has no action row outside a project', async () => {
-    const { element } = await renderAttached('/calendar', null, { projectActions: true });
-
-    expect(element.querySelector('[data-nav-actions], [data-nav-up], [data-nav-add-workstream], [data-nav-choose-pages]')).toBeNull();
-  });
-
-  // Slice 85.2 R20: on a failed place the shell passes `projectActions` false; Workspace stays alone.
-  it('with projectActions false draws Workspace and neither + Workstream nor Choose pages…', async () => {
-    const failed = place({ projectId: KITCHEN.id, status: 'missing', missingReason: 'failed' });
-    const { element } = await renderAttached('/projects/project-kitchen', failed, { projectActions: false });
-
-    const row = element.querySelector('[data-nav-actions]')!;
-    expect([...row.querySelectorAll('button')].map((button) => button.textContent?.trim())).toEqual(['Workspace']);
-    expect(element.querySelector('[data-nav-add-workstream], [data-nav-choose-pages]')).toBeNull();
-  });
-
-  it('goes up a level from the chevron without navigating, with focus on the current root’s row', async () => {
-    const { element, settle, current } = await renderAttached('/projects/project-cabinets', CABINETS_PLACE());
-    const url = TestBed.inject(Router).url;
-
-    element.querySelector<HTMLButtonElement>('[data-nav-up]')!.click();
+  it('shows one plus on the active project when a handler is available', async () => {
+    const { fixture, element, settle } = await renderAttached('/projects/project-renovation', place());
+    expect(element.querySelector('[data-nav-add-page]')).toBeNull();
+    fixture.componentRef.setInput('projectActions', true);
     await settle();
-
-    expect(TestBed.inject(Router).url).toBe(url);
-    expect(current()).toEqual([['Home renovation', 'location']]);
-    expect(document.activeElement).toBe(element.querySelector('[data-project-id="project-renovation"] a'));
+    const add = element.querySelectorAll<HTMLButtonElement>('[data-nav-add-page]');
+    expect(add).toHaveLength(1);
+    expect(add[0]!.getAttribute('aria-label')).toBe('Add page');
+    expect(add[0]!.querySelector('app-icon')).not.toBeNull();
+    expect(element.querySelector('[data-nav-choose-pages]')).toBeNull();
   });
 
-  // Slice 85.2 R16 (L2-008, W1-005): one icon, one action. No pencil menu: + Workstream ends the
-  // action row and Choose pages… is the page list's quiet last row, each drawn only while a project
-  // shell listens (a control that can do nothing is absent, R2).
-  it('draws + Workstream at the action row’s end and Choose pages… as the page list’s last row, only while a project shell listens', async () => {
-    const without = await renderAttached('/projects/project-renovation', place());
-    expect(without.element.querySelector('[data-nav-add-workstream], [data-nav-choose-pages]')).toBeNull();
-    without.element.remove();
-    TestBed.resetTestingModule();
-
-    const { element } = await renderAttached('/projects/project-renovation', place(), { projectActions: true });
-    expect(element.querySelector('app-edit-project-menu, [data-edit-project]')).toBeNull();
-
-    const row = element.querySelector('[data-nav-actions]')!;
-    const add = row.lastElementChild as HTMLButtonElement;
-    expect(add.matches('button[data-nav-add-workstream]')).toBe(true);
-    expect(wordsOf(add)).toBe('Workstream');
-    expect(add.firstElementChild?.tagName.toLowerCase()).toBe('app-icon');
-    expect(add.getAttribute('aria-label')).toBe('Add workstream');
-    expect([...add.classList]).toEqual(expect.arrayContaining(['button', 'button--ghost', 'button--sm']));
-    expect(add.hasAttribute('aria-disabled')).toBe(false);
-    expect(element.querySelector(`#${add.getAttribute('aria-describedby')}`)?.textContent?.trim()).toBe('in Home renovation');
-
-    const pageList = element.querySelector('[data-nav-page]')!.closest('ul')!;
-    const choose = pageList.lastElementChild!.querySelector<HTMLButtonElement>('button[data-nav-choose-pages]')!;
-    expect(wordsOf(choose)).toBe('Choose pages…');
-    expect([...choose.classList]).toEqual(expect.arrayContaining(['button', 'button--ghost', 'button--sm']));
-  });
-
-  it('keeps an archived root’s + Workstream focusable, aria-disabled and described by its reason, and it emits nothing', async () => {
-    const reason = 'Home renovation is archived. Restore it to add workstreams.';
+  it('keeps an archived root’s Add page focusable, aria-disabled and described by its reason, and it emits nothing', async () => {
+    const reason = 'Home renovation is archived. Restore it to add pages.';
     const { fixture, element, settle } = await renderAttached('/projects/project-renovation', place({ addBlockedReason: reason }), { projectActions: true });
-    const add = element.querySelector<HTMLButtonElement>('[data-nav-add-workstream]')!;
+    const add = element.querySelector<HTMLButtonElement>('[data-nav-add-page]')!;
     const requests: HTMLElement[] = [];
-    fixture.componentInstance.addWorkstreamRequested.subscribe((source) => requests.push(source));
+    fixture.componentInstance.addPageRequested.subscribe((source) => requests.push(source));
 
     expect(add.getAttribute('aria-disabled')).toBe('true');
     expect(add.disabled).toBe(false);
@@ -704,113 +550,6 @@ describe('Sidebar — tree interaction (Slice 81, step 5)', () => {
     add.click();
     await settle();
     expect(requests).toEqual([]);
-  });
-
-  it('passes + Workstream’s request on with itself, and Choose pages…’s with its row, as anchor and focus return', async () => {
-    const { fixture, element, settle } = await renderAttached('/projects/project-renovation', place(), { projectActions: true });
-    const pages: HTMLElement[] = [];
-    const add: HTMLElement[] = [];
-    fixture.componentInstance.pageSettingsRequested.subscribe((source) => pages.push(source));
-    fixture.componentInstance.addWorkstreamRequested.subscribe((source) => add.push(source));
-
-    const addButton = element.querySelector<HTMLElement>('[data-nav-add-workstream]')!;
-    const choose = element.querySelector<HTMLElement>('[data-nav-choose-pages]')!;
-    addButton.click();
-    choose.click();
-    await settle();
-
-    expect(add).toEqual([addButton]);
-    expect(pages).toEqual([choose]);
-  });
-
-  // WCAG 1.4.13: a tooltip can be dismissed without moving focus. Inside the drawer, which closes
-  // on any Escape that reaches it, the first Escape hides the tooltip and the second closes it.
-  it('hides Workspace’s showing tooltip on Escape, keeping that Escape from a parent; a second reaches it', async () => {
-    const { element, settle } = await renderAttached('/projects/project-renovation', place(), { projectActions: true });
-    const parentEscape = vi.fn();
-    document.body.addEventListener('keydown', parentEscape);
-    const control = element.querySelector<HTMLElement>('[data-nav-up]')!;
-    const escape = () => control.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-    control.focus();
-
-    escape();
-    expect(control.hasAttribute('data-tooltip-hidden')).toBe(true);
-    expect(parentEscape).not.toHaveBeenCalled();
-    escape();
-    expect(parentEscape).toHaveBeenCalledOnce();
-
-    control.blur();
-    await settle();
-    expect(control.hasAttribute('data-tooltip-hidden')).toBe(false);
-    document.body.removeEventListener('keydown', parentEscape);
-  });
-
-  // Step 5 review: Escape is kept from the drawer only when a tooltip was showing; a dismissed
-  // one lets it through at once. (jsdom treats programmatic focus as `:focus-visible`, so the
-  // pointer-focused case is the browser's.)
-  it('lets Escape through when the focused control’s tooltip is already dismissed', async () => {
-    const { element } = await renderAttached('/projects/project-renovation', place());
-    const parentEscape = vi.fn();
-    document.body.addEventListener('keydown', parentEscape);
-    const chevron = element.querySelector<HTMLElement>('[data-nav-up]')!;
-    chevron.focus();
-    chevron.setAttribute('data-tooltip-hidden', '');
-
-    chevron.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-
-    expect(parentEscape).toHaveBeenCalledOnce();
-    document.body.removeEventListener('keydown', parentEscape);
-  });
-
-  // Slice 82.2 R2.3: the tree's own focus follows a level flip.
-  it('focuses the current item when the level flips to a root with focus inside the sidebar', async () => {
-    const { fixture, element, settle } = await renderAttached('/app', null);
-    element.querySelector<HTMLElement>('[data-project-id="project-renovation"] a')!.focus();
-    fixture.componentRef.setInput('projectPlace', place());
-    await settle();
-    expect(document.activeElement).toBe(element.querySelector('[data-nav-root]'));
-  });
-
-  it('leaves focus alone on a level flip when it is outside the sidebar', async () => {
-    const { fixture, settle } = await renderAttached('/app', null);
-    const outside = document.createElement('button');
-    document.body.appendChild(outside);
-    outside.focus();
-    fixture.componentRef.setInput('projectPlace', place());
-    await settle();
-    expect(document.activeElement).toBe(outside);
-  });
-
-  it('offers Back to the root at the top level inside a project: it restores the level without navigating and focuses the current item', async () => {
-    const { element, settle } = await renderAttached('/projects/project-cabinets', CABINETS_PLACE());
-    const url = TestBed.inject(Router).url;
-    expect(element.querySelector('[data-nav-back]')).toBeNull();
-    element.querySelector<HTMLButtonElement>('[data-nav-up]')!.click();
-    await settle();
-    const back = element.querySelector<HTMLButtonElement>('[data-nav-back]')!;
-    expect(back.textContent?.trim()).toBe('Back to Home renovation');
-    back.click();
-    await settle();
-    expect(TestBed.inject(Router).url).toBe(url);
-    expect(element.querySelector('[data-nav-root-level]')).not.toBeNull();
-    expect(document.activeElement?.getAttribute('aria-current')).toBe('page');
-    expect(document.activeElement?.textContent).toContain('Cabinets');
-  });
-
-  it('has no Back at the workspace, outside a project', async () => {
-    const { element } = await renderAttached('/app', null);
-    expect(element.querySelector('[data-nav-back]')).toBeNull();
-  });
-
-  it('keeps focus in the tree when the chevron goes up while the projects read has failed', async () => {
-    const { fixture, element, settle } = await renderAttached('/projects/project-renovation', place());
-    fixture.componentRef.setInput('failure', { sentence: 'Couldn’t load your projects.', reason: 'offline' });
-    await settle();
-
-    element.querySelector<HTMLButtonElement>('[data-nav-up]')!.click();
-    await settle();
-
-    expect(document.activeElement).toBe(element.querySelector('[data-projects-label]'));
   });
 
   it('keeps disclosure choices across a failed load and a retry in the same root', async () => {
@@ -826,31 +565,20 @@ describe('Sidebar — tree interaction (Slice 81, step 5)', () => {
     expect(disclosure('Kitchen')!.getAttribute('aria-expanded')).toBe('true');
   });
 
-  // Q4 (a): disclosure links, every control in the Tab order, in the tree's reading order.
-  it('orders Tab as Workspace, + Workstream, root, pages, Choose pages…, then each workstream and its expand button', async () => {
-    const { element } = await renderAttached('/projects/project-cabinets', CABINETS_PLACE(), { projectActions: true });
-    const focusable = [...element.querySelectorAll<HTMLElement>('a[href], button')].filter((item) => item.tabIndex >= 0 && item.closest('[popover]') === null);
-
-    expect(focusable.map((item) => item.getAttribute('aria-label') ?? wordsOf(item))).toEqual([
-      'Workspace: Home, projects and Settings', 'Add workstream', 'Home renovation', 'Todos', 'Reflections', 'Choose pages…',
-      'Kitchen', 'Hide Kitchen’s workstreams', 'Cabinets', 'Garden',
-    ]);
-  });
-
-  it('gives only a workstream with children a disclosure, closed unless it is or holds the current item', async () => {
+  it('gives only a work item with children a disclosure, closed unless it is or holds the current item', async () => {
     const { element, disclosure, settle } = await renderAttached('/projects/project-renovation', place());
     const kitchen = disclosure('Kitchen')!;
 
     expect(element.querySelectorAll('button[data-nav-disclosure]')).toHaveLength(1);
     expect(kitchen.getAttribute('aria-expanded')).toBe('false');
-    expect(kitchen.getAttribute('aria-label')).toBe('Show Kitchen’s workstreams');
+    expect(kitchen.getAttribute('aria-label')).toBe('Show Kitchen’s pages');
     expect(element.querySelector('[data-nav-work-id="project-cabinets"]')).toBeNull();
 
     kitchen.click();
     await settle();
 
     expect(kitchen.getAttribute('aria-expanded')).toBe('true');
-    expect(kitchen.getAttribute('aria-label')).toBe('Hide Kitchen’s workstreams');
+    expect(kitchen.getAttribute('aria-label')).toBe('Hide Kitchen’s pages');
     expect(element.querySelector('[data-nav-work-id="project-kitchen"] [data-nav-work-id="project-cabinets"]')).not.toBeNull();
   });
 
@@ -859,7 +587,7 @@ describe('Sidebar — tree interaction (Slice 81, step 5)', () => {
     projectId: KITCHEN.id, current: KITCHEN, ancestors: [HOME_RENOVATION], currentKind: null, ...overrides,
   });
 
-  it('opens the current workstream’s own disclosure on arrival', async () => {
+  it('opens the current work item’s own disclosure on arrival', async () => {
     const { element, disclosure } = await renderAttached('/projects/project-kitchen', KITCHEN_PLACE());
 
     expect(disclosure('Kitchen')!.getAttribute('aria-expanded')).toBe('true');
@@ -936,7 +664,7 @@ describe('Sidebar — tree interaction (Slice 81, step 5)', () => {
     expect(disclosure('Kitchen')!.getAttribute('aria-expanded')).toBe('false');
   });
 
-  it('keeps a workstream opened by hand open across a place change in the same root', async () => {
+  it('keeps a work item opened by hand open across a place change in the same root', async () => {
     const { fixture, disclosure, settle } = await renderAttached('/projects/project-renovation', place());
     disclosure('Kitchen')!.click();
     await settle();
@@ -969,11 +697,8 @@ describe('Sidebar — tree interaction (Slice 81, step 5)', () => {
     expect(attic.getAttribute('style')).toBeNull();
   });
 
-  it('puts no heading in the tree, at either level', async () => {
+  it('puts no heading in the tree, inside a project', async () => {
     const inside = await renderAttached('/projects/project-renovation', place(), { projectActions: true });
-    expect(inside.element.querySelector('h1, h2, h3, h4, h5, h6, [role="heading"]')).toBeNull();
-    inside.fixture.componentInstance.showTopLevel();
-    await inside.settle();
     expect(inside.element.querySelector('h1, h2, h3, h4, h5, h6, [role="heading"]')).toBeNull();
   });
 

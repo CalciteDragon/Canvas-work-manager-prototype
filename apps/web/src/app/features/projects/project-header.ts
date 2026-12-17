@@ -8,7 +8,8 @@ import { FailureMessage } from '../../shared/feedback/failure-message';
 import type { Failure } from '../../shared/feedback/failure';
 import { LiftFocus } from '../../shared/lifts/lift-focus';
 import { LiftStack } from '../../shared/lifts/lift-stack';
-import { NavigationContext } from '../../core/shell/navigation-context';
+import type { ProjectPageRendererInputs } from './project-page-contract';
+import { ProjectArchiveDialog } from './project-archive-dialog';
 import { ProjectMoreMenu, type SettableProjectStatus } from './project-more-menu';
 import { ProjectDetailsDialog } from './project-details-dialog';
 import { ProjectArchiveConfirm } from './project-archive-confirm';
@@ -43,7 +44,7 @@ export type ProgressFact = 'pending' | 'empty' | 'failed' | number;
 @Component({
   selector: 'app-project-header',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Breadcrumb, ProjectMoreMenu, ProjectDetailsDialog, ProjectArchiveConfirm, Icon, FailureMessage, NgTemplateOutlet, CalendarDatePipe],
+  imports: [Breadcrumb, ProjectMoreMenu, ProjectDetailsDialog, ProjectArchiveConfirm, ProjectArchiveDialog, Icon, FailureMessage, NgTemplateOutlet, CalendarDatePipe],
   templateUrl: './project-header.html',
   styleUrl: './project-header.scss',
 })
@@ -61,8 +62,12 @@ export class ProjectHeader {
   readonly confirmArchive = input<(workstreamIds: ProjectId[]) => Promise<boolean>>(async () => false);
   readonly clearWriteError = input<() => void>(() => {});
 
+  readonly canAddSection = input(false);
+  readonly addSectionRequested = output<HTMLElement>();
   readonly statusRequested = output<SettableProjectStatus>();
-  readonly openArchiveRequested = output<HTMLElement>();
+  readonly makeWorkstreamRequested = output<void>();
+  readonly archiveContext = input<ProjectPageRendererInputs | null>(null);
+  readonly archiveOpener = signal<HTMLElement | null>(null);
 
   readonly moreOpen = signal(false);
   readonly detailsOpen = signal(false);
@@ -74,7 +79,6 @@ export class ProjectHeader {
   private readonly menuHost = viewChild.required('menuHost', { read: ElementRef<HTMLElement> });
   private readonly injector = inject(Injector);
   private readonly stack = inject(LiftStack);
-  private readonly navigation = inject(NavigationContext);
   private release: (() => void) | null = null;
   private focus: LiftFocus | null = null;
   private restoreOnMenuClose = true;
@@ -121,6 +125,11 @@ export class ProjectHeader {
     if (status !== this.project().status) this.statusRequested.emit(status);
   }
 
+  addSection(): void {
+    this.closeMore(false);
+    this.addSectionRequested.emit(this.moreButton().nativeElement);
+  }
+
   editDetails(): void {
     this.closeMore(false);
     this.clearWriteError()();
@@ -137,18 +146,8 @@ export class ProjectHeader {
     this.archiveOpen.set(true);
   }
 
-  /**
-   * More's tree actions call the shell's handler directly (Slice 81, R2), with the More button as
-   * the lift's anchor and focus return. The menu closes without restoring focus: the lift takes it.
-   */
-  requestTreeAction(open: 'openPageSettings' | 'openAddWorkstream'): void {
-    this.closeMore(false);
-    const more = this.moreButton().nativeElement;
-    this.navigation[open]({ source: more, returnFocus: more });
-  }
-
   openArchive(): void {
     this.closeMore(false);
-    this.openArchiveRequested.emit(this.moreButton().nativeElement);
+    this.archiveOpener.set(this.moreButton().nativeElement);
   }
 }

@@ -45,7 +45,7 @@ describe('ReflectionService permissions (§51, §53)', () => {
 });
 
 describe('ReflectionService completed-work subjects (§36)', () => {
-  it.each(['active', 'archived'] as const)('names an ineligible %s workstream in its subject refusal', async (status) => {
+  it.each(['active', 'archived'] as const)('names an ineligible %s work item in its subject refusal', async (status) => {
     const harness = buildHarness();
     const child = await harness.projectService.create(harness.actor, {
       kind: 'subproject', workspaceId: harness.actor.workspaceId, parentProjectId: MINE, name: 'Launch',
@@ -54,7 +54,7 @@ describe('ReflectionService completed-work subjects (§36)', () => {
 
     await expect(harness.reflectionService.create(harness.actor, {
       projectId: MINE, body: 'No', subject: { kind: 'subproject', id: child.id },
-    })).rejects.toThrow(`workstream "${child.id}" is ${status === 'archived' ? 'archived' : 'not completed'} and cannot be reflected on`);
+    })).rejects.toThrow(`work item "${child.id}" is ${status === 'archived' ? 'archived' : 'not completed'} and cannot be reflected on`);
   });
 
   const completedTask = async (harness: ReturnType<typeof buildHarness>) => {

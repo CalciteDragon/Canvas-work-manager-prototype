@@ -568,7 +568,7 @@ describe('a group archive over MCP (Slice 80, R11)', () => {
 
     const result = (await harness.registry.call('archive_project', { projectId: root.id, archiveWorkstreamIds: [kitchen.id, cabinets.id] }, writer())) as { operation: { label: string }; cascaded: { id: string }[] };
     expect(result.cascaded.map(({ id }) => id)).toEqual([kitchen.id, cabinets.id]);
-    expect(result.operation.label).toBe('Archived "Group root" and 2 workstreams');
+    expect(result.operation.label).toBe('Archived "Group root" and 2 work items');
   });
 
   it('a plain archive_project still answers no cascaded, and update_project carries the input through its shared schema', async () => {

@@ -38,7 +38,7 @@ const press = async (locator: Locator, mode: Mode) => {
 };
 type Stored = { status: string; completedAt?: string; archivedWithProject?: { projectId: string; status: string; completedAt?: string } };
 const stored = (id: string) => api.get<Stored>(`/api/projects/${id}`);
-const more = (page: Page) => page.getByRole('button', { name: /^More (project|workstream) actions$/ });
+const more = (page: Page) => page.getByRole('button', { name: /^More (project|work item|page) actions$/ });
 const confirm = (page: Page) => page.locator('[data-project-archive-confirm]');
 const toast = (page: Page) => page.locator('[data-toast]:popover-open');
 const banner = (page: Page) => page.locator('app-archived-banner');
@@ -47,7 +47,7 @@ const heading = (page: Page) => page.locator('h1[data-project-name]');
 
 const openConfirm = async (page: Page, mode: Mode = 'mouse') => {
   await press(more(page), mode);
-  await press(page.getByRole('menuitem', { name: /^Archive (project|workstream)…$/ }), mode);
+  await press(page.locator('[data-project-archive]'), mode);
   await expect(confirm(page)).toBeVisible();
 };
 /** Waits for the page's tree before it can name anything. */
@@ -80,7 +80,7 @@ for (const { mode, use } of MODES) {
     test('1: Kitchen’s confirmation lists Cabinets, and Cancel writes nothing', async ({ page }) => {
       await loaded(page, KITCHEN);
       await openConfirm(page, mode);
-      await expect(confirm(page).locator('h2')).toHaveText('Archive “Kitchen” and its 1 workstream?');
+      await expect(confirm(page).locator('h2')).toHaveText('Archive “Kitchen” and its 1 work item?');
       await expect(confirm(page).locator('[data-project-archive-row]')).toHaveText(['Cabinets · Active']);
       await expect(page.locator('[data-project-archive-cancel]')).toBeFocused();
       await press(page.locator('[data-project-archive-cancel]'), mode);
@@ -97,8 +97,8 @@ for (const { mode, use } of MODES) {
       await press(page.locator('[data-project-archive-confirm-yes]'), mode);
 
       // 3: the toast counts it, the page stays with its banner, and focus returns to More.
-      await expect(toast(page).locator('.toast__message')).toHaveText('Archived Home renovation and 3 workstreams.');
-      await expect(sentence(page)).toHaveText('“Home renovation” is archived. Restoring it brings back 3 workstreams as they were.');
+      await expect(toast(page).locator('.toast__message')).toHaveText('Archived Home renovation and 3 items.');
+      await expect(sentence(page)).toHaveText('“Home renovation” is archived. Restoring it brings back 3 items as they were.');
       await expect(more(page)).toBeFocused();
       await expect(page).toHaveURL(new RegExp(`${route(ROOT)}$`));
       await expectGroupDown();
@@ -114,7 +114,7 @@ for (const { mode, use } of MODES) {
       expect((await stored(LEGACY)).status).toBe('archived');
 
       // 5: Redo from the header: the same state, the same markers.
-      await redoFromHeader(page, 'Archived "Home renovation" and 3 workstreams');
+      await redoFromHeader(page, 'Archived "Home renovation" and 3 work items');
       await expect(banner(page)).toBeVisible();
       await expectGroupDown();
 
@@ -132,7 +132,7 @@ for (const { mode, use } of MODES) {
       expect(listed.items.map(({ project }) => project.id)).toContain(LEGACY);
 
       // The chain's end: Home's Undo re-archives the group.
-      await undoFromHeader(page, 'Restored "Home renovation" and 3 workstreams');
+      await undoFromHeader(page, 'Restored "Home renovation" and 3 work items');
       await expect(banner(page)).toBeVisible();
       await expectGroupDown();
     });
@@ -185,14 +185,14 @@ for (const { mode, use } of MODES) {
         await expect(confirm(page)).toHaveCount(0);
         await expect(more(page)).toBeFocused();
         const error = page.locator('[data-project-write-error]');
-        await expect(error).toContainText('Nothing was archived: the workstreams under “Kitchen” changed since the list was shown. Choose Archive again to see the current list.');
-        await expect(error.locator('details')).toContainText('still has live workstreams');
+        await expect(error).toContainText('Nothing was archived: the work items under “Kitchen” changed since the list was shown. Choose Archive again to see the current list.');
+        await expect(error.locator('details')).toContainText('still has live work items');
         await expect(error.getByRole('button', { name: /Try again/ })).toHaveCount(0);
         expect((await stored(KITCHEN)).status).toBe('active');
         expect((await stored(CABINETS)).status).toBe('active');
 
         await openConfirm(page, mode);
-        await expect(confirm(page).locator('h2')).toHaveText('Archive “Kitchen” and its 2 workstreams?');
+        await expect(confirm(page).locator('h2')).toHaveText('Archive “Kitchen” and its 2 work items?');
         await expect(confirm(page).locator('[data-project-archive-row]')).toContainText(['Late drawers']);
         expect(errors).toEqual([]);
       });
@@ -230,7 +230,7 @@ test.describe('cascading archive, the rest at 1440', () => {
   test('2: Home renovation lists the whole subtree, nested, and nothing separately archived', async ({ page }) => {
     await loaded(page, ROOT);
     await openConfirm(page);
-    await expect(confirm(page).locator('h2')).toHaveText('Archive “Home renovation” and its 3 workstreams?');
+    await expect(confirm(page).locator('h2')).toHaveText('Archive “Home renovation” and its 3 work items?');
     const rows = confirm(page).locator('[data-project-archive-row] > span');
     await expect(rows).toHaveText(['Kitchen · Active', 'Cabinets · Active', 'Garden · Completed']);
     await expect(confirm(page).locator('[data-project-archive-row] [data-project-archive-row] > span')).toHaveText(['Cabinets · Active']);
@@ -242,9 +242,11 @@ test.describe('cascading archive, the rest at 1440', () => {
   test('7: restored from root Archive, then from Settings, each row and toast saying what comes back', async ({ page }) => {
     const archiveKitchen = () => api.patch(`/api/projects/${KITCHEN}`, { status: 'archived', archiveWorkstreamIds: [CABINETS] });
     await archiveKitchen();
-    await page.goto(`${route(ROOT)}/pages/archive`);
+    await loaded(page, ROOT);
+    await page.locator('[data-facts-open-archive]').click();
+    await expect(page.locator('[data-project-archive-dialog]')).toBeVisible();
     const row = page.locator(`[data-archived-item][data-archived-id="${KITCHEN}"]`);
-    await expect(row.locator('[data-archived-cascade-count]')).toHaveText('Comes back with 1 workstream');
+    await expect(row.locator('[data-archived-cascade-count]')).toHaveText('Comes back with 1 item');
     await row.locator('[data-restore-action]').click();
     await expect(toast(page).locator('.toast__message')).toHaveText('Restored Kitchen as Active.');
     expect((await stored(CABINETS)).status).toBe('active');
@@ -252,7 +254,7 @@ test.describe('cascading archive, the rest at 1440', () => {
     await archiveKitchen();
     await page.goto('/settings/archived-projects');
     const setting = page.locator(`[data-archived-project][data-project-id="${KITCHEN}"]`);
-    await expect(setting.locator('[data-archived-cascade-count]')).toHaveText('Comes back with 1 workstream');
+    await expect(setting.locator('[data-archived-cascade-count]')).toHaveText('Comes back with 1 item');
     await setting.locator('[data-restore-action]').click();
     await expect(toast(page).locator('.toast__message')).toHaveText('Restored Kitchen as Active.');
     expect((await stored(CABINETS)).status).toBe('active');
@@ -292,12 +294,12 @@ test.describe('cascading archive, the rest at 1440', () => {
     await expect(banner(page)).toHaveCount(0);
     await api.post('/api/projects', { workspaceId: 'workspace-demo', kind: 'subproject', parentProjectId: KITCHEN, name: 'Late drawers' });
 
-    const { response } = await redoFromHeader(page, 'Archived "Kitchen" and 1 workstream');
+    const { response } = await redoFromHeader(page, 'Archived "Kitchen" and 1 work item');
 
     expect(response.status()).toBe(409);
     expect((await stored(KITCHEN)).status).toBe('active');
     expect((await stored(CABINETS)).status).toBe('active');
-    await expect(page.locator('[data-history-redo]')).toHaveAttribute('aria-label', 'Redo: Archived "Kitchen" and 1 workstream');
+    await expect(page.locator('[data-history-redo]')).toHaveAttribute('aria-label', 'Redo: Archived "Kitchen" and 1 work item');
   });
 
   test('12: an archived root’s Todos count equals what a restore shows, including under the group', async ({ page }) => {
@@ -316,9 +318,9 @@ test.describe('cascading archive, the rest at 1440', () => {
     await api.patch(`/api/projects/${ROOT}`, { status: 'archived', archiveWorkstreamIds: [KITCHEN, CABINETS, GARDEN] });
     await page.goto(route(ROOT));
     await expect(banner(page)).toBeVisible();
-    // Slice 81: the tree's root level, which replaced the project column, says nothing empty.
+    // The active archived root stays visible in the single tree.
     await expect(page.locator('app-sidebar [data-nav-root]')).toBeVisible();
-    await expect(page.locator('app-sidebar')).not.toContainText(/no workstreams/i);
-    await expect(page.locator('main')).not.toContainText(/no workstreams/i);
+    await expect(page.locator('app-sidebar')).not.toContainText(/no work items/i);
+    await expect(page.locator('main')).not.toContainText(/no work items/i);
   });
 });

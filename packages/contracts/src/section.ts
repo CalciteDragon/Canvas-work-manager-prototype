@@ -87,6 +87,8 @@ export const SECTION_CAPABILITIES: Readonly<Record<string, SectionCapability>> =
   progress: { recovery: 'none' },
   timeline: { recovery: 'none' },
   'recent-activity': { recovery: 'none' },
+  todos: { recovery: 'none' },
+  journal: { recovery: 'none' },
 };
 
 /**

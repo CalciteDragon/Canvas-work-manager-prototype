@@ -81,25 +81,36 @@ const all = (fixture: Awaited<ReturnType<typeof render>>, selector: string): HTM
   [...(fixture.nativeElement.querySelectorAll(selector) as NodeListOf<HTMLElement>)];
 
 describe('ArchivedRegion', () => {
+  it('restores a page without asking for work status', async () => {
+    const item = ProjectArchiveItemSchema.parse({ ...items[1], project: { ...subproject, basePage: true } });
+    const fixture = await render([item]);
+    const restore = vi.fn();
+    fixture.componentInstance.restoreRequested.subscribe(restore);
+    expect(all(fixture, '[data-archived-type]')[0]?.textContent).toBe('Page');
+    expect(all(fixture, '[data-restore-status]')).toHaveLength(0);
+    all(fixture, '[data-restore-action]')[0]!.click();
+    expect(restore).toHaveBeenCalledWith({ item, status: 'active' });
+  });
+
   it('renders nothing for an empty root-wide projection', async () => {
     const fixture = await render([]);
     expect(fixture.nativeElement.querySelector('[data-archived-region]')).toBeNull();
   });
 
-  it('says what a workstream’s restore brings back only when it has a group (Slice 80)', async () => {
+  it('says what a work item’s restore brings back only when it has a group (Slice 80)', async () => {
     const plain = items.find((item) => item.kind === 'subproject')!;
     const row = (fixture: Awaited<ReturnType<typeof render>>) =>
       fixture.nativeElement.querySelector('[data-archived-kind="subproject"] [data-archived-cascade-count]')?.textContent?.trim();
 
     expect(row(await render([plain]))).toBeUndefined();
-    expect(row(await render([{ ...plain, cascadeCount: 1 } as typeof plain]))).toBe('Comes back with 1 workstream');
-    expect(row(await render([{ ...plain, cascadeCount: 3 } as typeof plain]))).toBe('Comes back with 3 workstreams');
+    expect(row(await render([{ ...plain, cascadeCount: 1 } as typeof plain]))).toBe('Comes back with 1 item');
+    expect(row(await render([{ ...plain, cascadeCount: 3 } as typeof plain]))).toBe('Comes back with 3 items');
   });
 
   it('renders only ready owner entries and the exact cascade count', async () => {
     const fixture = await render();
     expect(all(fixture, '[data-archived-item]')).toHaveLength(2);
-    expect(all(fixture, '[data-archived-kind="subproject"] [data-archived-type]')[0]?.textContent?.trim()).toBe('Workstream');
+    expect(all(fixture, '[data-archived-kind="subproject"] [data-archived-type]')[0]?.textContent?.trim()).toBe('Work item');
     expect(all(fixture, '[data-archived-kind="section"] [data-archived-name]')[0]?.textContent).toContain('Backlog');
     expect(all(fixture, '[data-archived-origin]')[0]?.textContent).toContain('Website launch');
     // Q5 (d): a root's first page is named by its project, so the path ends at the project, whose
@@ -265,7 +276,7 @@ describe('ArchivedRegion', () => {
   });
 
   // Slice 79, L4-012: Archive, Settings and the banner restore a project through one control.
-  it('restores a workstream through the shared RestoreStatusChoice, with its options and default', async () => {
+  it('restores a work item through the shared RestoreStatusChoice, with its options and default', async () => {
     const fixture = await render();
     const row = all(fixture, '[data-archived-kind="subproject"]')[0]!;
     const choice = row.querySelector('app-restore-status-choice')!;
@@ -278,7 +289,7 @@ describe('ArchivedRegion', () => {
     expect(all(fixture, '[data-archived-kind="section"] app-restore-status-choice')).toHaveLength(0);
   });
 
-  it('keeps the restoring workstream’s choice focusable and aria-disabled, and the other rows disabled', async () => {
+  it('keeps the restoring work item’s choice focusable and aria-disabled, and the other rows disabled', async () => {
     const fixture = await render();
     fixture.componentRef.setInput('restoring', new Set([subproject.id]));
     fixture.detectChanges();

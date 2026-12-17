@@ -87,7 +87,7 @@ test('browser row commits record once and HTTP history updates Home, Todos, Arch
   await expect(archive.getByText('Committed title', { exact: true })).toBeVisible();
   await page.setViewportSize({ width: 375, height: 812 });
   for (const theme of ['dark', 'light'] as const) {
-    if (await page.locator('html').getAttribute('data-theme') !== theme) await page.locator('[data-theme-toggle]').click();
+    await page.emulateMedia({ colorScheme: theme });
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
     await expect(recovery).toBeVisible();
     expect(await recovery.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(true);

@@ -141,7 +141,7 @@ describe('history feedback (Slice 41)', () => {
       .toBe('The Notes section is back. It landed on another page.');
     // 82.3 R3.4 (C82-CL-08): no raw page id.
     expect(transitionResultFeedback('undo', 'Removed the Notes section', removal('restored', 'previous', false)).message)
-      .toBe('The Notes section is back. It is on a page that is switched off. Turn that page on to see it.');
+      .toBe('The Notes section is back. It is on a page that is switched off.');
     expect(transitionResultFeedback('undo', 'Removed the Tasks shortcut', { operation: 'section-shortcut.remove' } as never).message)
       .toBe('The Tasks shortcut is back.');
     // Step 11's review: a sentence starts with a capital whatever the label's noun ("a shortcut", the
@@ -185,11 +185,11 @@ describe('history feedback (Slice 41)', () => {
     expect(createdUnderFeedback('Pantry', 'Kitchen')).toEqual({ tone: 'status', message: 'Created Pantry under Kitchen.' });
     expect(createdUnderFeedback('Pantry', '')).toEqual({ tone: 'status', message: 'Created Pantry.' });
     expect(archivedHereFeedback('Garden').message).toBe('Archived Garden.');
-    expect(archivedHereFeedback('Kitchen', 1).message).toBe('Archived Kitchen and 1 workstream.');
-    expect(archivedHereFeedback('Home renovation', 3).message).toBe('Archived Home renovation and 3 workstreams.');
+    expect(archivedHereFeedback('Kitchen', 1).message).toBe('Archived Kitchen and 1 item.');
+    expect(archivedHereFeedback('Home renovation', 3).message).toBe('Archived Home renovation and 3 items.');
     // 82.3 R3.4 (C82-CL-08): the headline is the message; the count opens from View details.
-    expect(restoredProjectFeedback('Kitchen', 'active', 1)).toEqual({ tone: 'status', message: 'Restored Kitchen as Active.', reason: '1 workstream came back as it was.' });
-    expect(restoredProjectFeedback('Home renovation', 'on_hold', 3)).toEqual({ tone: 'status', message: 'Restored Home renovation as On hold.', reason: '3 workstreams came back as they were.' });
+    expect(restoredProjectFeedback('Kitchen', 'active', 1)).toEqual({ tone: 'status', message: 'Restored Kitchen as Active.', reason: '1 item came back as it was.' });
+    expect(restoredProjectFeedback('Home renovation', 'on_hold', 3)).toEqual({ tone: 'status', message: 'Restored Home renovation as On hold.', reason: '3 items came back as they were.' });
     expect(restoredProjectFeedback('Garden', 'active')).toEqual({ tone: 'status', message: 'Restored Garden as Active.' });
   });
 

@@ -134,6 +134,14 @@ export class DashboardService {
       })
       .sort(byDueDate);
 
+    const throughDate = isoDayOf(throughMs);
+    const deadlines = projects.flatMap((project) => {
+      const { id, name, targetDate } = project;
+      if (project.basePage || project.status === 'completed' || targetDate === undefined
+        || targetDate <= today || targetDate > throughDate) return [];
+      return [{ id, name, kind: project.kind === 'subproject' ? 'work_item' : 'project', targetDate }];
+    }).sort((a, b) => a.targetDate.localeCompare(b.targetDate) || a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+
     // `recentDays` calendar days *including today*, so "the last 7 days" spans seven days
     // rather than seven-and-a-bit — the same width `upcomingDays` covers going forward.
     const sinceMs = todayStart - (recentDays - 1) * DAY_MS;
@@ -142,7 +150,7 @@ export class DashboardService {
       .sort((a, b) => (b.completedAt ?? '').localeCompare(a.completedAt ?? ''));
 
     const activeProjects = projects
-      .filter((project) => project.status === 'active')
+      .filter((project) => !project.basePage && project.status === 'active')
       .map((project) => this.summarize(project, tasks, live, todayStart, projects))
       .sort(
         (a, b) =>
@@ -186,7 +194,7 @@ export class DashboardService {
     return DashboardResultSchema.parse({
       generatedAt: now.toISOString(),
       today: { date: today, overdue: overdue.map(row), dueToday: dueToday.map(row), inProgress: inProgress.map(row) },
-      upcoming: { days: upcomingDays, throughDate: isoDayOf(throughMs), tasks: upcoming.map(row) },
+      upcoming: { days: upcomingDays, throughDate, tasks: upcoming.map(row), deadlines },
       activeProjects,
       recentProgress: { days: recentDays, sinceDate: isoDayOf(sinceMs), tasks: recent.map(row) },
       // The digest is the one part of this read allowed to fail alone (§24, §44): a provider

@@ -247,3 +247,8 @@ Archive-label revision; both entries record acceptance.
 | [Storybook runs on the Vite framework, not the webpack one](2026-08-storybook-runs-on-the-vite-framework.md) | `@storybook/angular-vite`, zoneless, `@angular/build` | current |
 | [Web specs start from empty browser storage](2026-09-web-specs-start-with-empty-storage.md) | One `setupFiles` hook clears both storages before every web test; `isolate` stays off | current |
 
+
+## Workspace changes in Slice 89
+
+- [Named pages in one project tree](2026-12-named-project-pages.md)
+- [Account, appearance and explicit sign-in](2026-12-workspace-account-access.md)

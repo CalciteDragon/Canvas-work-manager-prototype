@@ -131,6 +131,13 @@ export const DashboardResultSchema = z.object({
     days: z.number().int().min(1).max(90),
     throughDate: IsoDateSchema,
     tasks: z.array(DashboardTaskSchema),
+    /** Optional so older dashboard hosts and saved fixtures can still open Home. */
+    deadlines: z.array(z.object({
+      id: ProjectIdSchema,
+      name: z.string().min(1),
+      kind: z.enum(['project', 'work_item']),
+      targetDate: IsoDateSchema,
+    })).optional(),
   }),
   activeProjects: z.array(DashboardProjectSchema),
   recentProgress: z.object({

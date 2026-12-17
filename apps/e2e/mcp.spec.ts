@@ -276,7 +276,7 @@ test('MCP mutates the nested showcase and the open browser follows every aggrega
       arguments: { projectId: SHOWCASE_ROOT, kind: 'archive', enabled: true },
     });
     expect(enabled.isError).not.toBe(true);
-    await expect(page.locator('app-sidebar [data-nav-page="archive"]')).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('app-sidebar [data-nav-page="archive"]')).toHaveCount(0);
     expect((await requestApi.get<Array<{ kind: string; enabled: boolean }>>(`/api/projects/${SHOWCASE_ROOT}/pages`)).find(({ kind }) => kind === 'archive')?.enabled).toBe(true);
   } finally {
     await client.close();
@@ -418,13 +418,13 @@ test('MCP derived reads require every grant, hide foreign roots, and the read-on
 });
 
 // Slice 82.3 J9 (R3.8; C82-CL-12, C82-CL-13): domain refusals say "live" and name both projects.
-test('J9: archive and restore refusals say live workstreams and name both projects', async () => {
+test('J9: archive and restore refusals say live work items and name both projects', async () => {
   await seed('nested-projects');
   const client = await connectMcp(TOKEN, 'cwm-comb-fixes-3-e2e');
   try {
     const archive = await client.callTool({ name: 'archive_project', arguments: { projectId: 'project-renovation' } });
     expect(archive.isError).toBe(true);
-    expect(contentText(archive)).toContain('still has live workstreams');
+    expect(contentText(archive)).toContain('still has live work items');
     expect(contentText(archive)).toContain('Garden');
 
     await requestApi.patch('/api/projects/project-renovation', {

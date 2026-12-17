@@ -17,6 +17,14 @@
   gap: var(--space-2);
 }
 
+// Remove the inline icon’s baseline and descender space from the heading row.
+.widget-frame__icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  line-height: 0;
+}
+
 .widget-frame__title {
   margin: 0;
   font-size: var(--font-size-lg);

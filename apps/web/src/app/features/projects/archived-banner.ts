@@ -97,7 +97,7 @@ export class ArchivedBanner {
     if (owner.id === project.id) {
       const size = this.groupSize();
       if (size === undefined) return `“${project.name}” is archived.`;
-      return `“${project.name}” is archived. Restoring it brings back ${size === 1 ? '1 workstream as it was' : `${size} workstreams as they were`}.`;
+      return `“${project.name}” is archived. Restoring it brings back ${size === 1 ? '1 item as it was' : `${size} items as they were`}.`;
     }
     if (project.archivedWithProject?.projectId === owner.id) {
       return `“${project.name}” was archived with “${owner.name}”. Restoring “${owner.name}” brings it back.`;

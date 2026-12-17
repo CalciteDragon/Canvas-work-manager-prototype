@@ -47,3 +47,5 @@ add no gutter of their own either. Todos, Archive and Reflections share one cont
 header card's edge and is at most `--layout-reading-width` wide. On AI & Agents, Connect agent ends at the cards'
 end edge. The Design Lab is scaffolding and is left. See
 [Slice 85.2](../roadmap/completed/85.2-comb-fixes-navigation-words-states.md).
+
+**Amended, 2026-12-16 (Slice 96).** Todos and Reflections fill the project track from edge to edge inside the same shell gutter and line up with the project header. Archive keeps its reading-width cap. The inner card padding is unchanged.

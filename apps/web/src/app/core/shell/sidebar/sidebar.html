@@ -1,74 +1,6 @@
 <nav class="sidebar" aria-label="Workspace">
-  @if (level() === 'root' && rootLevel(); as level) {
-    <!-- B's root level (Slice 81): the root's row opens its first page (Q5 (d)), then its enabled
-         pages (Q16 (b)), then its workstream hierarchy. Its own data attributes, not the column's. -->
-    <!-- B's one action row (decision 3): the way up a level at the start, + Workstream at the end. Slice 85.2
-         R12: Workspace shows its word, and its name says where it goes; it swaps the level, no navigation.
-         R16: one icon, one action; the pencil and its menu are gone (the pencil means Rename elsewhere). -->
-    <div class="tree-actions" data-nav-actions>
-      <button type="button" class="button button--ghost button--sm nav-action nav-up" data-nav-up aria-label="Workspace: Home, projects and Settings" data-tooltip (click)="goUp()"><app-icon name="chevron" />Workspace</button>
-      @if (projectActions()) {
-        <!-- An archived root keeps it focusable, with the reason as its description (as More's item). -->
-        <span hidden [id]="addDescriptionId">{{ addBlockedReason() ?? 'in ' + level.root.name }}</span>
-        <button
-          type="button"
-          class="button button--ghost button--sm nav-action"
-          data-nav-add-workstream
-          aria-label="Add workstream"
-          [attr.aria-disabled]="addBlockedReason() !== null ? 'true' : null"
-          [attr.aria-describedby]="addDescriptionId"
-          (click)="requestAddWorkstream($event)"
-        ><app-icon name="plus" />Workstream</button>
-      }
-    </div>
-    <ul class="group tree" data-nav-root-level>
-      <li>
-        <a
-          class="tree-link"
-          data-nav-root
-          [class.tree-link--archived]="level.root.status === 'archived'"
-          [routerLink]="['/projects', level.root.id]"
-          [attr.aria-current]="level.rootCurrent ? 'page' : null"
-        >
-          <span class="tree-icon" aria-hidden="true">{{ level.root.icon ?? '📁' }}</span>
-          <!-- The mark flows with the name's words, so a narrow row wraps between words, not inside one. -->
-          <span class="name">{{ level.root.name }}@if (level.root.status === 'archived') {<!-- The leading space keeps the name "Legacy attic Archived", not one word. --><span class="tree-mark"> Archived</span>}</span>
-        </a>
-        @if (level.pages.length > 0 || projectActions()) {
-          <ul class="tree-children">
-            @for (page of level.pages; track page.kind) {
-              <li>
-                <a
-                  class="tree-link"
-                  [attr.data-nav-page]="page.kind"
-                  [routerLink]="['/projects', level.root.id, 'pages', page.kind]"
-                  [attr.aria-current]="page.current ? 'page' : null"
-                  ><span class="tree-icon" aria-hidden="true"></span>{{ page.label }}</a
-                >
-              </li>
-            }
-            @if (projectActions()) {
-              <!-- Slice 85.2 R16: page management stays in project navigation, a quiet last row. -->
-              <li>
-                <button type="button" class="button button--ghost button--sm nav-action tree-choose-pages" data-nav-choose-pages (click)="requestPageSettings($event)">Choose pages…</button>
-              </li>
-            }
-          </ul>
-        }
-        @if (level.work.length > 0) {
-          <ul class="tree-children">
-            @for (row of level.work; track row.id) {
-              <li app-project-tree-item [row]="row" [currentId]="level.currentWorkId" [expanded]="expanded()" (toggled)="toggleWork($event)"></li>
-            }
-          </ul>
-        }
-      </li>
-    </ul>
-  } @else {
-    @if (rootLevel(); as level) {
-      <!-- Slice 82.2 R2.3: up a level inside a project, the way back down is the first stop. -->
-      <button type="button" class="button button--ghost button--sm nav-back" data-nav-back (click)="goBack()">Back to {{ level.root.name }}</button>
-    }
+  <div #sidebarNav class="sidebar__scroll">
+    <span #selectionHighlight class="selection-highlight" data-selection-highlight aria-hidden="true"></span>
     <!-- Slice 85.4 RP: Calendar and Search are listed again when Slices 18 and 21 build them; until then
          their routes are unavailable pages that mark nothing here current. -->
     <ul class="group">
@@ -94,6 +26,7 @@
       </div>
 
       @if (createOpen()) {
+        <div animate.enter="disclosure-enter" animate.leave="disclosure-leave">
         <form class="create-project" data-create-project-form novalidate (submit)="submitCreate($event, newName)">
           <label class="control-label" for="new-project-name">Project name</label>
           <input
@@ -113,6 +46,7 @@
             <p id="new-project-name-error" data-create-project-name-error class="field-status field-status--failed create-project__error" role="alert">Enter a name.</p>
           }
         </form>
+        </div>
       }
 
       <!-- Beside the form, never in place of the tree. -->
@@ -149,35 +83,58 @@
           <ul class="projects" aria-labelledby="projects-label">
             @for (root of topRoots(); track root.id) {
               <li [attr.data-project-id]="root.id">
-                <a
-                  class="tree-link"
-                  data-project
-                  [routerLink]="['/projects', root.id]"
-                  [class.tree-link--archived]="root.archived"
-                  [attr.aria-current]="root.id === locationRootId() ? 'location' : null"
-                >
-                  @if (root.icon) {
-                    <span aria-hidden="true">{{ root.icon }}</span>
+                @let open = expanded().has(root.id);
+                @let current = rootLevel();
+                <div class="tree-row project-root-row">
+                  <a class="tree-link" data-project [attr.data-nav-root]="root.active ? '' : null"
+                     [routerLink]="['/projects', root.id]"
+                     [class.tree-link--archived]="root.archived"
+                     [attr.aria-current]="root.active && (current?.rootCurrent || !current?.currentWorkId || !open) ? (current?.rootCurrent ? 'page' : 'location') : null">
+                    @if (root.icon) {
+                      <span class="tree-icon" aria-hidden="true">{{ root.icon }}</span>
+                    }
+                    <span class="name">{{ root.name }}@if (root.archived) {<span class="tree-mark"> Archived</span>}</span>
+                  </a>
+                  @if (root.children.length) {
+                    <button class="icon-button icon-button--sm tree-disclosure" data-project-disclosure type="button"
+                      [attr.aria-label]="(open ? 'Hide ' : 'Show ') + root.name + '’s pages'"
+                      [attr.aria-expanded]="open" (click)="toggleWork(root.id)">
+                      <app-icon name="chevron" />
+                    </button>
                   }
-                  <span class="name">{{ root.name }}@if (root.archived) {<span class="tree-mark"> Archived</span>}</span>
-                </a>
+                  @if (root.active && projectActions()) {
+                    <span hidden [id]="addDescriptionId">{{ addBlockedReason() ?? 'in ' + root.name }}</span>
+                    <button class="icon-button icon-button--sm nav-action" data-nav-add-page type="button"
+                      aria-label="Add page" [attr.aria-describedby]="addDescriptionId"
+                      [attr.aria-disabled]="addBlockedReason() ? 'true' : null"
+                      (click)="requestAddPage($event)"><app-icon name="plus" /></button>
+                  }
+                </div>
+                @if (open && root.children.length) {
+                  <ul class="tree-children" animate.enter="disclosure-enter" animate.leave="disclosure-leave">
+                    @for (row of root.children; track row.id) {
+                      <li app-project-tree-item [row]="row" [currentId]="current?.currentWorkId ?? null"
+                        [expanded]="expanded()" (toggled)="toggleWork($event)"></li>
+                    }
+                  </ul>
+                }
               </li>
             }
           </ul>
         }
       </div>
     </div>
-
-    <hr />
-
-    <ul class="group">
-      <li>
-        <a class="tree-link" data-nav-item routerLink="/settings" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{ exact: true }">Settings</a>
-        <ul class="tree-children">
-          <li><a class="tree-link" data-nav-item routerLink="/settings/agents" routerLinkActive="active" ariaCurrentWhenActive="page">AI &amp; Agents</a></li>
-          <li><a class="tree-link" data-nav-item routerLink="/settings/archived-projects" routerLinkActive="active" ariaCurrentWhenActive="page">Archived projects</a></li>
-        </ul>
-      </li>
-    </ul>
-  }
+  </div>
+  <div class="sidebar__account">
+    @if (userName(); as name) {
+      <a class="button button--ghost button--sm sidebar__user" data-account-link routerLink="/settings/account">
+        <app-icon name="user" />
+        <span class="visually-hidden">Account for </span>
+        <span class="sidebar__user-name" data-identity-name>{{ name }}</span>
+      </a>
+    }
+    <a class="icon-button" data-sidebar-settings data-top-settings routerLink="/settings" aria-label="Settings" title="Settings">
+      <app-icon name="settings" />
+    </a>
+  </div>
 </nav>

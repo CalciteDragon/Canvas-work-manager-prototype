@@ -324,14 +324,19 @@ for (const mode of ['flow', 'grid'] as const) {
     await page.goto(`/projects/${KITCHEN}`);
     await expect(page.locator('[data-project-name]')).toHaveText('Kitchen');
 
-    await pointerResize(page, brief, 12, 6, mode);
-    await expect.poll(() => spanOf(brief)).toBe(6);
-    await expect(page.locator(`[data-section-item][data-section-id="${brief}"]`)).toHaveClass(/section-canvas__item--span-6/);
-    await undoFromHeader(page, 'Resized the Markdown section to 6 columns');
-    await expect.poll(() => spanOf(brief)).toBe(12);
-    await page.reload();
-    await expect(page.locator(`[data-section-item][data-section-id="${brief}"]`)).toHaveClass(/section-canvas__item--span-12/);
-    expect(await spanOf(brief)).toBe(12);
+    if (mode === 'grid') {
+      await pointerResize(page, brief, 12, 6, mode);
+      await expect.poll(() => spanOf(brief)).toBe(6);
+      await expect(page.locator(`[data-section-item][data-section-id="${brief}"]`)).toHaveClass(/section-canvas__item--span-6/);
+      await undoFromHeader(page, 'Resized the Markdown section to 6 columns');
+      await expect.poll(() => spanOf(brief)).toBe(12);
+      await page.reload();
+      await expect(page.locator(`[data-section-item][data-section-id="${brief}"]`)).toHaveClass(/section-canvas__item--span-12/);
+      expect(await spanOf(brief)).toBe(12);
+    } else {
+      await expect(page.locator('[data-resize-handle]')).toHaveCount(0);
+      expect(await spanOf(brief)).toBe(12);
+    }
 
     await pointerMoveBefore(page, progress, brief);
     await expect.poll(async () => (await kitchenOrder()).indexOf(progress)).toBe(0);

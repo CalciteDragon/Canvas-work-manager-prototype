@@ -101,3 +101,5 @@ Each subsystem's `why.md` carries its own.
 authentication contract · §44 optional real AI · §46 development panel · §50–§51 MCP
 protocol and auth · §59 HTTP and stdio · §61 prototype API · §62 live updates · §71
 expected to be replaced · §80 non-goals (production OAuth lifted for the hosted origin).
+
+Slice 89 — [Account, appearance and explicit sign-in](../../decisions/2026-12-workspace-account-access.md).

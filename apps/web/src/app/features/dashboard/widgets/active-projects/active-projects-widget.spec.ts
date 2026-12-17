@@ -19,7 +19,7 @@ const render = async (projects: DashboardProject[]) => {
 };
 
 describe('ActiveProjectsWidget (§24)', () => {
-  it('says a workstream row is a workstream in its path; a root has no context line (Slice 84 R4.3)', async () => {
+  it('says a work item row is a work item in its path; a root has no context line (Slice 84 R4.3)', async () => {
     const element = await render([
       project({}),
       project({ id: 'project-launch-comms' as DashboardProject['id'], name: 'Launch communications', breadcrumb: ['Website launch'] }),
@@ -27,8 +27,8 @@ describe('ActiveProjectsWidget (§24)', () => {
     ]);
     const rows = [...element.querySelectorAll('[data-widget-project]')];
     expect(rows[0]!.querySelector('.object-row__context')).toBeNull();
-    expect(rows[1]!.querySelector('.object-row__context')?.textContent?.trim()).toBe('Workstream in Website launch');
-    expect(rows[2]!.querySelector('.object-row__context')?.textContent?.trim()).toBe('Workstream in Home renovation / Kitchen');
+    expect(rows[1]!.querySelector('.object-row__context')?.textContent?.trim()).toBe('Work item in Website launch');
+    expect(rows[2]!.querySelector('.object-row__context')?.textContent?.trim()).toBe('Work item in Home renovation / Kitchen');
   });
 
   it('quotes each project’s own figure, naming the measure unless it counts tasks (Slice 85.2 R14)', async () => {

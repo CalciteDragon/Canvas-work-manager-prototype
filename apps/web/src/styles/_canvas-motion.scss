@@ -43,7 +43,7 @@ html[data-canvas-motion]::view-transition-group(.rising) {
 // with it) and the glass comes back over the fast token, its blur at once (round 3b, nit 8).
 .section-canvas__item > .section-canvas__plate > :is(.section-frame, .shortcut-frame),
 .section-canvas__item > .section-canvas__plate.unknown-section {
-  transition: background-color var(--duration-fast) var(--ease-out);
+  transition: background-color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out);
 }
 
 html[data-canvas-motion] .section-canvas__item > .section-canvas__plate > :is(.section-frame, .shortcut-frame),
@@ -178,8 +178,8 @@ html[data-canvas-motion]::view-transition-new(.placement) {
   from { scale: 1; }
 }
 
-// The drop settles: CDK moves the preview onto the slot on this transition, then drops (both layouts: the slot already
-// holds the final place, because grid's sort moved it there).
+// The drop settles: CDK moves the preview onto the slot on this transition, then drops (the slot already
+// holds the final place in either layout).
 .section-canvas__item.cdk-drag-preview.cdk-drag-animating {
   transition: transform var(--duration-base) var(--ease-out);
 }
@@ -218,8 +218,7 @@ html[data-canvas-motion]::view-transition-new(.placement) {
   transition: transform var(--duration-fast) var(--ease-out);
 }
 
-// Grid: the mixed sort moves DOM nodes and finds its target with `elementFromPoint`, so the wrappers keep their layout
-// boxes and take the pointer; their plates slide by FLIP (`CanvasMotion.slidePlates`) and take none.
+// Grid uses pickup-time geometry. Keep the temporarily moving plates and their controls inert during the drag.
 .section-canvas--grid.cdk-drop-list-dragging > .section-canvas__item > * {
   pointer-events: none;
 }

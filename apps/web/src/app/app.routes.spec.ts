@@ -61,6 +61,18 @@ describe('the §68 route map', () => {
     expect(component).toBeInstanceOf(expected);
   });
 
+  it('shows basic identity details on Account', async () => {
+    const router = await harness();
+    await router.navigateByUrl('/settings/account');
+    await router.fixture.whenStable();
+    const page = router.routeNativeElement!;
+    expect(page.querySelector('h1')?.textContent).toBe('Account');
+    expect(page.textContent).toContain('Demo User Workspace');
+    expect(Array.from(page.querySelectorAll('dt'), label => label.textContent)).toEqual(['Name', 'Workspace', 'Role']);
+    expect(page.textContent).toContain('Owner');
+    expect(page.textContent).not.toContain('user-demo');
+  });
+
   it('loads only the rarely-opened routes lazily', () => {
     // Q8 (a) of Slice 79: Calendar and Settings › Agents joined the two `prototype/*` routes
     // behind `loadComponent` to hold the initial bundle ceiling. Q1 (a) of Slice 80 added Settings ›
@@ -70,7 +82,7 @@ describe('the §68 route map', () => {
     const lazy = routes.filter((route) => route.loadComponent).map((route) => route.path);
     const eager = routes.filter((route) => route.component).map((route) => route.path);
 
-    expect(lazy).toEqual(['calendar', 'search', 'settings', 'settings/agents', 'settings/archived-projects', 'prototype/design', 'prototype/state']);
+    expect(lazy).toEqual(['calendar', 'search', 'settings', 'settings/account', 'settings/agents', 'settings/archived-projects', 'prototype/design', 'prototype/state']);
     expect(eager).toEqual([
       'app',
       'projects/:projectId/pages/:pageKind',

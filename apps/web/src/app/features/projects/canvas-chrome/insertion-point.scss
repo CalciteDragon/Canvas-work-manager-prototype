@@ -59,7 +59,8 @@ button:focus-visible {
   background: linear-gradient(to right, transparent, var(--canvas-insertion-rule) var(--canvas-insertion-fade),
     var(--canvas-insertion-rule) calc(100% - var(--canvas-insertion-fade)), transparent);
   opacity: 0;
-  transition: opacity var(--duration-fast) var(--ease-out);
+  pointer-events: none;
+  transition: opacity var(--duration-fast) var(--ease-out), scale var(--duration-fast) var(--ease-out);
 }
 
 // The chip: the one accent, floating on the small shadow (round 2, item 10).
@@ -158,8 +159,62 @@ button:active .chip {
   }
 }
 
+// The insertion band is the proximity zone, but only the centered plus is clickable.
+@media (any-hover: hover) {
+  :host([data-insertion-point='before']) {
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+
+    // Number of hit targets across the reveal zone; the line itself never takes clicks.
+    &::before {
+      content: '';
+      position: absolute;
+      inset-block: 0;
+      inset-inline: 0;
+      margin-inline: auto;
+      inline-size: min(100%, calc(var(--size-hit-target) * 5));
+      pointer-events: var(--canvas-overlay-pointer-events, auto);
+    }
+
+    button {
+      position: static;
+      z-index: var(--z-canvas-insertion);
+      pointer-events: var(--canvas-overlay-pointer-events, auto);
+      inline-size: max-content;
+      min-inline-size: var(--size-hit-target);
+    }
+
+    .chip {
+      padding-inline: var(--space-2);
+      opacity: 0;
+      transform: scale(0.85);
+    }
+
+    .chip__word {
+      display: inline;
+    }
+
+    &:is(:hover, :focus-within) .chip {
+      opacity: 1;
+      transform: none;
+    }
+
+    .rule {
+      opacity: 0;
+      scale: 0 1;
+    }
+
+    button:is(:hover, :focus-visible) .rule {
+      opacity: 1;
+      scale: 1 1;
+    }
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .chip { transform: none; }
+  .chip { transform: none; transition: none; }
+  .rule { transition: none; scale: none !important; }
 }
 
 // Forced colours: nothing at rest; on hover or focus the hairline and the ghost cell's dash in ButtonText.

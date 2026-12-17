@@ -777,11 +777,14 @@ test('live task-container removal keeps its focus and recovery behavior at a nar
     title: 'Narrow live task',
   })).task;
   await page.goto(`/projects/${root.id}`);
+  await page.getByRole('button', { name: 'Menu', exact: true }).click();
   await expect(page.locator('[data-identity-name]')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#shell-navigation')).not.toHaveAttribute('role', 'dialog');
 
   const frame = page.locator(`[data-section-item][data-section-id="${section.id}"]`);
   for (const [index, theme] of (['dark', 'light'] as const).entries()) {
-    if (await page.locator('html').getAttribute('data-theme') !== theme) await page.locator('[data-theme-toggle]').click();
+    await page.emulateMedia({ colorScheme: theme });
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
     const remove = frame.locator('[data-section-remove]');
     await remove.focus();

@@ -105,7 +105,7 @@ test('D1 as Sam (C82-W4-014): one write, one Undo', async ({ page, context }) =>
   await page.keyboard.press('Tab');
   await expect(row(page, 'Sam task')).toContainText('Due 28 Aug 2026');
   expect(writes).toHaveLength(1);
-  expect((await history(project.id, 'user-sam')).revision).toBe(before + 1);
+  await expect.poll(async () => (await history(project.id, 'user-sam')).revision).toBe(before + 1);
   await undoFromHeader(page, /^Undo: /);
   await expect(row(page, 'Sam task')).toContainText('Due 20 Aug 2026');
 });
@@ -202,7 +202,7 @@ test('D6: Project details refuses a partial date at Save', async ({ page }) => {
   page.on('request', request => { if (request.method() === 'PATCH' && new URL(request.url()).pathname === '/api/projects/project-kitchen') writes.push(request); });
   await page.goto('/projects/project-kitchen');
   const openDetails = async () => {
-    await page.getByRole('button', { name: /^More (project|workstream) actions$/ }).click();
+    await page.getByRole('button', { name: /^More (project|work item|page) actions$/ }).click();
     await page.locator('[data-project-edit-details]').click();
     await expect(page.locator('[data-project-details-dialog]')).toBeVisible();
   };

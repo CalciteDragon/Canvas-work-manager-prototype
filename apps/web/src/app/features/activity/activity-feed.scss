@@ -1,3 +1,23 @@
+.activity__viewport {
+  max-block-size: var(--layout-activity-preview-max);
+  overflow: clip;
+  transition: max-block-size var(--duration-base) var(--ease-out);
+}
+
+.activity__viewport--expanded {
+  max-block-size: calc(var(--layout-activity-preview-max) + var(--layout-activity-expanded-addition));
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+.activity__more {
+  margin-block-start: var(--space-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .activity__viewport { transition: none; }
+}
+
 // §57: "The UI should clearly distinguish user action / agent action / system action."
 // The badge does it three ways at once — colour, icon and a word — because colour alone
 // fails for anyone who cannot see the difference, and an icon alone has to be learned.

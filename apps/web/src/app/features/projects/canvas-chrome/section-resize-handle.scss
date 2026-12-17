@@ -12,9 +12,14 @@
   inline-size: calc(var(--space-4) + var(--handle-gap) / 2);
   min-inline-size: var(--size-target-min);
   pointer-events: var(--canvas-overlay-pointer-events, auto);
-  opacity: var(--canvas-overlay-opacity, 1);
+  opacity: calc(var(--canvas-overlay-opacity, 1) * var(--canvas-handle-reveal, 1));
   touch-action: none;
   transition: opacity var(--duration-fast) var(--ease-out);
+}
+
+// Keep the hit area and keyboard stop available even when the paint is hidden.
+:host(:focus-within) {
+  --canvas-handle-reveal: 1;
 }
 
 [data-resize-handle] {
@@ -139,6 +144,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  :host { transition: none; }
   .mark { transition: background-color var(--duration-fast) var(--ease-out); }
 }
 

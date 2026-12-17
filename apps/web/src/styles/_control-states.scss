@@ -19,7 +19,13 @@
   border-color: var(--control-field-edge-hover);
 }
 
-// The one focus ring. `_base.scss` applies it under `:focus-visible`; the Lab under a class.
+// Bordered form controls keep their focus on the border, not on the outside of the control.
+@mixin field-focus {
+  border-color: var(--control-field-edge-focus);
+  outline: none;
+}
+
+// The common focus ring for other controls. `_base.scss` applies it under `:focus-visible`; the Lab under a class.
 @mixin focus-ring {
   outline: var(--focus-ring-width) solid var(--focus-ring-color);
   outline-offset: var(--focus-ring-offset);

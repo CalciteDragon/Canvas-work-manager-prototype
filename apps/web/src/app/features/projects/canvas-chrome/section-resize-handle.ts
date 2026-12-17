@@ -23,8 +23,8 @@ let nextId = 0;
  * pointer-captured drag that snaps to the supported spans. Placements are anchored at their start, so there is no
  * start-edge handle (Slice 85.5, design review round 2, item 1).
  *
- * Slice 85.5's look (resize A): a slim bar a quarter-gap outside the card's edge, quiet at rest, full ink on the card's
- * hover or focus, widening into the accent on its own hover and focus; keyboard focus rings a 12 × 52 px rectangle on
+ * Slice 85.5's look (resize A): a slim bar a quarter-gap outside the card's edge, hidden at mouse rest in the project canvas, full ink on card hover
+ * or handle focus, widening into the accent on its own hover and focus; keyboard focus rings a 12 × 52 px rectangle on
  * the bar; a drag is one 4 px accent bar along the card's straight edge. The target is 24 px on a fine pointer and
  * 44 px on touch. Keyboard focus shows the description as a tip under the ring until the first step (design review
  * round 3: the badge and the guide carry the draft), which meets WCAG 1.4.13: Escape hides it and focus stays; the tip

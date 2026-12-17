@@ -50,6 +50,15 @@ const render = async (gateway = new FakeWorkManagerGateway({ projects: [project]
 };
 
 describe('ArchivedProjectsPage (Slice 44)', () => {
+  it('omits the status selector for a base page', async () => {
+    const child = ProjectSchema.parse({ ...project, kind: 'subproject', parentProjectId: 'project-parent', basePage: true });
+    const { fixture } = await render(new FakeWorkManagerGateway({ projects: [child],
+      archivedProjects: { items: [{ project: child, breadcrumb: [{ projectId: child.id, name: child.name }] }] },
+    }));
+    expect(fixture.nativeElement.querySelector('[data-restore-status]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-restore-action]')).toBeTruthy();
+  });
+
   // Slice 81 (L7-010): a Settings child says where it is, with the way back.
   it('draws "Settings › Archived projects" above its heading', async () => {
     const { fixture } = await render();
@@ -147,14 +156,14 @@ describe('ArchivedProjectsPage (Slice 44)', () => {
     gateway.projects.update = async () => ({ project: { ...project, status: 'active' }, operation: null, cascaded: [child] });
     const { fixture } = await render(gateway);
     const host = fixture.nativeElement as HTMLElement;
-    expect(host.querySelector('[data-archived-cascade-count]')?.textContent?.trim()).toBe('Comes back with 3 workstreams');
+    expect(host.querySelector('[data-archived-cascade-count]')?.textContent?.trim()).toBe('Comes back with 3 items');
 
     gateway.options.archivedProjects = { items: [] };
     host.querySelector<HTMLButtonElement>('[data-restore-action]')!.click();
     await fixture.whenStable(); fixture.detectChanges();
 
     expect(host.querySelector('[data-toast] .toast__message')?.textContent?.trim()).toBe('Restored Past launch as Active.');
-    expect(fixture.componentInstance.toast.state()?.reason).toBe('1 workstream came back as it was.');
+    expect(fixture.componentInstance.toast.state()?.reason).toBe('1 item came back as it was.');
   });
   it('has no such line with no group', async () => {
     const { fixture } = await render();

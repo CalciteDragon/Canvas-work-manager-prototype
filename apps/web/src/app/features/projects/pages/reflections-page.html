@@ -22,9 +22,9 @@
 
   <!-- Slice 79 (L4-007): an archived page has nothing to write, so neither writing region shows. -->
   @if (!pageWritesBlocked()) {
-    <section data-reflections-composer-region class="reflections-page__region" aria-labelledby="reflections-compose-title">
+    <section data-reflections-composer-region class="reflections-page__region" aria-labelledby="reflections-compose-title-{{ instance }}">
       <div class="reflections-page__region-heading">
-        <h2 id="reflections-compose-title" tabindex="-1" data-recovery-focus>Write a reflection on this page</h2>
+        <h2 id="reflections-compose-title-{{ instance }}" tabindex="-1" data-recovery-focus>{{ embedded() ? 'Write a reflection on Home' : 'Write a reflection on this page' }}</h2>
         @if (store.container(); as container) {
           @if (store.containerCount() > 1) {
             <!-- Spec §36: with several containers, the composer names the one it writes into (step 11's review). -->
@@ -56,8 +56,8 @@
             } @else if (store.pickerLoading()) {
               <p data-reflections-picker-loading class="reflections-page__muted">Loading completed work…</p>
             } @else {
-              <label class="control-label" for="reflections-subject-picker">Subject</label>
-              <select id="reflections-subject-picker" class="select" data-reflections-subject-picker [value]="selectedSubject() ? subjectValue(selectedSubject()!) : ''" (change)="selectSubject($any($event.target).value)">
+              <label class="control-label" for="reflections-subject-picker-{{ instance }}">Subject</label>
+              <select id="reflections-subject-picker-{{ instance }}" class="select" data-reflections-subject-picker [value]="selectedSubject() ? subjectValue(selectedSubject()!) : ''" (change)="selectSubject($any($event.target).value)">
                 <option value="">No subject</option>
                 @for (candidate of store.candidates(); track subjectValue(candidate)) {
                   <option [value]="subjectValue(candidate)" [attr.data-subject-id]="candidate.id">{{ subjectLabel(candidate) }}</option>
@@ -71,11 +71,11 @@
         </app-reflection-composer>
       } @else {
         <p data-reflections-no-container class="reflections-page__muted">
-          This page has no Reflections container yet.
+          {{ embedded() ? 'Add a Reflections section to Home to start writing here.' : 'This page has no Reflections container yet.' }}
         </p>
         @if (!pageWritesBlocked()) {
           <button data-reflections-add-container type="button" class="button button--primary" (click)="addContainer()" [disabled]="store.creatingContainer()">
-            {{ store.creatingContainer() ? 'Adding…' : 'Add reflections container' }}
+            {{ store.creatingContainer() ? 'Adding…' : embedded() ? 'Add Reflections to Home' : 'Add reflections container' }}
           </button>
           @if (store.addContainerError(); as message) {
             <app-failure-message data-reflections-add-container-error weight="inline" [failure]="message" live="alert" />
@@ -86,9 +86,9 @@
 
   }
 
-  <section data-reflections-feed class="reflections-page__region" aria-labelledby="reflections-feed-title">
+  <section data-reflections-feed class="reflections-page__region" aria-labelledby="reflections-feed-title-{{ instance }}">
     <div class="reflections-page__region-heading">
-      <h2 id="reflections-feed-title" tabindex="-1" data-recovery-focus>Journal</h2>
+      <h2 id="reflections-feed-title-{{ instance }}" tabindex="-1" data-recovery-focus>Journal</h2>
       <span class="reflections-page__muted">Newest first</span>
     </div>
     @if (store.journalError(); as failure) {
@@ -121,7 +121,7 @@
               <a
                 data-reflections-owner-link
                 class="link reflections-page__owner-link"
-                [routerLink]="ownerLink(entry)"
+                appProjectJump [routerLink]="ownerLink(entry)"
                 [fragment]="ownerFragment(entry)"
               >
                 {{ originLabel(entry) }}

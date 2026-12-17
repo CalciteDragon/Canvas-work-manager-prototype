@@ -39,7 +39,6 @@ for (const theme of ['dark', 'light'] as const) {
     const home = `/projects/${root.id}/pages/home`;
     await page.goto(home);
     await expect(page.locator('[data-identity-name]')).toHaveText('Demo User');
-    if (await page.locator('html').getAttribute('data-theme') !== theme) await page.locator('[data-theme-toggle]').click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
     const progress = page.locator('[data-project-progress]');
     // The page renders before the measurement answers, saying "Measuring…" meanwhile (Slice 78).
@@ -158,7 +157,7 @@ test('Todos toggles persist, keep keyboard focus, and record descendant history 
   await todo(page, 'task-kitchen-completed').locator('[data-todo-toggle]').click();
   const title = (await read('task-kitchen-completed')).title;
   await expect(page.locator('[data-toast]:popover-open .toast__message')).toHaveText(`Updated “${title}”.`);
-  await expect(page.locator('[data-todo-kind="subproject"] [data-todo-complete]')).not.toHaveCount(0);
+  await expect(page.locator('[data-todo-kind="subproject"] [data-todo-complete]')).toHaveCount(0);
   await page.locator('[data-toast]:popover-open [data-toast-open]').click();
   await undoFromHeader(page, new RegExp('Undo: Updated'));
   expect(await read('task-kitchen-completed')).toMatchObject({ status: 'done', completedAt: '2026-08-22T18:00:00.000Z' });

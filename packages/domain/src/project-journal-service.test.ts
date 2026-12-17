@@ -154,7 +154,7 @@ describe('ProjectJournalService (§36)', () => {
     expect(await harness.projectJournalService.journal(harness.actor, MINE)).toEqual({ projectId: MINE, items: [], hiddenItemCount: 3 });
     expect((await harness.projectJournalService.completedWork(harness.actor, MINE)).candidates).toEqual([]);
     await expect(harness.projectJournalService.journal(harness.actor, 'project-missing' as never)).rejects.toBeInstanceOf(EntityNotFoundError);
-    await expect(harness.projectJournalService.completedWork(harness.actor, child.id)).rejects.toThrow(`project "${child.id}" is a workstream; only a root project has a Reflections page`);
+    await expect(harness.projectJournalService.completedWork(harness.actor, child.id)).rejects.toThrow(`project "${child.id}" is a work item; only a root project has a Reflections page`);
     await expect(harness.projectJournalService.completedWork(harness.actor, 'project-theirs' as never)).rejects.toBeInstanceOf(EntityNotFoundError);
   });
 

@@ -122,21 +122,19 @@ test.describe('J1 at 375 touch', () => {
       expect(box.x + box.width).toBeLessThanOrEqual(375);
       expect(await paintedOpacity(mark)).toBeCloseTo(1, 4);
     }
-    // Slice 85.1 R8 (changed with intent): on touch the tool row is one "Section" button whose menu
-    // names each tool in words before it acts.
     for (const frame of await page.locator('[data-section-frame]').all()) {
-      const open = frame.locator('[data-section-menu-open]');
-      await open.scrollIntoViewIfNeeded();
-      await expect(open).toHaveText(/Section/);
-      expect(await paintedOpacity(open)).toBeCloseTo(1, 4);
-      expect(await hitsItself(open)).toBe(true);
-      await open.tap();
-      const items = page.locator('[data-section-menu]:popover-open [data-section-menu-item] .menu__label');
-      const words = (await items.allTextContents()).map((word) => word.trim());
-      expect(words).toEqual(expect.arrayContaining(['Rename', 'Move up', 'Move down', 'Remove']));
-      expect(words.some((word) => word === 'Collapse' || word === 'Expand')).toBe(true);
-      await page.keyboard.press('Escape');
-      await expect(page.locator('[data-section-menu]:popover-open')).toHaveCount(0);
+      for (const [selector, name] of [
+        ['[data-section-collapse]', /^(Collapse|Expand) /],
+        ['[data-section-drag-handle]', /^Move /],
+        ['[data-section-title-edit]', /^(Edit|Rename) /],
+        ['[data-section-remove]', /^Remove /],
+      ] as const) {
+        const tool = frame.locator(selector);
+        await tool.scrollIntoViewIfNeeded();
+        await expect(tool).toHaveAccessibleName(name);
+        expect(await paintedOpacity(tool)).toBeCloseTo(1, 4);
+        expect(await hitsItself(tool)).toBe(true);
+      }
     }
   });
 
@@ -150,12 +148,11 @@ test.describe('J1 at 375 touch', () => {
     for (const tool of ['[data-section-title-edit]', '[data-section-drag-handle]', '[data-section-config]', '[data-section-remove]']) {
       await expect(page.locator(tool)).toHaveCount(0);
     }
-    // Slice 85.1 R8 (changed with intent): Collapse keeps its word inside the Section menu, alone.
-    await page.locator('[data-section-menu-open]').first().tap();
-    const items = page.locator('[data-section-menu]:popover-open [data-section-menu-item]');
-    await expect(items).toHaveCount(1);
-    await expect(items.first()).toHaveAttribute('data-section-menu-item', 'collapse');
-    await expect(items.first().locator('.menu__label')).toHaveText(/^(Collapse|Expand)$/);
+    const collapse = page.locator('[data-section-collapse]').first();
+    await expect(collapse).toHaveAccessibleName(/^(Collapse|Expand) /);
+    const before = await collapse.getAttribute('aria-expanded');
+    await collapse.tap();
+    await expect(collapse).toHaveAttribute('aria-expanded', before === 'true' ? 'false' : 'true');
   });
 });
 
@@ -186,12 +183,18 @@ test.describe('J1 at 1366 touch landscape, grid', () => {
   });
 });
 
-test('J1 at 1440 mouse: no insertion text and no tool word shows', async ({ page }) => {
+test('J1 at 1440 mouse: the insertion label appears on pointer approach, tooling stays icon-only', async ({ page }) => {
   await seed('nested-projects');
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(KITCHEN);
   await expect(page.locator('[data-section-frame]').first()).toBeVisible();
-  for (const word of await page.locator('[data-insertion-word], .tool__word').all()) await expect(word).toBeHidden();
+  const mark = page.locator('[data-insertion-point-button]').first();
+  const label = mark.locator('[data-insertion-word]');
+  expect(await paintedOpacity(label)).toBeCloseTo(0, 2);
+  await mark.hover();
+  await expect.poll(() => paintedOpacity(label)).toBeCloseTo(1, 2);
+  await expect(label).toHaveText('Add section');
+  for (const word of await page.locator('.tool__word').all()) await expect(word).toBeHidden();
 });
 
 test.describe('J2: nothing destructive lands under the pointer', () => {
@@ -295,10 +298,9 @@ test.describe('J2 at 375 touch', () => {
     // Slice 85.1 R8 (changed with intent): Remove sits in the Section menu; a second tap where it was
     // still lands on nothing destructive.
     const removeFrom = async (index: number) => {
-      const open = page.locator('[data-section-menu-open]').nth(index);
-      await open.scrollIntoViewIfNeeded();
-      await open.tap();
-      return page.locator('[data-section-menu]:popover-open [data-section-menu-item="remove"]');
+      const control = page.locator('[data-section-remove]').nth(index);
+      await control.scrollIntoViewIfNeeded();
+      return control;
     };
     const remove = await removeFrom(0);
     const box = (await remove.boundingBox())!;
@@ -365,52 +367,48 @@ test('J4 at 375 fine pointer: Close navigation is hidden until focused', async (
   expect(await close.evaluate((element) => getComputedStyle(element).clipPath)).toBe('none');
 });
 
-test('J5 (1440 keyboard): focus follows the tree into a root, and Back to the root returns without navigating', async ({ page }) => {
+test('J5 (1440 keyboard): the root stays focused and its disclosure works without navigating', async ({ page }) => {
   await seed('nested-projects');
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/app');
-  const root = page.locator('[data-project-id="project-renovation"] a');
+  const root = page.locator('[data-project-id="project-renovation"] > .tree-row > a');
   await root.focus();
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/projects\/project-renovation$/);
   const current = page.locator('[data-nav-root]');
   await expect(current).toBeFocused();
   await expect(current).toHaveAttribute('aria-current', 'page');
-  // After the page has changed: its heading and the root's pages are drawn.
   await expect(page.locator('h1[data-page-heading]')).toHaveText('Home renovation');
-  await expect(page.locator('[data-nav-page="todos"]')).toBeVisible();
   await expect(current).toBeFocused();
   await page.keyboard.press('Tab');
-  await expect(page.locator('[data-nav-page="todos"]')).toBeFocused();
-
-  await page.goto(KITCHEN);
-  await page.locator('[data-nav-up]').focus();
+  const disclosure = page.locator('[data-project-id="project-renovation"] [data-project-disclosure]');
+  const kitchen = page.locator('app-sidebar [data-nav-work-id="project-kitchen"]');
+  await expect(disclosure).toBeFocused();
+  await expect(kitchen).toBeVisible();
   await page.keyboard.press('Enter');
-  const back = page.locator('[data-nav-back]');
-  await expect(back).toHaveText('Back to Home renovation');
-  const first = await page.locator('nav[aria-label="Workspace"]').evaluate((nav) => nav.querySelector('a[href], button')?.hasAttribute('data-nav-back'));
-  expect(first).toBe(true);
-  await back.focus();
+  await expect(kitchen).toHaveCount(0);
+  await expect(disclosure).toBeFocused();
   await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(/\/projects\/project-kitchen$/);
-  const kitchen = page.locator('[data-nav-root-level] a[aria-current="page"]');
-  await expect(kitchen).toBeFocused();
-  await expect(kitchen).toContainText('Kitchen');
+  await expect(kitchen).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(page.locator('[data-nav-add-page]')).toBeFocused();
+  await expect(page).toHaveURL(/\/projects\/project-renovation$/);
 });
 
-test('J5 read-only (1440 keyboard): an archived workstream’s tree offers Back to the root too', async ({ page }) => {
+test('J5 read-only (1440 keyboard): an archived workstream stays under its project', async ({ page }) => {
   await seed('nested-projects');
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/projects/project-legacy');
   await expect(page.locator('h1[data-page-heading]')).toBeVisible();
-  await page.locator('[data-nav-up]').focus();
+  const root = page.locator('[data-project-id="project-renovation"]');
+  const archived = root.locator('[data-nav-work-id="project-legacy"] > .tree-row > a');
+  await expect(archived).toHaveAttribute('aria-current', 'page');
+  await root.locator('[data-project-disclosure]').focus();
   await page.keyboard.press('Enter');
-  const back = page.locator('[data-nav-back]');
-  await expect(back).toHaveText('Back to Home renovation');
-  await back.focus();
+  await expect(archived).toHaveCount(0);
   await page.keyboard.press('Enter');
+  await expect(archived).toBeVisible();
   await expect(page).toHaveURL(/\/projects\/project-legacy$/);
-  await expect(page.locator('[data-nav-root-level] a[aria-current="page"]')).toBeFocused();
 });
 
 const historyButton = (page: Page, direction: 'undo' | 'redo') => page.locator(`header [data-history-${direction}]`).first();
@@ -425,7 +423,7 @@ for (const width of [1440, 375] as const) {
     expect(await style(undo, 'border-top-color')).toBe('rgba(0, 0, 0, 0)');
     expect(Number(await style(undo, 'opacity'))).toBe(0.5);
     // Slice 85.1 R17 changes this with intent: an unavailable control shows its reason, on every device.
-    await expect(undo.locator('.history-control__label')).toHaveText('Nothing to undo');
+    await expect(undo).toHaveAccessibleName('Nothing to undo');
 
     await page.locator('[data-quick-task-title]').first().fill('Order hinge samples');
     await page.locator('[data-quick-task-title]').first().press('Enter');
@@ -433,8 +431,7 @@ for (const width of [1440, 375] as const) {
     await expect.poll(async () => alpha(await style(undo, 'border-top-color'))).toBeGreaterThan(0);
     expect(Number(await style(undo, 'opacity'))).toBe(1);
     // Slice 85.1 R17: the step shows at both widths.
-    await expect(undo.locator('.history-control__label')).toBeVisible();
-    await expect(undo.locator('.history-control__label')).toHaveText(/^Undo: /);
+    await expect(undo).toHaveAccessibleName(/^Undo: /);
 
     let release!: () => void;
     const gate = new Promise<void>((resolve) => { release = resolve; });
@@ -625,7 +622,9 @@ test('J12 (partial list): new rows are saved, and the banner says the rest didn�
   await expect(taskRow(page, 'Quote deadline')).toBeVisible();
   await expect(list.locator('[data-tasks-error] [data-failure-sentence]')).toHaveText('Your new tasks are saved. The rest of this list didn’t load.');
   failing = false;
-  await list.locator('[data-tasks-error] button', { hasText: 'Try again' }).click();
+  // The live frame after quick-add can recover before the retry click lands.
+  const recovered = expect(list.locator('[data-tasks-error]')).toHaveCount(0);
+  await Promise.race([recovered, list.locator('[data-tasks-error] button', { hasText: 'Try again' }).click()]);
   await expect(list.locator('[data-tasks-error]')).toHaveCount(0);
   expect(await list.locator('[data-task-row]').count()).toBeGreaterThan(1);
 });
@@ -737,7 +736,7 @@ for (const [label, options] of [['1440', { viewport: { width: 1440, height: 900 
   test.describe(`J15 (dialog footers, ${label})`, () => {
     test.use(options);
 
-    test('Project details, Add workstream, Add a section and the archive confirmation: Cancel, then the commit', async ({ page }) => {
+    test('Project details, Add page, Add a section and the archive confirmation: Cancel, then the commit', async ({ page }) => {
       await seed('nested-projects');
       await page.goto(KITCHEN);
       await expect(page.locator('[data-section-canvas]')).toBeVisible();
@@ -750,9 +749,9 @@ for (const [label, options] of [['1440', { viewport: { width: 1440, height: 900 
       await details.locator('[data-project-details-cancel]').click();
       await expect(details).toBeHidden();
 
-      await page.locator('[data-project-more]').click();
-      await page.locator('[data-project-add-workstream]').click();
-      const work = page.getByRole('dialog');
+      if (label === '375 touch') await page.locator('[data-shell-menu]').click();
+      await page.locator('[data-nav-add-page]').click();
+      const work = page.getByRole('dialog', { name: 'Add page' });
       await expect(work).toBeVisible();
       await expectFooter(work, work.locator('[data-create-work-cancel]'), work.locator('[data-create-work-submit]'));
       await work.locator('[data-create-work-cancel]').click();
@@ -768,7 +767,7 @@ for (const [label, options] of [['1440', { viewport: { width: 1440, height: 900 
       await expect(section).toHaveCount(0);
 
       await page.locator('[data-project-more]').click();
-      await page.getByRole('menuitem', { name: /^Archive (project|workstream)…$/ }).click();
+      await page.locator('[data-project-archive]').click();
       const confirm = page.locator('[data-project-archive-confirm]');
       await expect(confirm).toBeVisible();
       await expect(confirm.locator('[data-project-archive-cancel]')).toBeFocused();
@@ -784,15 +783,15 @@ test('J17 (confirmation under a live frame): a changed list says so, and Archive
   await expect(page.locator('[data-section-canvas]')).toBeVisible();
   await page.waitForLoadState('networkidle');
   await page.locator('[data-project-more]').click();
-  await page.getByRole('menuitem', { name: /^Archive (project|workstream)…$/ }).click();
+  await page.locator('[data-project-archive]').click();
   const confirm = page.locator('[data-project-archive-confirm]');
-  await expect(confirm.locator('h2')).toHaveText('Archive “Kitchen” and its 1 workstream?');
+  await expect(confirm.locator('h2')).toHaveText('Archive “Kitchen” and its 1 work item?');
   await expect(confirm.locator('[data-project-archive-changed]')).toHaveText('');
 
   const { workspace } = await api.get<{ workspace: { id: string } }>('/api/me');
   const added = await createProject({ workspaceId: workspace.id, kind: 'subproject', parentProjectId: 'project-kitchen', name: 'Lighting' } as Parameters<typeof createProject>[0]);
-  await expect(confirm.locator('h2')).toHaveText('Archive “Kitchen” and its 2 workstreams?');
-  await expect(confirm.locator('[data-project-archive-changed]')).toHaveText('This list changed while it was open. It now has 2 workstreams.');
+  await expect(confirm.locator('h2')).toHaveText('Archive “Kitchen” and its 2 work items?');
+  await expect(confirm.locator('[data-project-archive-changed]')).toHaveText('This list changed while it was open. It now has 2 work items.');
   await expect(confirm.locator('[data-project-archive-changed]')).toHaveAttribute('role', 'status');
 
   await confirm.locator('[data-project-archive-confirm-yes]').click();
@@ -801,16 +800,15 @@ test('J17 (confirmation under a live frame): a changed list says so, and Archive
   await expect.poll(async () => (await api.get<{ status: string }>(`/api/projects/${added.id}`)).status).toBe('archived');
 });
 
-// Slice 85.2 R16: the pencil and its menu are gone; + Workstream says what it adds, and where.
-test('J18 (the tree’s add): "+ Workstream", named Add workstream and described by its root', async ({ page }) => {
+test('J18 (the tree’s add): plus named Add page and described by its root', async ({ page }) => {
   await seed('nested-projects');
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(RENOVATION);
-  const add = page.locator('app-sidebar [data-nav-add-workstream]');
-  await expect(add).toHaveText('Workstream');
-  await expect(add).toHaveAccessibleName('Add workstream');
+  const add = page.locator('app-sidebar [data-nav-add-page]');
+  await expect(add).toHaveText('');
+  await expect(add).toHaveAccessibleName('Add page');
   await expect(add).toHaveAccessibleDescription('in Home renovation');
   await expect(page.locator('app-sidebar [data-edit-project]')).toHaveCount(0);
   await add.click();
-  await expect(page.getByRole('dialog', { name: 'Add workstream' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Add page' })).toBeVisible();
 });

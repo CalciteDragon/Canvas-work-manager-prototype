@@ -2,7 +2,7 @@
   <section data-work-create-dialog data-modal-lift class="lift lift--dialog lift--contained work-create-dialog" role="dialog" aria-modal="true"
     aria-labelledby="work-create-title" [attr.aria-busy]="pending()" tabindex="-1"
     (click)="$event.stopPropagation()" (keydown)="keydown($event)">
-    <h2 id="work-create-title">Add workstream</h2>
+    <h2 id="work-create-title">Add page</h2>
     <form class="work-create-dialog__form" novalidate (submit)="$event.preventDefault(); submit()">
       <label class="control-label">
         <span>Name</span>
@@ -14,24 +14,18 @@
           <span id="work-create-name-error" data-create-work-name-error class="field-status field-status--failed" role="alert">Enter a name.</span>
         }
       </label>
-      <label class="control-label">
-        <span>Parent</span>
-        <select class="select" data-create-work-parent [disabled]="pending()" (change)="selectParent($event)">
-          @for (parent of parentOptions(); track parent.id) {
-            <option [value]="parent.id" [selected]="parent.id === selectedParentId()">{{ parentLabel(parent) }}</option>
-          }
-        </select>
+      <label class="control-choice">
+        <input data-create-work-item class="checkbox" type="checkbox" [checked]="workItem()" [disabled]="pending()"
+          (change)="workItem.set($any($event.target).checked)" />
+        Make this a work item
       </label>
-      @if (parentNote(); as note) {
-        <p data-create-work-parent-note class="work-create-dialog__note" role="status">{{ note }}</p>
-      }
       @if (error(); as failure) {
         <app-failure-message data-create-work-error weight="inline" [failure]="failure" live="alert" sentenceId="work-create-error" />
       }
-      <p data-create-work-inside class="work-create-dialog__note">Inside {{ selectedParentName() }}</p>
+      <p data-create-work-inside class="work-create-dialog__note">Inside {{ parent().name }}</p>
       <footer class="lift__actions">
         <button data-create-work-cancel type="button" class="button" [disabled]="pending()" (click)="close()">Cancel</button>
-        <button data-create-work-submit type="submit" class="button button--primary" [disabled]="pending() || selectedParentId() === null">
+        <button data-create-work-submit type="submit" class="button button--primary" [disabled]="pending()">
           {{ pending() ? 'Creating…' : 'Create' }}
         </button>
       </footer>

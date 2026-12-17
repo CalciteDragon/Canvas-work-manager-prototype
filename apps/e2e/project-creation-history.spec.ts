@@ -1,18 +1,18 @@
 import type { OperationHistorySummary, ProjectPage, ProjectTodosResult, ProjectWriteResult } from '@cwm/contracts';
 import { expect, test, type Page } from '@playwright/test';
 import { historyControl, redoFromHeader, undoFromHeader } from './history-controls';
-import { fromPencil, openDisclosure, treeWork } from './project-tree';
+import { addPageButton, openDisclosure, treeWork } from './project-tree';
 import { api, seed, setClock } from './seed';
 
 const PERSONA_STORAGE_KEY = 'cwm.prototype.persona';
 const NOW = '2026-09-15T12:00:00.000Z';
 
 const rawGet = (persona: string, projectId: string): Promise<Response> =>
-  fetch(`http://127.0.0.1:4310/api/projects/${projectId}`, {
+  fetch(`${process.env['CWM_E2E_HOST'] ?? 'http://127.0.0.1:4310'}/api/projects/${projectId}`, {
     headers: { 'x-prototype-user': persona },
   });
 
-test('project creation Undo and Redo recover roots and workstreams at the same URL', async ({ page, browser }) => {
+test('project creation Undo and Redo recover roots and named pages at the same URL', async ({ page, browser }) => {
   test.setTimeout(180_000);
   const browserErrors: string[] = [];
   const expectedMissingProjectIds = new Set<string>();
@@ -79,7 +79,7 @@ test('project creation Undo and Redo recover roots and workstreams at the same U
   await expect(page.locator('[data-projects-empty]')).toHaveCount(0);
   expect((await api.get<ProjectPage[]>(`/api/projects/${root.id}/pages`)).map(({ id }) => id)).toEqual([rootPage!.id]);
 
-  // Create from the tree's + Workstream while another tab's tree watches the root's live frames.
+  // Create a page while another tab watches the root's live frames.
   const watcher = await page.context().newPage();
   observeBrowser(watcher);
   const watcherStream = watcher.waitForResponse((response) => response.url().includes('/prototype/events') && response.status() === 200);
@@ -87,19 +87,19 @@ test('project creation Undo and Redo recover roots and workstreams at the same U
   await watcherStream;
   const childCreatedResponse = page.waitForResponse((response) =>
     response.request().method() === 'POST' && response.url().endsWith('/api/projects'));
-  await fromPencil(page, 'add');
-  const dialog = page.getByRole('dialog', { name: 'Add workstream' });
+  await addPageButton(page).click();
+  const dialog = page.getByRole('dialog', { name: 'Add page' });
   await dialog.getByRole('textbox', { name: 'Name', exact: true }).fill('Field study');
   await dialog.getByRole('button', { name: 'Create', exact: true }).click();
   const childResult = await (await childCreatedResponse).json() as ProjectWriteResult;
   const child = childResult.project;
   expectedMissingProjectIds.add(child.id);
   const childOperation = childResult.operation;
-  if (childOperation === null) throw new Error('Workstream creation did not return its operation receipt');
+  if (childOperation === null) throw new Error('Page creation did not return its operation receipt');
   expect(child.kind).toBe('subproject');
   expect(child.parentProjectId).toBe(root.id);
   expect(childOperation).toMatchObject({ operation: 'project.add', label: 'Created "Field study"' });
-  // Slice 81 (Q13 (b)): the create opens the new workstream; its toast names the parent.
+  expect(child.basePage).toBe(true);
   await expect(page).toHaveURL(new RegExp(`/projects/${child.id}$`));
   await expect(page.locator('[data-project-name]')).toHaveText('Field study');
   await expect(page.locator('[data-toast]:popover-open')).toContainText('Created Field study under Research prototype.');
@@ -172,15 +172,11 @@ test('creation under a live workstream refreshes the ancestor work, Todos and Ar
   await expect(page.locator('[data-project-name]')).toHaveText('Kitchen');
   const todosBefore = await api.get<ProjectTodosResult>(`/api/projects/${rootId}/todos`);
   const archiveBefore = await api.get(`/api/projects/${rootId}/archive`);
-  const childCreatedResponse = page.waitForResponse((response) =>
-    response.request().method() === 'POST' && response.url().endsWith('/api/projects'));
-  await fromPencil(page, 'add');
-  const dialog = page.getByRole('dialog', { name: 'Add workstream' });
-  await dialog.getByRole('textbox', { name: 'Name', exact: true }).fill('Field study follow-up');
-  await dialog.getByRole('combobox', { name: 'Parent', exact: true }).selectOption(parentId);
-  await expect(dialog).toContainText('Inside Kitchen');
-  await dialog.getByRole('button', { name: 'Create', exact: true }).click();
-  const childResult = await (await childCreatedResponse).json() as ProjectWriteResult;
+  // Legacy nested workstreams are still writable through the shared gateway.
+  const { workspace } = await api.get<{ workspace: { id: string } }>('/api/me');
+  const childResult = await api.post<ProjectWriteResult>('/api/projects', {
+    kind: 'subproject', name: 'Field study follow-up', parentProjectId: parentId, workspaceId: workspace.id,
+  });
   const child = childResult.project;
   expect(child.parentProjectId).toBe(parentId);
   expect(childResult.operation).toMatchObject({ operation: 'project.add', label: 'Created "Field study follow-up"' });
@@ -193,11 +189,10 @@ test('creation under a live workstream refreshes the ancestor work, Todos and Ar
   expect(todosWithChild.items.some((item) => item.kind === 'subproject' && item.project.id === child.id)).toBe(true);
   expect(await api.get(`/api/projects/${rootId}/archive`)).toEqual(archiveBefore);
   await expect(todosWatcher.locator('section.todos')).toBeVisible();
-  await expect(todosWatcher.locator(`[data-todo-id="${child.id}"]`)).toContainText('Workstream');
+  await expect(todosWatcher.locator(`[data-todo-id="${child.id}"]`)).toContainText('Work item');
   await expect(archiveWatcher.locator('[data-archive-page]')).toBeVisible();
 
-  // Slice 81: the create already opened the new workstream.
-  await expect(page).toHaveURL(new RegExp(`/projects/${child.id}$`));
+  await page.goto(`/projects/${child.id}`);
   await undoFromHeader(page, 'Created "Field study follow-up"');
   await expect(page.locator('[data-project-creation-recovery]')).toContainText('Creation undone');
   await expect(treeWork(rootWatcher, child.id)).toHaveCount(0);
@@ -211,7 +206,7 @@ test('creation under a live workstream refreshes the ancestor work, Todos and Ar
   await expect(page.locator('[data-project-name]')).toHaveText('Field study follow-up');
   await expect(treeWork(rootWatcher, child.id)).toBeVisible();
   await expect(treeWork(parentWatcher, child.id)).toBeVisible();
-  await expect(todosWatcher.locator(`[data-todo-id="${child.id}"]`)).toContainText('Workstream');
+  await expect(todosWatcher.locator(`[data-todo-id="${child.id}"]`)).toContainText('Work item');
   expect((await api.get<Array<{ id: string; parentProjectId?: string }>>('/api/projects'))
     .find(({ id }) => id === child.id)?.parentProjectId).toBe(parentId);
   const todosAfterRedo = await api.get<ProjectTodosResult>(`/api/projects/${rootId}/todos`);

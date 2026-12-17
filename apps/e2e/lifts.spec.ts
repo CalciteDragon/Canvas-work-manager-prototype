@@ -24,39 +24,30 @@ for (const theme of ['dark', 'light'] as const) {
         await setClock('2026-10-16T12:00:00.000Z');
         await page.goto(`/projects/${ROOT}`);
         await expect(page.locator('[data-project-name]')).toHaveText('Home renovation');
-        if (await page.locator('html').getAttribute('data-theme') !== theme) await page.locator('[data-theme-toggle]').click();
+        await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
       });
       test.afterEach(async () => { await setClock(null); });
 
-      test('More and page settings open beside their openers, inside the viewport', async ({ page }) => {
-        // Slice 81: page settings opens under the button that asked for it — the tree's Choose
-        // pages… at 1440 (Slice 85.2 R16), the header's More at 375 (where the tree is in the drawer).
-        const pageSettingsOpener = width === 375 ? more(page) : page.locator('app-sidebar [data-nav-choose-pages]');
-        const pageSettingsItem = width === 375 ? page.locator('[data-project-pages]') : null;
-        const pairs = [
-          { opener: more(page), lift: page.locator('[data-project-more-menu]'), item: null },
-          { opener: pageSettingsOpener, lift: page.locator('[data-project-page-manager]'), item: pageSettingsItem },
-        ];
-        for (const { opener, lift, item } of pairs) {
-          await opener.click();
-          if (item) await item.click();
-          await expect(lift).toBeVisible();
-          await expect.poll(() => lift.evaluate((node) => getComputedStyle(node).transform)).toBe('none');
-          const o = (await opener.boundingBox())!;
-          const l = (await lift.boundingBox())!;
-          const viewport = page.viewportSize()!;
-          const boxes = JSON.stringify({ opener: o, lift: l });
-          expect(l.x, boxes).toBeGreaterThanOrEqual(0);
-          expect(l.x + l.width, boxes).toBeLessThanOrEqual(viewport.width + 1);
-          expect(l.y + l.height, boxes).toBeLessThanOrEqual(viewport.height + 1);
-          // Below (or, flipped, above) the opener, and sharing a column edge with it.
-          const below = l.y >= o.y + o.height - 1 && l.y - (o.y + o.height) <= 24;
-          const above = l.y + l.height <= o.y + 1 && o.y - (l.y + l.height) <= 24;
-          expect(below || above, boxes).toBe(true);
-          expect(l.x <= o.x + o.width && l.x + l.width >= o.x, boxes).toBe(true);
-          await page.keyboard.press('Escape');
-          await expect(lift).toBeHidden();
-        }
+      test('More opens beside its opener, inside the viewport', async ({ page }) => {
+        const opener = more(page);
+        const lift = page.locator('[data-project-more-menu]');
+        await opener.click();
+        await expect(lift).toBeVisible();
+        await expect.poll(() => lift.evaluate((node) => getComputedStyle(node).transform)).toBe('none');
+        const o = (await opener.boundingBox())!;
+        const l = (await lift.boundingBox())!;
+        const viewport = page.viewportSize()!;
+        const boxes = JSON.stringify({ opener: o, lift: l });
+        expect(l.x, boxes).toBeGreaterThanOrEqual(0);
+        expect(l.x + l.width, boxes).toBeLessThanOrEqual(viewport.width + 1);
+        expect(l.y + l.height, boxes).toBeLessThanOrEqual(viewport.height + 1);
+        // Below (or, flipped, above) the opener, and sharing a column edge with it.
+        const below = l.y >= o.y + o.height - 1 && l.y - (o.y + o.height) <= 24;
+        const above = l.y + l.height <= o.y + 1 && o.y - (l.y + l.height) <= 24;
+        expect(below || above, boxes).toBe(true);
+        expect(l.x <= o.x + o.width && l.x + l.width >= o.x, boxes).toBe(true);
+        await page.keyboard.press('Escape');
+        await expect(lift).toBeHidden();
       });
 
       test('browser Back from an open Add section releases the canvas lift', async ({ page }) => {
@@ -158,7 +149,7 @@ for (const theme of ['dark', 'light'] as const) {
 
       // Slice 80: Home renovation lists what would come down, and Cancel returns to More with
       // nothing written.
-      test('cancelling a group archive returns to More, page toggles retain focus and Archive gets a landing', async ({ page }) => {
+      test('cancelling a group archive returns to More, Details opens the archive in place', async ({ page }) => {
         await more(page).click();
         await page.locator('[data-project-archive]').click();
         const confirm = page.locator('[data-project-archive-confirm]');
@@ -171,24 +162,18 @@ for (const theme of ['dark', 'light'] as const) {
         await expect(page.locator('[data-project-write-error]')).toHaveCount(0);
         await expect(more(page)).toBeFocused();
 
-        // Slice 81: page settings from the tree's Choose pages… (Slice 85.2 R16), or from More at 375;
-        // Escape returns to it.
-        const opener = width === 375 ? more(page) : page.locator('app-sidebar [data-nav-choose-pages]');
-        await opener.press('Enter');
-        if (width === 375) await page.locator('[data-project-pages]').press('Enter');
-        const panel = page.locator('[data-project-page-manager]');
-        const toggle = panel.locator('input:not([disabled])').first();
-        await expect(toggle).toBeFocused();
-        await onlyOneLift(page);
-        await toggle.press('Space');
-        await expect(toggle).toBeFocused();
+        await editDetails(page);
+        await page.locator('[data-project-rename-input]').fill('Draft name');
+        await page.locator('[data-details-open-archive]').click();
+        const archive = page.locator('[data-project-archive-dialog]');
+        await expect(archive).toBeVisible();
+        await expect(page.locator('[data-archive-close]')).toBeFocused();
         await page.keyboard.press('Escape');
-        await expect(panel).toBeHidden();
-        await expect(opener).toBeFocused();
-        await more(page).click();
-        await page.locator('[data-project-open-archive]').click();
-        await expect(page.locator('h1[data-page-heading]')).toBeFocused();
+        await expect(archive).toHaveCount(0);
+        await expect(page.locator('[data-details-open-archive]')).toBeFocused();
+        await expect(page.locator('[data-project-rename-input]')).toHaveValue('Draft name');
         await onlyOneLift(page);
+        await expect(page).toHaveURL(/\/projects\/project-renovation$/);
       });
 
       test('fresh loads keep focus and in-page navigation lands on the new heading', async ({ page }) => {
@@ -201,25 +186,21 @@ for (const theme of ['dark', 'light'] as const) {
         await page.goto(`/projects/${ROOT}`);
         await expect(page.locator('[data-project-name]')).toHaveText('Home renovation');
         const brief = page.locator('[data-section-item][data-section-id="section-project-renovation-brief"]');
-        // Slice 85.1 R8 (changed with intent): on touch Remove sits in the section's Section menu.
-        if (width === 375) {
-          await brief.locator('[data-section-menu-open]').click();
-          await page.locator('[data-section-menu]:popover-open [data-section-menu-item="remove"]').click();
-        } else await brief.locator('[data-section-remove]').click();
+        await brief.locator('[data-section-remove]').click();
         await page.locator('[data-toast]:popover-open [data-open-archive]').click();
         await expect(page.locator('h1[data-page-heading]')).toBeFocused();
 
         await page.goto(`/projects/${ROOT}`);
-        // Slice 81: the tree's Todos link. At 375 the tree is in the drawer, and a chosen link closes
+        // Slice 81: the tree's Kitchen link. At 375 the tree is in the drawer, and a chosen link closes
         // it and focuses the workspace; at 1440 the link stays, so focus is not lost and stays on it.
         if (width === 375) await page.locator('[data-shell-menu]').click();
-        const todos = page.locator('app-sidebar [data-nav-page="todos"]');
-        await todos.click();
-        await expect(page).toHaveURL(/\/pages\/todos$/);
+        const kitchen = page.locator('app-sidebar [data-nav-work][href="/projects/project-kitchen"]');
+        await kitchen.click();
+        await expect(page).toHaveURL(/\/projects\/project-kitchen$/);
         if (width === 375) await expect(page.locator('main.workspace')).toBeFocused();
         else {
-          await expect(todos).toHaveAttribute('aria-current', 'page');
-          await expect(todos).toBeFocused();
+          await expect(kitchen).toHaveAttribute('aria-current', 'page');
+          await expect(kitchen).toBeFocused();
         }
 
         await page.goto('/app');

@@ -1,12 +1,10 @@
 @use '../../../../styles/breakpoints';
 
 .top-bar {
-  display: flex;
-  gap: var(--space-4);
+  display: grid;
+  grid-template-columns: var(--layout-sidebar-width) minmax(0, 1fr);
   align-items: center;
-  justify-content: space-between;
   height: var(--layout-top-bar-height);
-  padding-inline: var(--space-4);
   border-block-end: var(--border-hairline) solid var(--color-border);
   background: var(--plane-pane-background);
   backdrop-filter: var(--plane-pane-filter);
@@ -14,9 +12,10 @@
 
 .lead {
   display: flex;
-  gap: var(--space-3);
+  gap: var(--space-2);
   align-items: center;
-  min-width: 0;
+  min-inline-size: 0;
+  padding-inline: var(--space-4);
 }
 
 .product {
@@ -27,63 +26,94 @@
   white-space: nowrap;
 }
 
-.product__short {
-  display: none;
+.product__short { display: none; }
+
+.route-chrome {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-inline-size: 0;
+  padding-inline: var(--space-3) var(--space-4);
 }
 
-@media (max-width: breakpoints.$product-name-short) {
-  .product__full {
-    display: none;
-  }
-
-  .product__short {
-    display: inline;
-  }
-}
-
-.identity {
+.travel {
   display: flex;
   flex: none;
-  gap: var(--space-3);
-  align-items: center;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
+  gap: var(--space-1);
 }
 
-.lead .button,
-.identity .button {
+.travel__back app-icon { rotate: 90deg; }
+.travel__forward app-icon,
+.path__separator { rotate: -90deg; }
+
+.path {
+  min-inline-size: 0;
+  font-size: var(--font-size-md);
+}
+
+.path__list {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.path__step {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.path__step--current { flex-shrink: 0.65; }
+
+.path__separator {
   flex: none;
+  color: var(--color-text-muted);
 }
 
-.avatar {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--space-6);
-  height: var(--space-6);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface-raised);
+.path__link,
+.path__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-// Slice 58's phone breakpoint. Mirrors `SHELL_NARROW_QUERY` in `app-shell.ts` and the query in
-// `app-shell.scss`. The persona's name stays in the accessibility tree; only its width goes.
+.path__link {
+  color: var(--color-text-muted);
+  text-decoration: none;
+  text-underline-offset: var(--space-1);
+
+  &:is(:hover, :focus-visible) {
+    color: var(--color-text);
+    text-decoration: underline;
+  }
+}
+
+.path__label {
+  color: var(--color-text);
+  font-weight: var(--font-weight-semibold);
+}
+
 @media (max-width: breakpoints.$shell-narrow) {
-  .top-bar {
-    gap: var(--space-2);
-    padding-inline: var(--space-3);
-  }
+  .top-bar { grid-template-columns: auto minmax(0, 1fr); }
+  .lead { padding-inline: var(--space-2) 0; }
+  .route-chrome { padding-inline: var(--space-2); }
+  .product__full { display: none; }
+  .product__short { display: inline; }
 
-  .lead,
-  .identity {
-    gap: var(--space-2);
-  }
+  // Let long labels actually shrink inside the phone track rather than widening the viewport.
+  .path { flex: 1; }
+  .path__step--current { flex-shrink: 1; }
+  .path__link,
+  .path__label { min-inline-size: 0; }
+  .path__link { line-height: var(--size-hit-target); }
+}
 
-  .name {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
+@media (max-width: breakpoints.$compact) {
+  .product__short { display: none; }
+  .path__list,
+  .path__step { gap: var(--space-1); }
 }

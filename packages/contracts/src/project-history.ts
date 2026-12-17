@@ -42,6 +42,7 @@ const optionalText = z.string().nullable();
  * has a parent (§26); a `null` here would describe a conversion to a root no service can perform.
  */
 export const ProjectFieldChangeSchema = z.discriminatedUnion('field', [
+  z.strictObject({ field: z.literal('basePage'), before: z.literal(true), after: z.null() }),
   z.strictObject({ field: z.literal('name'), before: z.string().min(1), after: z.string().min(1) }),
   z.strictObject({ field: z.literal('description'), before: optionalText, after: optionalText }),
   z.strictObject({ field: z.literal('icon'), before: optionalText, after: optionalText }),

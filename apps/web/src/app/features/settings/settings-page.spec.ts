@@ -32,6 +32,7 @@ describe('Settings index (Slice 83 R6.2)', () => {
     const fixture = TestBed.createComponent(SettingsPage);
     await fixture.whenStable();
     const item = (fixture.nativeElement as HTMLElement).querySelector('[data-settings-agents]')!.closest('li')!;
+    expect(fixture.nativeElement.querySelector("[data-settings-profile]")?.getAttribute("href")).toBe("/settings/account");
     expect(item.querySelector('p')?.textContent?.trim()).toBe('Connect agents and choose what each may do.');
   });
 });

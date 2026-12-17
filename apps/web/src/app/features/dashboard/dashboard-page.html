@@ -32,7 +32,7 @@
         (retry)="retry()"
       />
     } @else if (store.loading()) {
-      <p data-dashboard-loading class="dashboard__muted">Loading your dashboard…</p>
+      <p data-dashboard-loading class="workspace-loading-pane" role="status">Loading your dashboard.</p>
     } @else if (store.dashboard(); as dashboard) {
       @if (store.tiles().length === 0) {
         <p data-dashboard-empty class="dashboard__muted">

@@ -289,8 +289,7 @@ test('blank names are refused beside the field, with no browser bubble first (F2
   await expect(projectName).toBeFocused();
 
   await page.goto(`/projects/${KITCHEN}`);
-  // Slice 85.2 R16: Add workstream is the tree's + Workstream.
-  await page.locator('app-sidebar [data-nav-add-workstream]').click();
+  await page.locator('app-sidebar [data-nav-add-page]').click();
   const workName = page.locator('[data-create-work-name]');
   await expect(workName).toBeFocused();
   await page.locator('[data-create-work-submit]').click();
@@ -325,9 +324,8 @@ test.describe('live regions at 375 touch', () => {
   test('hidden live regions never stretch the phone document, with a dialog open', async ({ page }) => {
     await page.goto(`/projects/${KITCHEN}`);
     await page.locator('[data-section-canvas]').waitFor();
-    // Slice 81: at 375 the header's More offers Add workstream.
-    await page.locator('[data-project-more]').click();
-    await page.locator('[data-project-add-workstream]').click();
+    await page.locator('[data-shell-menu]').click();
+    await page.locator('[data-nav-add-page]').click();
     await expect(page.locator('[data-create-work-name]')).toBeFocused();
     expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(0);
   });

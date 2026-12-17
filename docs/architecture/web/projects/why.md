@@ -286,3 +286,5 @@ Slice 77 follows [rows open their canonical owner](../../../decisions/2026-10-ro
 Slice 78 follows [a failure speaks product words](../../../decisions/2026-10-failures-speak-product-words.md): a project that is missing or not shared is unavailable, with Go to Home, while any other failed read is headed "Couldn’t load this project" with Try again; a section's failed read replaces its empty line rather than sitting above the canvas; read and write failures are kept apart; and the progress fact says "Measuring…", "No tasks to measure" or "Couldn’t load".
 
 [Gate 3 queued verification of the workstream Archive fallback](../../../decisions/2026-11-check-workstream-archive-fallback.md) alongside the incorrect Archive links.
+
+Slice 89 — [Named pages in one project tree](../../../decisions/2026-12-named-project-pages.md).

@@ -36,7 +36,7 @@ const statusText = (save: TaskFieldSave): string =>
  * id. The Task List supplies it from the project workspace; without one (the Design Lab) it is null.
  */
 export interface TaskOwner {
-  kind: 'Project' | 'Workstream';
+  kind: 'Project' | 'Work item';
   name: string;
 }
 

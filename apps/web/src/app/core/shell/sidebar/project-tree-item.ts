@@ -10,7 +10,7 @@ import type { WorkRow } from './tree-model';
  * the hierarchy and the `nested-projects` seed is already three levels deep.
  *
  * A row with children has a disclosure button after its link (Q4 (a)): both in the Tab order, the
- * button named "Show/Hide <name>’s workstreams" with `aria-expanded`. Which rows are open is the
+ * button named "Show/Hide <name>’s pages" with `aria-expanded`. Which rows are open is the
  * sidebar's state, handed down as `expanded`; a toggle bubbles up as `toggled`.
  *
  * Its data attributes are the tree's own (`data-nav-work`). Unstyled: the row is the global
@@ -27,12 +27,13 @@ import type { WorkRow } from './tree-model';
     <div class="tree-row">
       <a
         class="tree-link"
-        data-nav-work
+        [attr.data-nav-work]="row().basePage ? null : ''"
+        [attr.data-nav-page]="row().basePage ? row().id : null"
         [class.tree-link--archived]="row().archived"
         [routerLink]="['/projects', row().id]"
         [attr.aria-current]="row().id === currentId() ? 'page' : null"
       >
-        <span class="tree-icon" aria-hidden="true">{{ row().icon ?? '🧩' }}</span>
+        <span class="tree-icon" aria-hidden="true">{{ row().icon ?? (row().basePage ? '📄' : '🧩') }}</span>
         <!-- The mark flows with the name's words, so a narrow row wraps between words, not inside one. -->
         <span class="name">{{ row().name }}@if (row().archived) {<!-- The leading space keeps the name "Legacy attic Archived", not one word. --><span class="tree-mark"> Archived</span>}</span>
         @if (!row().archived && row().completed) {
@@ -46,7 +47,7 @@ import type { WorkRow } from './tree-model';
           class="icon-button icon-button--sm tree-disclosure"
           data-nav-disclosure
           [attr.aria-expanded]="open"
-          [attr.aria-label]="(open ? 'Hide ' : 'Show ') + row().name + '’s workstreams'"
+          [attr.aria-label]="(open ? 'Hide ' : 'Show ') + row().name + '’s pages'"
           (click)="toggled.emit(row().id)"
         >
           <app-icon name="chevron" />
@@ -54,7 +55,7 @@ import type { WorkRow } from './tree-model';
       }
     </div>
     @if (row().children.length > 0 && expanded().has(row().id)) {
-      <ul class="tree-children">
+      <ul class="tree-children" animate.enter="disclosure-enter" animate.leave="disclosure-leave">
         @for (child of row().children; track child.id) {
           <li app-project-tree-item [row]="child" [currentId]="currentId()" [expanded]="expanded()" (toggled)="toggled.emit($event)"></li>
         }

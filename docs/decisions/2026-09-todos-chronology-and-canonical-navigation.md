@@ -110,3 +110,5 @@ archived separately, is not counted, since a restore does not bring it back. A l
 has no such field. HTTP and `get_project_todos` return the same result, so agents read the count the page shows:
 "Restore to view N hidden todos." when it is above zero, the ordinary empty sentence when it is
 zero ([archived pages are read-only](2026-11-archived-pages-are-read-only.md)).
+
+**Amended, 2026-12-16 (Slice 97).** The Todos projection shows work items as links with their current status, not with inline Complete buttons. Task completion and reopening still use the task checkbox; a work item's status can still be changed on its own project page.

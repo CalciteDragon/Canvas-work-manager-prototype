@@ -196,6 +196,15 @@ describe('browser sign-in (Slice 87)', () => {
     expect(JSON.parse(await readFile(rig.dataPath, 'utf8')).users[0].name).toBe('Owner Example');
   });
 
+  it('waits for an explicit sign-in before sending an anonymous browser to AuthKit', async () => {
+    const rig = await startRig();
+    const response = await rig.request('/auth/sign-in', { cookie: null });
+    expect(response.status).toBe(200);
+    expect(response.headers.has('location')).toBe(false);
+    expect(response.headers.has('set-cookie')).toBe(false);
+    expect(await response.text()).toContain('href="/auth/login">Sign in</a>');
+  });
+
   it('answers a signed-out page that offers to sign in again', async () => {
     const rig = await startRig();
     const response = await rig.request('/auth/signed-out', { cookie: null });

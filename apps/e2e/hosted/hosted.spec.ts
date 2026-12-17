@@ -8,10 +8,12 @@ import { ISSUER, ORIGIN, OWNER_EMAIL } from './ports';
  * The run starts from a first boot (`hosted/prepare.ts`), so the workspace is the owner-only seed.
  */
 
+const signInLink = (page: Page) => page.getByRole('link', { name: 'Sign in', exact: true });
 const signInForm = (page: Page) => page.getByRole('textbox', { name: 'Email' });
 
 /** Fills the fake AuthKit's form, which stands in for the real sign-in page. */
 const signIn = async (page: Page, email: string) => {
+  await signInLink(page).click();
   await expect(page).toHaveURL(new RegExp(`^${ISSUER}/user_management/authorize`));
   await signInForm(page).fill(email);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
@@ -61,7 +63,7 @@ test('a logged-out visit goes to sign-in, and a non-owner gets the private page'
   await expect(page.getByRole('heading', { name: 'This workspace is private' })).toBeVisible();
   // Nothing was bound: the next visit still goes to sign-in.
   await page.goto('/');
-  await expect(signInForm(page)).toBeVisible();
+  await expect(signInLink(page)).toBeVisible();
 });
 
 test('the owner signs in, connects an agent by address, and the agent signs in and works live', async ({ page, request }) => {
@@ -72,8 +74,8 @@ test('the owner signs in, connects an agent by address, and the agent signs in a
     await expect(page.getByRole('main')).toBeVisible();
     await expect(page.locator('app-dev-panel')).toHaveCount(0);
     // The first sign-in names the owner from their profile, and the workspace starts empty.
-    await expect(page.getByRole('banner')).toContainText('Owner Example');
-    await expect(page.getByRole('banner')).not.toContainText('Demo User');
+    await expect(page.locator('[data-account-link]')).toContainText('Owner Example');
+    await expect(page.locator('[data-account-link]')).not.toContainText('Demo User');
     await expect(page.getByText('Plan the week')).toHaveCount(0);
     const cookies = await page.context().cookies(ORIGIN);
     const session = cookies.find(({ name }) => name === 'cwm_session');
@@ -179,18 +181,29 @@ test('the owner signs in, connects an agent by address, and the agent signs in a
     await expect(page.getByRole('main')).toBeVisible();
     await page.context().clearCookies();
     // An in-app navigation, so no full page load: the agents list is the call that is refused.
-    await page.getByRole('link', { name: 'Settings' }).first().click();
+    await page.locator('[data-top-settings]').click();
     await page.getByRole('main').getByRole('link', { name: 'AI & Agents' }).click();
-    await expect(signInForm(page)).toBeVisible();
+    await expect(signInLink(page)).toBeVisible();
   });
 
   await test.step('Sign out in Settings ends the session', async () => {
     await signIn(page, OWNER_EMAIL);
     await expect(page).toHaveURL(new RegExp(`^${ORIGIN}/`));
-    await page.goto('/settings');
+    await page.locator('[data-top-settings]').click();
     await page.getByRole('button', { name: 'Sign out', exact: true }).click();
     await expect(page).toHaveURL(`${ORIGIN}/auth/signed-out`);
+    const logins: string[] = [];
+    page.on('request', (request) => {
+      if (request.url() === `${ORIGIN}/auth/login`) logins.push(request.url());
+    });
+    await page.reload();
     await expect(page.getByRole('heading', { name: 'You’re signed out' })).toBeVisible();
+    for (const path of ['/', '/settings/agents']) {
+      await page.goto(path);
+      await expect(page).toHaveURL(`${ORIGIN}/auth/sign-in`);
+      await expect(signInLink(page)).toBeVisible();
+    }
+    expect(logins).toEqual([]);
     expect((await page.request.get(`${ORIGIN}/api/me`)).status()).toBe(401);
   });
 });

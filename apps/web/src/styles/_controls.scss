@@ -6,7 +6,7 @@
 // and `.x {…}` into (0,2,0), both of which beat a class here (0,1,0), so adopting a primitive
 // means deleting the component's control paint, not overriding it.
 //
-// Focus is the one `:focus-visible` ring in `_base.scss`; nothing here declares an outline.
+// Fields use their own border on focus; other controls use the shared ring in `_base.scss`.
 // Selection shows in shape (an inset ring or a mark), never in fill alone (principle 4).
 
 @use './control-states' as states;
@@ -370,6 +370,14 @@ textarea.field {
   border-color: var(--control-danger-ink);
 }
 
+:is(.field, .select):focus {
+  @include states.field-focus;
+}
+
+:is(.field, .select)[aria-invalid='true']:focus {
+  border-color: var(--control-field-edge-invalid-focus);
+}
+
 // A native select has no `::after`, so the caret is two half-squares of `currentColor`.
 .select {
   padding-inline-end: var(--control-select-padding-end);
@@ -542,6 +550,12 @@ textarea.field {
 
   .select {
     background-image: none;
+  }
+
+  // Keep a visible indicator at the same edge when the OS controls the border palette.
+  :is(.field, .select):focus {
+    outline: var(--control-line) solid Highlight;
+    outline-offset: calc(-1 * var(--control-line));
   }
 
   .checkbox::before,
@@ -816,6 +830,34 @@ button.link {
   }
 }
 
+// Full-width sidebar hover matches the moving fill, including the disclosure column.
+.sidebar {
+  .tree-row {
+    border-radius: var(--radius-sm);
+  }
+
+  .tree-row:has(> .tree-link:focus-visible) {
+    background: var(--color-surface-raised);
+  }
+
+  @media (hover: hover) {
+    .tree-row:hover {
+      background: var(--color-surface-raised);
+    }
+  }
+
+  .tree-row > .tree-link:is(:hover, :focus-visible):not([aria-current='page']) {
+    background: transparent;
+  }
+
+  &:has(.selection-highlight[data-positioned]) {
+    .tree-link[aria-current='page'],
+    .tree-row:has(> .tree-link[aria-current='page']) {
+      background: transparent;
+    }
+  }
+}
+
 .tree-disclosure {
   flex: none;
   color: var(--color-text-muted);
@@ -953,4 +995,19 @@ button.link {
   [data-tooltip]:hover:not([data-tooltip-hidden])::after {
     display: block;
   }
+}
+
+// Keep a themed surface visible during cold or secondary page reads. This is deliberately still.
+.workspace-loading-pane {
+  margin: 0;
+  min-block-size: var(--layout-drawer-width);
+  padding: var(--space-5) var(--space-4);
+  border: var(--border-hairline) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--plane-sheet-background);
+  color: var(--color-text-muted);
+}
+
+.workspace-loading-pane--project {
+  min-block-size: var(--layout-page-pane-min);
 }

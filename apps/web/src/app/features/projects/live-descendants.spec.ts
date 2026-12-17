@@ -24,7 +24,7 @@ const store = (routed: Project | null, nodes: WorkTreeNode[] = tree()) => ({
 }) as unknown as Parameters<typeof liveDescendantsOf>[0];
 
 describe('liveDescendantsOf (Slice 80, R10)', () => {
-  it('walks a root’s whole tree depth first, keeping the depth, with a completed workstream counted', () => {
+  it('walks a root’s whole tree depth first, keeping the depth, with a completed work item counted', () => {
     const nodes = liveDescendantsOf(store(ROOT));
 
     expect(nodes.map(({ project: { name } }) => name)).toEqual(['Kitchen', 'Garden']);
@@ -32,7 +32,7 @@ describe('liveDescendantsOf (Slice 80, R10)', () => {
     expect(liveDescendantIds(nodes)).toEqual(['project-kitchen', 'project-cabinets', 'project-garden']);
   });
 
-  it('gives a workstream its own subtree, and a leaf none', () => {
+  it('gives a work item its own subtree, and a leaf none', () => {
     expect(liveDescendantIds(liveDescendantsOf(store(KITCHEN)))).toEqual(['project-cabinets']);
     expect(liveDescendantsOf(store(CABINETS))).toEqual([]);
   });

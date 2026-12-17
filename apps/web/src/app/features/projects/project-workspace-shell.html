@@ -47,31 +47,38 @@
     </section>
   }
 } @else if (store.loading()) {
-  <p data-project-loading class="project-workspace__muted">Loading project…</p>
+  <div class="project-workspace__main">
+    <p data-project-loading class="workspace-loading-pane workspace-loading-pane--project" role="status">Loading project.</p>
+  </div>
 } @else if (store.project(); as project) {
-  <div class="project-workspace" [class.project-workspace--drawer-open]="drawerCoordinator.open()">
-    <div class="project-workspace__main">
+  <div class="project-workspace" data-task-deselect-surface [class.project-workspace--drawer-open]="drawerCoordinator.open()"
+    (click)="deselectTaskFromBackground($event)">
+    <div class="project-workspace__main" data-task-deselect-surface>
       <app-project-header
         [project]="project"
         [progress]="store.progress()"
-        [breadcrumb]="headerPath()"
         [writeError]="store.writeError()"
         [saveDetails]="saveDetails"
         [confirmArchive]="archiveProject"
         [clearWriteError]="clearWriteError"
         [heading]="pageHeading()"
         (statusRequested)="setStatus($event)"
-        (openArchiveRequested)="openArchive($event)"
+        [archiveContext]="archiveContext()"
+        [canAddSection]="canAddSection()"
+        (addSectionRequested)="addSection($event)"
+        (makeWorkstreamRequested)="makeWorkstream()"
       >
-        <app-project-history-controls
-          projectHistoryControls
-          [undo]="history.undoControl()"
-          [redo]="history.redoControl()"
-          [retryAvailable]="history.retryAvailable()"
-          (undoRequested)="undo()"
-          (redoRequested)="redo()"
-          (retryRequested)="history.retry()"
-        />
+        <ng-container projectHistoryControls>
+          <app-project-history-controls
+            [undo]="history.undoControl()"
+            [redo]="history.redoControl()"
+            [retryAvailable]="history.retryAvailable()"
+            (undoRequested)="undo()"
+            (redoRequested)="redo()"
+            (retryRequested)="history.retry()"
+          />
+          <ng-container [ngTemplateOutlet]="canvasLayoutTools()" />
+        </ng-container>
       </app-project-header>
 
       <!-- Slice 79: on every page of a read-only project, under the header. Deferred, so the banner
@@ -95,38 +102,17 @@
       @if (notice(); as notice) {
         <p data-page-notice class="project-workspace__page-notice" role="status">
           <span>{{ notice }}</span>
-          @if (noticeEnableKind() !== null) {
-            <button type="button" class="button button--sm button--primary" data-page-notice-enable (click)="enableNoticedPage()">
-              Enable {{ noticePageLabel() }}
-            </button>
-          }
           <button type="button" class="button button--sm button--ghost" data-page-notice-dismiss (click)="dismissNotice()">Dismiss</button>
         </p>
       }
 
-      <!-- Slice 81 (R2): the tree's two actions (Slice 85.2 R16) and More open these through the handlers this shell
-           registers. Both deferred, so neither is in the initial bundle; a failed chunk says so
-           with Reload page, the cure for a lazy chunk that failed to load (Slice 78). -->
-      @defer (when pageSettingsRequest() || workCreateOpen(); prefetch on idle) {
-        @if (pageSettingsRequest(); as request) {
-          <app-page-settings-popover
-            [request]="request"
-            [pages]="pages()"
-            [rootName]="store.root()?.name ?? ''"
-            [pageWritePending]="store.pageWritePending()"
-            [pageWriteError]="store.pageWriteError()"
-            [pageWriteRetryKind]="store.pageWriteRetryKind()"
-            (pageToggleRequested)="setPageEnabled($event.kind, $event.enabled)"
-            (retryPageRequested)="retryPageContext()"
-            (closed)="pageSettingsRequest.set(null)"
-          />
-        }
-        @if (workCreateOpen()) {
-          <app-work-create-dialog [parents]="workCreateParents()" [openId]="projectId()" [openPath]="store.breadcrumbs()" [create]="createWorkstream" (closed)="closeWorkCreate()" />
+      @defer (when workCreateOpen(); prefetch on idle) {
+        @if (workCreateOpen() && store.root(); as root) {
+          <app-work-create-dialog [parent]="root" [create]="createPage" (closed)="closeWorkCreate()" />
         }
       } @error {
         <div data-lift-error class="state-message state-message--region state-message--failed">
-          <p class="state-message__sentence" data-failure-sentence role="alert">Couldn’t open {{ pageSettingsRequest() ? 'page settings' : 'Add workstream' }}.</p>
+          <p class="state-message__sentence" data-failure-sentence role="alert">Couldn’t open Add page.</p>
           <a class="button button--sm" data-recovery="reload" [href]="navigationReloadUrl()">Reload page</a>
         </div>
       }
@@ -137,7 +123,7 @@
         <!-- Mounted once resolved; Archive needs no page record because its read is root-wide. -->
         <ng-container
           [ngComponentOutlet]="rendered.component"
-          [ngComponentOutletInputs]="rendererInputs() ?? {}"
+          [ngComponentOutletInputs]="outletInputs() ?? {}"
         />
       }
     </div>

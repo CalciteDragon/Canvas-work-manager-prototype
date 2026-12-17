@@ -337,7 +337,7 @@ export const CONTEXTS: Context[] = [
   { id: 'renovation-archive-blocked', seed: 'nested-projects', route: ROOT, act: openArchiveConfirm },
   { id: 'cabinets-archive-commit', seed: 'nested-projects', route: '/projects/project-cabinets', act: openArchiveConfirm },
   { id: 'cabinets-late-refusal', seed: 'nested-projects', route: '/projects/project-cabinets', reason: 'Audit: Cabinets still has live work',
-    setup: c => refuse(c.page, /^\/api\/projects\/project-cabinets$/, 409, 'rule_violation', 'Audit: Cabinets still has live work'),
+    setup: c => refuse(c.page, /^\/api\/tasks\/task-kitchen-appliances\/complete$/, 409, 'rule_violation', 'Audit: Cabinets still has live work'),
     act: async c => {
       await openArchiveConfirm(c);
       await c.page.locator('[data-project-archive-confirm-yes]').click();
@@ -415,12 +415,12 @@ export const CONTEXTS: Context[] = [
       c.entry['drag'] = { firstRowTopBefore: before, firstRowTopDuring: await top(), dragging: await c.page.locator('.cdk-drag-preview').count() > 0 };
     },
     after: async c => { await c.page.mouse.up(); } },
-  // Cabinets' completion held: Shift+Tab from Kitchen's title link lands on, or skips, Kitchen's Complete.
+  // Hold a task completion and verify the remaining task controls stay keyboard reachable.
   { id: 'todos-pending', seed: 'nested-projects', route: `${ROOT}/pages/todos`, themes: ['light'], widths: [1440], held: true,
     setup: c => holdWrite(c, /^\/api\/projects\/project-cabinets$/, 60_000),
     act: async c => {
       const todo = (name: string) => c.page.locator('[data-todo-row]').filter({ has: c.page.locator('[data-todo-link]', { hasText: new RegExp(`^\\s*${name}\\s*$`) }) });
-      await todo('Cabinets').locator('[data-todo-complete]').click();
+      await todo('Choose appliance finishes').locator('[data-todo-toggle]').click();
       await c.page.waitForTimeout(300);
       await todo('Kitchen').locator('[data-todo-link]').focus();
       await c.page.keyboard.press('Shift+Tab');

@@ -385,7 +385,7 @@ Signals worth watching for, because §83 needs them answered:
 - Whether `blocked` and `cancelled` are ever chosen for a task (§83 *Tasks*).
 - Which MCP tools agents reach for, which they misuse, and whether combined reads such as
   `get_project_todos` pay for their multi-grant cost (§2 *MCP*, §56).
-- Whether any optional page — Todos, Archive, Reflections — earns its tab.
+- When a named page should become a workstream and whether Todos and Journal need a narrower scope than the whole project (Slice 89).
 
 Known friction not yet promoted to a slice, carried in `.prototype/notes.json`:
 

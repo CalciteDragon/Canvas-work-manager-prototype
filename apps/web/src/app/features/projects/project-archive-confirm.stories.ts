@@ -45,7 +45,7 @@ export const WithWorkstreams: Story = {
   },
   play: async ({ canvasElement }) => {
     const dialog = within(canvasElement.ownerDocument.body);
-    await expect(dialog.getByRole('heading', { name: 'Archive “Home renovation” and its 3 workstreams?' })).toBeVisible();
+    await expect(dialog.getByRole('heading', { name: 'Archive “Home renovation” and its 3 work items?' })).toBeVisible();
     await expect(dialog.getByText('Cabinets · On hold')).toBeVisible();
     await expect(dialog.getByRole('button', { name: 'Archive all' })).toBeVisible();
     await expect(dialog.getByRole('button', { name: 'Cancel' })).toHaveFocus();
@@ -55,7 +55,7 @@ export const WithWorkstreams: Story = {
 /** About twenty rows at phone width, which no seed holds: the list scrolls by itself. */
 export const LongList: Story = {
   args: {
-    workstreams: Array.from({ length: 20 }, (_, i) => ({ project: project(`project-${i}`, `Workstream ${i + 1}`, 'active', RENOVATION.id), children: [] })),
+    workstreams: Array.from({ length: 20 }, (_, i) => ({ project: project(`project-${i}`, `Work item ${i + 1}`, 'active', RENOVATION.id), children: [] })),
   },
   globals: { viewport: { value: 'mobile1' } },
 };

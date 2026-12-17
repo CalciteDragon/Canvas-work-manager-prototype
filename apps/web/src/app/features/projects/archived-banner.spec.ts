@@ -67,12 +67,12 @@ describe('ArchivedBanner and a group (Slice 80, R10)', () => {
   it('says what a restore brings back, once the count arrives, in the singular and the plural', async () => {
     const one = setup(KITCHEN, KITCHEN, new FakeWorkManagerGateway({ archivedProjects: { items: [listing(KITCHEN, 1)] } }));
     await settle(one.fixture);
-    expect(one.sentence()).toBe('“Kitchen” is archived. Restoring it brings back 1 workstream as it was.');
+    expect(one.sentence()).toBe('“Kitchen” is archived. Restoring it brings back 1 item as it was.');
 
     TestBed.resetTestingModule();
     const three = setup(RENOVATION, RENOVATION, new FakeWorkManagerGateway({ archivedProjects: { items: [listing(RENOVATION, 3)] } }));
     await settle(three.fixture);
-    expect(three.sentence()).toBe('“Home renovation” is archived. Restoring it brings back 3 workstreams as they were.');
+    expect(three.sentence()).toBe('“Home renovation” is archived. Restoring it brings back 3 items as they were.');
   });
 
   it('keeps Slice 79’s sentence with no group, and with a failed count read', async () => {
@@ -108,7 +108,7 @@ describe('ArchivedBanner and a group (Slice 80, R10)', () => {
     const gateway = new FakeWorkManagerGateway({ archivedProjects: { items: [listing(KITCHEN, 1)] } });
     const { fixture, host, sentence } = setup(KITCHEN, KITCHEN, gateway);
     await settle(fixture);
-    expect(sentence()).toBe('“Kitchen” is archived. Restoring it brings back 1 workstream as it was.');
+    expect(sentence()).toBe('“Kitchen” is archived. Restoring it brings back 1 item as it was.');
 
     gateway.options.archivedProjects = { items: [listing(KITCHEN)] };
     const again = { ...KITCHEN, updatedAt: '2026-08-28T16:00:00.000Z' };
@@ -134,11 +134,11 @@ describe('ArchivedBanner and a group (Slice 80, R10)', () => {
     fixture.detectChanges();
     await new Promise((resolve) => setTimeout(resolve));
     fixture.detectChanges();
-    expect(sentence()).toBe('“Kitchen” is archived. Restoring it brings back 1 workstream as it was.');
+    expect(sentence()).toBe('“Kitchen” is archived. Restoring it brings back 1 item as it was.');
 
     answerOld({ items: [listing(RENOVATION, 3), listing(KITCHEN, 9)] });
     await settle(fixture);
-    expect(sentence()).toBe('“Kitchen” is archived. Restoring it brings back 1 workstream as it was.');
+    expect(sentence()).toBe('“Kitchen” is archived. Restoring it brings back 1 item as it was.');
   });
 });
 

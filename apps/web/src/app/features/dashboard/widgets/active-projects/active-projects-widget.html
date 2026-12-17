@@ -8,7 +8,7 @@
           <span aria-hidden="true">{{ project.icon ?? '📁' }}</span> {{ project.name }}
         </a>
         <span class="object-row__meta">{{ meta(project) }}</span>
-        @if (project.breadcrumb.length) { <span class="object-row__context">Workstream in {{ project.breadcrumb.join(' / ') }}</span> }
+        @if (project.breadcrumb.length) { <span class="object-row__context">Work item in {{ project.breadcrumb.join(' / ') }}</span> }
       </li>
     }
   </ul>

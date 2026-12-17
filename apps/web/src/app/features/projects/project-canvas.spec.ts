@@ -1,6 +1,6 @@
 import { DeferBlockState, TestBed } from '@angular/core/testing';
 import { ApplicationRef, signal } from '@angular/core';
-import { CdkDrag } from '@angular/cdk/drag-drop';
+import { CdkDrag, CdkDropList } from '@angular/cdk/drag-drop';
 import { By } from '@angular/platform-browser';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import {
@@ -535,7 +535,7 @@ describe('ProjectCanvas (§27, §31, §32)', () => {
     expect((creates.at(-1)?.argument as { input: { position: number } }).input.position).toBe(1);
   });
 
-  describe('on a workstream Work page (Slice 65)', () => {
+  describe('on a work item Work page (Slice 65)', () => {
     const workstream = () => project({ kind: 'subproject', parentProjectId: 'project-root' });
     const WORK_PAGE = 'page-project-a-work' as ProjectSection['pageId'];
     const onWork = (id: string, type: string, position: number) => section(id, type, position, { pageId: WORK_PAGE });
@@ -749,13 +749,13 @@ describe('ProjectCanvas (§27, §31, §32)', () => {
     expect(queryAll(fixture, '[data-section-frame]').length).toBeGreaterThan(0);
   });
 
-  it('while the first load is pending says Loading canvas…, busy, and no failure text (Slice 78)', async () => {
+  it('while the first load is pending says Loading canvas., busy, and no failure text (Slice 78)', async () => {
     const sectionsGate = deferred<void>();
     const { fixture } = await render({ shortcutsAllowed: true, sectionsGate });
 
     const loading = query(fixture, '[data-canvas-loading]');
-    expect(loading?.textContent).toContain('Loading canvas…');
-    expect(loading?.classList).toContain('state-message--loading');
+    expect(loading?.textContent).toContain('Loading canvas.');
+    expect(loading?.classList).toContain('workspace-loading-pane');
     expect(loading?.getAttribute('aria-busy')).toBe('true');
     expect(query(fixture, 'app-failure-message')).toBeNull();
     expect(fixture.nativeElement.textContent).not.toContain('could not be loaded');
@@ -862,8 +862,8 @@ describe('ProjectCanvas (§27, §31, §32)', () => {
     });
   });
 
-  it.each(['flow', 'grid'] as const)('previews and commits a snapped width in %s without moving its position', async (mode) => {
-    const { fixture, gateway } = await render({ project: project({ projectLayoutMode: mode }) });
+  it('previews and commits a snapped Grid width without moving its position', async () => {
+    const { fixture, gateway } = await render({ project: project({ projectLayoutMode: 'grid' }) });
     const target = query(fixture, '[data-section-item]')!;
     const handle = query(fixture, 'app-section-resize-handle[data-edge="end"] [data-resize-handle]')!;
     handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
@@ -883,6 +883,7 @@ describe('ProjectCanvas (§27, §31, §32)', () => {
 
   it('restores the saved width after a rejected resize commit', async () => {
     const { fixture } = await render({
+      project: project({ projectLayoutMode: 'grid' }),
       failOn: { 'sections.update': new GatewayError('unreachable', 0, 'resize could not be saved') },
     });
     const target = query(fixture, '[data-section-item]')!;
@@ -901,9 +902,7 @@ describe('ProjectCanvas (§27, §31, §32)', () => {
     expect(query(fixture, '[data-section-error] details')?.textContent).toContain('resize could not be saved');
   });
 
-  // Slice 85.1 R8 (C85-W2-011): on touch, Move down in the Section menu takes the keyboard move's path,
-  // so it records the same history step and says where the section went; the drag is off on touch.
-  it('moves a section from its touch Section menu through the keyboard move', async () => {
+  it('keeps the drag grip active on touch and accepts keyboard movement', async () => {
     const original = globalThis.matchMedia;
     Object.defineProperty(globalThis, 'matchMedia', { configurable: true, writable: true, value: (query: string) => ({
       // Touch held in landscape: the touch query matches, the flow-only one (post-Gate-2) does not.
@@ -913,10 +912,8 @@ describe('ProjectCanvas (§27, §31, §32)', () => {
       const { fixture, gateway } = await render();
       const move = vi.spyOn(fixture.componentInstance, 'moveWithKeyboard');
       const first = query(fixture, '[data-section-item]')!;
-      expect(first.classList).toContain('cdk-drag-disabled');
-      const up = first.querySelector<HTMLElement>('[data-section-menu-item="move-up"]')!;
-      expect(up.getAttribute('aria-disabled')).toBe('true');
-      first.querySelector<HTMLElement>('[data-section-menu-item="move-down"]')!.click();
+      expect(first.classList).not.toContain('cdk-drag-disabled');
+      first.querySelector<HTMLElement>('[data-section-drag-handle]')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
       await fixture.whenStable();
       fixture.detectChanges();
       expect(move).toHaveBeenCalledWith('section-text', 'next');
@@ -947,6 +944,7 @@ describe('ProjectCanvas (§27, §31, §32)', () => {
 
   it('qualifies shortcut resize, insertion and keyboard move names with the source owner', async () => {
     const { fixture, gateway } = await render({
+      project: project({ projectLayoutMode: 'grid' }),
       sections: [section('section-text', 'markdown', 0)],
       shortcutsAllowed: true,
       shortcuts: [shortcut('shortcut-a', 1)],
@@ -1494,12 +1492,19 @@ describe('ProjectCanvas — resize and width (Slice 85.5)', () => {
     expect(query(fixture, '[data-canvas-live-region]')?.textContent?.trim()).toBe('Resize cancelled.');
   });
 
-  it('names a flow width as a fraction on the badge', async () => {
-    const { fixture } = await render();
-    key(handle(fixture, 'section-text'), 'ArrowLeft');
+  it('shows full-width Flow without handles and restores stored Grid widths', async () => {
+    const { fixture, gateway } = await grid();
+    fixture.componentRef.setInput('projectLayoutMode', 'flow');
     fixture.detectChanges();
-    expect(query(fixture, '[data-span-badge]')?.textContent?.trim()).toBe('Two thirds');
-    expect(query(fixture, 'app-resize-guide')?.getAttribute('data-mode')).toBe('flow');
+    expect(query(fixture, 'app-section-resize-handle')).toBeNull();
+    expect(queryAll(fixture, '[data-section-item]').every((card) => card.classList.contains('section-canvas__item--span-12'))).toBe(true);
+
+    fixture.componentRef.setInput('projectLayoutMode', 'grid');
+    fixture.detectChanges();
+    expect(handle(fixture, 'section-text').getAttribute('aria-valuenow')).toBe('6');
+    expect(handle(fixture, 'section-tasks').getAttribute('aria-valuenow')).toBe('4');
+    expect(query(fixture, '[data-section-width]')).toBeNull();
+    expect(gateway.calls.some((call) => call.method === 'sections.update')).toBe(false);
   });
 
   it('a committed width is announced, and the same words twice are cleared in between (round 2, item 15)', async () => {
@@ -1515,18 +1520,6 @@ describe('ProjectCanvas — resize and width (Slice 85.5)', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     expect(query(fixture, '[data-canvas-live-region]')?.textContent?.trim()).toBe('Markdown set to full width.');
-  });
-
-  it('the Width menu commits through the resize’s path and announces it', async () => {
-    const { fixture, gateway } = await grid();
-    const frame = fixture.debugElement.query(By.directive(ProjectSectionFrame));
-    expect((frame.componentInstance as ProjectSectionFrame).widthMode()).toBe('grid');
-    frame.triggerEventHandler('widthChosen', 4);
-    await fixture.whenStable();
-    fixture.detectChanges();
-    expect(gateway.argumentTo('sections.update')).toMatchObject({ id: 'section-text', input: { columnSpan: 4 } });
-    expect(query(fixture, '[data-section-id="section-text"]')?.classList).toContain('section-canvas__item--span-4');
-    expect(query(fixture, '[data-canvas-live-region]')?.textContent?.trim()).toBe('Markdown set to 4 of 12 columns.');
   });
 
   it('hands the frames no width mode on a read-only page', async () => {
@@ -1849,17 +1842,6 @@ describe('ProjectCanvas — motion (Slice 85.5, step 5)', () => {
     expect(motion.gestureActive()).toBe(false);
   });
 
-  it('the Width menu’s choice is a discrete change through the entry', async () => {
-    const motion = new MotionStub();
-    const { fixture } = await render({ motion, project: project({ projectLayoutMode: 'grid' }), sections: halves() });
-    motion.runs.length = 0;
-    const frame = fixture.debugElement.query(By.directive(ProjectSectionFrame));
-    frame.triggerEventHandler('widthChosen', 4);
-    fixture.detectChanges();
-    expect(motion.kinds()).toEqual(['discrete:base']);
-    expect(query(fixture, '[data-section-id="section-text"]')?.classList).toContain('section-canvas__item--span-4');
-  });
-
   it('a keyboard move restores focus to the moved grip only after the transition’s update callback is done', async () => {
     const motion = new MotionStub();
     const { fixture } = await render({ motion });
@@ -1878,80 +1860,6 @@ describe('ProjectCanvas — motion (Slice 85.5, step 5)', () => {
     fixture.detectChanges();
     expect(ids(fixture)).toEqual(['section-tasks', 'section-text']);
     expect(document.activeElement).toBe(query(fixture, '[data-section-id="section-text"] [data-section-drag-handle]'));
-  });
-
-  // Design review round 3d, must-fix 1: a width that folds or unfolds a narrow card's tools hides the control that had
-  // focus (a container query); focus goes to the card's control that shows once the change is in the DOM.
-  describe('a width change that folds or unfolds the card (design review round 3d)', () => {
-    const grid = async () => {
-      const motion = new MotionStub();
-      const rendered = await render({ motion, project: project({ projectLayoutMode: 'grid' }), sections: halves() });
-      motion.runs.length = 0;
-      motion.hold = true;
-      return { ...rendered, motion, card: query(rendered.fixture, '[data-section-id="section-text"]')! };
-    };
-    const choose = (fixture: Awaited<ReturnType<typeof render>>['fixture'], span: number) => {
-      fixture.debugElement.query(By.directive(ProjectSectionFrame)).triggerEventHandler('widthChosen', span);
-      fixture.detectChanges();
-    };
-    const settle = async (fixture: Awaited<ReturnType<typeof render>>['fixture'], motion: MotionStub) => {
-      motion.release();
-      await fixture.whenStable();
-      fixture.detectChanges();
-      await fixture.whenStable();
-    };
-    let restore: () => void = () => undefined;
-    beforeEach(() => { restore = stubCheckVisibility(); });
-    afterEach(() => restore());
-
-    it('a narrowing from the Width tool that folds the card: its Section button takes focus', async () => {
-      const { fixture, motion, card } = await grid();
-      const tool = card.querySelector<HTMLElement>('[data-section-width]')!;
-      tool.focus();
-      choose(fixture, 4);
-      for (const hidden of card.querySelectorAll<HTMLElement>('[role="toolbar"] > .tool:not(.section-frame__handle)')) hidden.style.display = 'none';
-      await settle(fixture, motion);
-      expect(document.activeElement).toBe(card.querySelector('.section-frame__folded-tools [data-section-menu-open]'));
-    });
-
-    it('a widening from the Section menu that unfolds the card: its Width tool takes focus', async () => {
-      const { fixture, motion, card } = await grid();
-      const opener = card.querySelector<HTMLElement>('.section-frame__folded-tools [data-section-menu-open]')!;
-      opener.focus();
-      choose(fixture, 8);
-      card.querySelector<HTMLElement>('app-section-tools-menu.section-frame__folded-tools')!.style.display = 'none';
-      await settle(fixture, motion);
-      expect(document.activeElement).toBe(card.querySelector('[data-section-width]'));
-    });
-
-    it('leaves focus the person moved out of the card alone', async () => {
-      const { fixture, motion, card } = await grid();
-      const elsewhere = query(fixture, '[data-section-id="section-tasks"] [data-section-collapse]')!;
-      card.querySelector<HTMLElement>('[data-section-width]')!.focus();
-      choose(fixture, 4);
-      elsewhere.focus();
-      await settle(fixture, motion);
-      expect(document.activeElement).toBe(elsewhere);
-    });
-  });
-
-  // Design review round 3d, should-fix 2: a move from the Section menu returns focus to that card's Section button (the
-  // menu-button pattern, as on touch), so the grip of a folded card does not become a tab stop; a grip's move keeps the grip.
-  it('a Move down from the Section menu returns focus to the moved card’s Section button, not the grip', async () => {
-    const restore = stubCheckVisibility();
-    try {
-      const { fixture } = await render();
-      query(fixture, '[data-section-id="section-text"] .section-frame__folded-tools [data-section-menu-item="move-down"]')!.click();
-      await fixture.whenStable();
-      fixture.detectChanges();
-      await fixture.whenStable();
-      expect(ids(fixture)).toEqual(['section-tasks', 'section-text']);
-      const card = query(fixture, '[data-section-id="section-text"]')!;
-      expect(document.activeElement).toBe(card.querySelector('.section-frame__folded-tools [data-section-menu-open]'));
-      expect(card.querySelector<HTMLElement>('[data-section-drag-handle]')!.tabIndex).toBe(-1);
-    } finally {
-      restore();
-    }
   });
 
   // Design review round 3 (accessibility, item 5): three ArrowDown presses while the first move is pending move the
@@ -2002,18 +1910,16 @@ describe('ProjectCanvas — motion (Slice 85.5, step 5)', () => {
     expect(ids(fixture)).toEqual(['section-tasks']);
   });
 
-  it('derived values read the displayed copy: grid gaps follow the displayed spans', async () => {
+  it('grid gaps follow the committed resize immediately', async () => {
     const motion = new MotionStub();
     const { fixture } = await render({ motion, project: project({ projectLayoutMode: 'grid' }), sections: [
       section('section-text', 'markdown', 0, { columnSpan: 12 }),
       section('section-tasks', 'task-list', 1, { columnSpan: 12 }),
     ] });
-    motion.runs.length = 0;
-    motion.hold = true;
-    fixture.debugElement.query(By.directive(ProjectSectionFrame)).triggerEventHandler('widthChosen', 6);
-    fixture.detectChanges();
     expect(queryAll(fixture, 'app-insertion-point[data-insertion-point="gap"]')).toHaveLength(0);
-    motion.release();
+    const canvas = fixture.componentInstance;
+    canvas.commitResize(canvas.store.placements()[0]!, 6);
+    fixture.detectChanges();
     expect(queryAll(fixture, 'app-insertion-point[data-insertion-point="gap"]').length).toBeGreaterThan(0);
   });
 });
@@ -2074,29 +1980,13 @@ describe('ProjectCanvas — pointer move (Slice 85.5, step 6a)', () => {
     }
   });
 
-  it('in grid a sort slides the plates from where they were; flow leaves its sort to CSS', async () => {
-    const motion = new MotionStub();
-    const { fixture } = await render({ motion, project: project({ projectLayoutMode: 'grid' }), sections: halves() });
-    const canvas = fixture.componentInstance;
-    canvas.dragStarted();
-    expect(motion.tracked).toHaveLength(1);
-    expect(motion.tracked[0]).toEqual(queryAll(fixture, '[data-section-canvas] > .section-canvas__item'));
-    canvas.sorted();
-    expect(motion.slides).toHaveLength(1);
-    expect(motion.slides[0]!.map(({ item, plate }) => [item.dataset['sectionId'], plate.tagName.toLowerCase()])).toEqual([
-      ['section-text', 'app-project-section-frame'],
-      ['section-tasks', 'app-project-section-frame'],
-    ]);
-    canvas.dragEnded();
-    expect(motion.sortsEnded).toBe(1);
-
+  it('disables CDK sorting only in grid, where the canvas owns the preview', async () => {
+    const { fixture } = await render({ project: project({ projectLayoutMode: 'grid' }), sections: halves() });
+    const list = () => fixture.debugElement.query(By.directive(CdkDropList)).injector.get(CdkDropList);
+    expect(list().sortingDisabled).toBe(true);
     fixture.componentRef.setInput('projectLayoutMode', 'flow');
     fixture.detectChanges();
-    canvas.dragStarted();
-    canvas.sorted();
-    canvas.dragEnded();
-    expect(motion.tracked).toHaveLength(1);
-    expect(motion.slides).toHaveLength(1);
+    expect(list().sortingDisabled).toBe(false);
   });
 
   it('a change from elsewhere during a drag goes to CanvasMotion as one, not at once (CanvasMotion holds it)', async () => {
@@ -2240,7 +2130,7 @@ describe('ProjectCanvas — the layout picker (Slice 85.5, §27, §28)', () => {
 
   // Design review round 3 (visual item 11): the picker fades with the header tools while a resize runs.
   it('fades the canvas bar while a resize runs', async () => {
-    const { fixture } = await render();
+    const { fixture } = await render({ project: project({ projectLayoutMode: 'grid' }) });
     const placement = fixture.componentInstance.displayedPlacements()[0]!;
     fixture.componentInstance.startResize(placement, 'keyboard');
     fixture.detectChanges();
@@ -2386,11 +2276,10 @@ describe('ProjectCanvas — flow only on mobile (Slice 85.5, post-Gate-2)', () =
     expect(document.activeElement).toBe(query(fixture, '[data-section-id="section-text"] [data-section-drag-handle]'));
   });
 
-  it('a rotation that hides a focused Width tool moves focus to that card’s tool that shows', async () => {
+  it('a rotation that hides a focused resize handle moves focus to that card’s tool that shows', async () => {
     const { fixture } = await render({ project: project({ projectLayoutMode: 'grid' }), sections: halves() });
     const card = query(fixture, '[data-section-id="section-tasks"]')!;
-    card.querySelector<HTMLElement>('app-section-tools-menu.section-frame__folded-tools')!.style.display = 'none';
-    card.querySelector<HTMLElement>('[data-section-width]')!.focus();
+    card.querySelector<HTMLElement>('[data-resize-handle]')!.focus();
     rotate(true);
     fixture.detectChanges();
     await fixture.whenStable();
@@ -2504,7 +2393,7 @@ describe('ProjectCanvas — read-only (Slice 79, §26, §31)', () => {
   });
 
   it('keeps every write affordance when live', async () => {
-    const { fixture } = await render({ readOnly: false });
+    const { fixture } = await render({ readOnly: false, project: project({ projectLayoutMode: 'grid' }) });
     await completeDeferredBlocks(fixture);
 
     expect(queryAll(fixture, 'app-insertion-point').length).toBeGreaterThan(0);

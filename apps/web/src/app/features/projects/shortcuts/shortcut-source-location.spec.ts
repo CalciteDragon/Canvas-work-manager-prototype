@@ -6,7 +6,7 @@ describe('shortcutSourceLocation (82.3 R2.2)', () => {
     expect(shortcutSourceLocation(['Home renovation'], 'home')).toBe('Home renovation');
   });
 
-  it('says "path · Work canvas" for a workstream', () => {
+  it('says "path · Work canvas" for a work item', () => {
     expect(shortcutSourceLocation(['Home renovation', 'Kitchen'], 'work')).toBe('Home renovation / Kitchen · Work canvas');
   });
 

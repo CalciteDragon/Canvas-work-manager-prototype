@@ -76,7 +76,7 @@ describe('DocumentTitle (Slice 81, L7-019, Q6 (a))', () => {
     expect(title()).toBe('Home renovation · Canvas Work Manager');
   });
 
-  it('names a workstream, then its root', async () => {
+  it('names a work item, then its root', async () => {
     const { go, publish, title } = await setup();
     await go('/projects/project-cabinets');
     publish(ready({ projectId: CABINETS.id, ancestors: [ROOT, KITCHEN], current: CABINETS, currentKind: null }));
@@ -136,6 +136,7 @@ describe('the route map’s titles', () => {
       calendar: 'Calendar',
       search: 'Search',
       settings: 'Settings',
+      'settings/account': 'Account · Settings',
       'settings/agents': 'AI & Agents · Settings',
       'settings/archived-projects': 'Archived projects · Settings',
       'prototype/design': 'Design Lab',

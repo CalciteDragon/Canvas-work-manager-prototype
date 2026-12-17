@@ -96,6 +96,7 @@ export type CreateRootProjectInput = z.infer<typeof CreateRootProjectInputSchema
 export const CreateSubprojectInputSchema = z.strictObject({
   ...createProjectFields,
   kind: z.literal('subproject'),
+  basePage: z.literal(true).optional(),
   parentProjectId: ProjectIdSchema,
 });
 export type CreateSubprojectInput = z.infer<typeof CreateSubprojectInputSchema>;
@@ -107,6 +108,7 @@ export const CreateProjectInputSchema = z.discriminatedUnion('kind', [
 export type CreateProjectInput = z.infer<typeof CreateProjectInputSchema>;
 
 export const UpdateProjectInputSchema = z.object({
+  promoteToWorkstream: z.literal(true).optional(),
   name: z.string().min(1).optional(),
   description: z.string().nullable().optional(),
   icon: z.string().nullable().optional(),

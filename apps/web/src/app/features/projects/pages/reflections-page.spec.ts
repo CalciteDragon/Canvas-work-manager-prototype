@@ -127,13 +127,13 @@ const query = (fixture: Awaited<ReturnType<typeof render>>['fixture'], selector:
   fixture.nativeElement.querySelector(selector) as HTMLElement | null;
 
 describe('ReflectionsPage (§36)', () => {
-  it('calls a completed subproject a workstream in the subject picker', async () => {
+  it('calls a completed subproject a work item in the subject picker', async () => {
     const { fixture } = await render({ completedWork: ProjectCompletedWorkResultSchema.parse({
       projectId: PROJECT,
       candidates: [{ ...subject, kind: 'subproject', id: 'project-kitchen', name: 'Kitchen', status: 'completed' }],
     }) });
 
-    expect(query(fixture, '[data-subject-id="project-kitchen"]')?.textContent?.trim()).toBe('Kitchen · Workstream');
+    expect(query(fixture, '[data-subject-id="project-kitchen"]')?.textContent?.trim()).toBe('Kitchen · Work item');
   });
 
   it('renders the page container, picker, linked subject and canonical owner link', async () => {
@@ -148,7 +148,7 @@ describe('ReflectionsPage (§36)', () => {
   });
 
   // Slice 82.3 R3.3: a task subject keeps its task status label; a workstream subject uses projectStatusLabel.
-  it('words a task subject’s status as before and a workstream subject’s by the shared project labels', async () => {
+  it('words a task subject’s status as before and a work item subject’s by the shared project labels', async () => {
     const { fixture } = await render();
     expect(query(fixture, '[data-reflections-subject]')?.textContent?.replace(/\s+/g, ' ')).toContain('Ship release · Done');
 
@@ -307,7 +307,7 @@ describe('ReflectionsPage (§36)', () => {
   });
 
   // Slice 85.2 R13 (L7-003, L6-021): each entry says which page it lives on, and the page speaks of reflections.
-  it('tells a first-page section’s entry from the Reflections page’s own, and names a workstream’s by its section', async () => {
+  it('tells a first-page section’s entry from the Reflections page’s own, and names a work item’s by its section', async () => {
     const base = journal.items[0]!;
     const entry = (id: string, origin: Record<string, unknown>): unknown => ({ ...base, subject: undefined, reflection: { ...base.reflection, id, subject: undefined }, origin: { ...base.origin, ...origin } });
     const three = ProjectJournalResultSchema.parse({ projectId: PROJECT, items: [
@@ -329,7 +329,7 @@ describe('ReflectionsPage (§36)', () => {
     expect(query(fixture, '[data-reflections-count]')?.textContent?.trim()).toBe('1 reflection');
     expect(query(fixture, '.reflections-page__eyebrow')?.textContent?.trim()).toBe('Reflections');
     expect(query(fixture, '.reflections-page__description')?.textContent?.trim()).toBe('All of this project’s reflections, newest first.');
-    expect(query(fixture, '#reflections-compose-title')?.textContent?.trim()).toBe('Write a reflection on this page');
+    expect(query(fixture, '[data-reflections-composer-region] h2')?.textContent?.trim()).toBe('Write a reflection on this page');
     expect(query(fixture, '[data-reflections-container-name]')).toBeNull();
   });
 

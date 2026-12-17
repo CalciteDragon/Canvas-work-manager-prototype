@@ -90,7 +90,7 @@ describe('SectionService.add', () => {
  * validation, so it runs after the actor and grant checks and before any lookup.
  */
 describe('SectionService.add refuses a retired type', () => {
-  it('refuses a new Sub-Projects section naming the workstream route (Slice 66)', async () => {
+  it('refuses a new Sub-Projects section naming the work item route (Slice 66)', async () => {
     const harness = buildHarness();
     const before = harness.store.snapshot();
     await expect(harness.sectionWriteService.add(harness.actor, MINE, { type: 'sub-projects' }))

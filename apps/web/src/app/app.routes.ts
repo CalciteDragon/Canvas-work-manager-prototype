@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { DashboardPage } from './features/dashboard/dashboard-page';
 import { ProjectWorkspaceShell } from './features/projects/project-workspace-shell';
+import { projectRouteContext } from './features/projects/project-route-context';
 import { NotFoundPage } from './shared/components/placeholder-page/not-found-page';
 
 /**
@@ -34,8 +35,10 @@ export const routes: Routes = [
   {
     path: 'projects/:projectId/pages/:pageKind',
     component: ProjectWorkspaceShell,
+    resolve: { prefetchedProject: projectRouteContext },
+    runGuardsAndResolvers: (from, to) => from.paramMap.get('projectId') !== to.paramMap.get('projectId'),
   },
-  { path: 'projects/:projectId', component: ProjectWorkspaceShell },
+  { path: 'projects/:projectId', component: ProjectWorkspaceShell, resolve: { prefetchedProject: projectRouteContext } },
   {
     path: 'calendar',
     title: 'Calendar',
@@ -43,6 +46,11 @@ export const routes: Routes = [
   },
   { path: 'search', title: 'Search', loadComponent: () => import('./features/search/search-page').then((m) => m.SearchPage) },
   { path: 'settings', title: 'Settings', loadComponent: () => import('./features/settings/settings-page').then((m) => m.SettingsPage) },
+  {
+    path: 'settings/account',
+    title: 'Account · Settings',
+    loadComponent: () => import('./features/settings/account-page').then((m) => m.AccountPage),
+  },
   {
     path: 'settings/agents',
     title: 'AI & Agents · Settings',

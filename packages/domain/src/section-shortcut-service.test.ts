@@ -349,7 +349,7 @@ describe('SectionShortcutService', () => {
  * Slice 65: a workstream's Work canvas is a destination exactly as a root's Home is — same root,
  * same workspace, never its own page — with the action in the **workstream's** history.
  */
-describe('SectionShortcutService on a workstream Work canvas (Slice 65)', () => {
+describe('SectionShortcutService on a work item Work canvas (Slice 65)', () => {
   const RENOVATION = 'project-renovation' as ProjectId;
   const KITCHEN = 'project-kitchen' as ProjectId;
   const GARDEN = 'project-garden' as ProjectId;
@@ -369,7 +369,7 @@ describe('SectionShortcutService on a workstream Work canvas (Slice 65)', () => 
     return (await Promise.all(histories.map(({ id }) => harness.operationActions.list({ historyId: id })))).flat().map(({ id }) => id);
   };
 
-  it('places a sibling section on the Work canvas and records it in the workstream history only', async () => {
+  it('places a sibling section on the Work canvas and records it in the work item history only', async () => {
     const harness = nested();
 
     const { shortcut, operation } = await harness.sectionShortcutWriteService.create(harness.actor, KITCHEN, {
@@ -453,7 +453,7 @@ describe('SectionShortcutService on a workstream Work canvas (Slice 65)', () => 
     expect(after.operationHistories).toEqual(before.operationHistories);
   });
 
-  it('freezes a placement on an archived workstream, or one archived with its ancestor, except for removal', async () => {
+  it('freezes a placement on an archived work item, or one archived with its ancestor, except for removal', async () => {
     const harness = nested();
     const placed = await harness.sectionShortcutService.create(harness.actor, CABINETS, {
       pageId: CABINETS_WORK,

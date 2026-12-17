@@ -24,10 +24,7 @@ type Story = StoryObj<Sidebar>;
 
 export const Projects: Story = {};
 
-/**
- * Slice 81, B's root level inside Kitchen: the action row (Workspace and + Workstream, Slice 85.2 R16),
- * the root's pages ending in Choose pages…, and a workstream's disclosure, opened because it holds the current item.
- */
+/** Expanded current project alongside workspace navigation. */
 export const RootLevel: Story = {
   args: {
     projectTree: [{ project: KITCHEN, children: [{ project: ProjectSchema.parse({ ...KITCHEN, id: 'project-cabinets', kind: 'subproject', parentProjectId: 'project-kitchen', name: 'Cabinets' }), children: [] }] }],
@@ -37,14 +34,11 @@ export const RootLevel: Story = {
       ancestors: [{ id: 'project-kitchen' as ProjectId, name: 'Kitchen', status: 'active' }], current: { id: 'project-cabinets' as ProjectId, name: 'Cabinets', status: 'active' },
       pages: [{ kind: 'todos', label: 'Todos' }], currentKind: null, addBlockedReason: null,
     },
-    pageSettingsRequested: fn(),
-    addWorkstreamRequested: fn(),
+    addPageRequested: fn(),
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByRole('button', { name: 'Workspace: Home, projects and Settings' })).toHaveTextContent('Workspace');
-    await expect(canvas.getByRole('button', { name: 'Add workstream' })).toHaveTextContent('Workstream');
-    await expect(canvas.getByRole('button', { name: 'Choose pages…' })).toBeVisible();
+    await expect(canvas.getByRole('button', { name: 'Add page' })).toBeVisible();
     await expect(canvas.getByRole('link', { name: 'Cabinets' })).toHaveAttribute('aria-current', 'page');
   },
 };

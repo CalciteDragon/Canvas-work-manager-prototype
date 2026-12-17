@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { EntityNotFoundError } from './errors';
 import { agentActorFor, buildHarness, MINE, THEIRS } from '../test/test-support';
 
-it('slice 77 links tasks to their container and workstreams to themselves under projects.read alone', async () => {
+it('slice 77 links tasks to their container and work items to themselves under projects.read alone', async () => {
   const h = buildHarness();
   await h.projectService.update(h.actor, MINE, { targetDate: '2026-09-30' });
   const child = await h.projectService.create(h.actor, { kind: 'subproject', workspaceId: h.actor.workspaceId, parentProjectId: MINE, name: 'Child', targetDate: '2026-09-20' });
@@ -18,7 +18,7 @@ it('slice 77 links tasks to their container and workstreams to themselves under 
 });
 
 describe('TimelineService', () => {
-  it('calls a workstream’s own item a workstream, with no link; a root’s stays a project (Slice 84 R4.1)', async () => {
+  it('calls a work item’s own item a work item, with no link; a root’s stays a project (Slice 84 R4.1)', async () => {
     const harness = buildHarness();
     await harness.projectService.update(harness.actor, MINE, { targetDate: '2026-09-30' });
     const child = await harness.projectService.create(harness.actor, { kind: 'subproject', workspaceId: harness.actor.workspaceId, parentProjectId: MINE, name: 'Child', targetDate: '2026-09-20' });
@@ -86,4 +86,22 @@ describe('TimelineService', () => {
 
     await expect(harness.timelineService.derive(harness.actor, THEIRS)).rejects.toBeInstanceOf(EntityNotFoundError);
   });
+});
+
+it('shows a base page’s dated tasks on both timelines and adds the page deadline only after promotion', async () => {
+  const h = buildHarness();
+  const page = await h.projectService.create(h.actor, {
+    workspaceId: h.actor.workspaceId, kind: 'subproject', parentProjectId: MINE,
+    name: 'Field notes', basePage: true, targetDate: '2026-09-30',
+  });
+  const task = await h.taskService.create(h.actor, {
+    projectId: page.id, title: 'Check notes', dueAt: '2026-09-01T17:00:00.000Z',
+  });
+  for (const projectId of [MINE, page.id]) {
+    const { items } = await h.timelineService.derive(h.actor, projectId);
+    expect(items.map(({ id }) => id)).toEqual([task.id]);
+  }
+  await h.projectService.update(h.actor, page.id, { promoteToWorkstream: true });
+  const { items } = await h.timelineService.derive(h.actor, MINE);
+  expect(items.map(({ id }) => id)).toEqual([task.id, page.id]);
 });

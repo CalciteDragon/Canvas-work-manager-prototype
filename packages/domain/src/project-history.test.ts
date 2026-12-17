@@ -127,7 +127,7 @@ describe('history of a group archive (Slice 80, R6)', () => {
     expect(await project(h, garden.id)).toMatchObject({ status: 'completed', completedAt: garden.completedAt });
   });
 
-  it('a rename of a workstream survives Undo and Redo', async () => {
+  it('a rename of a work item survives Undo and Redo', async () => {
     const h = buildHarness();
     const { kitchen, ids } = await group(h);
     const archived = await archiveAll(h, ids);
@@ -175,7 +175,7 @@ describe('history of a group archive (Slice 80, R6)', () => {
       expect(state(h)).toEqual(before);
     });
 
-    it('a workstream live and moved away, with change-by-hand', async () => {
+    it('a work item live and moved away, with change-by-hand', async () => {
       const h = buildHarness();
       const { garden, ids } = await group(h);
       const archived = await archiveAll(h, ids);
@@ -234,7 +234,7 @@ describe('history of a group archive (Slice 80, R6)', () => {
       expect(state(h)).toEqual(before);
     });
 
-    it('on a new live workstream, at any depth', async () => {
+    it('on a new live work item, at any depth', async () => {
       const h = buildHarness();
       const { cabinets, archived } = await undone(h);
       const late = await createChild(h, cabinets.id, 'Late');
@@ -247,7 +247,7 @@ describe('history of a group archive (Slice 80, R6)', () => {
     });
   });
 
-  it('a recorded workstream removed by project.add Undo is skipped both ways, and the count is what moved; a Redo of its creation stays blocked', async () => {
+  it('a recorded work item removed by project.add Undo is skipped both ways, and the count is what moved; a Redo of its creation stays blocked', async () => {
     const h = buildHarness();
     const kitchen = await createChild(h, MINE, 'Kitchen');
     const created = await h.projectWriteService.create(h.actor, { workspaceId: h.actor.workspaceId, kind: 'subproject', parentProjectId: kitchen.id, name: 'Cabinets' });
@@ -280,9 +280,9 @@ describe('history of a group archive (Slice 80, R6)', () => {
 
     await step(h, archived.operation!);
     expect((await h.activity.list(h.actor))).toHaveLength(lines + 1);
-    expect((await h.activity.list(h.actor))[0]).toMatchObject({ entityId: MINE, summary: 'Undid archiving "Project project-mine" and 3 workstreams' });
+    expect((await h.activity.list(h.actor))[0]).toMatchObject({ entityId: MINE, summary: 'Undid archiving "Project project-mine" and 3 work items' });
     await step(h, archived.operation!, 'redo');
-    expect((await h.activity.list(h.actor))[0]).toMatchObject({ summary: 'Redid archiving "Project project-mine" and 3 workstreams' });
+    expect((await h.activity.list(h.actor))[0]).toMatchObject({ summary: 'Redid archiving "Project project-mine" and 3 work items' });
   });
 
   it('a plain archive recorded before a group existed refuses when a group is now marked', async () => {
@@ -383,7 +383,7 @@ describe('history of a group archive (Slice 80, R6)', () => {
     expect((await project(h, cabinets.id)).status).toBe('on_hold');
   });
 
-  it('a workstream’s own older step is blocked while the owner is archived, and runs after its return', async () => {
+  it('a work item’s own older step is blocked while the owner is archived, and runs after its return', async () => {
     const h = buildHarness();
     const { kitchen, cabinets } = await group(h);
     const edit = await h.projectWriteService.update(h.actor, cabinets.id, { status: 'planning' });
@@ -411,7 +411,7 @@ describe('history of a group archive (Slice 80, R6)', () => {
     expect((await project(h, cabinets.id)).status).toBe('on_hold');
   });
 
-  it('with a workstream’s status changed between the two, it refuses with change-by-hand', async () => {
+  it('with a work item’s status changed between the two, it refuses with change-by-hand', async () => {
     const h = buildHarness();
     const { kitchen, cabinets } = await group(h);
     const archived = await h.projectWriteService.archive(h.actor, kitchen.id, { archiveWorkstreamIds: [cabinets.id] });
@@ -1140,7 +1140,7 @@ describe('a reparent reversal refuses a Work canvas placement it would split acr
   const GARDEN_BRIEF = 'section-project-garden-brief' as SectionId;
   const nested = () => buildHarness(buildSeed('nested-projects'));
 
-  it('refuses Undo while another actor places a new-root section on the moved workstream, then succeeds after its removal', async () => {
+  it('refuses Undo while another actor places a new-root section on the moved work item, then succeeds after its removal', async () => {
     const h = nested();
     const other = await createRoot(h, 'Other root');
     const moved = await h.projectWriteService.update(h.actor, CABINETS, { parentProjectId: other.id });
@@ -1163,7 +1163,7 @@ describe('a reparent reversal refuses a Work canvas placement it would split acr
     expect((await project(h, CABINETS)).parentProjectId).toBe('project-kitchen');
   });
 
-  it('refuses Redo after another actor places a same-root source on the workstream it would move away', async () => {
+  it('refuses Redo after another actor places a same-root source on the work item it would move away', async () => {
     const h = nested();
     const other = await createRoot(h, 'Other root');
     const moved = await h.projectWriteService.update(h.actor, CABINETS, { parentProjectId: other.id });
@@ -1289,5 +1289,34 @@ describe('carriedShortcutsSentence', () => {
     expect(carriedShortcutsSentence([entry('shortcut-x', { pageProject: undefined, sourceProject: undefined })])).toBe(
       'shortcut "shortcut-x" (on the Work page of [project-cabinets], placing "Markdown" from [project-garden]) would cross root trees; remove it from that page, then retry',
     );
+  });
+});
+
+describe('named project pages (§26)', () => {
+  it('promotes a page in place and can undo and redo the role change', async () => {
+    const h = buildHarness();
+    const page = await h.projectService.create(h.actor, {
+      workspaceId: h.actor.workspaceId, kind: 'subproject', parentProjectId: MINE, name: 'Draft', basePage: true,
+    });
+    expect(page.basePage).toBe(true);
+    const write = await h.projectWriteService.update(h.actor, page.id, { promoteToWorkstream: true });
+    expect(write.project.id).toBe(page.id);
+    expect(write.project.basePage).toBeUndefined();
+    await step(h, write.operation!);
+    expect((await project(h, page.id)).basePage).toBe(true);
+    await step(h, write.operation!, 'redo');
+    expect((await project(h, page.id)).basePage).toBeUndefined();
+  });
+
+  it('refuses promotion without project write access or on roots and archived pages', async () => {
+    const h = buildHarness();
+    const page = await h.projectService.create(h.actor, {
+      workspaceId: h.actor.workspaceId, kind: 'subproject', parentProjectId: MINE, name: 'Draft', basePage: true,
+    });
+    const patch = { promoteToWorkstream: true } as const;
+    await expect(h.projectService.update(agentActorFor(0, ['projects.read']), page.id, patch)).rejects.toThrow(PermissionDeniedError);
+    await expect(h.projectService.update(h.actor, MINE, patch)).rejects.toThrow(DomainRuleError);
+    await h.projectService.archive(h.actor, page.id);
+    await expect(h.projectService.update(h.actor, page.id, patch)).rejects.toThrow(DomainRuleError);
   });
 });

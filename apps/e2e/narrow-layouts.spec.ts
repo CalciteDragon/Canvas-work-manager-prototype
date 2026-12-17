@@ -16,7 +16,7 @@ type Width = keyof typeof SIZES;
 /** A fresh page at a width; 375 and 320 are a touch phone. */
 const open = async (browser: Browser, width: Width, height: number = SIZES[width]) => {
   const phone = width < 768;
-  const context = await browser.newContext({ baseURL: 'http://localhost:4200', viewport: { width, height }, hasTouch: phone, isMobile: phone, colorScheme: 'light' });
+  const context = await browser.newContext({ baseURL: process.env['CWM_E2E_WEB'] ?? 'http://localhost:4200', viewport: { width, height }, hasTouch: phone, isMobile: phone, colorScheme: 'light' });
   return { context, page: await context.newPage() };
 };
 

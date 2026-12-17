@@ -17,7 +17,7 @@ the fake AuthKit in `test/fake-issuer.ts` · **Parent:** [prototype-host](../ove
 
 - Read `CWM_MODE` and every hosted setting once (`readHostConfig`). A missing or malformed value
   stops the start and names the variable.
-- Browser sign-in: `GET /auth/login` sends the browser to AuthKit with PKCE.
+- Browser sign-in: `GET /auth/sign-in` offers a Sign in link. Selecting it (`GET /auth/login`) sends the browser to AuthKit with PKCE.
   `GET /auth/callback` exchanges the code server-side and admits only a verified email on
   `CWM_OWNER_EMAILS`, and names the owner from their profile on first sign-in. `POST /auth/logout`
   clears the cookie; `GET /auth/signed-out` confirms it.

@@ -262,8 +262,9 @@ test.describe('at 375 touch', () => {
   test('J3: Alex connects from the Menu, and the token reads only Alex’s projects', async ({ page, context }) => {
     await context.addInitScript((key: string) => localStorage.setItem(key, 'user-alex'), 'cwm.prototype.persona');
     await page.goto('/app');
-    await expect(page.locator('[data-identity-name]')).toHaveText(/Alex/);
     await page.getByRole('button', { name: 'Menu', exact: true }).click();
+    await expect(page.locator('[data-identity-name]')).toHaveText(/Alex/);
+    await page.getByRole('link', { name: 'Settings', exact: true }).click();
     await page.getByRole('link', { name: 'AI & Agents', exact: true }).click();
     await expect(page).toHaveURL(/\/settings\/agents$/);
     // R6.3 (Open question 5 (b)): the empty state speaks product words, with no seed hint.

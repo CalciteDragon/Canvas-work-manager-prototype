@@ -130,6 +130,7 @@ export class ProjectService {
         id: ProjectIdSchema.parse(this.dependencies.ids.next('project')),
         workspaceId: input.workspaceId,
         kind: input.kind,
+        ...(input.kind === 'subproject' && input.basePage ? { basePage: true } : {}),
         // Only one branch of the input has a parent, and reading it outside the narrow would
         // be reading a field the root branch does not have — which is the union working.
         parentProjectId: input.kind === 'subproject' ? input.parentProjectId : undefined,
@@ -200,6 +201,12 @@ export class ProjectService {
       }
 
       const next = { ...current };
+      if (input.promoteToWorkstream) {
+        if (!current.basePage || current.status === 'archived' || input.status === 'archived') {
+          throw new DomainRuleError('only a live base page can become a work item');
+        }
+        delete next.basePage;
+      }
       apply(next, 'name', input.name);
       apply(next, 'description', input.description);
       apply(next, 'icon', input.icon);
@@ -363,10 +370,10 @@ export class ProjectService {
     const listed = live.map((project) => `"${project.name}" [${project.id}]`).join(', ');
     const stranger = named.find((candidate) => !live.some((project) => project.id === candidate));
     if (stranger !== undefined) {
-      throw new DomainRuleError(`project "${id}" cannot archive "${stranger}": it is not a live workstream under it${live.length === 0 ? '' : `; its live workstreams are ${listed}`}`);
+      throw new DomainRuleError(`project "${id}" cannot archive "${stranger}": it is not a live work item under it${live.length === 0 ? '' : `; its live work items are ${listed}`}`);
     }
     if (live.some((project) => !named.includes(project.id))) {
-      throw new DomainRuleError(`project "${id}" still has live workstreams: ${listed}`);
+      throw new DomainRuleError(`project "${id}" still has live work items: ${listed}`);
     }
     return live;
   }

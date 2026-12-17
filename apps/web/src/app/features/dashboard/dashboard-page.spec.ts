@@ -528,3 +528,23 @@ describe('DashboardPage — first run', () => {
     expect(element.querySelector('[data-first-run]')).toBeNull();
   });
 });
+
+it('mixes task, project and work item deadlines in chronological order', async () => {
+  const base = populated();
+  const dashboard = DashboardResultSchema.parse({
+    ...base,
+    upcoming: {
+      ...base.upcoming,
+      deadlines: [
+        { id: 'project-child', name: 'Finish booking', kind: 'work_item', targetDate: '2026-08-28' },
+        { id: 'project-parent', name: 'Trip planning', kind: 'project', targetDate: '2026-08-26' },
+      ],
+    },
+  });
+  const element = await render([widget('upcoming', 'upcoming')], { dashboard });
+  const rows = [...element.querySelectorAll('app-upcoming-widget .object-row__title')];
+  expect(rows.map((row) => row.textContent?.trim())).toEqual(['Trip planning', 'Replace air filter', 'Finish booking']);
+  expect(rows[0]?.getAttribute('href')).toBe('/projects/project-parent');
+  expect(rows[2]?.getAttribute('href')).toBe('/projects/project-child');
+  expect(rows[2]?.closest('li')?.textContent).toContain('Work item');
+});

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, afterRenderEffect, computed, input, signal, viewChild } from '@angular/core';
 import type { ActivityFeedEntry } from '@cwm/contracts';
 import { Icon, type IconName } from '../../shared/components/icon/icon';
 import { instant } from '../../shared/dates/date-words';
@@ -11,8 +11,10 @@ interface ActorPresentation {
   label: string;
 }
 
+let nextViewportId = 0;
+
 const ACTORS: Record<ActivityFeedEntry['actor'], ActorPresentation> = {
-  user: { icon: 'user', label: 'You' },
+  user: { icon: 'user', label: 'User' },
   agent: { icon: 'agent', label: 'Agent' },
   system: { icon: 'system', label: 'System' },
 };
@@ -22,7 +24,7 @@ const ACTORS: Record<ActivityFeedEntry['actor'], ActorPresentation> = {
  * action and a system action look like — the dashboard widget and the project section both
  * render this, so the three are told apart the same way wherever they appear.
  *
- * **Presentational only: it injects nothing.** A dashboard widget is handed data and never
+ * **Presentational only: it never fetches.** A dashboard widget is handed data and never
  * a gateway (`widgets/widget-contract.ts`), because the dashboard is one derivation over
  * one clock reading; a feed component that fetched for itself could not be used there at
  * all, which would defeat the point of having one component.
@@ -45,6 +47,41 @@ export class ActivityFeed {
   readonly entries = input.required<readonly ActivityFeedEntry[]>();
   /** What to say when there is nothing — the hosts word it differently. */
   readonly emptyMessage = input('Nothing has happened here yet.');
+
+  protected readonly viewportId = 'activity-viewport-' + (++nextViewportId);
+  protected readonly expanded = signal(false);
+  protected readonly overflowing = signal(false);
+  private readonly viewport = viewChild<ElementRef<HTMLElement>>('viewport');
+  private readonly list = viewChild<ElementRef<HTMLOListElement>>('list');
+
+  constructor() {
+    afterRenderEffect({ read: (onCleanup) => {
+      const viewport = this.viewport()?.nativeElement;
+      const list = this.list()?.nativeElement;
+      if (!viewport || !list) {
+        this.overflowing.set(false);
+        this.expanded.set(false);
+        return;
+      }
+      const measure = () => {
+        const limit = parseFloat(getComputedStyle(viewport).getPropertyValue('--layout-activity-preview-max'));
+        this.overflowing.set(Number.isFinite(limit) && list.getBoundingClientRect().height > limit + 0.5);
+      };
+      measure();
+      if (typeof ResizeObserver === 'undefined') return;
+      const observer = new ResizeObserver(measure);
+      observer.observe(list);
+      onCleanup(() => observer.disconnect());
+    } });
+  }
+
+  protected toggleExpanded(): void {
+    if (this.expanded()) {
+      const viewport = this.viewport()?.nativeElement;
+      if (viewport) viewport.scrollTop = 0;
+    }
+    this.expanded.update((value) => !value);
+  }
 
   /**
    * The entries the feed first rendered with. Later rows fade in (Slice 75, W1-030): a new

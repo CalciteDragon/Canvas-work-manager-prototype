@@ -1,8 +1,4 @@
-/**
- * The global navigation tree's root level, as journeys drive it (Slice 81). Inside a project the
- * sidebar shows the root's row, its enabled pages and its workstream hierarchy; Choose pages… opens
- * the root's page settings and + Workstream opens Add workstream (Slice 85.2 R16).
- */
+/** Helpers for the inline project tree and its named pages. */
 import { expect, type Locator, type Page } from '@playwright/test';
 
 type Scope = Page | Locator;
@@ -11,8 +7,8 @@ type Scope = Page | Locator;
 export const tree = (scope: Scope): Locator => scope.locator('app-sidebar');
 
 /** A page's entry in the tree. Home is the root's own row; every other page has its own link. */
-export const treePage = (scope: Scope, kind: string): Locator =>
-  kind === 'home' ? tree(scope).locator('[data-nav-root]') : tree(scope).locator(`[data-nav-page="${kind}"]`);
+export const treePage = (scope: Scope, id: string): Locator =>
+  id === 'home' ? tree(scope).locator('[data-nav-root]') : tree(scope).locator(`[data-nav-page="${id}"]`);
 
 /** Every page link below the root's row (Home, the first page, is the row itself). */
 export const treePages = (scope: Scope): Locator => tree(scope).locator('[data-nav-page]');
@@ -27,13 +23,18 @@ export const openDisclosure = async (scope: Scope, id: string): Promise<void> =>
   await expect(disclosure).toHaveAttribute('aria-expanded', 'true');
 };
 
-/** + Workstream, at the end of the tree's action row (Slice 85.2 R16; the pencil's menu before). */
-export const addWorkstreamButton = (page: Page): Locator => page.locator('app-sidebar [data-nav-add-workstream]');
+/** The active project's single page creation action. */
+export const addPageButton = (page: Page): Locator => tree(page).locator('[data-nav-add-page]');
 
-/** Choose pages…, the last row of the root's page list (Slice 85.2 R16). */
-export const choosePages = (page: Page): Locator => page.locator('app-sidebar [data-nav-choose-pages]');
-
-/** Opens the root's page settings or Add workstream from the tree. */
-export const fromPencil = async (page: Page, item: 'pages' | 'add'): Promise<void> => {
-  await (item === 'pages' ? choosePages(page) : addWorkstreamButton(page)).click();
+/** Create a named page using the active root, then wait for its canvas. */
+export const addPage = async (page: Page, name: string): Promise<string> => {
+  await addPageButton(page).click();
+  const dialog = page.getByRole('dialog', { name: 'Add page' });
+  await expect(dialog.getByRole('combobox')).toHaveCount(0);
+  await dialog.locator('[data-create-work-name]').fill(name);
+  await dialog.locator('[data-create-work-submit]').click();
+  await expect(page.locator('h1[data-project-name]')).toHaveText(name);
+  const id = new URL(page.url()).pathname.split('/').at(-1)!;
+  await expect(treePage(page, id)).toHaveAttribute('aria-current', 'page');
+  return id;
 };

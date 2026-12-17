@@ -18,26 +18,36 @@
     <!-- Slice 85.1 R9 (C85-L6-030): below 22rem the short name, never a cut one; the full name is
          what the accessibility tree reads at every width. -->
     <span class="product" data-product-name>
-      <span class="visually-hidden">Canvas Work Manager</span>
-      <span class="product__full" aria-hidden="true">Canvas Work Manager</span>
-      <span class="product__short" aria-hidden="true">Canvas</span>
+      <span class="visually-hidden">Calva Manager</span>
+      <span class="product__full" aria-hidden="true">Calva Manager</span>
+      <span class="product__short" aria-hidden="true">Calva</span>
     </span>
   </div>
 
-  <div class="identity">
-    <button
-      type="button"
-      class="button button--sm"
-      data-theme-toggle
-      [attr.aria-label]="'Switch to the ' + (theme() === 'dark' ? 'light' : 'dark') + ' theme'"
-      (click)="toggleTheme()"
-    >
-      {{ theme() === 'dark' ? 'Light' : 'Dark' }}
-    </button>
-
-    @if (identity(); as current) {
-      <span class="avatar" data-identity-avatar aria-hidden="true">{{ avatar() }}</span>
-      <span class="name" data-identity-name>{{ current.user.name }}</span>
-    }
+  <div class="route-chrome">
+    <div class="travel" role="group" aria-label="Page history">
+      <button class="icon-button icon-button--sm travel__back" type="button" data-page-back aria-label="Go back"
+        title="Go back" [attr.aria-disabled]="!canGoBack() ? 'true' : null" (click)="canGoBack() && backRequested.emit()">
+        <app-icon name="chevron" />
+      </button>
+      <button class="icon-button icon-button--sm travel__forward" type="button" data-page-forward aria-label="Go forward"
+        title="Go forward" [attr.aria-disabled]="!canGoForward() ? 'true' : null" (click)="canGoForward() && forwardRequested.emit()">
+        <app-icon name="chevron" />
+      </button>
+    </div>
+    <nav class="path" aria-label="Breadcrumb" data-top-path>
+      <ol class="path__list">
+        @for (item of path(); track $index) {
+          <li class="path__step" [class.path__step--current]="$last">
+            @if (!$first) { <app-icon name="chevron" class="path__separator" /> }
+            @if (item.link !== null && !$last) {
+              <a class="path__link" [routerLink]="item.link" [attr.title]="item.label">{{ item.label }}</a>
+            } @else {
+              <span class="path__label" [attr.aria-current]="$last ? 'page' : null" [attr.title]="item.label">{{ item.label }}</span>
+            }
+          </li>
+        }
+      </ol>
+    </nav>
   </div>
 </header>

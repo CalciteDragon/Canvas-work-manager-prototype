@@ -105,7 +105,7 @@ describe('ShortcutFrame (§27)', () => {
 
     const status = query(fixture, '[data-shortcut-source-off]');
     expect(status?.getAttribute('role')).toBe('status');
-    expect(status?.textContent?.trim()).toBe('The Reflections page is switched off, so its source can’t be opened. Turn it on from Pages of Home renovation.');
+    expect(status?.textContent?.trim()).toBe('The Reflections page is switched off, so its source can’t be opened. The content is read-only here.');
     expect(query(fixture, '[data-shortcut-read-only]')).toBeNull();
     expect(query(fixture, '[data-shortcut-open-source]')).toBeNull();
     expect(query(fixture, '[data-shortcut-content]')).not.toBeNull();
@@ -383,8 +383,8 @@ describe('ShortcutFrame header count (Slice 79, L4-023)', () => {
   });
 });
 
-// Slice 85.1 R8: a shortcut's Section menu offers Collapse, Move up, Move down and Remove.
-describe('ShortcutFrame on touch (85.1 R8)', () => {
+// Touch uses the same labeled grip and tools as desktop.
+describe('ShortcutFrame on touch', () => {
   let original: typeof globalThis.matchMedia;
   beforeEach(() => {
     original = globalThis.matchMedia;
@@ -394,27 +394,23 @@ describe('ShortcutFrame on touch (85.1 R8)', () => {
   });
   afterEach(() => { Object.defineProperty(globalThis, 'matchMedia', { configurable: true, writable: true, value: original }); });
 
-  it('renders one Section button whose menu has the shortcut’s four tools', () => {
+  it('exposes the shortcut tools directly on touch', () => {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
     const fixture = render();
-    fixture.componentRef.setInput('last', true);
-    fixture.detectChanges();
-    expect(query(fixture, '[data-section-menu-open]')?.getAttribute('aria-label')).toMatch(/^Section tools for /);
-    expect(query(fixture, '[data-shortcut-remove]')).toBeNull();
-    const items = [...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('[data-section-menu] [role="menuitem"]')];
-    expect(items.map((item) => item.querySelector('.menu__label')?.textContent?.trim())).toEqual(['Collapse', 'Move up', 'Move down', 'Remove']);
-    expect(items[2]!.getAttribute('aria-disabled')).toBe('true');
+    expect(query(fixture, '[data-section-menu-open]')).toBeNull();
+    expect(query(fixture, '[data-shortcut-collapse]')?.getAttribute('aria-label')).toMatch(/^Collapse /);
+    expect(query(fixture, '[data-shortcut-drag-handle]')?.getAttribute('aria-label')).toMatch(/^Move shortcut to /);
     const removed = vi.fn();
     fixture.componentInstance.removeRequested.subscribe(removed);
-    items[3]!.click();
+    query(fixture, '[data-shortcut-remove]')!.click();
     expect(removed).toHaveBeenCalledTimes(1);
   });
 
-  // Slice 85.2 K2: a shortcut's menu has no Settings, so it takes the Collapse rule only.
-  it('describes the Collapse item by the shortcut’s collapse error while it shows', () => {
+  // The direct collapse tool still describes its inline error.
+  it('describes the Collapse button by the shortcut’s collapse error while it shows', () => {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
     const fixture = render();
-    const collapse = () => query(fixture, '[data-section-menu] [data-section-menu-item="collapse"]')!;
+    const collapse = () => query(fixture, '[data-shortcut-collapse]')!;
     expect(collapse().hasAttribute('aria-describedby')).toBe(false);
     fixture.componentRef.setInput('collapseError', { sentence: 'Couldn’t collapse the shortcut. Try again.', reason: 'offline' });
     fixture.detectChanges();

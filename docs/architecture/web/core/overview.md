@@ -47,8 +47,7 @@ can confirm a write and undo it without importing another feature's store.
 - `RouteFocus`: a root initializer-backed service that recovers body focus after trusted-input
   navigation, waits for a page/header landing heading, and falls back to main after two seconds.
 - `AppShell`, `ShellStore`, `Sidebar`, `ProjectTreeItem`, `TopBar`: §23's layout and the
-  navigation tree, with its action row (Workspace and + Workstream, Slice 85.2), Choose pages… as the page list's
-  last row, and workstream disclosures; `ShellStore.createProject` is where a root is created. The tree's project
+  workspace tree. Each root stays in place while its disclosure reveals child canvases. Base pages and workstreams share a recursive list. The open path expands on arrival and manual disclosure choices persist between projects. `ShellStore.createProject` creates a root. The project
   place comes from `NavigationContext`, which the project route publishes (Slice 81,
   [decision](../../../decisions/2026-11-navigation-reads-project-place-from-a-context.md)). Below 48rem the same
   sidebar instance becomes a modal navigation drawer behind the top bar's **Menu**, whose
@@ -62,7 +61,7 @@ The hosted build (Slice 87) implements the same ports from outside `core/`, in
 `apps/web/src/app/hosted/`: `HostedIdentityProvider` (`/api/me` with the session cookie),
 `HostedLiveUpdates` (the same-origin stream, no `?user=`), and `withSignInOnUnauthorized`, a
 proxy around `PrototypeWorkManagerGateway` that sends the browser to sign-in on an
-`unauthorized` refusal. All three use the `SIGN_IN` token (`/auth/login`). Only
+`unauthorized` refusal. All three use the `SIGN_IN` token (`/auth/sign-in`). Only
 `app.config.hosted.ts` provides them, so nothing in `core/` knows a hosted mode exists.
 
 ## Not responsible for
@@ -71,8 +70,7 @@ proxy around `PrototypeWorkManagerGateway` that sends the browser to sign-in on 
   [dashboard](../dashboard/overview.md)).
 - The rig controls: `PROTOTYPE_CONTROL` lives in
   [prototype-tooling](../prototype-tooling/overview.md), deliberately outside core.
-- Page settings and Add workstream: the tree's Choose pages… and + Workstream ask `NavigationContext`, and the
-  project route's `ProjectWorkspaceShell`, which registers the handlers, renders both lifts
+- Page creation. The active root’s Add page button calls `NavigationContext.openAddPage`. The project route registers the handler and renders its naming dialog
   ([projects](../projects/overview.md)). There is no project navigation column; the tree is the
   navigation (Slice 81,
   [decision](../../../decisions/2026-09-where-the-project-navigation-column-lives.md)).

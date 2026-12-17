@@ -61,8 +61,8 @@ const openPhoneMenu = async (page: Page) => {
 };
 
 const openArchiveConfirm = async (page: Page) => {
-  await page.getByRole('button', { name: /^More (project|workstream) actions$/ }).click();
-  await page.getByRole('menuitem', { name: /^Archive (project|workstream)…$/ }).click();
+  await page.getByRole('button', { name: /^More (project|work item|page) actions$/ }).click();
+  await page.locator('[data-project-archive]').click();
   await expect(page.locator(CONFIRM)).toBeVisible();
 };
 
@@ -75,7 +75,7 @@ const expectReadOnly = async (page: Page, sentence: string) => {
   const headerBox = (await header(page).boundingBox())!;
   const bannerBox = (await banner(page).locator('[data-archived-sentence]').boundingBox())!;
   expect(bannerBox.y).toBeGreaterThanOrEqual(headerBox.y + headerBox.height - 1);
-  await page.getByRole('button', { name: /^More (project|workstream) actions$/ }).click();
+  await page.getByRole('button', { name: /^More (project|work item|page) actions$/ }).click();
   await expect(page.locator('[data-project-edit-details]')).toBeVisible();
   await page.keyboard.press('Escape');
 };
@@ -130,7 +130,7 @@ test.describe('archived pages', () => {
     await expectReadOnly(page, '“Legacy shelving” was archived with “Legacy attic”. Restoring “Legacy attic” brings it back.');
     await page.goto(LEGACY);
     // Legacy shelving came down with the attic (Slice 82.3), so the banner counts it.
-    await expectReadOnly(page, '“Legacy attic” is archived. Restoring it brings back 1 workstream as it was.');
+    await expectReadOnly(page, '“Legacy attic” is archived. Restoring it brings back 1 item as it was.');
     await expect(banner(page).locator('select[data-restore-status]')).toHaveValue('active');
 
     await banner(page).getByRole('button', { name: 'Restore Legacy attic', exact: true }).click();
@@ -140,7 +140,7 @@ test.describe('archived pages', () => {
     // Legacy shelving came back with the attic, so it is in the restore's group; a workstream added
     // since is not, and Undo would archive the attic above it: the transition is refused.
     await api.post('/api/projects', { workspaceId: 'workspace-demo', kind: 'subproject', parentProjectId: 'project-legacy', name: 'Old boxes' });
-    const { response, body } = await undoFromHeader(page, 'Restored "Legacy attic" and 1 workstream');
+    const { response, body } = await undoFromHeader(page, 'Restored "Legacy attic" and 1 work item');
     expect(response.ok()).toBe(false);
     expect((body as unknown as { details: { reason: string } }).details.reason).toBe('history_conflict');
     // The toast says it short; the reason and the repair open from View details (Slice 79 Q9).
@@ -152,7 +152,7 @@ test.describe('archived pages', () => {
     const opener = refusal.getByRole('button', { name: 'View details' });
     const details = await toastDetails(page);
     await expect(details.getByRole('heading', { name: 'Couldn’t undo.' })).toBeVisible();
-    await expect(details).toContainText('Restored “Legacy attic” and 1 workstream. It can’t be undone: something it changed has changed since.');
+    await expect(details).toContainText('Restored “Legacy attic” and 1 work item. It can’t be undone: something it changed has changed since.');
     await expect(details.locator('li')).toHaveText('Old boxes is live inside it, so it can’t go back to archived. Archive or move Old boxes, then try Undo again.');
     await expect(details).not.toContainText(/\[project-/);
     await expect(details.getByRole('button', { name: 'Close' })).toBeFocused();
@@ -233,7 +233,7 @@ test.describe('archived pages', () => {
     await expect(failure).toBeVisible();
     await expect(failure.locator('details')).toContainText('E2E: restore failed');
     await expect(failure.getByRole('button', { name: /Try again/ })).toBeVisible();
-    await expect(banner(page).locator('[data-archived-sentence]')).toHaveText('“Legacy attic” is archived. Restoring it brings back 1 workstream as it was.');
+    await expect(banner(page).locator('[data-archived-sentence]')).toHaveText('“Legacy attic” is archived. Restoring it brings back 1 item as it was.');
   });
 });
 
@@ -251,7 +251,7 @@ test.describe('archive refusal and restore', () => {
     await openArchiveConfirm(page);
     await page.locator('[data-project-archive-confirm-yes]').click();
     const error = page.locator('[data-project-write-error]');
-    await expect(error).toContainText('Nothing was archived: the workstreams under “Cabinets” changed since the list was shown. Choose Archive again to see the current list.');
+    await expect(error).toContainText('Nothing was archived: the work items under “Cabinets” changed since the list was shown. Choose Archive again to see the current list.');
     await expect(error.locator('details')).toContainText('E2E: Cabinets still has live work');
     await expect(heading(page)).toHaveText('Cabinets');
   });

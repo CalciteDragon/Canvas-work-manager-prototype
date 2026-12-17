@@ -59,7 +59,11 @@ export class ArchivedProjectsStore {
   }
 
   /** The status a row's Restore will send: Active until chosen otherwise (Slice 79, Q2 (a)). */
-  statusFor(id: ProjectId): ProjectRestoreStatus { return this.statusState().get(id) ?? 'active'; }
+  statusFor(id: ProjectId): ProjectRestoreStatus {
+    const selected = this.statusState().get(id);
+    if (!selected || this.items().find(({ project }) => project.id === id)?.project.basePage) return 'active';
+    return selected;
+  }
 
   chooseStatus(id: ProjectId, status: ProjectRestoreStatus): void {
     this.statusState.update((previous) => new Map(previous).set(id, status));

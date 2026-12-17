@@ -8,6 +8,7 @@ export interface PlaceProject {
   readonly id: ProjectId;
   readonly name: string;
   readonly status: ProjectStatus;
+  readonly basePage?: true;
 }
 
 /** One of the root's enabled pages that this build can draw (§23, Slice 74's Archive while current). */
@@ -42,7 +43,7 @@ export interface ProjectPlace {
   readonly pages: readonly PlacePage[];
   /** The page kind the route shows; `null` on a workstream, or while unknown. */
   readonly currentKind: ProjectPageKind | null;
-  /** Why Add workstream is unavailable here (an archived root), or `null`. */
+  /** Why Add page is unavailable here (an archived root), or `null`. */
   readonly addBlockedReason: string | null;
 }
 
@@ -55,8 +56,7 @@ export interface ProjectPlaceRequest {
 
 /** The project shell's commands for the tree's triggers. Handlers, not signals: nothing replays. */
 export interface ProjectPlaceHandlers {
-  openPageSettings(request: ProjectPlaceRequest): void;
-  openAddWorkstream(request: ProjectPlaceRequest): void;
+  openAddPage(request: ProjectPlaceRequest): void;
 }
 
 /**
@@ -125,17 +125,11 @@ export class NavigationContext {
     };
   }
 
-  /** Calls the current shell's handler; `false` when no shell is listening. */
-  openPageSettings(request: ProjectPlaceRequest): boolean {
-    const handlers = this.handlersState();
-    handlers?.openPageSettings(request);
-    return handlers !== null;
-  }
 
   /** Calls the current shell's handler; `false` when no shell is listening. */
-  openAddWorkstream(request: ProjectPlaceRequest): boolean {
+  openAddPage(request: ProjectPlaceRequest): boolean {
     const handlers = this.handlersState();
-    handlers?.openAddWorkstream(request);
+    handlers?.openAddPage(request);
     return handlers !== null;
   }
 }

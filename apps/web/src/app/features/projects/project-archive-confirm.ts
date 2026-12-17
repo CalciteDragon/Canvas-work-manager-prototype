@@ -30,15 +30,28 @@ export class ProjectArchiveConfirm {
   protected readonly workstreamNodes = computed(() => this.workstreams() ?? (this.store ? liveDescendantsOf(this.store) : []));
   private readonly workstreamIds = computed(() => liveDescendantIds(this.workstreamNodes()));
   protected readonly count = computed(() => this.workstreamIds().length);
+  protected readonly pageCount = computed(() => {
+    const pagesIn = (nodes: readonly LiveDescendant[]): number =>
+      nodes.reduce((sum, node) => sum + Number(!!node.project.basePage) + pagesIn(node.children), 0);
+    return pagesIn(this.workstreamNodes());
+  });
+  protected readonly summary = computed(() => {
+    const pages = this.pageCount();
+    const streams = this.count() - pages;
+    const pageText = pages === 1 ? '1 page' : `${pages} pages`;
+    const streamText = streams === 1 ? '1 work item' : `${streams} work items`;
+    if (pages === 0) return streamText;
+    return streams === 0 ? pageText : `${pageText} and ${streamText}`;
+  });
   /** The ids it opened with (Slice 82.2 R6.4): a live frame that changes the set is said aloud. */
   private openedWith: string | null = null;
   protected readonly changed = computed(() => {
-    const key = [...this.workstreamIds()].sort().join(' ');
+    const key = this.summary() + ':' + [...this.workstreamIds()].sort().join(' ');
     this.openedWith ??= key;
     return key !== this.openedWith;
   });
   /** A live status in the shared casing ("On hold", Slice 82.3 R3.3); the map is a few bytes in this chunk. */
-  protected readonly statusLabel = ({ status }: Project): string => projectStatusLabel(status);
+  protected readonly statusLabel = ({ status, basePage }: Project): string => basePage ? 'Page' : projectStatusLabel(status);
   readonly opener = input.required<HTMLElement>();
   readonly archive = input.required<(workstreamIds: ProjectId[]) => Promise<boolean>>();
   readonly closed = output<void>();

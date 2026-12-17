@@ -1,3 +1,4 @@
+import { ProjectJump } from '../../projects/project-jump';
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
@@ -25,7 +26,7 @@ export interface BreadcrumbItem {
 @Component({
   selector: 'app-breadcrumb',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink],
+  imports: [RouterLink, ProjectJump],
   templateUrl: './breadcrumb.html',
   styleUrl: './breadcrumb.scss',
 })

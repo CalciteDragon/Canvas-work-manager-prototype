@@ -11,9 +11,9 @@ describe('ProgressService', () => {
   });
 
   // Slice 78's header fact reads "No tasks to measure" for both, so "No tasks yet" would be false.
-  it('counts only the project’s own tasks, so a root whose tasks sit in a workstream has nothing to measure, archived or not', async () => {
+  it('counts only the project’s own tasks, so a root whose tasks sit in a work item has nothing to measure, archived or not', async () => {
     const harness = buildHarness();
-    const child = await harness.projectService.create(harness.actor, { kind: 'subproject', workspaceId: harness.actor.workspaceId, parentProjectId: MINE, name: 'Workstream' });
+    const child = await harness.projectService.create(harness.actor, { kind: 'subproject', workspaceId: harness.actor.workspaceId, parentProjectId: MINE, name: 'Work item' });
     await harness.taskService.create(harness.actor, { projectId: child.id, title: 'Nested' });
     expect(await harness.progressService.calculate(harness.actor, MINE)).toMatchObject({ percentage: null, explanation: 'No tasks to measure' });
     await harness.projectService.archive(harness.actor, child.id);

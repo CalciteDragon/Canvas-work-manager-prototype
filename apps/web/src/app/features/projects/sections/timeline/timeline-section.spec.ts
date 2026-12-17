@@ -64,7 +64,7 @@ describe('TimelineSection (§38)', () => {
     expect(gateway.argumentTo('timeline.get')).toBe('project-a');
     expect(fixture.nativeElement.querySelectorAll('[data-timeline-row]')).toHaveLength(4);
     expect(fixture.nativeElement.textContent).toContain('Project');
-    expect(fixture.nativeElement.textContent).toContain('Workstream');
+    expect(fixture.nativeElement.textContent).toContain('Work item');
     expect(fixture.nativeElement.textContent).toContain('Task');
     expect(fixture.nativeElement.textContent).toContain('Milestone');
     expect(fixture.nativeElement.querySelectorAll('[data-timeline-range]')).toHaveLength(2);
@@ -92,7 +92,7 @@ describe('TimelineSection (§38)', () => {
     for (const row of fixture.nativeElement.querySelectorAll('[data-timeline-row]')) expect(row.textContent).not.toContain('_');
   });
 
-  it('links task and workstream titles to their owner, keeps other rows static and shows reversed ranges inline', async () => {
+  it('links task and work item titles to their owner, keeps other rows static and shows reversed ranges inline', async () => {
     const { fixture } = await render();
     const taskRow = query(fixture, '[data-timeline-id="task-a"]')!;
     expect(taskRow.querySelector('a')?.getAttribute('href')).toBe('/projects/project-a/pages/home?task=task-a#section-section-timeline');
