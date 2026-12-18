@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'vitest';
-import { healthRoutes, resolveRoute, type RouteTable } from './router.ts';
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import { Readable } from 'node:stream';
+import { describe, expect, it, vi } from 'vitest';
+import { createRequestHandler, healthRoutes, resolveRoute, type RouteTable } from './router.ts';
 
 const routes: RouteTable = {
   ...healthRoutes,
@@ -61,5 +63,51 @@ describe('resolveRoute', () => {
 
     expect(result.status).toBe(500);
     expect(result.body).toEqual({ error: 'internal_error' });
+  });
+});
+
+describe('createRequestHandler', () => {
+  it.each([false, true])('rejects a URL parser failure and can handle the next request (hosted=%s)', async (hosted) => {
+    const origin = 'http://localhost:4200';
+    const health = vi.fn(() => ({ status: 200, contentType: 'application/json', body: { ok: true } }));
+    const fallback = vi.fn();
+    const handler = createRequestHandler(
+      { 'GET /prototype/health': health },
+      {},
+      hosted ? { publicOrigin: 'https://example.test', fallback } : undefined,
+    );
+
+    const request = () => Object.assign(Readable.from([]), {
+      url: '/prototype/health', method: 'GET', headers: { origin },
+    }) as IncomingMessage;
+    const response = () => ({ writeHead: vi.fn(), end: vi.fn() });
+    const failed = response();
+
+    vi.stubGlobal('URL', function () {
+      throw new TypeError('parser diagnostic must not be reflected');
+    });
+    try {
+      await handler(request(), failed as unknown as ServerResponse);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+
+    expect(failed.writeHead).toHaveBeenCalledWith(400, expect.objectContaining({
+      ...(hosted ? {} : { 'access-control-allow-origin': origin, vary: 'Origin' }),
+      'content-type': 'application/json',
+    }));
+    if (hosted) {
+      expect(failed.writeHead.mock.calls[0]?.[1]).not.toHaveProperty('access-control-allow-origin');
+    }
+    expect(JSON.parse(failed.end.mock.calls[0]?.[0])).toEqual({
+      error: 'invalid_request', message: 'Invalid request URL',
+    });
+    expect(health).not.toHaveBeenCalled();
+    expect(fallback).not.toHaveBeenCalled();
+
+    const healthy = response();
+    await handler(request(), healthy as unknown as ServerResponse);
+    expect(healthy.writeHead).toHaveBeenCalledWith(200, expect.any(Object));
+    expect(healthy.end).toHaveBeenCalledWith('{"ok":true}');
   });
 });

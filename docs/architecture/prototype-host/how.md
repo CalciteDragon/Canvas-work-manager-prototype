@@ -16,7 +16,10 @@
    file owner-only, builds no §51 authenticator, and starts with `buildHostedHost`'s parts on
    `CWM_BIND_ADDRESS`. Steps 3, 4 and 6 below are local mode; [auth](auth/how.md) describes the
    hosted equivalents.
-2. `createRequestHandler` dispatches each request: raw routes first (`/mcp`, the event
+2. `createRequestHandler` parses the request URL before dispatch. If parsing fails, it
+   sends a generic JSON 400 without reflecting the request URL or parser diagnostic.
+   Local CORS applies; hosted responses send no CORS headers. When parsing succeeds,
+   the handler dispatches raw routes first (`/mcp`, the event
    stream), then the table keyed `'METHOD /path/:param'`, then 404 as
    `{"error":"not_found"}`. CORS headers and the preflight are answered here. Given
    `HostedRequestOptions`, it also tries the prefix mounts after the raw routes, sends any path
