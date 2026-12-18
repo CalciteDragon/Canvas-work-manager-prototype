@@ -166,7 +166,17 @@ const SAFE_METHODS = new Set(['GET', 'HEAD']);
 
 export function createRequestHandler(routes: RouteTable, rawRoutes: RawRouteTable = {}, hosted?: HostedRequestOptions) {
   return async function handleRequest(request: IncomingMessage, response: ServerResponse): Promise<void> {
-    const url = new URL(request.url ?? '/', 'http://127.0.0.1');
+    let url: URL;
+    try {
+      url = new URL(request.url ?? '/', 'http://127.0.0.1');
+    } catch {
+      // Parsing happens before dispatch. A rejected target must not escape the request
+      // callback, and the response must not reflect the raw target or parser diagnostic.
+      const cors = hosted === undefined ? corsHeaders(request.headers.origin) : {};
+      response.writeHead(400, { ...cors, 'content-type': 'application/json' });
+      response.end(JSON.stringify({ error: 'invalid_request', message: 'Invalid request URL' }));
+      return;
+    }
     const raw = rawRoutes[url.pathname];
     if (raw !== undefined) {
       await raw(request, response);

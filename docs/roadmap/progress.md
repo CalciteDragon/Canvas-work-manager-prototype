@@ -147,4 +147,5 @@ verification follow-ups rather than feature slices.
 | 95 | Slice 95 - Stable grid placement preview | 2026-12-17 | Stable Grid drag, quieter outlines, and one-step Back for section jumps | [95-stable-grid-drag.md](completed/95-stable-grid-drag.md) |
 | 96 | Slice 96 - Full-width Todos and Reflections | 2026-12-17 | Todos and Reflections fill the project track on desktop and mobile | [96-full-width-project-panes.md](completed/96-full-width-project-panes.md) |
 | 97 | Slice 97 - Work item rows are links in Todos | 2026-12-17 | Remove work-item Complete from Todos and preserve task toggles | [97-work-item-todo-actions.md](completed/97-work-item-todo-actions.md) |
+| 99 | Slice 99 - Reject unparseable request URLs | 2026-12-17 | Keep the host running when the request URL cannot be parsed. | [99-router-url-errors.md](completed/99-router-url-errors.md) |
 <!-- roadmap:end -->
