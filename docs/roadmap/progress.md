@@ -16,6 +16,7 @@ verification follow-ups rather than feature slices.
 | Slice | Title | Summary | Plan |
 |---|---|---|---|
 | 98 | Slice 98 - Mobile verification and hosted release | Preserve desktop while checking touch flows and the main-to-Render release. | [98-mobile-release.md](active/98-mobile-release.md) |
+| 100 | Slice 100 — Calva chunk 1: sidebar and navigation polish | Six backlog fixes: end Add section, sidebar selection and sections, active section in the path, digest Updated tag | [100-calva-chunk-1-sidebar-navigation-polish.md](active/100-calva-chunk-1-sidebar-navigation-polish.md) |
 
 ### Planned
 

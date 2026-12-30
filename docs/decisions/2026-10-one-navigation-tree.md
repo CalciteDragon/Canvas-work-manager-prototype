@@ -155,3 +155,10 @@ and Home is not marked. The not-found page already behaved so; `/calendar` and `
 entries. Spec §23 is corrected to match, and Slices 18 and 21 each put their entry back.
 
 **Amended, 2026-12-16 — page selection slides.** The owner asked for one fill that travels to the newly selected row. It covers the full row, like hover; with reduced motion it moves immediately. The current link retains its border, weight, and `aria-current`.
+
+**Amended, 2026-12-30 (Calva backlog chunk 1) — selection opens and closes.** The owner's backlog asks to remove
+the project expand and collapse chevron and to open and close projects as they are selected. Q4 (a)'s disclosure
+buttons are gone from roots and work items. The rows that show their children are exactly the current path: the
+active root, the current item's ancestors and the current item. Outside a project every root is closed. Root names
+are semibold and the open project sits on a quiet card, so projects stand apart from Home. The top path also ends at
+the active section when the canvas reports one.
