@@ -81,11 +81,9 @@ const treeGeometry = (page: Page) => page.locator('app-sidebar').first().evaluat
   };
   const rows = [...sidebar.querySelectorAll('[data-nav-root], [data-nav-page], [data-nav-work]')].filter((link) => link.getBoundingClientRect().width > 0);
   return Object.fromEntries(rows.map((link) => {
-    const row = link.closest('.tree-row') ?? link;
     const done = link.querySelector('[aria-label="Completed"]');
-    const disclosure = row.querySelector('[data-nav-disclosure]');
     const name = (link.querySelector('.name')?.firstChild?.textContent ?? link.textContent ?? '').trim();
-    return [name, { x: textX(link), done: done?.getBoundingClientRect().right ?? null, disclosure: disclosure?.getBoundingClientRect().right ?? null }];
+    return [name, { x: textX(link), done: done?.getBoundingClientRect().right ?? null }];
   }));
 });
 
@@ -110,8 +108,6 @@ for (const device of ['desktop', 'phone'] as const) {
     }
     // Sibling pages and workstreams (the root's children) share one text x.
     expect(Math.abs(rows['Garden']!.x! - rows['Kitchen']!.x!)).toBeLessThanOrEqual(1);
-    // Garden's done mark and Kitchen's disclosure share the trailing edge.
-    expect(Math.abs(rows['Garden']!.done! - rows['Kitchen']!.disclosure!)).toBeLessThanOrEqual(1);
     await context.close();
   });
 }

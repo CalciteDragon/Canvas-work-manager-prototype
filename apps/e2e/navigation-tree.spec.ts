@@ -73,20 +73,6 @@ test('projects expand independently in the workspace without replacing navigatio
   await expect(tree.locator('[data-sidebar-settings]')).toHaveAttribute('href', '/settings');
 });
 
-test('Q4 (a): a disclosure toggles a workstream’s children with Enter and Space', async ({ page }) => {
-  await seed('nested-projects');
-  await page.goto('/projects/project-renovation');
-  const kitchen = page.getByRole('button', { name: 'Show Kitchen’s pages' });
-  await expect(kitchen).toHaveAttribute('aria-expanded', 'false');
-  await kitchen.focus();
-  await page.keyboard.press('Enter');
-  const hide = page.getByRole('button', { name: 'Hide Kitchen’s pages' });
-  await expect(hide).toHaveAttribute('aria-expanded', 'true');
-  await expect(page.locator('app-sidebar a[data-nav-work]', { hasText: 'Cabinets' })).toBeVisible();
-  await page.keyboard.press('Space');
-  await expect(page.getByRole('button', { name: 'Show Kitchen’s pages' })).toHaveAttribute('aria-expanded', 'false');
-});
-
 for (const theme of ['dark', 'light'] as const) {
   test(`Q11 (a): archived rows pass colour contrast in the tree (${theme})`, async ({ page }) => {
     await seed('nested-projects');
@@ -463,7 +449,7 @@ test('J10: five levels under Cabinets: the deepest current, its ancestors open, 
   await page.goto(`/projects/${parent}`);
   await expect(page.locator('app-sidebar [aria-current="page"]')).toHaveAccessibleName('Level 5');
   for (const id of ['project-kitchen', 'project-cabinets', ...ids.slice(0, 4)]) {
-    await expect(page.locator(`app-sidebar li[data-nav-work-id="${id}"] > .tree-row > [data-nav-disclosure]`), id).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.locator(`app-sidebar li[data-nav-work-id="${id}"] > ul.tree-children`), id).toBeVisible();
   }
   await expect(page.locator('[data-top-path]').locator('li')).toHaveText(['Home renovation', 'Kitchen', 'Cabinets', 'Level 1', 'Level 2', 'Level 3', 'Level 4', 'Level 5'].map((name, index) => (index === 0 ? name : new RegExp(name))));
 });

@@ -240,7 +240,7 @@ for (const theme of THEMES) test.describe(`at phone width, ${theme}`, () => {
     await openByTap(page);
     const add = drawer(page).locator('[data-nav-add-page]');
     await expect(add).toBeVisible();
-    for (const control of [drawer(page).locator('[data-project-id="project-renovation"] [data-project-disclosure]'), add]) {
+    for (const control of [add]) {
       const box = (await control.boundingBox())!;
       expect(box.height, 'coarse-pointer target height').toBeGreaterThanOrEqual(44);
       expect(box.width, 'coarse-pointer target width').toBeGreaterThanOrEqual(44);

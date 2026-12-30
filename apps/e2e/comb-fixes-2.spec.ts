@@ -367,34 +367,6 @@ test('J4 at 375 fine pointer: Close navigation is hidden until focused', async (
   expect(await close.evaluate((element) => getComputedStyle(element).clipPath)).toBe('none');
 });
 
-test('J5 (1440 keyboard): the root stays focused and its disclosure works without navigating', async ({ page }) => {
-  await seed('nested-projects');
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/app');
-  const root = page.locator('[data-project-id="project-renovation"] > .tree-row > a');
-  await root.focus();
-  await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(/\/projects\/project-renovation$/);
-  const current = page.locator('[data-nav-root]');
-  await expect(current).toBeFocused();
-  await expect(current).toHaveAttribute('aria-current', 'page');
-  await expect(page.locator('h1[data-page-heading]')).toHaveText('Home renovation');
-  await expect(current).toBeFocused();
-  await page.keyboard.press('Tab');
-  const disclosure = page.locator('[data-project-id="project-renovation"] [data-project-disclosure]');
-  const kitchen = page.locator('app-sidebar [data-nav-work-id="project-kitchen"]');
-  await expect(disclosure).toBeFocused();
-  await expect(kitchen).toBeVisible();
-  await page.keyboard.press('Enter');
-  await expect(kitchen).toHaveCount(0);
-  await expect(disclosure).toBeFocused();
-  await page.keyboard.press('Enter');
-  await expect(kitchen).toBeVisible();
-  await page.keyboard.press('Tab');
-  await expect(page.locator('[data-nav-add-page]')).toBeFocused();
-  await expect(page).toHaveURL(/\/projects\/project-renovation$/);
-});
-
 test('J5 read-only (1440 keyboard): an archived workstream stays under its project', async ({ page }) => {
   await seed('nested-projects');
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -403,11 +375,7 @@ test('J5 read-only (1440 keyboard): an archived workstream stays under its proje
   const root = page.locator('[data-project-id="project-renovation"]');
   const archived = root.locator('[data-nav-work-id="project-legacy"] > .tree-row > a');
   await expect(archived).toHaveAttribute('aria-current', 'page');
-  await root.locator('[data-project-disclosure]').focus();
-  await page.keyboard.press('Enter');
-  await expect(archived).toHaveCount(0);
-  await page.keyboard.press('Enter');
-  await expect(archived).toBeVisible();
+  await expect(root.locator('[data-project-disclosure]')).toHaveCount(0);
   await expect(page).toHaveURL(/\/projects\/project-legacy$/);
 });
 

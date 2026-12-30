@@ -16,13 +16,6 @@ export const treePages = (scope: Scope): Locator => tree(scope).locator('[data-n
 /** A workstream's list item; its children render only while it is open. */
 export const treeWork = (scope: Scope, id: string): Locator => tree(scope).locator(`li[data-nav-work-id="${id}"]`);
 
-/** Opens a workstream's children, if it is not already open. */
-export const openDisclosure = async (scope: Scope, id: string): Promise<void> => {
-  const disclosure = treeWork(scope, id).locator(':scope > .tree-row > [data-nav-disclosure]');
-  if ((await disclosure.getAttribute('aria-expanded')) !== 'true') await disclosure.click();
-  await expect(disclosure).toHaveAttribute('aria-expanded', 'true');
-};
-
 /** The active project's single page creation action. */
 export const addPageButton = (page: Page): Locator => tree(page).locator('[data-nav-add-page]');
 

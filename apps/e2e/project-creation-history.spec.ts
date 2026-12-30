@@ -1,7 +1,7 @@
 import type { OperationHistorySummary, ProjectPage, ProjectTodosResult, ProjectWriteResult } from '@cwm/contracts';
 import { expect, test, type Page } from '@playwright/test';
 import { historyControl, redoFromHeader, undoFromHeader } from './history-controls';
-import { addPageButton, openDisclosure, treeWork } from './project-tree';
+import { addPageButton, treeWork } from './project-tree';
 import { api, seed, setClock } from './seed';
 
 const PERSONA_STORAGE_KEY = 'cwm.prototype.persona';
@@ -164,9 +164,8 @@ test('creation under a live workstream refreshes the ancestor work, Todos and Ar
   const parentWatcher = await watch(`/projects/${parentId}`);
   const todosWatcher = await watch(`/projects/${rootId}/pages/todos`);
   const archiveWatcher = await watch(`/projects/${rootId}/pages/archive`);
-  // Slice 81: a workstream's children render in the tree only while it is open.
-  await openDisclosure(rootWatcher, parentId);
-  await openDisclosure(parentWatcher, parentId);
+  // Calva chunk 1: a workstream's children render in the tree only while it is on the current path,
+  // so the root's watcher sees Kitchen closed and only the parent's watcher draws the child.
 
   await page.goto(`/projects/${parentId}`);
   await expect(page.locator('[data-project-name]')).toHaveText('Kitchen');
@@ -181,7 +180,7 @@ test('creation under a live workstream refreshes the ancestor work, Todos and Ar
   expect(child.parentProjectId).toBe(parentId);
   expect(childResult.operation).toMatchObject({ operation: 'project.add', label: 'Created "Field study follow-up"' });
 
-  await expect(treeWork(rootWatcher, child.id)).toBeVisible();
+  await expect(treeWork(rootWatcher, child.id)).toHaveCount(0);
   await expect(treeWork(parentWatcher, child.id)).toBeVisible();
   expect((await api.get<Array<{ id: string; parentProjectId?: string }>>('/api/projects'))
     .find(({ id }) => id === child.id)?.parentProjectId).toBe(parentId);
@@ -204,7 +203,7 @@ test('creation under a live workstream refreshes the ancestor work, Todos and Ar
 
   await redoFromHeader(page, 'Created "Field study follow-up"');
   await expect(page.locator('[data-project-name]')).toHaveText('Field study follow-up');
-  await expect(treeWork(rootWatcher, child.id)).toBeVisible();
+  await expect(treeWork(rootWatcher, child.id)).toHaveCount(0);
   await expect(treeWork(parentWatcher, child.id)).toBeVisible();
   await expect(todosWatcher.locator(`[data-todo-id="${child.id}"]`)).toContainText('Work item');
   expect((await api.get<Array<{ id: string; parentProjectId?: string }>>('/api/projects'))

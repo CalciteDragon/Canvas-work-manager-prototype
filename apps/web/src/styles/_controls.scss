@@ -858,15 +858,6 @@ button.link {
   }
 }
 
-.tree-disclosure {
-  flex: none;
-  color: var(--color-text-muted);
-
-  &[aria-expanded='false'] app-icon {
-    rotate: -90deg;
-  }
-}
-
 .tree-children {
   margin: 0;
   // The one indent that makes §23's hierarchy readable, in token steps so the Design
@@ -891,8 +882,7 @@ button.link {
   text-align: center;
 }
 
-// The done mark sits in the trailing column the disclosure uses, at the row's end (Slice 85.2 R11):
-// as wide as the disclosure, and into the link's end padding so their right edges meet.
+// The done mark sits in a trailing column at the row's end (Slice 85.2 R11), into the link's end padding.
 .tree-row {
   --tree-trailing-size: var(--control-height-sm);
 }
@@ -930,8 +920,7 @@ button.link {
   }
 
   // Step 2's finding: once link colour goes, a borderless action reads as plain text.
-  .nav-action,
-  .tree-disclosure {
+  .nav-action {
     border-color: ButtonBorder;
   }
 }

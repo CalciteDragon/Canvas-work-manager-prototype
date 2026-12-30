@@ -437,7 +437,8 @@ const renderAt = async (url: string, projectPlace: ProjectPlace | null, projectT
 
 describe('Sidebar — inline navigation (Slice 89)', () => {
 
-  it('keeps the workspace visible and independently expands projects with no optional pages', async () => {
+  // Calva chunk 1: no disclosure buttons; selecting a project opens it and closes the one before.
+  it('keeps the workspace visible and opens only the selected project, with no disclosure buttons', async () => {
     const roots = TREE();
     roots[1]!.children.push(node('project-copy', 'Copy'));
     const { element, fixture, current } = await renderAt('/projects/project-renovation', place(), roots);
@@ -445,15 +446,20 @@ describe('Sidebar — inline navigation (Slice 89)', () => {
     expect(textOf(element, '[data-project]')).toEqual(['Home renovation', 'Website launch']);
     expect(current()).toEqual([['Home renovation', 'page']]);
     expect(element.querySelector('[data-nav-choose-pages], [data-nav-up], [data-nav-page="todos"]')).toBeNull();
-    const buttons = element.querySelectorAll<HTMLButtonElement>('[data-project-disclosure]');
-    buttons[1]!.click();
-    await fixture.whenStable();
-    expect(textOf(element, '[data-nav-work]')).toEqual(['Kitchen', 'Garden', 'Copy']);
-    buttons[0]!.click();
+    expect(element.querySelector('[data-project-disclosure], [data-nav-disclosure]')).toBeNull();
+    expect(textOf(element, '[data-nav-work]')).toEqual(['Kitchen', 'Garden']);
+
+    const launch = { id: 'project-launch' as ProjectId, name: 'Website launch', status: 'active' as const };
+    fixture.componentRef.setInput('projectPlace', place({ projectId: launch.id, root: launch, current: launch }));
     await fixture.whenStable();
     expect(textOf(element, '[data-nav-work]')).toEqual(['Copy']);
-    expect(buttons[0]!.getAttribute('aria-expanded')).toBe('false');
-    expect(buttons[1]!.getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('closes every project outside one', async () => {
+    const { element } = await renderAt('/app', null);
+
+    expect(element.querySelector('[data-nav-work]')).toBeNull();
+    expect(element.querySelector('[data-project-disclosure], [data-nav-disclosure]')).toBeNull();
   });
 
   it('keeps the same link and location when a base page becomes a work item', async () => {
@@ -517,8 +523,7 @@ const renderAttached = async (url: string, projectPlace: ProjectPlace | null, op
   document.body.appendChild(rendered.element);
   await rendered.fixture.whenStable();
   const settle = async () => { await rendered.fixture.whenStable(); await rendered.fixture.whenStable(); };
-  const disclosure = (name: string) => [...rendered.element.querySelectorAll<HTMLButtonElement>('button[data-nav-disclosure]')].find((button) => button.getAttribute('aria-label')?.endsWith(`${name}’s pages`));
-  return { ...rendered, settle, disclosure };
+  return { ...rendered, settle };
 };
 
 describe('Sidebar — tree interaction (Slice 81, step 5)', () => {
@@ -552,33 +557,28 @@ describe('Sidebar — tree interaction (Slice 81, step 5)', () => {
     expect(requests).toEqual([]);
   });
 
-  it('keeps disclosure choices across a failed load and a retry in the same root', async () => {
-    const { fixture, disclosure, settle } = await renderAttached('/projects/project-renovation', place());
-    disclosure('Kitchen')!.click();
+  it('keeps the open path through a failed load and its retry in the same root', async () => {
+    const { fixture, element, settle } = await renderAttached('/projects/project-kitchen', KITCHEN_PLACE());
+
+    fixture.componentRef.setInput('projectPlace', KITCHEN_PLACE({ status: 'missing', missingReason: 'failed' }));
+    await settle();
+    expect(element.querySelector('[data-nav-work-id="project-kitchen"] [data-nav-work-id="project-cabinets"]')).not.toBeNull();
+    fixture.componentRef.setInput('projectPlace', KITCHEN_PLACE());
     await settle();
 
-    fixture.componentRef.setInput('projectPlace', place({ status: 'missing', root: null, current: null, pages: [], currentKind: null }));
-    await settle();
-    fixture.componentRef.setInput('projectPlace', place());
-    await settle();
-
-    expect(disclosure('Kitchen')!.getAttribute('aria-expanded')).toBe('true');
+    expect(element.querySelector('[data-nav-work-id="project-kitchen"] [data-nav-work-id="project-cabinets"]')).not.toBeNull();
   });
 
-  it('gives only a work item with children a disclosure, closed unless it is or holds the current item', async () => {
-    const { element, disclosure, settle } = await renderAttached('/projects/project-renovation', place());
-    const kitchen = disclosure('Kitchen')!;
+  it('gives no work item a disclosure, and shows its children only while it is or holds the current item', async () => {
+    const { fixture, element, settle } = await renderAttached('/projects/project-renovation', place());
 
-    expect(element.querySelectorAll('button[data-nav-disclosure]')).toHaveLength(1);
-    expect(kitchen.getAttribute('aria-expanded')).toBe('false');
-    expect(kitchen.getAttribute('aria-label')).toBe('Show Kitchen’s pages');
+    expect(element.querySelector('button[data-nav-disclosure]')).toBeNull();
     expect(element.querySelector('[data-nav-work-id="project-cabinets"]')).toBeNull();
 
-    kitchen.click();
+    await TestBed.inject(Router).navigateByUrl('/projects/project-kitchen');
+    fixture.componentRef.setInput('projectPlace', KITCHEN_PLACE());
     await settle();
 
-    expect(kitchen.getAttribute('aria-expanded')).toBe('true');
-    expect(kitchen.getAttribute('aria-label')).toBe('Hide Kitchen’s pages');
     expect(element.querySelector('[data-nav-work-id="project-kitchen"] [data-nav-work-id="project-cabinets"]')).not.toBeNull();
   });
 
@@ -587,93 +587,46 @@ describe('Sidebar — tree interaction (Slice 81, step 5)', () => {
     projectId: KITCHEN.id, current: KITCHEN, ancestors: [HOME_RENOVATION], currentKind: null, ...overrides,
   });
 
-  it('opens the current work item’s own disclosure on arrival', async () => {
-    const { element, disclosure } = await renderAttached('/projects/project-kitchen', KITCHEN_PLACE());
+  it('opens the current work item on arrival', async () => {
+    const { element } = await renderAttached('/projects/project-kitchen', KITCHEN_PLACE());
 
-    expect(disclosure('Kitchen')!.getAttribute('aria-expanded')).toBe('true');
     expect(element.querySelector('[data-nav-work-id="project-kitchen"] [data-nav-work-id="project-cabinets"]')).not.toBeNull();
   });
 
-  it('keeps the current item closed by hand through a refresh, and a new place opens the new current item', async () => {
-    const { fixture, disclosure, settle } = await renderAttached('/projects/project-kitchen', KITCHEN_PLACE());
-    disclosure('Kitchen')!.click();
-    await settle();
-    fixture.componentRef.setInput('projectPlace', KITCHEN_PLACE());
-    fixture.componentRef.setInput('projectTree', TREE());
-    await settle();
-    expect(disclosure('Kitchen')!.getAttribute('aria-expanded')).toBe('false');
+  it('opens the current item’s ancestors', async () => {
+    const { element } = await renderAttached('/projects/project-cabinets', CABINETS_PLACE());
 
-    fixture.componentRef.setInput('projectPlace', place());
-    await settle();
-    fixture.componentRef.setInput('projectPlace', KITCHEN_PLACE());
-    await settle();
-    expect(disclosure('Kitchen')!.getAttribute('aria-expanded')).toBe('true');
-  });
-
-  it('expands the current item’s ancestors', async () => {
-    const { element, disclosure } = await renderAttached('/projects/project-cabinets', CABINETS_PLACE());
-
-    expect(disclosure('Kitchen')!.getAttribute('aria-expanded')).toBe('true');
-    expect(element.querySelector('[data-nav-work-id="project-cabinets"] a')?.getAttribute('aria-current')).toBe('page');
+    expect(element.querySelector('[data-nav-work-id="project-kitchen"] [data-nav-work-id="project-cabinets"] a')?.getAttribute('aria-current')).toBe('page');
   });
 
   // Slice 85.2 R20 (L4-001): a failed load keeps the place; a failed nested project is drawn open and current.
   it('opens a failed nested place’s ancestors and marks it current', async () => {
     const failed = CABINETS_PLACE({ status: 'missing', missingReason: 'failed', ancestors: [HOME_RENOVATION], current: HOME_RENOVATION });
-    const { element, disclosure } = await renderAttached('/projects/project-cabinets', failed);
+    const { element } = await renderAttached('/projects/project-cabinets', failed);
 
-    expect(disclosure('Kitchen')!.getAttribute('aria-expanded')).toBe('true');
-    expect(element.querySelector('[data-nav-work-id="project-cabinets"] a')?.getAttribute('aria-current')).toBe('page');
+    expect(element.querySelector('[data-nav-work-id="project-kitchen"] [data-nav-work-id="project-cabinets"] a')?.getAttribute('aria-current')).toBe('page');
   });
 
-  // Step 14 review: a republished place or a refreshed tree (any live write) is not a new place,
-  // so an ancestor the person closed stays closed.
-  it('keeps an ancestor closed by hand closed when the same place is republished', async () => {
-    const { fixture, disclosure, settle } = await renderAttached('/projects/project-cabinets', CABINETS_PLACE());
-    disclosure('Kitchen')!.click();
+  it('keeps the rows open while the next place in the same root loads, then opens the new path', async () => {
+    const { fixture, element, settle } = await renderAttached('/projects/project-cabinets', CABINETS_PLACE());
+
+    fixture.componentRef.setInput('projectPlace', place({ status: 'loading', currentKind: 'todos' }));
     await settle();
-    expect(disclosure('Kitchen')!.getAttribute('aria-expanded')).toBe('false');
-
-    fixture.componentRef.setInput('projectPlace', CABINETS_PLACE());
-    await settle();
-
-    expect(disclosure('Kitchen')!.getAttribute('aria-expanded')).toBe('false');
-  });
-
-  // Step 14's own review: a re-created shell (another route config of the same project) publishes
-  // loading, then ready; the same place loaded again is not a new place either.
-  it('opens the ancestors when a directly loaded place turns ready', async () => {
-    const { fixture, disclosure, settle } = await renderAttached('/projects/project-cabinets', CABINETS_PLACE({ status: 'loading' }));
-
-    fixture.componentRef.setInput('projectPlace', CABINETS_PLACE());
-    await settle();
-
-    expect(disclosure('Kitchen')!.getAttribute('aria-expanded')).toBe('true');
-  });
-
-  it('keeps an ancestor closed by hand closed when a re-created shell loads the same place', async () => {
-    const { fixture, disclosure, settle } = await renderAttached('/projects/project-cabinets', CABINETS_PLACE());
-    disclosure('Kitchen')!.click();
-    await settle();
-
-    fixture.componentRef.setInput('projectPlace', CABINETS_PLACE({ status: 'loading' }));
-    await settle();
-    fixture.componentRef.setInput('projectPlace', CABINETS_PLACE());
-    await settle();
-
-    expect(disclosure('Kitchen')!.getAttribute('aria-expanded')).toBe('false');
-  });
-
-  it('keeps a work item opened by hand open across a place change in the same root', async () => {
-    const { fixture, disclosure, settle } = await renderAttached('/projects/project-renovation', place());
-    disclosure('Kitchen')!.click();
-    await settle();
+    expect(element.querySelector('[data-nav-work-id="project-cabinets"]')).not.toBeNull();
 
     await TestBed.inject(Router).navigateByUrl('/projects/project-renovation/pages/todos');
     fixture.componentRef.setInput('projectPlace', place({ currentKind: 'todos' }));
     await settle();
+    expect(element.querySelector('[data-nav-work-id="project-cabinets"]')).toBeNull();
+  });
 
-    expect(disclosure('Kitchen')!.getAttribute('aria-expanded')).toBe('true');
+  it('opens the ancestors when a directly loaded place turns ready', async () => {
+    const { fixture, element, settle } = await renderAttached('/projects/project-cabinets', CABINETS_PLACE({ status: 'loading' }));
+
+    fixture.componentRef.setInput('projectPlace', CABINETS_PLACE());
+    await settle();
+
+    expect(element.querySelector('[data-nav-work-id="project-kitchen"] [data-nav-work-id="project-cabinets"]')).not.toBeNull();
   });
 
   // R3, deep trees: every level is drawn, open down to the current item; the indent cap is CSS,
@@ -684,7 +637,8 @@ describe('Sidebar — tree interaction (Slice 81, step 5)', () => {
     const { element } = await renderAttached('/projects/project-level-6', place({ projectId: deepest.id, current: deepest, ancestors: [HOME_RENOVATION, ...ancestors], currentKind: null }), { projectTree: chain(6) });
 
     expect(element.querySelector('[data-nav-work-id="project-level-6"] a')?.getAttribute('aria-current')).toBe('page');
-    expect([...element.querySelectorAll('[data-nav-disclosure]')].map((button) => button.getAttribute('aria-expanded'))).toEqual(['true', 'true', 'true', 'true', 'true']);
+    expect(element.querySelectorAll('[data-nav-work]')).toHaveLength(6);
+    expect(element.querySelector('[data-nav-disclosure]')).toBeNull();
   });
 
   // Q11 (a): an archived row is muted by a contrast-passing token colour (the browser check

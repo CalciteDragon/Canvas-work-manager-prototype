@@ -51,12 +51,11 @@ test('moving Add page between projects leaves the rows and open branches in plac
   await expect(kitchen).toBeVisible();
   const geometry = () => Promise.all([firstRow.boundingBox(), secondRow.boundingBox(), kitchen.boundingBox()]);
   const plus = firstRow.getByRole('button', { name: 'Add page' });
-  const disclosure = firstRow.locator('[data-project-disclosure]');
   const paint = (button: typeof plus) => button.evaluate((element) => {
     const style = getComputedStyle(element);
     return [style.backgroundColor, style.borderColor, style.color];
   });
-  for (const control of [disclosure, plus]) {
+  for (const control of [plus]) {
     await page.mouse.move(4, 4);
     const dimensions = await control.evaluate((element) => {
       const button = element.getBoundingClientRect();

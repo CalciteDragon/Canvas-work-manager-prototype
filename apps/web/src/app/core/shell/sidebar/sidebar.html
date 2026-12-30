@@ -95,13 +95,6 @@
                     }
                     <span class="name">{{ root.name }}@if (root.archived) {<span class="tree-mark"> Archived</span>}</span>
                   </a>
-                  @if (root.children.length) {
-                    <button class="icon-button icon-button--sm tree-disclosure" data-project-disclosure type="button"
-                      [attr.aria-label]="(open ? 'Hide ' : 'Show ') + root.name + '’s pages'"
-                      [attr.aria-expanded]="open" (click)="toggleWork(root.id)">
-                      <app-icon name="chevron" />
-                    </button>
-                  }
                   @if (root.active && projectActions()) {
                     <span hidden [id]="addDescriptionId">{{ addBlockedReason() ?? 'in ' + root.name }}</span>
                     <button class="icon-button icon-button--sm nav-action" data-nav-add-page type="button"
@@ -114,7 +107,7 @@
                   <ul class="tree-children" animate.enter="disclosure-enter" animate.leave="disclosure-leave">
                     @for (row of root.children; track row.id) {
                       <li app-project-tree-item [row]="row" [currentId]="current?.currentWorkId ?? null"
-                        [expanded]="expanded()" (toggled)="toggleWork($event)"></li>
+                        [expanded]="expanded()"></li>
                     }
                   </ul>
                 }
