@@ -579,9 +579,12 @@ test.describe('J8 — add section, the new look', () => {
         await expect(page.locator('[data-section-create-dialog]')).toBeVisible();
         await page.keyboard.press('Escape');
 
-        // The end: always shown, "Add section", as tall as the picker's track.
+        // The end: always shown, "Add section", as tall as the picker's track. Calva chunk 1: shown at
+        // rest too, with the pointer away from it, not only on hover.
         const end = page.locator('[data-canvas-add]');
         await expect(end).toHaveText('Add section');
+        await page.mouse.move(2, 2);
+        expect(await opacityOf(end)).toBe('1');
         expect(Math.round((await end.boundingBox())!.height)).toBe(Math.round((await picker(page).boundingBox())!.height));
         await end.click();
         await expect(page.locator('[data-section-create-dialog]')).toBeVisible();
