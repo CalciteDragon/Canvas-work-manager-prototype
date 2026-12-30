@@ -154,7 +154,8 @@ test('an agent writes the daily digest and Home shows it live, with who wrote it
   }
 
   await expect(digest.locator('[data-widget-digest-line]')).toHaveText(['Ship the launch post first.', 'Two reviews are waiting on you.'], { timeout: 15_000 });
-  await expect(digest.locator('[data-widget-digest-source]')).toHaveText('Written by Claude, 15 Sep 2026, 12:00');
+  await expect(digest.locator('[data-widget-digest-source]')).toHaveText('Written by Claude');
+  await expect(digest.locator('[data-widget-digest-updated]')).toHaveText('Updated 15 Sep 2026, 12:00');
   await expect(digest.locator('[data-widget-digest-hint]')).toHaveCount(0);
 });
 
