@@ -40,11 +40,17 @@ export class DailyDigestWidget {
   /** The task's owner, naming the task (Slice 82.1, R2.1). */
   readonly ownerLink = taskOwnerLink;
 
-  /** An agent's digest says who wrote it and when, in UTC like the rest of Home (Slice 88). */
+  /** An agent's digest says who wrote it (Slice 88); the Updated tag above it says when. */
   readonly authorLine = computed(() => {
     const digest = this.dashboard().dailyDigest;
     if (digest?.source !== 'agent') return null;
-    return `Written by ${digest.author ?? 'an agent'}, ${instant(digest.generatedAt)}`;
+    return `Written by ${digest.author ?? 'an agent'}`;
+  });
+
+  /** When the digest was written, in UTC like the rest of Home, for its Updated tag (Calva chunk 1). */
+  readonly updated = computed(() => {
+    const digest = this.dashboard().dailyDigest;
+    return digest === null ? '' : instant(digest.generatedAt);
   });
 
   readonly overdue = computed(() => this.dashboard().today.overdue.slice(0, OVERDUE_SHOWN));

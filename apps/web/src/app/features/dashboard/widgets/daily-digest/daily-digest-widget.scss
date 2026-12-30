@@ -7,3 +7,8 @@
   gap: var(--space-2);
   margin-block: var(--space-3);
 }
+
+// The Updated tag (Calva chunk 1) leads the digest, so whether it is today's reads before its lines.
+.digest-updated {
+  margin: 0 0 var(--space-2);
+}

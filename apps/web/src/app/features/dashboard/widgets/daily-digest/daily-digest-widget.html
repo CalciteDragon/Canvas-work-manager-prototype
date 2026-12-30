@@ -1,4 +1,7 @@
 @if (dashboard().dailyDigest; as digest) {
+  <p data-widget-digest-updated class="digest-updated">
+    <span class="pill">Updated <time [attr.datetime]="digest.generatedAt">{{ updated() }}</time></span>
+  </p>
   <div class="widget-prose">
     @for (line of digest.lines; track $index) {
       <p data-widget-digest-line class="widget-prose__line">{{ line }}</p>

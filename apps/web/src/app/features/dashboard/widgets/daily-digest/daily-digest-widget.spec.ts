@@ -110,11 +110,11 @@ describe('DailyDigestWidget — the overdue line leads to the tasks (§24)', () 
 describe('DailyDigestWidget — who wrote it (Slice 88)', () => {
   const withDigest = (digest: DashboardResult['dailyDigest']): DashboardResult => DashboardResultSchema.parse({ ...emptyDashboard(), dailyDigest: digest });
 
-  it('shows an agent digest’s lines and "Written by" its connection’s name and time, with no hint', async () => {
+  it('shows an agent digest’s lines and "Written by" its connection’s name, with no hint', async () => {
     const element = await render(withDigest({ lines: ['Ship the launch post.', 'Two reviews wait on you.'], source: 'agent', generatedAt: '2026-12-16T07:05:00.000Z', author: 'Claude' }));
 
     expect([...element.querySelectorAll('[data-widget-digest-line]')].map((line) => line.textContent?.trim())).toEqual(['Ship the launch post.', 'Two reviews wait on you.']);
-    expect(element.querySelector('[data-widget-digest-source]')?.textContent?.trim()).toBe('Written by Claude, 16 Dec 2026, 07:05');
+    expect(element.querySelector('[data-widget-digest-source]')?.textContent?.trim()).toBe('Written by Claude');
     expect(element.querySelector('[data-widget-digest-hint]')).toBeNull();
   });
 
@@ -123,5 +123,34 @@ describe('DailyDigestWidget — who wrote it (Slice 88)', () => {
 
     expect(element.querySelector('[data-widget-digest-source]')?.textContent?.trim()).toBe('Composed locally by the prototype AI provider');
     expect(element.querySelector('[data-widget-digest-hint]')?.textContent?.trim()).toBe('Ask your agent to write today’s digest.');
+  });
+});
+
+// Calva backlog chunk 1: the digest carries a visible "Updated" tag at its top, for both sources, so
+// the person can tell at a glance whether it is today's.
+describe('DailyDigestWidget — when it was updated (chunk 1)', () => {
+  const withDigest = (digest: DashboardResult['dailyDigest']): DashboardResult => DashboardResultSchema.parse({ ...emptyDashboard(), dailyDigest: digest });
+
+  it('tags an agent digest with the time it was written, as a machine-readable time', async () => {
+    const element = await render(withDigest({ lines: ['Ship the launch post.'], source: 'agent', generatedAt: '2026-12-16T07:05:00.000Z', author: 'Claude' }));
+    const tag = element.querySelector('[data-widget-digest-updated]');
+
+    expect(tag?.textContent?.replace(/\s+/g, ' ').trim()).toBe('Updated 16 Dec 2026, 07:05');
+    expect(tag?.querySelector('time')?.getAttribute('datetime')).toBe('2026-12-16T07:05:00.000Z');
+  });
+
+  it('tags the built-in digest too, before its first line', async () => {
+    const element = await render(withDigest({ lines: ['Nothing is due today.'], source: 'prototype', generatedAt: '2026-12-16T07:05:00.000Z' }));
+    const tag = element.querySelector('[data-widget-digest-updated]');
+    const firstLine = element.querySelector('[data-widget-digest-line]');
+
+    expect(tag?.textContent?.replace(/\s+/g, ' ').trim()).toBe('Updated 16 Dec 2026, 07:05');
+    expect(tag!.compareDocumentPosition(firstLine!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('shows no tag over a null digest', async () => {
+    const element = await render(DashboardResultSchema.parse({ ...emptyDashboard(), dailyDigest: null }));
+
+    expect(element.querySelector('[data-widget-digest-updated]')).toBeNull();
   });
 });
