@@ -35,6 +35,7 @@ import type {
 import { OPTIONAL_PAGE_KINDS, nameOf, shortcutNameOf } from '@cwm/contracts';
 import { PrototypeSettings } from '../../core/config/prototype-settings';
 import { ReceiptToast } from '../../core/history/receipt-toast';
+import { NavigationContext } from '../../core/shell/navigation-context';
 import { ProjectPageStore, type ProjectCanvasPlacement } from './project-page-store';
 import { ProjectHistoryStore } from './history/project-history-store';
 import { ProjectWorkspaceStore } from './project-workspace-store';
@@ -129,7 +130,12 @@ const SETTLE_MS = 700;
     ShortcutFrame,
   ],
   providers: [ProjectPageStore, ShortcutStore, CanvasMotion],
-  host: { '[attr.data-removal-settling]': 'removalSettling() ? "" : null' },
+  host: {
+    '[attr.data-removal-settling]': 'removalSettling() ? "" : null',
+    // Calva chunk 1: where the person works is the section they focus or press in.
+    '(focusin)': 'noteActiveSection($event)',
+    '(pointerdown)': 'noteActiveSection($event)',
+  },
   templateUrl: './project-canvas.html',
   styleUrl: './project-canvas.scss',
 })
@@ -157,6 +163,9 @@ export class ProjectCanvas {
   readonly onLayoutModeChange = input<(mode: ProjectLayoutMode) => void>(() => {});
   private readonly lifts = inject(LiftStack);
   private releaseLift: (() => void) | null = null;
+  private readonly navigation = inject(NavigationContext);
+  /** The section this canvas last reported as active (Calva chunk 1), to rename or clear only its own report. */
+  private readonly publishedSection = signal<SectionId | null>(null);
 
   readonly store = inject(ProjectPageStore);
   /** The shell's header history; absent on canvas hosts without one (Slice 82.2 R5.4). */
@@ -443,6 +452,8 @@ export class ProjectCanvas {
       }
     });
     inject(DestroyRef).onDestroy(() => {
+      const published = this.publishedSection();
+      if (published !== null) this.navigation.clearActiveSection(published);
       this.destroyed = true;
       this.clearGridDrag();
       this.settleExpected();
@@ -451,6 +462,7 @@ export class ProjectCanvas {
       this.releaseLift?.();
       this.releaseScrollHold();
     });
+    this.watchActiveSection();
     this.watchRemovalSettling();
     this.watchLayoutChanges();
     this.watchFlowOnly();
@@ -615,6 +627,41 @@ export class ProjectCanvas {
 
   placementId(placement: ProjectCanvasPlacement): string {
     return placementId(placement);
+  }
+
+  /** A focus or press inside a section makes it the one the person works in (Calva chunk 1). */
+  noteActiveSection(event: Event): void {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const id = target.closest('[data-section-item]')?.getAttribute('data-section-id');
+    if (!id) return;
+    this.publishedSection.set(id as SectionId);
+    const found = this.store.sections().find((candidate) => candidate.id === id);
+    if (found !== undefined) this.navigation.setActiveSection({ projectId: this.projectId(), sectionId: found.id, name: nameOf(found) });
+  }
+
+  /**
+   * Keeps the navigation context's active section true to this canvas (Calva chunk 1): a section a link
+   * opens becomes active, a renamed one is reported under its new name, and a removed one is cleared.
+   */
+  private watchActiveSection(): void {
+    effect(() => {
+      const target = this.targetSectionId();
+      if (target !== null) untracked(() => this.publishedSection.set(target));
+    });
+    effect(() => {
+      const id = this.publishedSection();
+      if (id === null) return;
+      const found = this.store.sections().find((candidate) => candidate.id === id);
+      const projectId = this.projectId();
+      untracked(() => {
+        if (found === undefined) {
+          if (!this.store.loading()) this.navigation.clearActiveSection(id);
+          return;
+        }
+        this.navigation.setActiveSection({ projectId, sectionId: id, name: nameOf(found) });
+      });
+    });
   }
 
   placementName(placement: ProjectCanvasPlacement): string {
