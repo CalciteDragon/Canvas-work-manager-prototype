@@ -41,33 +41,38 @@ for (const forcedColors of ['none', 'active'] as const) {
   }
 }
 
-test('decision 2: nothing in the tree is underlined at rest, with the project expanded or collapsed', async ({ page }) => {
+test('decision 2: nothing in the tree is underlined at rest, with the project open or closed', async ({ page }) => {
   await seed('nested-projects');
   await page.goto('/projects/project-cabinets');
   const nav = page.locator('app-sidebar nav');
   await expect(nav.locator('[data-nav-root]')).toBeVisible();
   const underlined = () => nav.evaluate((root) => [...root.querySelectorAll('a, button')].filter((item) => getComputedStyle(item).textDecorationLine.includes('underline')).map((item) => item.textContent?.trim()));
   expect(await underlined()).toEqual([]);
-  await nav.getByRole('button', { name: 'Hide Home renovation’s pages' }).click();
+  // Calva chunk 1: leaving the project closes it; there is no disclosure button.
+  await nav.locator('[data-nav-item]').click();
+  await expect(nav.locator('[data-nav-work]')).toHaveCount(0);
   await expect(nav.locator('[data-project]').first()).toBeVisible();
   expect(await underlined()).toEqual([]);
 });
 
-test('projects expand independently in the workspace without replacing navigation', async ({ page }) => {
+// Calva chunk 1: selecting a project opens it and closes the one before; there are no disclosure buttons.
+test('selecting a project opens it and closes the last one, without replacing navigation', async ({ page }) => {
   await seed('nested-projects');
   const other = await createRoot('Editorial');
   const [child] = await createSubprojects(other.id, 1);
   await page.goto('/projects/project-cabinets');
   const tree = navTree(page);
   await expect(tree).toHaveCount(1);
-  const toggle = tree.getByRole('button', { name: /Editorial’s pages/ });
-  await toggle.press('Enter');
-  await expect(treeWork(page, child.id)).toBeVisible();
-  await expect(tree.getByRole('link', { name: 'Cabinets' })).toHaveAttribute('aria-current', 'page');
-  await expect(tree.getByRole('link', { name: 'Home', exact: true })).toBeVisible();
-  await toggle.press('Space');
+  await expect(tree.getByRole('button', { name: /’s pages$/ })).toHaveCount(0);
   await expect(treeWork(page, child.id)).toHaveCount(0);
+  await expect(tree.getByRole('link', { name: 'Cabinets' })).toHaveAttribute('aria-current', 'page');
+  await tree.locator(`[data-project-id="${other.id}"] a[data-project]`).click();
+  await expect(treeWork(page, child.id)).toBeVisible();
+  await expect(treeWork(page, 'project-cabinets')).toHaveCount(0);
+  await expect(tree.getByRole('link', { name: 'Home', exact: true })).toBeVisible();
+  await page.goBack();
   await expect(treeWork(page, 'project-cabinets')).toBeVisible();
+  await expect(treeWork(page, child.id)).toHaveCount(0);
   await expect(page).toHaveURL(/project-cabinets$/);
   await expect(tree.locator('[data-nav-up], [data-nav-choose-pages], [data-nav-add-workstream]')).toHaveCount(0);
   await expect(tree.locator('[data-sidebar-settings]')).toHaveAttribute('href', '/settings');
@@ -306,12 +311,11 @@ test('J1: Q5 (d): the root’s first page is called by its project, not "Home", 
   expect((await notice.innerText()).replaceAll('Home renovation', '')).not.toMatch(/\bHome\b/);
 });
 
-test('J1: collapsing the project shows Home renovation as the location with nothing current; Kitchen’s pill returns to the root level', async ({ page }) => {
+// Calva chunk 1: the project cannot be collapsed by hand any more, so this checks only the path's link.
+test('J1: the path’s Kitchen link makes Kitchen current under the open project', async ({ page }) => {
   await seed('nested-projects');
   await page.goto('/projects/project-cabinets');
-  await page.getByRole('button', { name: 'Hide Home renovation’s pages' }).click();
-  await expect(navTree(page).locator('[aria-current="location"]')).toHaveAccessibleName(/Home renovation/);
-  await expect(navTree(page).locator('[aria-current="page"]')).toHaveCount(0);
+  await expect(navTree(page).locator('[aria-current="page"]')).toHaveAccessibleName('Cabinets');
   await page.locator('[data-top-path]').getByRole('link', { name: 'Kitchen' }).click();
   await expect(page).toHaveURL(/\/projects\/project-kitchen$/);
   await expect(navTree(page).locator('[data-nav-root]')).toBeVisible();

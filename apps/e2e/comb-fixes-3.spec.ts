@@ -222,20 +222,19 @@ test('J10: the current item shows its own workstreams, and Legacy shelving comes
   const tree = page.locator('app-sidebar');
   await page.goto(KITCHEN);
   await expect(heading(page)).toHaveText('Kitchen');
-  await expect(tree.getByRole('button', { name: 'Hide Kitchen’s pages', exact: true })).toHaveAttribute('aria-expanded', 'true');
   await expect(tree.getByRole('link', { name: 'Cabinets', exact: true })).toBeVisible();
 
   await api.post('/api/projects', { workspaceId: 'workspace-demo', kind: 'subproject', parentProjectId: 'project-kitchen', name: 'Pantry shelves' });
   await expect(tree.getByRole('link', { name: 'Pantry shelves', exact: true })).toBeVisible();
 
-  await tree.getByRole('button', { name: 'Hide Kitchen’s pages', exact: true }).click();
-  await expect(tree.getByRole('button', { name: 'Show Kitchen’s pages', exact: true })).toHaveAttribute('aria-expanded', 'false');
+  // Calva chunk 1: Kitchen closes when the person leaves it, and opens again when they select it.
+  await page.goto(RENOVATION);
+  await expect(tree.getByRole('link', { name: 'Cabinets', exact: true })).toHaveCount(0);
   await api.post('/api/projects', { workspaceId: 'workspace-demo', kind: 'subproject', parentProjectId: 'project-kitchen', name: 'Spice rack' });
   // The live frame has no visible mark while Kitchen is closed: give it the time Pantry shelves took.
   await page.waitForTimeout(1_500);
-  await expect(tree.getByRole('button', { name: 'Show Kitchen’s pages', exact: true })).toHaveAttribute('aria-expanded', 'false');
   await expect(tree.getByRole('link', { name: 'Spice rack', exact: true })).toHaveCount(0);
-  await tree.getByRole('button', { name: 'Show Kitchen’s pages', exact: true }).click();
+  await tree.getByRole('link', { name: 'Kitchen', exact: true }).click();
   await expect(tree.getByRole('link', { name: 'Spice rack', exact: true })).toBeVisible();
 
   // Open question 1's answer: Legacy shelving is archived with Legacy attic, so Archive lists the

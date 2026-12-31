@@ -143,7 +143,8 @@ test('the owner signs in, connects an agent by address, and the agent signs in a
       const written = await client.callTool({ name: 'write_daily_digest', arguments: { lines: ['Start with the hosted e2e project.'] } });
       expect(written.isError).not.toBe(true);
       await expect(digest.locator('[data-widget-digest-line]')).toHaveText(['Start with the hosted e2e project.']);
-      await expect(digest.locator('[data-widget-digest-source]')).toContainText('Written by Claude, ');
+      await expect(digest.locator('[data-widget-digest-source]')).toHaveText('Written by Claude');
+      await expect(digest.locator('[data-widget-digest-updated]')).toContainText('Updated ');
     });
 
     await test.step('the fixture tokens and the rig routes are refused', async () => {
