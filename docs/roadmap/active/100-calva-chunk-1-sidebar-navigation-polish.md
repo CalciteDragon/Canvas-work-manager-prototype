@@ -16,6 +16,7 @@ Ship the six simplest items of the owner's Calva Development backlog, grouped as
 - **Remove the project expand/collapse caret; open and close on select**: no disclosure buttons; the open rows are exactly the current path.
 - **Active section in the navigation path**: the canvas reports the section last focused or pressed in (or a link's target) through `NavigationContext`; the top path ends at it.
 - **Date updated tag on the daily digest**: an Updated pill with a `<time>` leads every digest; the agent line keeps only its author.
+- **Phone menu box** (found in the chunk 1 phone screenshots, owner chose to fix it here, 2026-12-31): the sidebar's selection highlight inherits visibility, so the closed drawer no longer shows it over the page.
 
 ## Done when
 
@@ -43,7 +44,7 @@ All six items behave as above in the local prototype, `pnpm test` and `pnpm lint
 | `apps/web/src/styles/{_controls.scss,_disclosure-motion.scss}` | modify | Drop dead `.tree-disclosure` rules |
 | `apps/web/src/app/core/shell/{navigation-context.ts,workspace-path.ts,app-shell.ts}` + specs | modify / create | Active section state and path leaf |
 | `apps/web/src/app/features/projects/{project-canvas.ts,project-canvas.scss,project-canvas.spec.ts}` | modify | Report the active section; end button at rest |
-| `apps/e2e/*.spec.ts`, `apps/e2e/project-tree.ts` | modify | Journeys updated for no disclosures, the digest tag and the end button |
+| `apps/e2e/*.spec.ts`, `apps/e2e/project-tree.ts`, `apps/e2e/hosted/hosted.spec.ts` | modify | Journeys updated for no disclosures, the digest tag, the end button and the closed drawer's selection box |
 | `docs/architecture/web/{core,dashboard,projects}/*.md`, two decision amendments, `docs/decisions/README.md` | modify | Living documentation |
 
 ## Test plan — tests first

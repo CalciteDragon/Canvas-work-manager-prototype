@@ -234,6 +234,17 @@ for (const theme of THEMES) {
 for (const theme of THEMES) test.describe(`at phone width, ${theme}`, () => {
   test.use({ ...PHONE, colorScheme: theme });
 
+  // Calva chunk 1's phone screenshots: the sidebar's selection box showed through the closed drawer.
+  test('the closed drawer hides the sidebar’s selection box, and the open drawer shows it', async ({ page }) => {
+    await page.goto('/projects/project-renovation');
+    await useTheme(page, theme);
+    const highlight = page.locator('[data-selection-highlight]');
+    await expect(highlight).toHaveCSS('visibility', 'hidden');
+    await openByTap(page);
+    await expect(highlight).toHaveAttribute('data-positioned', '');
+    await expect(highlight).toHaveCSS('visibility', 'visible');
+  });
+
   test('the drawer opens a single Add page dialog and returns focus on cancel', async ({ page }) => {
     await page.goto('/projects/project-renovation');
     await useTheme(page, theme);

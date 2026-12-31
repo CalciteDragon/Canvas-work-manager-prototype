@@ -63,8 +63,10 @@
   border-radius: var(--radius-sm);
   background: var(--color-surface-raised);
 
+  // `inherit`, not `visible`: a child's `visible` overrides the closed phone drawer's `visibility: hidden`,
+  // which drew this box over the page with the menu shut (found in the chunk 1 phone screenshots).
   &[data-positioned] {
-    visibility: visible;
+    visibility: inherit;
   }
 
   &[data-moving] {

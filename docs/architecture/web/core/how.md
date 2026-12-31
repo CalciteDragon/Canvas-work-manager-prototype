@@ -79,7 +79,8 @@ fixed user timestamp cannot establish when the owner signed up.
    Only the active project's row offers Add page. Each root reserves its one action slot so showing
    or hiding the plus never moves the sidebar stack; hover and the current root's highlight cover
    it. Root names are semibold, and the open project sits on a quiet card with a hairline edge. Desktop layouts with a primary mouse use two slightly enlarged project action tracks, a little inner padding, and a small gap between project rows, even when the device also reports touch. Home, the Projects heading, and child pages keep the regular spacing. Touch-first layouts and the narrow drawer retain the larger targets. Only the row paints a hover highlight; the icon buttons keep their keyboard focus rings. A single decorative
-   sidebar fill slides to the current row after navigation and fits the full row. Reduced
+   sidebar fill slides to the current row after navigation and fits the full row. It inherits the
+   drawer's visibility, so the closed phone drawer never shows it. Reduced
    motion places it immediately; the current link's border, weight and semantics do not move. Project branches, nested branches and the new-project form share in-flow open/close motion, with no animation under reduced motion.
    `NavigationContext.openAddPage` forwards the
    request to the registered project route. A desktop dialog returns focus to the plus. In a
