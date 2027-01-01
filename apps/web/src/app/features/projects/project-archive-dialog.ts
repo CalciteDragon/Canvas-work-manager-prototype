@@ -1,6 +1,4 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, inject, input, output, viewChild } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { NavigationEnd, Router } from '@angular/router';
 import { LiftFocus } from '../../shared/lifts/lift-focus';
 import { ArchivePage } from './pages/archive-page';
 import type { ProjectPageRendererInputs } from './project-page-contract';
@@ -28,18 +26,15 @@ import type { ProjectPageRendererInputs } from './project-page-contract';
 export class ProjectArchiveDialog {
   readonly context = input.required<ProjectPageRendererInputs>();
   readonly opener = input.required<HTMLElement>();
+  readonly fallback = input.required<() => HTMLElement | null>();
   readonly closed = output<void>();
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
   constructor() {
     const destroy = inject(DestroyRef);
-    // A restored row can lead to a fragment on this same canvas without replacing the shell.
-    inject(Router).events.pipe(takeUntilDestroyed()).subscribe(event => {
-      if (event instanceof NavigationEnd) this.closed.emit();
-    });
     afterNextRender(() => {
       const dialog = this.dialog().nativeElement;
-      const focus = new LiftFocus(this.opener(), () => document.querySelector<HTMLElement>('main'));
+      const focus = new LiftFocus(this.opener(), this.fallback());
       dialog.showModal();
       focus.enter(dialog.querySelector('button'));
       destroy.onDestroy(() => {

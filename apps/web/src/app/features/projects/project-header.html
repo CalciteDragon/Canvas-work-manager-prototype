@@ -132,13 +132,13 @@
     />
   @defer (when detailsOpen(); prefetch on idle) {
     @if (detailsOpen()) {
-      <app-project-details-dialog [project]="project()" [opener]="moreButton" [save]="saveDetails()" [writeError]="writeError()" (openArchiveRequested)="archiveOpener.set($event)" (closed)="closeDetails()" />
+      <app-project-details-dialog [project]="project()" [opener]="moreButton" [save]="saveDetails()" [writeError]="writeError()" (openArchiveRequested)="openArchive($event)" (closed)="closeDetails()" />
     }
   }
   @defer (when archiveOpener(); prefetch on idle) {
     @if (archiveOpener(); as opener) {
       @if (archiveContext(); as context) {
-        <app-project-archive-dialog [context]="context" [opener]="opener" (closed)="archiveOpener.set(null)" />
+        <app-project-archive-dialog [context]="context" [opener]="opener" [fallback]="archiveFallback" (closed)="archiveOpener.set(null)" />
       }
     }
   }
@@ -157,7 +157,7 @@
   <div class="project-header__footer" data-project-pane-footer data-task-deselect-surface>
     @if (!isWorkUnit() && heading() === null) {
       <button #archiveLink type="button" class="button button--ghost button--sm" data-facts-open-archive
-        (click)="archiveOpener.set(archiveLink)">Project archive</button>
+        (click)="openArchive(archiveLink)">Project archive</button>
     }
     <div class="project-header__history">
       <ng-content select="[projectHistoryControls]" />

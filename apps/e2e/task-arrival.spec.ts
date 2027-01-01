@@ -133,6 +133,7 @@ test('A2: Todos, Timeline, a shortcut row and Archive’s Go to it land on their
   await landed(page, new URL(page.url()).searchParams.get('task')!);
 
   await page.goto('/projects/project-renovation/pages/archive');
+  await expect(page.locator('dialog[open][data-project-archive-dialog]')).toBeVisible();
   await page.getByRole('button', { name: /^Restore .*Old permit copy/ }).first().click();
   await page.locator('[data-restore-go]').click();
   await expect(page).toHaveURL(/\?task=task-renovation-archived#/);

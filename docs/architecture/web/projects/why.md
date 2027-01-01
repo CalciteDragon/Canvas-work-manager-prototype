@@ -145,10 +145,12 @@ says on the row that Archive Restore returns a section
 at the end of its page, because Undo, not Restore, is what returns it between its old neighbours
 ([decision](../../../decisions/2026-09-recovery-routes-name-what-is-actually-there.md)).
 
-**Archive is a root-wide page, not a canvas footer.** The page-local Archived region
-became wrong when the canvas became page-scoped; `ArchivePage` owns the whole-tree
-projection and the canonical restores, and `ArchivedRegion` is the presentational list
-([decision](../../../decisions/2026-09-root-archive-recovery-guidance.md)).
+**Archive is one root-wide dialog, not a canvas footer or page route.** The page-local Archived
+region became wrong when the canvas became page-scoped; `ArchivePage` still owns the whole-tree
+projection and canonical restores, and `ArchivedRegion` is the presentational list. A single native
+recovery dialog preserves the underlying canvas and draft, and all openers share it. The legacy root
+URL redirects to Home and opens recovery once without mutating page records
+([decision](../../../decisions/2026-10-archive-is-always-visitable.md)).
 
 **An archived page reads, it does not refuse.** Under an archived project or ancestor the
 banner names the owner and restores it in place, and the canvas and its sections drop their write
@@ -196,7 +198,7 @@ undo its own receipt after checking that it remains next
 
 - [Feedback is one toast with Undo](../../../decisions/2026-10-feedback-is-one-toast-with-undo.md) — one docked confirmation, shared ownership, timer and cross-owner receipt checks.
 - [Feedback stays on the object](../../../decisions/2026-10-feedback-stays-on-the-object.md) — a created placement revealed with focus, the scroll hold, Todos completion failures on the row.
-- [Archive is always visitable](../../../decisions/2026-10-archive-is-always-visitable.md) — navigation visibility never gates recovery or records an enable while opening Archive.
+- [Archive is always visitable](../../../decisions/2026-10-archive-is-always-visitable.md) — legacy page metadata never gates recovery, which opens in one native dialog without writing or changing the current page.
 
 - [The Sub-Projects section is retired; Work is the hierarchy surface](../../../decisions/2026-10-retiring-the-sub-projects-section.md)
 
@@ -241,11 +243,11 @@ undo its own receipt after checking that it remains next
 - [Project creation belongs to the created project's history and can be recovered at its URL](../../../decisions/2026-09-project-creation-history.md) — the same-URL recovery state and creator-only summary after Undo
 - [The project header offers Undo and Redo of the displayed project's history, and nothing else does](../../../decisions/2026-09-project-header-history-controls.md) — header controls, per-step blockers, write reporting, archive stays on the project; amended for receipt Undo; amended in Slice 81.1: below 48rem the name has its own row under the actions
 - [Below 48rem the global sidebar is a modal drawer](../../../decisions/2026-09-phone-navigation-drawer.md) — the drawer's Choose pages… and + Workstream (its pencil before Slice 85.2) open page settings and Add workstream as lifts returning to Menu; the column's narrow re-collapse is gone with the column (Slice 81)
-- [Titles name the place most specific first, the h1 names the current page](../../../decisions/2026-11-document-titles-and-skip-link.md) — the header's `h1` names a root's other pages; Todos, Archive and Reflections draw no heading
+- [Titles name the place most specific first, the h1 names the current page](../../../decisions/2026-11-document-titles-and-skip-link.md) — the header's `h1` names a root's other pages; Todos and Reflections draw no heading
 - [A root's first page is named by its project](../../../decisions/2026-11-a-root-first-page-is-named-by-its-project.md) — fallback notices, Archive origins, restore toasts and shortcut sources
 - [Add a section offers Section or Shortcut as a visible choice](../../../decisions/2026-12-add-a-section-offers-a-shortcut-choice.md) — the dialog's "What to add" pair and help line
 - [Home's rows put the title on its own line, above the meta, at every width](../../../decisions/2026-12-widget-rows-put-the-title-above-the-meta.md) — amended in Slice 81.1: an Archive item is one column too
-- [A page keeps one gutter: the workspace's](../../../decisions/2026-12-pages-keep-one-gutter.md) — the Archive page adds no padding inside the project track
+- [A page keeps one gutter: the workspace's](../../../decisions/2026-12-pages-keep-one-gutter.md) — Archive's list adds no padding inside the recovery dialog
 
 ## Spec sections
 
@@ -278,7 +280,7 @@ navigation can destroy its initiating shell. [Creation defaults](../../../decisi
 keep task quick-add in the list, and a new workstream opens itself; Undo from its create's toast
 [returns to the parent](../../../decisions/2026-11-undoing-a-new-workstream-returns-to-its-parent.md).
 
-[One toast with receipt Undo](../../../decisions/2026-10-feedback-is-one-toast-with-undo.md) keeps confirmations reachable from each acted region. [Always-visitable Archive](../../../decisions/2026-10-archive-is-always-visitable.md) makes visiting recovery navigation only, preserving the removal as the latest Undo.
+[One toast with receipt Undo](../../../decisions/2026-10-feedback-is-one-toast-with-undo.md) keeps confirmations reachable from each acted region. [Always-visitable Archive](../../../decisions/2026-10-archive-is-always-visitable.md) makes opening recovery write-free, preserving the removal as the latest Undo; Slice 101 puts recovery in a dialog rather than replacing the current page.
 
 
 Slice 77 follows [rows open their canonical owner](../../../decisions/2026-10-rows-open-their-canonical-owner.md): shared anatomy, title-only navigation and independent write controls.

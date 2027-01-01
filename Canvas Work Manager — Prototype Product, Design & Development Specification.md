@@ -1028,7 +1028,7 @@ the Slice 81 notes at the end of §23 are current. The sidebar draws **one tree 
 and the live roots as links), Calendar, Search, and Settings with its children. Inside a project the
 tree shows that **root's level**: the root's own row, which opens its first page (there is no "Home"
 row; [decision](docs/decisions/2026-11-a-root-first-page-is-named-by-its-project.md)); its other
-enabled pages this build can render, Archive also while current; then its workstreams, each parent
+enabled pages this build can render (Archive is a dialog, not a page); then its workstreams, each parent
 followed by a "Show/Hide Kitchen’s workstreams" disclosure button, with the indent capped. Exactly one
 item is `aria-current="page"`. A row of icon actions tops the root level: a chevron ("All projects")
 goes up a level without navigating and keeps focus on the root's row there, which is
@@ -1070,8 +1070,8 @@ plus stays focusable with its reason. No Work page toggle is added.
 After a later navigation preceded by trusted pointer or keyboard input, Slice 73 recovers focus
 only if it was lost to body. It waits for the new page/header heading, bounded to two seconds,
 then falls back to main; initial loads and input-free redirects move nothing. Existing history,
-column and phone navigation hand-offs take precedence. Open archive explicitly lands on its
-heading across both reused and replaced project shells, returning to its caller on failure
+column and phone navigation hand-offs take precedence. Open archive opens the root recovery dialog
+without navigating; closing it returns focus to its opener or the header More button
 ([decision](docs/decisions/2026-10-route-focus-lands-lost-focus.md)).
 
 A root project is a workspace with pages (§26), so opening one adds a **second navigation
@@ -1107,19 +1107,17 @@ padding, so the column sits flush against the global sidebar with no shell state
 column is sticky, so a long canvas scrolls beneath it rather than taking it along; at ≤ 60rem it
 collapses behind a labelled button and its links leave the tab order with it.
 
-Today the column lists Home, any enabled optional page this build can render, and the work
-hierarchy. Archive is also listed while it is current, even when hidden. Its page-settings toggle
-reads **Archive** and controls navigation visibility. Root Archive is always visitable, including without a page
-record; Open archive navigates and records no write (*Slice 74*).
-
-*Slice 82.3 (2026-12-02), correcting lines 1071-1072.* Archive's toggle is named **Show Archive in navigation**,
-with a quiet "Archive stays open from More › Open archive." under it; the other toggles keep "Show &lt;page&gt; page".
+Today navigation lists the root, any enabled optional page this build can render, and the work
+hierarchy. *Slice 101:* Archive has no navigation row or page renderer. The existing root recovery
+dialog opens from More, project details, the root recovery button and removal toasts, without a write.
+Legacy Archive page records and the page enable contract remain for compatibility; neither controls
+access to recovery. See [Archive is always visitable](docs/decisions/2026-10-archive-is-always-visitable.md).
 The required row names the root ("Home renovation", "Home renovation is required"), not "Home" (C82-L7-004,
 C82-L2-002, C82-L6-006, C82-L7-003).
 
 Workspace **Settings → Archived projects** is a separate recovery route. It lists archived roots
-and subprojects whose ancestors are live across the actor's workspace, even if a root's optional
-Archive page is disabled. Restore requires a deliberate non-archived status and uses the existing
+and subprojects whose ancestors are live across the actor's workspace, independently of root
+Archive recovery. Restore requires a deliberate non-archived status and uses the existing
 project write; Open project goes to the canonical project route. *Slice 80:* a row whose restore
 brings workstreams back says "Comes back with N workstreams", as root Archive's does, and the toast
 counts them from the response: "Restored X as Active. N workstreams came back as they were."
@@ -1137,7 +1135,7 @@ renovation", when that is not the page's project ([decision](docs/decisions/2026
 *Landed in Slice 27.* The column fills the available workspace height below the top bar and
 keeps its own long navigation list scrollable while the canvas scrolls independently. The
 column has no **Open archive** action. The project's **More** menu opens Archive from root
-and nested work routes, including when the Archive tab is disabled
+and nested work routes without navigating away from the current page
 ([why](docs/decisions/2026-09-root-archive-recovery-guidance.md)).
 
 *Slice 25.8 exercised the column as a product surface:* a root's **Manage pages** disclosure keeps
@@ -1328,7 +1326,7 @@ More
 open one creation dialog at the selected location; they do not use a Quick Add header or controls
 row. A canonical canvas's dialog — a root's Home or a workstream's Work canvas (*Slice 65*) — also
 offers **Add shortcut**. The project **More** menu keeps the
-project-level actions, including **Open archive** regardless of its navigation visibility
+project-level actions, including **Open archive** for the root recovery dialog
 ([why](docs/decisions/2026-09-canvas-chrome-is-revealed-not-moded.md)).
 
 *Slice 82.3 (2026-12-02), correcting line 1264.* The dialog offers the shortcut as its **Shortcut** choice (§27).
@@ -1346,7 +1344,7 @@ project, not the page, and a header living inside Home would vanish the moment a
 rendered.
 
 *Corrected in Slice 81 (Q6 (i), 2026-11-10).* The header's `h1` names the **current page**: the
-project's name on a root's first page and on a workstream; on a root's Todos, Archive and
+project's name on a root's first page and on a workstream; on a root's Todos and
 Reflections the page's name ("Todos"), with the project's name as the breadcrumb's first step above
 it. The header still carries the project's facts, history and More; the pages draw no heading of
 their own, so a page is named once and the heading equals the navigation tree's current item
@@ -1579,8 +1577,8 @@ its first enable, and disabling one writes a single boolean and keeps everything
 ([why](docs/decisions/2026-09-optional-pages-are-created-on-first-enable.md)). Slice 25.3 added the
 **navigation**: §23's second column (since Slice 81, the one navigation tree), §68's two routes,
 and the renderer behind Home and a sub-project's work canvas. Slice 25.5 added Todos (§34), Slice
-25.6 added Archive (§31), and Slice 25.7 added Reflections (§36). A page kind without a renderer is
-still not advertised in the navigation tree and a URL pointing at it falls back to Home saying it is
+25.6 added Archive (§31), and Slice 25.7 added Reflections (§36). Slice 101 retires the Archive page renderer in favor of the existing dialog. Other page kinds without renderers are
+still not advertised in the navigation tree and a URL pointing at one falls back to Home saying it is
 not built yet. A sub-project's
 `/pages/…` URL is refused the same way, because it has no pages to name.
 
@@ -2146,7 +2144,7 @@ Reflections renderer; both remain derived/page-owned surfaces as shown above.*
 
 # 31. Project Section Frame
 
-**Slice 89.** Project details opens a modal archive for the whole root, including from a child canvas. Closing it keeps the underlying page and any details draft.
+**Slice 101.** Project details, More, the root recovery control and removal toasts open a single modal Archive for the whole root, including from a child canvas. Closing it keeps the underlying page and any details draft.
 
 Every section renders inside the same frame.
 
@@ -2226,7 +2224,7 @@ The underlying records and independent archive markers remain intact. Restoring 
 reveal independently archived children as the next steps. A container holding only independently
 archived rows stays listed when that container itself is archived, because it must be restored
 before its rows. The projection keeps origin, cause, cascade and separate-restore information on
-each listed item, and works when the optional Archive page is disabled.
+each listed item, independently of the legacy Archive page record.
 
 Live content merely hidden by an archived project and archived descendants whose current
 structure blocks their own Restore do not appear as rows. Archived roots are recovered from
@@ -2236,9 +2234,9 @@ explicit non-archived status for the project restored; the prototype does not gu
 though workstreams archived with it return to the status they recorded (below). *Slice 79:* the status
 is explicit because it is shown: Archive and Settings preselect **Active**, visibly, in one shared
 restore choice, and the person can change it before Restore (§23). *Slice 79:* an archived root
-is also restored in place, from the archived banner over each of its pages, so its root Archive
-says "Restore “X” above to bring its archived work back." rather than pointing at Settings, which
-stays a recovery route ([decision](docs/decisions/2026-09-root-archive-recovery-guidance.md)).
+is also restored in place from the archived banner over each of its pages. Since Slice 101, its
+root Archive dialog explains that the person must close the dialog and restore the root from that
+banner or Settings, since the banner is inert while the modal is open ([decision](docs/decisions/2026-09-root-archive-recovery-guidance.md)).
 
 **A project archive takes down only what the caller named** (*Slice 80*, reversing Slice 25.0's
 no-cascade rule; [decision](docs/decisions/2026-11-cascading-project-archive.md)). An implicit cascade
@@ -2251,23 +2249,26 @@ entry point, returns exactly those to their recorded status and completion time;
 restore names is the owner's alone. The banner, the Archive row and the Settings row say what comes
 back before the restore, and Archive's and Settings' toasts count it after. A workstream that came down cannot change status or move until
 its owner returns. It is one action in the owner's history and one Activity line on the owner. A
-whole-tree Archive page makes archived work *findable*; it does not make archiving *contagious*.
+whole-tree Archive dialog makes archived work *findable*; it does not make archiving *contagious*.
 
 *Amended 2026-12-04, Slice 81.1.* An Archive item reads in one column at every width: its name across the row,
 then its facts, then its restore control at the row's start, so no control squeezes the name and the order on
 screen is the order of focus ([decision](docs/decisions/2026-12-widget-rows-put-the-title-above-the-meta.md)).
 
-*Amended 2026-12-04, Slice 81.1.* The Archive page adds no gutter of its own: the project track's padding is its one gutter, as on Todos and
-the canvas ([decision](docs/decisions/2026-12-pages-keep-one-gutter.md)).
+*Amended in Slice 101.* The Archive list adds no gutter of its own inside the native dialog;
+the dialog supplies its surrounding spacing.
 
-*Slice 74.* Archive is always visitable for a root, whether its record is missing, hidden or
-shown. **Open archive** in More and recovery toasts navigates directly and writes nothing. Its
-page-settings switch controls navigation visibility only; a hidden Archive remains listed while
-it is current. A workstream's page URL still redirects to that workstream's canonical canvas.
+*Slice 101, replacing Slice 74's page route.* Archive is always accessible for a root, whether its
+legacy page record is missing, disabled or enabled. **Open archive** in More and recovery toasts
+opens the same native Project archive dialog as project details and the root facts control. It keeps
+the current page and history unchanged; no write is made to open it. The legacy root Archive URL
+replaces itself with Home and opens the dialog once after the correct project loads. A workstream's
+page URL still redirects to its canvas with explanatory guidance. Closing the dialog leaves the
+underlying canvas and restores focus to its opener or header More fallback. Navigation from the
+dialog closes it, even when a link targets the already-current URL.
 
-*Landed in Slice 27.* The navigation (the secondary column then, the one tree since Slice 81) has no
-Open archive button; the project's More menu is the single recovery entry point from root and nested
-work routes.
+*Landed in Slice 27, amended in Slice 101.* Navigation has no Open archive button; the project's
+header and recovery toasts open the same dialog from root and nested work routes.
 
 *Landed in Slice 29, amended in Slice 43: Archive lists **recoverable content**, not every section tombstone.* A
 removed or hidden section is listed only when something in it remains to recover: a Task List
@@ -2501,7 +2502,7 @@ resize, creation and removal operations. Rename and dialog callbacks return writ
 visible control can preserve input and report an error rather than losing a failed action
 ([why](docs/decisions/2026-09-canvas-chrome-is-revealed-not-moded.md)).
 
-The **Archive** page is *not* canvas chrome and stays reachable: it is content. Archive Restore
+The **Archive** dialog is *not* canvas chrome and stays reachable: it is recovery. Archive Restore
 remains the durable recovery path for retained content; the removal's Undo is also available,
 from the project header and the acting removal toast (§26, *since Slice 74*). *Since Slice 37* a section Restore is itself one of
 the actor's actions, reversible from the same history — durability and reversibility are not in
@@ -3555,8 +3556,8 @@ optional `additionalPermissions`, and the transports publish the complete list u
 `_meta["local.canvas-work-manager/requiredPermissions"]` beside the unchanged singular key.
 `get_project_archive` and the Archive page landed in Slice 25.6. The query requires
 `projects.read`, `tasks.read` and `reflections.read` together, returns only currently
-restorable archived work with origin and cause metadata, and does not depend on the Archive tab
-being enabled. Since Slice 29 its section entries are the recoverable-content projection of §31, each
+restorable archived work with origin and cause metadata, and does not depend on the legacy Archive
+page record. Since Slice 29 its section entries are the recoverable-content projection of §31, each
 with `recovery` metadata (`owned-content` with `contentCount` and `separateRestoreCount`, `config`, or `unknown`) beside the
 exact `cascadeCount`; the tool's shape is otherwise unchanged. Slice 25.4 adds `list_section_shortcuts` under `projects.read` and
 `add_section_shortcut` / `remove_section_shortcut` under `projects.write`; the list returns
@@ -4182,10 +4183,10 @@ history like every other. *Since Slice 74* the removal toast also offers Undo of
 ignores it: §26's confirmed page is still painted only after the write and a fresh context read both
 settle, and the write/read separation, the project and generation guards and the read-only retry are
 unchanged. A page action or transition frame is an ordinary project frame, so it reaches project
-context and page resolution with no new case — undoing the enable that created a displayed page
-other than Archive, or disabling it, returns to Home with the existing explanation and, because there is no record left to
+context and page resolution with no new case — undoing the enable that created a displayed page,
+or disabling it, returns to Home with the existing explanation and, because there is no record left to
 switch on, without the re-enable offer, while enabling or recreating one restores its tab and forces
-no navigation. Since Slice 74 Archive keeps rendering regardless of the toggle or page record.
+no navigation. Since Slice 101, the Archive dialog is independent of the legacy optional-page toggle.
 *Since Slice 41* the toggle reports its receipt to the header's history, which is
 where its Undo lives.
 
@@ -4431,7 +4432,8 @@ project workspace
 
 /projects/:projectId/pages/:pageKind
 
-a root's page: home | todos | archive | reflections
+a root's page: home | todos | reflections
+- legacy root archive redirects to /pages/home and opens the root recovery dialog once
 — rejected on a subproject, which has no pages;
   unknown or disabled kinds fall back to Home
   with an explanation (§26)
@@ -4476,7 +4478,7 @@ seed/state inspector
 re-uses the instance across a parameter change, so moving between a root's pages keeps its
 context loaded once. `/projects/:projectId` **stays valid** rather than redirecting: it is what
 the sidebar and project creation link to. Resolution is a positive
-rule — the project is a root, the kind is navigable, the root has it enabled except for Archive, and this build can
+rule — the project is a root, the kind is navigable, the root has it enabled, and this build can
 render it — so `/pages/work` on a root falls back like any other kind that is not a tab. A
 fallback replaces the URL and carries its reason in navigation state, which is what lets the
 explanation survive the sub-project case, where the redirect crosses route configurations and
@@ -4488,7 +4490,7 @@ heading. A workstream's `/pages/archive` still redirects to its canvas, and its 
 &lt;root&gt;’s: choose Open archive under More." (`note-2026-11-26-001`).
 
 *The 25.8 page-manager path now makes the disabled-page re-enable promise executable: a disabled
-optional route other than Archive carries its exact kind to an **Enable …** action, and navigation waits for persisted
+optional route carries its exact kind to an **Enable …** action, and navigation waits for persisted
 state plus fresh page context. The manager is root-scoped and remains visible from descendant work
 routes; `/pages/work` and subproject page requests carry no enable action.*
 

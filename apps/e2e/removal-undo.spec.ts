@@ -311,7 +311,9 @@ test('retained content survives reload and Archive restore, while independently 
   expect(await archiveHasSection(root.id, reflectionSection.id)).toBe(true);
 
   await page.locator('[data-open-archive]').click();
-  await expect(page).toHaveURL(new RegExp(`/projects/${root.id}/pages/archive$`));
+  await expect(page).toHaveURL(new RegExp(`/projects/${root.id}$`));
+  await expect(page.locator('[data-project-archive-dialog][open]')).toBeVisible();
+  await expect(page.locator('[data-archive-close]')).toBeFocused();
   const notesRow = page.locator(`[data-archived-item][data-archived-id="${notes.id}"]`);
   const cascadeRow = page.locator(`[data-archived-item][data-archived-id="${cascade.id}"]`);
   const reflectionRow = page.locator('[data-archived-item][data-archived-id="' + reflectionSection.id + '"]');
@@ -325,6 +327,9 @@ test('retained content survives reload and Archive restore, while independently 
   );
 
   await page.reload();
+  await expect(page.locator('[data-project-archive-dialog]')).toHaveCount(0);
+  await page.locator('[data-facts-open-archive]').click();
+  await expect(page.locator('[data-project-archive-dialog][open]')).toBeVisible();
   await expect(notesRow).toBeVisible();
   await notesRow.locator('[data-archived-restore]').click();
   await expect(notesRow).toHaveCount(0);
@@ -332,6 +337,10 @@ test('retained content survives reload and Archive restore, while independently 
   expect(await archiveHasSection(root.id, notes.id)).toBe(false);
   expect(await sectionById(root.id, notes.id)).toMatchObject({ config: { markdown: 'Keep the design notes.' } });
 
+  await page.locator('[data-facts-open-archive]').click();
+  await expect(page.locator('[data-project-archive-dialog][open]')).toBeVisible();
+  await expect(cascadeRow).toBeVisible();
+  await expect(notesRow).toHaveCount(0);
   await cascadeRow.locator('[data-archived-restore]').click();
   await expect(cascadeRow).toHaveCount(0);
   await page.reload();
@@ -352,6 +361,10 @@ test('retained content survives reload and Archive restore, while independently 
   expect(stillArchived).not.toContain(filedChildInCascade.id);
   expect(stillArchived).not.toContain(cascadeTask.id);
 
+  await page.locator('[data-facts-open-archive]').click();
+  await expect(page.locator('[data-project-archive-dialog][open]')).toBeVisible();
+  await expect(reflectionRow).toBeVisible();
+  await expect(cascadeRow).toHaveCount(0);
   await reflectionRow.locator('[data-archived-restore]').click();
   await expect(reflectionRow).toHaveCount(0);
   const restoredReflections = await api.get<Array<{ id: string; sectionId: string; body: string }>>(

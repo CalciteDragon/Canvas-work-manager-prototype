@@ -86,7 +86,9 @@ test('root projections lead to descendant history without merging actor or proje
   await expect(page.locator('[data-history-undo]')).toHaveAttribute('aria-label', `Undo: ${childBefore.undo.label}`);
 
   await page.goto(`/projects/${root}/pages/archive`);
-  const archived = page.locator(`[data-archived-item][data-archived-id="${saved.section.id}"]`);
+  await expect(page).toHaveURL(new RegExp(`/projects/${root}/pages/home$`));
+  await expect(page.locator('[data-project-archive-dialog][open]')).toBeVisible();
+  const archived = page.locator(`[data-project-archive-dialog] [data-archived-item][data-archived-id="${saved.section.id}"]`);
   await expect(archived.locator('[data-archived-history-link]')).toHaveAttribute('href', `/projects/${child}#history-controls`);
   await expect(archived.locator('[data-archived-origin] a').last()).toHaveAttribute('href', `/projects/${child}`);
   // Slice 82.3 R1.1: an archived section is the item itself, so its origin opens the page with no fragment.
@@ -94,6 +96,7 @@ test('root projections lead to descendant history without merging actor or proje
   await archived.locator('[data-archived-history-link]').focus();
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(new RegExp(`/projects/${child}#history-controls$`));
+  await expect(page.locator('[data-project-archive-dialog]')).toHaveCount(0);
   await expect(group).toBeFocused();
   await undoFromHeader(page, childBefore.undo.label);
   await redoFromHeader(page, childBefore.undo.label);
@@ -459,12 +462,17 @@ test('Todos Delete points to the true owner, and existing Undo and Archive recov
   await row(childTask.id).locator('[data-todo-delete]').click();
   await expect(recovery).toContainText('Kitchen recovery task');
   await recovery.locator('[data-toast-open-archive]').click();
-  await expect(page).toHaveURL(new RegExp(`/projects/${root}/pages/archive$`));
-  const archived = page.locator(`[data-archived-item][data-archived-id="${childTask.id}"]`);
+  await expect(page).toHaveURL(new RegExp(`/projects/${root}/pages/todos$`));
+  await expect(page.locator('[data-project-archive-dialog][open]')).toBeVisible();
+  const archived = page.locator(`[data-project-archive-dialog] [data-archived-item][data-archived-id="${childTask.id}"]`);
   await expect(archived).toBeVisible();
   await archived.locator('[data-archived-restore]').click();
   await expect(archived).toHaveCount(0);
-  await page.goto(`/projects/${root}/pages/todos`);
+  await page.locator('[data-archive-close]').click();
+  await expect(page.locator('[data-project-archive-dialog]')).toHaveCount(0);
+  await expect(page).toHaveURL(new RegExp(`/projects/${root}/pages/todos$`));
+  await expect(row(childTask.id)).toHaveCount(1);
+  await page.reload();
   await expect(row(childTask.id)).toHaveCount(1);
   await expect(recovery).toHaveCount(0);
 });
@@ -525,17 +533,25 @@ test('Todos recovery opens hidden Archive without writes, preserving Delete as t
     } else await route.continue();
   });
   await recovery.locator('[data-toast-open-archive]').click();
-  await expect(page).toHaveURL(new RegExp(`/projects/${root}/pages/archive$`));
-  await expect(page.locator('h1[data-page-heading]')).toBeFocused();
+  await expect(page).toHaveURL(new RegExp(`/projects/${root}/pages/todos$`));
+  await expect(page.locator('[data-project-archive-dialog][open]')).toBeVisible();
+  await expect(page.locator('[data-archive-close]')).toBeFocused();
   expect(attemptedWrites).toBe(0);
   const afterOpen = await api<{ revision: number; undo: { label: string } }>('GET', `/api/projects/${root}/history`);
   expect(afterOpen).toMatchObject(afterDelete);
   const archived = page.locator(`[data-archived-item][data-archived-id="${task.id}"]`);
   await expect(archived).toBeVisible();
   expect(afterDelete.undo.label).toBe('Archived "Disabled Archive recovery"');
+  await page.locator('[data-archive-close]').click();
+  await expect(page.locator('[data-project-archive-dialog]')).toHaveCount(0);
   await undoFromHeader(page, 'Removed "Disabled Archive recovery"');
+  await page.locator('[data-project-more]').click();
+  await page.locator('[data-project-open-archive]').click();
+  await expect(page.locator('[data-project-archive-dialog][open]')).toBeVisible();
+  await expect(page.locator('[data-project-archive-dialog] app-archived-region')).toHaveCount(1);
   await expect(archived).toHaveCount(0);
-  await page.goto(`/projects/${root}/pages/todos`);
+  await page.locator('[data-archive-close]').click();
+  await expect(page).toHaveURL(new RegExp(`/projects/${root}/pages/todos$`));
   await expect(page.locator(`[data-todo-row][data-todo-id="${task.id}"]`)).toBeVisible();
   await page.unroute(enablePath);
 });

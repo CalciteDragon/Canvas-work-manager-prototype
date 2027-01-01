@@ -116,6 +116,8 @@ test('Archive Restore records its own action and the canvas follows Undo and Red
 
   const archive = await context.newPage();
   await archive.goto(`/projects/${root.id}/pages/archive`);
+  await expect(archive).toHaveURL(new RegExp(`/projects/${root.id}/pages/home$`));
+  await expect(archive.locator('[data-project-archive-dialog][open]')).toBeVisible();
   const entry = archive.locator(`[data-archived-item][data-archived-id="${prose.id}"]`);
   await expect(entry).toBeVisible();
   const beforeRestore = (await history(root.id)).revision;

@@ -31,6 +31,9 @@ test('J1: Archive origins lead to a live place', async ({ page }) => {
   // A reflection archived on the Reflections page, through the host API.
   await api.post('/api/reflections/reflection-renovation-general/archive', {});
   await page.goto(`${RENOVATION}/pages/archive`);
+  const recovery = page.locator('dialog[open][data-project-archive-dialog]');
+  await expect(page).toHaveURL(`${RENOVATION}/pages/home`);
+  await expect(recovery).toBeVisible();
 
   // An archived section (the Markdown "Old attic notes") is the item itself, so its origin has no fragment and opens a clean page.
   const notes = page.locator('[data-archived-item][data-archived-id="section-project-renovation-archived-notes"] [data-archived-origin]');
@@ -53,10 +56,15 @@ test('J1: Archive origins lead to a live place', async ({ page }) => {
   await expect(page).toHaveURL(new RegExp(`${RENOVATION}(/pages/home)?$`));
   await expect(page.locator('[data-section-canvas]')).toBeVisible();
   await expect(page.locator('[data-section-target-missing]')).toHaveCount(0);
+  await expect(recovery).toHaveCount(0);
 
-  await page.goBack();
+  // Opening Archive no longer adds a page to browser history. Reopen it from the same canvas.
+  await page.locator('[data-project-more]').click();
+  await page.locator('[data-project-open-archive]').click();
+  await expect(recovery).toBeVisible();
   await permit.click();
   await expect(page).toHaveURL(/#section-/);
+  await expect(recovery).toHaveCount(0);
   const target = decodeURIComponent(new URL(page.url()).hash.slice('#section-'.length));
   await expect(page.locator(`[data-section-id="${target}"]`).first()).toBeInViewport();
   await expect(page.locator('[data-section-target-missing]')).toHaveCount(0);

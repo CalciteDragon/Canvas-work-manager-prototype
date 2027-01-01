@@ -41,7 +41,7 @@ add-task plate is set by script, and rows keep clear of the bar.
 [Feedback is one toast with receipt-specific Undo](2026-10-feedback-is-one-toast-with-undo.md)
 (amended 2026-12-02 (Slice 82.3): every restore toast offers Go to it and Undo)
 and [Archive is always visitable](2026-10-archive-is-always-visitable.md) — current Slice 74
-product rules (Archive amended 2026-10-18 to keep its short page-settings label, and 2026-12-02 (Slice 82.3) to name its toggle "Show Archive in navigation"); the twelve earlier recovery, optional-page and history decisions carry dated
+product rules (Archive amended 2026-10-18 to keep its short page-settings label, and 2026-12-02 (Slice 82.3) to name its toggle "Show Archive in navigation", superseded by Slice 101 on 2026-12-31: root Archive is a single recovery dialog, not a page); the twelve earlier recovery, optional-page and history decisions carry dated
 2026-10-17 amendments. The user accepted Slice 74 Gate 2 on 2026-10-18, after the short
 Archive-label revision; both entries record acceptance.
 

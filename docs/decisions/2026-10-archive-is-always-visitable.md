@@ -56,3 +56,15 @@ that lands on the page already shown; a focus it drops to `body` lands on the pa
 name with no room beside it, so the name is never squeezed), then two muted lines of facts, with a hairline between
 items. Restore is the full-size button the banner and a workstream's choice use. Slice 81.1's order of items is
 kept. See [Slice 85.2](../roadmap/completed/85.2-comb-fixes-navigation-words-states.md).
+
+**Amended, 2026-12-31 (Slice 101, Calva chunk 2).** Archive is a single native root recovery
+dialog, not a navigable page. The root facts, More, Details and all removal toasts open the
+same dialog without navigating or writing. Existing optional Archive page records and the
+page-enable contract are retained; they no longer control the recovery surface. A saved root
+`/pages/archive` URL replaces itself with the canonical Home URL, then opens that root's
+dialog once after the successful landing. The workstream legacy URL keeps its explanatory
+canvas fallback. Closing the modal leaves the page and draft intact and restores focus to
+the opener, falling back to header More if necessary. Following an origin or history link
+closes recovery, including ignored same-URL navigation. A root that is archived must be
+restored outside the modal (via its banner or workspace Settings). The root-wide projection,
+restoration guards, canonical restore writes, receipt history and Settings recovery are unchanged.

@@ -40,6 +40,7 @@ import { ArchivePage } from './pages/archive-page';
 import { ReflectionsPage } from './pages/reflections-page';
 import { TodosPage } from './pages/todos-page';
 import { ProjectCanvas } from './project-canvas';
+import { ProjectHeader } from './project-header';
 import { TaskListSection } from './sections/tasks/task-list-section';
 import { ShortcutFrame } from './shortcuts/shortcut-frame';
 import { ArchiveFocusRequest, ProjectWorkspaceShell } from './project-workspace-shell';
@@ -214,20 +215,25 @@ const requestWork = async (harness: RouterTestingHarness, from: HTMLElement = op
   return from;
 };
 
-describe('Slice 73 Archive landing', () => {
-  it.each(['missing', 'disabled', 'enabled'])('directly renders Archive with a %s page record', async (state) => {
+describe('Slice 101 single project archive dialog', () => {
+  it.each(['missing', 'disabled', 'enabled'])('redirects legacy Archive and opens one modal with a %s record', async (state) => {
     const pages = defaults().pages;
     if (state !== 'missing') pages.push(page('page-archive', RENOVATION.id, 'archive', state === 'enabled'));
     const { harness, router, gateway } = await open('/projects/project-renovation/pages/archive', { pages });
     await settle(harness);
-    expect(router.url).toBe('/projects/project-renovation/pages/archive');
-    expect(query(harness, '[data-archive-page]')).not.toBeNull();
-    expect(query(harness, '[data-page-notice]')).toBeNull();
+    expect(router.url).toBe('/projects/project-renovation/pages/home');
+    expect(query(harness, 'dialog[open][data-project-archive-dialog] [data-archive-page]')).not.toBeNull();
+    expect(query(harness, 'h1[data-page-heading]')?.textContent?.trim()).toBe('Home renovation');
     expect(gateway.calls.some(({ method }) => method === 'pages.setEnabled')).toBe(false);
+    query(harness, '[data-archive-close]')!.click();
+    await settle(harness);
+    expect(query(harness, '[data-archive-page]')).toBeNull();
+    expect(router.url).toBe('/projects/project-renovation/pages/home');
+    expect(document.activeElement).toBe(query(harness, '[data-project-more]'));
   });
 
-  it('keeps Archive rendered as its record appears, changes and vanishes', async () => {
-    const { harness, component, gateway, router, live } = await open('/projects/project-renovation/pages/archive');
+  it('preserves the archive dialog while its old page record appears, changes and vanishes', async () => {
+    const { harness, gateway, router, live } = await open('/projects/project-renovation/pages/archive');
     for (const state of ['enabled', 'disabled', 'missing']) {
       vi.spyOn(gateway.pages, 'list').mockResolvedValue([
         page('page-renovation-home', RENOVATION.id, 'home'),
@@ -237,76 +243,93 @@ describe('Slice 73 Archive landing', () => {
         projectId: RENOVATION.id, rootProjectId: RENOVATION.id,
         actor: { kind: 'agent', id: 'agent-1', name: 'Claude' }, at: AT } as never);
       await settle(harness);
-      expect(router.url).toBe('/projects/project-renovation/pages/archive');
-      expect((component as ProjectWorkspaceShell).rendered()?.pageId).toBe(state === 'missing' ? null : 'page-archive');
-      expect(query(harness, '[data-archive-page]')).not.toBeNull();
-      expect(query(harness, '[data-page-notice]')).toBeNull();
+      expect(router.url).toBe('/projects/project-renovation/pages/home');
+      expect(shellOf(harness).rendered()?.pageId).toBe('page-renovation-home');
+      expect(query(harness, 'dialog[open][data-project-archive-dialog] [data-archive-page]')).not.toBeNull();
     }
   });
 
-  it('lands on the Archive heading after navigating without a write', async () => {
-    const { harness, component, gateway } = await open('/projects/project-kitchen');
+  it('opens the root recovery dialog on the child canvas without navigating or writing', async () => {
+    const { harness, component, gateway, router } = await open('/projects/project-kitchen');
     await (component as ProjectWorkspaceShell).openArchive();
     await settle(harness);
-    expect(document.activeElement).toBe(query(harness, 'h1[data-page-heading]'));
-    expect(query(harness, 'h1[data-page-heading]')?.textContent?.trim()).toBe('Archive');
+    expect(router.url).toBe('/projects/project-kitchen');
+    expect(query(harness, 'h1[data-page-heading]')?.textContent?.trim()).toBe('Kitchen');
+    expect(query(harness, 'dialog[open][data-project-archive-dialog] [data-archive-page]')).not.toBeNull();
+    expect(document.activeElement).toBe(query(harness, '[data-archive-close]'));
+    expect(gateway.calls).toContainEqual({ method: 'archive.get', argument: RENOVATION.id });
     expect(gateway.calls.some(({ method }) => method === 'pages.setEnabled')).toBe(false);
-    expect(TestBed.inject(ArchiveFocusRequest).archiveUrl()).toBeNull();
   });
 
   for (const control of ['data-project-more', 'data-open-archive', 'data-todo-open-archive']) {
-    it(`restores ${control} when Archive navigation is cancelled`, async () => {
+    it(`returns focus to ${control} on closing the archive`, async () => {
       const { harness, component, router } = await open('/projects/project-renovation');
-      vi.spyOn(router, 'navigate').mockResolvedValue(false);
       const returnTo = control === 'data-project-more' ? query(harness, '[data-project-more]')! : document.createElement('button');
       if (control !== 'data-project-more') { returnTo.setAttribute(control, ''); harness.fixture.nativeElement.append(returnTo); }
       returnTo.focus();
-      const pending = (component as ProjectWorkspaceShell).openArchive(returnTo);
-      returnTo.blur();
-      await pending;
+      await (component as ProjectWorkspaceShell).openArchive(returnTo);
+      await settle(harness);
+      expect(router.url).toBe('/projects/project-renovation');
+      query(harness, '[data-archive-close]')!.click();
       await settle(harness);
       expect(document.activeElement).toBe(returnTo);
     });
   }
 
+  it('returns to More if the toast opener disappeared while recovering', async () => {
+    const { harness, component } = await open('/projects/project-renovation');
+    const returnTo = opener();
+    await (component as ProjectWorkspaceShell).openArchive(returnTo);
+    await settle(harness);
+    returnTo.remove();
+    query(harness, '[data-archive-close]')!.click();
+    await settle(harness);
+    expect(document.activeElement).toBe(query(harness, '[data-project-more]'));
+  });
+
   it('drops an Archive landing when another navigation wins, including outside the project shell', async () => {
     const { harness, router } = await open('/projects/project-renovation');
     const request = TestBed.inject(ArchiveFocusRequest);
-    request.archiveUrl.set('/projects/project-renovation/pages/archive');
+    request.archiveUrl.set('/projects/project-renovation/pages/home');
     await router.navigateByUrl('/app');
     await settle(harness);
     expect(request.archiveUrl()).toBeNull();
   });
 
-  it('clears the landing and returns to More when Archive navigation is cancelled', async () => {
-    const { harness, component, router } = await open('/projects/project-renovation');
-    const returnTo = query(harness, '[data-project-more]')!;
-    returnTo.focus();
-    vi.spyOn(router, 'navigate').mockResolvedValue(false);
-    const pending = (component as ProjectWorkspaceShell).openArchive(returnTo);
-    returnTo.blur();
-    await pending;
+  it('cancels an archive request even when the deferred dialog has not mounted yet', async () => {
+    const pages = [...defaults().pages, page('page-todos', RENOVATION.id, 'todos')];
+    const { harness, component, router } = await open('/projects/project-renovation/pages/home', { pages }, DeferBlockBehavior.Manual);
+    const header = harness.fixture.debugElement.query(By.directive(ProjectHeader)).componentInstance as ProjectHeader;
+    (component as ProjectWorkspaceShell).openArchive();
+    expect(header.archiveOpener()).not.toBeNull();
+    expect(query(harness, '[data-project-archive-dialog]')).toBeNull();
+    await router.navigateByUrl('/projects/project-renovation/pages/todos');
     await settle(harness);
-    expect(TestBed.inject(ArchiveFocusRequest).archiveUrl()).toBeNull();
-    expect(document.activeElement).toBe(returnTo);
+    expect(harness.fixture.debugElement.query(By.directive(ProjectHeader)).componentInstance).toBe(header);
+    expect(header.archiveOpener()).toBeNull();
+    expect(query(harness, '[data-project-archive-dialog]')).toBeNull();
   });
 
-  it('keeps the user\'s new focus when Archive navigation is cancelled', async () => {
-    const { harness, component, router } = await open('/projects/project-renovation');
-      vi.spyOn(router, 'navigate').mockResolvedValue(false);
-    const returnTo = query(harness, '[data-project-more]')!;
-    const other = document.createElement('button');
-    harness.fixture.nativeElement.append(other);
-    returnTo.focus();
-    const pending = (component as ProjectWorkspaceShell).openArchive(returnTo);
-    other.focus();
-    await pending;
+  it('closes recovery on an ignored same-canonical-URL link without writing', async () => {
+    const { harness, component, router, gateway } = await open('/projects/project-renovation/pages/home');
+    await (component as ProjectWorkspaceShell).openArchive();
     await settle(harness);
-    expect(document.activeElement).toBe(other);
-    expect(TestBed.inject(ArchiveFocusRequest).archiveUrl()).toBeNull();
+    expect(query(harness, '[data-project-archive-dialog]')).not.toBeNull();
+    await router.navigateByUrl('/projects/project-renovation/pages/home');
+    await settle(harness);
+    expect(query(harness, '[data-project-archive-dialog]')).toBeNull();
+    expect(gateway.calls.some(({ method }) => method === 'pages.setEnabled')).toBe(false);
+  });
+  it('closes the dialog on successful navigation to another page', async () => {
+    const { harness, component, router } = await open('/projects/project-renovation');
+    await (component as ProjectWorkspaceShell).openArchive();
+    await settle(harness);
+    expect(query(harness, '[data-project-archive-dialog]')).not.toBeNull();
+    await router.navigateByUrl('/projects/project-kitchen');
+    await settle(harness);
+    expect(query(harness, '[data-project-archive-dialog]')).toBeNull();
   });
 });
-
 const projectAddEntry = (actionId: string, label: string): OperationHistoryEntry => ({
   actionId: actionId as OperationHistoryEntry['actionId'],
   operation: 'project.add',
@@ -1041,7 +1064,7 @@ describe('ProjectWorkspaceShell — §68’s fallbacks', () => {
 
     // The Archive renderer resolves against Loft's context, never the project the user was
     // standing on.
-    expect(router.url).toBe('/projects/project-loft/pages/archive');
+    expect(router.url).toBe('/projects/project-loft/pages/home');
     expect(query(harness, '[data-archive-page]')).not.toBeNull();
     expect(TestBed.inject(NavigationContext).place()?.root?.name).toBe('Loft conversion');
     expect(query(harness, '[data-archive-page]')).not.toBeNull();
@@ -1273,7 +1296,8 @@ describe('ProjectWorkspaceShell — the header, the canvas and what crosses betw
     callback(query(harness, '[data-project-more]')!);
     await settle(harness);
 
-    expect(router.url).toBe('/projects/project-renovation/pages/archive');
+    expect(router.url).toBe('/projects/project-renovation');
+    expect(query(harness, '[data-project-archive-dialog]')).not.toBeNull();
     expect(gateway.calls.some(({ method }) => method === 'pages.setEnabled')).toBe(false);
   });
 

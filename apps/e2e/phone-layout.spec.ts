@@ -219,7 +219,7 @@ for (const theme of THEMES) {
     for (const [label, path, ready] of [
       ['project canvas', '/projects/project-renovation', '[data-section-canvas]'],
       ['Todos', '/projects/project-renovation/pages/todos', 'h1[data-page-heading]'],
-      ['Archive', '/projects/project-renovation/pages/archive', '[data-archive-count]'],
+      ['Archive dialog', '/projects/project-renovation/pages/archive', 'dialog[open][data-project-archive-dialog] [data-archive-count]'],
       ['Settings', '/settings', 'main.workspace h1'],
     ] as const) {
       await page.goto(path);

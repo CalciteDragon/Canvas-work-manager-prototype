@@ -223,7 +223,9 @@ test('nested-projects is a coherent multi-page showcase across chronology, short
   expect((await requestApi.get<{ status: string }>(`/api/projects/${SHOWCASE_LEGACY_CHILD}`)).status).toBe('active');
 
   await page.reload();
-  await expect(page.locator('[data-archive-page]')).toBeVisible();
+  await expect(page.locator('[data-archive-page]')).toHaveCount(0);
+  await page.locator('[data-facts-open-archive]').click();
+  await expect(page.locator('dialog[open][data-project-archive-dialog] [data-archive-page]')).toBeVisible();
   await expect(page.locator('[data-archived-item][data-archived-id="task-renovation-archived"]')).toHaveCount(0);
 });
 

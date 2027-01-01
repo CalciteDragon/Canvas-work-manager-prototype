@@ -174,12 +174,15 @@ for (const width of [1440, 375, 320] as const) {
     const context = await contextAt(browser, width);
     const page = await context.newPage();
     await page.goto('/projects/project-renovation/pages/archive');
-    const items = page.locator('[data-archived-item]');
+    const recovery = page.locator('dialog[open][data-project-archive-dialog]');
+    await expect(page).toHaveURL('/projects/project-renovation/pages/home');
+    await expect(recovery).toBeVisible();
+    const items = recovery.locator('[data-archived-item]');
     await expect(items.first()).toBeVisible();
     const count = await items.count();
     // One heading per item in the accessibility tree, each naming its article.
     await expect(page.locator('[data-archive-page]').getByRole('heading', { level: 2 })).toHaveCount(count);
-    await expect(page.getByRole('article')).toHaveCount(count);
+    await expect(recovery.getByRole('article')).toHaveCount(count);
     for (let index = 0; index < count; index += 1) {
       const item = items.nth(index);
       const name = (await item.locator('[data-archived-name]').textContent())!.trim();
@@ -230,7 +233,7 @@ test('J13: Reflections tells the first page’s section from the Reflections pag
 });
 
 for (const width of [1440, 375, 320] as const) {
-  test(`JCL (${width}): Todos, Archive and Reflections share one column from the header card’s edge (C85-CL-01, L1-012, L2-019)`, async ({ browser }) => {
+  test(`JCL (${width}): Todos and Reflections share the header column, Archive shares its dialog's content column (C85-CL-01, L1-012, L2-019)`, async ({ browser }) => {
     await seed('nested-projects');
     const context = await contextAt(browser, width);
     const page = await context.newPage();
@@ -240,10 +243,22 @@ for (const width of [1440, 375, 320] as const) {
       await expect(block).toBeVisible();
       const header = (await page.locator('header.project-header').boundingBox())!;
       const box = (await block.boundingBox())!;
-      expect(Math.abs(box.x - header.x), `${kind}: starts at the header card's edge`).toBeLessThanOrEqual(1);
+      // Archive no longer occupies the project canvas column; its intro uses the modal's content edge.
       const pane = (await page.locator(root).boundingBox())!;
-      if (kind === 'archive' && width === 1440) expect(pane.width).toBeLessThan(header.width);
-      else expect(Math.abs(pane.width - header.width), kind + ': fills the content track').toBeLessThanOrEqual(1);
+      if (kind === 'archive') {
+        const recovery = page.locator('dialog[open][data-project-archive-dialog]');
+        await expect(page).toHaveURL('/projects/project-renovation/pages/home');
+        await expect(recovery).toBeVisible();
+        const actions = (await recovery.locator('.lift__actions').boundingBox())!;
+        expect(Math.abs(box.x - actions.x), 'Archive: starts at the dialog content edge').toBeLessThanOrEqual(1);
+        expect(Math.abs(pane.width - actions.width), 'Archive: fills the dialog content track').toBeLessThanOrEqual(1);
+        if (width === 1440) expect(pane.width).toBeLessThan(header.width);
+        await recovery.locator('[data-archive-close]').click();
+        await expect(recovery).toHaveCount(0);
+      } else {
+        expect(Math.abs(box.x - header.x), `${kind}: starts at the header card's edge`).toBeLessThanOrEqual(1);
+        expect(Math.abs(pane.width - header.width), kind + ': fills the content track').toBeLessThanOrEqual(1);
+      }
     }
     await context.close();
   });

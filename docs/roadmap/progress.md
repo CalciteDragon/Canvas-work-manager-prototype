@@ -17,6 +17,7 @@ verification follow-ups rather than feature slices.
 |---|---|---|---|
 | 98 | Slice 98 - Mobile verification and hosted release | Preserve desktop while checking touch flows and the main-to-Render release. | [98-mobile-release.md](active/98-mobile-release.md) |
 | 100 | Slice 100 — Calva chunk 1: sidebar and navigation polish | Six backlog fixes: end Add section, sidebar selection and sections, active section in the path, digest Updated tag | [100-calva-chunk-1-sidebar-navigation-polish.md](active/100-calva-chunk-1-sidebar-navigation-polish.md) |
+| 101 | Slice 101 - Calva chunk 2: single archive dialog | Use the existing root recovery dialog for every archive entry point and retire its page-wide renderer | [101-calva-chunk-2-archive-dialog.md](active/101-calva-chunk-2-archive-dialog.md) |
 
 ### Planned
 

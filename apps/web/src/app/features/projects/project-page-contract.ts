@@ -32,7 +32,7 @@ export interface ProjectPageRendererInputs extends Record<string, unknown> {
   onProjectDataChange: () => void;
   /** Something on this page may have moved the work hierarchy — the column re-reads it. */
   onProjectHierarchyChange: () => void;
-  /** Navigate to the root Archive and land on its heading, without writing. */
+  /** Open the root recovery dialog in place, without writing. */
   onOpenArchive: (returnTo: HTMLElement) => void;
   /**
    * The canvas's layout picker chose a layout (Slice 85.5): the shell writes it through

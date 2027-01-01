@@ -247,7 +247,9 @@ test('MCP mutates the nested showcase and the open browser follows every aggrega
     expect((await requestApi.get<{ items: Array<{ reflection: { id: string } }> }>(`/api/projects/${SHOWCASE_ROOT}/journal`)).items.map(({ reflection: item }) => item.id)).toContain(reflectionId);
 
     await page.goto(`/projects/${SHOWCASE_ROOT}/pages/archive`);
-    await expect(page.locator('[data-archive-page]')).toBeVisible();
+    const recovery = page.locator('dialog[open][data-project-archive-dialog]');
+    await expect(page).toHaveURL(`/projects/${SHOWCASE_ROOT}/pages/home`);
+    await expect(recovery.locator('[data-archive-page]')).toBeVisible();
     const archived = await client.callTool({ name: 'archive_task', arguments: { taskId: createdTaskId } });
     expect(archived.isError).not.toBe(true);
     await expect(page.locator(`[data-archived-item][data-archived-id="${createdTaskId}"]`)).toBeVisible({ timeout: 15_000 });
@@ -266,12 +268,13 @@ test('MCP mutates the nested showcase and the open browser follows every aggrega
       arguments: { projectId: SHOWCASE_ROOT, kind: 'archive', enabled: false },
     });
     expect(disabled.isError).not.toBe(true);
-    // Archive is always visitable (Slice 74): hiding it from navigation leaves the reader where
-    // they are, and the page stays listed while it is current.
+    // Archive is recovery-only (Slice 101): the legacy enabled bit still exists for clients,
+    // but changing it must neither close the dialog nor create a navigation page.
     await expect.poll(async () => (await requestApi.get<Array<{ kind: string; enabled: boolean }>>(`/api/projects/${SHOWCASE_ROOT}/pages`)).find(({ kind }) => kind === 'archive')?.enabled).toBe(false);
-    await expect(page).toHaveURL(new RegExp(`/projects/${SHOWCASE_ROOT}/pages/archive$`));
-    await expect(page.locator('h1[data-page-heading]')).toBeVisible();
-    await expect(page.locator('[data-page-notice]')).toHaveCount(0);
+    await expect(page).toHaveURL(`/projects/${SHOWCASE_ROOT}/pages/home`);
+    await expect(page.locator('h1[data-page-heading]')).toHaveText('Home renovation');
+    await expect(recovery).toBeVisible();
+    await expect(page.locator('app-sidebar [data-nav-page="archive"]')).toHaveCount(0);
     const enabled = await client.callTool({
       name: 'set_project_page_enabled',
       arguments: { projectId: SHOWCASE_ROOT, kind: 'archive', enabled: true },
@@ -279,6 +282,10 @@ test('MCP mutates the nested showcase and the open browser follows every aggrega
     expect(enabled.isError).not.toBe(true);
     await expect(page.locator('app-sidebar [data-nav-page="archive"]')).toHaveCount(0);
     expect((await requestApi.get<Array<{ kind: string; enabled: boolean }>>(`/api/projects/${SHOWCASE_ROOT}/pages`)).find(({ kind }) => kind === 'archive')?.enabled).toBe(true);
+    await expect(recovery).toBeVisible();
+    await recovery.locator('[data-archive-close]').click();
+    await expect(recovery).toHaveCount(0);
+    await expect(page).toHaveURL(`/projects/${SHOWCASE_ROOT}/pages/home`);
   } finally {
     await client.close();
   }

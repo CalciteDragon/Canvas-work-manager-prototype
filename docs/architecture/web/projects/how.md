@@ -31,8 +31,8 @@ control (a full-size `.button`, or a workstream's whole `RestoreStatusChoice`) a
 name with no room beside it, so the name is never squeezed and the screen order is the Tab order; the facts follow as
 two muted lines (what it is, where from, its history link and how it was archived; then what comes back and where),
 parts joined by a decorative `·`, and a hairline divides items
-([decision](../../../decisions/2026-10-archive-is-always-visitable.md)). `.archive-page` sets no padding: the project
-track's is its one gutter. Archive retains its reading-width cap. Todos and Reflections fill the project track
+([decision](../../../decisions/2026-10-archive-is-always-visitable.md)). The `.archive-page` list
+adds no padding of its own inside the native dialog. Todos and Reflections fill the project track
 ([gutter decision](../../../decisions/2026-12-pages-keep-one-gutter.md)). Restore
 uses the canonical project, section, task or reflection write and then re-reads; independent
 archived children become visible only once their owner has returned. `ArchivePageStore.error()` is
@@ -231,10 +231,10 @@ focus, and dismissal falls back to a surviving row control or the heading.
 6. Live frames: progress re-reads on any frame naming the project; the record on
    `project.*`; sections through `refreshSections()` unless a write is in flight. A page action or
    transition frame is a `project.*` frame, so it reaches project-context refresh and page
-   resolution with no new case: undoing the enable that created a displayed page other than Archive,
-   or disabling it, returns to Home with the existing explanation — without the re-enable offer, because there is no
-   record left to switch on — while enabling or recreating one restores its tab and forces no
-   navigation. Archive remains rendered and only its navigation visibility changes. Task/reflection
+   resolution with no new case: undoing the enable that created a displayed page, or disabling it,
+   returns to Home with the existing explanation — without the re-enable offer, because there is no
+   record left to switch on — while enabling or recreating a displayable page restores its tab and forces
+   no navigation. Legacy Archive page records do not affect the modal. Task/reflection
    Add and Add Undo/Redo frames also re-resolve section existence because the row operation may
    own an implicit container; the
    tree on `rootProjectId`. Root pages re-read their projection on the same frames. Since Slice 39
@@ -449,7 +449,7 @@ clears it too. The frame's alert describes Collapse.
 | `MarkdownSourceEditor` | component | Presentational draft, Preview and Save/Cancel requests | [API](../../../api/components/MarkdownSourceEditor.html) |
 | `MarkdownDraftStore`, `MarkdownDraft` | injectable, interface | Session-only kept drafts by section id: `keep`, `take`, `forget` | [API](../../../api/injectables/MarkdownDraftStore.html) |
 | `ProgressStore`, `ReflectionsStore`, `TimelineStore` | injectables | Per-section stores | [API](../../../api/injectables/ProgressStore.html) |
-| `TodosPage`, `ArchivePage`, `ReflectionsPage` | components | Root pages | [API](../../../api/components/TodosPage.html) |
+| `TodosPage`, `ArchivePage`, `ReflectionsPage` | components | Root derived pages and modal recovery projection | [API](../../../api/components/TodosPage.html) |
 | `TodosPageStore`, `ArchivePageStore`, `ReflectionsPageStore` | injectables | Their stores | [API](../../../api/injectables/TodosPageStore.html) |
 | `ArchivedRegion` | component | Presentational archive list; labels domain-supplied recovery metadata, two-step guidance and the placement Restore actually produces | [API](../../../api/components/ArchivedRegion.html) |
 | `ShortcutFrame`, `ShortcutPicker`, `ShortcutStore` | components / injectable | Shortcuts on Home and Work canvases | [API](../../../api/components/ShortcutFrame.html) |
@@ -577,9 +577,9 @@ pnpm e2e                                # project-history (header Undo/Redo), we
   page; the canvas once drew another page's container because one did not.
 - **The re-created shell:** `/projects/:projectId` and `/projects/:projectId/pages/:pageKind`
   are two route configs, so a link between them makes the router replace the shell, and a shell
-  field is gone with the old instance. That is why `ArchiveFocusRequest` is root-scoped, the
-  place is keyed rather than cleared, and the handler disposer removes only its own shell's
-  handlers.
+  field is gone with the old instance. That is why the transient legacy Archive landing request is
+  root-scoped, the place is keyed rather than cleared, and the handler disposer removes only its own
+  shell's handlers.
 
 Plane containers use --plane-pane-background/filter or --plane-sheet-background/filter. Global token fallbacks resolve solid surfaces, and shared focus tokens draw every focus-visible outline. No spacing or layout rules change for Depth.
 
@@ -686,10 +686,10 @@ answers an archived root's two reads with no rows and `hiddenItemCount`; each st
 reflections, singular for one) above 0, else its ordinary sentence. One string helper rather than
 template branches, for the bundle ceiling. Going read-only closes an open task drawer through
 `TaskDrawerCoordinator.close()`. Rename and Parent (More › Edit details…) stay in the header. An
-archived root's Archive page says "Restore “X” above to bring its archived work back." instead of
-pointing at Settings, while `readOnly` holds, so the note leaves with the banner. Its choice keeps a
-picked status through a refreshed record of the same owner; a restore that lands after the route
-moved to another project moves no focus.
+archived root's Archive dialog tells the person to close it and restore the root from the banner or
+Settings; recovery remains blocked while the root is archived. Its choice keeps a picked status through
+a refreshed record of the same owner; a restore that lands after the route moved to another project
+moves no focus.
 
 All surfaces register with shared LiftStack; custom work/section creation dialogs retain
 their existing CDK traps and adopt the lift paint. The canvas releases section creation's
@@ -698,11 +698,14 @@ view. The shell provides TaskDrawerCoordinator
 and reserves --layout-drawer-width while desktop details are open. Task List sections own
 native opening and focus; no feature writes bypass the gateway.
 
-openArchive(returnTo) records the target URL in root-lived ArchiveFocusRequest.archiveUrl
-and navigates without a write. Root Archive resolves whether its page record is absent, hidden or
-shown; only its renderer accepts a nullable page id. Project details opens the same root recovery list in a native dialog without navigation. A rendered shell consumes the
-matching request once it draws `[data-archive-page]`, focusing the header's `h1[data-page-heading]` ("Archive", Q6 (i)); a different winning URL clears it. This explicit
-request survives shell replacement. Generic core route focus remains a fallback.
+`openArchive(returnTo)` opens the header-owned `ProjectArchiveDialog` without navigating or writing.
+The dialog uses `ArchivePage` with the root ID and a null page ID, retaining the root's read-only and
+pending-write guard. Only that modal renders recovery. A legacy root `/pages/archive` request replaces
+its URL with `/pages/home` and records a transient target in root-lived `ArchiveFocusRequest.archiveUrl`;
+a matching successful landing consumes it once, and a competing navigation or cancellation clears it.
+Legacy workstream Archive URLs still fall back to their canvas with guidance. Ordinary close restores
+focus to the opener or the header More button if it vanished; navigation, including ignored same-URL
+navigation, closes the modal without stealing the destination's focus.
 
 Archive restore toasts name the returned item's breadcrumb and page, with canonical Go to it and
 receipt Undo. A switched-off origin page gets explanatory copy and no Go to it. Project restore
@@ -718,7 +721,8 @@ choice of the row now at the restored row's place) or the heading.
 |---|---|---|---|
 | ProjectDetailsDialog | component | Single-commit project draft | [API](../../../api/components/ProjectDetailsDialog.html) |
 | ProjectArchiveConfirm | component | Modal archive confirmation; lists live workstreams and names them at the press | [API](../../../api/components/ProjectArchiveConfirm.html) |
-| ArchiveFocusRequest | injectable | Cross-shell Archive focus request | [API](../../../api/injectables/ArchiveFocusRequest.html) |
+| ArchiveFocusRequest | injectable | Transient legacy root Archive URL landing request | [API](../../../api/injectables/ArchiveFocusRequest.html) |
+| ProjectArchiveDialog | component | Root-wide native recovery modal, shared by every opener | [API](../../../api/components/ProjectArchiveDialog.html) |
 | ProjectLandingRequest | injectable | Cross-shell landing of a new workstream and its toast Undo (Slice 81) | [API](../../../api/injectables/ProjectLandingRequest.html) |
 
 
