@@ -40,6 +40,118 @@ describe('ProjectDetailsDialog — one commit (§26)', () => {
     expect(closed).toHaveBeenCalledOnce();
   });
 
+  it('chooses an icon draft without writing until Save, and writes only the icon', async () => {
+    const { fixture, save } = await render({ icon: '🌱' });
+    const query = (selector: string) => fixture.nativeElement.querySelector(selector) as HTMLElement;
+    expect(query('[data-emoji-picker-open]').textContent).toContain('🌱');
+    query('[data-emoji-picker-open]').click(); fixture.detectChanges(); await fixture.whenStable();
+    expect(document.activeElement).toBe(query('[data-emoji-search]'));
+    query('[data-emoji-choice][aria-label="Rocket"]').click(); fixture.detectChanges(); await fixture.whenStable();
+    expect(query('[data-emoji-picker-open]').textContent).toContain('🚀');
+    expect(query('[data-emoji-search]')).toBeNull();
+    expect(document.activeElement).toBe(query('[data-emoji-picker-open]'));
+    expect(save).not.toHaveBeenCalled();
+    await fixture.componentInstance.submit(new Event('submit'));
+    expect(save).toHaveBeenCalledExactlyOnceWith({ icon: '🚀' });
+  });
+
+  it('clears an explicit icon to null, while choosing a default already in use writes nothing', async () => {
+    const explicit = await render({ icon: '🌱' });
+    const clear = (fixture: typeof explicit.fixture) => {
+      fixture.nativeElement.querySelector('[data-emoji-picker-open]').click(); fixture.detectChanges();
+      fixture.nativeElement.querySelector('[data-emoji-default]').click(); fixture.detectChanges();
+    };
+    clear(explicit.fixture);
+    await explicit.fixture.componentInstance.submit(new Event('submit'));
+    expect(explicit.save).toHaveBeenCalledExactlyOnceWith({ icon: null });
+    TestBed.resetTestingModule();
+    const implicit = await render();
+    clear(implicit.fixture);
+    await implicit.fixture.componentInstance.submit(new Event('submit'));
+    expect(implicit.save).not.toHaveBeenCalled();
+  });
+
+  it('an icon-only change is a real dirty draft, Cancel asks before discarding and failure keeps it', async () => {
+    const { fixture, save } = await render({ icon: '🌱' });
+    const el = fixture.nativeElement as HTMLElement;
+    (el.querySelector('[data-emoji-picker-open]') as HTMLElement).click(); fixture.detectChanges();
+    (el.querySelector('[data-emoji-choice][aria-label="Rocket"]') as HTMLElement).click(); fixture.detectChanges();
+    fixture.componentInstance.requestClose(); fixture.detectChanges();
+    expect(el.querySelector('[data-project-discard-confirm]')).not.toBeNull();
+    expect(save).not.toHaveBeenCalled();
+    fixture.componentInstance.keepEditing(); fixture.detectChanges();
+    save.mockResolvedValue(false);
+    await fixture.componentInstance.submit(new Event('submit')); fixture.detectChanges();
+    expect(el.querySelector('[data-emoji-picker-open]')?.textContent).toContain('🚀');
+    expect(el.querySelector('[data-project-details-error]')).not.toBeNull();
+  });
+
+  it('updates untouched icon from live data, retains a dirty choice, and preserves legacy values on other edits', async () => {
+    const { fixture, save } = await render({ icon: 'legacy custom icon' });
+    const query = (selector: string) => fixture.nativeElement.querySelector(selector) as HTMLElement;
+    expect(query('[data-emoji-picker-open]').textContent).toContain('legacy custom icon');
+    fixture.componentRef.setInput('project', { ...fixture.componentInstance.project(), icon: '💻' });
+    fixture.detectChanges(); await fixture.whenStable();
+    expect(query('[data-emoji-picker-open]').textContent).toContain('💻');
+    query('[data-emoji-picker-open]').click(); fixture.detectChanges();
+    query('[data-emoji-choice][aria-label="Rocket"]').click(); fixture.detectChanges();
+    fixture.componentRef.setInput('project', { ...fixture.componentInstance.project(), icon: '🌱' });
+    fixture.detectChanges(); await fixture.whenStable();
+    expect(query('[data-emoji-picker-open]').textContent).toContain('🚀');
+    fixture.componentInstance.name.set('Renamed');
+    await fixture.componentInstance.submit(new Event('submit'));
+    expect(save).toHaveBeenCalledExactlyOnceWith({ name: 'Renamed', icon: '🚀' });
+    TestBed.resetTestingModule();
+    const untouched = await render({ icon: 'legacy custom icon' });
+    untouched.fixture.componentInstance.name.set('Renamed');
+    await untouched.fixture.componentInstance.submit(new Event('submit'));
+    expect(untouched.save).toHaveBeenCalledExactlyOnceWith({ name: 'Renamed' });
+  });
+
+  it('composing Escape in Name does not dismiss Details or the picker', async () => {
+    const { fixture } = await render();
+    const el = fixture.nativeElement as HTMLElement;
+    const name = el.querySelector<HTMLInputElement>('[data-project-rename-input]')!;
+    const closed = vi.fn(); fixture.componentInstance.closed.subscribe(closed);
+    const composingEscape = () => name.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', isComposing: true, bubbles: true, cancelable: true }));
+    composingEscape(); fixture.detectChanges();
+    expect(closed).not.toHaveBeenCalled();
+    el.querySelector<HTMLButtonElement>('[data-emoji-picker-open]')!.click(); fixture.detectChanges();
+    composingEscape(); fixture.detectChanges();
+    expect(el.querySelector('[data-emoji-panel]')).not.toBeNull(); expect(closed).not.toHaveBeenCalled();
+  });
+
+  it('Escape closes only the picker even when focus moved back to the Name field', async () => {
+    const { fixture } = await render();
+    const el = fixture.nativeElement as HTMLElement;
+    const opener = el.querySelector<HTMLButtonElement>('[data-emoji-picker-open]')!;
+    const name = el.querySelector<HTMLInputElement>('[data-project-rename-input]')!;
+    const closed = vi.fn(); fixture.componentInstance.closed.subscribe(closed);
+    opener.click(); fixture.detectChanges(); await fixture.whenStable();
+    const search = el.querySelector<HTMLInputElement>('[data-emoji-search]')!;
+    search.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    fixture.detectChanges(); await fixture.whenStable();
+    expect(el.querySelector('[data-emoji-panel]')).toBeNull();
+    expect(document.activeElement).toBe(opener);
+    expect(closed).not.toHaveBeenCalled();
+    opener.click(); fixture.detectChanges(); name.focus();
+    name.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    fixture.detectChanges(); await fixture.whenStable();
+    expect(el.querySelector('[data-emoji-panel]')).toBeNull();
+    expect(document.activeElement).toBe(opener);
+    expect(closed).not.toHaveBeenCalled();
+    opener.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    expect(closed).toHaveBeenCalledOnce();
+  });
+
+  it('uses the existing kind-specific default for a user-created page and a work item', async () => {
+    const page = await render({ kind: 'subproject', parentProjectId: 'project-root', basePage: true });
+    expect(page.fixture.nativeElement.querySelector('[data-emoji-picker-open]').textContent).toContain('📄');
+    TestBed.resetTestingModule();
+    const work = await render({ kind: 'subproject', parentProjectId: 'project-root' });
+    expect(work.fixture.nativeElement.querySelector('[data-emoji-picker-open]').textContent).toContain('🧩');
+  });
+
   it('sends only changed fields and preserves the draft after a refusal', async () => {
     const { fixture, save } = await render();
     save.mockResolvedValue(false);

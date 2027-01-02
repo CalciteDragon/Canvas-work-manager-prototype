@@ -8,13 +8,14 @@ import { LiftStack } from '../../shared/lifts/lift-stack';
 import { FailureMessage } from '../../shared/feedback/failure-message';
 import { writeFailure, type Failure } from '../../shared/feedback/failure';
 import { DateField, PARTIAL_DATE_SENTENCE } from '../../shared/controls/date-field';
+import { ProjectEmojiPicker } from './project-emoji-picker';
 
 const notSavedSentence = (name: string): string => `Couldn’t save the details of “${name}”.`;
 
 /** A single-commit project details draft with field-level live refresh and guarded dismissal. */
 @Component({
   selector: 'app-project-details-dialog',
-  imports: [FailureMessage, DateField],
+  imports: [FailureMessage, DateField, ProjectEmojiPicker],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './project-details-dialog.html',
   styleUrl: './project-details-dialog.scss',
@@ -22,7 +23,7 @@ const notSavedSentence = (name: string): string => `Couldn’t save the details 
 export class ProjectDetailsDialog {
   readonly project = input.required<Project>();
   readonly opener = input.required<HTMLElement>();
-  readonly save = input.required<(patch: Pick<UpdateProjectInput, 'name' | 'description' | 'targetDate'>) => Promise<boolean>>();
+  readonly save = input.required<(patch: Pick<UpdateProjectInput, 'name' | 'description' | 'targetDate' | 'icon'>) => Promise<boolean>>();
   /** The header's project write failure (Slice 78): its sentence here, the reason under Details. */
   readonly writeError = input<Failure | null>(null);
   readonly openArchiveRequested = output<HTMLElement>();
@@ -30,6 +31,8 @@ export class ProjectDetailsDialog {
   readonly name = signal('');
   readonly description = signal('');
   readonly targetDate = signal('');
+  readonly icon = signal<string | null>(null);
+  readonly fallbackIcon = computed(() => this.project().basePage ? '📄' : this.isWorkUnit() ? '🧩' : '📁');
   readonly pending = signal(false);
   readonly discarding = signal(false);
   /**
@@ -50,9 +53,10 @@ export class ProjectDetailsDialog {
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   /** Slice 85.2 R22: the day-first field, read at Save. */
   private readonly dateField = viewChild(DateField);
+  private readonly emojiPicker = viewChild(ProjectEmojiPicker);
   private readonly injector = inject(Injector);
   private readonly stack = inject(LiftStack);
-  private base = { name: '', description: '', targetDate: '' };
+  private base = { name: '', description: '', targetDate: '', icon: null as string | null };
   private initialized = false;
   private destroyed = false;
   private finished = false;
@@ -69,6 +73,11 @@ export class ProjectDetailsDialog {
             this[field].set(fresh[field]);
             this.base[field] = fresh[field];
           }
+        }
+        const freshIcon = project.icon ?? null;
+        if (!this.initialized || this.icon() === this.base.icon) {
+          this.icon.set(freshIcon);
+          this.base.icon = freshIcon;
         }
         this.initialized = true;
       });
@@ -91,6 +100,11 @@ export class ProjectDetailsDialog {
   setField(field: 'name' | 'description', event: Event): void {
     if (this.pending()) return;
     this[field].set((event.target as HTMLInputElement).value);
+  }
+
+  /** The picker only changes the draft; Save commits it with the other edited fields. */
+  setIcon(icon: string | null): void {
+    if (!this.pending()) this.icon.set(icon);
   }
 
   /** A picked or committed date. */
@@ -163,7 +177,11 @@ export class ProjectDetailsDialog {
   }
 
   keydown(event: KeyboardEvent): void {
-    if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); this.requestClose(); }
+    if (event.key === 'Escape') {
+      if (event.isComposing || event.keyCode === 229) { event.stopPropagation(); return; }
+      event.preventDefault(); event.stopPropagation();
+      if (!this.emojiPicker()?.closeIfOpen()) this.requestClose();
+    }
   }
 
   backdrop(event: MouseEvent): void {
@@ -172,11 +190,12 @@ export class ProjectDetailsDialog {
     if (event.target === dialog && (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom)) this.requestClose();
   }
 
-  private patch(): Pick<UpdateProjectInput, 'name' | 'description' | 'targetDate'> {
-    const patch: Pick<UpdateProjectInput, 'name' | 'description' | 'targetDate'> = {};
+  private patch(): Pick<UpdateProjectInput, 'name' | 'description' | 'targetDate' | 'icon'> {
+    const patch: Pick<UpdateProjectInput, 'name' | 'description' | 'targetDate' | 'icon'> = {};
     if (this.name().trim() !== this.base.name) patch.name = this.name().trim();
     if (this.description().trim() !== this.base.description) patch.description = this.description().trim() || null;
     if (this.targetDate() !== this.base.targetDate) patch.targetDate = this.targetDate() || null;
+    if (this.icon() !== this.base.icon) patch.icon = this.icon();
     return patch;
   }
 

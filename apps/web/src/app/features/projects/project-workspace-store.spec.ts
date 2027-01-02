@@ -104,6 +104,25 @@ describe('ProjectWorkspaceStore — the project context (§23, §26)', () => {
     expect(reporter.reports()).toHaveLength(1);
   });
 
+  it('paints and commits icon changes with the same receipt, clears null and rolls back a refused icon', async () => {
+    const reporter = provideRecordingReporter();
+    const { store, gateway } = storeWith({ projects: renovation() });
+    await store.load('project-renovation' as ProjectId);
+    const original = store.project()?.icon;
+    const pending = store.saveDetails({ icon: '🚀' });
+    expect(store.project()?.icon).toBe('🚀');
+    expect(await pending).toBe(true);
+    expect(gateway.argumentTo('projects.update')).toEqual({ id: 'project-renovation', input: { icon: '🚀' } });
+    expect(reporter.reports()).toHaveLength(1);
+    expect(await store.saveDetails({ icon: null })).toBe(true);
+    expect(store.project()?.icon).toBeUndefined();
+    gateway.projects.update = async () => { throw new Error('Icon refused'); };
+    expect(await store.saveDetails({ icon: '🌱' })).toBe(false);
+    expect(store.project()?.icon).toBeUndefined();
+    expect(store.writeError()).toEqual({ sentence: 'Couldn’t change the icon of “Home renovation”. Try again.', reason: 'Icon refused' });
+    expect(original).not.toBe('🚀');
+  });
+
   it('reverts all optimistic details on failure and clears the dismissed dialog error', async () => {
     const { store, gateway } = storeWith({ projects: renovation() });
     await store.load('project-renovation' as ProjectId);

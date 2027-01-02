@@ -63,6 +63,8 @@ schema-version-6 converter was removed in Slice 66.
   description and progress), and Undo and Redo, labelled, take the last row; above 48rem history sits
   on the name row before More (Slice 81, Q10 (a); Slice 85.1 R9, R17); the
   native menu, single-commit details draft and archive confirmation, with focus returned to More.
+  Slice 103 adds `ProjectEmojiPicker` inside the Details draft for root projects, user-created
+  base pages and work items, using the existing optional project icon field.
   Base pages offer Make workstream in More. Status, progress and dates appear after promotion.
   The facts, More, edit dialog and removal toasts open `ProjectArchiveDialog`, a native modal that
   renders `ArchivePage` against the root ID, including from a child. Opening does not navigate or

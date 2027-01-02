@@ -1484,6 +1484,15 @@ is saved; Clear empties the field even after a partial entry ([decision](docs/de
 *Amended 2026-12-04, Slice 84:* the sentence's example reads "such as 4 Sep 2026.", the product's one form for a date
 ([decision](docs/decisions/2026-12-dates-read-one-way.md)).
 
+*Amended 2027-01-02, Slice 103:* Edit details includes Icon for projects, user-created base pages
+and work items. A searchable inline palette within the same modal offers common emoji, default
+clearing, and one pasted/native-keyboard standard emoji on engines supporting Unicode RGI emoji
+strings (older engines accept listed choices). Selection remains draft-only until Save; the existing
+changed-only PATCH, history, Undo/Redo and failure/discard behavior apply. Existing legacy icon
+strings are preserved unless intentionally changed. The header and project navigation reflect a saved
+icon; built-in page navigation retains app-owned monochrome marks. Escape closes the picker before
+Details, with focus returned to its opener; composing keyboard events do not close or commit it.
+
 ## Two kinds of project
 
 *Terminology correction, Slice 60 (2026-09-30).* People and agents call the nested

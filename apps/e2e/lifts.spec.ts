@@ -187,8 +187,18 @@ for (const theme of ['dark', 'light'] as const) {
         await expect(page.locator('[data-project-name]')).toHaveText('Home renovation');
         const brief = page.locator('[data-section-item][data-section-id="section-project-renovation-brief"]');
         await brief.locator('[data-section-remove]').click();
-        await page.locator('[data-toast]:popover-open [data-open-archive]').click();
-        await expect(page.locator('h1[data-page-heading]')).toBeFocused();
+        // Slice 101 replaced the archive page with one native modal; focus stays inside
+        // recovery until it closes, then returns to the removal toast on the same canvas.
+        const archiveOpener = page.locator('[data-toast]:popover-open [data-open-archive]');
+        await archiveOpener.click();
+        const recovery = page.locator('dialog[open][data-project-archive-dialog]');
+        await expect(recovery).toHaveCount(1);
+        await expect(recovery.locator('[data-archive-close]')).toBeFocused();
+        await expect(recovery.locator('[data-archived-id="section-project-renovation-brief"]')).toBeVisible();
+        await expect(page).toHaveURL(new RegExp(`/projects/${ROOT}$`));
+        await recovery.locator('[data-archive-close]').click();
+        await expect(recovery).toHaveCount(0);
+        await expect(archiveOpener).toBeFocused();
 
         await page.goto(`/projects/${ROOT}`);
         // Slice 81: the tree's Kitchen link. At 375 the tree is in the drawer, and a chosen link closes

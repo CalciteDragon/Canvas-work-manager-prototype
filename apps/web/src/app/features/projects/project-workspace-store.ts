@@ -44,6 +44,7 @@ const projectWriteSentence = (input: UpdateProjectInput, name: string): string =
     : input.name !== undefined ? 'rename'
     : input.status !== undefined ? 'change the status of'
     : input.description !== undefined ? 'change the description of'
+    : input.icon !== undefined ? 'change the icon of'
     : input.projectLayoutMode !== undefined ? 'change the layout of'
     : 'change the date of';
   return `Couldn’t ${verb} “${name}”.`;
@@ -477,13 +478,15 @@ export class ProjectWorkspaceStore {
   }
 
   /** Commits the details dialog's changed fields together as one optimistic project write. */
-  saveDetails(patch: Pick<UpdateProjectInput, 'name' | 'description' | 'targetDate'>): Promise<boolean> {
+  saveDetails(patch: Pick<UpdateProjectInput, 'name' | 'description' | 'targetDate' | 'icon'>): Promise<boolean> {
     if (Object.keys(patch).length === 0) return Promise.resolve(true);
     return this.writeProject(patch, (project) => {
       const next = { ...project };
       if (patch.name !== undefined) next.name = patch.name;
       if (patch.description === null) delete next.description;
       else if (patch.description !== undefined) next.description = patch.description;
+      if (patch.icon === null) delete next.icon;
+      else if (patch.icon !== undefined) next.icon = patch.icon;
       if (patch.targetDate === null) delete next.targetDate;
       else if (patch.targetDate !== undefined) next.targetDate = patch.targetDate;
       return next;

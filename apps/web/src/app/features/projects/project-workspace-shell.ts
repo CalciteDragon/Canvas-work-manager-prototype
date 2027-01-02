@@ -168,7 +168,7 @@ export class ProjectWorkspaceShell {
   readonly drawerCoordinator = inject(TaskDrawerCoordinator);
   private readonly lifts = inject(LiftStack);
   private releaseWorkLift: (() => void) | null = null;
-  readonly saveDetails = (patch: Pick<UpdateProjectInput, 'name' | 'description' | 'targetDate'>): Promise<boolean> => this.store.saveDetails(patch);
+  readonly saveDetails = (patch: Pick<UpdateProjectInput, 'name' | 'description' | 'targetDate' | 'icon'>): Promise<boolean> => this.store.saveDetails(patch);
   readonly clearWriteError = (): void => this.store.clearWriteError();
   readonly archiveProject = (workstreamIds: ProjectId[]): Promise<boolean> => this.confirmArchive(workstreamIds);
   private readonly router = inject(Router);

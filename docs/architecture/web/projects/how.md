@@ -601,13 +601,22 @@ Plane containers use --plane-pane-background/filter or --plane-sheet-background/
 
 ProjectHeader owns the native More popover and defers ProjectDetailsDialog and
 ProjectArchiveConfirm until requested. ProjectMoreMenu supplies menu/radio semantics and
-shared keyboard movement. Status commits immediately; Edit details opens a three-field draft
+shared keyboard movement. Status commits immediately; Edit details opens a four-field draft
 with one Save. ProjectWorkspaceStore.saveDetails uses its existing optimistic project write,
-sending only changed name/description/date fields in one PATCH. Clean fields follow refreshes;
+sending only changed name/description/date/icon fields in one PATCH. Clean fields follow refreshes;
 dirty fields retain their base. Unchanged Save closes without writing, blank name refuses,
 dirty dismissal asks Discard changes, and a failed Save keeps the draft and one dialog alert
 (`data-project-details-error`, an inline `FailureMessage`: the blank-name refusal describes the
 name field, a failed save describes Save and keeps its reason under Details).
+Slice 103's `ProjectEmojiPicker` is a draft-only child of Details: a local categorized and searchable
+palette, bounded responsive scroll, labelled native buttons, default clearing (`null`), and a custom
+input validated as one standardized RGI emoji string (listed choices only on older engines).
+The child emits a string or null; Details holds the draft and `saveDetails` paints the existing icon
+field optimistically via its normal guarded write/history path. No API, contract or storage change.
+Existing icon values outside the palette remain untouched unless explicitly replaced. The inline
+picker returns focus to its opener and intercepts Escape before the Details modal; search/custom
+Enter cannot submit the outer form and composing Escape/Enter do not dismiss or select.
+
 Discard clears that error before the header returns. Archive confirmation uses the existing
 archive callback, keeps header Undo and returns focus to More, including refusal.
 

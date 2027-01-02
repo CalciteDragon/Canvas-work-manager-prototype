@@ -60,7 +60,7 @@ export class ProjectHeader {
   readonly writeError = input<Failure | null>(null);
   /** The current page's name when it is not the project's own (a root's Todos, Archive or Reflections); `null` names the project (Q6 (i)). */
   readonly heading = input<string | null>(null);
-  readonly saveDetails = input<(patch: Pick<UpdateProjectInput, 'name' | 'description' | 'targetDate'>) => Promise<boolean>>(async () => false);
+  readonly saveDetails = input<(patch: Pick<UpdateProjectInput, 'name' | 'description' | 'targetDate' | 'icon'>) => Promise<boolean>>(async () => false);
   readonly confirmArchive = input<(workstreamIds: ProjectId[]) => Promise<boolean>>(async () => false);
   readonly clearWriteError = input<() => void>(() => {});
 

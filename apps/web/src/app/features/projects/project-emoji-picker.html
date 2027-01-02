@@ -1,0 +1,51 @@
+<div class="emoji-picker" (keydown)="keydown($event)">
+  <button #opener data-emoji-picker-open class="button" type="button" [disabled]="pending()"
+    [attr.aria-expanded]="open()" [attr.aria-controls]="open() ? pickerId : null"
+    [attr.aria-label]="(open() ? 'Close emoji picker' : 'Choose emoji') + ', current ' + currentName()"
+    (click)="toggle()">
+    <span class="emoji-picker__current" aria-hidden="true">{{ shown() }}</span>
+    {{ open() ? 'Close picker' : 'Choose emoji' }}
+  </button>
+  @if (open()) {
+    <div class="emoji-picker__panel" [id]="pickerId" role="group" aria-label="Emoji picker" data-emoji-panel>
+      <label class="control-label emoji-picker__field">
+        Search emoji
+        <input #searchField data-emoji-search type="search" class="field" autocomplete="off"
+          placeholder="Search, e.g. rocket" [value]="search()" [disabled]="pending()"
+          (input)="setSearch($event)" (keydown)="searchKeydown($event)" />
+      </label>
+      <button data-emoji-default type="button" class="button button--ghost" [disabled]="pending()"
+        [attr.aria-pressed]="value() === null" (click)="choose(null)">
+        <span aria-hidden="true">{{ fallback() }}</span> Use default icon
+      </button>
+      <div class="emoji-picker__choices" data-emoji-list role="region" aria-label="Emoji choices" tabindex="0">
+        @for (group of groups(); track group.name) {
+          <p class="emoji-picker__category">{{ group.name }}</p>
+          <div class="emoji-picker__grid" role="group" [attr.aria-label]="group.name">
+            @for (option of group.choices; track option.glyph) {
+              <button type="button" class="icon-button emoji-picker__option" [attr.data-emoji-choice]="option.glyph"
+                [attr.aria-label]="option.name" [title]="option.name" [attr.aria-pressed]="value() === option.glyph"
+                [disabled]="pending()" (click)="choose(option.glyph)">
+                <span aria-hidden="true">{{ option.glyph }}</span>
+              </button>
+            }
+          </div>
+        } @empty {
+          <p data-emoji-empty class="emoji-picker__note" role="status">No matching emoji.</p>
+        }
+      </div>
+      <label class="control-label" [for]="customId">Paste or type another emoji</label>
+      <div class="emoji-picker__custom">
+        <input data-emoji-custom [id]="customId" class="field" type="text" autocomplete="off"
+          [value]="custom()" [disabled]="pending()" [attr.aria-invalid]="invalidCustom() ? 'true' : null"
+          [attr.aria-describedby]="invalidCustom() ? errorId : null"
+          (input)="setCustom($event)" (keydown)="customKeydown($event)" />
+        <button data-emoji-custom-use type="button" class="button" [disabled]="pending() || !custom().trim()"
+          (click)="chooseCustom()">Use emoji</button>
+      </div>
+      @if (invalidCustom()) {
+        <p data-emoji-custom-error class="field-status field-status--failed" [id]="errorId" role="alert">{{ customError }}</p>
+      }
+    </div>
+  }
+</div>

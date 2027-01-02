@@ -1,0 +1,56 @@
+:host { display: block; min-inline-size: 0; }
+.emoji-picker { min-inline-size: 0; }
+.emoji-picker__current {
+  font-size: var(--font-size-xl);
+  max-inline-size: var(--size-hit-target);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.emoji-picker__panel {
+  display: grid;
+  gap: var(--space-2);
+  margin-block-start: var(--space-3);
+  min-inline-size: 0;
+}
+.emoji-picker__field {
+  display: grid;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+.emoji-picker__panel .field {
+  min-inline-size: 0;
+  inline-size: 100%;
+  box-sizing: border-box;
+}
+.emoji-picker__panel > .button { justify-self: start; }
+.emoji-picker__choices {
+  max-block-size: 32dvh;
+  overflow-y: auto;
+  overscroll-behavior-block: contain;
+  padding: var(--space-1);
+  min-inline-size: 0;
+}
+.emoji-picker__category {
+  margin: var(--space-2) 0 var(--space-1);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-muted);
+}
+.emoji-picker__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--size-hit-target), 1fr));
+  gap: var(--space-1);
+}
+.emoji-picker__option {
+  inline-size: 100%;
+  block-size: var(--size-hit-target);
+  font-size: var(--font-size-xl);
+}
+.emoji-picker__custom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.emoji-picker__custom .field { flex: 1 1 var(--size-hit-target); }
+.emoji-picker__note { color: var(--color-text-muted); margin: 0; }

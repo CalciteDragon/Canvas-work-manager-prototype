@@ -45,3 +45,9 @@ in a fresh comb.
 themes at 1440 and at 375 on touch, and kept the three removal marks as shown: removing a section
 is a danger tool with the remove-section mark, deleting a task a quiet trash tool, and removing a
 shortcut a neutral unlink tool. No mark changed. Confidence in the marks is now high.
+
+**Amendment (2027-01-02, Slice 103 candidate).** The picker concerns only the existing user-content
+icon field on root projects, user-created base pages and work items. Fixed app page marks remain
+monochrome SVG. A curated local palette and validated native/pasted emoji avoid a new icon provider
+or dependency; older engines without RGI string-property support accept the listed choices. Default
+clears the field, not the structural navigation marks. This is pending owner visual review.
