@@ -45,10 +45,14 @@ for (const touch of [false, true]) {
       await expect(toast(page)).toBeVisible();
       const count = writes.length;
       await toast(page).getByRole('button', { name: 'Open archive', exact: true }).click();
-      // The archived region below carries its own Archive heading once anything is archived.
-      await expect(page.locator('h1[data-page-heading]')).toBeFocused();
+      const recovery = page.locator('dialog[open][data-project-archive-dialog]');
+      await expect(page).toHaveURL(kitchen);
+      await expect(recovery).toBeVisible();
+      await expect(recovery.locator('[data-archive-close]')).toBeFocused();
       expect(writes).toHaveLength(count);
-      await page.goto(kitchen);
+      await recovery.locator('[data-archive-close]').click();
+      await expect(recovery).toHaveCount(0);
+      await expect(page).toHaveURL(kitchen);
       await expect(page.locator('[data-history-undo]')).toHaveAttribute('aria-label', latest!);
     });
 
@@ -87,9 +91,19 @@ test('hidden Archive directly loads for Alex and Sam without a write', async ({ 
     if (process.env['UX_STATIC_ORIGIN']) await configureContext(context);
     await context.addInitScript(persona => localStorage.setItem('cwm.prototype.persona', persona), persona);
     const page = await context.newPage();
+    const writes: string[] = [];
+    page.on('request', request => { if (['POST', 'PATCH', 'DELETE'].includes(request.method()) && request.url().includes('/api/')) writes.push(request.url()); });
     await page.goto(`/projects/${project.id}/pages/archive`);
-    await expect(page.locator('[data-archive-page]')).toBeVisible();
-    await expect(page.locator('[data-page-notice]')).toHaveCount(0);
+    await expect(page).toHaveURL(`/projects/${project.id}/pages/home`);
+    const recovery = page.locator('dialog[open][data-project-archive-dialog]');
+    await expect(recovery.locator('[data-archive-page]')).toBeVisible();
+    await expect(recovery.locator('[data-archive-close]')).toBeFocused();
+    expect(writes).toHaveLength(0);
+    await recovery.locator('[data-archive-close]').click();
+    await expect(recovery).toHaveCount(0);
+    await expect(page).toHaveURL(`/projects/${project.id}/pages/home`);
+    await expect(page.locator('[data-page-notice]')).toContainText('Archive now opens in a dialog.');
+    expect(writes).toHaveLength(0);
     await context.close();
   }
 });
@@ -210,8 +224,12 @@ const starred: { row: string; route: string; act: (page: Page, mode: Mode) => Pr
       await dialog.getByRole('textbox', { name: 'Name', exact: true }).fill('Lighting');
       await press(dialog.getByRole('button', { name: 'Create', exact: true }), mode);
     } },
-  { row: 'Archive-page Restore', route: '/projects/project-renovation/pages/archive', message: /^Restored (“.+” to .+|.+ as .+)\.$/, expected: ['Undo', 'Dismiss'], focusInToast: true,
-    act: (page, mode) => press(page.locator('[data-archived-restore]:not([disabled]), [data-restore-action]:not([disabled])').first(), mode) },
+  { row: 'Archive-dialog Restore', route: '/projects/project-renovation/pages/archive', message: /^Restored (“.+” to .+|.+ as .+)\.$/, expected: ['Undo', 'Dismiss'], focusInToast: true,
+    act: async (page, mode) => {
+      const recovery = page.locator('dialog[open][data-project-archive-dialog]');
+      await expect(recovery).toBeVisible();
+      await press(recovery.locator('[data-archived-restore]:not([disabled]), [data-restore-action]:not([disabled])').first(), mode);
+    } },
   { row: 'Todos descendant task removal', route: '/projects/project-renovation/pages/todos', message: /^Removed .Choose appliance finishes.\.$/, expected: ['Undo', 'Open archive', 'Dismiss'], focusInToast: true,
     act: (page, mode) => press(page.locator('[data-todo-id="task-kitchen-appliances"] [data-todo-delete]'), mode) },
 ];

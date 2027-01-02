@@ -61,7 +61,7 @@ const placeProject = ({ id, name, status, basePage }: Project): PlaceProject =>
   ({ id, name, status, ...(basePage ? { basePage } : {}) });
 
 /**
- * Open archive's landing, until the Archive heading can take focus. Root-scoped rather than a
+ * A legacy Archive URL's canonical landing, until its root dialog can open. Root-scoped rather than a
  * shell field: `/projects/:projectId` and `/projects/:projectId/pages/:pageKind` are two route
  * configs, so moving between them makes the router re-create the shell, and a field would be
  * lost with the heading it meant to focus.
@@ -183,7 +183,6 @@ export class ProjectWorkspaceShell {
   private noticedFor: string | null = null;
   /** The navigation whose fallback notice was last read (82.3 R1.3). */
   private noticedNavigation: number | null = null;
-  private readonly archiveNavigationPendingState = signal(false);
   /** A single reconciliation key prevents a held summary from reloading forever. */
   private creationReconciliationKey: string | null = null;
   readonly workCreateOpen = signal(false);
@@ -248,7 +247,6 @@ export class ProjectWorkspaceShell {
   }
 
   readonly notice = this.noticeState.asReadonly();
-  readonly archiveNavigationPending = this.archiveNavigationPendingState.asReadonly();
   /** Only the creating actor's held project.add Redo can recover a missing route. */
   readonly creationRecovery = computed(() => {
     const summary = this.history.summary();
@@ -333,6 +331,7 @@ export class ProjectWorkspaceShell {
     return { ...context, readOnly, restoreBlocked: readOnly || this.store.projectWritePending() };
   });
 
+  private readonly header = viewChild(ProjectHeader);
   private readonly pageOutlet = viewChild(NgComponentOutlet);
   readonly canvasRendered = computed(() => this.rendered()?.component === ProjectCanvas);
   readonly outletInputs = computed(() => {
@@ -410,7 +409,7 @@ export class ProjectWorkspaceShell {
         ancestors: this.store.breadcrumbs().map(placeProject),
         current: placeProject(project),
         // Q5 (d): the root's own row opens its first page, so the tree lists the others.
-        pages: navigablePages(this.store.pages(), activeKind)
+        pages: navigablePages(this.store.pages())
           .filter(({ kind }) => kind !== canonicalPageKindFor(root.kind))
           .map(({ kind, label }) => ({ kind, label })),
         currentKind: activeKind,
@@ -528,11 +527,19 @@ export class ProjectWorkspaceShell {
       const resolution = this.resolution();
       if (resolution === null) return;
       if (resolution.outcome === 'redirect') {
+        const target = this.router.serializeUrl(this.router.createUrlTree(resolution.to));
         void this.router.navigate(resolution.to, {
           replaceUrl: true,
           state: {
             pageNotice: resolution.reason,
           } satisfies PageNoticeState,
+        }).then(landed => {
+          // Only a successful legacy redirect may open recovery. Do not persist the request in
+          // browser history, and do not let a competing navigation open it on a different canvas.
+          if (resolution.openArchive && landed && !this.destroyed && this.router.url === target) {
+            this.archiveFocus.archiveUrl.set(target);
+            this.focusArchiveLanding();
+          }
         });
         return;
       }
@@ -676,35 +683,19 @@ export class ProjectWorkspaceShell {
     void this.store.setTargetDate(targetDate);
   }
 
-  async openArchive(returnTo?: HTMLElement): Promise<void> {
-    if (this.archiveNavigationPendingState()) return;
-    this.archiveNavigationPendingState.set(true);
-    try {
-      const root = this.store.root();
-      if (root !== null) {
-        const target = ['/projects', root.id, 'pages', 'archive'];
-        this.archiveFocus.archiveUrl.set(this.router.serializeUrl(this.router.createUrlTree(target)));
-        if (await this.router.navigate(target)) {
-          this.focusArchiveLanding();
-          return;
-        }
-        this.archiveFocus.archiveUrl.set(null);
-      }
-      if (returnTo) new LiftFocus(returnTo, () => this.host.nativeElement.querySelector('[data-project-more]')).restore();
-    } finally {
-      this.archiveNavigationPendingState.set(false);
-    }
+  openArchive(returnTo?: HTMLElement): void {
+    const header = this.header();
+    if (header && this.archiveContext() !== null) header.openArchive(returnTo ?? header.moreButton().nativeElement);
   }
 
   private focusArchiveLanding(): void {
     const url = this.archiveFocus.archiveUrl();
-    if (url === null || this.router.url !== url) return;
-    // The header's h1 is the Archive heading only once this shell draws the Archive page (Q6 (i)).
-    if (this.host.nativeElement.querySelector('[data-archive-page]') === null) return;
-    const heading = this.host.nativeElement.querySelector<HTMLElement>('h1[data-page-heading]');
-    if (heading) { this.archiveFocus.archiveUrl.set(null); heading.focus(); }
+    if (url === null || this.router.url !== url || this.rendered()?.kind !== 'home') return;
+    const header = this.header();
+    if (!header || this.store.loadedFor() !== this.projectId() || !header.archiveContext()) return;
+    this.archiveFocus.archiveUrl.set(null);
+    this.openArchive(header.moreButton().nativeElement);
   }
-
   /**
    * §19: the store decided, the shell words it. A successful archive **stays on the archived
    * project's page** (Slice 41), which §31 keeps rendering, so the header's enabled Undo is the one

@@ -72,19 +72,25 @@ fixed user timestamp cannot establish when the owner signed up.
    The sidebar always renders Home, New project and the project tree. The project route publishes
    its current path through `NavigationContext`. `rootLevelOf` merges that path with the live read,
    retaining archived ancestors while current. For failed loads, `treePathOf` finds a known path
-   from the shell tree. A keyed effect opens each arriving path. Manual disclosures persist across
-   refreshes and across roots. `ProjectTreeItem` recursively renders pages and workstreams.
-   Only the active project's row offers Add page. Each root reserves two action slots so showing
-   or hiding the plus never moves the sidebar stack. The disclosure is above Add page; hover
-   and the current root's highlight cover both slots. Desktop layouts with a primary mouse use two slightly enlarged project action tracks, a little inner padding, and a small gap between project rows, even when the device also reports touch. Home, the Projects heading, and child pages keep the regular spacing. Touch-first layouts and the narrow drawer retain the larger targets. Only the row paints a hover highlight; the icon buttons keep their keyboard focus rings. A single decorative
-   sidebar fill slides to the current row after navigation and fits the full row. Reduced
+   from the shell tree. There are no disclosure buttons (Calva chunk 1): the rows that show their
+   children are exactly the current path (root, ancestors, current item), so selecting a project
+   opens it and selecting another closes it; a loading place keeps the last path for that frame.
+   `ProjectTreeItem` recursively renders pages and workstreams.
+   Only the active project's row offers Add page. Each root reserves its one action slot so showing
+   or hiding the plus never moves the sidebar stack; hover and the current root's highlight cover
+   it. Root names are semibold, and the open project sits on a quiet card with a hairline edge. Desktop layouts with a primary mouse use two slightly enlarged project action tracks, a little inner padding, and a small gap between project rows, even when the device also reports touch. Home, the Projects heading, and child pages keep the regular spacing. Touch-first layouts and the narrow drawer retain the larger targets. Only the row paints a hover highlight; the icon buttons keep their keyboard focus rings. A single decorative
+   sidebar fill slides to the current row after navigation and fits the full row. It inherits the
+   drawer's visibility, so the closed phone drawer never shows it. Reduced
    motion places it immediately; the current link's border, weight and semantics do not move. Project branches, nested branches and the new-project form share in-flow open/close motion, with no animation under reduced motion.
    `NavigationContext.openAddPage` forwards the
    request to the registered project route. A desktop dialog returns focus to the plus. In a
    drawer, `AppShell` closes the drawer before opening the dialog and returns focus to Menu.
    Account and Settings are pinned under the sidebar's scrolling project tree, including in the phone drawer.
    The persistent top bar builds its text breadcrumbs from the route and published project place.
-   Ancestors are links; the current leaf is text. Back and Forward traverse native page history
+   Ancestors are links; the current leaf is text. The project canvas also publishes the active
+   section (the one last focused or pressed in, or opened by a link) through
+   `NavigationContext.setActiveSection`; the path then ends at that section and its page becomes a
+   link (Calva chunk 1). Another page clears it; a fragment on the same page does not. Back and Forward traverse native page history
    (with a fallback on browsers without the Navigation API). Project jump links replace the current entry
    for the same project page, including between the root and explicit Home URLs. A different page or
    task-detail state still gets its own entry. In the narrow shell, long breadcrumb labels shrink
@@ -162,7 +168,7 @@ caller can move elsewhere on a commit.
 - [prototype-host / api](../../prototype-host/api/overview.md) and
   [live-updates](../../prototype-host/live-updates/overview.md) — over HTTP.
 - `@angular/core`, `router`, `common`.
-- `shared/components/icon` (slice 72) — the sidebar's New project plus, project disclosures and Add page.
+- `shared/components/icon` (slice 72) — the sidebar's New project plus and Add page.
   It imports nothing from `core`, `features` or `prototype`.
 - `shared/feedback` — `ToastSlot` ownership used by `ReceiptToast` and suppression in the phone
   navigation drawer; the shell renders `PinnedFailureSlot` inside `.workspace`, which finds that

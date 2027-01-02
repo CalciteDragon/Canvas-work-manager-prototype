@@ -259,6 +259,9 @@ test.describe('archive refusal and restore', () => {
   test('Archive and Settings restore through the same control', async ({ page }) => {
     const optionsOf = (select: Locator) => select.locator('option').allTextContents();
     await page.goto(`${ROOT}/pages/archive`);
+    await expect(page).toHaveURL(`${ROOT}/pages/home`);
+    const recovery = page.locator('dialog[open][data-project-archive-dialog]');
+    await expect(recovery).toBeVisible();
     const archiveRow = page.locator('[data-archived-item][data-archived-id="project-legacy"]');
     const archiveSelect = archiveRow.locator('select[data-restore-status]');
     await expect(archiveSelect).toHaveValue('active');
@@ -278,6 +281,8 @@ test.describe('archive refusal and restore', () => {
     await archive('project-legacy-child');
     await archive('project-legacy');
     await page.goto(`${ROOT}/pages/archive`);
+    await expect(page).toHaveURL(`${ROOT}/pages/home`);
+    await expect(recovery).toBeVisible();
     await expect(archiveSelect).toHaveValue('active');
     await archiveRow.locator('button[data-restore-action]').click();
     await expect(archiveRow).toHaveCount(0);

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { ProjectId, WorkspaceId } from '@cwm/contracts';
-import { addPage, addPageButton, openDisclosure, treePage, treePages, treeWork } from './project-tree';
+import { addPage, addPageButton, treePage, treePages, treeWork } from './project-tree';
 import { PROTOTYPE_HOST, api as requestApi, createProject, createRoot, seed, setClock } from './seed';
 
 /**
@@ -131,8 +131,8 @@ test('nested-projects is a coherent multi-page showcase across chronology, short
   await expect(treePage(page, 'home')).toHaveAttribute('aria-current', 'page');
   await expect(treePages(page)).toHaveCount(0);
   await expect(treeWork(page, 'project-kitchen')).toBeVisible();
-  await openDisclosure(page, 'project-kitchen');
-  await expect(treeWork(page, 'project-kitchen').locator('li[data-nav-work-id="project-cabinets"]')).toBeVisible();
+  // Calva chunk 1: a work item's children show only while it is on the current path.
+  await expect(treeWork(page, 'project-kitchen').locator('li[data-nav-work-id="project-cabinets"]')).toHaveCount(0);
   await expect(page.locator('[data-shortcut-frame]')).toHaveCount(4);
   await expect(page.locator('[data-section-item]')).toHaveCount(6);
 
@@ -223,7 +223,9 @@ test('nested-projects is a coherent multi-page showcase across chronology, short
   expect((await requestApi.get<{ status: string }>(`/api/projects/${SHOWCASE_LEGACY_CHILD}`)).status).toBe('active');
 
   await page.reload();
-  await expect(page.locator('[data-archive-page]')).toBeVisible();
+  await expect(page.locator('[data-archive-page]')).toHaveCount(0);
+  await page.locator('[data-facts-open-archive]').click();
+  await expect(page.locator('dialog[open][data-project-archive-dialog] [data-archive-page]')).toBeVisible();
   await expect(page.locator('[data-archived-item][data-archived-id="task-renovation-archived"]')).toHaveCount(0);
 });
 

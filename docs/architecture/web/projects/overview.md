@@ -1,8 +1,8 @@
 # Projects
 
-Root Archive now presents only the domain's currently restorable archived items, highest ready
-owner first. Restoring an owner can reveal independently archived children; blocked descendants
-are absent from the list. Archived-root recovery is in workspace Settings.
+Root Archive's native dialog presents only the domain's currently restorable archived items, highest
+ready owner first. Restoring an owner can reveal independently archived children; blocked descendants
+are absent from the list. Archived-root recovery is in workspace Settings or the archived banner.
 Archive recovery uses the root's status and the pending write guard even when opened from
 an archived child. The confirmation lists and counts base pages separately from workstreams.
 After a write the projection reports only a total, shown as items. Archive, Settings and the
@@ -14,9 +14,9 @@ also offers Undo of its exact receipt, including a descendant-owned write.
 
 `apps/web/src/app/features/projects` is the project workspace (§23, §26–§32): the shell
 that serves both project routes and registers the navigation tree's Add page handler, the header rendered once per project with its Undo and Redo, the page renderers — a section canvas for Home and
-for a subproject's work page, and the Todos, Archive and Reflections projections for a
-root — the section registry and its canvas types, shortcuts on Home and Work canvases, and the shared
-archive list. It is the largest feature and where most of the product learning happens.
+for a subproject's work page, and the Todos and Reflections projections for a root — the section
+registry and its canvas types, shortcuts on Home and Work canvases, and the root-wide Archive
+recovery dialog. It is the largest feature and where most of the product learning happens.
 
 **Code:** `apps/web/src/app/features/projects` and its `history/`, `pages/`, `sections/`,
 `shortcuts/`, `archived-region/` · **Tests:** `*.spec.ts` beside each file; stories for
@@ -33,9 +33,9 @@ schema-version-6 converter was removed in Slice 66.
 ## Responsibilities
 
 - `ProjectWorkspaceShell`: both §68 project routes; resolves the page positively (root,
-  navigable kind, renderable, and enabled except Archive) and falls back with a notice that survives the
-  redirect, leaving focus on a pressed tree link; a subproject opens on its work canvas. It
-  publishes its place to core's `NavigationContext` and registers `openAddPage` while mounted. The workspace is one grid track: header, notice,
+  navigable kind, renderable and enabled) and falls back with a notice that survives the redirect.
+  A subproject opens its work canvas; a legacy root Archive URL redirects to Home and opens recovery.
+  It publishes its place to core's `NavigationContext` and registers `openAddPage` while mounted. The workspace is one grid track: header, notice,
   renderer. After project
   creation Undo it renders creator-only recovery at the original project URL; if the history read
   fails while that project is missing, the unavailable state offers a generic Retry — but not
@@ -43,8 +43,8 @@ schema-version-6 converter was removed in Slice 66.
 - A project that is missing or not shared shows the shared unavailable layout, "This project
   isn’t available" with Go to Home and no id; any other failed project read is headed
   "Couldn’t load this project" with Try again and its reason under Details (Slice 78).
-- The shell provides `TaskDrawerCoordinator`, reserves desktop drawer width and keeps explicit
-  Archive-heading requests in root-lived `ArchiveFocusRequest` across shell replacement.
+- The shell provides `TaskDrawerCoordinator`, reserves desktop drawer width and keeps a transient
+  root-lived `ArchiveFocusRequest` to open the dialog once after a legacy root Archive URL redirects to Home.
 - `ProjectWorkspaceStore`: the project record, §39's progress, §26's writes, the `missing` state
   used by creation recovery, and the root's work tree — the things that describe the *project*
   rather than one page.
@@ -62,9 +62,9 @@ schema-version-6 converter was removed in Slice 66.
   on the name row before More (Slice 81, Q10 (a); Slice 85.1 R9, R17); the
   native menu, single-commit details draft and archive confirmation, with focus returned to More.
   Base pages offer Make workstream in More. Status, progress and dates appear after promotion.
-  The facts, More and the edit dialog open `ProjectArchiveDialog`, a native modal that renders
-  `ArchivePage` against the root ID, including when opened from a child. Closing it returns
-  focus to its opener and leaves the underlying details draft intact.
+  The facts, More, edit dialog and removal toasts open `ProjectArchiveDialog`, a native modal that
+  renders `ArchivePage` against the root ID, including from a child. Opening does not navigate or
+  write; closing keeps underlying drafts intact and returns focus to its opener or header More.
   Over live workstreams the confirmation lists them, nested, and a press names what it shows (Slice 80).
 - The Add page dialog accepts a name for a new base page, with draft retention
   on refusal. The form is `novalidate`: a blank name is refused beside the field with "Enter a
@@ -104,11 +104,11 @@ schema-version-6 converter was removed in Slice 66.
 - `SECTION_REGISTRY` and the section types: Markdown, Task List,
   Progress, Reflections, Timeline, Recent Activity — each its own folder inside
   `ProjectSectionFrame`.
-- The three root pages: `TodosPage`, `ArchivePage`, `ReflectionsPage`, each with its
-  store over the matching derived read. Todos owns its own task rows and Remove task writes;
-  Todos and Archive link descendant owners to their header controls. After a committed
-  Remove task, Todos confirms with receipt Undo and root Archive access in its own toast;
-  workstream Complete and Archive Restore use the same shared feedback slot.
+- `TodosPage` and `ReflectionsPage` are the root's derived read pages. `ArchivePage` is the
+  root-wide recovery projection mounted only inside `ProjectArchiveDialog`. Todos owns its own
+  task rows and Remove task writes; Todos and Archive link descendant owners to their header
+  controls. After a committed Remove task, Todos confirms with receipt Undo and root Archive
+  access in its own toast; workstream Complete and Archive Restore use the same shared feedback slot.
 - Shortcuts on a canonical page (Home or a workstream's Work): `ShortcutFrame` (read-only source content), `ShortcutPicker`,
   `ShortcutStore`.
 - The canvas's `ReceiptToast`: removal acknowledgement and Undo, Open archive for a listed

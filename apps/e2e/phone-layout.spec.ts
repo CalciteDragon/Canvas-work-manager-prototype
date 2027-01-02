@@ -219,7 +219,7 @@ for (const theme of THEMES) {
     for (const [label, path, ready] of [
       ['project canvas', '/projects/project-renovation', '[data-section-canvas]'],
       ['Todos', '/projects/project-renovation/pages/todos', 'h1[data-page-heading]'],
-      ['Archive', '/projects/project-renovation/pages/archive', '[data-archive-count]'],
+      ['Archive dialog', '/projects/project-renovation/pages/archive', 'dialog[open][data-project-archive-dialog] [data-archive-count]'],
       ['Settings', '/settings', 'main.workspace h1'],
     ] as const) {
       await page.goto(path);
@@ -234,13 +234,24 @@ for (const theme of THEMES) {
 for (const theme of THEMES) test.describe(`at phone width, ${theme}`, () => {
   test.use({ ...PHONE, colorScheme: theme });
 
+  // Calva chunk 1's phone screenshots: the sidebar's selection box showed through the closed drawer.
+  test('the closed drawer hides the sidebar’s selection box, and the open drawer shows it', async ({ page }) => {
+    await page.goto('/projects/project-renovation');
+    await useTheme(page, theme);
+    const highlight = page.locator('[data-selection-highlight]');
+    await expect(highlight).toHaveCSS('visibility', 'hidden');
+    await openByTap(page);
+    await expect(highlight).toHaveAttribute('data-positioned', '');
+    await expect(highlight).toHaveCSS('visibility', 'visible');
+  });
+
   test('the drawer opens a single Add page dialog and returns focus on cancel', async ({ page }) => {
     await page.goto('/projects/project-renovation');
     await useTheme(page, theme);
     await openByTap(page);
     const add = drawer(page).locator('[data-nav-add-page]');
     await expect(add).toBeVisible();
-    for (const control of [drawer(page).locator('[data-project-id="project-renovation"] [data-project-disclosure]'), add]) {
+    for (const control of [add]) {
       const box = (await control.boundingBox())!;
       expect(box.height, 'coarse-pointer target height').toBeGreaterThanOrEqual(44);
       expect(box.width, 'coarse-pointer target width').toBeGreaterThanOrEqual(44);

@@ -49,14 +49,12 @@ test('moving Add page between projects leaves the rows and open branches in plac
   const add = sidebar.getByRole('button', { name: 'Add page' });
   await expect(firstRow.getByRole('button', { name: 'Add page' })).toBeVisible();
   await expect(kitchen).toBeVisible();
-  const geometry = () => Promise.all([firstRow.boundingBox(), secondRow.boundingBox(), kitchen.boundingBox()]);
   const plus = firstRow.getByRole('button', { name: 'Add page' });
-  const disclosure = firstRow.locator('[data-project-disclosure]');
   const paint = (button: typeof plus) => button.evaluate((element) => {
     const style = getComputedStyle(element);
     return [style.backgroundColor, style.borderColor, style.color];
   });
-  for (const control of [disclosure, plus]) {
+  for (const control of [plus]) {
     await page.mouse.move(4, 4);
     const dimensions = await control.evaluate((element) => {
       const button = element.getBoundingClientRect();
@@ -70,18 +68,19 @@ test('moving Add page between projects leaves the rows and open branches in plac
     await expect.poll(() => paint(control)).toEqual(rest);
   }
   await expect(firstRow.getByRole('link')).toHaveCSS('column-gap', '12px');
-  // Selecting a child can open its own Pages branch. Hold expansion fixed while checking selection.
-  await sidebar.getByRole('button', { name: /^Show Kitchen.s pages$/ }).click();
-  await expect(sidebar.getByRole('button', { name: /^Hide Kitchen.s pages$/ })).toHaveAttribute('aria-expanded', 'true');
-  const before = await geometry();
+  // Calva chunk 1: selecting Kitchen opens its own branch below it, and selecting another project
+  // closes this one, so only the rows above a change hold still.
+  const rowsAbove = () => Promise.all([firstRow.boundingBox(), kitchen.boundingBox()]);
+  const before = await rowsAbove();
 
   await kitchen.click();
   await expect(kitchen).toHaveAttribute('aria-current', 'page');
-  await expect.poll(geometry).toEqual(before);
+  await expect.poll(rowsAbove).toEqual(before);
 
   await secondRow.getByRole('link').click();
   await expect(secondRow.getByRole('link')).toHaveAttribute('aria-current', 'page');
   await expect(secondRow.getByRole('button', { name: 'Add page' })).toBeVisible();
   await expect(add).toHaveCount(1);
-  await expect.poll(geometry).toEqual(before);
+  await expect(kitchen).toHaveCount(0);
+  await expect.poll(() => firstRow.boundingBox()).toEqual(before[0]);
 });

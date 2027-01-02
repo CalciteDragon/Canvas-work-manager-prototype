@@ -1,7 +1,7 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
-import type { ProjectId } from '@cwm/contracts';
+import type { ProjectId, SectionId } from '@cwm/contracts';
 import { describe, expect, it, vi } from 'vitest';
 import { NavigationContext, type ProjectPlace, type ProjectPlaceHandlers } from './navigation-context';
 
@@ -138,5 +138,30 @@ describe('NavigationContext', () => {
     expect(second.openAddPage).toHaveBeenCalledTimes(1);
     expect(second.openAddPage).toHaveBeenCalledWith(pressed);
     expect(first.openAddPage).not.toHaveBeenCalled();
+  });
+
+  // Calva chunk 1: the section the person is working in, for the top path.
+  it('holds the active section until its own canvas clears it, and a stale clear does nothing', async () => {
+    const { context } = await setup();
+    const budget = { projectId: ROOT.id, sectionId: 'section-budget' as SectionId, name: 'Budget notes' };
+    const tasks = { projectId: ROOT.id, sectionId: 'section-tasks' as SectionId, name: 'Tasks' };
+
+    context.setActiveSection(budget);
+    expect(context.activeSection()).toEqual(budget);
+    context.setActiveSection(tasks);
+    context.clearActiveSection(budget.sectionId);
+    expect(context.activeSection()).toEqual(tasks);
+    context.clearActiveSection(tasks.sectionId);
+    expect(context.activeSection()).toBeNull();
+  });
+
+  it('forgets the active section when the person goes to another page, not when only the fragment changes', async () => {
+    const { context, router } = await setup();
+    context.setActiveSection({ projectId: ROOT.id, sectionId: 'section-budget' as SectionId, name: 'Budget notes' });
+
+    await router.navigateByUrl('/projects/project-home#section-budget');
+    expect(context.activeSection()).not.toBeNull();
+    await router.navigateByUrl('/projects/project-home/pages/todos');
+    expect(context.activeSection()).toBeNull();
   });
 });

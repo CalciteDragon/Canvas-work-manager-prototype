@@ -15,7 +15,7 @@
       @if (store.result()?.root; as root) {
         @if (readOnly() && root.status === 'archived') {
           <p data-archive-root-guidance class="archive-page__description">
-            Restore “{{ root.name }}” above to bring its archived work back.
+            Close this dialog and restore “{{ root.name }}” from its banner or Settings to bring its archived work back.
           </p>
         }
       }

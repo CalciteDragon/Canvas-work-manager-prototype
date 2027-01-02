@@ -28,11 +28,11 @@ const ROOT = project('project-root', 'Root');
 const CHILD = project('project-child', 'Child', ROOT.id);
 
 describe('project page registry (§26, §68)', () => {
-  it.each(['missing', 'disabled', 'enabled'])('renders a root Archive with a %s record', (state) => {
+  it.each(['missing', 'disabled', 'enabled'])('redirects legacy root Archive with a %s record to the single recovery dialog', (state) => {
     const archive = page('page-archive', ROOT.id, 'archive', state === 'enabled');
     expect(resolveProjectPage({ project: ROOT,
-      ownPages: state === 'missing' ? [] : [archive], requestedKind: 'archive' }))
-      .toMatchObject({ outcome: 'render', kind: 'archive', pageId: state === 'missing' ? null : archive.id });
+      ownPages: [page('page-home', ROOT.id, 'home'), ...(state === 'missing' ? [] : [archive])], requestedKind: 'archive' }))
+      .toMatchObject({ outcome: 'redirect', to: ['/projects', ROOT.id, 'pages', 'home'], openArchive: true });
   });
 
   it('still redirects a work item Archive URL to its canvas', () => {
@@ -56,7 +56,7 @@ describe('project page registry (§26, §68)', () => {
   // Slice 72 (L2-013, W1-012): page kinds take marks from the shared SVG set.
   it('gives each page kind its own mark from the shared icon set', () => {
     expect(PROJECT_PAGE_REGISTRY.map(({ kind, icon }) => [kind, icon])).toEqual([
-      ['home', 'home'], ['todos', 'todos'], ['archive', 'archive'], ['reflections', 'reflections'],
+      ['home', 'home'], ['todos', 'todos'], ['reflections', 'reflections'],
     ]);
     for (const { icon } of PROJECT_PAGE_REGISTRY) expect(ICON_NAMES as readonly string[]).toContain(icon);
   });
@@ -66,10 +66,11 @@ describe('project page registry (§26, §68)', () => {
       page('page-reflections', ROOT.id, 'reflections'),
       page('page-home', ROOT.id, 'home'),
       page('page-todos', ROOT.id, 'todos', false),
+      page('page-archive', ROOT.id, 'archive', true),
     ];
 
     expect(navigablePages(pages).map(({ kind }) => kind)).toEqual(['home', 'reflections']);
-    expect(PROJECT_PAGE_REGISTRY.map(({ kind }) => kind)).toEqual(['home', 'todos', 'archive', 'reflections']);
+    expect(PROJECT_PAGE_REGISTRY.map(({ kind }) => kind)).toEqual(['home', 'todos', 'reflections']);
   });
 
   it('carries the exact disabled optional kind through the Home fallback', () => {

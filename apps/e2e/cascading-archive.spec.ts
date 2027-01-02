@@ -152,6 +152,8 @@ for (const { mode, use } of MODES) {
       await expect(page.locator(`[data-archived-project][data-project-id="${KITCHEN}"]`)).toBeVisible();
       await expect(page.locator(`[data-archived-project][data-project-id="${CABINETS}"]`)).toHaveCount(0);
       await page.goto(`${route(ROOT)}/pages/archive`);
+      await expect(page).toHaveURL(`${route(ROOT)}/pages/home`);
+      await expect(page.locator('dialog[open][data-project-archive-dialog]')).toBeVisible();
       await expect(page.locator(`[data-archived-item][data-archived-id="${KITCHEN}"]`)).toBeVisible();
       await expect(page.locator(`[data-archived-item][data-archived-id="${CABINETS}"]`)).toHaveCount(0);
       await loaded(page, CABINETS);
@@ -263,6 +265,8 @@ test.describe('cascading archive, the rest at 1440', () => {
   test('Undo from the Archive restore toast takes the group down again', async ({ page }) => {
     await api.patch(`/api/projects/${KITCHEN}`, { status: 'archived', archiveWorkstreamIds: [CABINETS] });
     await page.goto(`${route(ROOT)}/pages/archive`);
+    await expect(page).toHaveURL(`${route(ROOT)}/pages/home`);
+    await expect(page.locator('dialog[open][data-project-archive-dialog]')).toBeVisible();
     await page.locator(`[data-archived-item][data-archived-id="${KITCHEN}"] [data-restore-action]`).click();
     await toast(page).getByRole('button', { name: 'Undo', exact: true }).click();
     await expect.poll(async () => (await stored(CABINETS)).status).toBe('archived');

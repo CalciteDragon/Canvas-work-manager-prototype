@@ -265,6 +265,7 @@
 // Slice 85.5 (add section A): the ghost end button, as tall as the picker's track; 44 px on touch.
 [data-canvas-add] {
   justify-self: start;
+  margin-block-start: var(--space-2);
   block-size: var(--canvas-picker-height);
   border-radius: var(--radius-md);
 }
@@ -289,20 +290,8 @@
   }
 }
 
-@media (any-hover: hover) {
-  [data-canvas-add] {
-    opacity: 0;
-    transition: opacity var(--duration-fast) var(--ease-out);
-  }
-
-  app-insertion-point[data-persistent-insertion]:is(:hover, :focus-within) [data-canvas-add] {
-    opacity: 1;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  [data-canvas-add] { transition: none; }
-}
+// Calva chunk 1: the end button is always shown under the last section, on every pointer. It used to
+// wait at zero opacity for a hover on its own spot, so with a mouse it seemed to come and go.
 
 .project-canvas__add--sorting,
 app-insertion-point[inert] {

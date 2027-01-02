@@ -1,7 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
-import type { ProjectId, ProjectPageKind, ProjectStatus } from '@cwm/contracts';
+import type { ProjectId, ProjectPageKind, ProjectStatus, SectionId } from '@cwm/contracts';
 
 /** A project on the current place's path, as the navigation tree draws it: plain view data. */
 export interface PlaceProject {
@@ -47,6 +47,16 @@ export interface ProjectPlace {
   readonly addBlockedReason: string | null;
 }
 
+/**
+ * The section the person is working in (Calva chunk 1): the one they last focused or pressed in, or
+ * the one a link opened. The top path ends at it. Plain view data, published by the project canvas.
+ */
+export interface ActiveSection {
+  readonly projectId: ProjectId;
+  readonly sectionId: SectionId;
+  readonly name: string;
+}
+
 /** What a tree trigger hands a handler (R2): the anchor for a lift, and where focus returns. */
 export interface ProjectPlaceRequest {
   /** The menu's button at desktop width; `null` from the phone drawer, which is closed first. */
@@ -77,19 +87,31 @@ const landsOnProject = (router: Router): boolean => {
   return route.paramMap.has('projectId');
 };
 
+/** A URL without its query or fragment. */
+const pathOf = (url: string): string => url.split(/[?#]/, 1)[0] ?? url;
+
 @Injectable({ providedIn: 'root' })
 export class NavigationContext {
   private readonly placeState = signal<ProjectPlace | null>(null);
   private readonly handlersState = signal<ProjectPlaceHandlers | null>(null);
+  private readonly activeSectionState = signal<ActiveSection | null>(null);
 
   readonly place = this.placeState.asReadonly();
+  /** The section the person is working in, for the end of the top path (Calva chunk 1). */
+  readonly activeSection = this.activeSectionState.asReadonly();
   /** A project shell is listening; with none, the tree draws no project triggers. */
   readonly hasHandlers = computed(() => this.handlersState() !== null);
 
   constructor() {
     const router = inject(Router);
+    let path = pathOf(router.url);
     router.events.pipe(takeUntilDestroyed()).subscribe((event) => {
-      if (event instanceof NavigationEnd && !landsOnProject(router)) this.placeState.set(null);
+      if (!(event instanceof NavigationEnd)) return;
+      if (!landsOnProject(router)) this.placeState.set(null);
+      // Another page is another place to work; a fragment on the same page is not (it names a section).
+      const next = pathOf(event.urlAfterRedirects);
+      if (next !== path) this.activeSectionState.set(null);
+      path = next;
     });
   }
 
@@ -112,6 +134,18 @@ export class NavigationContext {
       return;
     }
     this.placeState.set(place);
+  }
+
+  /** The canvas's report of the section the person is now working in. */
+  setActiveSection(section: ActiveSection): void {
+    const current = this.activeSectionState();
+    if (current?.sectionId === section.sectionId && current.projectId === section.projectId && current.name === section.name) return;
+    this.activeSectionState.set(section);
+  }
+
+  /** Forgets `sectionId` if it is still the active one: a canvas leaving clears only its own report. */
+  clearActiveSection(sectionId: SectionId): void {
+    if (this.activeSectionState()?.sectionId === sectionId) this.activeSectionState.set(null);
   }
 
   /**

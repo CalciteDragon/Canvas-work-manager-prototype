@@ -25,8 +25,7 @@
   to { block-size: 0; opacity: 0; }
 }
 
-.disclosure-chevron,
-.tree-disclosure app-icon {
+.disclosure-chevron {
   display: block;
   transition: transform var(--duration-base) var(--ease-out), rotate var(--duration-base) var(--ease-out);
 }
@@ -64,7 +63,6 @@ details:is(.state-message__details, [data-shortcut-preview])[open]::details-cont
   }
 
   .disclosure-chevron,
-  .tree-disclosure app-icon,
   .section-frame:has(.disclosure-enter, .disclosure-leave),
   .shortcut-frame:has(.disclosure-enter, .disclosure-leave),
   details:is(.state-message__details, [data-shortcut-preview])::details-content {

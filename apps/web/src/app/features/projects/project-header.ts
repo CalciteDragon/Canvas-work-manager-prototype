@@ -1,5 +1,7 @@
 import { guardLightDismiss } from '../../shared/lifts/dismiss-guard';
 import { NgTemplateOutlet } from '@angular/common';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationEnd, NavigationSkipped, NavigationSkippedCode, Router } from '@angular/router';
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { isSubproject, type Project, type ProjectId, type UpdateProjectInput } from '@cwm/contracts';
 import { Breadcrumb, type BreadcrumbItem } from '../../shared/components/breadcrumb/breadcrumb';
@@ -87,6 +89,13 @@ export class ProjectHeader {
   readonly isWorkUnit = computed(() => isSubproject(this.project()));
 
   constructor() {
+    // Cancel both mounted and not-yet-loaded recovery dialogs when navigation wins. A cold
+    // deferred dialog cannot subscribe until it mounts, so the header owns this boundary.
+    inject(Router).events.pipe(takeUntilDestroyed()).subscribe(event => {
+      if (event instanceof NavigationEnd || event instanceof NavigationSkipped && event.code === NavigationSkippedCode.IgnoredSameUrlNavigation) {
+        this.archiveOpener.set(null);
+      }
+    });
     // 85.1 F1: a tap that closes More never acts beneath it.
     let unguard: (() => void) | null = null;
     afterNextRender(() => { unguard = guardLightDismiss(this.menuHost().nativeElement); });
@@ -146,8 +155,12 @@ export class ProjectHeader {
     this.archiveOpen.set(true);
   }
 
-  openArchive(): void {
-    this.closeMore(false);
-    this.archiveOpener.set(this.moreButton().nativeElement);
+  readonly archiveFallback = (): HTMLElement => this.moreButton().nativeElement;
+
+  /** The single recovery surface, for header actions and canvas removal toasts. */
+  openArchive(returnTo?: HTMLElement): void {
+    if (this.archiveOpener() !== null || this.archiveContext() === null) return;
+    if (returnTo === undefined) this.closeMore(false);
+    this.archiveOpener.set(returnTo ?? this.moreButton().nativeElement);
   }
 }

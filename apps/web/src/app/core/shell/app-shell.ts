@@ -97,7 +97,7 @@ export class AppShell implements ShellCommands {
       const place = this.navigation.place();
       const projectId = route.paramMap.get('projectId');
       if (projectId !== null && (place?.projectId !== projectId || place.status === 'loading')) return null;
-      return workspacePath(route, place);
+      return workspacePath(route, place, this.navigation.activeSection());
     },
     computation: (path, previous) => path ?? previous?.value ?? [{ label: 'Project', link: null }],
   });

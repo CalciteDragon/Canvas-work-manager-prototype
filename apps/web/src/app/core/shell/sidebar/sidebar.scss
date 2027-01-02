@@ -63,8 +63,10 @@
   border-radius: var(--radius-sm);
   background: var(--color-surface-raised);
 
+  // `inherit`, not `visible`: a child's `visible` overrides the closed phone drawer's `visibility: hidden`,
+  // which drew this box over the page with the menu shut (found in the chunk 1 phone screenshots).
   &[data-positioned] {
-    visibility: visible;
+    visibility: inherit;
   }
 
   &[data-moving] {
@@ -101,14 +103,28 @@
 }
 
 .projects {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
   margin: 0;
   padding: 0;
   list-style: none;
 
-  @media (width > breakpoints.$shell-narrow) and (hover: hover) and (pointer: fine) {
-    > li + li {
-      margin-block-start: var(--space-1);
-    }
+  // Calva chunk 1: each project is its own block. The selected one, open on its pages, sits on a
+  // quiet card with a hairline edge, so the projects stand apart from Home and from each other.
+  > li {
+    border: var(--border-hairline) solid transparent;
+    border-radius: var(--radius-sm);
+  }
+
+  > li:has(> .tree-children) {
+    padding-block-end: var(--space-1);
+    border-color: var(--color-border);
+    background: var(--color-surface);
+  }
+
+  > li + li:not(:has(> .tree-children)) {
+    margin-block-start: 0;
   }
 }
 
@@ -134,7 +150,7 @@
 .group__new { flex: none; }
 
 .group__new,
-.project-root-row > :is(.tree-disclosure, [data-nav-add-page]) {
+.project-root-row > [data-nav-add-page] {
   > app-icon {
     inline-size: var(--sidebar-action-icon-size);
     block-size: var(--sidebar-action-icon-size);
@@ -152,42 +168,35 @@
   .group__header-row { min-block-size: var(--size-hit-target); }
 }
 
-// Give every root both action slots, even when the chevron or Add page is absent.
+// One trailing slot for Add page, reserved on every root so names line up whether or not it shows
+// (Calva chunk 1: the disclosure chevron is gone; selection opens and closes a project).
 .project-root-row {
   --project-action-row-height: var(--tree-trailing-size);
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--tree-trailing-size);
-  grid-template-rows: repeat(2, minmax(var(--project-action-row-height), auto));
+  grid-template-rows: minmax(var(--project-action-row-height), auto);
   column-gap: var(--space-1);
-  row-gap: 0;
 
   > .tree-link {
     grid-column: 1;
-    grid-row: 1 / span 2;
+    grid-row: 1;
     align-self: stretch;
     column-gap: var(--space-3);
+    // Calva chunk 1: a project's own name reads as a heading over its pages, not as one more row.
+    font-weight: var(--font-weight-semibold);
   }
 
-  > .tree-disclosure,
   > [data-nav-add-page] {
     grid-column: 2;
+    grid-row: 1;
+    align-self: center;
     justify-self: center;
     --control-fill-hover: var(--control-fill);
     --control-edge-hover: var(--control-edge);
     --control-ink-hover: var(--control-ink);
   }
 
-  > .tree-disclosure {
-    grid-row: 1;
-    --control-ink: var(--color-text-muted);
-  }
-
-  > [data-nav-add-page] {
-    grid-row: 2;
-  }
-
   @media (width > breakpoints.$shell-narrow) and (hover: hover) and (pointer: fine) {
-    // Both reserved slots grow together, so the larger controls don't cause a selection jump.
     --project-action-row-height: var(--sidebar-action-height);
     --tree-trailing-size: var(--sidebar-action-width);
     --project-action-hit-extension: calc(var(--space-1) * 1.1);
@@ -198,25 +207,16 @@
       line-height: var(--line-height-sidebar-name);
     }
 
-    // Borrow the card's outer padding for hit testing, not the other button's slot.
-    > :is(.tree-disclosure, [data-nav-add-page]) {
+    // Borrow the card's outer padding for hit testing.
+    > [data-nav-add-page] {
       position: relative;
 
       &::after {
         position: absolute;
-        inset: calc(var(--control-line) * -1);
+        inset: calc((var(--project-action-hit-extension) + var(--control-line)) * -1) calc(var(--control-line) * -1);
         content: '';
       }
     }
-
-    > .tree-disclosure::after {
-      inset-block-start: calc((var(--project-action-hit-extension) + var(--control-line)) * -1);
-    }
-
-    > [data-nav-add-page]::after {
-      inset-block-end: calc((var(--project-action-hit-extension) + var(--control-line)) * -1);
-    }
-
   }
 
   // Paint on the row so hover, focus and selection reach the same edge.

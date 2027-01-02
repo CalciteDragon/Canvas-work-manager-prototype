@@ -31,6 +31,9 @@ test('J1: Archive origins lead to a live place', async ({ page }) => {
   // A reflection archived on the Reflections page, through the host API.
   await api.post('/api/reflections/reflection-renovation-general/archive', {});
   await page.goto(`${RENOVATION}/pages/archive`);
+  const recovery = page.locator('dialog[open][data-project-archive-dialog]');
+  await expect(page).toHaveURL(`${RENOVATION}/pages/home`);
+  await expect(recovery).toBeVisible();
 
   // An archived section (the Markdown "Old attic notes") is the item itself, so its origin has no fragment and opens a clean page.
   const notes = page.locator('[data-archived-item][data-archived-id="section-project-renovation-archived-notes"] [data-archived-origin]');
@@ -53,10 +56,15 @@ test('J1: Archive origins lead to a live place', async ({ page }) => {
   await expect(page).toHaveURL(new RegExp(`${RENOVATION}(/pages/home)?$`));
   await expect(page.locator('[data-section-canvas]')).toBeVisible();
   await expect(page.locator('[data-section-target-missing]')).toHaveCount(0);
+  await expect(recovery).toHaveCount(0);
 
-  await page.goBack();
+  // Opening Archive no longer adds a page to browser history. Reopen it from the same canvas.
+  await page.locator('[data-project-more]').click();
+  await page.locator('[data-project-open-archive]').click();
+  await expect(recovery).toBeVisible();
   await permit.click();
   await expect(page).toHaveURL(/#section-/);
+  await expect(recovery).toHaveCount(0);
   const target = decodeURIComponent(new URL(page.url()).hash.slice('#section-'.length));
   await expect(page.locator(`[data-section-id="${target}"]`).first()).toBeInViewport();
   await expect(page.locator('[data-section-target-missing]')).toHaveCount(0);
@@ -222,20 +230,19 @@ test('J10: the current item shows its own workstreams, and Legacy shelving comes
   const tree = page.locator('app-sidebar');
   await page.goto(KITCHEN);
   await expect(heading(page)).toHaveText('Kitchen');
-  await expect(tree.getByRole('button', { name: 'Hide Kitchen’s pages', exact: true })).toHaveAttribute('aria-expanded', 'true');
   await expect(tree.getByRole('link', { name: 'Cabinets', exact: true })).toBeVisible();
 
   await api.post('/api/projects', { workspaceId: 'workspace-demo', kind: 'subproject', parentProjectId: 'project-kitchen', name: 'Pantry shelves' });
   await expect(tree.getByRole('link', { name: 'Pantry shelves', exact: true })).toBeVisible();
 
-  await tree.getByRole('button', { name: 'Hide Kitchen’s pages', exact: true }).click();
-  await expect(tree.getByRole('button', { name: 'Show Kitchen’s pages', exact: true })).toHaveAttribute('aria-expanded', 'false');
+  // Calva chunk 1: Kitchen closes when the person leaves it, and opens again when they select it.
+  await page.goto(RENOVATION);
+  await expect(tree.getByRole('link', { name: 'Cabinets', exact: true })).toHaveCount(0);
   await api.post('/api/projects', { workspaceId: 'workspace-demo', kind: 'subproject', parentProjectId: 'project-kitchen', name: 'Spice rack' });
   // The live frame has no visible mark while Kitchen is closed: give it the time Pantry shelves took.
   await page.waitForTimeout(1_500);
-  await expect(tree.getByRole('button', { name: 'Show Kitchen’s pages', exact: true })).toHaveAttribute('aria-expanded', 'false');
   await expect(tree.getByRole('link', { name: 'Spice rack', exact: true })).toHaveCount(0);
-  await tree.getByRole('button', { name: 'Show Kitchen’s pages', exact: true }).click();
+  await tree.getByRole('link', { name: 'Kitchen', exact: true }).click();
   await expect(tree.getByRole('link', { name: 'Spice rack', exact: true })).toBeVisible();
 
   // Open question 1's answer: Legacy shelving is archived with Legacy attic, so Archive lists the

@@ -49,6 +49,10 @@ test('1. both controls render on every project page, are reachable, and fit a ph
     '/projects/project-kitchen/pages/todos',
   ]) {
     await page.goto(url);
+    if (url.endsWith('/pages/archive')) {
+      await expect(page.locator('dialog[open][data-project-archive-dialog]')).toBeVisible();
+      await page.locator('[data-archive-close]').click();
+    }
     await expectEmptyControls(page, url);
     // 8. No surface but the header offers Undo.
     await expect(page.locator('[data-undo-action]'), url).toHaveCount(0);
@@ -491,6 +495,10 @@ test('Slice 45 · 1. the controls work with Archive disabled, populated off Home
     // A hidden Archive remains visitable; no page, populated or not, loses the controls.
     for (const url of [`/projects/${ROOT}`, `/projects/${ROOT}/pages/todos`, `/projects/${ROOT}/pages/reflections`, `/projects/${ROOT}/pages/archive`]) {
       await visit(url);
+      if (url.endsWith('/pages/archive')) {
+        await expect(page.locator('dialog[open][data-project-archive-dialog]')).toBeVisible();
+        await page.locator('[data-archive-close]').tap();
+      }
       await expect(historyControl(page, 'undo'), `${colorScheme} ${url}`).toHaveAttribute('aria-label', 'Undo: Created "Populated root"');
       await expect(historyControl(page, 'undo'), `${colorScheme} ${url}`).not.toHaveAttribute('aria-disabled', 'true');
       await expect(historyControl(page, 'redo'), `${colorScheme} ${url}`).toHaveAttribute('aria-label', 'Nothing to redo');
@@ -669,6 +677,7 @@ test('Slice 45 · 3. layout, progress and shortcut moves undo and redo from the 
   const entry = page.locator('[data-archived-item][data-archived-id="section-project-renovation-brief"]');
   await entry.locator('[data-archived-restore]').click();
   await expect(entry).toHaveCount(0);
+  await page.locator('[data-archive-close]').click();
   expect((await sectionsOf(ROOT, HOME)).some(({ id }) => id === 'section-project-renovation-brief')).toBe(true);
   await expect(historyControl(page, 'undo')).toHaveAttribute('aria-label', 'Undo: Restored the Markdown section');
 });

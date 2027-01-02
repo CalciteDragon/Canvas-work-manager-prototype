@@ -27,6 +27,7 @@ import { LiftStack } from '../../shared/lifts/lift-stack';
 import { RECEIPT_UNDO } from '../../core/history/receipt-undo';
 import { ProjectHistoryStore } from './history/project-history-store';
 import { ProjectWorkspaceStore } from './project-workspace-store';
+import { NavigationContext } from '../../core/shell/navigation-context';
 import { ProjectCanvas } from './project-canvas';
 import { ProjectSectionFrame } from './sections/section-frame/project-section-frame';
 import { ShortcutFrame } from './shortcuts/shortcut-frame';
@@ -2632,4 +2633,28 @@ it('section config save resolves its failure and leaves the canvas alert alone',
   await fixture.whenStable();
   fixture.detectChanges();
   expect(query(fixture, '[data-section-error]')).toBeNull();
+});
+
+// Calva chunk 1: the section the person is working in joins the top path, through the navigation context.
+describe('ProjectCanvas — the active section (chunk 1)', () => {
+  it('publishes the section the person works in, by name, and clears it when the canvas goes', async () => {
+    const { fixture } = await render({ sections: [section('section-text', 'markdown', 0, { title: 'Budget notes' }), section('section-tasks', 'task-list', 1, { title: 'Backlog' })] });
+    const context = TestBed.inject(NavigationContext);
+    expect(context.activeSection()).toBeNull();
+
+    query(fixture, '[data-section-id="section-tasks"]')!.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+    expect(context.activeSection()).toEqual({ projectId: 'project-a', sectionId: 'section-tasks', name: 'Backlog' });
+
+    query(fixture, '[data-section-id="section-text"]')!.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    expect(context.activeSection()).toEqual({ projectId: 'project-a', sectionId: 'section-text', name: 'Budget notes' });
+
+    fixture.destroy();
+    expect(context.activeSection()).toBeNull();
+  });
+
+  it('publishes the section a link opens', async () => {
+    await render({ sections: [section('section-text', 'markdown', 0, { title: 'Budget notes' })], fragment: new BehaviorSubject<string | null>('section-section-text') });
+
+    expect(TestBed.inject(NavigationContext).activeSection()).toEqual({ projectId: 'project-a', sectionId: 'section-text', name: 'Budget notes' });
+  });
 });

@@ -93,14 +93,16 @@ for (const seedName of ['busy-week', 'overdue-chaos']) for (const width of [375,
 }
 
 for (const width of [375, 1440] as const) {
-  test(`J2: at ${width} the Archive list starts at the project track's content edge, under the header card`, async ({ browser }) => {
+  test(`J2: at ${width} the Archive list takes the dialog content edge, with one gutter`, async ({ browser }) => {
     const { context, page } = await open(browser, width);
     await archive(page);
+    const dialog = page.locator('dialog[open][data-project-archive-dialog]');
     const [track, region, header] = await Promise.all([
-      contentBox(page.locator('.project-workspace__main')), box(page.locator('[data-archived-region]')), box(page.locator('app-project-header').first()),
+      contentBox(dialog), box(dialog.locator('[data-archived-region]')), box(dialog.locator('#archive-dialog-title')),
     ]);
     expect(Math.abs(region.x - track.left)).toBeLessThanOrEqual(1);
     expect(Math.abs(region.x - header.x)).toBeLessThanOrEqual(1);
+    expect(region.x + region.width).toBeLessThanOrEqual(track.left + track.width + 1);
     await context.close();
   });
 }

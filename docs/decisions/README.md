@@ -27,7 +27,7 @@ corrects part of it. *extended* — later entries add rules on top without contr
 [Section chrome is quiet at rest on every device](2026-10-section-chrome-is-quiet-at-rest.md)
 — Slice 76: plain section headings, one toolbar stop, persistent insertion, full plus hit
 areas and optimistic collapse with frame-level failure. The canvas-chrome and section-name
-decisions carry 2026-10-20 amendments. The user accepted Slice 76 Gate 2 on 2026-10-21. *Amended 2026-11-26:* visible insertion labels and readable tool identification on touch. *Amended 2026-12-07:* the at-rest tool icon meets 3:1; Slice 85.1 raises its opacity in the product and the Design Lab. *Amended 2026-12-07 (Slice 85.1 R8):* on touch the tools are one labelled Section menu, and the insertion lines step back.
+decisions carry 2026-10-20 amendments. The user accepted Slice 76 Gate 2 on 2026-10-21. *Amended 2026-11-26:* visible insertion labels and readable tool identification on touch. *Amended 2026-12-07:* the at-rest tool icon meets 3:1; Slice 85.1 raises its opacity in the product and the Design Lab. *Amended 2026-12-07 (Slice 85.1 R8):* on touch the tools are one labelled Section menu, and the insertion lines step back. *Amended 2026-12-30 (Calva chunk 1):* the end Add section button shows at rest on every pointer.
 
 [Pending, saved and failed feedback stays on the object](2026-10-feedback-stays-on-the-object.md)
 — Slice 75: pending vocabulary, the saved cue, failures on their row, field or card, new items
@@ -41,7 +41,7 @@ add-task plate is set by script, and rows keep clear of the bar.
 [Feedback is one toast with receipt-specific Undo](2026-10-feedback-is-one-toast-with-undo.md)
 (amended 2026-12-02 (Slice 82.3): every restore toast offers Go to it and Undo)
 and [Archive is always visitable](2026-10-archive-is-always-visitable.md) — current Slice 74
-product rules (Archive amended 2026-10-18 to keep its short page-settings label, and 2026-12-02 (Slice 82.3) to name its toggle "Show Archive in navigation"); the twelve earlier recovery, optional-page and history decisions carry dated
+product rules (Archive amended 2026-10-18 to keep its short page-settings label, and 2026-12-02 (Slice 82.3) to name its toggle "Show Archive in navigation", superseded by Slice 101 on 2026-12-31: root Archive is a single recovery dialog, not a page); the twelve earlier recovery, optional-page and history decisions carry dated
 2026-10-17 amendments. The user accepted Slice 74 Gate 2 on 2026-10-18, after the short
 Archive-label revision; both entries record acceptance.
 
@@ -200,7 +200,7 @@ Archive-label revision; both entries record acceptance.
 | [Depth blurs panes and leaves translucent sheets unblurred](2026-10-depth-blur-budget.md) | V2 chosen after the 90-run spike; pane blur, no per-sheet blur | current (Slice 71 checkpoint) |
 | [The theme follows the device preference, and an explicit choice persists](2026-10-theme-follows-device-and-persists.md) | prefers-color-scheme by default; explicit choice in localStorage; Match device in Settings and panel; no persona seeding | amended (Slice 71) |
 | [The accent stays orange in dark and blue in light](2026-10-accents-stay-split-per-theme.md) | Split accents kept; state cues by shape (principle 4) | current (built in Slice 81) |
-| [Navigation condenses into one tree](2026-10-one-navigation-tree.md) | One hierarchy with root pages and workstreams; one current marker; shell-layer slice | current (built in Slice 81; amended Slice 82.3: phone Details on the path row; *amended* 2026-12-07: the phone facts line, history row and tree action words; *amended* 2026-12-12 (Slice 85.4 RP): Calendar and Search listed only once built, and a place the tree does not hold marks no item current) |
+| [Navigation condenses into one tree](2026-10-one-navigation-tree.md) | One hierarchy with root pages and workstreams; one current marker; shell-layer slice | current (built in Slice 81; amended Slice 82.3: phone Details on the path row; *amended* 2026-12-07: the phone facts line, history row and tree action words; *amended* 2026-12-12 (Slice 85.4 RP): Calendar and Search listed only once built, and a place the tree does not hold marks no item current; *amended* 2026-12-30 (Calva chunk 1): no disclosure buttons, selection opens and closes, and the path ends at the active section) |
 | [The navigation tree reads project place from a context the project route publishes](2026-11-navigation-reads-project-place-from-a-context.md) | `NavigationContext` keyed, not cleared; handlers, not signals; `nestedProjects` off hides work under roots | current (Slice 81); amended at step 6: the project shell registers handlers |
 | [Titles name the place most specific first, the h1 names the current page, and a skip link leads into main](2026-11-document-titles-and-skip-link.md) | "Todos · Home renovation · Canvas Work Manager"; header `h1` names the page (§26 corrected); Skip to content; one `main` | current (Slice 81, Q6 (a), (i)) |
 | [A root's first page is named by its project, never "Home"](2026-11-a-root-first-page-is-named-by-its-project.md) | No Home row; notices, origin paths, restore toasts, shortcut sources and page settings use the project's name | current (Slice 81, Q5 (d); amended Slice 82.3) |

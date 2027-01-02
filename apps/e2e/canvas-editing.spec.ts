@@ -307,22 +307,26 @@ test('a long workstream list stays reachable in the tree, wide and in the phone 
   const before = (await sidebar.boundingBox())!;
   await page.locator('main.workspace').evaluate((element) => element.scrollBy(0, 2000));
   expect((await sidebar.boundingBox())!.y).toBe(before.y);
-  await expect(async () => {
-    await scroller.evaluate((element) => element.scrollTo({ top: element.scrollHeight, behavior: 'instant' }));
-    await expect(rows.last()).toBeInViewport({ timeout: 400 });
-  }).toPass({ timeout: 5_000 });
-  const last = (await rows.last().boundingBox())!;
-  const scrollBounds = (await scroller.boundingBox())!;
-  expect(last.y + last.height).toBeLessThanOrEqual(scrollBounds.y + scrollBounds.height + 1);
+  // The path-driven disclosure may still be expanding when the rows become visible. Scroll to the
+  // current end and require full containment together; a partially visible last row is not enough,
+  // and a scroll against the intermediate height cannot prove the final position.
+  const expectLastReachable = async (): Promise<void> => {
+    await expect(async () => {
+      await scroller.evaluate((element) => element.scrollTo({ top: element.scrollHeight, behavior: 'instant' }));
+      await expect(rows.last()).toBeInViewport({ timeout: 400, ratio: 1 });
+      const last = (await rows.last().boundingBox())!;
+      const scrollBounds = (await scroller.boundingBox())!;
+      expect(last.y).toBeGreaterThanOrEqual(scrollBounds.y - 1);
+      expect(last.y + last.height).toBeLessThanOrEqual(scrollBounds.y + scrollBounds.height + 1);
+    }).toPass({ timeout: 5_000 });
+  };
+  await expectLastReachable();
 
   await page.setViewportSize({ width: 375, height: 812 });
   await page.locator('[data-shell-menu]').click();
   await expect(page.locator('[role="dialog"][aria-label="Navigation"]')).toBeVisible();
   await expect(page.locator('app-sidebar [data-nav-root]')).toBeVisible();
-  await expect(async () => {
-    await scroller.evaluate((element) => element.scrollTo({ top: element.scrollHeight, behavior: 'instant' }));
-    await expect(rows.last()).toBeInViewport({ timeout: 400 });
-  }).toPass({ timeout: 5_000 });
+  await expectLastReachable();
 });
 
 test('retired hierarchy view leaves Home and Kitchen placements in dense seed order', async ({ page }) => {

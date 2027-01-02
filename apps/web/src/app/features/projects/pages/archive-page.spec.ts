@@ -240,13 +240,13 @@ describe('ArchivePage (§31)', () => {
     expect(document.activeElement).toBe(host.querySelector('[data-archived-restore]'));
   });
   // Slice 79, §31 amended: the shell's banner restores an archived root in place, right above.
-  it('on an archived root, points at the banner above rather than at Settings, and declares readOnly', async () => {
+  it('on an archived root, directs the user to close recovery before restoring the root, and declares readOnly', async () => {
     const { fixture } = await render({ ...archive, root: { ...archive.root, status: 'archived' } });
     fixture.componentRef.setInput('readOnly', true);
     fixture.detectChanges();
 
     const guidance = (fixture.nativeElement as HTMLElement).querySelector('[data-archive-root-guidance]');
-    expect(guidance?.textContent?.trim()).toBe('Restore “Website launch” above to bring its archived work back.');
+    expect(guidance?.textContent?.trim()).toBe('Close this dialog and restore “Website launch” from its banner or Settings to bring its archived work back.');
     expect(fixture.componentInstance.readOnly()).toBe(true);
 
     // A banner restore lifts readOnly before Archive's own re-read: the note goes with the banner.

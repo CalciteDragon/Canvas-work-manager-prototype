@@ -10,6 +10,7 @@ import {
   effect,
   inject,
   input,
+  linkedSignal,
   output,
   signal,
   untracked,
@@ -88,7 +89,27 @@ export class Sidebar {
     }
     return roots;
   });
-  protected readonly expanded = signal<ReadonlySet<ProjectId>>(new Set());
+  /**
+   * The rows that show their children (Calva chunk 1): exactly the current item's path — its root, its
+   * ancestors and itself. There are no disclosure buttons; selecting a project opens it and closing
+   * follows from selecting another. A loading place keeps the last path, so the tree does not fold
+   * up for a frame between two places; a failed one opens its path from the tree (Slice 85.2 R20).
+   */
+  private readonly currentPathOpen = computed<ReadonlySet<ProjectId> | null>(() => {
+    const place = this.projectPlace();
+    if (place === null) return new Set();
+    if (place.status === 'loading') return null;
+    const level = this.rootLevel();
+    if (level === null) return new Set();
+    const open = new Set<ProjectId>([level.root.id, ...level.currentPath]);
+    if (place.status === 'ready' && place.current !== null) open.add(place.current.id);
+    if (place.status === 'missing' && level.currentWorkId !== null) open.add(level.currentWorkId);
+    return open;
+  });
+  protected readonly expanded = linkedSignal<ReadonlySet<ProjectId> | null, ReadonlySet<ProjectId>>({
+    source: () => this.currentPathOpen(),
+    computation: (open, previous) => open ?? previous?.value ?? new Set(),
+  });
   protected readonly addBlockedReason = computed(() => this.projectPlace()?.addBlockedReason ?? null);
   protected readonly addDescriptionId = `nav-add-page-${++nextId}`;
   protected readonly createOpen = signal(false);
@@ -109,12 +130,6 @@ export class Sidebar {
   protected requestAddPage(event: Event): void {
     if (this.addBlockedReason() !== null) return;
     this.addPageRequested.emit(event.currentTarget as HTMLElement);
-  }
-
-  protected toggleWork(id: ProjectId): void {
-    const open = new Set(this.expanded());
-    if (!open.delete(id)) open.add(id);
-    this.expanded.set(open);
   }
 
   /** Opening the form moves focus into its name (slice 72), after the render that creates it. */
@@ -139,27 +154,6 @@ export class Sidebar {
     // reopens does not exist until then.
     effect(() => {
       if (this.createError() !== null) untracked(() => this.reopenCreate());
-    });
-
-    // A loaded place opens its ancestors and itself (Slice 82.3 R4.1), so work added under the current
-    // item arrives in view: the person's own choices survive across roots. Keyed, so a republished place
-    // or a refreshed tree (any live write) does not reopen one they closed. A failed place opens its
-    // path from the tree too (Slice 85.2 R20), so the failed project is visible and current.
-    effect(() => {
-      const key = this.ancestorsKey();
-      if (key === null) return;
-      untracked(() => {
-        const place = this.projectPlace();
-        const level = this.rootLevel();
-        const rootId = key.rootId;
-        const open = new Set(this.expanded());
-        // The root too, as a ready place's ancestors always held it (the workspace level draws its disclosure).
-        if (place !== null && place.status !== 'loading') open.add(rootId);
-        for (const id of place?.status === 'loading' ? [] : level?.currentPath ?? []) open.add(id);
-        if (place?.status === 'ready' && place.current !== null) open.add(place.current.id);
-        if (place?.status === 'missing' && level?.currentWorkId != null) open.add(level.currentWorkId);
-        this.expanded.set(open);
-      });
     });
   }
 
@@ -205,24 +199,6 @@ export class Sidebar {
     highlight.style.height = bounds.height + 'px';
     highlight.setAttribute('data-positioned', '');
   }
-
-  /**
-   * Which root and which loaded place the ancestors were opened for; null without a root level. A
-   * loading place keeps the last key, so a re-created shell loading the same place again (another
-   * route config of one project) is not a new place.
-   */
-  private readonly ancestorsKey = computed(
-    () => {
-      const rootId = this.rootLevel()?.root.id;
-      // No root level (outside a project, not found, or a failed project the tree does not list):
-      // the person's choices wait for one.
-      if (rootId === undefined) return null;
-      const place = this.projectPlace();
-      return { rootId, place: place === null ? '' : place.projectId, loading: place?.status === 'loading' };
-    },
-    // A held loading key (a direct load's first frame) gives way to its ready place.
-    { equal: (a, b) => a?.rootId === b?.rootId && ((a?.place === b?.place && a?.loading !== true) || b?.loading === true) },
-  );
 
   /**
    * Puts the form back, draft and all, with focus in the name. Public because `AppShell`, which

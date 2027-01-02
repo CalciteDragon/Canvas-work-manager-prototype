@@ -166,13 +166,19 @@ test('the root Archive keeps cascades and archived subprojects reachable across 
   }
   await expect(page.locator(`[data-archived-item][data-archived-id="${mcpTask.id}"]`)).toHaveCount(0);
 
-  // Hiding a navigation entry does not strand Archive or change its routability.
+  // A legacy bookmark remains usable even when the old page record is hidden.
   await api('PATCH', `/api/projects/${root.id}/pages/archive`, { enabled: true });
   await api('PATCH', `/api/projects/${root.id}/pages/archive`, { enabled: false });
   await page.goto(`/projects/${root.id}/pages/archive`);
-  await expect(page).toHaveURL(new RegExp(`/projects/${root.id}/pages/archive$`));
-  await expect(page.locator('[data-page-notice]')).toHaveCount(0);
-  await expect(page.locator('[data-archive-page]')).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`/projects/${root.id}/pages/home$`));
+  await expect(page.locator('[data-project-archive-dialog][open] [data-archive-page]')).toBeVisible();
+  await expect(page.locator('[data-project-archive-dialog]')).toHaveCount(1);
+  await expect(page.locator('[data-archive-close]')).toBeFocused();
+  await page.locator('[data-archive-close]').click();
+  await expect(page.locator('[data-project-archive-dialog]')).toHaveCount(0);
+  await expect(page.locator('[data-project-name]')).toHaveText('Archive journey');
+  await expect(page).toHaveURL(new RegExp(`/projects/${root.id}/pages/home$`));
+  await expect(page.locator('[data-project-more]')).toBeFocused();
 });
 
 type ProjectedItem = ArchiveItem & {
@@ -434,13 +440,16 @@ test('Archive Restore appends while Undo returns between surviving shortcut neig
     const secondReceipt = ((await (await secondRemoval).json()) as { operation: { historyId: string; actionId: string } }).operation;
     await expect(middleFrame).toHaveCount(0);
     await page.locator('[data-toast]:popover-open [data-open-archive]').click();
-    await expect(page).toHaveURL(new RegExp(`/projects/${root.id}/pages/archive$`));
-    const row = page.locator(`[data-archived-item][data-archived-id="${middle.id}"]`);
+    await expect(page).toHaveURL(new RegExp(`/projects/${root.id}$`));
+    await expect(page.locator('[data-project-archive-dialog][open]')).toBeVisible();
+    const row = page.locator(`[data-project-archive-dialog] [data-archived-item][data-archived-id="${middle.id}"]`);
     await row.locator('[data-archived-restore]').click();
     await expect(row).toHaveCount(0);
     const appended = [first.id, shortcut.id, last.id, middle.id];
     await expect.poll(combined).toEqual(appended);
-    await page.goto(`/projects/${root.id}`);
+    await page.locator('[data-archive-close]').click();
+    await expect(page.locator('[data-project-archive-dialog]')).toHaveCount(0);
+    await expect(page).toHaveURL(new RegExp(`/projects/${root.id}$`));
     await expect.poll(rendered).toEqual(appended);
     expect(await sdkSectionOrder()).toEqual([first.id, last.id, middle.id]);
     expect((await api<{ config: { markdown: string } }[]>('GET', `/api/projects/${root.id}/sections?pageId=${home.id}`)).find((section) => (section as unknown as { id: string }).id === middle.id))
@@ -449,7 +458,7 @@ test('Archive Restore appends while Undo returns between surviving shortcut neig
     // Neither removal receipt can move the section right now, and for the same reason in both
     // cases: a newer step of this person's is next in their stack. The first receipt was undone and
     // then discarded by the second removal's write; the second sits below the Restore.
-    // Open archive only navigated. Recording Restore turned what used to be a retirement into an
+    // Open archive only opened the dialog. Recording Restore turned what used to be a retirement into an
     // ordinary "not next", which is the point — the way back is to undo the Restore, not to lose the removal.
     const eventsBeforeRefusals = await api<unknown[]>('GET', '/api/activity?limit=5');
     for (const receipt of [firstReceipt, secondReceipt]) {
@@ -521,6 +530,8 @@ test('an archived sub-project leaves and returns to the open Archive it moved fr
   const row = page.locator(`[data-archived-item][data-archived-id="${shelved.id}"]`);
 
   await page.goto(`/projects/${left.id}/pages/archive`);
+  await expect(page).toHaveURL(new RegExp(`/projects/${left.id}/pages/home$`));
+  await expect(page.locator('[data-project-archive-dialog][open]')).toBeVisible();
   await expect(row).toHaveCount(1);
 
   const moved = await api<{ operation: Receipt }>('PATCH', `/api/projects/${shelved.id}`, { parentProjectId: right.id });
@@ -577,6 +588,8 @@ test('a stale Archive row stays blocked through a quiet frame and Retry until a 
     for (const button of await restores.all()) await expect(button).toBeDisabled();
   };
   await page.goto(`/projects/${root.id}/pages/archive`);
+  await expect(page).toHaveURL(new RegExp(`/projects/${root.id}/pages/home$`));
+  await expect(page.locator('[data-project-archive-dialog][open]')).toBeVisible();
   await expect(entry(first.id)).toBeVisible();
   await expect(entry(second.id)).toBeVisible();
 
