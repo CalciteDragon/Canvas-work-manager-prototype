@@ -22,11 +22,14 @@ export class MarkdownSourceEditor implements OnInit {
   readonly initialDraft = input<string | null>(null);
   readonly name = input.required<string>();
   readonly pending = input(false);
+  readonly autosaving = input(false);
+  readonly saveStatus = input<string | null>(null);
   /** The refused save's failure: one inline alert here, the reason under Details (Slice 78, L4-018). */
   readonly failure = input<Failure | null>(null);
   protected readonly failureId = `markdown-save-error-${++nextEditor}`;
   readonly changedElsewhere = input(false);
   readonly saveBlocked = input(false);
+  readonly draftChanged = output<{ readonly draft: string; readonly composing: boolean }>();
   readonly saveRequested = output<string>();
   /** Carries the draft, which the body keeps when it changed (Slice 79). */
   readonly cancelRequested = output<string>();
@@ -35,6 +38,7 @@ export class MarkdownSourceEditor implements OnInit {
   readonly ready = output<void>();
   readonly draft = signal('');
   readonly preview = signal(false);
+  readonly composing = signal(false);
   private readonly source = viewChild<ElementRef<HTMLTextAreaElement>>('source');
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -63,25 +67,36 @@ export class MarkdownSourceEditor implements OnInit {
   }
 
   setDraft(event: Event): void {
-    if (this.pending()) return;
+    if (this.pending() && !this.autosaving()) return;
     this.draft.set((event.target as HTMLTextAreaElement).value);
+    this.draftChanged.emit({ draft: this.draft(), composing: this.composing() || (event as InputEvent).isComposing === true });
+  }
+
+  startComposition(): void {
+    this.composing.set(true);
+    this.draftChanged.emit({ draft: this.draft(), composing: true });
+  }
+
+  endComposition(event: CompositionEvent): void {
+    this.composing.set(false);
+    this.setDraft(event);
   }
 
   togglePreview(): void {
-    if (this.pending()) return;
+    if ((this.pending() && !this.autosaving()) || this.composing()) return;
     this.preview.update((preview) => !preview);
     if (!this.preview()) afterNextRender(() => this.focusSource(), { injector: this.injector });
   }
 
   requestSave(): void {
-    if (!this.pending() && !this.saveBlocked()) this.saveRequested.emit(this.draft());
+    if (!this.pending() && !this.saveBlocked() && !this.composing()) this.saveRequested.emit(this.draft());
   }
 
   requestCancel(): void {
-    if (!this.pending()) this.cancelRequested.emit(this.draft());
+    if (!this.pending() && !this.composing()) this.cancelRequested.emit(this.draft());
   }
 
   requestDiscard(): void {
-    if (!this.pending()) this.discardRequested.emit();
+    if (!this.pending() && !this.composing()) this.discardRequested.emit();
   }
 }

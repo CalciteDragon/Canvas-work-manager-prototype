@@ -334,43 +334,57 @@ MarkdownSection is an eager shell with a deferred body and escaped source placeh
 `placeholderTextOf` simplifies the placeholder for converted prose: it drops a backslash before
 ASCII punctuation or a line break and the `&#32;`/`&#9;`/`&#13;` references the conversion writes,
 so the escapes do not flash before the body renders. It is display-only, not a decoder.
-The frame supplies a stable `saveConfig(id, config): Promise<Failure | null>` callback through
+The frame supplies a stable `saveConfig(id, config, guard?): Promise<ConfigSaveFailure | null>` callback through
 `SectionContentInputs`; the canvas delegates to `ProjectPageStore.updateConfig`, which writes
 through `mutate`'s `onFailure` so the canvas-level `sectionError` is neither cleared nor set: the
 failure goes back to the section alone (L4-018). Before the first read it answers "The page is
 still loading. Try again in a moment." Shortcuts pass a no-op that answers `READ_ONLY_CONFIG`. The
-body mounts a fresh `MarkdownSourceEditor` for each Edit; Save replaces the whole config after an
-awaited result, while Cancel and unchanged Save write nothing. A failed Save keeps the draft and
-shows the returned `Failure` once, on the editor (`data-markdown-failed`, an inline alert with the
-reason under Details, describing the source); Cancel closes the editor and the message with it.
-Pending protects the draft from further edits or dismissal.
-A live source update keeps the draft and announces replacement; unreadable config blocks Save
-and shows only the guidance note. `MarkdownConfigSchema` comes from contracts, where the domain
-enforces it on every write, so only a hand edit, or Undo/Redo replaying state recorded before Slice 64,
+body mounts a fresh `MarkdownSourceEditor` for each Edit. Slice 102 requests a guarded
+config save after one second of idle input, not per keystroke or during IME composition, while
+keeping the editor and focus mounted. The optional `SectionConfigWriteGuard` travels through
+the same awaited frame callback and gateway update; the host compares its observed section
+identity and config inside the mutation's unit of work. Explicit Save writes immediately and
+closes only after acknowledgement, or closes without a write when unchanged. When another
+source is observed, autosave pauses until an explicit decision, even if that source later returns to its old value; intentional Save can replace that observed source, but
+its own guard prevents overwriting a further unseen change. A recognized guard refusal queues
+a quiet refresh of the affected canvas. Other section-config callers still use unguarded writes.
+A failed save keeps the draft and shows the returned `Failure` once, on the editor
+(`data-markdown-failed`, an inline alert with reason under Details). Automatic saves are serialized,
+with entry typing and Preview available while a snapshot is pending; Save and Close wait for it.
+An acknowledgement advances the base for just the sent snapshot and renders a truthful status;
+newer text remains unsaved and queues its own idle save. While the canvas still echoes pre-save text, the acknowledged base—not that stale input—controls unchanged Save and retained-draft checks. Failure pauses automatic retry. Read-only,
+unreadable, changed-identity and detected external-source changes block autosave; explicit
+Save remains blocked for read-only, unreadable or a different incarnation.
+`MarkdownConfigSchema` comes from contracts, where the domain enforces it on every write, so only a hand edit, or Undo/Redo replaying state recorded before Slice 64,
 can store an unreadable config
 ([decision](../../../decisions/2026-10-section-config-validated-on-write.md)).
-The editor's `ready` calls `reveal()` (Slice 81.1 R4.1, W2-022): it focuses the source with
-`preventScroll` and asks its host to `scrollIntoView({ block: 'nearest' })`, so the textarea and Save open inside the
-scrollport and nothing moves when the editor already is; Preview's return to the source calls only `focusSource()`.
-Successful Save and Cancel restore focus to Edit. Preview renders only the local draft, with `aria-pressed`, under a
-visible "Unsaved preview" caption while the draft differs from the saved source (Slice 79, W4-031; Slice 82.2, R6.5).
+The editor's `ready` calls `reveal()` (Slice 81.1 R4.1, W2-022): it focuses the
+source with `preventScroll` and asks its host to `scrollIntoView({ block: 'nearest' })`, so
+the textarea and Save open inside the scrollport and nothing moves when the editor already
+is; Preview's return to the source calls only `focusSource()`. Successful explicit Save and
+Close restore focus to Edit; automatic saves do not close or shift focus. Preview renders only
+the local draft, with `aria-pressed`, under a visible "Unsaved preview" caption while it differs
+from the acknowledged base (Slice 79; Slice 102).
 
-Since Slice 79 (L3-012) a changed draft outlives its editor for the app session.
-`MarkdownDraftStore` holds `{ draft, base }` by section id, in memory; `cancelRequested` carries
-the draft, and the body keeps it on Cancel and, through a `viewChild` read in its `DestroyRef`, when
-navigation or a removed host destroys it mid-edit. "Changed" means unlike both `base` and the
-current source. Edit `take`s it: the editor opens through `initialDraft` with the stored `base`, so
-a source an agent changed meanwhile still shows "changed elsewhere", and says "Your unsaved draft is
-back." with **Discard draft**. A kept draft that now equals the source is dropped instead. The editor
-seeds once, in `ngOnInit`, and never injects the store: Discard draft emits `discardRequested`, and
-the body forgets the draft, resets `base` and re-keys the editor (`editorKey`) so a fresh one seeds
-from the source. Save success forgets the draft, even when the body was destroyed mid-save and kept
-it. The store clears on `prototype.reloaded` and bumps its `generation`; the body records the
-generation when an editor opens, and a Cancel or destroy from an editor opened before the clear keeps
-nothing, since a reseed elsewhere clears the store before the canvas unmounts. A reload,
-reseed or persona switch in this tab empties it anyway ([decision](../../../decisions/2026-10-markdown-source-and-rendering.md)).
+Since Slice 79 (L3-012), a changed draft outlives its editor for the app session.
+`MarkdownDraftStore` holds `{ draft, base }` by section id in memory, with a unique editor owner.
+Close and navigation/collapse/removal cancel unsent idle work and retain only unsaved text
+(including a revert typed while an older save is in flight). Already acknowledged edits stay
+in the section and retain normal Undo history. Edit `take`s a kept draft and offers it back,
+saying "Your unsaved draft is back." with **Discard draft**. It does not autosave a recovered
+draft until new input, and external change still announces replacement. A kept draft that now
+equals stored source is dropped. Discard draft resets the editor from saved source, while
+a successful acknowledgement after destruction removes its own matching kept snapshot or
+rebases its own newer text, never removing another session or seed generation's draft.
+The store clears on `prototype.reloaded`, and a timer from a prior generation cannot start
+a write. Browser reload/reseed/persona switch still forgets unsaved drafts: wait for Saved,
+or explicitly Save, before reloading. Already-sent requests are not cancelled. A synthetic
+reseed recreating an identical section incarnation and config is not distinguishable by a
+server-side seed epoch; the local generation only protects unsent timers and stale draft
+acknowledgements. Hosted mode does not expose prototype reseed routes
+([decision](../../../decisions/2026-10-markdown-source-and-rendering.md)).
 The trap: `take` removes, so the store holds a draft only while no editor has it open. A section
-shown twice (its canonical frame and a shortcut) shares one slot, so the last draft kept wins.
+shown twice (its canonical frame and a shortcut) shares one slot; shortcuts are read-only.
 
 **Accessible names and state.** Progress's formula controls say what each measures (Slice 84 R7): Tasks done
 (`count`), Estimate points (`weighted`) and Percentage (`manual`); the stored formula values are unchanged. Since
@@ -446,7 +460,7 @@ clears it too. The frame's alert describes Collapse.
 | `TaskListSection`, `ProgressSection`, `ReflectionsSection`, `TimelineSection`, `RecentActivitySection` | components | The original five registered types beside Markdown | [API](../../../api/components/TaskListSection.html) |
 | `MarkdownSection`, `MarkdownSectionBody` | components | Eager shell, deferred source rendering and awaited authoring | [API](../../../api/components/MarkdownSection.html) |
 | `placeholderTextOf` | function | Display-only simplification of escaped source for the eager placeholder | [API](../../../api/miscellaneous/variables.html#placeholderTextOf) |
-| `MarkdownSourceEditor` | component | Presentational draft, Preview and Save/Cancel requests | [API](../../../api/components/MarkdownSourceEditor.html) |
+| `MarkdownSourceEditor` | component | Presentational draft, Preview, edit/IME events and Save/Close requests | [API](../../../api/components/MarkdownSourceEditor.html) |
 | `MarkdownDraftStore`, `MarkdownDraft` | injectable, interface | Session-only kept drafts by section id: `keep`, `take`, `forget` | [API](../../../api/injectables/MarkdownDraftStore.html) |
 | `ProgressStore`, `ReflectionsStore`, `TimelineStore` | injectables | Per-section stores | [API](../../../api/injectables/ProgressStore.html) |
 | `TodosPage`, `ArchivePage`, `ReflectionsPage` | components | Root derived pages and modal recovery projection | [API](../../../api/components/TodosPage.html) |

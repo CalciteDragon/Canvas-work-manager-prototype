@@ -5,6 +5,8 @@ import {
   ProjectSectionSchema,
   SectionIdSchema,
   SectionAlreadyRemovedDetailsSchema,
+  SectionConfigChangedDetailsSchema,
+  sectionConfigWriteGuardOf,
   containerTypeFor,
   displayNameOf,
   isRetiredSectionType,
@@ -484,6 +486,17 @@ export class SectionService {
       // Every incoming config is checked, even one equal to what is stored: a write accepts only
       // what the type takes, whatever a hand edit or an older converter left behind.
       assertConfigFits(current.type, input.config);
+      if (input.configGuard !== undefined) {
+        if (input.config === undefined) throw new DomainRuleError('a config write guard requires config');
+        // Check under the same serialized unit as the mutation. The caller's live refresh
+        // cannot close a race with another actor's write between observation and this update.
+        if (!sameValue(sectionConfigWriteGuardOf(current), input.configGuard)) {
+          throw new DomainRuleError(
+            'section_config_changed: section or configuration changed since it was observed',
+            SectionConfigChangedDetailsSchema.parse({ reason: 'section_config_changed', sectionId: id }),
+          );
+        }
+      }
       const changes = sectionChangesFor(current, input);
       const next = { ...current };
       // A blank name means the same thing `null` does — fall back to the derived default —

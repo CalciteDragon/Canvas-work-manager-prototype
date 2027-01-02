@@ -67,6 +67,12 @@ a workstream under the project for Sub-Projects.
 contracts). Today only Markdown is checked, and it takes `{}` or exactly `{ markdown }`. `add`
 checks right after the retired-type refusal. `update` checks after the not-found, archived-section
 and archived-project refusals, whenever a config is sent, including one equal to what is stored.
+A conditional `update` can carry a `configGuard` with observed source and identity
+(section, owner/page, creation timestamp and removal generation). The service checks it in
+the same serialized unit after permission/live/writable checks and before mutation/history;
+a guard with no config is refused, or a mismatch returns typed `section_config_changed`
+details. A rename, collapse or width change does not invalidate the source guard. It is not
+persisted and old unguarded calls keep the existing semantics.
 Undo, Redo, Restore and Duplicate reproduce existing state and are not checked
 ([decision](../../decisions/2026-10-section-config-validated-on-write.md)).
 

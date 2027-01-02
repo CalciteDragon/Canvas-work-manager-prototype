@@ -71,3 +71,21 @@ moves when it is already in view. With no `behavior` the jump is instant, so red
 Preview's return to the source only focuses it. An on-screen keyboard's height is not accounted for. §30 notes it.
 
 **Amended, 2026-12-05 (Slice 81.1 Gate 2).** The user passed Gate 2, which confirms the reveal on open and closes Gate 1 W2-022. Real use at 375×600 and 320×568 touch: Save ends on the viewport's bottom edge after the tap, and a typed paragraph saves ([Slice 81.1](../roadmap/completed/81.1-dashboard-and-archive-layouts.md), `note-2026-12-05-002`).
+
+**Amended, 2027-01-01 — Slice 102: idle autosave.** The owner's later Calva Backlog note explicitly asks
+for automatic saving of Markdown edits. Keep the source editor and the prior session draft safety:
+typing starts a one-second idle debounce (after IME composition), not a write on every keypress.
+Each config save is conditional on observed section identity and source; domain checks inside its
+existing serialized unit, so conflicting or archived source refuses without history. Autosave
+pauses if the source changed or the write failed, shows inline feedback and keeps text. Explicit
+Save remains an immediate commit/close, including an intentional replacement of the currently
+observed external source, guarded against a further unseen change. During automatic saves
+typing/Preview remain available; Save and Close wait. Acknowledging one snapshot does not
+overwrite later text; newer draft is queued separately. Each committed snapshot records the
+existing undo action. Close (formerly Cancel) retains only unsaved text in this session; previously
+acknowledged edits remain saved, not discarded. Navigation and collapse cancel unsent timers
+and keep draft; late acknowledgement only acts on the same owner and seed generation. Reload
+before Saved may forget unacknowledged text, as the earlier session-only decision still applies.
+No new browser storage, schema migration or font/style/emoji feature. The prototype's coincidental
+identical seed recreation is not distinguished by a server epoch from an already-sent request;
+hosted mode exposes no reseed route.

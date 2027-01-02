@@ -51,7 +51,7 @@ export const sectionTools: readonly WorkManagerTool[] = [
   defineTool({
     name: 'update_section',
     description:
-      'Change a section’s frame title, width, collapsed state or config. Omitted fields are left alone; a null title falls back to the type’s default. Config is replaced whole. For a markdown section pass config: { markdown: "# Notes" } with Markdown source, never rendered HTML; that is its only key, and a config with any other key (or a non-string markdown) is refused. A changed write returns { section, operation }, where operation is the receipt undo_operation takes; an unchanged write returns operation: null and records nothing to undo.',
+      'Change a section’s frame title, width, collapsed state or config. Omitted fields are left alone; a null title falls back to the type’s default. Config is replaced whole. An optional configGuard must name the observed section identity and config and is refused if either has changed; use it only with a config write. For a markdown section pass config: { markdown: "# Notes" } with Markdown source, never rendered HTML; that is its only key, and a config with any other key (or a non-string markdown) is refused. A changed write returns { section, operation }, where operation is the receipt undo_operation takes; an unchanged write returns operation: null and records nothing to undo.',
     permission: 'projects.write',
     inputSchema: UpdateSectionInputSchema.extend({ sectionId: SectionIdSchema }),
     execute: ({ sectionId, ...input }, { actor, services }) => services.sections.update(actor, sectionId, input),

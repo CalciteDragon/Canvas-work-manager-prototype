@@ -27,6 +27,7 @@ import type {
   ResolvedSectionShortcut,
   SectionColumnSpan,
   SectionConfig,
+  SectionConfigWriteGuard,
   SectionId,
   SectionShortcutId,
   ShortcutSource,
@@ -1461,8 +1462,8 @@ export class ProjectCanvas {
   }
 
   /** Stable, awaited callback shared by all content frames. */
-  readonly saveSectionConfig = (id: SectionId, config: SectionConfig): Promise<Failure | null> =>
-    this.store.updateConfig(id, config);
+  readonly saveSectionConfig = (id: SectionId, config: SectionConfig, guard?: SectionConfigWriteGuard) =>
+    this.store.updateConfig(id, config, guard);
 
   projectDataChanged(): void {
     this.store.notifyProjectDataChanged();

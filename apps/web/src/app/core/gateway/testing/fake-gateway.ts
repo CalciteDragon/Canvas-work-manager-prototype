@@ -45,6 +45,7 @@ import { ProjectSchema, type
   OperationHistoryTransitionInput,
   UpdateProjectInput,
   UpdateSectionInput,
+  sectionConfigWriteGuardOf,
   CreateSectionShortcutInput,
   MoveSectionShortcutInput,
   UpdateSectionShortcutInput,
@@ -502,6 +503,13 @@ export class FakeWorkManagerGateway implements WorkManagerGateway {
     update: (id, input): Promise<SectionWriteResult> => {
       const current = this.sectionFor(id);
       const before = { ...current, config: structuredClone(current.config) };
+      if (input.configGuard !== undefined && !sameValue(sectionConfigWriteGuardOf(current), input.configGuard)) {
+        return Promise.reject(new GatewayError('rule_violation', 409, 'section config changed',
+          { reason: 'section_config_changed', sectionId: id }));
+      }
+      if (input.configGuard !== undefined && input.config === undefined) {
+        return Promise.reject(new GatewayError('rule_violation', 409, 'a config write guard requires config'));
+      }
       const updated = applyUpdate(current, input);
       if (sameValue(current, updated)) return this.answer('sections.update', { id, input }, { section: current, operation: null });
       const operation = this.receipt('section.update', `Update ${id}`);
@@ -841,7 +849,7 @@ const sameValue = (left: unknown, right: unknown): boolean => {
 const applyUpdate = (section: ProjectSection, input: UpdateSectionInput): ProjectSection => {
   const next = { ...section };
   for (const [key, value] of Object.entries(input)) {
-    if (value === undefined) continue;
+    if (key === 'configGuard' || value === undefined) continue;
     if (value === null) delete next[key as keyof ProjectSection];
     else Object.assign(next, { [key]: value });
   }
