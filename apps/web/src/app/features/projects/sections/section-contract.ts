@@ -1,4 +1,4 @@
-import type { ProjectSection, SectionConfig, TaskId } from '@cwm/contracts';
+import type { ProjectSection, SectionConfig, SectionConfigWriteGuard, TaskId } from '@cwm/contracts';
 import type { Failure } from '../../../shared/feedback/failure';
 import type { OwnerLink } from '../../../shared/projects/task-link';
 
@@ -20,13 +20,16 @@ import type { OwnerLink } from '../../../shared/projects/task-link';
  * pass, which in a zoneless app is a self-feeding loop — so the frame passes a
  * class-property arrow, and builds this record in a `computed()`.
  */
+/** A guard refusal is distinguishable from a generic connection failure by the editor. */
+export type ConfigSaveFailure = Failure & { readonly configChanged?: true };
+
 export interface SectionContentInputs extends Record<string, unknown> {
   section: ProjectSection;
   /**
    * Resolves `null` when saved, or the save's `Failure`, which the section shows on its own
    * editor: a config save never reaches the canvas-level alert (Slice 78, L4-018).
    */
-  onConfigChange: (config: SectionConfig) => Promise<Failure | null>;
+  onConfigChange: (config: SectionConfig, guard?: SectionConfigWriteGuard) => Promise<ConfigSaveFailure | null>;
   onProjectDataChange: () => void;
   projectDataRevision: number;
   projectHierarchyRevision: number;

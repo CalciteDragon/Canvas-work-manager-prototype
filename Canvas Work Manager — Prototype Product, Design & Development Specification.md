@@ -2115,7 +2115,16 @@ offers it back with "Your unsaved draft is back." and Discard draft, keeping the
 from so the replacement notice still shows. Preview is captioned "Unsaved preview"
 ([decision](docs/decisions/2026-10-markdown-source-and-rendering.md)). *Amended in Slice 81.1:* opening the editor brings
 the whole editor, its Save included, into view by the least scroll, and moves nothing when it is already in view
-([decision](docs/decisions/2026-10-markdown-source-and-rendering.md)).
+([decision](docs/decisions/2026-10-markdown-source-and-rendering.md)). *Amended in Slice 102:*
+Markdown automatically saves after one second of idle input (not during composition); guarded
+config writes pause on external changes and preserve the draft, rather than silently replacing
+another writer's source. The editor remains open during autosave, with explicit Unsaved, Saving,
+Saved or failure status; explicit Save commits immediately and closes, guarded against further
+unseen changes. Typing may continue during autosave, with newer text saved only after the prior
+snapshot is acknowledged. Close keeps only unsaved text for this app session and leaves already
+saved edits in history. Navigation/collapse keep unsent drafts as before; unsaved text still
+does not survive a browser reload, and the editor must show Saved before reload can guarantee
+persistence. See [decision](docs/decisions/2026-10-markdown-source-and-rendering.md).
 
 | Page | Sections |
 |---|---|

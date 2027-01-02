@@ -19,6 +19,18 @@ describe('MarkdownDraftStore', () => {
     expect(store.take('section-a')).toBeNull();
     expect(store.take('section-b')).toEqual({ draft: '# Other', base: '' });
   });
+  it('late acknowledgement only rebases the same session and never discards newer unrelated text', () => {
+    const { store } = setup();
+    const first = store.beginSession();
+    store.keep('section-a', { draft: 'later draft', base: 'original' }, store.generation, first);
+    store.acknowledge('section-a', 'original', 'saved snapshot', store.generation, first);
+    expect(store.take('section-a')).toEqual({ draft: 'later draft', base: 'saved snapshot' });
+    const second = store.beginSession();
+    store.keep('section-a', { draft: 'saved snapshot', base: 'original' }, store.generation, second);
+    store.acknowledge('section-a', 'original', 'saved snapshot', store.generation, first);
+    expect(store.take('section-a')).toEqual({ draft: 'saved snapshot', base: 'original' });
+  });
+
   it('forget drops a kept draft', () => {
     const { store } = setup();
     store.keep('section-a', { draft: '# Mine', base: '# Plan' });

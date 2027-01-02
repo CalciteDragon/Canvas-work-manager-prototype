@@ -24,8 +24,10 @@ the canvas, frame, pages, shortcuts and archive list · **Parent:**
 [web](../overview.md)
 
 Markdown renders and edits source through a deferred body and presentational source editor, and
-is the first type in the picker. A changed draft left by Cancel or navigation comes back on the
-next Edit, for the app session, with Discard draft (Slice 79). A Task List's frame header says
+is the first type in the picker. A changed draft left by Close or navigation comes back on the
+next Edit, for the app session, with Discard draft (Slice 79). Slice 102 saves idle edits after one
+second; an acknowledged save remains on the canvas, and a conditional write pauses on an externally
+changed source rather than replacing it automatically. A Task List's frame header says
 "N tasks" after its name, and its drag hint covers quick-add instead of moving the rows (Slice 79). Rich Text is retired and absent from the registry. Live and
 recreating history copies are refused on load with reset or reseed guidance; the historical
 schema-version-6 converter was removed in Slice 66.

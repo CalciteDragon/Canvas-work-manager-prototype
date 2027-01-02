@@ -5,7 +5,7 @@ import { ProjectIdSchema, ProjectPageIdSchema, SectionIdSchema, TaskIdSchema, Wo
 import { ProgressFormulaSchema, ProjectLayoutModeSchema, ProjectStatusSchema } from './project';
 import { ProjectPageKindSchema } from './project-page';
 import { ReflectionSubjectSchema } from './reflection';
-import { SectionColumnSpanSchema, SectionConfigSchema } from './section';
+import { SectionColumnSpanSchema, SectionConfigSchema, type ProjectSection } from './section';
 import { TaskPrioritySchema, TaskStatusSchema } from './task';
 
 /**
@@ -174,12 +174,37 @@ export const CreateSectionInputSchema = z.object({
 });
 export type CreateSectionInput = z.infer<typeof CreateSectionInputSchema>;
 
+/** The observed section incarnation and config. A conditional update is never a merge. */
+export const SectionConfigWriteGuardSchema = z.strictObject({
+  sectionId: SectionIdSchema,
+  projectId: ProjectIdSchema,
+  pageId: ProjectPageIdSchema,
+  createdAt: IsoDateTimeSchema,
+  archiveGeneration: z.number().int().min(0),
+  config: SectionConfigSchema,
+});
+export type SectionConfigWriteGuard = z.infer<typeof SectionConfigWriteGuardSchema>;
+
+/** Snapshot the observed source and identity, not mutable frame metadata such as width or title. */
+export const sectionConfigWriteGuardOf = (section: ProjectSection): SectionConfigWriteGuard => ({
+  sectionId: section.id, projectId: section.projectId, pageId: section.pageId,
+  createdAt: section.createdAt, archiveGeneration: section.archiveGeneration, config: section.config,
+});
+
+/** A conditional config write refused because the observed section or source is no longer current. */
+export const SectionConfigChangedDetailsSchema = z.strictObject({
+  reason: z.literal('section_config_changed'),
+  sectionId: SectionIdSchema,
+});
+
 export const UpdateSectionInputSchema = z.object({
   /** Nullable because the title is an *override* — clearing it falls back to the default. */
   title: SectionTitleSchema.nullable().optional(),
   columnSpan: SectionColumnSpanSchema.optional(),
   collapsed: z.boolean().optional(),
   config: SectionConfigSchema.optional(),
+  /** Optional compare-and-set for a config update; never persisted or recorded in history. */
+  configGuard: SectionConfigWriteGuardSchema.optional(),
 });
 export type UpdateSectionInput = z.infer<typeof UpdateSectionInputSchema>;
 

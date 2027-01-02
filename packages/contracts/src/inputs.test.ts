@@ -277,6 +277,17 @@ describe('the §31 section write inputs', () => {
     }
   });
 
+  it('retains a strict optional section configuration write guard on the input, not the stored entity', () => {
+    const configGuard = {
+      sectionId: 'section-a', projectId: 'project-a', pageId: 'page-a',
+      createdAt: '2026-10-01T12:00:00.000Z', archiveGeneration: 0, config: { markdown: 'before' },
+    };
+    expect(UpdateSectionInputSchema.parse({ config: { markdown: 'after' }, configGuard }))
+      .toEqual({ config: { markdown: 'after' }, configGuard });
+    expect(UpdateSectionInputSchema.safeParse({ config: {}, configGuard: { ...configGuard, archiveGeneration: -1 } }).success).toBe(false);
+    expect(UpdateSectionInputSchema.safeParse({ config: {}, configGuard: { ...configGuard, unexpected: true } }).success).toBe(false);
+  });
+
   it('moves to a dense zero-based position only', () => {
     expect(MoveSectionInputSchema.parse({ position: 0 }).position).toBe(0);
     for (const position of [-1, 1.5]) {

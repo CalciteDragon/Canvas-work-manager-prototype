@@ -36,6 +36,10 @@ create is refused by `SectionService.add` with the same `DomainRuleError` HTTP a
 `create_section` and `update_section` also say a Markdown config is exactly `{ markdown }` or empty. `SectionService`
 refuses any other with a `DomainRuleError` that names the offending key, and the tools only relay it
 ([decision](../../decisions/2026-10-section-config-validated-on-write.md)).
+`update_section` also accepts an optional `configGuard` with the observed source and
+identity when replacing config. The domain checks it atomically, so a stale guarded
+update refuses without writing or recording history. Old callers may omit it; no new
+permission or tool is introduced.
 
 ## Write receipts and the history tools
 

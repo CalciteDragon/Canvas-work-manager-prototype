@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import type { ProjectPage, ProjectSection, SectionShortcut } from '@cwm/contracts';
+import { sectionConfigWriteGuardOf, type ProjectPage, type ProjectSection, type SectionShortcut } from '@cwm/contracts';
 import { addSection, addShortcut, api, createRoot, createSubprojects, seed, setClock, setLayout } from './seed';
 import { historyControl, redoFromHeader, undoFromHeader } from './history-controls';
 
@@ -177,7 +177,8 @@ test('markdown section saves source, renders safely and undoes', async ({ page }
   await expect(frame.locator('[data-markdown-edit]')).toBeFocused();
   expect(await savedConfig()).toEqual({ markdown: changedSource });
   expect(patches).toHaveLength(1);
-  expect(patches[0]!.postDataJSON()).toEqual({ config: { markdown: changedSource } });
+  expect(patches[0]!.postDataJSON()).toEqual({ config: { markdown: changedSource },
+    configGuard: { ...sectionConfigWriteGuardOf(section), config: { markdown: source } }, });
   page.off('request', observePatches);
 
   expect((await undoFromHeader(page, 'Edited Markdown in the Markdown section')).response.status()).toBe(200);

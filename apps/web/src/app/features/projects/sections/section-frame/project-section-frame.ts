@@ -15,9 +15,9 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { nameOf, type ProjectLayoutMode, type ProjectSection, type SectionConfig, type SectionId } from '@cwm/contracts';
+import { nameOf, type ProjectLayoutMode, type ProjectSection, type SectionConfig, type SectionConfigWriteGuard, type SectionId } from '@cwm/contracts';
 import { SECTION_FRAME_NAME } from '../section-frame-name';
-import { READ_ONLY_CONFIG, type ArrivalOutcome, type SectionContentInputs, type TaskArrival } from '../section-contract';
+import { READ_ONLY_CONFIG, type ArrivalOutcome, type ConfigSaveFailure, type SectionContentInputs, type TaskArrival } from '../section-contract';
 import type { SectionDefinition } from '../registry';
 import { Icon } from '../../../../shared/components/icon/icon';
 import { FailureMessage } from '../../../../shared/feedback/failure-message';
@@ -91,7 +91,7 @@ export class ProjectSectionFrame {
   readonly moveRequested = output<'previous' | 'next'>();
   readonly removeRequested = output<SectionId>();
   /** Awaited content writes retain a draft on refusal. */
-  readonly saveConfig = input.required<(id: SectionId, config: SectionConfig) => Promise<Failure | null>>();
+  readonly saveConfig = input.required<(id: SectionId, config: SectionConfig, guard?: SectionConfigWriteGuard) => Promise<ConfigSaveFailure | null>>();
   readonly onOpenArchive = input<(returnTo: HTMLElement) => void>(() => {});
   readonly projectDataChanged = output<void>();
 
@@ -142,8 +142,10 @@ export class ProjectSectionFrame {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
 
-  private readonly emitConfig = (config: SectionConfig): Promise<Failure | null> =>
-    this.readOnly() ? Promise.resolve(READ_ONLY_CONFIG) : this.saveConfig()(this.section().id, config);
+  private readonly emitConfig = (config: SectionConfig, guard?: SectionConfigWriteGuard): Promise<ConfigSaveFailure | null> =>
+    this.readOnly() ? Promise.resolve(READ_ONLY_CONFIG) : guard === undefined
+      ? this.saveConfig()(this.section().id, config)
+      : this.saveConfig()(this.section().id, config, guard);
   private readonly emitProjectDataChange = (): void => this.projectDataChanged.emit();
   private readonly reportSummary = (text: string | null): void => this.summary.set(text);
 

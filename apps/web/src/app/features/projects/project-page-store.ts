@@ -2,6 +2,7 @@ import { DestroyRef, Injectable, PendingTasks, computed, inject, signal } from '
 import {
   SectionConfigSchema,
   SectionAlreadyRemovedDetailsSchema,
+  SectionConfigChangedDetailsSchema,
   nameOf,
   shortcutNameOf,
   type CreateSectionInput,
@@ -13,6 +14,7 @@ import {
   type UpdateSectionShortcutInput,
   type SectionColumnSpan,
   type SectionConfig,
+  type SectionConfigWriteGuard,
   type SectionId,
   type SectionShortcutId,
 } from '@cwm/contracts';
@@ -25,6 +27,7 @@ import { canvasRefreshFailedFeedback, sectionRemovedFeedback } from './history/h
 import { failureCode, readFailure, writeFailure, type Failure } from '../../shared/feedback/failure';
 import { archivedHolder, archivedRule, turnedOffRule } from './refused-add';
 import type { SectionDefinition } from './sections/registry';
+import type { ConfigSaveFailure } from './sections/section-contract';
 
 /** Said before any write, so it has no reason for Details (Slice 78). */
 const FAILED_REMOVAL_GUARD: Failure = {
@@ -842,10 +845,19 @@ export class ProjectPageStore {
    * canvas-level `sectionError` is neither cleared before this write nor set by its failure,
    * so a config save never shows a second alert or removes an unrelated one (Slice 78, L4-018).
    */
-  async updateConfig(id: SectionId, config: SectionConfig): Promise<Failure | null> {
-    let failure: Failure = CANVAS_STILL_LOADING;
-    const saved = await this.updateSection(id, { config }, placementWrite('save', this.placementName('section', id)), (refused) => {
-      failure = refused;
+  async updateConfig(id: SectionId, config: SectionConfig, guard?: SectionConfigWriteGuard): Promise<ConfigSaveFailure | null> {
+    let failure: ConfigSaveFailure = CANVAS_STILL_LOADING;
+    const generation = this.loadGeneration;
+    const input = { config, ...(guard === undefined ? {} : { configGuard: guard }) };
+    const saved = await this.updateSection(id, input, placementWrite('save', this.placementName('section', id)), (refused, error) => {
+      const changed = guard !== undefined && error instanceof GatewayError && error.code === 'rule_violation'
+        && SectionConfigChangedDetailsSchema.safeParse(error.details);
+      if (changed && changed.success && changed.data.sectionId === id) {
+        failure = { ...refused, sentence: 'This section changed elsewhere. Your draft is kept.', configChanged: true };
+        // Refresh the observed source even if its live event was missed. whileWriting queues
+        // this read after all active writes settle; an old canvas must not refresh its successor.
+        if (!this.destroyed && generation === this.loadGeneration) this.sectionRefreshQueued = true;
+      } else failure = refused;
     });
     return saved ? null : failure;
   }
@@ -1002,7 +1014,7 @@ export class ProjectPageStore {
     id: SectionId,
     input: Parameters<typeof this.gateway.sections.update>[1],
     failureSentence: string,
-    onFailure?: (failure: Failure) => void,
+    onFailure?: (failure: Failure, error: unknown) => void,
   ): Promise<boolean> {
     return this.mutate(failureSentence, async ({ current }) => {
       const updated = await reportedWrite(this.reporter, () => this.gateway.sections.update(id, input), sectionReport);
@@ -1254,7 +1266,7 @@ export class ProjectPageStore {
       pageId: ProjectPageId;
       generation: number;
     }) => Promise<void>,
-    onFailure?: (failure: Failure) => void,
+    onFailure?: (failure: Failure, error: unknown) => void,
   ): Promise<boolean> {
     const projectId = this.requestedProjectId;
     const pageId = this.requestedPageId;
@@ -1269,7 +1281,7 @@ export class ProjectPageStore {
           await operation({ current, projectId, pageId, generation });
           return true;
         } catch (error) {
-          if (onFailure !== undefined) onFailure(writeFailure(error, failureSentence));
+          if (onFailure !== undefined) onFailure(writeFailure(error, failureSentence), error);
           else if (current()) this.sectionErrorState.set(writeFailure(error, failureSentence));
           return false;
         }

@@ -35,6 +35,16 @@ append behavior; a value past the end is clamped to the end. HTTP and MCP parse 
 schemas, so they enforce the same input shape. The shortcut input remains strict about undeclared
 fields.
 
+## Conditional configuration updates
+
+`UpdateSectionInputSchema` accepts an optional strict `SectionConfigWriteGuardSchema`
+(config, section/project/page IDs, creation time, and archive generation). This is an
+observed-state precondition for a config write, not a persisted field or history payload;
+`sectionConfigWriteGuardOf` captures it from a section. A stale refusal exposes
+`SectionConfigChangedDetailsSchema` with the reason and affected section ID, not content.
+Unconditional callers omit the guard. HTTP and MCP share the input; domain performs the
+comparison atomically in its unit of work.
+
 ## Operation payloads and history
 
 `undo.ts` assembles the **payloads**, importing the eight row members from `row-history.ts`, the

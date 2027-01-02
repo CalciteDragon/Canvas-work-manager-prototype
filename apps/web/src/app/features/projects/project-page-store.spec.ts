@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import {
   ProjectSchema,
   ProjectSectionSchema,
+  sectionConfigWriteGuardOf,
   ResolvedSectionShortcutSchema,
   TaskSchema,
   type SectionRemovalResult,
@@ -1121,6 +1122,29 @@ describe('ProjectPageStore (§19, §26)', () => {
     await clean.store.load(PROJECT, PAGE);
     expect(await clean.store.updateConfig('section-text' as SectionId, { markdown: 'edited' })).not.toBeNull();
     expect(clean.store.sectionError()).toBeNull();
+  });
+
+  it('passes the observed config guard and refreshes on a typed stale-config refusal without a canvas alert', async () => {
+    const original = section('section-text', 'markdown', 0, { config: { markdown: 'before' } });
+    const external = { ...original, config: { markdown: 'someone else' } };
+    const list = vi.fn().mockResolvedValueOnce([original]).mockResolvedValue([external]);
+    const { store, gateway } = setup({
+      sections: [original],
+      sectionOverrides: {
+        list,
+        update: vi.fn(async () => {
+          throw new GatewayError('rule_violation', 409, 'section_config_changed',
+            { reason: 'section_config_changed', sectionId: original.id });
+        }),
+      },
+    });
+    await store.load(PROJECT, PAGE);
+    const configGuard = sectionConfigWriteGuardOf(original);
+    const failure = await store.updateConfig(original.id, { markdown: 'mine' }, configGuard);
+    expect(gateway.sections.update).toHaveBeenCalledExactlyOnceWith(original.id, { config: { markdown: 'mine' }, configGuard });
+    expect(failure).toMatchObject({ configChanged: true, sentence: 'This section changed elsewhere. Your draft is kept.' });
+    expect(store.sectionError()).toBeNull();
+    await vi.waitFor(() => expect(store.sections()[0]?.config).toEqual(external.config));
   });
 
   it('collapses, resizes and re-configures a section through the gateway', async () => {

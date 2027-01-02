@@ -443,6 +443,62 @@ describe('SectionService and Home shortcut ordering (§27)', () => {
 });
 
 describe('SectionService.update', () => {
+  const configGuardFor = (section: Awaited<ReturnType<typeof add>>) => ({
+    sectionId: section.id, projectId: section.projectId, pageId: section.pageId,
+    createdAt: section.createdAt, archiveGeneration: section.archiveGeneration, config: section.config,
+  });
+
+  it('guards configuration writes without rejecting unrelated frame changes or recording the guard', async () => {
+    const harness = buildHarness();
+    const section = await add(harness, 'markdown', { config: { markdown: 'before' } });
+    const configGuard = configGuardFor(section);
+    await harness.sectionWriteService.update(harness.actor, section.id, { title: 'Renamed', collapsed: true });
+    const before = await harness.operationHistoryService.summary(harness.actor, MINE);
+    const result = await harness.sectionWriteService.update(harness.actor, section.id, { config: { markdown: 'after' }, configGuard });
+    expect(result.section).toMatchObject({ title: 'Renamed', collapsed: true, config: { markdown: 'after' } });
+    expect(result.section).not.toHaveProperty('configGuard');
+    expect(result.operation?.revision).toBe(before.revision + 1);
+    const noOp = await harness.sectionWriteService.update(harness.actor, section.id,
+      { config: { markdown: 'after' }, configGuard: configGuardFor(result.section) });
+    expect(noOp.operation).toBeNull();
+  });
+
+  it('refuses stale text, wrong identity, and guard-only requests with no extra write or receipt', async () => {
+    const harness = buildHarness();
+    const section = await add(harness, 'markdown', { config: { markdown: 'before' } });
+    const configGuard = configGuardFor(section);
+    const external = await harness.sectionWriteService.update(harness.actor, section.id, { config: { markdown: 'external' } });
+    const before = await harness.operationHistoryService.summary(harness.actor, MINE);
+    await expect(harness.sectionWriteService.update(harness.actor, section.id,
+      { config: { markdown: 'mine' }, configGuard })).rejects.toMatchObject({ details: { reason: 'section_config_changed', sectionId: section.id } });
+    for (const wrong of [
+      { ...configGuardFor(external.section), sectionId: 'other-section' as SectionId },
+      { ...configGuardFor(external.section), createdAt: '2026-09-01T12:00:00.000Z' },
+      { ...configGuardFor(external.section), archiveGeneration: external.section.archiveGeneration + 1 },
+    ]) {
+      await expect(harness.sectionWriteService.update(harness.actor, section.id,
+        { config: { markdown: 'mine' }, configGuard: wrong })).rejects.toMatchObject({ details: { reason: 'section_config_changed', sectionId: section.id } });
+    }
+    await expect(harness.sectionWriteService.update(harness.actor, section.id,
+      { title: 'guard only', configGuard: configGuardFor(external.section) })).rejects.toBeInstanceOf(DomainRuleError);
+    expect(await harness.sections.find(section.id)).toEqual(external.section);
+    expect(await harness.operationHistoryService.summary(harness.actor, MINE)).toEqual(before);
+  });
+
+  it('keeps existing permission and archived-section refusals ahead of a guarded update', async () => {
+    const harness = buildHarness();
+    const section = await add(harness, 'markdown', { config: { markdown: 'before' } });
+    const input = { config: { markdown: 'mine' }, configGuard: configGuardFor(section) };
+    await expect(harness.sectionWriteService.update(agentActorFor(0), section.id, input)).rejects.toBeInstanceOf(PermissionDeniedError);
+    await harness.sectionService.remove(harness.actor, section.id);
+    await expect(harness.sectionWriteService.update(harness.actor, section.id, input)).rejects.toBeInstanceOf(DomainRuleError);
+    expect((await harness.sections.find(section.id))?.config).toEqual({ markdown: 'before' });
+    await harness.sectionService.restoreSection(harness.actor, section.id);
+    // Same id, same source, but another removal generation: the old draft cannot write here.
+    await expect(harness.sectionWriteService.update(harness.actor, section.id, input))
+      .rejects.toMatchObject({ details: { reason: 'section_config_changed', sectionId: section.id } });
+  });
+
   it('stores one matching receipt, action and summary per changed update, retaining labels through Undo and Redo', async () => {
     const harness = buildHarness();
     const section = await add(harness, 'markdown', { title: 'Notes', config: { markdown: 'Before' } });

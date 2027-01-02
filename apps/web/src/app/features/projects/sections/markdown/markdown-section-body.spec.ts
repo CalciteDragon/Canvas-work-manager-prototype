@@ -18,7 +18,7 @@ const section = (config: unknown = { markdown: '# Plan' }) => ProjectSectionSche
 
 const render = (config: unknown = { markdown: '# Plan' }, readOnly = false, result: Promise<Failure | null> = Promise.resolve(null)) => {
   const fixture = TestBed.createComponent(MarkdownSectionBody);
-  const save = vi.fn<(config: SectionConfig) => Promise<Failure | null>>(() => result);
+  const save = vi.fn<(config: SectionConfig, guard?: unknown) => Promise<Failure | null>>(() => result);
   fixture.componentRef.setInput('section', section(config));
   fixture.componentRef.setInput('save', save);
   fixture.componentRef.setInput('readOnly', readOnly);
@@ -66,6 +66,217 @@ describe('MarkdownSectionBody', () => {
       reveal.mockRestore(); focusSource.mockRestore();
     }
   });
+  const pause = (ms = 1100) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+  it('autosaves one idle input burst, retains focus and acknowledges only stored content', async () => {
+    const { query, click, type, save, update, settle } = render();
+    save.mockImplementation(async (config) => { update(config); return null; });
+    await click('[data-markdown-edit]');
+    type('# First'); await pause(450); type('# Latest');
+    await pause(450); expect(save).not.toHaveBeenCalled();
+    await pause(650); await settle();
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(save.mock.calls[0]?.[0]).toEqual({ markdown: '# Latest' });
+    expect(save.mock.calls[0]?.[1]).toMatchObject({ sectionId: 'section-a', config: { markdown: '# Plan' } });
+    expect(query('[data-markdown-save-status]').textContent).toContain('Saved');
+    expect(query('textarea')).not.toBeNull();
+    expect(document.activeElement).toBe(query('textarea'));
+    await click('[data-markdown-preview]');
+    expect(query('[data-markdown-preview-caption]')).toBeNull();
+    await click('[data-markdown-cancel]');
+    expect(query('h3').textContent).toBe('Latest');
+  });
+
+  it('keeps later typing editable during autosave and serializes the latest snapshot', async () => {
+    let resolve!: (result: Failure | null) => void;
+    const first = new Promise<Failure | null>((done) => { resolve = done; });
+    const { query, click, type, save, update, settle } = render();
+    save.mockImplementationOnce(() => first).mockImplementation(async (config) => { update(config); return null; });
+    await click('[data-markdown-edit]'); type('# Older');
+    await pause(); await settle();
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(query<HTMLTextAreaElement>('textarea').readOnly).toBe(false);
+    expect(query('[data-markdown-save]').getAttribute('aria-disabled')).toBe('true');
+    expect(query('[data-markdown-cancel]').getAttribute('aria-disabled')).toBe('true');
+    type('# Newer while saving');
+    expect(query<HTMLTextAreaElement>('textarea').value).toBe('# Newer while saving');
+    expect(query('[data-markdown-save-status]').textContent).toContain('Saving');
+    update({ markdown: '# Older' }); resolve(null); await settle();
+    expect(query<HTMLTextAreaElement>('textarea').value).toBe('# Newer while saving');
+    await pause(); await settle();
+    expect(save).toHaveBeenCalledTimes(2);
+    expect(save.mock.calls[1]?.[0]).toEqual({ markdown: '# Newer while saving' });
+    expect(save.mock.calls[1]?.[1]).toMatchObject({ config: { markdown: '# Older' } });
+    expect(query('[data-markdown-save-status]').textContent).toContain('Saved');
+  });
+
+  it('keeps a revert to the pre-save source typed while an autosave is in flight on navigation', async () => {
+    let resolve!: (result: Failure | null) => void;
+    const result = new Promise<Failure | null>((done) => { resolve = done; });
+    const { fixture, click, type, save, settle } = render(undefined, false, result);
+    await click('[data-markdown-edit]'); type('# Older'); await pause(); await settle();
+    expect(save).toHaveBeenCalledTimes(1);
+    type('# Plan'); fixture.destroy(); resolve(null); await Promise.resolve(); await Promise.resolve();
+    const next = render({ markdown: '# Older' });
+    await next.click('[data-markdown-edit]');
+    expect(next.query<HTMLTextAreaElement>('textarea').value).toBe('# Plan');
+    expect(next.query('[data-markdown-restored]')).not.toBeNull();
+  });
+
+  it('does not mistake pre-acknowledgement canvas text for stored text when explicitly saving a revert', async () => {
+    let resolve!: (result: Failure | null) => void;
+    const first = new Promise<Failure | null>((done) => { resolve = done; });
+    const { query, click, type, save, update, settle } = render();
+    save.mockImplementationOnce(() => first).mockImplementation(async (config) => { update(config); return null; });
+    await click('[data-markdown-edit]'); type('# First saved'); await pause(); await settle();
+    type('# Plan'); resolve(null); await settle();
+    // Host acknowledged First saved; the canvas still renders Plan until its own update paints.
+    await click('[data-markdown-save]');
+    expect(save).toHaveBeenCalledTimes(2);
+    expect(save.mock.calls[1]?.[0]).toEqual({ markdown: '# Plan' });
+    expect(save.mock.calls[1]?.[1]).toMatchObject({ config: { markdown: '# First saved' } });
+    expect(query('textarea')).toBeNull();
+  });
+
+  it('Close retains a revert to the stale canvas source after an acknowledgement', async () => {
+    let resolve!: (result: Failure | null) => void;
+    const result = new Promise<Failure | null>((done) => { resolve = done; });
+    const { click, type, save, settle } = render(undefined, false, result);
+    await click('[data-markdown-edit]'); type('# Saved first'); await pause(); await settle();
+    type('# Plan'); resolve(null); await settle();
+    await click('[data-markdown-cancel]');
+    expect(save).toHaveBeenCalledTimes(1);
+    const next = render({ markdown: '# Saved first' });
+    await next.click('[data-markdown-edit]');
+    expect(next.query<HTMLTextAreaElement>('textarea').value).toBe('# Plan');
+    expect(next.query('[data-markdown-restored]')).not.toBeNull();
+  });
+
+  it('a guard refusal disproves an awaited local echo, so explicit retry guards the now observed source', async () => {
+    const { click, type, query, save, update, settle } = render();
+    save.mockResolvedValueOnce(null).mockResolvedValueOnce({
+      sentence: 'This section changed elsewhere. Your draft is kept.', reason: 'stale guard', configChanged: true,
+    } as Failure).mockImplementation(async (config) => { update(config); return null; });
+    await click('[data-markdown-edit]'); type('# First acknowledged'); await pause(); await settle();
+    // Outside undo returned the host to Plan before the canvas ever painted First acknowledged.
+    type('# My later draft'); await click('[data-markdown-save]');
+    expect(save.mock.calls[1]?.[1]).toMatchObject({ config: { markdown: '# First acknowledged' } });
+    expect(query('[data-markdown-failed]')).not.toBeNull();
+    await click('[data-markdown-save]');
+    expect(save.mock.calls[2]?.[1]).toMatchObject({ config: { markdown: '# Plan' } });
+    expect(query('textarea')).toBeNull();
+  });
+
+  it('after a guard conflict, Save cannot silently close on stale matching source text', async () => {
+    const { click, type, query, save, settle } = render();
+    save.mockResolvedValueOnce(null).mockResolvedValueOnce({
+      sentence: 'This section changed elsewhere. Your draft is kept.', reason: 'stale guard', configChanged: true,
+    } as Failure).mockResolvedValueOnce(null);
+    await click('[data-markdown-edit]'); type('# First acknowledged'); await pause(); await settle();
+    type('# Plan'); await click('[data-markdown-save]');
+    expect(query('[data-markdown-failed]')).not.toBeNull();
+    await click('[data-markdown-save]');
+    expect(save).toHaveBeenCalledTimes(3);
+    expect(save.mock.calls[2]?.[0]).toEqual({ markdown: '# Plan' });
+    expect(save.mock.calls[2]?.[1]).toMatchObject({ config: { markdown: '# Plan' } });
+    expect(query('textarea')).toBeNull();
+  });
+
+  it('waits for delayed own-source echo before another auto-write, then saves the later draft', async () => {
+    const { query, click, type, save, update, settle } = render();
+    await click('[data-markdown-edit]'); type('# First'); await pause(); await settle();
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(query('[data-markdown-save-status]').textContent).toContain('refreshing');
+    expect(query('[data-markdown-changed-elsewhere]')).toBeNull();
+    type('# Later'); await pause(); await settle();
+    expect(save).toHaveBeenCalledTimes(1);
+    save.mockImplementation(async (config) => { update(config); return null; });
+    update({ markdown: '# First' }); await pause(); await settle();
+    expect(save).toHaveBeenCalledTimes(2);
+    expect(save.mock.calls[1]?.[0]).toEqual({ markdown: '# Later' });
+    expect(query('[data-markdown-save-status]').textContent).toContain('Saved');
+  });
+
+  it('does not label a newer external source as saved when an older auto-save acknowledges', async () => {
+    let resolve!: (result: Failure | null) => void;
+    const first = new Promise<Failure | null>((done) => { resolve = done; });
+    const { query, click, type, save, update, settle } = render(undefined, false, first);
+    await click('[data-markdown-edit]'); type('# First'); await pause(); await settle();
+    type('# Later draft'); update({ markdown: '# External' }); resolve(null); await settle();
+    expect(query('[data-markdown-changed-elsewhere]')).not.toBeNull();
+    expect(query('[data-markdown-save-status]').textContent).toContain('autosave paused');
+    expect(query<HTMLTextAreaElement>('textarea').value).toBe('# Later draft');
+    await pause(); expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it('reverting an unsent change cancels the debounce and creates no write', async () => {
+    const { click, type, save, query } = render();
+    await click('[data-markdown-edit]'); type('# Changed'); type('# Plan'); await pause();
+    expect(save).not.toHaveBeenCalled();
+    expect(query('[data-markdown-save-status]').textContent).toContain('Saved');
+  });
+
+  it('does not autosave a draft while composing an IME character and restarts on composition end', async () => {
+    const { query, click, type, save, update, settle } = render();
+    save.mockImplementation(async (config) => { update(config); return null; });
+    await click('[data-markdown-edit]');
+    const textarea = query<HTMLTextAreaElement>('textarea');
+    textarea.dispatchEvent(new CompositionEvent('compositionstart')); type('編');
+    await pause(); expect(save).not.toHaveBeenCalled();
+    textarea.value = '編集'; textarea.dispatchEvent(new CompositionEvent('compositionend'));
+    await settle(); await pause(); await settle();
+    expect(save).toHaveBeenCalledTimes(1); expect(save.mock.calls[0]?.[0]).toEqual({ markdown: '編集' });
+  });
+
+  it('pauses on outside changes and guards an explicit replacement against the observed source', async () => {
+    const { query, click, type, save, update, settle } = render();
+    await click('[data-markdown-edit]'); type('# My draft'); update({ markdown: '# Outside' });
+    await pause(); await settle();
+    expect(save).not.toHaveBeenCalled();
+    expect(query('[data-markdown-changed-elsewhere]').textContent).toContain('Autosave paused');
+    await click('[data-markdown-save]');
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(save.mock.calls[0]?.[1]).toMatchObject({ config: { markdown: '# Outside' } });
+  });
+
+  it('requires an explicit decision even if an observed conflicting source returns to its old value', async () => {
+    const { query, click, type, save, update, settle } = render();
+    await click('[data-markdown-edit]'); type('# My draft');
+    update({ markdown: '# External' }); await settle();
+    expect(query('[data-markdown-changed-elsewhere]')).not.toBeNull();
+    update({ markdown: '# Plan' }); await settle();
+    await pause(); expect(save).not.toHaveBeenCalled();
+    expect(query('[data-markdown-save-status]').textContent).toContain('autosave paused');
+    await click('[data-markdown-save]');
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it('autosave failure retains the draft without looping, allows manual retry and reports status', async () => {
+    const { query, click, type, save, update, settle } = render(undefined, false, Promise.resolve(NOT_SAVED));
+    await click('[data-markdown-edit]'); type('# Unsaved');
+    await pause(); await settle();
+    expect(query('[data-markdown-failed]').textContent).toContain('Couldn’t save');
+    type('# New unsaved text'); await pause(); await settle();
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(query<HTMLTextAreaElement>('textarea').value).toBe('# New unsaved text');
+    save.mockImplementation(async (config) => { update(config); return null; });
+    await click('[data-markdown-save]');
+    expect(save).toHaveBeenCalledTimes(2);
+    expect(query('textarea')).toBeNull();
+  });
+
+  it('a navigation before idle keeps the draft but starts no delayed write', async () => {
+    const { fixture, click, type, save } = render();
+    await click('[data-markdown-edit]'); type('# On another page'); fixture.destroy();
+    await pause();
+    expect(save).not.toHaveBeenCalled();
+    const next = render();
+    await next.click('[data-markdown-edit]');
+    expect(next.query<HTMLTextAreaElement>('textarea').value).toBe('# On another page');
+    expect(next.query('[data-markdown-save-status]').textContent).toContain('Unsaved');
+    await pause(); expect(next.save).not.toHaveBeenCalled();
+  });
+
   it('Edit opens the source with focus', async () => {
     const { query, click } = render();
     expect(query('[data-markdown-edit]')?.getAttribute('aria-label')).toBe('Edit Markdown for Kickoff');
@@ -76,7 +287,7 @@ describe('MarkdownSectionBody', () => {
   it('Save writes the whole config once and closes', async () => {
     const { fixture, save, query, click, type } = render();
     await click('[data-markdown-edit]'); type('# Written'); await click('[data-markdown-save]');
-    expect(save).toHaveBeenCalledExactlyOnceWith({ markdown: '# Written' });
+    expect(save).toHaveBeenCalledExactlyOnceWith({ markdown: '# Written' }, expect.objectContaining({ config: { markdown: '# Plan' } }));
     expect(query('app-markdown-source-editor')).toBeNull();
     expect(document.activeElement).toBe(query('[data-markdown-edit]'));
     expect(fixture.componentInstance.pending()).toBe(false);
@@ -142,7 +353,7 @@ describe('MarkdownSectionBody', () => {
     const { query, click, type, update, save } = render();
     await click('[data-markdown-edit]'); type('# Kept'); await click('[data-markdown-cancel]');
     await click('[data-markdown-edit]'); type('# Kept and saved'); await click('[data-markdown-save]');
-    expect(save).toHaveBeenCalledExactlyOnceWith({ markdown: '# Kept and saved' });
+    expect(save).toHaveBeenCalledExactlyOnceWith({ markdown: '# Kept and saved' }, expect.objectContaining({ config: { markdown: '# Plan' } }));
     update({ markdown: '# Kept and saved' }); await click('[data-markdown-edit]');
     expect(query<HTMLTextAreaElement>('[data-markdown-source]').value).toBe('# Kept and saved');
     expect(query('[data-markdown-restored]')).toBeNull();
